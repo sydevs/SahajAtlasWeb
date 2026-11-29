@@ -391,7 +391,9 @@ lays out its own children:
   and the `onError` dialog are unchanged. While the map is mounted, `useLocate` registers that
   control as the locator's source (`hooks/use-locator.tsx`, one per `FullInterface`), so the
   filters' Near me asks through it too and draws the same dot. One request is out at a time, a
-  second ask shares it, and each control acts only on its own. ⚠ Mapbox answers nothing once its
+  second ask shares it, and its phase is one XState machine (`lib/locate-machine.ts`) both controls
+  read, so a Near me fix lights find-me too; each control still acts only on its own presses, and Near me
+  raises its failure alert only for its own. ⚠ Mapbox answers nothing once its
   control has left the map, so unmounting rejects the request it was answering. A permission denied before the map loaded used to
   leave Mapbox's button disabled and silent — `trigger()` asks anyway, so that case reaches the
   dialog too.
@@ -558,7 +560,7 @@ version, because the folklore on this is older than the code.
   required on that role — so a screen reader meeting the field is not told that suggestions
   appeared under it, the one thing the role exists to announce. `Mapbox/geocoder-dom.ts`
   seeds it, by the same argument it makes for the region: the input is a node in our own
-  subtree, so our code can reach the failure without a fifth `patches/` entry (#432).
+  subtree, so our code can reach the failure with no `patches/` entry of its own (#432).
   ⚠ **Both repairs share one observer**, over one node with one lifetime. They run on the same
   subtree for the same reason, and two subscriptions over it was one change made twice.
   ⚠ **The library maintains the value itself and we must not** — `hideResults()` writes
@@ -571,7 +573,13 @@ version, because the folklore on this is older than the code.
   root**, since that read names the host element. One is reachable: a suggest response
   finds `Geocoder.contains(document.activeElement)` false and re-focuses the input, which
   takes focus back from the suggestion list if a response lands while a keyboard user is
-  already arrowing through it. Narrow, and only fixable by patching the dependency.
+  already arrowing through it. Narrow, and only fixable by patching the dependency —
+  `patches/@mapbox__search-js-web@1.6.0.patch` exists since #487 but covers the telemetry
+  timer alone, so adding these three is a hunk on a file that is already there.
+- **Each field also armed a 1s telemetry timer that outlived it**, which the same patch fixes
+  (#487). ⚠ What it cannot reach is an element React builds in a render pass that never commits:
+  no `disconnectedCallback` runs, so that one timer lives for the page. The register row holds
+  the measurement and the trigger for going deeper.
 
 ## Gotchas
 
