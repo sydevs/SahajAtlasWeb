@@ -43,6 +43,10 @@ const SETTLE_WAIT_MS = 3_000
  * files no `production-red` issue at all — a slow red that reports nothing, where the lane
  * used to red in a second. Each spec file gets its own module instance, so this bounds the
  * settling at one budget per file, retries included, and the files run in parallel.
+ *
+ * ⚠ That per-file bound is vitest's `isolate` default. Turn isolation off and the whole
+ * lane shares this one deadline, leaving a late spec none of it — the defect above, back
+ * silently.
  */
 const SETTLE_UNTIL = Date.now() + SETTLE_BUDGET_MS
 
