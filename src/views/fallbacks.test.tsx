@@ -17,9 +17,9 @@ vi.mock('react-i18next', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-i18next')>()),
   useTranslation: () => ({ t: (key: string) => key }),
 }))
-// The tree the chrome reads cache-only, hoisted because the mock factory below is. Brighton is a
-// city with a subtitle of its own; East Sussex is a region carrying one, which no place page
-// shows. Every other slug misses the tree, which is what a cold deep link has.
+// The tree the chrome reads cache-only. Brighton is a city with a subtitle of its own; East
+// Sussex is a region carrying one, which no place page shows. Every other slug misses the tree,
+// which is what a cold deep link has.
 const { regions } = vi.hoisted(() => ({
   regions: [
     { id: 1, slug: 'brighton', name: 'Brighton', subtitle: 'East Sussex', level: 'city' },
@@ -116,9 +116,12 @@ describe("a place page's loading and error chrome", () => {
   })
 
   it('gives the online classes page no search control, as its view has none', () => {
-    const markup = at('/gb/online', <DrawerLoading />)
+    const markup = at('/gb/east-sussex/online', <DrawerLoading />)
 
-    expect(markup).toMatch(/^<header><h2>online\.title<\/h2><\/header><section>body:/)
+    // OnlineView's own header: the roll-up's title over the region it rolls up.
+    expect(markup).toMatch(
+      /^<header><h2>online\.title<\/h2><p>East Sussex<\/p><\/header><section>body:/,
+    )
   })
 
   it('names a loading city by its own subtitle, so the band below it does not move', () => {

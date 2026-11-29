@@ -26,6 +26,7 @@ import {
   climbDestination,
   hasActiveFilters,
   loneClassExit,
+  ownSubtitle,
   resolveStack,
   searchPath,
 } from '@/lib/shape'
@@ -118,10 +119,9 @@ export function RegionView({ slug }: { slug: string }) {
   // chip repeats on cards — but only where events are actually listed. A city's own subtitle
   // takes the slot when present. The place rows dropped that same field because a row
   // annotated one child while the reader was still choosing a region. Here they have arrived
-  // at the place it names, and this is the field's last reader in the app.
+  // at the place it names; the loading chrome reads it too, through `ownSubtitle` (#494).
   const subheader =
-    (region.level === 'city' ? region.subtitle : undefined) ??
-    (hasEventList ? t('common.chrome.all_classes_free') : undefined)
+    ownSubtitle(region) ?? (hasEventList ? t('common.chrome.all_classes_free') : undefined)
 
   if (redirect) return <Navigate replace state={redirect.state} to={redirect.to} />
 

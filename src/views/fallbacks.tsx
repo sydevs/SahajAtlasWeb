@@ -17,7 +17,13 @@ import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { classifyError, errorMessage } from '@/lib/report'
-import { baseStackEntry, isoCountryCode, nearestKnownRegion, resolveStack } from '@/lib/shape'
+import {
+  baseStackEntry,
+  isoCountryCode,
+  nearestKnownRegion,
+  ownSubtitle,
+  resolveStack,
+} from '@/lib/shape'
 import {
   CALENDAR_HEADER,
   LOADING_BODY_CLIP,
@@ -127,7 +133,10 @@ export function DrawerChrome({
   // calendar. Without this, a calendar that fails underneath an open filter overlay
   // titles itself "Filters".
   const entry = baseStackEntry(resolveStack(location.pathname), hasMap)
-  const region = useCachedRegion(entry?.kind === 'region' ? entry.slug : undefined)
+  // The online roll-up is about a place too: its page names that region under its own title.
+  const region = useCachedRegion(
+    entry?.kind === 'region' ? entry.slug : entry?.kind === 'online' ? entry.regionSlug : undefined,
+  )
   // RegionView's own heading for a country, which needs no region tree, so a deep link names the
   // country at once. Not for a place that doesn't exist: any two letters name some "region".
   const countryCode = notFound ? undefined : isoCountryCode(region.slug)
@@ -153,11 +162,22 @@ export function DrawerChrome({
     }
   })()
 
-  // A city's own subtitle, the line RegionView shows above its list. `getRegion` copies the
-  // view-model's `subtitle` off this very node, so this cannot name something the page then
-  // contradicts. Its other subtitle, "All classes are free", is withheld: that one holds only
-  // where the page lists events of its own, which the tree does not say (#494).
-  const placeSubtitle = region.node?.level === 'city' ? region.node.subtitle : undefined
+  // The line under the title, so the band below it lands where the view will put it. Both read
+  // the node above, which is the node `getRegion` derives the page from, so neither can name
+  // something the page contradicts. RegionView's other subtitle, "All classes are free", is
+  // withheld: it holds only where the page lists events of its own, which the tree never says (#494).
+  const subtitle = (() => {
+    switch (entry?.kind) {
+      case 'register':
+        return t('registration.form.reassurance')
+      case 'online':
+        return regionName
+      case 'region':
+        return ownSubtitle(region.node)
+      default:
+        return undefined
+    }
+  })()
 
   // The root and the search view lead with the geocoder, rather than a title, so
   // they get the header their view would render. Everything in it is a NAVIGATION —
@@ -241,7 +261,7 @@ export function DrawerChrome({
       }
       close={entry.kind === 'filters'}
       pendingTitle={loading && entry.kind === 'region' && !title}
-      subtitle={entry.kind === 'register' ? t('registration.form.reassurance') : placeSubtitle}
+      subtitle={subtitle}
       title={title}
     />
   )
