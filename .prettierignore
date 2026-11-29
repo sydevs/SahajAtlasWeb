@@ -14,13 +14,8 @@ pnpm-lock.yaml
 # here would be a red check no unattended run could fix (sydevs/claude-workflow CLAUDE.md).
 # `.claude/` also holds this repo's worktrees.
 #
-# ⚠ `.vscode/` is here although `.gitignore` — which prettier reads too — already lists
-# `.vscode/*`, because that line is negated by `!.vscode/extensions.json`. Prettier resolves its
-# config per formatted FILE, walking up from that file's directory, and loads a `.js`/`.cjs`
-# config by require(). Ignoring the config file does not help: measured, a sibling format target
-# is enough to execute it. Only a directory with no format target in it is never walked, so
-# excluding the whole directory is what keeps `pnpm format:check` from running a config out of
-# a pull request. Keep these three directory-wide for that reason, not only the drift one.
+# ⚠ `.vscode/` earns its own line although `.gitignore` — which prettier reads too — already
+# lists `.vscode/*`: that line is negated by `!.vscode/extensions.json`.
 .claude/
 .mcp.json
 .vscode/
