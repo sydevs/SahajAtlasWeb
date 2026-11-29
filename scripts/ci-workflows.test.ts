@@ -544,6 +544,7 @@ describe("ci.yml's gate job, on formatting", () => {
       '.claude/',
       '.mcp.json',
       '.vscode/',
+      'docs/rules/code-comments.md',
     ])
       expect(ignored, path).toContain(path)
   })

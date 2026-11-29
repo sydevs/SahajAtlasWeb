@@ -4,10 +4,6 @@ description: When a code comment earns its place, and which comments must never 
 
 # Code comments
 
-<!-- prettier-ignore-start -->
-<!-- ⚠ The block below is compared across four repos by
-claude-workflow/workflow/lib/comment-rule-sync.mjs, which normalizes whitespace alone — so
-prettier rewriting `*em*` as `_em_` reads there as drift. Its producer formats it. -->
 <!-- canonical:start — synced from claude-workflow/docs/code-comments.md. Edit there, not here. -->
 
 - **Default to no comment.** Code shows *how*. A comment earns its place only by carrying *why* — a
@@ -38,7 +34,6 @@ prettier rewriting `*em*` as `_em_` reads there as drift. Its producer formats i
 - **TODOs are fine and need no issue ID.** A TODO is a marker, not a substitute for the work.
 
 <!-- canonical:end -->
-<!-- prettier-ignore-end -->
 
 ## Carve-outs for this repo
 

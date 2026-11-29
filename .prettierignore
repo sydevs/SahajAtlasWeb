@@ -24,3 +24,10 @@ pnpm-lock.yaml
 .claude/
 .mcp.json
 .vscode/
+
+# ⚠ The canonical block here is compared against the copies in the other three product repos
+# with whitespace normalized and nothing else
+# (claude-workflow/workflow/lib/comment-rule-sync.mjs), so prettier rewriting `*why*` as `_why_`
+# reads there as drift. Formatting this file means formatting all four copies and the canonical
+# source in one change. SahajCloud's own entry ignores it whole for the same reason.
+docs/rules/code-comments.md
