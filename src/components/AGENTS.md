@@ -378,7 +378,7 @@ found any other way.**
 
 ⚠ **Two dependencies read the DOM in ways the shadow boundary defeats, and both are
 patched rather than worked around (#236).** `patches/` holds them, under
-`pnpm.patchedDependencies` beside the vaul patch. Patching stays the LAST resort, and
+`pnpm.patchedDependencies` beside the vaul and search-js-web patches. Patching stays the LAST resort, and
 these two earn it because neither failure is reachable from our own code: the reads are
 inside the libraries, and every call site we own already passes the right arguments.
 Where our own code can reach the failure it fixes it itself, as `Mapbox/geocoder-dom.ts` does.
@@ -446,8 +446,8 @@ means re-basing the patch, the `patchedDependencies` key and the override in one
 
 `pnpm install` already fails hard (`ERR_PNPM_PATCH_FAILED`, `ERR_PNPM_PATCH_NOT_APPLIED`)
 when a patch does not apply or its keyed version is no longer installed, so no extra guard
-exists for that. The one silent case, a second unpatched copy, is covered for focus-scope and
-aria-hidden by the spec above. Every row is pinned in `src/lib/shadow-patches.test.ts` — a
+exists for that. The one silent case, a second unpatched copy, is covered for focus-scope,
+aria-hidden and search-js-web by the spec above. Every row is pinned in `src/lib/shadow-patches.test.ts` — a
 behavioural spec wherever jsdom can show the defect, plus a drift pin on the built files — and
 that spec fails if `pnpm.patchedDependencies` gains a patch it does not pin. Check this table
 whenever a patched package has a release.
@@ -457,6 +457,7 @@ whenever a patched package has a release.
 | `vaul@1.1.2` | Stops vaul injecting its unscoped `<style>` (global `@keyframes`) into the host's `<head>`; forwards `modal` to Radix so `modal={false}` is really non-modal (#30, #91). ⚠ The `modal` hunk is in `dist/index.mjs` alone — the build every consumer loads (bundle, dev pre-bundle, Ladle, both lane environments); the `require` build has only the CSS hunk | [vaul#497](https://github.com/emilkowalski/vaul/issues/497), [vaul#192](https://github.com/emilkowalski/vaul/issues/192). **Unmaintained**: the upstream README says so, and 1.1.2 (2024-12-14) was still the newest release on 2026-11-19. Re-check with `npm view vaul version time.modified` and the note atop the README at github.com/emilkowalski/vaul | A vaul release forwards `modal` and stops injecting CSS, or we move off vaul |
 | `@radix-ui/react-focus-scope@1.3.1` | `focusin`/`focusout`/`activeElement` retarget to the shadow host, so the modal trap, Tab cycle and mount auto-focus break (#236) | [primitives#3353](https://github.com/radix-ui/primitives/issues/3353) (open) | FocusScope resolves `composedPath()` and the deep active element itself |
 | `aria-hidden@1.2.6` | `hideOthers` cannot cross a shadow boundary, so a modal never hides the background (#236) | [aria-hidden#14](https://github.com/theKashey/aria-hidden/issues/14) is the related closed report; 1.2.6 is the newest release | A release that climbs `ShadowRoot.host` and descends into kept roots |
+| `@mapbox/search-js-web@1.6.0` | `MapboxEventManager.remove()` was its own `#flush`, which re-arms the 1s telemetry timer unconditionally — so every place-search field the widget unmounted left one running, for as long as a host page kept the widget open (#487). `remove()` now clears what that flush re-armed, which keeps the queue's last send and leaves nothing scheduled. ⚠ The hunk is in `dist/index-esm.js` alone, and nothing of ours declares the package — `shadow-patches.test.ts` owns which build it drives and why the consumer pin stands alone here. **shortcut:** an element React builds in a render pass that never commits runs no `disconnectedCallback`, so its timer outlives the page — measured at one, not growing, holding only the manager and sending nothing; if that count is ever seen growing, arm the timer in `#push` instead of the constructor | None: Mapbox's search-js repository is not public. 1.6.0 (checked 2026-11-29) is the newest release — re-check with `npm view @mapbox/search-js-web version time.modified` | `remove()` clears its own timer, or `#timer` becomes reachable |
 
 **`pnpm.overrides` also holds `undici`, which pins no patch.** It is a security floor for
 build tooling: `wrangler`'s `miniflare` pins `undici` to one exact version that carries known
