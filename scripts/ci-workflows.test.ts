@@ -532,6 +532,17 @@ describe("ci.yml's gate job, on formatting", () => {
     expect(scripts.format).toBe(scripts['format:check'].replace('--check', '--write'))
   })
 
+  // One authority over a file's formatting. While eslint carried `prettier/prettier`, the gate
+  // checked `{js,jsx,ts,tsx}` twice — and the second reading was the slow one, at 16.9s against
+  // 8.1s for `pnpm lint` on 4 cores. A re-added rule is invisible: it reports the same bytes.
+  it('leaves every file prettier parses to prettier', () => {
+    const { devDependencies } = readPackage()
+
+    expect(readRepoSource('eslint.config.js')).not.toMatch(/'prettier\/prettier'/)
+    expect(devDependencies).not.toHaveProperty('eslint-plugin-prettier')
+    expect(devDependencies).toHaveProperty('eslint-config-prettier')
+  })
+
   // why: .prettierignore, beside each entry.
   it('excludes what prettier may not rewrite, and what no unattended run could', () => {
     const ignored = readRepoSource('.prettierignore').split('\n')

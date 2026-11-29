@@ -91,12 +91,11 @@ pnpm format:check # prettier over every file it formats, docs included (CI gate)
 
 These CI gates exist because each one once missed something, unnoticed (#99): `pnpm size`
 and `pnpm test:a11y` (`scripts/AGENTS.md`, #432), Dependency Review and `pnpm check:wrangler`
-(`docs/rules/deployment.md`), and Smoke (`docs/testing.md`). **`pnpm lint` checks formatting in
-`{js,jsx,ts,tsx}` alone** — that is `prettier/prettier`'s scope in `eslint.config.js`, while
-`.prettierrc` applies to everything prettier parses, so `pnpm format:check` is what gates
-Markdown, CSS, `.mjs`, JSONC and YAML (#468). It is the one CI step a docs-only change still
-runs, because a doc is what it exists to check, and the one the per-edit hook cannot pre-fix for
-Markdown (`src/AGENTS.md`). Never import a value across the
+(`docs/rules/deployment.md`), and Smoke (`docs/testing.md`). **`pnpm lint` checks no formatting at
+all** — `eslint.config.js` carries no `prettier/prettier` rule, so `pnpm format:check` is the only
+gate over formatting, for every file prettier parses (#468). It is the one CI step a docs-only
+change still runs, because a doc is what it exists to check, and the one the per-edit hook cannot
+pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
 `src/loader/` seam — duplicate it into `literals.ts` and pin both copies in
 `literals.test.ts` (#153).
 
