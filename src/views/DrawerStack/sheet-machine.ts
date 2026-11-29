@@ -28,11 +28,15 @@ export type SheetEvent =
   | { type: 'LOCATION'; key: string; pathname: string; search: string; state: unknown }
   /** A location committed, onto the view `view` names. */
   | { type: 'LOCATION_SETTLED'; view: string }
+  /** vaul ran its own close (Escape or a swipe past the last stop), its first stop then `echo`. */
+  | { type: 'VAUL_CLOSED'; echo: Stop }
 
 type SheetContext = {
   snap: Stop
   /** The view the sheet last opened for, so a settle can tell whether its move changed one. */
   view: string | null
+  /** The stop vaul's close is due to report, until it does (`closeEcho`). */
+  closeEcho: Stop
   /** The step back in flight: the entry it left, and where it is due to land. */
   landing: { key: string; to: string } | null
 }
@@ -87,11 +91,16 @@ export const sheetMachine = setup({
     tall: ({ event }) => event.type === 'SHOW_RESULTS' && event.tall,
     sameView: ({ context, event }) =>
       event.type === 'LOCATION_SETTLED' && event.view === context.view,
+    isCloseEcho: ({ context, event }) =>
+      event.type === 'VAUL_SNAP' && context.closeEcho !== null && event.next === context.closeEcho,
   },
+  // vaul's own timer is `TRANSITIONS.DURATION` (0.5 s); this only bounds a close whose echo never
+  // came, so it errs long rather than drop the echo it waits for.
+  delays: { closeEcho: 2_000 },
 }).createMachine({
   id: 'sheet',
   type: 'parallel',
-  context: { snap: OPEN_SNAP, view: null, landing: null },
+  context: { snap: OPEN_SNAP, view: null, closeEcho: null, landing: null },
   on: {
     // A new searched place lifts the sheet out of its peek, so results are never fetched into a
     // sheet the visitor cannot see. A view change does not cover it: the geolocate control lives on
@@ -108,11 +117,30 @@ export const sheetMachine = setup({
         snap: ({ context, event }) => (context.snap === PEEK_SNAP ? event.openSnap : PEEK_SNAP),
       }),
     },
-    VAUL_SNAP: {
-      actions: assign({ snap: ({ context, event }) => onVaulSnap(context.snap, event) }),
+    VAUL_SNAP: [
+      // ⚠ vaul's close resets it to its first stop half a second later (`closeDrawer`), for a
+      // drawer it believes it shut. This stack never shuts its sheet — Escape and a swipe only
+      // step back or collapse it — so taken as a stop, that reset collapsed whatever the sheet
+      // opened onto meanwhile: the view a step back landed on, or a Show more pressed in time.
+      { guard: 'isCloseEcho', target: '.vaulClose.idle', actions: assign({ closeEcho: null }) },
+      { actions: assign({ snap: ({ context, event }) => onVaulSnap(context.snap, event) }) },
+    ],
+    VAUL_CLOSED: {
+      target: '.vaulClose.closing',
+      reenter: true,
+      actions: assign({ closeEcho: ({ event }) => event.echo }),
     },
   },
   states: {
+    vaulClose: {
+      initial: 'idle',
+      states: {
+        idle: {},
+        closing: {
+          after: { closeEcho: { target: 'idle', actions: assign({ closeEcho: null }) } },
+        },
+      },
+    },
     // The view-change reset and the collapse live in this region, not at the root: each also
     // settles the intent, and one transition per event keeps their order fixed.
     results: {

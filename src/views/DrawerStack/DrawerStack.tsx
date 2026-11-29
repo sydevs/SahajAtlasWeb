@@ -746,7 +746,13 @@ export function DrawerStack() {
         setActiveSnapPoint={direction === 'bottom' ? setShownSnap : undefined}
         snapPoints={direction === 'bottom' ? shownSnapPoints : undefined}
         wide={wide}
-        onOpenChange={(o) => !o && control.dismiss()}
+        onOpenChange={(o) => {
+          if (o) return
+          if (direction === 'bottom') {
+            sheetStore.send({ type: 'VAUL_CLOSED', echo: shownSnapPoints[0] ?? null })
+          }
+          control.dismiss()
+        }}
       >
         {sheet}
       </Drawer>

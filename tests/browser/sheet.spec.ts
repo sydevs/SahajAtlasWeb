@@ -37,3 +37,22 @@ test('Escape collapses the phone sheet to its peek, and Show more opens it again
   await expect(sheet).not.toHaveAttribute('data-sy-peek', '')
   await expect(showMore).toHaveCount(0)
 })
+
+test('Escape back from a country leaves the first screen open', async ({ page }) => {
+  await page.goto(hostPage('full-map.html'))
+
+  const atlas = widget(page)
+  const sheet = atlas.getByRole('dialog')
+  const country = sheet.getByRole('link', { name: /United Kingdom/ })
+
+  await country.click()
+  await expect(atlas.getByRole('heading', { name: 'United Kingdom', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(country).toBeVisible()
+
+  // ⚠ The defect is a reset vaul's close sends half a second later (`closeDrawer`), so this
+  // asserts an absence across that timer: a wait IS the assertion here. A slower runner fires the
+  // timer later and passes vacuously, never falsely red.
+  await page.waitForTimeout(1_000)
+  await expect(sheet).not.toHaveAttribute('data-sy-peek', '')
+})

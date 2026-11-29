@@ -56,6 +56,54 @@ describe('a new searched place', () => {
   })
 })
 
+describe("vaul's reset after its own close", () => {
+  const ladder = sheetLadder({ classView: false, fit: 500, fold: null })
+  const echo = (next = PEEK_SNAP): SheetEvent => ({
+    type: 'VAUL_SNAP',
+    next,
+    ladder,
+    cap: null,
+    openSnap: OPEN_SNAP,
+  })
+
+  it('does not collapse the view a step back opened onto', () => {
+    const { store, snap } = sheet({ type: 'VAUL_CLOSED', echo: PEEK_SNAP }, view('open'))
+
+    store.send(echo())
+    expect(snap()).toBe(OPEN_SNAP)
+  })
+
+  it('does not undo a Show more pressed before it arrives', () => {
+    const { store, snap } = sheet(
+      { type: 'VAUL_CLOSED', echo: PEEK_SNAP },
+      { type: 'COLLAPSE' },
+      { type: 'TOGGLE', openSnap: OPEN_SNAP },
+    )
+
+    store.send(echo())
+    expect(snap()).toBe(OPEN_SNAP)
+  })
+
+  it('is dropped once, so a later drag to the peek still lands', () => {
+    const { store, snap } = sheet({ type: 'VAUL_CLOSED', echo: PEEK_SNAP }, view('open'))
+
+    store.send(echo())
+    store.send(echo())
+    expect(snap()).toBe(PEEK_SNAP)
+  })
+
+  it('stops waiting once the window has passed', () => {
+    vi.useFakeTimers()
+
+    const { store, snap } = sheet({ type: 'VAUL_CLOSED', echo: PEEK_SNAP }, view('open'))
+
+    vi.advanceTimersByTime(2_000)
+    store.send(echo())
+    expect(snap()).toBe(PEEK_SNAP)
+    vi.useRealTimers()
+  })
+})
+
 describe('the header toggle', () => {
   it('opens a collapsed sheet at the view’s open stop, and collapses any other', () => {
     const { store, snap } = sheet(view('fit', FIT_SNAP))
@@ -174,7 +222,11 @@ describe('"Show N classes"', () => {
     const { store } = sheet({ type: 'SHOW_RESULTS', tall: true }, view('open'))
 
     store.send(settled())
-    expect(store.getSnapshot().value).toEqual({ results: 'idle', landing: 'idle' })
+    expect(store.getSnapshot().value).toEqual({
+      vaulClose: 'idle',
+      results: 'idle',
+      landing: 'idle',
+    })
   })
 })
 
