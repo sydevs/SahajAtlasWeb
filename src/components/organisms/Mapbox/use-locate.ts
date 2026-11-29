@@ -5,29 +5,24 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useLocator } from '@/hooks/use-locator'
 
-/** Where the visitor's last "find me" request stands. */
-export type LocateState = 'idle' | 'waiting' | 'found' | 'failed'
-
 /**
  * "Find my location", driven from our own button through Mapbox's `GeolocateControl`, rendered
  * with `showButton={false}`. Mapbox keeps the blue dot, the accuracy circle and the permission
- * flow; this keeps what its one-shot mode does not: the button's state, and the failure dialog
- * Mapbox never shows (#321).
+ * flow; this keeps what its one-shot mode does not: the failure dialog Mapbox never shows (#321).
  *
  * While the map is mounted its control is the locator's source (`hooks/use-locator.tsx`), so the
- * filters' Near me asks through it too, and draws the same blue dot.
+ * filters' Near me asks through it too, draws the same blue dot, and lights find-me. The button
+ * reads the shared phase itself, wherever it sits, so a phase change re-renders only it.
  *
  * @param onLocated what a fix does — `useGeolocateToSearch`, which opens the results around it.
  */
 export function useLocate(onLocated: (position: GeolocationPosition) => void) {
   const locator = useLocator()
   const geolocateRef = useRef<GeolocateControl>(null)
-  const [state, setState] = useState<LocateState>('idle')
-  const [failed, setFailed] = useState(false)
+  // Only this button's own failure opens the dialog; Near me reports its own in place.
+  const [dialogOpen, setDialogOpen] = useState(false)
   // The request Mapbox is answering now, from either control.
   const answer = useRef<PositionAnswer | null>(null)
-  // Mirrors 'waiting' for `locate`, which stays stable for the memoised controls.
-  const waiting = useRef(false)
 
   useEffect(() => {
     const source: PositionSource = (next) => {
@@ -64,15 +59,6 @@ export function useLocate(onLocated: (position: GeolocationPosition) => void) {
     }
   }, [locator])
 
-  const found = useCallback(
-    (position: GeolocationPosition) => {
-      setState('found')
-      setFailed(false)
-      onLocated(position)
-    },
-    [onLocated],
-  )
-
   const onGeolocate = (position: GeolocationPosition) => {
     const pending = answer.current
 
@@ -81,7 +67,9 @@ export function useLocate(onLocated: (position: GeolocationPosition) => void) {
 
     // An answer that arrives after a reported failure wins: the map and list are right, and an
     // error on top of them would be false.
-    found(position)
+    locator.fix(position)
+    setDialogOpen(false)
+    onLocated(position)
   }
 
   const onError = () => {
@@ -90,23 +78,14 @@ export function useLocate(onLocated: (position: GeolocationPosition) => void) {
   }
 
   const locate = useCallback(() => {
-    // A second tap while this button's request is out would navigate a second time.
-    if (waiting.current) return
+    // A second tap while a request is out — this button's or Near me's — would navigate twice.
+    if (locator.getPhase() === 'locating') return
 
-    waiting.current = true
-    setState('waiting')
-    locator.request().then(
-      (position) => {
-        waiting.current = false
-        found(position)
-      },
-      () => {
-        waiting.current = false
-        setState('failed')
-        setFailed(true)
-      },
-    )
-  }, [locator, found])
+    setDialogOpen(false)
+    // An unmount rejects the request this map was answering (the source's cleanup above), so
+    // neither callback can act for a map that has gone.
+    locator.request().then(onLocated, () => setDialogOpen(true))
+  }, [locator, onLocated])
 
-  return { geolocateRef, state, locate, onError, onGeolocate, failed, setFailed }
+  return { geolocateRef, locate, onError, onGeolocate, dialogOpen, setDialogOpen }
 }

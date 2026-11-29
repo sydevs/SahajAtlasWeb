@@ -49,6 +49,12 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **Near me and the map's find-my-location button share one request.** ([#556]) A position found
+  through the filters' Near me now shows on the map's button too, and a refusal shows only on
+  the control that asked. On a registration form, the line under Register asks for the security
+  check as soon as Cloudflare does, rather than after a fixed wait. Escape and the phone sheet's
+  header now agree on whether the sheet is collapsed, and on a phone, Escape back to the previous
+  page no longer drops the sheet to its peek half a second later.
 - **Searching a place the atlas already has a page for opens that page.** ([#555]) Picking a
   country, region or town from the search field opens its own page, with the filters and sort
   carried across. A neighbourhood or postcode opens the town it sits in. A place with no page, or
@@ -1522,6 +1528,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
   (`//evil.com`) and non-allowlisted-scheme hrefs. Defense in depth — no live hole was
   found. ([#111], [#136])
 
+[#556]: https://github.com/sydevs/SahajAtlasWeb/pull/556
 [#555]: https://github.com/sydevs/SahajAtlasWeb/pull/555
 [#509]: https://github.com/sydevs/SahajAtlasWeb/pull/509
 [#538]: https://github.com/sydevs/SahajAtlasWeb/pull/538

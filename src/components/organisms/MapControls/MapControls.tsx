@@ -1,7 +1,6 @@
 import { memo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocateFixed } from 'lucide-react'
-import { useShallow } from 'zustand/react/shallow'
 
 import { Button } from '@/components/atoms/Button'
 import { HoverLabel } from '@/components/atoms/HoverLabel'
@@ -10,6 +9,7 @@ import { SettingsMenu } from '@/components/molecules/SettingsMenu'
 import { useFindMe } from '@/components/organisms/Mapbox/find-me'
 import { useIsShortViewport } from '@/config/responsive'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
+import { useLocateState } from '@/hooks/use-locator'
 
 export type MapControlsProps = {
   /**
@@ -34,7 +34,9 @@ const publishButton = (button: HTMLButtonElement | null) => useFindMe.setState({
 /** "Find my location", as the map publishes it (`find-me.ts`). */
 function FindMe({ floating }: { floating: boolean }) {
   const { t } = useTranslation()
-  const { locate, state } = useFindMe(useShallow((s) => ({ locate: s.locate, state: s.state })))
+  const locate = useFindMe((s) => s.locate)
+  // The shared request's phase, from either control: a Near me fix lights this button too.
+  const { phase } = useLocateState()
   const label = t('common.map.find_my_location')
 
   // No map to answer it, as in a story of these controls alone.
@@ -44,21 +46,21 @@ function FindMe({ floating }: { floating: boolean }) {
     <Button
       ref={publishButton}
       isIconOnly
-      aria-busy={state === 'waiting' || undefined}
+      aria-busy={phase === 'locating' || undefined}
       aria-label={label}
       radius={floating ? 'full' : 'sm'}
       size={floating ? 'md' : 'sm'}
       variant={floating ? 'floating' : 'ghost'}
       onClick={locate}
     >
-      {state === 'waiting' ? (
+      {phase === 'locating' ? (
         <Spinner decorative color="current" size="sm" />
       ) : (
         <LocateFixed
           className={
-            state === 'found'
+            phase === 'found'
               ? 'text-primary-11'
-              : state === 'failed'
+              : phase === 'failed'
                 ? 'text-danger-11'
                 : undefined
           }

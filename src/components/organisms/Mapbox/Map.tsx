@@ -294,9 +294,9 @@ export function Mapbox({
 
   // Published, so the find-me button can render outside the map, in the inline toolbar.
   useEffect(() => {
-    useFindMe.setState({ locate: locate.locate, state: locate.state })
-  }, [locate.locate, locate.state])
-  useEffect(() => () => useFindMe.setState({ locate: null, state: 'idle' }), [])
+    useFindMe.setState({ locate: locate.locate })
+  }, [locate.locate])
+  useEffect(() => () => useFindMe.setState({ locate: null }), [])
 
   // The tenant's resolved palette, as `BrandTheme` painted the UI from it.
   //
@@ -622,7 +622,7 @@ export function Mapbox({
         <MapCorner>{controls}</MapCorner>
         {action && <MapAction>{action}</MapAction>}
       </ReactMapGL>
-      <Modal open={locate.failed} onOpenChange={locate.setFailed}>
+      <Modal open={locate.dialogOpen} onOpenChange={locate.setDialogOpen}>
         <ModalContent
           closeLabel={t('common.chrome.close')}
           description={t('common.map.location_failed')}
