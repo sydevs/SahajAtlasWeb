@@ -1,16 +1,8 @@
-import { setTimeout as wait } from 'node:timers/promises'
-
 import { describe, expect, test } from 'vitest'
 
 import { auditBridge } from '../../scripts/assert-classic-bridge.mjs'
 
-import {
-  fetchPreview,
-  fetchPreviewSettled,
-  SETTLE_WAIT_MS,
-  settling,
-  skipWithoutPreview,
-} from './_helpers/preview'
+import { fetchPreviewSettled, skipWithoutPreview } from './_helpers/preview'
 
 // Smoke test: does the deploy serve the file a host installs?
 //
@@ -95,28 +87,23 @@ async function crawlFromLoader() {
   const seen = new Set<string>()
   const queue = ['/auto.js']
   const bodies = new Map<string, string>([['/auto.js', body]])
-  let unsettled = new Map<string, string>()
 
   const read = async (path: string) => {
     // Uses GET, not HEAD. The body serves both as the assertion and as the next
     // frontier to crawl. The whole deploy is roughly 440 KiB gzipped, and this
     // lane runs separately from the PR gate.
     //
-    // The raw read, not `fetchPreviewSettled`: the round loop below re-reads every
-    // unsettled path together, so N chunks share one wait instead of paying it each. It
-    // spends the same lane budget, so the two cannot drift apart in how long they wait.
-    const res = await fetchPreview(path).catch((err: unknown) =>
-      err instanceof Error ? err : new Error(String(err)),
-    )
+    // The lane's settle budget is one absolute deadline, so reading each chunk through it
+    // in turn costs no more wall clock than re-reading them in batched rounds would.
+    const res = await fetchPreviewSettled(path).catch((err: unknown) => {
+      // A dropped connection is the settling edge `fetchPreviewSettled` waits out and has
+      // no answer to hand back, so the path is named here instead.
+      broken.push(`${path} → ${err instanceof Error ? err.message : String(err)}`)
 
-    // A dropped connection is the same settling edge as a 5xx, and reaches the round loop
-    // the same way. Without this the crawl called a chunk broken on the one shape of that
-    // edge `fetchPreviewSettled` is documented to wait out, and named no path doing it.
-    if (res instanceof Error) {
-      unsettled.set(path, `${path} → ${res.message}`)
+      return undefined
+    })
 
-      return
-    }
+    if (!res) return
 
     const type = res.headers.get('content-type') ?? ''
 
@@ -127,49 +114,23 @@ async function crawlFromLoader() {
       return
     }
 
-    if (res.status >= 500) {
-      unsettled.set(path, `${path} → ${res.status} ${type}`)
-      // undici holds the connection until the body is read or cancelled, and this one is
-      // re-read every round until the budget runs out.
-      await res.body?.cancel().catch(() => {})
-
-      return
-    }
-
     broken.push(`${path} → ${res.status} ${type}`)
   }
 
-  for (;;) {
-    while (queue.length) {
-      const path = queue.pop() as string
-      const source = bodies.get(path)
+  while (queue.length) {
+    const path = queue.pop() as string
+    const source = bodies.get(path)
 
-      if (!source) continue
+    if (!source) continue
 
-      for (const [, spec] of source.matchAll(RELATIVE_JS)) {
-        const next = resolveFrom(path, spec)
+    for (const [, spec] of source.matchAll(RELATIVE_JS)) {
+      const next = resolveFrom(path, spec)
 
-        if (seen.has(next)) continue
+      if (seen.has(next)) continue
 
-        seen.add(next)
-        await read(next)
-      }
+      seen.add(next)
+      await read(next)
     }
-
-    if (unsettled.size === 0) break
-
-    if (!settling()) {
-      broken.push(...unsettled.values())
-      break
-    }
-
-    const retrying = [...unsettled.keys()]
-
-    unsettled = new Map()
-
-    await wait(SETTLE_WAIT_MS)
-
-    for (const path of retrying) await read(path)
   }
 
   return { seen: [...seen], broken }

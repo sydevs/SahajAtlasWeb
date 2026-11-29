@@ -213,10 +213,10 @@ the commit, and it reds a required check in the merge queue as well as on a pull
 
 So a read waits a 5xx out before it reports the status, rather than leaning on the lane's
 `retry: 2` — each retry reads from scratch, so all three race the same window again.
-`fetchPreviewSettled` (`tests/smoke/_helpers/preview.ts`) is that read, and every single-path spec
-in the lane calls it. A thrown fetch waits with the 5xx, since one of #466's later reads was a
-dropped connection. `fetchPreview` beside it stays the raw read, for a spec about the first
-answer.
+`fetchPreviewSettled` (`tests/smoke/_helpers/preview.ts`) is that read, and every read in the lane
+goes through it, `embed.smoke.test.ts`'s chunk crawl included. A thrown fetch waits with the 5xx,
+since one of #466's later reads was a dropped connection. `fetchPreview` beside it stays the raw
+read, for a spec about the first answer.
 
 ⚠ **The budget is wall clock for the whole lane, not a round count per read**, because the window
 belongs to the deploy's age rather than to any one path. `settling()` owns it, each spec file
@@ -226,10 +226,6 @@ it rather than restating a number. **Per read it was unbounded in aggregate**: 2
 `production-smoke.yml`'s `timeout-minutes: 10` — and a cancelled job is neither failure nor
 success, so the alert step files no `production-red` issue. Keeping the product above the measured
 window is now the lane's whole headroom, so read the helper's ⚠ before tuning either constant.
-
-⚠ **`embed.smoke.test.ts`'s chunk crawl keeps the raw read on purpose.** It re-reads every
-unsettled path in one round, so N chunks share one wait instead of paying it in turn. It spends
-the same `settling()` budget, so neither can wait longer than the other.
 
 ⚠ **This costs the defect the specs exist to catch nothing**, and the reason is the second
 invariant above: a path the deploy does not hold answers the SPA shell with **200 `text/html`**,

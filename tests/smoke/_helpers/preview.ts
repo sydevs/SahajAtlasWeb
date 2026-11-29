@@ -45,7 +45,7 @@ export const SETTLE_WAIT_MS = 3_000
 const SETTLE_UNTIL = Date.now() + SETTLE_ROUNDS * SETTLE_WAIT_MS
 
 /** Whether the lane's settle budget still has time in it. */
-export function settling() {
+function settling() {
   return Date.now() < SETTLE_UNTIL
 }
 
