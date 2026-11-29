@@ -9,6 +9,9 @@
     "finding_classes": "Foglalkozások keresése…",
     "settings": "Beállítások"
   },
+  "countries": {
+    "panel_label": "Országok"
+  },
   "event": {
     "view_photo": "Fotó megtekintése",
     "photo_position": "%{current}. fotó / %{total}",

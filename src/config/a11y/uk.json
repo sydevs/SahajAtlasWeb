@@ -9,6 +9,9 @@
     "finding_classes": "Шукаємо заняття…",
     "settings": "Налаштування"
   },
+  "countries": {
+    "panel_label": "Країни"
+  },
   "event": {
     "view_photo": "Відкрити фото",
     "photo_position": "Фото %{current} з %{total}",

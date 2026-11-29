@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { useDrawerHeadingId } from '@/components/atoms/Drawer'
 import { SkeletonGroup, SkeletonLine } from '@/components/organisms/Skeleton/Skeleton'
 
 const EVENT_HEADER = 'flex shrink-0 flex-col px-gutter pt-1 pb-2 md:pt-4'
@@ -23,11 +24,16 @@ export type EventHeaderProps = {
  * date and location facts follow the chips.
  */
 export function EventHeader({ title, nav }: EventHeaderProps) {
+  // The class's name names the drawer too, once there is one to read.
+  const id = useDrawerHeadingId(Boolean(title))
+
   return (
     <div className={EVENT_HEADER} data-band="header">
       {nav}
       {title ? (
-        <h1 className={EVENT_TITLE}>{title}</h1>
+        <h1 className={EVENT_TITLE} id={id}>
+          {title}
+        </h1>
       ) : (
         <SkeletonGroup>
           <SkeletonLine className="text-xl" width="w-4/5" />

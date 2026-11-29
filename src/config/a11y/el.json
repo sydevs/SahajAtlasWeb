@@ -9,6 +9,9 @@
     "finding_classes": "Αναζήτηση μαθημάτων…",
     "settings": "Ρυθμίσεις"
   },
+  "countries": {
+    "panel_label": "Χώρες"
+  },
   "event": {
     "view_photo": "Προβολή φωτογραφίας",
     "photo_position": "Φωτογραφία %{current} από %{total}",

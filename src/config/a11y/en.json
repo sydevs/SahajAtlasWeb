@@ -9,6 +9,9 @@
     "finding_classes": "Finding classes…",
     "settings": "Settings"
   },
+  "countries": {
+    "panel_label": "Countries"
+  },
   "event": {
     "view_photo": "View photo",
     "photo_position": "Photo %{current} of %{total}",

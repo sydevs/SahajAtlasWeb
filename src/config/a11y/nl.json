@@ -9,6 +9,9 @@
     "finding_classes": "Lessen zoeken…",
     "settings": "Instellingen"
   },
+  "countries": {
+    "panel_label": "Landen"
+  },
   "event": {
     "view_photo": "Foto bekijken",
     "photo_position": "Foto %{current} van %{total}",

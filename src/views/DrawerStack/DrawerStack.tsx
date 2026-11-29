@@ -69,6 +69,7 @@ import {
 import { useFitSnap } from '@/views/DrawerStack/use-fit-snap'
 import { DrawerControlContext, NO_DRAWER_CONTROL } from '@/views/shared'
 import { DrawerErrorFallback, DrawerLoading } from '@/views/fallbacks'
+import { panelLabel } from '@/views/nav-names'
 import { CountriesView } from '@/views/CountriesView/CountriesView'
 import { SearchView } from '@/views/SearchView/SearchView'
 import { FilterView } from '@/views/FilterView/FilterView'
@@ -591,10 +592,13 @@ export function DrawerStack() {
   // parent to climb to, and correctly keeps no handle. Map mode is always dismissible, so
   // this resolves to the atom's old answer there.
   const sheetDismissible = hasMap || step !== undefined
+  // A view's heading names the panel (#533), except the root's, which reads the same as the name
+  // of the compact card's dialog around this panel.
   const sheet = (
     <DrawerContent
-      aria-label={t('countries.title')}
+      aria-label={panelLabel(top, { t })}
       handle={direction === 'bottom' && sheetDismissible}
+      namedByHeading={top !== null}
       /**
        * The last rung of the Escape ladder, and the only place it can be built.
        *

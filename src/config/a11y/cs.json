@@ -9,6 +9,9 @@
     "finding_classes": "Hledáme lekce…",
     "settings": "Nastavení"
   },
+  "countries": {
+    "panel_label": "Země"
+  },
   "event": {
     "view_photo": "Zobrazit fotku",
     "photo_position": "Fotka %{current} z %{total}",

@@ -9,6 +9,9 @@
     "finding_classes": "Kurse werden gesucht …",
     "settings": "Einstellungen"
   },
+  "countries": {
+    "panel_label": "Länder"
+  },
   "event": {
     "view_photo": "Foto ansehen",
     "photo_position": "Foto %{current} von %{total}",

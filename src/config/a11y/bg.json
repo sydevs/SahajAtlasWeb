@@ -9,6 +9,9 @@
     "finding_classes": "Търсим занимания…",
     "settings": "Настройки"
   },
+  "countries": {
+    "panel_label": "Държави"
+  },
   "event": {
     "view_photo": "Преглед на снимката",
     "photo_position": "Снимка %{current} от %{total}",

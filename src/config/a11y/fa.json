@@ -9,6 +9,9 @@
     "finding_classes": "در حال یافتن کلاس‌ها…",
     "settings": "تنظیمات"
   },
+  "countries": {
+    "panel_label": "کشورها"
+  },
   "event": {
     "view_photo": "مشاهده عکس",
     "photo_position": "عکس %{current} از %{total}",

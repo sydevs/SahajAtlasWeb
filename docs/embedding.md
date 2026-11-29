@@ -1278,8 +1278,10 @@ you needed than have you reach through the boundary.
 The widget renders as a labelled `role="region"` landmark, so a screen-reader user can jump to
 and out of it rather than meeting an unbounded run of content mid-page. It carries its own `lang`
 and `dir`, tracking the active locale — your page's `<html lang>` is almost never the widget's.
-The place-search field inside it is a named `search` landmark, and each panel is a dialog with a
-name, so the search, the filters and the results are told apart.
+The place-search field inside it is a named `search` landmark, and each panel is a dialog named
+for what it shows: the heading on screen ("United Kingdom", "Filters", a class's title), or
+"Search" where the search field leads. The first page's panel is called "Countries", since its
+heading reads the same as the widget's own name.
 
 Inside that landmark, every control the widget draws:
 

@@ -2,8 +2,10 @@ import {
   type CSSProperties,
   type ReactNode,
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -198,13 +200,40 @@ export function DrawerSlotsProvider({
   )
 }
 
+/** Hands the enclosing dialog's name to a heading by its id, and returns the release. */
+type HeadingClaim = (id: string) => () => void
+
+const HeadingClaimContext = createContext<HeadingClaim | null>(null)
+
+/**
+ * The id for a heading that names the enclosing `DrawerContent` in place of its `aria-label`, so
+ * the panel is called what its view shows (#533). The latest heading to mount wins. Outside a
+ * drawer, or with `names` false, it claims nothing.
+ */
+export function useDrawerHeadingId(names = true): string {
+  const id = useId()
+  const claim = useContext(HeadingClaimContext)
+
+  useLayoutEffect(() => (names && claim ? claim(id) : undefined), [claim, id, names])
+
+  return id
+}
+
 export type DrawerContentProps = {
-  /** The accessible name for the dialog. Radix requires one. It renders sr-only. */
+  /**
+   * The dialog's accessible name while no heading inside names it (`useDrawerHeadingId`). Radix
+   * requires one. It renders sr-only.
+   */
   'aria-label': string
   children: ReactNode
   className?: string
   /** Shows the drag handle. Defaults to true for bottom sheets (never when filled). */
   handle?: boolean
+  /**
+   * Whether a heading inside may name the dialog in place of `aria-label`. Off where that heading
+   * reads the same as a dialog around this one, so a screen reader would hear one name twice.
+   */
+  namedByHeading?: boolean
   /**
    * Escape, before vaul acts on it.
    *
@@ -223,11 +252,20 @@ export function DrawerContent({
   children,
   className,
   handle,
+  namedByHeading = true,
   onEscapeKeyDown,
 }: DrawerContentProps) {
   const { slots, direction, mode, wide, container, initialTransform } = useDrawerSlots()
   // State, not a ref: the portal mounts the panel a pass after this component does.
   const [panel, setPanel] = useState<HTMLDivElement | null>(null)
+  // A stack, not a slot: in a cross-fade the arriving view claims before the leaving one releases.
+  const [headings, setHeadings] = useState<readonly string[]>([])
+  const claimHeading = useCallback<HeadingClaim>((id) => {
+    setHeadings((ids) => [...ids, id])
+
+    return () => setHeadings((ids) => ids.filter((other) => other !== id))
+  }, [])
+  const heading = namedByHeading ? headings.at(-1) : undefined
 
   useSheetDragClaim(direction === 'bottom' && mode !== 'filled' ? panel : null)
 
@@ -278,6 +316,9 @@ export function DrawerContent({
     <Vaul.Portal container={target ?? undefined}>
       <Vaul.Content
         ref={setPanel}
+        // A spread, because an explicit `undefined` would override the id Radix points at its
+        // title below and leave the dialog unnamed.
+        {...(heading ? { 'aria-labelledby': heading } : {})}
         aria-describedby={undefined}
         className={slots.content({ className })}
         style={
@@ -287,11 +328,12 @@ export function DrawerContent({
         }
         onEscapeKeyDown={onEscapeKeyDown}
       >
-        {/* One Radix title, sr-only. The visible header, if any, is a separate
-            child. So this never renders two <Dialog.Title>s. */}
-        <Vaul.Title className="sr-only">{ariaLabel}</Vaul.Title>
+        {/* The fallback name, sr-only, and gone once a heading names the dialog, so browsing it
+            never reads a name above the one announced. The visible header is a separate child, so
+            this never renders two <Dialog.Title>s. */}
+        {!heading && <Vaul.Title className="sr-only">{ariaLabel}</Vaul.Title>}
         {showHandle && <Vaul.Handle className={slots.handle()} />}
-        {children}
+        <HeadingClaimContext.Provider value={claimHeading}>{children}</HeadingClaimContext.Provider>
       </Vaul.Content>
     </Vaul.Portal>
   )

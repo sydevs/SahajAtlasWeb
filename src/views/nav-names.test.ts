@@ -2,7 +2,9 @@ import type { TFunction } from 'i18next'
 
 import { describe, it, expect } from 'vitest'
 
-import { backLabel } from './nav-names'
+import { backLabel, panelLabel } from './nav-names'
+
+import { resolveStack } from '@/lib/shape'
 
 // A stand-in for i18next. It returns the en copy for the handful of keys this test
 // reaches, so the assertions read as the sentence a screen reader would speak, not a key.
@@ -17,6 +19,8 @@ const t = ((key: string, opts?: { title?: string; place?: string }) => {
     'online.title': 'Online classes',
     'calendar.title': 'Calendar',
     'filters.chrome.title': 'Filters',
+    'countries.title': 'Free meditation classes',
+    'countries.a11y.panel_label': 'Countries',
   }
 
   return copy[key] ?? key
@@ -57,5 +61,26 @@ describe('backLabel', () => {
     // Whatever the caches hold, Back is a button. A button with no accessible name is a worse
     // outcome than a vague one.
     for (const route of ['/', '/gb/london/7/register']) expect(backLabel(route, { t })).toBeTruthy()
+  })
+})
+
+describe('panelLabel', () => {
+  const top = (route: string) => resolveStack(route).at(-1)
+
+  it("gives the root its own name, apart from the widget's", () => {
+    expect(panelLabel(top('/'), naming)).toBe('Countries')
+  })
+
+  it.each([
+    ['/search', 'Search'],
+    ['/gb', 'United Kingdom'],
+    ['/gb/online', 'Online classes'],
+    ['/calendar', 'Calendar'],
+  ])('names %s as Back names it', (route, label) => {
+    expect(panelLabel(top(route), naming)).toBe(label)
+  })
+
+  it('names a class, which only its own title names, as the atlas until that arrives', () => {
+    expect(panelLabel(top('/gb/london/7'), naming)).toBe('Free meditation classes')
   })
 })

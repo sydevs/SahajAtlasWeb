@@ -9,6 +9,9 @@
     "finding_classes": "Recherche des cours…",
     "settings": "Réglages"
   },
+  "countries": {
+    "panel_label": "Pays"
+  },
   "event": {
     "view_photo": "Voir la photo",
     "photo_position": "Photo %{current} sur %{total}",

@@ -9,6 +9,9 @@
     "finding_classes": "Read once while a list of places or classes is loading, in place of the placeholder rows drawn on screen.",
     "settings": "Names the settings cog button."
   },
+  "countries": {
+    "panel_label": "Names the panel on the atlas’s first page, which lists the countries holding classes, with online classes and the place search above them. Its visible heading reads the same as the atlas’s own name, so the panel takes this one instead and a screen reader can tell the two apart."
+  },
   "event": {
     "view_photo": "Names a photo in an event’s image gallery that has no description of its own; activating it opens the photo full size.",
     "photo_position": "The accessible name of the full-size photo viewer, read as it opens; a class with one photo reads “Photo 1 of 1”. `%{current}` = the photo on screen, counting from 1; `%{total}` = how many photos the class has.",

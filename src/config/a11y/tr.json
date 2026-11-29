@@ -9,6 +9,9 @@
     "finding_classes": "Dersler aranıyor…",
     "settings": "Ayarlar"
   },
+  "countries": {
+    "panel_label": "Ülkeler"
+  },
   "event": {
     "view_photo": "Fotoğrafı görüntüle",
     "photo_position": "Fotoğraf %{current} / %{total}",

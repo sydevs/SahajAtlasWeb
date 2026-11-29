@@ -4,7 +4,7 @@ import type { StackEntry } from '@/lib/shape'
 import { isoCountryCode, resolveStack, searchedPlaceName } from '@/lib/shape'
 
 /**
- * What a place in the widget is CALLED, for the Back button.
+ * What a place in the widget is CALLED, for the Back button and for a drawer no heading names.
  *
  * Names come from caches the app has already filled, read cache-only, so a miss costs the
  * specific name and never the control. This is pure, so it tests without pulling mapbox-gl, vaul
@@ -102,4 +102,17 @@ export function backLabel(route: string, naming: NavNaming): string {
   const title = entryName(entry, naming)
 
   return title ? t('common.chrome.back_to', { title }) : t('common.chrome.back')
+}
+
+/**
+ * The drawer's name wherever no heading in it names it: what Back calls the page. The root always
+ * takes its own, because its heading reads the same as the widget's own name, which a dialog
+ * around the drawer can carry too (#533).
+ */
+export function panelLabel(entry: StackEntry | null | undefined, naming: NavNaming): string {
+  const { t } = naming
+
+  if (!entry) return t('countries.a11y.panel_label')
+
+  return entryName(entry, naming) ?? t('countries.title')
 }

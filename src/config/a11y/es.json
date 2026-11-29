@@ -9,6 +9,9 @@
     "finding_classes": "Buscando clases…",
     "settings": "Ajustes"
   },
+  "countries": {
+    "panel_label": "Países"
+  },
   "event": {
     "view_photo": "Ver foto",
     "photo_position": "Foto %{current} de %{total}",

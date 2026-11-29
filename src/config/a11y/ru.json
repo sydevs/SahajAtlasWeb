@@ -9,6 +9,9 @@
     "finding_classes": "Ищем занятия…",
     "settings": "Настройки"
   },
+  "countries": {
+    "panel_label": "Страны"
+  },
   "event": {
     "view_photo": "Открыть фото",
     "photo_position": "Фото %{current} из %{total}",

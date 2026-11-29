@@ -9,6 +9,9 @@
     "finding_classes": "Căutăm cursuri…",
     "settings": "Setări"
   },
+  "countries": {
+    "panel_label": "Țări"
+  },
   "event": {
     "view_photo": "Vezi fotografia",
     "photo_position": "Fotografia %{current} din %{total}",

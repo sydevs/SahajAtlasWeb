@@ -9,6 +9,9 @@
     "finding_classes": "Դասերի որոնում…",
     "settings": "Կարգավորումներ"
   },
+  "countries": {
+    "panel_label": "Երկրներ"
+  },
   "event": {
     "view_photo": "Դիտել լուսանկարը",
     "photo_position": "Լուսանկար %{current}՝ %{total}-ից",

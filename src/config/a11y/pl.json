@@ -9,6 +9,9 @@
     "finding_classes": "Szukamy zajęć…",
     "settings": "Ustawienia"
   },
+  "countries": {
+    "panel_label": "Kraje"
+  },
   "event": {
     "view_photo": "Wyświetl zdjęcie",
     "photo_position": "Zdjęcie %{current} z %{total}",
