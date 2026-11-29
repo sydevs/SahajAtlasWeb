@@ -30,9 +30,12 @@ permissions:
 # some of these files: `ci-workflows.test.ts` parses `docs/embedding.md`, `docs/testing.md` and
 # `docs/rules/deployment.md`, and `host-reset.test.ts` parses `docs/embedding.md`, so a change to
 # any of them must run the unit lane. No other markdown file, and nothing under `.claude/` or
-# `.vscode/`, is read by a build, lint, test or script (eslint ignores `.claude/`; nothing here
-# runs a formatter). A new file under `docs/` that is not on this list takes the full lane,
-# which fails safe.
+# `.vscode/`, is read by a build, lint, test or script (eslint ignores `.claude/`, and
+# `.prettierignore` does too). A new file under `docs/` that is not on this list takes the full
+# lane, which fails safe.
+#
+# ⚠ The formatting gate is the one step the light lane still runs, so being on this list is no
+# longer the same as being ungated — a guide is exactly what that gate exists to check (#468).
 env:
   LIGHT_PATHS: '(^|/)(AGENTS|CLAUDE|README|CHANGELOG|DESIGN_SYSTEM|STORYBOOK)\.md$|^docs/(architecture|environment|mcp-setup|security-triggers|stacked-prs)\.md$|^docs/rules/(code-comments|data-layer|i18n-and-state|mapbox)\.md$|^\.claude/|^\.vscode/'
 
@@ -63,16 +66,20 @@ jobs:
         uses: sydevs/claude-workflow/.github/actions/change-scope@main
         with:
           light: ${{ env.LIGHT_PATHS }}
+      # Ungated: the formatting gate below runs on both lanes, and prettier needs the
+      # `prettier-plugin-tailwindcss` that `.prettierrc` names. Measured locally, 4 cores,
+      # 2026-11-29: 10s for a warm-store `pnpm install`, 14s for `pnpm format:check`.
+      #
       # Reads `packageManager` from package.json.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-        if: ${{ steps.scope.outputs.full == 'true' }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        if: ${{ steps.scope.outputs.full == 'true' }}
         with:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-        if: ${{ steps.scope.outputs.full == 'true' }}
+      # ⚠ Ungated on purpose: a docs-only change takes the light lane, and a guide is exactly
+      # what this gate checks (#468, root `AGENTS.md`).
+      - run: pnpm format:check
       # A PR that changes a copied contract (the SahajCloud types and the atlas URL contract,
       # `contractSync` in sydevs/claude-workflow's loop-config.json) must leave it exactly as
       # its sync command writes it. A PR that leaves them alone passes, however far SahajCloud

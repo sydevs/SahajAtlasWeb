@@ -501,6 +501,54 @@ describe("ci.yml's gate job, on the unit lane", () => {
   })
 })
 
+// The formatting gate (#468; the root `AGENTS.md` carries why it exists). Each half of it fails
+// silently: gated on the full lane it would skip the docs-only change it exists for, and an
+// ignore entry that goes missing reds a file whose producer writes the bytes.
+describe("ci.yml's gate job, on formatting", () => {
+  // ⚠ The inverse of every other pin here: this step may carry NO `if:`, the light lane's
+  // included. A guide is what the light lane is for, and what this gate measures.
+  it('carries no if:, nor does the install it needs', () => {
+    // ⚠ Match the YAML, never the step, as the Chromium pins above do: a chunk ends at the next
+    // `- `, so it carries the following step's leading comments, and a comment writing an `if:`
+    // or a command as an example would red this for nothing.
+    const gateSteps = steps(gateJob).map((step) => step.replace(/^\s*#.*$/gm, ''))
+    const checks = gateSteps.filter((step) => /^\s*run: pnpm format:check$/m.test(step))
+    const setup = gateSteps.filter((step) =>
+      /pnpm\/action-setup|actions\/setup-node|run: pnpm install/.test(step),
+    )
+
+    expect(checks).toHaveLength(1)
+    expect(setup).toHaveLength(3)
+    for (const step of [...checks, ...setup]) expect(step).not.toMatch(/^\s*if:/m)
+  })
+
+  // Coupled by construction, not by two literals: a `format` that reaches less than the check
+  // leaves the gate red after `pnpm format`, and the next author formats by hand — which is the
+  // drift this closes, one file at a time. The literal is the scope, which must stay the repo.
+  it('fixes exactly what it checks', () => {
+    const { scripts } = readPackage()
+
+    expect(scripts['format:check']).toBe('prettier --check .')
+    expect(scripts.format).toBe(scripts['format:check'].replace('--check', '--write'))
+  })
+
+  // why: .prettierignore, beside each entry.
+  it('excludes what prettier may not rewrite, and what no unattended run could', () => {
+    const ignored = readRepoSource('.prettierignore').split('\n')
+
+    for (const path of [
+      'src/types/payload/',
+      'src/lib/shape/atlas-url-contract.json',
+      'src/config/translations.en.json',
+      'pnpm-lock.yaml',
+      '.claude/',
+      '.mcp.json',
+      '.vscode/',
+    ])
+      expect(ignored, path).toContain(path)
+  })
+})
+
 // A tag is a name its owner can move, and a workflow that names one runs whatever the tag points
 // at on the day — with this repository's secrets in reach. A commit SHA cannot move, so a new
 // release arrives only as a pull request somebody reads (`.github/dependabot.yml` opens it).
