@@ -64,6 +64,11 @@ describe('entry-file caching', () => {
   test.skipIf(skipWithoutPreview).each(ENTRY_FILES)('%s is readable cross-origin', async (path) => {
     const res = await fetchPreviewSettled(path)
 
+    // The lane's second invariant, as the sibling case above states it: the site-wide rule
+    // carries this header on an error page and on the SPA shell too, so without the type
+    // this case passes for a file the deploy cannot serve at all.
+    expect(res.headers.get('content-type')).toMatch(/javascript|ecmascript/i)
+
     // A `type="module"` script fetches in CORS mode, so this header is a rendering
     // requirement, not a nicety. The font makes the same argument (#91).
     //
@@ -102,7 +107,6 @@ describe('entry-file caching', () => {
 
     const res = await fetchPreviewSettled(asset as string)
 
-    // Named for the same reason the path is discovered: a hashed name cannot be in the title.
     expect(res.status, `${asset} did not serve`).toBe(200)
     expect(res.headers.get('access-control-allow-origin')).toBe('*')
   })

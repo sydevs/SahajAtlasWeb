@@ -76,6 +76,11 @@ describe('indexing directives', () => {
     // its own rule's `Cache-Control` is what the `/*` rule could displace.
     const res = await fetchPreviewSettled('/embed.js')
 
+    // Both headers come from the site-wide rule, which covers an error page and the SPA
+    // shell as well, so the type is what keeps this case about `/embed.js` — the same
+    // reason the case above asserts it.
+    expect(res.headers.get('content-type')).toMatch(/javascript|ecmascript/i)
+
     expect(res.headers.get('access-control-allow-origin')).toBe('*')
     expect(res.headers.get('x-robots-tag')).toMatch(/noindex/i)
   })

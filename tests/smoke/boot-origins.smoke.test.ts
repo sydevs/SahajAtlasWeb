@@ -111,8 +111,6 @@ function fetchGraph() {
       paths.map(async (path) => {
         const res = await fetchPreviewSettled(path)
 
-        // Named, because the path is content-hashed and so cannot be in the spec's title.
-        // A bare status leaves a reader with nothing to re-read by hand.
         expect(res.status, `${path} did not serve`).toBe(200)
 
         return { path, body: await res.text() }

@@ -211,27 +211,29 @@ on all three attempts of a commit whose every other required check was green —
 reads of that same pinned preview answered 200. So this is a read of the deploy going wrong, never
 the commit, and it reds a required check in the merge queue as well as on a pull request.
 
-So a read waits a 5xx out for `SETTLE_ROUNDS` × `SETTLE_WAIT_MS` before it reports the status,
-rather than leaning on the lane's `retry: 2` — each retry reads from scratch, so all three race
-the same window again. `fetchPreviewSettled` (`tests/smoke/_helpers/preview.ts`) is that read, and
-every single-path spec in the lane calls it. A thrown fetch waits with the 5xx, because a dropped
-connection is the same settling edge wearing different clothes. `fetchPreview` beside it stays the
-raw read, for a spec that has to see the first answer.
+So a read waits a 5xx out before it reports the status, rather than leaning on the lane's
+`retry: 2` — each retry reads from scratch, so all three race the same window again.
+`fetchPreviewSettled` (`tests/smoke/_helpers/preview.ts`) is that read, and every single-path spec
+in the lane calls it. A thrown fetch waits with the 5xx, since one of #466's later reads was a
+dropped connection. `fetchPreview` beside it stays the raw read, for a spec about the first
+answer.
 
-⚠ **The budget has one home, and two things are coupled to it.** Keep its product above the
-window the helper's own comment records, and keep `vitest.smoke.config.ts`'s `testTimeout` above
-that product — under it, a path that 5xx's for ever times a spec out instead of letting it name
-the path and the status. The lane carries one timeout for that reason rather than a per-spec one
-on each settling read.
+⚠ **The budget is wall clock for the whole lane, not a round count per read**, because the window
+belongs to the deploy's age rather than to any one path. `settling()` owns it, each spec file
+spends it at most once, retries included, and `vitest.smoke.config.ts` derives `testTimeout` from
+it rather than restating a number. **Per read it was unbounded in aggregate**: 23 cases × `retry:
+2` each starting a fresh budget took 12 minutes to red a wholly-5xx host, past
+`production-smoke.yml`'s `timeout-minutes: 10` — and a cancelled job is neither failure nor
+success, so the alert step files no `production-red` issue. Keeping the product above the measured
+window is now the lane's whole headroom, so read the helper's ⚠ before tuning either constant.
 
 ⚠ **`embed.smoke.test.ts`'s chunk crawl keeps the raw read on purpose.** It re-reads every
-unsettled path in one round, so N chunks share one wait instead of paying it in turn, and it
-spends the same budget by importing the two constants rather than declaring its own.
+unsettled path in one round, so N chunks share one wait instead of paying it in turn. It spends
+the same `settling()` budget, so neither can wait longer than the other.
 
 ⚠ **This costs the defect the specs exist to catch nothing**, and the reason is the second
 invariant above: a path the deploy does not hold answers the SPA shell with **200 `text/html`**,
-never a 5xx. Do not widen the wait to a non-5xx status: that is the half that must stay instant,
-and it is what every spec here asserts on a body or a content type rather than a bare 200.
+never a 5xx. Do not widen the wait to a non-5xx status: that is the half that must stay instant.
 
 ### A deployed file is not a working one — check the origins the bundle will REQUEST
 
@@ -355,9 +357,16 @@ Every spec reads both hosts alike. Count the lane rather than trusting a figure,
 makes its cases and its declarations differ. Measured 2026-10-06 against the 16 it
 was then: all 16 passed against `sahajatlas.com`. Re-measured 2026-10-13 against the playground
 on its Worker (`PREVIEW_URL=https://design.sahajatlas.com pnpm test:smoke`, #279): **10 of the 17
-failed**, so the lane is not vacuously green. The ten are every spec that reads the app's own
+failed**, so the lane is not vacuously green. The ten were every spec that reads the app's own
 files — `boot-origins`, both entry-file `cache-headers`, both `embed`, the three `robots` cases,
 `root` and `spa-fallback`.
+
+**Re-measured 2026-11-29 at 23 cases: all 23 pass against `sahajatlas.com`, and 18 fail against
+the playground**, in 2.2s — count them off a run, never off a figure here. Four of those 18 passed
+until this measurement: the two header-only cases read the site-wide `/*` rule, which the
+playground serves on its own files, so they said nothing about the app's entry files until each
+gained the content-type assertion its sibling case already had. None of the 18 is a 5xx, so none
+of them waits, which is the check that the settle budget above left the instant half alone.
 
 **On 2026-10-03 the custom domain was 14 of 16, and that split was the lane's first find.** The
 two cache-header specs failed on the unhashed loader files while `sahajatlas.pages.dev` passed all

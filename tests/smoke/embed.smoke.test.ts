@@ -7,8 +7,8 @@ import { auditBridge } from '../../scripts/assert-classic-bridge.mjs'
 import {
   fetchPreview,
   fetchPreviewSettled,
-  SETTLE_ROUNDS,
   SETTLE_WAIT_MS,
+  settling,
   skipWithoutPreview,
 } from './_helpers/preview'
 
@@ -103,8 +103,21 @@ async function crawlFromLoader() {
     // lane runs separately from the PR gate.
     //
     // The raw read, not `fetchPreviewSettled`: the round loop below re-reads every
-    // unsettled path together, so N chunks share one wait instead of paying it each.
-    const res = await fetchPreview(path)
+    // unsettled path together, so N chunks share one wait instead of paying it each. It
+    // spends the same lane budget, so the two cannot drift apart in how long they wait.
+    const res = await fetchPreview(path).catch((err: unknown) =>
+      err instanceof Error ? err : new Error(String(err)),
+    )
+
+    // A dropped connection is the same settling edge as a 5xx, and reaches the round loop
+    // the same way. Without this the crawl called a chunk broken on the one shape of that
+    // edge `fetchPreviewSettled` is documented to wait out, and named no path doing it.
+    if (res instanceof Error) {
+      unsettled.set(path, `${path} → ${res.message}`)
+
+      return
+    }
+
     const type = res.headers.get('content-type') ?? ''
 
     if (res.status === 200 && /javascript|ecmascript/i.test(type)) {
@@ -116,6 +129,9 @@ async function crawlFromLoader() {
 
     if (res.status >= 500) {
       unsettled.set(path, `${path} → ${res.status} ${type}`)
+      // undici holds the connection until the body is read or cancelled, and this one is
+      // re-read every round until the budget runs out.
+      await res.body?.cancel().catch(() => {})
 
       return
     }
@@ -123,7 +139,7 @@ async function crawlFromLoader() {
     broken.push(`${path} → ${res.status} ${type}`)
   }
 
-  for (let round = 0; ; round += 1) {
+  for (;;) {
     while (queue.length) {
       const path = queue.pop() as string
       const source = bodies.get(path)
@@ -142,7 +158,7 @@ async function crawlFromLoader() {
 
     if (unsettled.size === 0) break
 
-    if (round >= SETTLE_ROUNDS) {
+    if (!settling()) {
       broken.push(...unsettled.values())
       break
     }
