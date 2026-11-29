@@ -4,7 +4,7 @@ import { CalendarPlus, ChevronDown } from 'lucide-react'
 
 import { Button } from '@/components/atoms/Button'
 import { Link } from '@/components/atoms/Link'
-import { menuChrome } from '@/components/atoms/Menu'
+import { Menu, MenuContent, MenuItem } from '@/components/atoms/Menu'
 import {
   type IcsEventInput,
   buildEventIcs,
@@ -15,7 +15,6 @@ import {
   icsFileName,
 } from '@/lib/ics'
 import { saveBlob } from '@/lib/download'
-import { frameCollision, overlayContainer } from '@/lib/overlay'
 
 export type AddToCalendarProps = {
   /** Everything the export needs. The caller builds it from the FULL event doc.
@@ -67,10 +66,6 @@ function downloadEventIcs(event: IcsEventInput) {
   )
 }
 
-const { surface, row } = menuChrome({ rows: 'stacked' })
-const menu = surface()
-const item = row()
-
 /**
  * "Add to calendar" on the registration confirmation (issue #105): one button opening a
  * menu of calendar services, instead of a row of five brand buttons.
@@ -82,7 +77,7 @@ const item = row()
  * Outlook), so its row says plainly that it downloads a file.
  *
  * Built on Radix DropdownMenu (as SortMenu is) for real menu semantics: roving focus,
- * typeahead, and Escape.
+ * typeahead, and Escape. `rows="stacked"` is the skin for a label over a sub-label.
  */
 export function AddToCalendar({ event }: AddToCalendarProps) {
   const { t } = useTranslation()
@@ -90,7 +85,7 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
   // `modal={false}`: this opens inside a vaul drawer, whose drag and scroll fight
   // Radix's modal scroll-lock.
   return (
-    <DropdownMenu.Root modal={false}>
+    <Menu modal={false} rows="stacked">
       <DropdownMenu.Trigger asChild>
         <Button className="w-full" color="secondary" variant="flat">
           <CalendarPlus size={16} />
@@ -99,21 +94,19 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
         </Button>
       </DropdownMenu.Trigger>
 
-      <DropdownMenu.Portal container={overlayContainer()}>
-        <DropdownMenu.Content align="start" className={menu} sideOffset={8} {...frameCollision()}>
-          {calendarLinkTargets(event).map(({ href, label, opensPage }) => (
-            <DropdownMenu.Item key={label} asChild className={item}>
-              <Link href={href} target={opensPage ? '_blank' : undefined}>
-                {label}
-              </Link>
-            </DropdownMenu.Item>
-          ))}
+      <MenuContent align="start">
+        {calendarLinkTargets(event).map(({ href, label, opensPage }) => (
+          <MenuItem key={label} asChild>
+            <Link href={href} target={opensPage ? '_blank' : undefined}>
+              {label}
+            </Link>
+          </MenuItem>
+        ))}
 
-          <DropdownMenu.Item className={item} onSelect={() => downloadEventIcs(event)}>
-            <span>{t('event.actions.download_ics')}</span>
-          </DropdownMenu.Item>
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+        <MenuItem onSelect={() => downloadEventIcs(event)}>
+          <span>{t('event.actions.download_ics')}</span>
+        </MenuItem>
+      </MenuContent>
+    </Menu>
   )
 }

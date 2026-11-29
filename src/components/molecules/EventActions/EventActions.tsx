@@ -7,7 +7,7 @@ import { Check, Copy, Globe, MessageCircle, Navigation, Phone, Share } from 'luc
 
 import { Button } from '@/components/atoms/Button'
 import { Link } from '@/components/atoms/Link'
-import { menuChrome } from '@/components/atoms/Menu'
+import { Menu, MenuContent, MenuItem, MenuLabel } from '@/components/atoms/Menu'
 // The leaf path, not the barrel: ShareButton owns react-share, which the interface's own download
 // must not carry (#96). EventDetails, which renders this row, is itself a lazy chunk.
 import { ShareButton } from '@/components/molecules/ShareContent'
@@ -16,7 +16,6 @@ import { useViewerCountry } from '@/hooks/use-viewer-country'
 import { useCopy } from '@/hooks/use-copy'
 import { type DirectionsLink, directionsLinks, mapProvidersForCountry } from '@/lib/maps/providers'
 import { telHref, whatsappHref } from '@/lib/shape'
-import { frameCollision, overlayContainer } from '@/lib/overlay'
 import { isIOS } from '@/lib/platform'
 import { Event } from '@/types'
 
@@ -106,28 +105,19 @@ function ActionContent({ icon, label }: ActionContentProps) {
   )
 }
 
-const { surface, row, label: caption } = menuChrome()
-const MENU = surface()
-const ITEM = row()
-const CAPTION = caption()
-
-// A menu opened from the row: the trigger is the row's button, the content portals to the theme
-// root. `modal={false}`: this opens inside a vaul drawer, whose drag and scroll fight Radix's
+// A menu opened from the row: the trigger is the row's button, the surface comes from the `Menu`
+// atom. `modal={false}`: this opens inside a vaul drawer, whose drag and scroll fight Radix's
 // modal scroll-lock.
 function ActionMenu({ trigger, children }: { trigger: ReactNode; children: ReactNode }) {
   return (
-    <DropdownMenu.Root modal={false}>
+    <Menu modal={false}>
       <DropdownMenu.Trigger asChild>
         <Button className={ACTION} variant="flat">
           {trigger}
         </Button>
       </DropdownMenu.Trigger>
-      <DropdownMenu.Portal container={overlayContainer()}>
-        <DropdownMenu.Content align="start" className={MENU} sideOffset={8} {...frameCollision()}>
-          {children}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+      <MenuContent align="start">{children}</MenuContent>
+    </Menu>
   )
 }
 
@@ -136,11 +126,11 @@ function DirectionsMenu({ links, label }: { links: DirectionsLink[]; label: stri
   return (
     <ActionMenu trigger={<ActionContent icon={<Navigation size={ICON_SIZE} />} label={label} />}>
       {links.map(({ provider, name, href }) => (
-        <DropdownMenu.Item key={provider} asChild className={ITEM}>
+        <MenuItem key={provider} asChild>
           <Link href={href} target="_blank">
             {name}
           </Link>
-        </DropdownMenu.Item>
+        </MenuItem>
       ))}
     </ActionMenu>
   )
@@ -168,23 +158,22 @@ function ContactMenu({
 
   return (
     <ActionMenu trigger={<ActionContent icon={<Phone size={ICON_SIZE} />} label={label} />}>
-      {name && <DropdownMenu.Label className={CAPTION}>{name}</DropdownMenu.Label>}
-      <DropdownMenu.Item asChild className={ITEM}>
+      {name && <MenuLabel>{name}</MenuLabel>}
+      <MenuItem asChild>
         <Link href={telHref(phone)}>
           <Phone aria-hidden size={16} />
           <span ref={numberRef}>{phone}</span>
         </Link>
-      </DropdownMenu.Item>
+      </MenuItem>
       {whatsapp && (
-        <DropdownMenu.Item asChild className={ITEM}>
+        <MenuItem asChild>
           <Link href={whatsapp} target="_blank">
             <MessageCircle aria-hidden size={16} />
             WhatsApp
           </Link>
-        </DropdownMenu.Item>
+        </MenuItem>
       )}
-      <DropdownMenu.Item
-        className={ITEM}
+      <MenuItem
         onSelect={(event) => {
           // Stay open, so the row can say it worked.
           event.preventDefault()
@@ -193,7 +182,7 @@ function ContactMenu({
       >
         {copied ? <Check aria-hidden size={16} /> : <Copy aria-hidden size={16} />}
         {copied ? t('common.chrome.copied') : t('event.actions.copy_number')}
-      </DropdownMenu.Item>
+      </MenuItem>
       <span aria-live="polite" className="sr-only">
         {copied ? t('common.chrome.copied') : ''}
       </span>

@@ -13,17 +13,17 @@ const stacked = menuChrome({ rows: 'stacked' })
 const withSubmenus = menuChrome({ submenus: true })
 
 /**
- * Menu — the skin the three Radix dropdown menus share, as a recipe rather than a component
- * (SortMenu, SettingsMenu and AddToCalendar each compose the primitive themselves). The live
- * menus have their own stories; this one opens all three variants at once, which is the only way
- * to see an unintended difference between them. The second row of each panel carries
- * `data-highlighted`, so the hover tint shows without a pointer.
+ * Menu — the skin behind the atom's parts, which every Radix dropdown menu in the app renders
+ * (SortMenu, SettingsMenu, AddToCalendar and an event's action menus). The live menus have their
+ * own stories; this one reads the recipe directly and lays its variants out as static panels, so
+ * all three show open at once — the only way to see an unintended difference between them. The
+ * second row of each panel carries `data-highlighted`, so the hover tint shows without a pointer.
  */
 export const Default: Story = () => (
   <StoryWrapper>
     <StorySection
       background="neutral"
-      description="Every panel below is one call to the recipe. The variants carry the width with the row layout, since a stacked row needs both."
+      description="Every panel below is one call to the recipe the parts read. The variants carry the width with the row layout, since a stacked row needs both."
       title="Menu chrome"
     >
       <div className="flex flex-wrap items-start gap-6">

@@ -1,40 +1,31 @@
 import { type ReactNode, useState } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useTranslation } from 'react-i18next'
-import { Check, ChevronRight, Info, Languages, Monitor, Moon, Settings, Sun } from 'lucide-react'
+import { ChevronRight, Info, Languages, Monitor, Moon, Settings, Sun } from 'lucide-react'
 
-import { frameCollision } from '@/lib/overlay'
 import { Button } from '@/components/atoms/Button'
 import { HoverLabel } from '@/components/atoms/HoverLabel'
-import { menuChrome } from '@/components/atoms/Menu'
+import {
+  Menu,
+  MenuContent,
+  type MenuContentProps,
+  MenuItem,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuSubContent,
+  MenuSubTrigger,
+} from '@/components/atoms/Menu'
 import { useAvailableLocales } from '@/hooks/use-available-locales'
 import { useWidgetMode } from '@/config/mode'
 import { useReportModal } from '@/config/store'
 import { useReportForm } from '@/hooks/use-report-form'
 import { nativeLanguageLabel, useLocale } from '@/hooks/use-locale'
 import { type ThemePreference, useThemePreference } from '@/hooks/use-theme'
-import { overlayContainer } from '@/lib/overlay'
 import { publishLocale } from '@/lib/shape'
 
 // The glyph both cogs draw. It is `HEADER_CONTROL`'s (`views/shared.tsx`), since the ghost cog
 // joins that set, and the floating one is a 40px disc — a 16px glyph left it hollow.
 const GLYPH = 20
-
-const { surface, row } = menuChrome({ submenus: true })
-const menu = surface()
-const item = row()
-
-// The radio-selected checkmark, in a fixed-width slot so labels line up whether or
-// not the row is the current choice.
-function ItemCheck() {
-  return (
-    <span className="flex w-4 shrink-0 justify-center">
-      <DropdownMenu.ItemIndicator>
-        <Check className="text-primary" size={16} />
-      </DropdownMenu.ItemIndicator>
-    </span>
-  )
-}
 
 // A floating cog that opens a settings dropdown: language and colour
 // mode, each a row showing the current choice, icon and label, that
@@ -46,9 +37,9 @@ export type SettingsMenuProps = {
   /** Positions the trigger button. */
   className?: string
   /** Which side the menu opens toward the trigger (bottom for a top cog, top for a bottom cog). */
-  side?: DropdownMenu.DropdownMenuContentProps['side']
+  side?: MenuContentProps['side']
   /** Which edge of the trigger the menu lines up with (`end` for the map's right-hand column). */
-  align?: DropdownMenu.DropdownMenuContentProps['align']
+  align?: MenuContentProps['align']
   /**
    * Draws the trigger's name out of its right-hand end on hover and keyboard focus (`HoverLabel`),
    * for a cog in the map's right-hand column. Not derived from `floating`: a floating cog placed
@@ -76,7 +67,6 @@ export function SettingsMenu({
   const openReport = useReportModal((state) => state.openReport)
   // An atlas with no authored report form offers no report path at all (#216).
   const { enabled: reportEnabled } = useReportForm()
-  const container = overlayContainer()
 
   // This publishes the pick to the page URL, as well as changing the
   // language. So the address bar describes what the visitor is looking
@@ -126,7 +116,7 @@ export function SettingsMenu({
   )
 
   return (
-    <DropdownMenu.Root onOpenChange={setMenuOpen}>
+    <Menu submenus onOpenChange={setMenuOpen}>
       {labelled ? (
         <HoverLabel suppressed={menuOpen} text={label}>
           {trigger}
@@ -135,87 +125,72 @@ export function SettingsMenu({
         trigger
       )}
 
-      <DropdownMenu.Portal container={container}>
-        <DropdownMenu.Content
-          align={align}
-          className={menu}
-          side={side}
-          sideOffset={8}
-          {...frameCollision()}
-        >
-          <DropdownMenu.Sub>
-            <DropdownMenu.SubTrigger className={item}>
-              <Languages size={18} />
-              {/* The same endonym the list below shows. It was already one
-                  by construction: a DisplayNames built in `locale`, naming
-                  `locale`. This states it outright, so the row and its list
-                  cannot drift apart. */}
-              <span className="flex-1 capitalize" lang={locale}>
-                {nativeLanguageLabel(locale)}
-              </span>
-              <ChevronRight className="text-gray-11 rtl:-scale-x-100" size={18} />
-            </DropdownMenu.SubTrigger>
-            <DropdownMenu.Portal container={container}>
-              <DropdownMenu.SubContent className={menu} sideOffset={4} {...frameCollision()}>
-                {/* Each row reads in ITS OWN language, not the one currently
-                    on screen. A menu whose whole purpose is to be used by
-                    someone who cannot read the current language must not
-                    label English as "anglais". This uses `capitalize`,
-                    because Intl returns lowercase endonyms (español,
-                    français, русский). It applies per word, so "português
-                    (Brasil)" survives it intact. */}
-                <DropdownMenu.RadioGroup value={locale} onValueChange={chooseLocale}>
-                  {locales.map((lng) => (
-                    <DropdownMenu.RadioItem key={lng} className={item} lang={lng} value={lng}>
-                      <ItemCheck />
-                      <span className="capitalize">{nativeLanguageLabel(lng)}</span>
-                    </DropdownMenu.RadioItem>
-                  ))}
-                </DropdownMenu.RadioGroup>
-              </DropdownMenu.SubContent>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Sub>
+      <MenuContent align={align} side={side}>
+        <DropdownMenu.Sub>
+          <MenuSubTrigger>
+            <Languages size={18} />
+            {/* The same endonym the list below shows. It was already one
+                by construction: a DisplayNames built in `locale`, naming
+                `locale`. This states it outright, so the row and its list
+                cannot drift apart. */}
+            <span className="flex-1 capitalize" lang={locale}>
+              {nativeLanguageLabel(locale)}
+            </span>
+            <ChevronRight className="text-gray-11 rtl:-scale-x-100" size={18} />
+          </MenuSubTrigger>
+          <MenuSubContent>
+            {/* Each row reads in ITS OWN language, not the one currently
+                on screen. A menu whose whole purpose is to be used by
+                someone who cannot read the current language must not
+                label English as "anglais". This uses `capitalize`,
+                because Intl returns lowercase endonyms (español,
+                français, русский). It applies per word, so "português
+                (Brasil)" survives it intact. */}
+            <DropdownMenu.RadioGroup value={locale} onValueChange={chooseLocale}>
+              {locales.map((lng) => (
+                <MenuRadioItem key={lng} lang={lng} value={lng}>
+                  <span className="capitalize">{nativeLanguageLabel(lng)}</span>
+                </MenuRadioItem>
+              ))}
+            </DropdownMenu.RadioGroup>
+          </MenuSubContent>
+        </DropdownMenu.Sub>
 
-          <DropdownMenu.Sub>
-            <DropdownMenu.SubTrigger className={item}>
-              {currentTheme.icon}
-              <span className="flex-1">{currentTheme.label}</span>
-              <ChevronRight className="text-gray-11 rtl:-scale-x-100" size={18} />
-            </DropdownMenu.SubTrigger>
-            <DropdownMenu.Portal container={container}>
-              <DropdownMenu.SubContent className={menu} sideOffset={4}>
-                <DropdownMenu.RadioGroup
-                  value={preference}
-                  onValueChange={(v) => setPreference(v as ThemePreference)}
-                >
-                  {themes.map((th) => (
-                    <DropdownMenu.RadioItem key={th.value} className={item} value={th.value}>
-                      <ItemCheck />
-                      {th.icon}
-                      <span>{th.label}</span>
-                    </DropdownMenu.RadioItem>
-                  ))}
-                </DropdownMenu.RadioGroup>
-              </DropdownMenu.SubContent>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Sub>
+        <DropdownMenu.Sub>
+          <MenuSubTrigger>
+            {currentTheme.icon}
+            <span className="flex-1">{currentTheme.label}</span>
+            <ChevronRight className="text-gray-11 rtl:-scale-x-100" size={18} />
+          </MenuSubTrigger>
+          <MenuSubContent>
+            <DropdownMenu.RadioGroup
+              value={preference}
+              onValueChange={(v) => setPreference(v as ThemePreference)}
+            >
+              {themes.map((th) => (
+                <MenuRadioItem key={th.value} value={th.value}>
+                  {th.icon}
+                  <span>{th.label}</span>
+                </MenuRadioItem>
+              ))}
+            </DropdownMenu.RadioGroup>
+          </MenuSubContent>
+        </DropdownMenu.Sub>
 
-          {reportEnabled && (
-            <>
-              <DropdownMenu.Separator className="my-1 h-px bg-divider" />
+        {reportEnabled && (
+          <>
+            <MenuSeparator />
 
-              {/* This is a plain row, not a submenu. It hands off to the report
-                  modal, which is ephemeral state, not a setting to pick from a
-                  list (issue #79). The separator goes with it: a trailing rule under
-                  the last row would read as a section that lost its contents. */}
-              <DropdownMenu.Item className={item} onSelect={() => openReport()}>
-                <Info size={18} />
-                <span>{t('common.report.title')}</span>
-              </DropdownMenu.Item>
-            </>
-          )}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+            {/* This is a plain row, not a submenu. It hands off to the report
+                modal, which is ephemeral state, not a setting to pick from a
+                list (issue #79). The separator goes with it. */}
+            <MenuItem onSelect={() => openReport()}>
+              <Info size={18} />
+              <span>{t('common.report.title')}</span>
+            </MenuItem>
+          </>
+        )}
+      </MenuContent>
+    </Menu>
   )
 }

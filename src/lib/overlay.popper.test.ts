@@ -17,9 +17,13 @@ import {
  *
  * It is asserted rather than written down because **this branch already made exactly that mistake
  * once**: the settings cog's offset was moved onto the measured signal in one place and left on a
- * viewport media query in another, 480 lines apart in the same file. Five call sites across four
- * components is where "applied one place and not the other" happens again — so a sixth popper
- * turns this lane red with instructions instead of shipping unbounded.
+ * viewport media query in another, 480 lines apart in the same file. So a new popper turns this
+ * lane red with instructions instead of shipping unbounded.
+ *
+ * ⚠ **The count is per SURFACE, not per file.** A file-level `toMatch` passed while the cog's
+ * Theme submenu carried no boundary and its Language sibling did — three surfaces in that file,
+ * two of them bounded. A boundary bounds the one surface it is spread on, so the two counts have
+ * to agree.
  *
  * Same shape as `href.test.ts` pinning the app's JSX anchors, and for the same reason.
  */
@@ -40,7 +44,7 @@ const SOURCE_FILES = sourceFiles()
 const POPPER_PACKAGES =
   /@radix-ui\/react-(select|popover|dropdown-menu|tooltip|hover-card|context-menu)/
 
-/** The Radix dropdown menus, which also share one skin — the second block below. */
+/** The Radix dropdown menus, which render the `Menu` atom's parts — the second block below. */
 const MENUS: Record<string, string> = {
   'components/molecules/AddToCalendar/AddToCalendar.tsx': 'the add-to-calendar provider menu',
   'components/molecules/EventActions/EventActions.tsx': "an event's Directions and Contact menus",
@@ -50,9 +54,23 @@ const MENUS: Record<string, string> = {
 
 /** Why each one is here, so a removal is a decision rather than an accident. */
 const BOUNDED: Record<string, string> = {
+  'components/atoms/Menu/Menu.tsx': "the dropdown menus' surface and submenu surface",
   'components/atoms/Select/Select.tsx': 'the list picker',
   ...MENUS,
 }
+
+/**
+ * A rendered popper surface, by the Content parts every popper package names.
+ *
+ * ⚠ Narrower than the import test above, on purpose: importing a popper package and positioning
+ * a surface are two different questions, and a menu answers only the first now that `atoms/Menu`
+ * renders the surface. A surface spelled some other way — a destructured `Content` — falls out of
+ * this scan, which is the blind spot `BOUNDED`'s closed list covers.
+ */
+const SURFACES = /<[A-Za-z]+\.(?:Sub)?Content\b/g
+
+/** The files that position one, so a surface moving house is a decision rather than a drift. */
+const POSITIONED = ['components/atoms/Menu/Menu.tsx', 'components/atoms/Select/Select.tsx']
 
 describe('Radix poppers are bounded by the frame', () => {
   it('is a real scan — it still finds the modules it polices', () => {
@@ -68,11 +86,25 @@ describe('Radix poppers are bounded by the frame', () => {
     expect(importers.sort()).toEqual(Object.keys(BOUNDED).sort())
   })
 
-  it('spreads frameCollision at each of them', () => {
+  it('is these files that position one', () => {
+    // `match`, not `test`: a global regex carries `lastIndex` between `test` calls.
+    const positions = Object.keys(BOUNDED).filter((relative) => read(relative).match(SURFACES))
+
+    expect(positions.sort()).toEqual([...POSITIONED].sort())
+  })
+
+  it('spreads frameCollision once per surface, never once per file', () => {
+    // Call-shaped, not a mention: an unused import is stripped by `unused-imports` on the next
+    // edit, and a comment naming the helper would otherwise satisfy this. Counting both sides is
+    // what caught the cog's unbounded Theme submenu — see the header.
     for (const relative of Object.keys(BOUNDED)) {
-      // Call-shaped, not a mention: an unused import is stripped by `unused-imports` on the next
-      // edit, and a comment naming the helper would otherwise satisfy this.
-      expect(read(relative)).toMatch(/\{\s*\.\.\.frameCollision\(\)\s*\}/)
+      const source = read(relative)
+      const surfaces = source.match(SURFACES) ?? []
+      const boundaries = source.match(/\{\s*\.\.\.frameCollision\(\)\s*\}/g) ?? []
+
+      expect(boundaries.length, `${relative} renders ${surfaces.length} surface(s)`).toBe(
+        surfaces.length,
+      )
     }
   })
 
@@ -86,15 +118,15 @@ describe('Radix poppers are bounded by the frame', () => {
 })
 
 /**
- * `MENUS` also share one skin, and spell none of it themselves (#367).
+ * `MENUS` render the `Menu` atom's parts, and spell none of the skin themselves (#367).
  *
- * `menuChrome`'s own docblock carries why. What matters here is that an unintended class is
- * still a valid class, so nothing else in the repo — not lint, not typecheck, not the rest of
- * this lane — goes red while two menus drift apart.
+ * `menuChrome`'s own docblock carries why there is one recipe. What matters here is that an
+ * unintended class is still a valid class, so nothing else in the repo — not lint, not typecheck,
+ * not the rest of this lane — goes red while two menus drift apart.
  *
- * Asserted here, with the recipe in `atoms/Menu`, for the reason the panel block below gives:
- * this file holds the closed list all three menus belong to, so one file answers which popper
- * surfaces exist and which skin each reads.
+ * Asserted here, with the parts in `atoms/Menu`, because this file holds the closed list every
+ * menu belongs to: one file answers which popper surfaces exist and where each menu's skin
+ * comes from.
  */
 const SKIN_RUNS = [
   // Each run is distinctive as a run, not by its first class: `CompactEmbedView` and the Modal
@@ -102,48 +134,39 @@ const SKIN_RUNS = [
   // `primary-4`.
   'rounded-2xl border border-divider bg-background p-1',
   'data-[highlighted]:bg-primary-3',
+  'my-1 h-px bg-divider',
+  // The radio checkmark's fixed-width slot. It replaces the two pinned `ItemCheck` copies the
+  // radio menus each carried: `MenuRadioItem` renders the one slot, so there is nothing to pin.
+  'flex w-4 shrink-0 justify-center',
 ]
 
-/**
- * `ItemCheck` is duplicated across the two radio menus on purpose, and pinned rather than merged.
- *
- * Any shared home renders `DropdownMenu.ItemIndicator`, so it imports a popper package and owes
- * `BOUNDED` an entry for a module that renders no popper surface. Narrowing that membership test
- * from the import to a rendered surface is the one property this file exists to hold: #169's miss
- * was a call site, and a surface spelled some other way would fall straight out of a narrower
- * scan. So this takes the `src/loader/` seam's answer instead (#153) — where a boundary forbids
- * sharing, duplicate and pin both copies, so the drift a copy allows turns this lane red.
- */
-const itemCheckIn = (relative: string) =>
-  read(relative).match(/function ItemCheck\(\) \{[\s\S]*?\n\}/)?.[0]
-
-describe('the two radio menus render one ItemCheck', () => {
-  it('keeps the copies identical', () => {
-    const sort = itemCheckIn('components/molecules/SortMenu/SortMenu.tsx')
-
-    // Loudly, rather than by vacuum, if a rename stops either match finding the function.
-    expect(sort, 'SortMenu declares no ItemCheck').toBeTruthy()
-    expect(itemCheckIn('components/molecules/SettingsMenu/SettingsMenu.tsx')).toEqual(sort)
-  })
-})
-
 describe('the dropdown menus share one skin', () => {
-  it('reads it from the Menu atom at each of them', () => {
-    for (const relative of Object.keys(MENUS)) expect(read(relative)).toContain('menuChrome')
+  it("reads it from the Menu atom's parts at each of them", () => {
+    // Call-shaped: the parts replace the recipe call each menu used to make, and `menuChrome`
+    // itself is now spelled in one file.
+    for (const relative of Object.keys(MENUS)) {
+      expect(read(relative), relative).toMatch(/<MenuContent\b/)
+      expect(read(relative), relative).not.toContain('menuChrome')
+    }
+
+    expect(SOURCE_FILES.filter((relative) => read(relative).includes('menuChrome'))).toEqual([
+      'components/atoms/Menu/Menu.tsx',
+    ])
   })
 
   it('leaves no menu spelling a skin class of its own', () => {
     // The surface width is a variant of the recipe, so a menu setting its own has started a
-    // fourth copy. `min-w-0` is exempt: that is the flex-shrink idiom a dozen components use to
+    // second copy. `min-w-0` is exempt: that is the flex-shrink idiom a dozen components use to
     // let `truncate` engage, not a width.
     for (const relative of Object.keys(MENUS)) {
       expect(read(relative)).not.toMatch(/\bmin-w-(?!0\b)(\d|\[)/)
     }
 
     for (const run of SKIN_RUNS) {
-      expect(SOURCE_FILES.filter((relative) => read(relative).includes(run))).toEqual([
-        'components/atoms/Menu/Menu.ts',
-      ])
+      expect(
+        SOURCE_FILES.filter((relative) => read(relative).includes(run)),
+        run,
+      ).toEqual(['components/atoms/Menu/Menu.tsx'])
     }
   })
 })
