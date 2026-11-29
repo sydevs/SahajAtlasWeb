@@ -86,6 +86,11 @@ describe('entry-file caching', () => {
     async (path) => {
       const res = await fetchPreviewSettled(path)
 
+      // The lane's second invariant, as both cases above state it: `x-robots-tag` comes from
+      // the site-wide rule and the collision check is a negative, so without the type this
+      // case passes for an entry file the deploy cannot serve at all.
+      expect(res.headers.get('content-type')).toMatch(/javascript|ecmascript/i)
+
       expect(res.headers.get('x-robots-tag')).toMatch(/noindex/i)
       expect(res.headers.get('cache-control')).not.toMatch(/,\s*public.*,\s*public/i)
     },
