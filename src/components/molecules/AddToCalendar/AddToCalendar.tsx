@@ -82,8 +82,7 @@ function downloadEventIcs(event: IcsEventInput) {
 export function AddToCalendar({ event }: AddToCalendarProps) {
   const { t } = useTranslation()
 
-  // `modal={false}`: this opens inside a vaul drawer, whose drag and scroll fight
-  // Radix's modal scroll-lock.
+  // `modal={false}`: this opens inside a vaul drawer (`Menu`'s docblock).
   return (
     <Menu modal={false} rows="stacked">
       <DropdownMenu.Trigger asChild>

@@ -62,8 +62,6 @@ export type FieldTriggerProps = {
   children: ReactNode
   /** Primary-tint the trigger to flag an active field. */
   highlight?: boolean
-  /** Danger-border the trigger to flag a validation error. */
-  isInvalid?: boolean
 }
 
 /**
@@ -73,9 +71,9 @@ export type FieldTriggerProps = {
  * It renders the span the `Dropdown` atom expects. A Radix `Select` keeps its own trigger element
  * and shares only the inside, since Radix needs the trigger to be its own node.
  */
-export function FieldTrigger({ children, highlight, isInvalid }: FieldTriggerProps) {
+export function FieldTrigger({ children, highlight }: FieldTriggerProps) {
   return (
-    <span className={fieldChrome({ highlight, isInvalid, trigger: true })}>
+    <span className={fieldChrome({ highlight, trigger: true })}>
       <TriggerInside>{children}</TriggerInside>
     </span>
   )

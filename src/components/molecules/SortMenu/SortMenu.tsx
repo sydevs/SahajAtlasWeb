@@ -23,9 +23,7 @@ export function SortMenu() {
   const order = useSortOrder()
   const setOrder = useSetSortOrder()
 
-  // `modal={false}`: this menu opens inside the draggable vaul drawer.
-  // Radix's default modal scroll-lock and body pointer-events trap fight
-  // the sheet's own drag and scroll.
+  // `modal={false}`: this menu opens inside a vaul drawer (`Menu`'s docblock).
   return (
     <Menu modal={false}>
       <DropdownMenu.Trigger asChild>

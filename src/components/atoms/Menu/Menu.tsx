@@ -45,9 +45,7 @@ const MenuContext = createContext<{ rows: MenuRows; submenus: boolean }>({
 const useMenuChrome = () => menuChrome(useContext(MenuContext))
 
 export type MenuProps = DropdownMenu.DropdownMenuProps & {
-  /** `stacked` is a label over a sub-label, which needs the extra width and padding. */
   rows?: MenuRows
-  /** Tint a SubTrigger row while its submenu is open. */
   submenus?: boolean
 }
 

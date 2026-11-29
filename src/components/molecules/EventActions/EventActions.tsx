@@ -106,8 +106,7 @@ function ActionContent({ icon, label }: ActionContentProps) {
 }
 
 // A menu opened from the row: the trigger is the row's button, the surface comes from the `Menu`
-// atom. `modal={false}`: this opens inside a vaul drawer, whose drag and scroll fight Radix's
-// modal scroll-lock.
+// atom. `modal={false}`: this opens inside a vaul drawer (`Menu`'s docblock).
 function ActionMenu({ trigger, children }: { trigger: ReactNode; children: ReactNode }) {
   return (
     <Menu modal={false}>

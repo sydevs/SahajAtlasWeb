@@ -1,5 +1,7 @@
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
+import { parseSource } from '@/test-support/source-ast'
 import {
   readSource as readRaw,
   readSourceWithoutComments as read,
@@ -20,10 +22,11 @@ import {
  * viewport media query in another, 480 lines apart in the same file. So a new popper turns this
  * lane red with instructions instead of shipping unbounded.
  *
- * ⚠ **The count is per SURFACE, not per file.** A file-level `toMatch` passed while the cog's
+ * ⚠ **The check is per SURFACE, not per file.** A file-level `toMatch` passed while the cog's
  * Theme submenu carried no boundary and its Language sibling did — three surfaces in that file,
- * two of them bounded. A boundary bounds the one surface it is spread on, so the two counts have
- * to agree.
+ * two of them bounded. So each surface is read as an element, through the AST: counting the two
+ * sides per file is the same hole one scope narrower, and two boundaries on one surface would
+ * cover for its unbounded sibling.
  *
  * Same shape as `href.test.ts` pinning the app's JSX anchors, and for the same reason.
  */
@@ -60,14 +63,40 @@ const BOUNDED: Record<string, string> = {
 }
 
 /**
- * A rendered popper surface, by the Content parts every popper package names.
+ * Every popper surface a module renders, as a JSX element — a popper package's `Content` or
+ * `SubContent` part.
  *
  * ⚠ Narrower than the import test above, on purpose: importing a popper package and positioning
  * a surface are two different questions, and a menu answers only the first now that `atoms/Menu`
- * renders the surface. A surface spelled some other way — a destructured `Content` — falls out of
- * this scan, which is the blind spot `BOUNDED`'s closed list covers.
+ * renders the surfaces. A surface spelled some other way — a destructured `Content` — falls out
+ * of this scan, which is the blind spot `BOUNDED`'s closed list covers.
  */
-const SURFACES = /<[A-Za-z]+\.(?:Sub)?Content\b/g
+const surfacesIn = (relative: string) => {
+  const parsed = parseSource(relative)
+  const found: ts.JsxOpeningLikeElement[] = []
+  const visit = (node: ts.Node): void => {
+    if (
+      (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+      /\.(?:Sub)?Content$/.test(node.tagName.getText(parsed))
+    ) {
+      found.push(node)
+    }
+
+    ts.forEachChild(node, visit)
+  }
+
+  ts.forEachChild(parsed, visit)
+
+  return found
+}
+
+/** Spread onto the element itself, so a helper named in a comment cannot satisfy it. */
+const isBounded = (element: ts.JsxOpeningLikeElement, relative: string) =>
+  element.attributes.properties.some(
+    (property) =>
+      ts.isJsxSpreadAttribute(property) &&
+      property.expression.getText(parseSource(relative)) === 'frameCollision()',
+  )
 
 /** The files that position one, so a surface moving house is a decision rather than a drift. */
 const POSITIONED = ['components/atoms/Menu/Menu.tsx', 'components/atoms/Select/Select.tsx']
@@ -87,24 +116,18 @@ describe('Radix poppers are bounded by the frame', () => {
   })
 
   it('is these files that position one', () => {
-    // `match`, not `test`: a global regex carries `lastIndex` between `test` calls.
-    const positions = Object.keys(BOUNDED).filter((relative) => read(relative).match(SURFACES))
+    const positions = Object.keys(BOUNDED).filter((relative) => surfacesIn(relative).length > 0)
 
     expect(positions.sort()).toEqual([...POSITIONED].sort())
   })
 
-  it('spreads frameCollision once per surface, never once per file', () => {
-    // Call-shaped, not a mention: an unused import is stripped by `unused-imports` on the next
-    // edit, and a comment naming the helper would otherwise satisfy this. Counting both sides is
-    // what caught the cog's unbounded Theme submenu — see the header.
+  it('spreads frameCollision on each surface it renders', () => {
     for (const relative of Object.keys(BOUNDED)) {
-      const source = read(relative)
-      const surfaces = source.match(SURFACES) ?? []
-      const boundaries = source.match(/\{\s*\.\.\.frameCollision\(\)\s*\}/g) ?? []
+      const unbounded = surfacesIn(relative)
+        .filter((element) => !isBounded(element, relative))
+        .map((element) => element.tagName.getText(parseSource(relative)))
 
-      expect(boundaries.length, `${relative} renders ${surfaces.length} surface(s)`).toBe(
-        surfaces.length,
-      )
+      expect(unbounded, relative).toEqual([])
     }
   })
 
@@ -135,9 +158,9 @@ const SKIN_RUNS = [
   'rounded-2xl border border-divider bg-background p-1',
   'data-[highlighted]:bg-primary-3',
   'my-1 h-px bg-divider',
-  // The radio checkmark's fixed-width slot. It replaces the two pinned `ItemCheck` copies the
-  // radio menus each carried: `MenuRadioItem` renders the one slot, so there is nothing to pin.
-  'flex w-4 shrink-0 justify-center',
+  // No run for the radio checkmark's slot: `flex w-4 shrink-0 justify-center` is a generic
+  // centred-icon idiom, not a skin. `MenuRadioItem` renders the only one, which is what retired
+  // the two pinned `ItemCheck` copies — `Menu.test.tsx` counts the slots it draws.
 ]
 
 describe('the dropdown menus share one skin', () => {
