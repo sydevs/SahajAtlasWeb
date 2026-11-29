@@ -49,6 +49,12 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **Touch-sized controls appear only where the tap areas do.** ([#560]) Buttons, fields and
+  toggles draw at their 44px touch size only on a touch-only screen,
+  `(hover: none) and (pointer: coarse)`, the same screens that get the invisible tap areas. A
+  device whose main pointer is coarse but which can also hover, such as a tablet with a mouse,
+  now gets the mouse-sized controls. Phones and desktops are unchanged. No parameter, origin or
+  CSP change.
 - **Searching a place the atlas already has a page for opens that page.** ([#555]) Picking a
   country, region or town from the search field opens its own page, with the filters and sort
   carried across. A neighbourhood or postcode opens the town it sits in. A place with no page, or
@@ -836,6 +842,13 @@ no-referrer`.
 
 ### Fixed
 
+- **A screen reader hears each panel named for what it shows.** ([#560]) Every panel was
+  announced as "Free meditation classes", the same name as the widget itself. Inside the expanded
+  compact card, that gave two nested dialogs with one name. A panel is now named by its heading
+  ("United Kingdom", "Filters", a class's title), or "Search" on the search page. The first page's
+  panel is called "Countries", since its heading reads the same as the widget's name. Nothing
+  visible changes.
+
 - **The loading spinner turns, and loading placeholders pulse.** ([#540]) Both had stood still: the
   build renamed their animations and left the old names behind. Both stay still for a visitor
   who asks their device for reduced motion.
@@ -1488,6 +1501,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
   (`//evil.com`) and non-allowlisted-scheme hrefs. Defense in depth — no live hole was
   found. ([#111], [#136])
 
+[#560]: https://github.com/sydevs/SahajAtlasWeb/pull/560
 [#555]: https://github.com/sydevs/SahajAtlasWeb/pull/555
 [#509]: https://github.com/sydevs/SahajAtlasWeb/pull/509
 [#538]: https://github.com/sydevs/SahajAtlasWeb/pull/538
