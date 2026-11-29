@@ -228,7 +228,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // back empty.
   unavailable: {
     messageKey: 'common.errors.unavailable',
-    fallbackText: 'This program can’t be joined right now.',
+    fallbackText: 'This class can’t be joined right now.',
     color: 'neutral',
     retry: false,
     onward: true,
@@ -396,9 +396,9 @@ const offerLabel = (t: ReturnType<typeof useTranslation>['t'], offer: RecoveryOf
     case 'countries':
       return t('common.errors.browse_countries', { defaultValue: 'Browse all countries' })
     case 'city':
-      return t('common.errors.classes_near_city', {
+      return t('countries.near_city', {
         city: offer.name,
-        defaultValue: 'See classes near %{city}',
+        defaultValue: 'Classes near %{city}',
       })
     case 'country-site':
       return t('search.country_site.cta', {
@@ -406,7 +406,7 @@ const offerLabel = (t: ReturnType<typeof useTranslation>['t'], offer: RecoveryOf
         defaultValue: 'Visit the %{country} website',
       })
     default:
-      return t('common.errors.back_to_region', {
+      return t('common.errors.see_region', {
         region: offer.name,
         defaultValue: 'See classes in %{region}',
       })

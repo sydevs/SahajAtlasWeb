@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { surfaceView, useEventDisplay, type SurfaceParts } from './use-event-display'
 
-import snapshot from '@/config/translations.en.json'
+import { DECLARED_ENGLISH as snapshot } from '@/config/translations'
 import { mockEvent } from '@/mocks/events'
 
 const copy = (key: string): string =>

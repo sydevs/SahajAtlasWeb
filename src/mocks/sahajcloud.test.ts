@@ -8,7 +8,7 @@ import atlasAuth from '@/config/api/auth'
 import api, { eventTitlesQuery } from '@/config/api/fetch'
 import mutate, { RegistrationRefusedError } from '@/config/api/mutate'
 import { queryClient } from '@/config/query-client'
-import translations from '@/config/translations.en.json' with { type: 'json' }
+import { DECLARED_ENGLISH as translations } from '@/config/translations'
 
 // The browser lane answers SahajCloud from `sahajcloud.ts`, and a fixture the app cannot parse would
 // fail there as a blank widget, minutes into a CI run. So this runs every fixture through the

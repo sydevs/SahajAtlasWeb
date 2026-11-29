@@ -58,7 +58,7 @@ const frame = () => container.querySelector('iframe') as HTMLIFrameElement
 const register = () => container.querySelector<HTMLButtonElement>('button[type="submit"]')
 const blockedMessage = () =>
   [...container.querySelectorAll('[role="alert"]')].find((node) =>
-    node.textContent?.includes('registration.form.captcha_blocked'),
+    node.textContent?.includes('common.form_errors.captcha_blocked'),
   )
 const tryAgain = () =>
   [...container.querySelectorAll('button')].find(

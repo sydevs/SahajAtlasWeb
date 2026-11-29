@@ -37,7 +37,7 @@ const BRAND = /sahaj\s*atlas|we\s?meditate/i
  * direction that matters most: English is the source every translator works from, so a brand name
  * reaches the other nine through it.
  */
-const copySnapshot = () => 'src/config/translations.en.json'
+const copySnapshot = () => 'src/config/translations/schema.json'
 
 /**
  * Source files that carry user-visible copy.

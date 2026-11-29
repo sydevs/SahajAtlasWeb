@@ -59,7 +59,7 @@ export function DayClasses({
                 .join(' · ')}
               href={entry.path}
               label={entry.name}
-              tag={entry.online ? <Chip>{t('event.display.online')}</Chip> : undefined}
+              tag={entry.online ? <Chip>{t('common.format.online')}</Chip> : undefined}
             />
           ))}
         </List>

@@ -1,26 +1,29 @@
 import { describe, it, expect } from 'vitest'
 
-import snapshot from './translations.en.json'
 import { TRANSLATION_SELECT } from './api/fetch'
 import { EN_A11Y, withA11y } from './a11y/a11y'
+import { DECLARED_ENGLISH, WIDGET_TRANSLATION_TABS, englishDefaults } from './translations'
+import declaration from './translations/schema.json'
 
-import { REGISTRATION_QUESTION_NAMES, WIDGET_TRANSLATION_TABS } from '@/types'
+import { REGISTRATION_QUESTION_NAMES } from '@/types'
 import { EVENT_CADENCES, SORT_ORDERS, TIME_PERIODS } from '@/lib/shape'
-import { readRepoSource } from '@/test-support/repo-source'
 import { readSource, sourceFiles } from '@/test-support/source-tree'
 
 /**
- * This replaces the bundle-parity gate `public/locales/` used to need (#198).
+ * This holds the key declaration and the call sites against each other (#198, #559).
  *
- * The shape of the problem is the same, and so is the failure it prevents: a key a call site
- * asks for and the copy does not answer renders as its own dotted name, in front of a visitor,
- * with lint, typecheck and every other spec green. What changed is where the copy lives. The CMS
- * owns it now, and `src/config/translations.en.json` is the committed snapshot of it — so this
- * asserts the two directions that snapshot has to satisfy:
+ * The failure it prevents: a key a call site asks for and the copy does not answer renders as
+ * its own dotted name, in front of a visitor, with lint, typecheck and every other spec green.
  *
- * - every key the source asks for RESOLVES in it, so nothing renders as a raw key; and
- * - every key it holds is ASKED FOR somewhere, so copy nobody can see does not accumulate in a
- *   CMS that translators are paid to fill in.
+ * ⚠ **The declaration is this repo's own now** — `config/translations/schema.json`, which a bot
+ * copies into SahajCloud on merge (sydevs/claude-workflow#335). That is what retired the two
+ * exemption lists this file used to carry. A key and the `t()` that reads it land in one commit,
+ * so there is no window in which one exists without the other, and no reason for an entry saying
+ * so. Both directions are now exact:
+ *
+ * - every key the source asks for is DECLARED, so nothing renders as a raw key; and
+ * - every key the declaration holds is ASKED FOR somewhere, so copy nobody can see does not
+ *   accumulate in a CMS that translators are paid to fill in.
  *
  * ⚠ **The second direction is the one that needs the dynamic families spelled out.** A key built
  * at runtime — `filters.time.${period}`, a `messageKey` out of `ERROR_POLICY` — appears in no
@@ -28,16 +31,17 @@ import { readSource, sourceFiles } from '@/test-support/source-tree'
  * and delete perfectly live copy. Each family below reads the OPTIONS out of the constant that
  * generates them, either by import or out of the source of the module that holds them, so
  * adding a filter format, a sort order or a registration question keeps the two sides in step
- * with no edit here. Only the fixed chrome each group also owns — its `label`, and the `any`
- * that clears it — is written down, because neither is an option in any of those tables.
+ * with no edit here.
+ *
+ * ⚠ **The fixed chrome each group also owns — its `label`, and the `any` that clears it — used to
+ * be written down beside those options, and that is what kept three dead keys alive.** Every
+ * `label` is read by a literal, and no `any` is read at all, so a hand-written floor under them
+ * could only ever hide a key nothing renders.
  *
  * ⚠ **A table read out of source that stops matching goes vacuously green**, which is the one
  * way this file can lie. `derives each dynamic family from a table it actually found` below is
  * what stops that, so keep a new regex-read family listed there.
  */
-// The generated CMS types name every key as a TypeScript property, which would make the
-// referenced-key direction below vacuously true for all of them. A story asking for a key is a
-// call site like any other, so stories stay in scope.
 const sources = sourceFiles({ includeStories: true, includeGeneratedTypes: false }).map((path) =>
   readSource(path),
 )
@@ -48,13 +52,41 @@ const flatten = (node: unknown, prefix = ''): [string, unknown][] =>
     ? Object.entries(node).flatMap(([key, child]) => flatten(child, `${prefix}${key}.`))
     : [[prefix.slice(0, -1), node]]
 
-// The boot resource is the snapshot with the English screen-reader strings mounted on it
-// (`config/a11y/`), so both directions below cover this repo's own copy as well as SahajCloud's.
-const entries = flatten(withA11y(snapshot, EN_A11Y))
+// The boot resource is the declaration's English with this repo's screen-reader strings mounted
+// on it (`config/a11y/`), so both directions below cover our own copy as well as the CMS's.
+const entries = flatten(withA11y(DECLARED_ENGLISH, EN_A11Y))
 const keys = new Set(entries.map(([key]) => key))
 
-/** A key the snapshot must answer, whether or not a literal in the source spells it out. */
+/** A key the declaration must answer, whether or not a literal in the source spells it out. */
 const resolves = (key: string) => keys.has(key) || keys.has(`${key}_other`)
+
+/** Every leaf of the declaration, by dotted key. A group is a node carrying `properties`. */
+type Leaf = { default?: unknown; description?: string; plural?: boolean; renamedFrom?: string }
+type Node = { properties?: Record<string, Node>; description?: string } & Leaf
+
+const walk = (node: Node, prefix = ''): { leaves: [string, Leaf][]; groups: [string, Node][] } => {
+  const children = Object.entries(node.properties ?? {})
+  const leaves: [string, Leaf][] = []
+  const groups: [string, Node][] = []
+
+  for (const [key, child] of children) {
+    if (!child.properties) {
+      leaves.push([`${prefix}${key}`, child])
+      continue
+    }
+
+    groups.push([`${prefix}${key}`, child])
+
+    const nested = walk(child, `${prefix}${key}.`)
+
+    leaves.push(...nested.leaves)
+    groups.push(...nested.groups)
+  }
+
+  return { leaves, groups }
+}
+
+const { leaves, groups } = walk(declaration as Node)
 
 // ── The families a literal sweep cannot see ─────────────────────────────────────
 
@@ -85,13 +117,15 @@ const filtersSource = readSource('components/organisms/SearchFilters/filter-bloc
 const FORMATS = arrayLiterals(filtersSource, 'const FORMAT_OPTIONS[^=]*=')
 const CADENCES = EVENT_CADENCES.map((o) => o.toLowerCase())
 
+// ⚠ The format words are `common.format.*`, not `filters.format.*`: one pair of words answers
+// for the filter option, a class's where-line and a calendar entry.
 const FILTER_OPTIONS = [
-  ...['label', 'any', ...FORMATS].map((o) => `filters.format.${o}`),
-  ...['label', 'any', ...CADENCES].map((o) => `filters.cadence.${o}`),
-  ...['label', ...TIME_PERIODS].map((o) => `filters.time.${o}`),
+  ...FORMATS.map((o) => `common.format.${o}`),
+  ...CADENCES.map((o) => `filters.cadence.${o}`),
+  ...TIME_PERIODS.map((o) => `filters.time.${o}`),
 ]
 
-const SORT_KEYS = ['label', ...SORT_ORDERS].map((o) => `search.sort.${o}`)
+const SORT_KEYS = SORT_ORDERS.map((o) => `search.sort.${o}`)
 
 const QUESTIONS = REGISTRATION_QUESTION_NAMES.map((name) => `registration.questions.${name}`)
 
@@ -126,49 +160,114 @@ const DYNAMIC_KEYS = [
 
 const LITERAL_KEYS = [...allSource.matchAll(/\bt\(\s*'([a-z_][a-zA-Z0-9_.]*)'/g)].map((m) => m[1])
 
-describe('the English snapshot', () => {
-  it('is not empty, and every value is a filled string', () => {
+describe('the declaration', () => {
+  it('gives every leaf its English and its translator note', () => {
     // A blank value is the failure a key-name check cannot see: i18next resolves it, renders
-    // nothing, and the control it labels becomes invisible or unnameable. `common.chrome.
-    // widget_label` is the sharp case — WebKit drops the widget root's landmark role outright
-    // when its accessible name resolves empty (#92).
-    expect(entries.length).toBeGreaterThan(150)
+    // nothing, and the control it labels becomes invisible or unnameable. `countries.title` is
+    // the sharp case — WebKit drops the widget root's landmark role outright when its
+    // accessible name resolves empty (#92). The note is what a translator works from, and
+    // SahajCloud has no other source for it.
+    expect(leaves.length).toBeGreaterThan(150)
 
-    const blank = entries.filter(([, value]) => typeof value !== 'string' || !value.trim())
+    const blank = leaves.filter(([, leaf]) =>
+      leaf.plural
+        ? typeof leaf.default !== 'object' ||
+          Object.values(leaf.default as Record<string, string>).some((form) => !form.trim())
+        : typeof leaf.default !== 'string' || !leaf.default.trim(),
+    )
 
-    expect(blank).toEqual([])
+    expect(
+      blank.map(([key]) => key),
+      'no English default — add one',
+    ).toEqual([])
+
+    const unnoted = [...leaves, ...groups].filter(([, node]) => !node.description?.trim())
+
+    expect(
+      unnoted.map(([key]) => key),
+      'no translator note — add one',
+    ).toEqual([])
   })
 
-  it('carries both English plural forms for the session count', () => {
-    // i18next resolves `_one`/`_other` from `count`, never the bare key, so a snapshot holding
-    // `sessions_count` alone would render a raw key on every course card.
+  it('carries both English plural forms on every plural leaf', () => {
+    // i18next resolves `_one`/`_other` from `count`, never the bare key, so a plural leaf
+    // missing a form renders a raw key on whatever card reads it.
+    const plurals = leaves.filter(([, leaf]) => leaf.plural)
+
+    expect(plurals.length).toBeGreaterThan(5)
+
+    const short = plurals.filter(([, leaf]) => {
+      const forms = Object.keys(leaf.default as Record<string, string>)
+
+      return !forms.includes('one') || !forms.includes('other')
+    })
+
+    expect(short.map(([key]) => key)).toEqual([])
     expect(keys.has('event.display.sessions_count_one')).toBe(true)
     expect(keys.has('event.display.sessions_count_other')).toBe(true)
     expect(keys.has('event.display.sessions_count')).toBe(false)
   })
 
-  it('holds no key from the two groups the widget must not fetch', () => {
-    // `emails` is the registrant mail SahajCloud sends, and `event.title` its auto-titles.
-    // Both hold live production data with no widget surface, so neither is selected, synced, or
-    // shipped in a public bundle.
-    expect([...keys].filter((key) => key.startsWith('emails.'))).toEqual([])
-    expect([...keys].filter((key) => key.startsWith('event.title.'))).toEqual([])
+  it('renames only from a key it no longer declares', () => {
+    // `renamedFrom` asks SahajCloud for another key's translations (sydevs/SahajCloud#1317). A
+    // source the declaration still holds is live copy, so claiming it would give one key's
+    // translations to two.
+    const declared = new Set(leaves.map(([key]) => key))
+    const renames = leaves.filter(([, leaf]) => leaf.renamedFrom)
+    const live = renames.filter(([, leaf]) => declared.has(leaf.renamedFrom!))
+
+    expect(
+      live.map(([key]) => key),
+      'renamed from a key still declared',
+    ).toEqual([])
+  })
+
+  it('declares nothing from the groups SahajCloud reads for itself', () => {
+    // `emails` is the registrant mail SahajCloud sends, `event.title` its auto-titles, and `seo`
+    // the atlas landing page's `<head>`. Each is read by its own server with no widget surface,
+    // so declaring one here would ask a translator for copy this repo cannot render.
+    const tabs = Object.keys(declaration.properties)
+
+    expect(tabs).not.toContain('emails')
+    expect(tabs).not.toContain('seo')
+    expect(Object.keys(declaration.properties.event.properties)).not.toContain('title')
+  })
+
+  it('builds the boot English from the defaults, plural forms spread', () => {
+    // The pure half, on a fixture rather than on the real tree: what `bootResources` is, and the
+    // one transform it applies.
+    expect(
+      englishDefaults({
+        properties: {
+          group: {
+            properties: {
+              plain: { default: 'Plain' },
+              counted: { default: { one: 'One class', other: '%{count} classes' } },
+            },
+          },
+        },
+      }),
+    ).toEqual({
+      group: { plain: 'Plain', counted_one: 'One class', counted_other: '%{count} classes' },
+    })
   })
 })
 
 describe('the tab list the widget reads', () => {
-  it('is the same list in the type, the select, and the sync script', () => {
-    // Three statements, in three places that cannot import one another: the constant, the SDK
-    // `select` (which must stay a literal for its own type-check), and a node script with no
-    // compiler. Before this, adding a tab to one left the others silently behind — the sync
-    // script fetches everything and strips, so a group the CMS added reached the snapshot
-    // without ever being requested at runtime.
+  it('is the declaration, in the constant and in the select', () => {
+    // Two statements in two places that cannot both derive it: the SDK `select` must stay a
+    // literal for its own type-check (`config/api/fetch.ts`). Before this, adding a tab to one
+    // left the other silently behind.
+    expect([...WIDGET_TRANSLATION_TABS].sort()).toEqual(Object.keys(declaration.properties).sort())
     expect(Object.keys(TRANSLATION_SELECT).sort()).toEqual([...WIDGET_TRANSLATION_TABS].sort())
+  })
 
-    const script = readRepoSource('scripts/sync-translations.mjs')
-    const tabs = arrayLiterals(script, 'const WIDGET_TABS[^=]*=')
-
-    expect(tabs.sort()).toEqual([...WIDGET_TRANSLATION_TABS].sort())
+  it('selects every sub-group of `event`, and nothing else', () => {
+    // `event` is the one tab the widget reads only part of, so its `select` names sub-groups
+    // rather than `true`. A sub-group the declaration adds would otherwise never be requested.
+    expect(Object.keys(TRANSLATION_SELECT.event).sort()).toEqual(
+      Object.keys(declaration.properties.event.properties).sort(),
+    )
   })
 })
 
@@ -193,59 +292,28 @@ describe('every key a call site asks for', () => {
     }
   })
 
-  it('resolves in the snapshot, for a literal key', () => {
+  it('is declared, for a literal key', () => {
     expect(LITERAL_KEYS.length).toBeGreaterThan(100)
 
-    expect(LITERAL_KEYS.filter((key) => !resolves(key))).toEqual([])
+    expect(
+      LITERAL_KEYS.filter((key) => !resolves(key)),
+      'read by a `t()` call and declared nowhere — add it to schema.json',
+    ).toEqual([])
   })
 
-  it('resolves in the snapshot, for a key built at runtime', () => {
+  it('is declared, for a key built at runtime', () => {
     // These are derived from the constants that generate them, so a new filter option or
     // registration question fails here rather than rendering its own key.
     expect(DYNAMIC_KEYS.length).toBeGreaterThan(30)
 
-    expect(DYNAMIC_KEYS.filter((key) => !resolves(key))).toEqual([])
+    expect(
+      DYNAMIC_KEYS.filter((key) => !resolves(key)),
+      'built at runtime and declared nowhere — add it to schema.json',
+    ).toEqual([])
   })
 })
 
-/**
- * Copy published in SahajCloud ahead of its call site, each with the ticket that wires it.
- *
- * ⚠ A `t()` call cannot land before its key is live (the direction above fails it), so every
- * new key spends a window in production unreferenced — and the snapshot is regenerated
- * wholesale, so a sync for one ticket carries every other ticket's pending key with it (#316).
- * Delete an entry in the PR that wires it: the pin below fails until you do.
- */
-const PENDING_KEYS: Record<string, string> = {
-  'common.map.close': 'sydevs/SahajAtlasWeb#466',
-  'countries.place_title': 'sydevs/SahajAtlasWeb#466',
-  'registration.form.subscribe': 'sydevs/SahajAtlasWeb#147',
-}
-
-/**
- * The mirror image: copy whose last call site is gone, each with the SahajCloud ticket that
- * removes it from `sy-atlas-translations`.
- *
- * ⚠ A key leaves the app a whole release before it can leave the snapshot. The CMS owns the copy
- * and this repo cannot delete a key, so the window between unwiring a `t()` and the sync that
- * regenerates the snapshot without it belongs here — otherwise the direction below forces the
- * choice between an unwired key and a red lane, and the honest answer is neither.
- * Delete an entry in the sync PR that drops the key: the pin below fails until you do.
- */
-const RETIRING_KEYS: Record<string, string> = {
-  'calendar.see_calendar': 'sydevs/SahajAtlasWeb#538',
-  'calendar.see_list': 'sydevs/SahajAtlasWeb#538',
-  'calendar.share_title': 'sydevs/SahajAtlasWeb#538',
-  'calendar.none_in_window': 'sydevs/SahajAtlasWeb#538',
-  'calendar.none_match_filters': 'sydevs/SahajAtlasWeb#538',
-  'calendar.clear_filters': 'sydevs/SahajAtlasWeb#538',
-  'filters.chrome.apply': 'sydevs/SahajCloud#1293',
-  'registration.form.okay': 'sydevs/SahajCloud#1294',
-  'registration.form.show_more_dates': 'sydevs/SahajCloud#1282',
-  'registration.form.starting_date': 'sydevs/SahajCloud#1294',
-}
-
-describe('every key the snapshot holds', () => {
+describe('every key the declaration holds', () => {
   // Quoted ANYWHERE in the source, not only inside a `t()` call: a key can legitimately be held in
   // a constant and handed to `t` elsewhere (`use-event-display`'s register label, every
   // `messageKey`). This direction asks whether the copy is reachable at all, so the weaker test is
@@ -254,33 +322,15 @@ describe('every key the snapshot holds', () => {
   const referenced = new Set([...LITERAL_KEYS, ...DYNAMIC_KEYS, ...quoted])
 
   it('is referenced somewhere in the source', () => {
-    // The other direction: copy nobody renders is copy translators are asked to fill in for
-    // nothing. A key dropped from the app but left in the CMS shows up here.
+    // The other direction, and exact: copy nobody renders is copy translators are asked to fill
+    // in for nothing. A key the app stopped reading leaves the declaration in the same commit,
+    // so there is no exemption list and no window to exempt.
     const dead = [...keys].filter((key) => {
       const logical = key.replace(/_(one|few|many|other)$/, '')
 
-      return (
-        !referenced.has(key) &&
-        !referenced.has(logical) &&
-        !Object.prototype.hasOwnProperty.call(PENDING_KEYS, logical) &&
-        !Object.prototype.hasOwnProperty.call(RETIRING_KEYS, logical)
-      )
+      return !referenced.has(key) && !referenced.has(logical)
     })
 
-    expect(dead, 'in the snapshot, referenced by nothing — drop it in SahajCloud').toEqual([])
-  })
-
-  it('names a pending key only while it is published and still unwired', () => {
-    const stale = Object.keys(PENDING_KEYS).filter((key) => !resolves(key) || referenced.has(key))
-
-    expect(stale, 'wired or unpublished — delete it from PENDING_KEYS').toEqual([])
-  })
-
-  it('names a retiring key only while it is unwired and still published', () => {
-    // Both halves fail the entry rather than the key: one the sync already dropped is an
-    // exemption covering nothing, and one a call site asks for again is live copy.
-    const stale = Object.keys(RETIRING_KEYS).filter((key) => !resolves(key) || referenced.has(key))
-
-    expect(stale, 'rewired or already dropped — delete it from RETIRING_KEYS').toEqual([])
+    expect(dead, 'declared, referenced by nothing — drop it from schema.json').toEqual([])
   })
 })

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ERROR_POLICY, visibleActions } from './Fallbacks'
 
-import snapshot from '@/config/translations.en.json'
+import { DECLARED_ENGLISH as snapshot } from '@/config/translations'
 import { classifyError } from '@/lib/report'
 import { mockErrorKinds, mockErrors } from '@/mocks/errors'
 

@@ -10,7 +10,7 @@ import type { UserSubmissionErrorCode } from '@/config/api/mutate'
  * captcha sentences name the form's own verb, and the catch-all names what was not sent.
  */
 export const INPUT_REFUSAL_KEYS = {
-  invalid_email: 'common.report_errors.email',
-  disposable_email: 'common.report_errors.disposable_email',
-  urls_not_allowed: 'common.report_errors.urls_not_allowed',
+  invalid_email: 'common.form_errors.email',
+  disposable_email: 'common.form_errors.disposable_email',
+  urls_not_allowed: 'common.form_errors.urls_not_allowed',
 } as const satisfies Partial<Record<UserSubmissionErrorCode, TranslationKey>>

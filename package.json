@@ -31,7 +31,6 @@
     "preview": "vite preview",
     "review:embed": "node scripts/serve-embed-review.mjs",
     "sync:atlas-contract": "node scripts/sync-atlas-contract.mjs",
-    "sync:translations": "node scripts/sync-translations.mjs",
     "types:cms": "node scripts/sync-cms-types.mjs",
     "types:openapi": "node scripts/fetch-openapi.mjs"
   },
