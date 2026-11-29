@@ -2,19 +2,22 @@
  * The two repairs the geocoder's own DOM needs, in one observer (#236, #432).
  *
  * Both reach the same subtree for the same reason — the node is in ours, so our code can fix it
- * without a fourth `patches/` entry — and both have to run again whenever the geocoder rewrites
+ * with no `patches/` entry of its own — and both have to run again whenever the geocoder rewrites
  * its children. Two modules meant two `MutationObserver`s over one node with identical options,
  * two subscriptions and two lifetimes, which is the duplication the live-region note below
  * already argues against for patches: one change, not two.
  *
- * ⚠ **Patching a bundled dependency is the last resort, and the three in `patches/` are not
- * a licence to reach for a fourth.** Each of those fixes behaviour our own code cannot reach:
- * Radix performs the focus trap and `aria-hidden` the hiding, with no seam on our side. These
- * two have a seam. A patch also pins an exact version, since a bump stops the install with
- * `ERR_PNPM_PATCH_NOT_APPLIED` and has to be re-derived against the new source.
+ * ⚠ **Patching a bundled dependency is the last resort, and the four in `patches/` are not
+ * a licence to reach for another.** Each of those fixes behaviour our own code cannot reach:
+ * Radix performs the focus trap and `aria-hidden` the hiding, with no seam on our side, and the
+ * geocoder's telemetry timer sits behind private fields. These two have a seam. A patch also
+ * pins an exact version, since a bump stops the install with `ERR_PNPM_PATCH_NOT_APPLIED` and
+ * has to be re-derived against the new source.
  *
- * ⚠ A patch of `@mapbox/search-js-web`, if one is ever justified anyway, should also cover the
- * three `activeElement` comparisons `docs/rules/mapbox.md` records — one change, not two.
+ * ⚠ `patches/@mapbox__search-js-web@1.6.0.patch` now exists, for the telemetry timer alone
+ * (#487). It does **not** cover the three `activeElement` comparisons `docs/rules/mapbox.md`
+ * records, and that is open rather than settled. The derivation is what a patch charges for,
+ * and this file already pays it: a later hunk is an ordinary edit to it.
  *
  * ⚠ The observer, rather than a read after mount: the geocoder's nodes appear when the custom
  * element connects, which is not ordered against this component's effects. They also reappear
