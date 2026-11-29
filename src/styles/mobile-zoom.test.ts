@@ -144,14 +144,14 @@ describe('every field clears the 16px iOS zoom floor', () => {
   })
 })
 
-// Comment-stripped, because both files below discuss the very classes being matched and
-// documenting a rule must not satisfy it (`source-tree.ts`).
 describe('the recipe behind the floor', () => {
   it('is called only by the atoms that own a field', () => {
     // The floor's "every field in the app" claim rests on every field going through an atom, and
     // a caller outside `atoms/` that calls the recipe itself is a field this scan cannot see:
     // `fieldsIn` reads tags, and such a call site renders whatever element it likes. The filters'
     // language trigger was one, until it moved onto the `FieldTrigger` part.
+    //
+    // Comment-stripped: a file documenting this rule must not count as a caller of it.
     const callers = sourceFiles().filter((path) =>
       ON_THE_RECIPE.test(readSourceWithoutComments(path)),
     )
@@ -164,6 +164,8 @@ describe('the recipe behind the floor', () => {
   })
 })
 
+// Comment-stripped, because both files below discuss the very classes being matched and
+// documenting a rule must not satisfy it (`source-tree.ts`).
 describe('the floor itself, and the one field reached from outside', () => {
   it('floors `field-size` at 16px, and returns the 14px size only when wide and mouse-driven', () => {
     const sheet = readSourceWithoutComments('styles/globals.css')
