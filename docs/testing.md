@@ -218,14 +218,13 @@ goes through it, `embed.smoke.test.ts`'s chunk crawl included. A thrown fetch wa
 since one of #466's later reads was a dropped connection. `fetchPreview` beside it stays the raw
 read, for a spec about the first answer.
 
-⚠ **The budget is wall clock for the whole lane, not a round count per read**, because the window
+⚠ **The budget is wall clock for the whole lane, not a count per read**, because the window
 belongs to the deploy's age rather than to any one path. `settling()` owns it, each spec file
 spends it at most once, retries included, and `vitest.smoke.config.ts` derives `testTimeout` from
-it rather than restating a number. **Per read it was unbounded in aggregate**: 23 cases × `retry:
-2` each starting a fresh budget took 12 minutes to red a wholly-5xx host, past
-`production-smoke.yml`'s `timeout-minutes: 10` — and a cancelled job is neither failure nor
-success, so the alert step files no `production-red` issue. Keeping `SETTLE_BUDGET_MS` above the
-measured window is now the lane's whole headroom, so read the helper's ⚠ before tuning it.
+it rather than restating a number. Per read the lane had no aggregate bound at all, and a slow red
+reports nothing: the helper's ⚠ holds what that cost and against which job timeout. Read it
+before tuning `SETTLE_BUDGET_MS`, which is now the lane's whole headroom over the measured
+window.
 
 ⚠ **This costs the defect the specs exist to catch nothing**, and the reason is the second
 invariant above: a path the deploy does not hold answers the SPA shell with **200 `text/html`**,
