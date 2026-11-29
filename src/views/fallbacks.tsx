@@ -153,6 +153,12 @@ export function DrawerChrome({
     }
   })()
 
+  // A city's own subtitle, the line RegionView shows above its list. `getRegion` copies the
+  // view-model's `subtitle` off this very node, so this cannot name something the page then
+  // contradicts. Its other subtitle, "All classes are free", is withheld: that one holds only
+  // where the page lists events of its own, which the tree does not say (#494).
+  const placeSubtitle = region.node?.level === 'city' ? region.node.subtitle : undefined
+
   // The root and the search view lead with the geocoder, rather than a title, so
   // they get the header their view would render. Everything in it is a NAVIGATION —
   // a new search, a filter drawer — not a read of the data that failed, so none of
@@ -235,7 +241,7 @@ export function DrawerChrome({
       }
       close={entry.kind === 'filters'}
       pendingTitle={loading && entry.kind === 'region' && !title}
-      subtitle={entry.kind === 'register' ? t('registration.form.reassurance') : undefined}
+      subtitle={entry.kind === 'register' ? t('registration.form.reassurance') : placeSubtitle}
       title={title}
     />
   )
