@@ -520,7 +520,9 @@ describe('the place-search field’s telemetry timer', () => {
  * added primitive is covered the day it lands.
  *
  * ⚠ For `@mapbox/search-js-web` this is the ONLY pin: we declare it nowhere, so it has no
- * "our own pinned copy" case above. Its register row owns why that matters.
+ * "our own pinned copy" case above. It is transitive under `@mapbox/search-js-react`, which
+ * declares it under a caret, so one published release puts an unpatched copy under it with no
+ * bump of ours — and nothing but this pin would say so.
  */
 describe('the patched copy each consumer resolves', () => {
   it.each([FOCUS_SCOPE, ARIA_HIDDEN, SEARCH_JS_WEB])(
