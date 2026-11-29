@@ -66,7 +66,7 @@ Host page  →  <script src="…/auto.js?key=…&locale=…&map=true|false">
 | UI          | `src/components/`                   | Atomic components (atoms/molecules/organisms), Radix + Tailwind |
 | Data        | `src/config/api/`                   | shared `PayloadSDK` client, zod-validated fetchers, mutations |
 | State       | `src/config/store.ts`               | zustand: view / camera-history / calendar-position / results-reveal / report-modal / registration-draft (filters + sort live in the URL) |
-| i18n        | `src/config/i18n.ts`, `src/config/locale.ts`, `src/config/translations.en.json` | i18next, one namespace, served by SahajCloud |
+| i18n        | `src/config/i18n.ts`, `src/config/locale.ts`, `src/config/translations/` | i18next, one namespace; keys declared here, copy served by SahajCloud |
 | Types       | `src/types/`                        | zod schemas + inferred entity types |
 
 ## Data flow
@@ -119,9 +119,10 @@ Host page  →  <script src="…/auto.js?key=…&locale=…&map=true|false">
   still deletes it. See `docs/rules/deployment.md` (#280, #283). The widget
   build routes off a query parameter on the host's page, so it needs no
   fallback of its own.
-- **Translations**: SahajCloud owns every string since #198, and no locale
-  JSON ships under `public/`. `pnpm sync:translations --write` regenerates
-  the committed English snapshot, `src/config/translations.en.json`. The two
+- **Translations**: SahajCloud serves every string since #198, and no locale
+  JSON ships under `public/`. The KEYS are declared here since #559, in
+  `src/config/translations/schema.json`, which also carries the English the
+  widget boots with; a bot copies the file to SahajCloud on merge. The two
   **Accent** translation-sync workflows were removed in #99 (see
   `docs/rules/deployment.md` → "Retired: the Accent translation workflows").
 

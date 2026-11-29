@@ -8,7 +8,7 @@ paths:
   - 'src/hooks/use-locale.ts'
   - 'src/hooks/use-reveal.ts'
   - 'src/hooks/use-sort.ts'
-  - 'src/config/translations.en.json'
+  - 'src/config/translations/**'
   - 'src/config/a11y/**'
   - 'src/config/locale.ts'
   - 'src/hooks/use-available-locales.ts'
@@ -36,7 +36,7 @@ paths:
     filter, or a display name for one (`languageLabel`, `nativeLanguageLabel`), plus
     `useLocale().languageCode`, the base subtag a font subset keys on.
   - **Translations** are the strings themselves: one bundle per locale
-    (`TranslationTree`, `translationsQuery`, `translations.en.json`).
+    (`TranslationTree`, `translationsQuery`, `config/translations/`).
 
   The rename that established this is only worth keeping if it holds. A new symbol
   that resolves, narrows, stores or fetches a tag says `locale`, never `language`.
@@ -47,12 +47,24 @@ paths:
   bundle inside `translationsQuery`, so the cache, the warm-up and `applyLocale` hold one tree. A
   key a file lacks falls back to English through `fallbackLng`. A string that is both seen and
   spoken stays in SahajCloud.
-- **Every other translation is CMS-owned.** All other Sahaj Atlas UI copy lives in SahajCloud's
-  `sy-atlas-translations` global — do not hand-edit strings in this app;
-  `src/config/translations.en.json` is generated. To add, rename or remove a key,
-  open an issue on `sydevs/SahajCloud` — search the open ones first and update the
-  outstanding request rather than duplicating it. Once the CMS ships the key, run
-  `pnpm sync:translations --write` and wire the `t()` here.
+- **Every other key is DECLARED here, in `src/config/translations/schema.json`** (#559), in
+  SahajCloud's own schema format. A key, its English and its translator note are added, renamed
+  or removed there, in the same PR as the `t()` that reads it. A bot copies the file into
+  SahajCloud's `sy-atlas-translations` on every merge that changes it
+  (sydevs/claude-workflow#335), and SahajCloud reconciles the change on its next boot
+  (sydevs/SahajCloud#1317) — so a key change is one commit in one repo, where it used to be
+  three PRs across two in a fixed order.
+  - **A rename that keeps its translations carries `renamedFrom`**, naming the key it takes them
+    from. Without it the new key starts from its `default` in every language.
+  - **Live wording is edited in SahajCloud's admin, in every language including English.** A
+    `default` here is where a key STARTS: what the widget boots with, and what SahajCloud writes
+    for a key nobody has translated. Rewording one does not retranslate anything, and never
+    overwrites an edit an editor made.
+  - **`emails`, `event.title` and `seo` stay SahajCloud's**, since its own server reads them and
+    no widget surface does.
+  - `src/config/translations.test.ts` holds the declaration and the call sites against each other
+    in both directions, exactly: a key read and not declared, or declared and read by nothing,
+    reddens the lane.
 - **One namespace, nested keys** (`event.display.chip_today`). i18next resolves the
   nesting natively, so there is no `common`/`events` split any more and every hook
   call is a bare `useTranslation()`.
@@ -63,14 +75,20 @@ paths:
   href, and the string is never rendered as markup. A translation without the span renders as
   plain text. `registration.form.privacy_policy` is the one key that uses it today.
 - **`count` is a reserved plural trigger.** Do not pass it for a plain number: `t()`
-  resolves `key_one` / `key_other` instead of the base key. Pass it only for a key
-  the CMS declares `plural: true` (`event.display.sessions_count` is the one today).
+  resolves `key_one` / `key_other` instead of the base key. Pass it only for a key the
+  declaration marks `plural: true`, whose `default` is then an object of plural forms.
   For a non-plural number, name the variable something else.
-- **`src/config/translations.en.json` is the boot resource**, not a cache: i18next
-  initialises from it synchronously, `src/types/i18next.d.ts` types every `t()` key
-  against it, Ladle and the node lane read it, and it is what a viewer sees when a
-  CMS read fails. It is checked against the CMS's own generated types with
-  `satisfies`, so a group renamed upstream fails `pnpm typecheck`.
+- **The declaration's English is the boot resource**, not a cache: `DECLARED_ENGLISH`
+  (`src/config/translations/`) is built from the `default`s by a pure function, i18next
+  initialises from it synchronously, `src/types/i18next.d.ts` derives every `t()` key's type from
+  the same file, and Ladle and the node lane read it. It is also what a viewer sees when a CMS
+  read fails, and the FLOOR under every bundle that succeeds: `applyBundle` merges deep, so a key
+  SahajCloud has not reconciled yet renders English rather than its own dotted name
+  (`locale.floor.test.ts`).
+  ⚠ **The declaration's translator notes are dropped from the bundle at build time**
+  (`scripts/strip-translator-notes.mjs`). A JSON import is one object literal, so nothing
+  tree-shakes a `description` out of it, and the notes measured 6.5 KiB gzipped against about
+  1 KiB of `pnpm size` headroom.
 - **`applyLocale` (`src/config/locale.ts`) is the ONE writer of the active
   language.** Exactly two callers: `AppShell`'s layout effect and
   `useLocale().setLocale`. Never call `i18n.changeLanguage` anywhere else — a
@@ -108,9 +126,9 @@ paths:
   narrows a requested tag against the runtime set, before the fetch: exact match
   case-folded, then base tag (`de-DE` → `de`), then a regional variant of that base
   (`pt` → `pt-BR`), then English.
-- **Copy budgets live in the CMS**, as `maxLength` plus `strict` on the key
-  (sydevs/SahajCloud#705), which blocks the save. There is no budget spec here any
-  more — a gate in this repo could only ever see English.
+- **A copy budget is declared beside the key**, as `maxLength` plus `strict`
+  (sydevs/SahajCloud#705), and SahajCloud is what blocks a save over it. There is still no budget
+  spec here — a gate in this repo could only ever see English.
 
 ## zustand stores (`src/config/store.ts`)
 
