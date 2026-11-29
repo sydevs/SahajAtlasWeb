@@ -86,11 +86,17 @@ pnpm size         # eager-payload budget (CI gate — run after pnpm build)
 pnpm review:embed # serve dist/ as REAL host-page embeds for browser review (after pnpm build)
 pnpm check:wrangler # both Worker configs, dry run (CI gate — after pnpm build + ladle:build)
 pnpm test:a11y    # the accessibility gate, in a browser (CI gate — after pnpm ladle:build)
+pnpm format:check # prettier over every file it formats, docs included (CI gate); pnpm format fixes
 ```
 
 These CI gates exist because each one once missed something, unnoticed (#99): `pnpm size`
 and `pnpm test:a11y` (`scripts/AGENTS.md`, #432), Dependency Review and `pnpm check:wrangler`
-(`docs/rules/deployment.md`), and Smoke (`docs/testing.md`). Never import a value across the
+(`docs/rules/deployment.md`), and Smoke (`docs/testing.md`). **`pnpm lint` checks formatting in
+`{js,jsx,ts,tsx}` alone** — that is `prettier/prettier`'s scope in `eslint.config.js`, while
+`.prettierrc` applies to everything prettier parses, so `pnpm format:check` is what gates
+Markdown, CSS, `.mjs`, JSONC and YAML (#468). It is the one CI step a docs-only change still
+runs, because a doc is what it exists to check, and the one the per-edit hook cannot pre-fix for
+Markdown (`src/AGENTS.md`). Never import a value across the
 `src/loader/` seam — duplicate it into `literals.ts` and pin both copies in
 `literals.test.ts` (#153).
 
@@ -203,9 +209,11 @@ Validate only what your change can break:
 - **Per edit**, the PostToolUse hook runs the specs that edit selects, inside a time budget
   (`docs/testing.md`). To run more, name them: `pnpm test:run <spec>…`.
 - **Before a PR**, run the lean gate, `.claude/skills/pr-prep/check.sh` (lint, typecheck,
-  `test:run`); `--full` adds the build and `pnpm size`. Run `pnpm test:browser` when the change
-  reaches what a host page renders or requests. Leave `ladle:build`, `check:wrangler` and smoke
-  to CI unless you are debugging one.
+  `test:run`); `--full` adds the build and `pnpm size`. ⚠ **Run `pnpm format:check` beside it** —
+  the lean gate does not, and it is a Protected Path no unattended run can extend, so a doc edit
+  otherwise passes locally and reds the required check (#468). Run `pnpm test:browser` when the
+  change reaches what a host page renders or requests. Leave `ladle:build`, `check:wrangler` and
+  smoke to CI unless you are debugging one.
 
 Never add `@testing-library/react` or make jsdom the default — a spec opts in per file with
 `// @vitest-environment jsdom`. Never count a new assertion as coverage until you have watched
