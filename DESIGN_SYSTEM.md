@@ -240,6 +240,11 @@ Folder-per-component, not re-exported through the component barrels.
   would clash with an imported type, alias the **import** rather than renaming
   ours — e.g. a wrapper aliases the primitive's props as `RadixXProps` so our exported
   type stays `ChipProps`.
+- **A compound's parts take the primitive's props inline where they add nothing of their
+  own** — `Drawer`'s five layout parts, `ListRow`, `atoms/Menu`'s rows. A barrel carries no
+  part's `Props` type, so a named alias of an imported type states one shape twice and
+  reaches no caller. Declare a `<Part>Props` once the part composes a shape of its own, as
+  `MenuContentProps` does.
 - **Prop-naming rule:** state/behavior booleans use `isX` (`isOpen`), with
   `showX` / `hideX` accepted for visibility toggles (`showDistance`). Event
   handlers use `onX` (`onClose`). A prop that forwards a router link uses
