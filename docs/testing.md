@@ -224,8 +224,8 @@ spends it at most once, retries included, and `vitest.smoke.config.ts` derives `
 it rather than restating a number. **Per read it was unbounded in aggregate**: 23 cases × `retry:
 2` each starting a fresh budget took 12 minutes to red a wholly-5xx host, past
 `production-smoke.yml`'s `timeout-minutes: 10` — and a cancelled job is neither failure nor
-success, so the alert step files no `production-red` issue. Keeping the product above the measured
-window is now the lane's whole headroom, so read the helper's ⚠ before tuning either constant.
+success, so the alert step files no `production-red` issue. Keeping `SETTLE_BUDGET_MS` above the
+measured window is now the lane's whole headroom, so read the helper's ⚠ before tuning it.
 
 ⚠ **This costs the defect the specs exist to catch nothing**, and the reason is the second
 invariant above: a path the deploy does not hold answers the SPA shell with **200 `text/html`**,

@@ -24,16 +24,18 @@ export const skipWithoutPreview = !PREVIEW_URL
  * about 25 seconds and 200 after. The lane's own `retry: 2` cannot buy that time, because
  * each retry reads from scratch and so races the same window again.
  *
- * ⚠ Keep `SETTLE_ROUNDS` × `SETTLE_WAIT_MS` above that window. Under it the lane is back to
- * depending on the retry, which is the defect this replaced. The product is now the whole
- * headroom over the measured 25s, because `settling()` spends it once rather than per read.
+ * ⚠ Keep `SETTLE_BUDGET_MS` above that window. Under it the lane is back to depending on
+ * the retry, which is the defect this replaced. It is the whole headroom over the measured
+ * 25s, because `settling()` spends it once rather than per read.
  */
-export const SETTLE_ROUNDS = 10
-export const SETTLE_WAIT_MS = 3_000
+export const SETTLE_BUDGET_MS = 30_000
+
+/** How long a settling read waits before it re-reads. */
+const SETTLE_WAIT_MS = 3_000
 
 /**
- * The budget is wall clock from this module's load, not a per-read round count, because what
- * is being waited out belongs to the deploy's age rather than to any one path.
+ * The budget is wall clock from this module's load, not a per-read count, because what is
+ * being waited out belongs to the deploy's age rather than to any one path.
  *
  * ⚠ Per read it was unbounded in aggregate: 23 cases × `retry: 2` each starting a fresh
  * budget took 12 minutes to red a wholly-5xx host, past `production-smoke.yml`'s
@@ -42,7 +44,7 @@ export const SETTLE_WAIT_MS = 3_000
  * used to red in a second. Each spec file gets its own module instance, so this bounds the
  * settling at one budget per file, retries included, and the files run in parallel.
  */
-const SETTLE_UNTIL = Date.now() + SETTLE_ROUNDS * SETTLE_WAIT_MS
+const SETTLE_UNTIL = Date.now() + SETTLE_BUDGET_MS
 
 /** Whether the lane's settle budget still has time in it. */
 function settling() {
