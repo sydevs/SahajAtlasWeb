@@ -1,12 +1,12 @@
 diff --git a/dist/index-esm.js b/dist/index-esm.js
-index e93c2b56d3c600ed23740eb93bcda0e4cff95670..392279e537f6cc39f671e1a1afc8e7f8250f53dd 100755
+index e93c2b56d3c600ed23740eb93bcda0e4cff95670..7566569f1275f7416229ffdc7dd46b2ce54bf09a 100755
 --- a/dist/index-esm.js
 +++ b/dist/index-esm.js
-@@ -2511,6 +2511,7 @@ var MapboxEventManager = class {
-       }
+@@ -2512,6 +2512,7 @@ var MapboxEventManager = class {
      });
      this.remove = () => {
-+      __privateSet(this, _flushInterval, 0);
        __privateGet(this, _flush).call(this);
++      clearTimeout(__privateGet(this, _timer));
      };
      __privateSet(this, _service, service);
+     __privateSet(this, _userAgent, __privateGet(this, _getUserAgent).call(this));

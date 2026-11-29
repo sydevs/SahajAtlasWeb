@@ -577,8 +577,9 @@ version, because the folklore on this is older than the code.
   `patches/@mapbox__search-js-web@1.6.0.patch` exists since #487 but covers the telemetry
   timer alone, so adding these three is a hunk on a file that is already there.
 - **Each field also armed a 1s telemetry timer that outlived it**, which the same patch fixes
-  (#487). `MapboxEventManager` is module-private with private `#timer` and `#flushInterval`
-  fields, so no seam of ours reaches it.
+  (#487). ⚠ What it cannot reach is an element React builds in a render pass that never commits:
+  no `disconnectedCallback` runs, so that one timer lives for the page. The register row holds
+  the measurement and the trigger for going deeper.
 
 ## Gotchas
 

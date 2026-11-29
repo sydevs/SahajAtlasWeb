@@ -42,6 +42,8 @@ const VAUL = 'vaul'
 
 const SEARCH_JS_WEB = '@mapbox/search-js-web'
 
+const SEARCH_JS_REACT = '@mapbox/search-js-react'
+
 const PATCHES: Record<string, Patch> = {
   [FOCUS_SCOPE]: {
     patch: 'patches/@radix-ui__react-focus-scope@1.3.1.patch',
@@ -89,8 +91,8 @@ const PATCHES: Record<string, Patch> = {
     files: ['dist/index-esm.js'],
     hunks: [
       [
-        'remove() stops the re-arm and still flushes',
-        '__privateSet(this, _flushInterval, 0);\n      __privateGet(this, _flush).call(this);',
+        'remove() flushes, then clears the timer that flush re-armed',
+        '__privateGet(this, _flush).call(this);\n      clearTimeout(__privateGet(this, _timer));',
       ],
     ],
     gone: [],
@@ -416,87 +418,46 @@ describe('vaul', () => {
   })
 })
 
-/** The flush interval `MapboxEventManager`'s constructor arms, in ms. */
+/** What the constructor arms, and what `#flush` re-arms. */
 const FLUSH_MS = 1000
-
-/**
- * The 1000 ms timers armed and cancelled while `run` executes, as `MapboxEventManager` sees
- * them. Wrapping the global is what the field's own telemetry is observable through: its
- * manager is a module-private class with private `#timer` and `#flushInterval` fields.
- */
-function flushTimers() {
-  type Timeout = ReturnType<typeof setTimeout>
-
-  const set = globalThis.setTimeout
-  const clear = globalThis.clearTimeout
-  const armed: Timeout[] = []
-  const cleared: Timeout[] = []
-
-  globalThis.setTimeout = ((fn: () => void, ms?: number) => {
-    const id = set(fn, ms)
-
-    if (ms === FLUSH_MS) armed.push(id)
-
-    return id
-  }) as typeof setTimeout
-  globalThis.clearTimeout = ((id: Timeout) => {
-    cleared.push(id)
-    clear(id)
-  }) as typeof clearTimeout
-
-  return {
-    armed,
-    cleared,
-    restore: () => {
-      globalThis.setTimeout = set
-      globalThis.clearTimeout = clear
-    },
-  }
-}
 
 /**
  * The geocoder's telemetry timer (#487).
  *
- * `MapboxEventManager` arms `setTimeout(flush, 1000)` in its constructor, and `#flush`
- * re-arms itself unconditionally. `remove()` was `#flush()`, so tearing a field down re-armed
- * the timer instead of clearing it: every field the widget mounted and unmounted left one
- * running, and the count grew for as long as a host page kept the widget open. The patch sets
- * `#flushInterval` to 0 first, so that last flush sends what is queued and arms nothing.
+ * `MapboxEventManager` arms `setTimeout(flush, 1000)` in its constructor, and `#flush` re-arms
+ * itself whenever `#flushInterval` is set, which it always is. `remove()` was `#flush()`, so
+ * tearing a field down re-armed the timer instead of clearing it, and the count grew for as
+ * long as a host page kept the widget open. The patch clears what that last flush re-armed.
  *
- * jsdom, because the subject is a custom element's connect and disconnect, which is what
- * calls `remove()`. Two props of the library make it mountable here, and both are read off
- * the installed bundle: it builds its scoped CSS through a `document.implementation`
- * sub-document, whose `<style>` jsdom gives no `sheet`, and its listbox opens a Floating UI
- * popover, which needs `ResizeObserver`.
+ * Counting through the global is the only seam: the manager is a module-private class, holding
+ * its `#timer` and `#flushInterval` in private fields.
  *
- * ⚠ **It drives `dist/index-esm.js` by path, and that is the point rather than a detour.**
- * This lane's own resolution of the package takes `main`, the minified `dist/index.js` that
- * no build of ours ships — measured. The ESM build is the one the bundle, the dev
- * pre-bundle, Ladle and the browser lane all load, so it is the one worth pinning.
+ * jsdom, because the subject is a custom element's connect and disconnect, which is what calls
+ * `remove()`.
+ *
+ * ⚠ **It drives `dist/index-esm.js` by path**, the build every consumer loads. The `shortcut:`
+ * on its `PATCHES` row says why this lane's own resolution is not that build.
  */
 describe('the place-search field’s telemetry timer', () => {
-  /** The ESM build, resolved the way `@mapbox/search-js-react` resolves the package. */
-  function esmBuild() {
-    const react = packageRoot(require_, '@mapbox/search-js-react')
-    const from = createRequire(join(react, 'package.json'))
-
-    return join(packageRoot(from, SEARCH_JS_WEB), 'dist/index-esm.js')
-  }
-
+  /** Defines `<mapbox-geocoder>` from the ESM build, resolved as `search-js-react` resolves it. */
   async function defineGeocoder() {
+    // Two jsdom gaps the library falls into, both read off the installed bundle: it scopes its
+    // CSS through a `document.implementation` sub-document, whose `<style>` jsdom gives no
+    // `sheet`, and its listbox opens a Floating UI popover, which needs `ResizeObserver`.
     vi.stubGlobal(
       'ResizeObserver',
       class {
         observe() {}
-        unobserve() {}
         disconnect() {}
       },
     )
-
-    // Read once, at module scope, so the spy is only needed for the first import.
     vi.spyOn(document.implementation, 'createHTMLDocument').mockReturnValue(document)
 
-    await import(/* @vite-ignore */ esmBuild())
+    const from = createRequire(join(packageRoot(require_, SEARCH_JS_REACT), 'package.json'))
+
+    await import(
+      /* @vite-ignore */ join(packageRoot(from, SEARCH_JS_WEB), PATCHES[SEARCH_JS_WEB].files[0])
+    )
   }
 
   afterEach(() => {
@@ -509,46 +470,29 @@ describe('the place-search field’s telemetry timer', () => {
     await defineGeocoder()
     vi.useFakeTimers()
 
-    const timers = flushTimers()
+    // `useRealTimers` in the teardown puts the global back, so the spy needs no restore of its own.
+    const armed = vi.spyOn(globalThis, 'setTimeout')
+    const flushes = () => armed.mock.calls.filter(([, ms]) => ms === FLUSH_MS).length
+
     const field = document.createElement('mapbox-geocoder')
 
     document.body.append(field)
-    vi.advanceTimersByTime(3 * FLUSH_MS)
+    expect(flushes(), 'the constructor armed no flush').toBe(1)
 
-    const mounted = timers.armed.length
-    const pending = timers.armed.at(-1)
+    // The loop a mounted field needs is untouched, so its telemetry still leaves on the same
+    // cadence. This is also what stops the assertion below passing vacuously.
+    vi.advanceTimersByTime(3 * FLUSH_MS)
+    expect(flushes(), 'a mounted field stopped re-arming').toBe(4)
+
+    const beforeRemoval = flushes()
 
     field.remove()
-
-    // Unpatched, removal re-arms, and so does every tick after it: 5 more over the 5s below.
-    expect(timers.armed.length, 'removal armed a timer').toBe(mounted)
-
-    // The pending timer is cancelled rather than left to fire once more, which is `#flush`
-    // running one last time. What it sends is pinned by the hunk above, not here.
-    expect(timers.cleared.at(-1), 'the pending timer outlived the field').toBe(pending)
-
     vi.advanceTimersByTime(5 * FLUSH_MS)
-    expect(timers.armed.length, 'a removed field is still waking up').toBe(mounted)
 
-    timers.restore()
-  })
-
-  // What keeps the case above from passing vacuously: the flush loop a mounted field needs
-  // is untouched, so its search telemetry still leaves on the same cadence.
-  it('keeps re-arming while the field stays mounted', async () => {
-    await defineGeocoder()
-    vi.useFakeTimers()
-
-    const timers = flushTimers()
-    const field = document.createElement('mapbox-geocoder')
-
-    document.body.append(field)
-    expect(timers.armed).toHaveLength(1)
-
-    vi.advanceTimersByTime(3 * FLUSH_MS)
-    expect(timers.armed).toHaveLength(4)
-
-    timers.restore()
+    // Removal's last flush re-arms as every flush does, and the patch cancels that one timer, so
+    // nothing wakes up again. Unpatched the delta is 6: the re-arm, then one per second.
+    expect(flushes() - beforeRemoval, 'a removed field is still waking up').toBe(1)
+    expect(vi.getTimerCount(), 'the removed field left a timer pending').toBe(0)
   })
 })
 
@@ -575,9 +519,8 @@ describe('the place-search field’s telemetry timer', () => {
  * `react-dropdown-menu`, so a name filter never asks it. Deriving the set also means a newly
  * added primitive is covered the day it lands.
  *
- * ⚠ For `@mapbox/search-js-web` this is the ONLY drift pin, not a second one. We declare it
- * nowhere — `@mapbox/search-js-react` does, under a caret — so there is no copy of our own to
- * ask about, and one published release puts an unpatched copy under it with no bump of ours.
+ * ⚠ For `@mapbox/search-js-web` this is the ONLY pin: we declare it nowhere, so it has no
+ * "our own pinned copy" case above. Its register row owns why that matters.
  */
 describe('the patched copy each consumer resolves', () => {
   it.each([FOCUS_SCOPE, ARIA_HIDDEN, SEARCH_JS_WEB])(

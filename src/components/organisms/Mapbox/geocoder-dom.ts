@@ -14,10 +14,9 @@
  * pins an exact version, since a bump stops the install with `ERR_PNPM_PATCH_NOT_APPLIED` and
  * has to be re-derived against the new source.
  *
- * ⚠ `patches/@mapbox__search-js-web@1.6.0.patch` now exists, for the telemetry timer alone
- * (#487). It does **not** cover the three `activeElement` comparisons `docs/rules/mapbox.md`
- * records, and that is open rather than settled. The derivation is what a patch charges for,
- * and this file already pays it: a later hunk is an ordinary edit to it.
+ * ⚠ `patches/@mapbox__search-js-web@1.6.0.patch` covers the telemetry timer alone (#487). The
+ * three `activeElement` comparisons `docs/rules/mapbox.md` records are still unpatched, and
+ * that is open rather than settled.
  *
  * ⚠ The observer, rather than a read after mount: the geocoder's nodes appear when the custom
  * element connects, which is not ordered against this component's effects. They also reappear
