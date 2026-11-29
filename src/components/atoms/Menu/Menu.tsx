@@ -66,9 +66,9 @@ export function Menu({ rows = 'inline', submenus = false, children, ...root }: M
 }
 
 export type MenuContentProps = {
-  /** Which edge of the trigger the menu lines up with (`end` for the map's right-hand column). */
+  /** Which edge of the trigger the surface lines up with. */
   align?: DropdownMenu.DropdownMenuContentProps['align']
-  /** Which side the menu opens toward the trigger (bottom for a top cog, top for a bottom cog). */
+  /** Which side of the trigger the surface opens toward. */
   side?: DropdownMenu.DropdownMenuContentProps['side']
   children: ReactNode
 }
