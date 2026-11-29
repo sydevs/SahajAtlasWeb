@@ -356,12 +356,9 @@ failed**, so the lane is not vacuously green. The ten were every spec that reads
 files — `boot-origins`, both entry-file `cache-headers`, both `embed`, the three `robots` cases,
 `root` and `spa-fallback`.
 
-**Re-measured 2026-11-29 at 23 cases: all 23 pass against `sahajatlas.com`, and 18 fail against
-the playground**, in 2.2s — count them off a run, never off a figure here. Four of those 18 passed
-until this measurement: the two header-only cases read the site-wide `/*` rule, which the
-playground serves on its own files, so they said nothing about the app's entry files until each
-gained the content-type assertion its sibling case already had. None of the 18 is a 5xx, so none
-of them waits, which is the check that the settle budget above left the instant half alone.
+**Re-measured 2026-11-29 at 23 cases: all 23 pass against `sahajatlas.com`, and 21 fail against
+the playground**, in 2.4s and none of them by waiting — which is the check that the settle budget
+above left the instant half alone.
 
 **On 2026-10-03 the custom domain was 14 of 16, and that split was the lane's first find.** The
 two cache-header specs failed on the unhashed loader files while `sahajatlas.pages.dev` passed all
