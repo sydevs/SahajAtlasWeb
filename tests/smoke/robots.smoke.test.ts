@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { fetchPreview, skipWithoutPreview } from './_helpers/preview'
+import { fetchPreviewSettled, skipWithoutPreview } from './_helpers/preview'
 
 // Smoke test: does the deploy actually resist direct indexing? (issue #106)
 //
@@ -19,7 +19,7 @@ const NOINDEX_META = /<meta[^>]*\brobots\b[^>]*\bnoindex\b/i
 
 describe('indexing directives', () => {
   test.skipIf(skipWithoutPreview)('serves robots.txt with a site-wide Disallow', async () => {
-    const res = await fetchPreview('/robots.txt')
+    const res = await fetchPreviewSettled('/robots.txt')
 
     // Checks content type, not status. See `docs/testing.md`. The SPA fallback answers
     // `/* /index.html 200`, so a missing robots.txt also answers 200 as the shell.
@@ -45,7 +45,7 @@ describe('indexing directives', () => {
   test.skipIf(skipWithoutPreview).each(['/', '/search'])(
     'serves noindex at %s, as a header and in the shell',
     async (path) => {
-      const res = await fetchPreview(path)
+      const res = await fetchPreviewSettled(path)
 
       expect(res.headers.get('x-robots-tag')).toMatch(/noindex/i)
       expect(await res.text()).toMatch(NOINDEX_META)
@@ -57,7 +57,7 @@ describe('indexing directives', () => {
     // document, so no `<meta>` tag can reach it, and it is a fetchable URL on its
     // own. If this test fails, the `/*` rule has stopped covering anything the meta
     // tag does not already cover.
-    const res = await fetchPreview('/embed.js')
+    const res = await fetchPreviewSettled('/embed.js')
 
     expect(res.headers.get('x-robots-tag')).toMatch(/noindex/i)
     // Guards against the SPA shell answering with a 200, the same check as the
@@ -74,7 +74,7 @@ describe('indexing directives', () => {
     // It pins `embed.js` since #198 removed the `/locales/*` rule this used to read. That is
     // the better subject anyway: it is the one file every host loads by a hardcoded URL, and
     // its own rule's `Cache-Control` is what the `/*` rule could displace.
-    const res = await fetchPreview('/embed.js')
+    const res = await fetchPreviewSettled('/embed.js')
 
     expect(res.headers.get('access-control-allow-origin')).toBe('*')
     expect(res.headers.get('x-robots-tag')).toMatch(/noindex/i)

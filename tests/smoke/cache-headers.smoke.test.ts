@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { fetchPreview, skipWithoutPreview } from './_helpers/preview'
+import { fetchPreviewSettled, skipWithoutPreview } from './_helpers/preview'
 
 // Smoke test: does Cloudflare actually apply the caching rules on the unhashed entry
 // files? (#148)
@@ -34,7 +34,7 @@ describe('entry-file caching', () => {
   test.skipIf(skipWithoutPreview).each(ENTRY_FILES)(
     '%s revalidates rather than going stale',
     async (path) => {
-      const res = await fetchPreview(path)
+      const res = await fetchPreviewSettled(path)
 
       // Checks content type, not status. The SPA fallback answers `/* /index.html 200`, so
       // a file missing from the build also answers 200 as the SPA shell. Every header
@@ -62,7 +62,7 @@ describe('entry-file caching', () => {
   )
 
   test.skipIf(skipWithoutPreview).each(ENTRY_FILES)('%s is readable cross-origin', async (path) => {
-    const res = await fetchPreview(path)
+    const res = await fetchPreviewSettled(path)
 
     // A `type="module"` script fetches in CORS mode, so this header is a rendering
     // requirement, not a nicety. The font makes the same argument (#91).
@@ -79,7 +79,7 @@ describe('entry-file caching', () => {
   test.skipIf(skipWithoutPreview).each(ENTRY_FILES)(
     '%s still carries the site-wide noindex header',
     async (path) => {
-      const res = await fetchPreview(path)
+      const res = await fetchPreviewSettled(path)
 
       expect(res.headers.get('x-robots-tag')).toMatch(/noindex/i)
       expect(res.headers.get('cache-control')).not.toMatch(/,\s*public.*,\s*public/i)
@@ -94,15 +94,16 @@ describe('entry-file caching', () => {
   // The path is discovered from the deploy rather than written down: an asset name is
   // content-hashed, so a literal would be stale on the next build.
   test.skipIf(skipWithoutPreview)('hashed assets are readable cross-origin', async () => {
-    const html = await (await fetchPreview('/')).text()
+    const html = await (await fetchPreviewSettled('/')).text()
     const asset = /["'(](\/assets\/[^"')]+)/.exec(html)?.[1]
 
     // No match would make the assertion below pass against nothing.
     expect(asset, 'no /assets/ reference in the deployed index.html').toBeTruthy()
 
-    const res = await fetchPreview(asset as string)
+    const res = await fetchPreviewSettled(asset as string)
 
-    expect(res.status).toBe(200)
+    // Named for the same reason the path is discovered: a hashed name cannot be in the title.
+    expect(res.status, `${asset} did not serve`).toBe(200)
     expect(res.headers.get('access-control-allow-origin')).toBe('*')
   })
 })

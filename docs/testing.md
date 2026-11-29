@@ -202,16 +202,36 @@ that mechanism.
 `robots.smoke.test.ts` pins the #91 CORS headers against displacement by the #106 `/*` rule — a
 claim about platform behaviour, asserted rather than left as a comment.
 
-### A fresh version can 5xx for its own assets, and the chunk crawl waits that out
+### A fresh version can 5xx for its own assets, and every read in the lane waits that out
 
-The specs read a version uploaded seconds earlier, and on **PR #466** four of its chunks answered
-**500** while the rest of the deploy served normally. So `embed.smoke.test.ts` re-checks a 5xx for
-`SETTLE_ROUNDS` rounds before it calls a chunk broken, rather than leaning on the lane's
-`retry: 2` — each retry re-crawls from scratch, so all three race the same window again.
+The specs read a version uploaded seconds earlier, and that version can 5xx for files it holds
+perfectly. On **PR #466** four of its chunks answered **500** while the rest of the deploy served
+normally, and the set differed between the lane's own retries. Run #470 read `/loader.js` as 500
+on all three attempts of a commit whose every other required check was green — and 11 of 12 later
+reads of that same pinned preview answered 200. So this is a read of the deploy going wrong, never
+the commit, and it reds a required check in the merge queue as well as on a pull request.
 
-⚠ **This costs the defect the spec exists to catch nothing**, and the reason is the second
-invariant above: a chunk the deploy does not hold answers the SPA shell with **200 `text/html`**,
-never a 5xx. Do not widen the wait to a non-5xx status: that is the half that must stay instant.
+So a read waits a 5xx out for `SETTLE_ROUNDS` × `SETTLE_WAIT_MS` before it reports the status,
+rather than leaning on the lane's `retry: 2` — each retry reads from scratch, so all three race
+the same window again. `fetchPreviewSettled` (`tests/smoke/_helpers/preview.ts`) is that read, and
+every single-path spec in the lane calls it. A thrown fetch waits with the 5xx, because a dropped
+connection is the same settling edge wearing different clothes. `fetchPreview` beside it stays the
+raw read, for a spec that has to see the first answer.
+
+⚠ **The budget has one home, and two things are coupled to it.** Keep its product above the
+window the helper's own comment records, and keep `vitest.smoke.config.ts`'s `testTimeout` above
+that product — under it, a path that 5xx's for ever times a spec out instead of letting it name
+the path and the status. The lane carries one timeout for that reason rather than a per-spec one
+on each settling read.
+
+⚠ **`embed.smoke.test.ts`'s chunk crawl keeps the raw read on purpose.** It re-reads every
+unsettled path in one round, so N chunks share one wait instead of paying it in turn, and it
+spends the same budget by importing the two constants rather than declaring its own.
+
+⚠ **This costs the defect the specs exist to catch nothing**, and the reason is the second
+invariant above: a path the deploy does not hold answers the SPA shell with **200 `text/html`**,
+never a 5xx. Do not widen the wait to a non-5xx status: that is the half that must stay instant,
+and it is what every spec here asserts on a body or a content type rather than a bare 200.
 
 ### A deployed file is not a working one — check the origins the bundle will REQUEST
 
