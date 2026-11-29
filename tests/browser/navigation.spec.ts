@@ -78,6 +78,13 @@ test('each panel is named for what it shows', async ({ page }) => {
 
   await page.goto(hostPage('full-map.html', '/filters'))
   await expect(panel(en.filters.chrome.title)).toBeVisible()
+
+  // A class reached by a link is the one page no already-filled cache names: nothing loads the
+  // titles sliver on its own route, so only its heading can name the panel. It reads
+  // `event.panel_label` for as long as the title is loading, never the widget's own name.
+  await page.goto(hostPage('full-map.html', SAHAJCLOUD_EVENT.path))
+  await expect(panel(SAHAJCLOUD_EVENT.title)).toBeVisible()
+  await expect(panel(en.countries.title)).toHaveCount(0)
 })
 
 test('a deep link to a class goes back past the places that hold only it', async ({ page }) => {

@@ -13,6 +13,7 @@
     "panel_label": "Ülkeler"
   },
   "event": {
+    "panel_label": "Meditasyon dersi",
     "view_photo": "Fotoğrafı görüntüle",
     "photo_position": "Fotoğraf %{current} / %{total}",
     "previous_photo": "Önceki fotoğraf",

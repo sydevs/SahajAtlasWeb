@@ -13,6 +13,7 @@
     "panel_label": "کشورها"
   },
   "event": {
+    "panel_label": "کلاس مدیتیشن",
     "view_photo": "مشاهده عکس",
     "photo_position": "عکس %{current} از %{total}",
     "previous_photo": "عکس قبلی",

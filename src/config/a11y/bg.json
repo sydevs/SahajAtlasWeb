@@ -13,6 +13,7 @@
     "panel_label": "Държави"
   },
   "event": {
+    "panel_label": "Занимание по медитация",
     "view_photo": "Преглед на снимката",
     "photo_position": "Снимка %{current} от %{total}",
     "previous_photo": "Предишна снимка",

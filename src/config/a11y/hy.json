@@ -13,6 +13,7 @@
     "panel_label": "Երկրներ"
   },
   "event": {
+    "panel_label": "Մեդիտացիայի դաս",
     "view_photo": "Դիտել լուսանկարը",
     "photo_position": "Լուսանկար %{current}՝ %{total}-ից",
     "previous_photo": "Նախորդ լուսանկարը",

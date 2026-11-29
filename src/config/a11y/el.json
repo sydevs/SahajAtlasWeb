@@ -13,6 +13,7 @@
     "panel_label": "Χώρες"
   },
   "event": {
+    "panel_label": "Μάθημα διαλογισμού",
     "view_photo": "Προβολή φωτογραφίας",
     "photo_position": "Φωτογραφία %{current} από %{total}",
     "previous_photo": "Προηγούμενη φωτογραφία",

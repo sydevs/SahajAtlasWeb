@@ -13,6 +13,7 @@
     "panel_label": "Countries"
   },
   "event": {
+    "panel_label": "Meditation class",
     "view_photo": "View photo",
     "photo_position": "Photo %{current} of %{total}",
     "previous_photo": "Previous photo",

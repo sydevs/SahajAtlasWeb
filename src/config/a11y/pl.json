@@ -13,6 +13,7 @@
     "panel_label": "Kraje"
   },
   "event": {
+    "panel_label": "Zajęcia medytacyjne",
     "view_photo": "Wyświetl zdjęcie",
     "photo_position": "Zdjęcie %{current} z %{total}",
     "previous_photo": "Poprzednie zdjęcie",

@@ -13,6 +13,7 @@
     "panel_label": "Országok"
   },
   "event": {
+    "panel_label": "Meditációs foglalkozás",
     "view_photo": "Fotó megtekintése",
     "photo_position": "%{current}. fotó / %{total}",
     "previous_photo": "Előző fotó",

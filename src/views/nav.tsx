@@ -7,9 +7,9 @@ import { ChevronLeft, X } from 'lucide-react'
 import { Button } from '@/components/atoms/Button'
 import { DrawerHeader } from '@/components/atoms/Drawer'
 import { SkeletonGroup, SkeletonLine } from '@/components/organisms/Skeleton/Skeleton'
-import { regionsQuery } from '@/config/api'
+import { eventTitlesQuery, regionsQuery } from '@/config/api'
 import { useLocale } from '@/hooks/use-locale'
-import { backLabel } from '@/views/nav-names'
+import { type NavNaming, backLabel } from '@/views/nav-names'
 import {
   DrawerTitle,
   ExpandSheetButton,
@@ -19,6 +19,29 @@ import {
 } from '@/views/shared'
 
 /**
+ * The caches that name a place, as plain readers over `nav-names.ts`'s one derivation — so Back
+ * and the panel it sits in cannot name the same screen differently.
+ *
+ * Every read is cache-only. Back renders inside the loading and error chrome too, where a fetch
+ * would re-issue the read that just failed, and a miss costs the name rather than the control.
+ */
+export function useNavNaming(): NavNaming {
+  const { t, locale, regionNames: countryNames } = useLocale()
+  const queryClient = useQueryClient()
+
+  return {
+    t,
+    countryName: (code) => countryNames.of(code),
+    regionName: (slug) =>
+      queryClient
+        .getQueryData<RegionNode[]>(regionsQuery().queryKey)
+        ?.find((node) => node.slug === slug)?.name ?? undefined,
+    eventName: (id) =>
+      queryClient.getQueryData<Map<number, string>>(eventTitlesQuery(locale).queryKey)?.get(id),
+  }
+}
+
+/**
  * The way back, at the start of every header below the root. It says where it goes ("Back to
  * United Kingdom", "Back to results near Prague"), because a bare X left visitors guessing. It
  * runs the same `dismiss` as swipe and Escape, so it can never pop the host page's history.
@@ -26,22 +49,12 @@ import {
  * search box is a familiar pattern; its label is still spoken.
  */
 export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
-  // Also rendered by the loading and error chrome, so it must not suspend, and its reads are
-  // cache-only: a fetch there would re-issue the read that just failed.
-  const { t, regionNames: countryNames } = useLocale()
+  const naming = useNavNaming()
   const { backTo, dismiss } = useDrawerControl()
-  const queryClient = useQueryClient()
 
   if (!backTo) return null
 
-  const label = backLabel(backTo, {
-    t,
-    countryName: (code) => countryNames.of(code),
-    regionName: (slug) =>
-      queryClient
-        .getQueryData<RegionNode[]>(regionsQuery().queryKey)
-        ?.find((node) => node.slug === slug)?.name ?? undefined,
-  })
+  const label = backLabel(backTo, naming)
 
   if (iconOnly) {
     return (

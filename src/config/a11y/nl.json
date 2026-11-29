@@ -13,6 +13,7 @@
     "panel_label": "Landen"
   },
   "event": {
+    "panel_label": "Meditatieles",
     "view_photo": "Foto bekijken",
     "photo_position": "Foto %{current} van %{total}",
     "previous_photo": "Vorige foto",

@@ -17,7 +17,7 @@ import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { classifyError, errorMessage } from '@/lib/report'
-import { baseStackEntry, isoCountryCode, nearestKnownRegion, resolveStack } from '@/lib/shape'
+import { baseStackEntry, nearestKnownRegion, resolveStack } from '@/lib/shape'
 import {
   CALENDAR_HEADER,
   LOADING_BODY_CLIP,
@@ -28,6 +28,7 @@ import {
   skeletonShape,
 } from '@/components/organisms/Skeleton/Skeleton'
 import { BackButton, NavHeader, NavRow } from '@/views/nav'
+import { entryName } from '@/views/nav-names'
 import {
   CalendarButton,
   DrawerTitle,
@@ -128,30 +129,19 @@ export function DrawerChrome({
   // titles itself "Filters".
   const entry = baseStackEntry(resolveStack(location.pathname), hasMap)
   const region = useCachedRegion(entry?.kind === 'region' ? entry.slug : undefined)
-  // RegionView's own heading for a country, which needs no region tree, so a deep link names the
-  // country at once. Not for a place that doesn't exist: any two letters name some "region".
-  const countryCode = notFound ? undefined : isoCountryCode(region.slug)
-  const regionName = (countryCode && countryNames.of(countryCode)) || region.node?.name || undefined
-
-  const title = (() => {
-    if (entry?.kind === 'region') return regionName
-    if (entry?.kind === 'event') return titles?.get(entry.id)
-
-    switch (entry?.kind) {
-      case 'online':
-        return t('online.title', { defaultValue: 'Online classes' })
-      case 'search':
-        return t('search.chrome.title', { defaultValue: 'Search' })
-      case 'calendar':
-        return t('calendar.title', { defaultValue: 'Calendar' })
-      case 'filters':
-        return t('filters.chrome.title', { defaultValue: 'Filters' })
-      case 'register':
-        return t('registration.form.title', { defaultValue: 'Register for this class' })
-      default:
-        return undefined
-    }
-  })()
+  // The same names Back and the panel read (`entryName`), with two readers of this screen's own:
+  // a dead place link is given no country name, because any two letters name some "region"; and
+  // the region tree is scanned once per slug rather than once per render, since the chrome draws
+  // on every loading and error state. No `placeFallback` either — a place still loading draws
+  // its title's line, and a raw "GB" would stand where its name is about to appear.
+  const title =
+    entry &&
+    entryName(entry, {
+      t,
+      countryName: notFound ? undefined : (code) => countryNames.of(code),
+      regionName: () => region.node?.name ?? undefined,
+      eventName: (id) => titles?.get(id),
+    })
 
   // The root and the search view lead with the geocoder, rather than a title, so
   // they get the header their view would render. Everything in it is a NAVIGATION —

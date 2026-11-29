@@ -13,6 +13,7 @@
     "panel_label": "Země"
   },
   "event": {
+    "panel_label": "Lekce meditace",
     "view_photo": "Zobrazit fotku",
     "photo_position": "Fotka %{current} z %{total}",
     "previous_photo": "Předchozí fotka",

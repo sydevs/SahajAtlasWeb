@@ -21,6 +21,8 @@ const t = ((key: string, opts?: { title?: string; place?: string }) => {
     'filters.chrome.title': 'Filters',
     'countries.title': 'Free meditation classes',
     'countries.a11y.panel_label': 'Countries',
+    'event.a11y.panel_label': 'Meditation class',
+    'registration.form.title': 'Register for this class',
   }
 
   return copy[key] ?? key
@@ -28,6 +30,7 @@ const t = ((key: string, opts?: { title?: string; place?: string }) => {
 
 const regionName = (slug: string) =>
   ({ gb: 'United Kingdom', london: 'London' })[slug as 'gb' | 'london']
+const eventName = (id: number) => ({ 7: 'Evening Meditation at The Hut' })[id as 7]
 const naming = { t, regionName }
 
 describe('backLabel', () => {
@@ -80,7 +83,27 @@ describe('panelLabel', () => {
     expect(panelLabel(top(route), naming)).toBe(label)
   })
 
-  it('names a class, which only its own title names, as the atlas until that arrives', () => {
-    expect(panelLabel(top('/gb/london/7'), naming)).toBe('Free meditation classes')
+  it.each([
+    ['/gb/london/7/register', 'Register for this class'],
+    ['/filters', 'Filters'],
+  ])('names %s as "%s", which no heading of its own would say', (route, label) => {
+    expect(panelLabel(top(route), naming)).toBe(label)
+  })
+
+  it('names a class by the cached title its own heading will show', () => {
+    expect(panelLabel(top('/gb/london/7'), { ...naming, eventName })).toBe(
+      'Evening Meditation at The Hut',
+    )
+  })
+
+  it('gives a class with no cached title a name of its own, never the atlas’s', () => {
+    // Nothing loads the titles sliver on a class's own route, so a class opened from a poster
+    // reaches this until its heading claims the panel.
+    expect(panelLabel(top('/gb/london/7'), naming)).toBe('Meditation class')
+  })
+
+  it('reads a place by the name Back gives it, cache or no cache', () => {
+    expect(panelLabel(top('/gb'), { t })).toBe('GB')
+    expect(panelLabel(top('/united-kingdom'), { t })).toBe('United Kingdom')
   })
 })

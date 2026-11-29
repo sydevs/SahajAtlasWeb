@@ -13,6 +13,7 @@
     "panel_label": "Країни"
   },
   "event": {
+    "panel_label": "Заняття з медитації",
     "view_photo": "Відкрити фото",
     "photo_position": "Фото %{current} з %{total}",
     "previous_photo": "Попереднє фото",

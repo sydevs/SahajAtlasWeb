@@ -13,6 +13,7 @@
     "panel_label": "Țări"
   },
   "event": {
+    "panel_label": "Curs de meditație",
     "view_photo": "Vezi fotografia",
     "photo_position": "Fotografia %{current} din %{total}",
     "previous_photo": "Fotografia anterioară",

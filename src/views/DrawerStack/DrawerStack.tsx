@@ -69,6 +69,7 @@ import { useFitSnap } from '@/views/DrawerStack/use-fit-snap'
 import { createSheetStore } from '@/views/DrawerStack/sheet-machine'
 import { DrawerControlContext, NO_DRAWER_CONTROL } from '@/views/shared'
 import { DrawerErrorFallback, DrawerLoading } from '@/views/fallbacks'
+import { useNavNaming } from '@/views/nav'
 import { panelLabel } from '@/views/nav-names'
 import { CountriesView } from '@/views/CountriesView/CountriesView'
 import { SearchView } from '@/views/SearchView/SearchView'
@@ -161,6 +162,9 @@ export function DrawerStack() {
   // reason. A second call would double this component's i18next subscription, and
   // DrawerStack re-renders on every navigation.
   const { t } = useLocale()
+  // The same readers Back uses, so the panel's name and the way out of it agree. Without them a
+  // cold region load named the panel "GB" beside "Back to United Kingdom".
+  const naming = useNavNaming()
   // Read unconditionally, like every other seam consumer: with no surface above this
   // component, it is the no-op provider, and the Escape ladder below simply ends where
   // it always did.
@@ -581,7 +585,7 @@ export function DrawerStack() {
   // of the compact card's dialog around this panel.
   const sheet = (
     <DrawerContent
-      aria-label={panelLabel(top, { t })}
+      aria-label={panelLabel(top, naming)}
       handle={direction === 'bottom' && sheetDismissible}
       namedByHeading={top !== null}
       /**
