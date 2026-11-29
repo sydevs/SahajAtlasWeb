@@ -12,7 +12,9 @@
 // one does not retranslate anything (`docs/rules/i18n-and-state.md`).
 import type { TranslationTree } from '@/types'
 
-import schema from './schema.json'
+// ⚠ The import attribute is required, not decoration: the browser lane's specs reach this module
+// through Node's own ESM loader, which refuses a JSON import without one.
+import schema from './schema.json' with { type: 'json' }
 
 export type TranslationSchema = typeof schema
 

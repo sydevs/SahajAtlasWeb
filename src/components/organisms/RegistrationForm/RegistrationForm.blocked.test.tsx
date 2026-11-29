@@ -64,16 +64,25 @@ const tryAgain = () =>
   [...container.querySelectorAll('button')].find(
     (node) => node.textContent === 'common.errors.retry',
   )
+/** The line under Register, which says what the challenge is waiting for. */
+const registerNote = () => container.querySelector('p[aria-live="polite"]')?.textContent
 
 describe('RegistrationForm when the security check fails', () => {
   it('says why, keeps Register off and offers Try again', async () => {
     const root = await mountForm()
+
+    // Before the challenge answers, the line under Register says what it is waiting for. This is
+    // the half that makes the blocked assertion below non-vacuous.
+    expect(registerNote()).toBe('registration.form.checking')
 
     await act(async () => sendFromFrame(frame(), { type: 'error' }))
 
     expect(blockedMessage()).toBeDefined()
     expect(register()?.disabled).toBe(true)
     expect(tryAgain()).toBeDefined()
+    // ...and says it ONCE. A second line under the button repeated the Alert above it word for
+    // word, so the blocked state leaves it empty (#559).
+    expect(registerNote()).toBe('')
 
     await act(async () => root.unmount())
   })
