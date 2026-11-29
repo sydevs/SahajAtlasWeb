@@ -450,6 +450,8 @@ one forges further outputs on a fork's pull request.
 | host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped |
 | registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)     |
 | a place's calendar, its Week by name, and List back to the place  | `full-map.html?atlas=` | the List switch stacking the place again instead of stepping back    |
+| Escape collapses the phone sheet, and Show more reopens it        | `full-map.html`        | the sheet machine's toggle leaving the sheet at its peek             |
+| Escape back from a country leaves the first screen open           | `full-map.html`        | vaul's post-close reset taken as a stop, collapsing the landed view  |
 
 ### Why hermetic: it answers the missing-backend problem
 
@@ -893,7 +895,7 @@ failures as non-blocking context. No hook type-checks an edit; run `pnpm typeche
 That is the hook's whole command, wall clock, not the lane, which takes ~36s. Measured 2026-10-16
 on 4 cores, median of three: **0.12s** for a lane source with no spec of its own, **6.6s** for
 `src/config/i18n.ts` (12 specs, the slowest edit in the tree), and **4.5s** for
-`src/test-support/repo-source.ts` (the widest — #289 moved it there). The slowest edit
+`src/test-support/repo-source.ts` (then the widest — #289 moved it there). The slowest edit
 sits at about half the bound, and has in every re-measurement since, on 4 cores and on 11, as the
 widest selection grew. Time the hook (below) rather than quoting a figure: the ceiling is the
 narrower constraint of the two — a slot is spent long before a second is.
@@ -956,16 +958,19 @@ to select from. The full lane still runs in the lean gate (`.claude/skills/pr-pr
 in CI, so this narrows the inner loop, not the gate.
 
 **What holds the budget is the selection's width, and `scripts/select-unit-specs.test.ts` pins
-that**: the widest edit in the tree, exhaustively through the real composition, at 24 against a
-ceiling of 24 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
+that**: the widest edit in the tree, exhaustively through the real composition, at 25 against a
+ceiling of 25 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
 and the answer is to time the hook and ratchet, never to drop a spec. ⚠ **Two PRs can trip it
 without either one doing so alone**: #322's `mobile-zoom.test.ts` and #324's `attribution.test.ts`
-each took a slot, and the pin went red on the merge rather than on either branch; #328's
+each took a slot, and the pin went red on the merge rather than on either branch, as #556's
+`use-locate.test.tsx` and #555's `shared.search-pick.test.tsx` did again — each side measured 24,
+their merge 25, and `src/hooks/use-locale.ts` passed `repo-source.ts` as the widest; #328's
 `Drawer.scroll.test.tsx` ratcheted it from 17 to 18, #17's
 `BrandTheme.palette.test.tsx` from 18 to 19, `theme-color.test.ts` from 19 to 20, and
 `assert-classic-bridge.test.ts` from 21 to 22, `gutter.test.tsx` from 22 to 23, and
 `typecheck-coverage.test.ts` from 23 to 24 (measured 2.0–2.9s against `i18n.ts`'s 2.6s,
-2026-11-26, 11 cores). ⚠ Width is not time, and which of
+2026-11-26, 11 cores), and the #556/#555 merge from 24 to 25 (measured 8.8s against `i18n.ts`'s
+8.8s, 2026-11-28, 4 cores). ⚠ Width is not time, and which of
 the pair is slower has flipped across machines — `i18n.ts` selects 12, four of them jsdom, and
 measured 6.0s against the widest's 4.4s at twenty-three (2026-11-24, 4 cores), 6.2s against 5.5s
 at nineteen, having been the faster
