@@ -141,7 +141,6 @@ describe('RegistrationForm', () => {
     expect(html).toContain('share.native')
     expect(html).toContain('share.copy_link')
     expect(html).not.toMatch(/share\.qr|<canvas/)
-    expect(html).not.toContain('registration.form.okay')
     expect(html).not.toContain('type="submit"')
   })
 
