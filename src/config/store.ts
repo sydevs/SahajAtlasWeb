@@ -378,15 +378,15 @@ export const useSheetCover = create<SheetCoverState>((set) => ({
 }))
 
 type MapControlsState = {
-  /** True where something over the map leaves its control column no clean place to show. */
+  /** True where something over the map leaves its corner no clean place to show. */
   hidden: boolean
   setHidden: (hidden: boolean) => void
 }
 
 /**
- * Hides the map's whole control column (`Mapbox/MapControls`): find-me, settings and the credits.
- * Whatever covers the map decides, and the column draws itself; like `useSheetCover`, neither side
- * renders the other's context.
+ * Hides the map's whole top-right corner (`Mapbox/MapCorner`): whatever controls it holds, and the
+ * credits. Whatever covers the map decides, and the corner draws itself; like `useSheetCover`,
+ * neither side renders the other's context.
  */
 export const useMapControls = create<MapControlsState>((set) => ({
   hidden: false,

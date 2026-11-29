@@ -75,8 +75,8 @@ export const drawer = tv({
       // prop. That prop is physically left or right, and it drives both the
       // drag axis and the enter animation. These inset classes cannot fix
       // that alone. DrawerStack picks the direction, so the flip belongs
-      // there and here together — and with the map's control column, which is
-      // physically `top-right` (`organisms/Mapbox/MapControls.tsx`). This is
+      // there and here together — and with the map's corner, which is
+      // physically `top-right` (`organisms/Mapbox/MapCorner.tsx`). This is
       // deferred until an RTL locale actually ships. Everything else here is
       // already logical: the stack's panel positioning uses `start-*`, and
       // directional icons carry `rtl:-scale-x-100` at their call sites.
