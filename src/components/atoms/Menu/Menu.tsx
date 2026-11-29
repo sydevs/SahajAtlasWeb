@@ -100,10 +100,8 @@ export function MenuContent({ align, side, children }: MenuContentProps) {
   )
 }
 
-export type MenuSubContentProps = { children: ReactNode }
-
 /** A submenu's surface, set closer to its trigger row than a root menu is to the control. */
-export function MenuSubContent({ children }: MenuSubContentProps) {
+export function MenuSubContent({ children }: { children: ReactNode }) {
   const { surface } = useMenuChrome()
 
   return (
@@ -115,21 +113,21 @@ export function MenuSubContent({ children }: MenuSubContentProps) {
   )
 }
 
-export type MenuItemProps = DropdownMenu.DropdownMenuItemProps
-
-export function MenuItem({ className, ...props }: MenuItemProps) {
+export function MenuItem({ className, ...props }: DropdownMenu.DropdownMenuItemProps) {
   const { row } = useMenuChrome()
 
   return <DropdownMenu.Item className={row({ className })} {...props} />
 }
 
-export type MenuRadioItemProps = DropdownMenu.DropdownMenuRadioItemProps
-
 /**
  * A radio row. The checkmark sits in a fixed-width slot, so labels line up whether or not the row
  * is the current choice.
  */
-export function MenuRadioItem({ className, children, ...props }: MenuRadioItemProps) {
+export function MenuRadioItem({
+  className,
+  children,
+  ...props
+}: DropdownMenu.DropdownMenuRadioItemProps) {
   const { row } = useMenuChrome()
 
   return (
@@ -144,17 +142,13 @@ export function MenuRadioItem({ className, children, ...props }: MenuRadioItemPr
   )
 }
 
-export type MenuSubTriggerProps = DropdownMenu.DropdownMenuSubTriggerProps
-
-export function MenuSubTrigger({ className, ...props }: MenuSubTriggerProps) {
+export function MenuSubTrigger({ className, ...props }: DropdownMenu.DropdownMenuSubTriggerProps) {
   const { row } = useMenuChrome()
 
   return <DropdownMenu.SubTrigger className={row({ className })} {...props} />
 }
 
-export type MenuLabelProps = DropdownMenu.DropdownMenuLabelProps
-
-export function MenuLabel({ className, ...props }: MenuLabelProps) {
+export function MenuLabel({ className, ...props }: DropdownMenu.DropdownMenuLabelProps) {
   const { label } = useMenuChrome()
 
   return <DropdownMenu.Label className={label({ className })} {...props} />
