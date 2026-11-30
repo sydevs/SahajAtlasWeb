@@ -38,6 +38,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { chromiumExecutablePath } from './_chromium-executable.mjs'
 import { annotate, report } from './_ci-output.mjs'
 import { MIME } from './_mime.mjs'
 
@@ -684,7 +685,10 @@ export async function run({ only, origin } = {}) {
   // `channel: 'chromium'` launches the full browser, which the browser lane drives too, so one
   // warmed cache entry serves both CI consumers. The default launches the headless shell, a
   // download of its own under the same directory (#459).
-  const browser = await chromium.launch({ channel: 'chromium' })
+  const browser = await chromium.launch({
+    channel: 'chromium',
+    executablePath: chromiumExecutablePath(),
+  })
   // `isMobile` is what makes `(hover: none) and (pointer: coarse)` match, and the
   // `touch-target` utility is written against that query — on a fine pointer every small control
   // would be reported and the gate would be measuring a device nobody taps.
