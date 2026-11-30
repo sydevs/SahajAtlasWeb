@@ -38,9 +38,9 @@ const PLUS = { primary: 'text-primary-9', secondary: 'text-secondary-9' }
 const dayOfMonth = (day: string) => Number(day.slice(8))
 
 /** The days of the month on screen, in weeks, with the weekday names over them. */
-function useMonthGrid(focused: string, locale: string) {
+function useMonthGrid(focused: string, locale: string, region: string | undefined) {
   const month = focused.slice(0, 7)
-  const start = firstWeekday(locale)
+  const start = firstWeekday(locale, region)
   const weeks = useMemo(() => monthGrid(month, start), [month, start])
   // Luxon names Monday first; the grid starts on the locale's own first day.
   const header = useMemo(() => {
@@ -57,6 +57,8 @@ type MonthViewProps = {
   /** The day in view: its month, and on a phone the day whose classes are listed. */
   focused: string
   locale: string
+  /** The visitor's own region, which decides the weekday a week starts on (`browserRegion`). */
+  region: string | undefined
   isWide: boolean
   onFocus: (day: string) => void
   /** A busy day's "+ N classes" opens the Week from that day. */
@@ -74,9 +76,9 @@ type GridProps = Omit<MonthViewProps, 'entries' | 'isWide'> & {
   byDay: Map<string, CalendarEntry[]>
 }
 
-function WideMonth({ byDay, focused, locale, onWeekFrom }: GridProps) {
+function WideMonth({ byDay, focused, locale, region, onWeekFrom }: GridProps) {
   const { t } = useTranslation()
-  const { month, weeks, header } = useMonthGrid(focused, locale)
+  const { month, weeks, header } = useMonthGrid(focused, locale, region)
   const today = todayISO()
 
   return (
@@ -164,10 +166,10 @@ function MonthBox({ entry, locale }: { entry: CalendarEntry; locale: string }) {
 // Arrow keys move the chosen day, so the grid is one stop for Tab rather than forty-two.
 const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
 
-function PhoneMonth({ byDay, focused, locale, onFocus }: GridProps) {
+function PhoneMonth({ byDay, focused, locale, region, onFocus }: GridProps) {
   const { t } = useTranslation()
   const grid = useRef<HTMLTableElement>(null)
-  const { month, weeks, header } = useMonthGrid(focused, locale)
+  const { month, weeks, header } = useMonthGrid(focused, locale, region)
   const today = todayISO()
   // Named once a month: they do not change with the chosen day.
   const dayNames = useMemo(

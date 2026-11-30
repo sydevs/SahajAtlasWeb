@@ -140,8 +140,13 @@ export const formatDateRange = (start: DateTime, end: DateTime, locale: string):
     new Date(Date.UTC(end.year, end.month - 1, end.day)),
   )
 
-/** The weekday a locale's weeks start on, as Luxon numbers them: 1 for Monday, 7 for Sunday. */
-export const firstWeekday = (locale: string): number => Info.getStartOfWeek({ locale })
+/**
+ * The weekday weeks start on, as Luxon numbers them: 1 for Monday, 7 for Sunday. `region` is the
+ * visitor's own (`browserRegion`), because this reads a region and `regionalLocale`'s tag carries
+ * one picked for date order — `en-GB` for a pt-BR visitor, whose weeks start Sunday.
+ */
+export const firstWeekday = (locale: string, region?: string): number =>
+  Info.getStartOfWeek({ locale: region ? `${locale.split('-')[0]}-${region}` : locale })
 
 /** A weekday's name: "Wednesday", or "Wed" when `short`. */
 export const formatWeekday = (
@@ -172,11 +177,10 @@ export function formatRelativeDate(
   return words.charAt(0).toLocaleUpperCase(locale) + words.slice(1)
 }
 
-/** Whether a locale writes the day before the month: true for en-GB, false for en-US. */
 const dayFirst = (locale: string): boolean => {
   const parts = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).formatToParts(0)
 
-  return parts.findIndex((p) => p.type === 'day') < parts.findIndex((p) => p.type === 'month')
+  return parts.find((p) => p.type === 'day' || p.type === 'month')?.type === 'day'
 }
 
 /**
@@ -187,8 +191,8 @@ const dayFirst = (locale: string): boolean => {
  * the browser's own day/month order, and either way the clock is stated outright when it differs
  * (`en-GB-u-hc-h12`). Null for a tag Intl refuses.
  *
- * ⚠ The result's region is a date-order choice, not the visitor's: pt-BR formats through `en-GB`.
- * Anything that needs where the visitor is reads `browserRegion`.
+ * ⚠ The result's region is then a date-order choice, not the visitor's: pt-BR formats through
+ * `en-GB`. Anything that needs where the visitor is reads `browserRegion`.
  */
 const inBrowserRegion = (language: string, browser: string): string | null => {
   try {
@@ -243,11 +247,14 @@ export function regionalLocale(
   return found
 }
 
+// Asked per card on every render, like `regionalLocale`, and `maximize` is a CLDR lookup.
+const regions = new Map<string, string | undefined>()
+
 /**
- * Where the visitor is, from the browser's FIRST language — `BR` for pt-BR — for a unit choice
- * that has nothing to do with the words on screen. `regionalLocale`'s tag cannot answer it: its
- * region is picked for date order, so a pt-BR visitor formats through `en-GB` and would read
- * miles. Undefined when the browser names no language, or a tag Intl refuses.
+ * Where the visitor is, from the browser's FIRST language — `BR` for pt-BR. Every region decision
+ * reads this, never `regionalLocale`'s tag, whose region is picked for date order: a pt-BR
+ * visitor formats through `en-GB`, which would read miles and start weeks on Monday. Undefined
+ * when the browser names no language, or a tag Intl refuses.
  */
 export function browserRegion(
   // An older webview has `navigator` but no `languages`.
@@ -258,10 +265,17 @@ export function browserRegion(
   const [first] = browserLocales
 
   if (!first) return undefined
+  if (regions.has(first)) return regions.get(first)
+
+  let found: string | undefined
 
   try {
-    return new Intl.Locale(first).maximize().region
+    found = new Intl.Locale(first).maximize().region
   } catch {
-    return undefined
+    found = undefined
   }
+
+  regions.set(first, found)
+
+  return found
 }

@@ -3,6 +3,7 @@ import { DateTime, Settings } from 'luxon'
 
 import {
   browserRegion,
+  firstWeekday,
   formatDate,
   formatLongDate,
   formatMonth,
@@ -237,8 +238,8 @@ describe('zoneCity', () => {
 })
 
 describe('regionalLocale', () => {
-  const time = (browsers: string | string[]) =>
-    norm(formatTimeRange(at('2026-11-13T17:45'), null, regionalLocale('en', [browsers].flat())))
+  const time = (browsers: string[]) =>
+    norm(formatTimeRange(at('2026-11-13T17:45'), null, regionalLocale('en', browsers)))
   const day = (browser: string) =>
     formatDate(DateTime.fromISO('2026-11-13'), regionalLocale('en', [browser]))
 
@@ -265,9 +266,9 @@ describe('regionalLocale', () => {
   // The format familiar for the visitor's locale, as `toLocaleTimeString` gives it: a browser in
   // another language keeps its own clock and date order, in English words.
   it("reads another language's clock and date order, in the interface's words", () => {
-    expect(time('cs-CZ')).toBe('17:45')
+    expect(time(['cs-CZ'])).toBe('17:45')
     expect(day('cs-CZ')).toBe('Fri, 13 Nov')
-    expect(time('de-DE')).toBe('17:45')
+    expect(time(['de-DE'])).toBe('17:45')
     expect(day('en-AU')).toBe('Fri, 13 Nov')
     expect(day('en-IN')).toBe('Fri, 13 Nov')
   })
@@ -284,15 +285,15 @@ describe('regionalLocale', () => {
     expect(regionalLocale('en', ['zh-CN'])).toBe('en-US-u-hc-h23')
 
     expect(day('pt-BR')).toBe('Fri 13 Nov')
-    expect(time('pt-BR')).toBe('17:45')
+    expect(time(['pt-BR'])).toBe('17:45')
     expect(day('es-MX')).toBe('Fri 13 Nov')
-    expect(time('es-MX')).toBe('5:45 pm')
+    expect(time(['es-MX'])).toBe('5:45 pm')
     expect(day('zh-CN')).toBe('Fri, Nov 13')
-    expect(time('zh-CN')).toBe('17:45')
+    expect(time(['zh-CN'])).toBe('17:45')
   })
 
   // Which regions those are is CLDR's answer, and every browser ships its own data, so the tag
-  // is probed rather than listed. A region CLDR does carry English for keeps it.
+  // is probed rather than listed. Everything it carries English for reads as it did before.
   it('keeps a region CLDR has English for', () => {
     expect(regionalLocale('en', ['cs-CZ'])).toBe('en-CZ')
     expect(regionalLocale('en', ['de-DE'])).toBe('en-DE')
@@ -307,12 +308,31 @@ describe('regionalLocale', () => {
   })
 })
 
+// `regionalLocale` can hand the Month a tag whose region is a date-order choice — `en-GB` for a
+// pt-BR visitor — and a week start read off that would be Monday where Brazil starts Sunday.
+describe('firstWeekday', () => {
+  it("starts the week on the visitor region's own day, over the format locale's", () => {
+    expect(firstWeekday('en-GB', 'BR')).toBe(7)
+    expect(firstWeekday('en-GB-u-hc-h12', 'EG')).toBe(6)
+    expect(firstWeekday('en-US-u-hc-h23', 'CN')).toBe(1)
+    expect(firstWeekday('en-GB', 'GB')).toBe(1)
+  })
+
+  it("falls back to the locale's own region", () => {
+    expect(firstWeekday('en-GB')).toBe(1)
+    expect(firstWeekday('en-US')).toBe(7)
+    expect(firstWeekday('en-CZ')).toBe(1)
+  })
+})
+
 describe('browserRegion', () => {
   it("maximises the browser's first language to a region", () => {
     expect(browserRegion(['pt-BR', 'en-US'])).toBe('BR')
     expect(browserRegion(['en-GB'])).toBe('GB')
-    // A bare language still names a region, through CLDR's likely subtags.
+    // A bare language still names a region, through CLDR's likely subtags — so a browser naming
+    // only `en` is read as the US, and reads miles.
     expect(browserRegion(['de'])).toBe('DE')
+    expect(browserRegion(['en'])).toBe('US')
   })
 
   it('is undefined when the browser names nothing usable', () => {

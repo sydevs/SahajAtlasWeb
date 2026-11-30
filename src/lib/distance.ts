@@ -10,9 +10,8 @@ const KM_PER_MILE = 1.609344
 
 /**
  * Whether the visitor's region drives in miles. `region` is the visitor's own (`browserRegion`),
- * because a format locale's region is picked for date order and reads `en-GB` for a pt-BR
- * visitor. Without one the locale's own region decides, and only a stated one counts, so a bare
- * `en` reads kilometres.
+ * which is what a region decision must read — a format locale's is picked for date order. Without
+ * one the locale's region decides, and only a stated one counts, so a bare `en` reads kilometres.
  */
 export const usesMiles = (locale: string, region?: string): boolean => {
   const where = region ?? new Intl.Locale(locale).region

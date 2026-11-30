@@ -258,7 +258,7 @@ function CalendarBody({
   week: CalendarWindow
 }) {
   const { t } = useTranslation()
-  const { locale, formatLocale } = useLocale()
+  const { locale, formatLocale, formatRegion } = useLocale()
   const isWide = useIsWideWidget()
   const focused = useFocusedDate()
   const setView = useSetCalendarView()
@@ -312,6 +312,7 @@ function CalendarBody({
             focused={focused}
             isWide={isWide}
             locale={formatLocale}
+            region={formatRegion}
             onFocus={setFocused}
             onWeekFrom={openWeek}
           />

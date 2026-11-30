@@ -61,8 +61,17 @@ describe('EventListItem', () => {
 
     expect(render()).toContain('event.display.distance_away')
     expect(render(false)).not.toContain('event.display.distance_away')
-    // The unit follows `formatRegion`, not the format tag — reaching the card's own call.
-    expect(render()).toContain('12 km')
+  })
+
+  // The mocked locale is a pt-BR visitor's: the `en-GB` tag alone reads "7.5 mi".
+  it('measures in the visitor region, not the format locale', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <EventListItem event={{ ...mockEventSlim, distance: 12 }} />
+      </MemoryRouter>,
+    )
+
+    expect(html).toContain('12 km')
   })
 
   it('marks the anchor as the row, so the results list can focus a revealed card', () => {

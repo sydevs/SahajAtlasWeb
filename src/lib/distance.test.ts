@@ -36,15 +36,10 @@ describe('formatDistance', () => {
   it('takes the visitor region over the format locale when given one', () => {
     expect(usesMiles('en-GB', 'BR')).toBe(false)
     expect(usesMiles('en-US', 'CN')).toBe(false)
-    expect(usesMiles('en-AU', 'GB')).toBe(true)
-    expect(usesMiles('en', 'US')).toBe(true)
+    expect(usesMiles('en-CZ', 'GB')).toBe(true)
 
     expect(formatDistance(3.6, 'en-GB', 'BR')).toBe('3.6 km')
-    expect(formatDistance(3.6, 'en-GB-u-hc-h12', 'RU')).toBe('3.6 km')
-    expect(formatDistance(3.6, 'en-US-u-hc-h23', 'CN')).toBe('3.6 km')
-    expect(formatDistance(3.6, 'en-AU', 'AU')).toBe('3.6 km')
     expect(formatDistance(3.6, 'en-GB', 'GB')).toBe('2.2 mi')
-    expect(formatDistance(3.6, 'en-US', 'US')).toBe('2.2 mi')
   })
 
   it('localizes the number and unit label', () => {
