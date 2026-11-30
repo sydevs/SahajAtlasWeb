@@ -295,10 +295,9 @@ function Expandable({ children }: { children: ReactNode }) {
       <ExpandedDialog
         closeLabel={t('common.chrome.close')}
         open={expanded}
-        // The same name the widget's own landmark carries, for the same reason: a
-        // dialog whose accessible name resolves empty is announced as an unlabelled
-        // group.
-        title={t('countries.title')}
+        // Not the widget's own name: the panel inside carries that one, and two nested dialogs
+        // with one name cannot be told apart (#533).
+        title={t('common.a11y.expanded_map')}
         onOpenChange={(next) => {
           if (next) return
 

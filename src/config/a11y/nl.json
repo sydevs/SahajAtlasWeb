@@ -7,7 +7,8 @@
   "common": {
     "loading": "Laden…",
     "finding_classes": "Lessen zoeken…",
-    "settings": "Instellingen"
+    "settings": "Instellingen",
+    "expanded_map": "Kaart"
   },
   "event": {
     "view_photo": "Foto bekijken",

@@ -2,6 +2,7 @@ import type { ErrorBoundaryProps } from 'react-error-boundary'
 import type { ReactNode } from 'react'
 import type { ErrorKind } from '@/lib/report'
 import type { RecoveryOffer } from '@/hooks/use-recovery-offer'
+import type { TranslationKey } from '@/types/i18next'
 
 import { useEffect, useRef } from 'react'
 import { CircleFlag } from 'react-circle-flags'
@@ -74,14 +75,8 @@ export type FallbackKind =
 
 /** The copy, the register, and the actions one state is allowed to render. */
 export type FallbackPolicy = {
-  /** `common` namespace key for the sentence shown in place of the thrown string. */
-  messageKey: string
-  /**
-   * English text for when that key cannot resolve. The English snapshot is bundled
-   * (`config/i18n.ts`), so that is a key the snapshot does not hold, where the viewer
-   * would otherwise read the raw key, like "error.offline".
-   */
-  fallbackText: string
+  /** The key for the sentence shown in place of the thrown string. */
+  messageKey: TranslationKey
   /**
    * The visual register, and the announcement style that comes with it. `danger` marks
    * a malfunction. It shows red, and interrupts a screen reader. `neutral` marks a dead
@@ -124,9 +119,6 @@ const DEAD_END = {
   report: false,
 } as const
 
-/** Shared with the app-level surface. That surface has no view context, so it cannot name an entity. */
-const NOT_FOUND_TEXT = "We couldn't find what you were looking for."
-
 /**
  * This is the action table (issue #89). It is kept as data, so no fallback hard-codes a
  * button list. Every surface renders the same policy in its own chrome. Adding a state
@@ -151,7 +143,6 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // failed. Offering them would only produce the same failure one press later.
   offline: {
     messageKey: 'common.errors.offline',
-    fallbackText: 'You appear to be offline.',
     color: 'danger',
     retry: true,
     onward: false,
@@ -161,7 +152,6 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   },
   server: {
     messageKey: 'common.errors.server',
-    fallbackText: 'Our servers are having trouble right now.',
     color: 'danger',
     retry: true,
     onward: false,
@@ -173,22 +163,13 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // state's wording and its way out. `not-found` is the honest generic case. The
   // drawer usually knows more: the URL shows whether the viewer opened an event or
   // a place. `<event>/register` still counts as the event.
-  'not-found': { ...DEAD_END, messageKey: 'common.errors.not_found', fallbackText: NOT_FOUND_TEXT },
-  'not-found-event': {
-    ...DEAD_END,
-    messageKey: 'common.errors.not_found_event',
-    fallbackText: "We couldn't find that class.",
-  },
-  'not-found-region': {
-    ...DEAD_END,
-    messageKey: 'common.errors.not_found_region',
-    fallbackText: "We couldn't find that place.",
-  },
+  'not-found': { ...DEAD_END, messageKey: 'common.errors.not_found' },
+  'not-found-event': { ...DEAD_END, messageKey: 'common.errors.not_found_event' },
+  'not-found-region': { ...DEAD_END, messageKey: 'common.errors.not_found_region' },
   // The embed is misconfigured, or SahajCloud's data shape drifted. Both need a
   // human to fix them. No button here fixes either one.
   config: {
     messageKey: 'common.errors.config',
-    fallbackText: "This Atlas isn't set up correctly on this page.",
     color: 'danger',
     retry: false,
     onward: false,
@@ -203,7 +184,6 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // viewer can do nothing about it.
   unknown: {
     messageKey: 'common.errors.generic',
-    fallbackText: 'Something went wrong.',
     color: 'danger',
     retry: true,
     onward: false,
@@ -214,7 +194,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // This row used to offer no action, on the idea that an empty region is
   // nobody's mistake. That is true, but it still left one sentence and nothing to
   // press. That is the same dead end whether the URL was wrong or just empty.
-  empty: { ...DEAD_END, messageKey: 'common.errors.no_classes', fallbackText: 'No classes found.' },
+  empty: { ...DEAD_END, messageKey: 'common.errors.no_classes' },
   // A class that exists and runs, but cannot be joined: full, ended, or
   // registration closed. Not an error, and not empty. This is the one row whose
   // best next step is a PERSON. It leads with the organiser's number, and falls
@@ -228,7 +208,6 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // back empty.
   unavailable: {
     messageKey: 'common.errors.unavailable',
-    fallbackText: 'This class can’t be joined right now.',
     color: 'neutral',
     retry: false,
     onward: true,
@@ -239,18 +218,13 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // A searched country that lists no programs at all (issue #82). This is
   // structurally a dead end, like the other rows. The only difference: the caller
   // knows a better next step than the recovery ladder does, and passes it in.
-  'country-site': {
-    ...DEAD_END,
-    messageKey: 'search.country_site.title',
-    fallbackText: 'No classes listed in %{country} yet.',
-  },
+  'country-site': { ...DEAD_END, messageKey: 'search.country_site.title' },
   // This is the only row that offers nothing, and the only one that should.
   // Every match is simply farther away than the boundary, and the list's own
   // "Show distant events" control sits right below it saying so. `visibleActions`
   // leaves this row alone, since it promised nothing for a surface to remove.
   'no-nearby': {
     messageKey: 'search.results.no_nearby_classes',
-    fallbackText: 'No classes within %{km} km.',
     color: 'neutral',
     retry: false,
     onward: false,
@@ -264,11 +238,9 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
  * Ruby-style `%{name}` interpolation, for a row whose sentence names something the
  * table cannot know: how far "nearby" reached, or which country lists nothing.
  *
- * This holds values only. A caller cannot swap the KEY or its English default. When a
- * state needs a different sentence, it gets a different row instead (`not-found-event`,
- * `not-found-region`). That keeps every sentence under the test that pins
- * `fallbackText` to the shipped English copy. An override would be a second, untested
- * way to vary the copy.
+ * This holds values only. A caller cannot swap the KEY. One key means one sentence, so a
+ * state that needs different words gets a different row instead (`not-found-event`,
+ * `not-found-region`).
  */
 export type FallbackValues = Record<string, string | number>
 
@@ -277,7 +249,7 @@ export type FallbackValues = Record<string, string | number>
  * states, which have nothing to classify, can reach the same table by naming their kind
  * directly.
  *
- * The read cannot suspend: the English snapshot is bundled and i18next initialises
+ * The read cannot suspend: the English boot resource is bundled and i18next initialises
  * synchronously (`config/i18n.ts`). That has to hold, because this can render before
  * SahajCloud's copy arrives. An embed with no API key throws on the very first render.
  * Suspending HERE would push the tree back to the parent's loading fallback, and show
@@ -296,9 +268,7 @@ export function useFallbackDisplay(kind: FallbackKind, values?: FallbackValues) 
 
   return {
     policy,
-    // `defaultValue` makes a key that cannot resolve render English, not the raw
-    // key. See `fallbackText`.
-    message: t(policy.messageKey, { ...values, defaultValue: policy.fallbackText }),
+    message: t(policy.messageKey, { ...values }),
   }
 }
 
@@ -394,22 +364,13 @@ export const visibleActions = (
 const offerLabel = (t: ReturnType<typeof useTranslation>['t'], offer: RecoveryOffer) => {
   switch (offer.kind) {
     case 'countries':
-      return t('common.errors.browse_countries', { defaultValue: 'Browse all countries' })
+      return t('common.errors.browse_countries')
     case 'city':
-      return t('countries.near_city', {
-        city: offer.name,
-        defaultValue: 'Classes near %{city}',
-      })
+      return t('countries.near_city', { city: offer.name })
     case 'country-site':
-      return t('search.country_site.cta', {
-        country: offer.name,
-        defaultValue: 'Visit the %{country} website',
-      })
+      return t('search.country_site.cta', { country: offer.name })
     default:
-      return t('common.errors.see_region', {
-        region: offer.name,
-        defaultValue: 'See classes in %{region}',
-      })
+      return t('common.errors.see_region', { region: offer.name })
   }
 }
 
@@ -512,10 +473,6 @@ export function FallbackActions({
   resetErrorBoundary,
   align = 'center',
 }: FallbackActionsProps) {
-  // Like `useFallbackDisplay`, this can render before SahajCloud's copy arrives, and
-  // reads the bundled English snapshot without suspending. `defaultValue` on each
-  // label covers a key the snapshot lacks. A raw "error.retry" on a button is worse
-  // than an untranslated one.
   const { t } = useTranslation()
   const openReport = useReportModal((state) => state.openReport)
 
@@ -538,7 +495,7 @@ export function FallbackActions({
         // one more likely to help must carry more weight than the one of last
         // resort.
         <Button color="primary" variant="flat" onClick={resetErrorBoundary}>
-          {t('common.errors.retry', { defaultValue: 'Try again' })}
+          {t('common.errors.retry')}
         </Button>
       )}
       {actions.contact && contact && (
@@ -552,11 +509,7 @@ export function FallbackActions({
           // The number is in the name as well as on screen: it is this link's visible
           // text, and a name that dropped it would leave a speech-input viewer with
           // nothing to say (WCAG 2.5.3).
-          aria-label={[
-            t('event.actions.contact', { defaultValue: 'Contact' }),
-            contact.name,
-            contact.phone,
-          ]
+          aria-label={[t('event.actions.contact'), contact.name, contact.phone]
             .filter(Boolean)
             .join(' — ')}
           className={callSkin}
@@ -577,7 +530,7 @@ export function FallbackActions({
         // would read as disabled next to a filled one. `neutral` keeps its lower
         // weight instead.
         <Button color="neutral" variant="flat" onClick={() => openReport(reportContext)}>
-          {t('common.report.title', { defaultValue: 'Report an issue' })}
+          {t('common.report.title')}
         </Button>
       )}
     </div>

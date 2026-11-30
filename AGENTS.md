@@ -51,12 +51,12 @@ experience, with a country → region → area → venue → event hierarchy.
 
 ## Project overview
 
-| Concern  | Choice                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Routing  | `react-router` v8 over a hand-written history (`src/router.tsx`, `src/lib/shape/routing.ts`). The route is the `?atlas=` query parameter on the host's page URL — indexable, shareable, and it never touches `#anchor`. `routing=path` puts it in the pathname instead, under a prefix from the client record's `canonical.embed`, so path mode waits for that record before it routes. It uses in-memory routing only where the document refuses `replaceState` (#154).                                                                                                                                                                                                                                                                                                                                  |
-| i18n     | `i18next` plus `react-i18next`. One namespace, served per locale by SahajCloud's `sy-atlas-translations` global (#198); the keys themselves are declared here, in `src/config/translations/schema.json`, and i18next boots from the English those declarations carry (#559).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Concern  | Choice                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Routing  | `react-router` v8 over a hand-written history (`src/router.tsx`, `src/lib/shape/routing.ts`). The route is the `?atlas=` query parameter on the host's page URL — indexable, shareable, and it never touches `#anchor`. `routing=path` puts it in the pathname instead, under a prefix from the client record's `canonical.embed`, so path mode waits for that record before it routes. It uses in-memory routing only where the document refuses `replaceState` (#154).                                                                       |
+| i18n     | `i18next` plus `react-i18next`. One namespace, served per locale by SahajCloud's `sy-atlas-translations` global (#198); the keys themselves are declared here, in `src/config/translations/schema.json`, and i18next boots from the English those declarations carry (#559).                                                                                                                                                                                                                                                                   |
 | Calendar | **Our own React views**, no third-party grid: CalendarView's Month (a table of day boxes on a computer, a dot grid and the chosen day's list on a phone) and its Week list, with List in the same switch leading back to the place's own page. The view rides in the URL as `?view=week` (Month is the default and writes nothing), with the Week's first day as `week` when it is not today (`calendarWindow`, `lib/shape/calendar.ts`). `dates` stays an ordinary filter in both views, so the arrows never touch a range the visitor chose. |
-| Deploy   | **Cloudflare Workers** static assets — see `docs/rules/deployment.md` (#266, #279, #280, #283). Deep-link fallback via `assets.not_found_handling`, headers via `public/_headers`, indexing policy in `public/robots.txt`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Deploy   | **Cloudflare Workers** static assets — see `docs/rules/deployment.md` (#266, #279, #280, #283). Deep-link fallback via `assets.not_found_handling`, headers via `public/_headers`, indexing policy in `public/robots.txt`.                                                                                                                                                                                                                                                                                                                     |
 
 **The host-facing contract lives in `docs/embedding.md`** (the integrator guide) and
 `CHANGELOG.md` — attributes, the CSP a host must send, sizing, the URL shape, privacy.
@@ -86,11 +86,16 @@ pnpm size         # eager-payload budget (CI gate — run after pnpm build)
 pnpm review:embed # serve dist/ as REAL host-page embeds for browser review (after pnpm build)
 pnpm check:wrangler # both Worker configs, dry run (CI gate — after pnpm build + ladle:build)
 pnpm test:a11y    # the accessibility gate, in a browser (CI gate — after pnpm ladle:build)
+pnpm format:check # prettier over every file it formats, docs included (CI gate); pnpm format fixes
 ```
 
 These CI gates exist because each one once missed something, unnoticed (#99): `pnpm size`
 and `pnpm test:a11y` (`scripts/AGENTS.md`, #432), Dependency Review and `pnpm check:wrangler`
-(`docs/rules/deployment.md`), and Smoke (`docs/testing.md`). Never import a value across the
+(`docs/rules/deployment.md`), and Smoke (`docs/testing.md`). **`pnpm lint` checks no formatting at
+all** — `eslint.config.js` carries no `prettier/prettier` rule, so `pnpm format:check` is the only
+gate over formatting, for every file prettier parses (#468). It is the one CI step a docs-only
+change still runs, because a doc is what it exists to check, and the one the per-edit hook cannot
+pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
 `src/loader/` seam — duplicate it into `literals.ts` and pin both copies in
 `literals.test.ts` (#153).
 
@@ -208,9 +213,11 @@ Validate only what your change can break:
 - **Per edit**, the PostToolUse hook runs the specs that edit selects, inside a time budget
   (`docs/testing.md`). To run more, name them: `pnpm test:run <spec>…`.
 - **Before a PR**, run the lean gate, `.claude/skills/pr-prep/check.sh` (lint, typecheck,
-  `test:run`); `--full` adds the build and `pnpm size`. Run `pnpm test:browser` when the change
-  reaches what a host page renders or requests. Leave `ladle:build`, `check:wrangler` and smoke
-  to CI unless you are debugging one.
+  `test:run`); `--full` adds the build and `pnpm size`. ⚠ **Run `pnpm format:check` beside it** —
+  the lean gate does not, and it is a Protected Path no unattended run can extend, so a doc edit
+  otherwise passes locally and reds the required check (#468). Run `pnpm test:browser` when the
+  change reaches what a host page renders or requests. Leave `ladle:build`, `check:wrangler` and
+  smoke to CI unless you are debugging one.
 
 Never add `@testing-library/react` or make jsdom the default — a spec opts in per file with
 `// @vitest-environment jsdom`. Never count a new assertion as coverage until you have watched

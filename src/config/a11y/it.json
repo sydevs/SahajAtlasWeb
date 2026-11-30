@@ -7,7 +7,8 @@
   "common": {
     "loading": "Caricamento…",
     "finding_classes": "Ricerca dei corsi…",
-    "settings": "Impostazioni"
+    "settings": "Impostazioni",
+    "expanded_map": "Mappa"
   },
   "event": {
     "view_photo": "Visualizza foto",

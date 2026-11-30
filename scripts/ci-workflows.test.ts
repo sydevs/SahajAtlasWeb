@@ -71,6 +71,9 @@ const cacheActions = (scope: string) =>
 /** `browser-cache.yml`, the one writer of the browser cache both `ci.yml` consumers restore. */
 const warmWorkflow = readRepoSource('.github/workflows/browser-cache.yml')
 
+/** The accessibility gate, whose launch call the two blocks below read for different reasons. */
+const a11yGate = readRepoSource('scripts/check-a11y.mjs')
+
 describe('production-smoke.yml', () => {
   const lane = readRepoSource('.github/workflows/production-smoke.yml')
   const target = match(lane, /^\s*PREVIEW_URL: (\S+)$/m)
@@ -385,9 +388,7 @@ describe('browser-cache.yml', () => {
 
     expect(install).toHaveLength(1)
     expect(match(install[0], /^\s*run: (.+playwright install.+)$/m)).toContain('--no-shell')
-    expect(readRepoSource('scripts/check-a11y.mjs')).toContain(
-      "chromium.launch({ channel: 'chromium' })",
-    )
+    expect(a11yGate).toMatch(/chromium\.launch\(\{\s*channel: 'chromium'/)
   })
 
   it('pins every action it uses by commit SHA', () => {
@@ -395,6 +396,17 @@ describe('browser-cache.yml', () => {
 
     expect(refs.length).toBeGreaterThan(0)
     for (const ref of refs) expect(ref).toMatch(/^[0-9a-f]{40}$/)
+  })
+})
+
+// A lane that stopped reading the resolver would be green everywhere a browser is installed, and
+// fail only on the machines #557 is about.
+describe('the Chromium both lanes launch', () => {
+  it('resolves the executable through one reader, so one answer serves both', () => {
+    const wiring = 'executablePath: chromiumExecutablePath()'
+
+    expect(readRepoSource('playwright.config.ts')).toContain(wiring)
+    expect(a11yGate).toContain(wiring)
   })
 })
 
@@ -498,6 +510,65 @@ describe("ci.yml's gate job, on the unit lane", () => {
   // gate that no spec caused — and one set under today's figures does it on a later pull request.
   it('fails on no coverage figure', () => {
     expect(readRepoSource('vitest.config.ts')).not.toMatch(/['"]?thresholds['"]?\s*:/)
+  })
+})
+
+// The formatting gate (#468; the root `AGENTS.md` carries why it exists). Each half of it fails
+// silently: gated on the full lane it would skip the docs-only change it exists for, and an
+// ignore entry that goes missing reds a file whose producer writes the bytes.
+describe("ci.yml's gate job, on formatting", () => {
+  // ⚠ The inverse of every other pin here: this step may carry NO `if:`, the light lane's
+  // included. A guide is what the light lane is for, and what this gate measures.
+  it('carries no if:, nor does the install it needs', () => {
+    // ⚠ Match the YAML, never the step, as the Chromium pins above do: a chunk ends at the next
+    // `- `, so it carries the following step's leading comments, and a comment writing an `if:`
+    // or a command as an example would red this for nothing.
+    const gateSteps = steps(gateJob).map((step) => step.replace(/^\s*#.*$/gm, ''))
+    const checks = gateSteps.filter((step) => /^\s*run: pnpm format:check$/m.test(step))
+    const setup = gateSteps.filter((step) =>
+      /pnpm\/action-setup|actions\/setup-node|run: pnpm install/.test(step),
+    )
+
+    expect(checks).toHaveLength(1)
+    expect(setup).toHaveLength(3)
+    for (const step of [...checks, ...setup]) expect(step).not.toMatch(/^\s*if:/m)
+  })
+
+  // Coupled by construction, not by two literals: a `format` that reaches less than the check
+  // leaves the gate red after `pnpm format`, and the next author formats by hand — which is the
+  // drift this closes, one file at a time. The literal is the scope, which must stay the repo.
+  it('fixes exactly what it checks', () => {
+    const { scripts } = readPackage()
+
+    expect(scripts['format:check']).toBe('prettier --check .')
+    expect(scripts.format).toBe(scripts['format:check'].replace('--check', '--write'))
+  })
+
+  // One authority over a file's formatting. While eslint carried `prettier/prettier`, the gate
+  // checked `{js,jsx,ts,tsx}` twice — and the second reading was the slow one, at 16.9s against
+  // 8.1s for `pnpm lint` on 4 cores. A re-added rule is invisible: it reports the same bytes.
+  it('leaves every file prettier parses to prettier', () => {
+    const { devDependencies } = readPackage()
+
+    expect(readRepoSource('eslint.config.js')).not.toMatch(/'prettier\/prettier'/)
+    expect(devDependencies).not.toHaveProperty('eslint-plugin-prettier')
+    expect(devDependencies).toHaveProperty('eslint-config-prettier')
+  })
+
+  // why: .prettierignore, beside each entry.
+  it('excludes what prettier may not rewrite, and what no unattended run could', () => {
+    const ignored = readRepoSource('.prettierignore').split('\n')
+
+    for (const path of [
+      'src/types/payload/',
+      'src/lib/shape/atlas-url-contract.json',
+      'pnpm-lock.yaml',
+      '.claude/',
+      '.mcp.json',
+      '.vscode/',
+      'docs/rules/code-comments.md',
+    ])
+      expect(ignored, path).toContain(path)
   })
 })
 

@@ -2,13 +2,13 @@ import type { TranslationKey } from '@/types/i18next'
 
 import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, Moon, MoonStar, Sun, Sunrise } from 'lucide-react'
+import { Moon, MoonStar, Sun, Sunrise } from 'lucide-react'
 
 import { Disclosure } from '@/components/atoms/Disclosure'
 import { Dropdown } from '@/components/atoms/Dropdown'
 import { Input } from '@/components/atoms/Input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
-import { fieldChrome } from '@/components/atoms/Select'
+import { FieldTrigger } from '@/components/atoms/Select'
 import { CheckboxGroup } from '@/components/molecules/CheckboxGroup'
 import { type FieldControlProps, FormField } from '@/components/molecules/FormField'
 import { useLocale } from '@/hooks/use-locale'
@@ -269,10 +269,9 @@ function LanguageChoices({ control, ...props }: FilterBlockProps & { control: Fi
       aria-label={t('filters.language.label')}
       role="dialog"
       trigger={
-        <span className={fieldChrome({ trigger: true, highlight: languages.length > 0 })}>
-          <span className="truncate">{selected || t('filters.language.all')}</span>
-          <ChevronDown className="h-4 w-4 shrink-0 opacity-70" />
-        </span>
+        <FieldTrigger highlight={languages.length > 0}>
+          {selected || t('filters.language.all')}
+        </FieldTrigger>
       }
     >
       <div className="max-h-56 overflow-y-auto p-1">

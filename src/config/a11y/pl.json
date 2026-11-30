@@ -7,7 +7,8 @@
   "common": {
     "loading": "Wczytywanie…",
     "finding_classes": "Szukamy zajęć…",
-    "settings": "Ustawienia"
+    "settings": "Ustawienia",
+    "expanded_map": "Mapa"
   },
   "event": {
     "view_photo": "Wyświetl zdjęcie",
