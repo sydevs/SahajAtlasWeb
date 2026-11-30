@@ -86,11 +86,10 @@ paths:
   read fails, and the FLOOR under every bundle that succeeds: `applyBundle` merges deep, so a key
   SahajCloud has not reconciled yet renders English rather than its own dotted name
   (`locale.floor.test.ts`).
-  ⚠ **Only the `default`s reach the bundle** (`scripts/bundle-translation-defaults.mjs`). A JSON
-  import is one object literal, so nothing tree-shakes the notes and bounds out of it: whole, the
-  declaration measured 10.2 KiB gzipped against about 1 KiB of `pnpm size` headroom, and reduced
-  it is 3.4 — under the hand-synced snapshot it replaced. So a leaf may gain a note, a bound or a
-  `renamedFrom` at no cost to a host page.
+  ⚠ **Only the `default`s reach the bundle** (`scripts/bundle-translation-defaults.mjs`, whose
+  header holds the measurements). A JSON import is one object literal, so nothing tree-shakes the
+  notes and bounds out of it, and the declaration whole does not fit `pnpm size`'s headroom. So a
+  leaf may gain a note, a bound or a `renamedFrom` at no cost to a host page.
 - **`applyLocale` (`src/config/locale.ts`) is the ONE writer of the active
   language.** Exactly two callers: `AppShell`'s layout effect and
   `useLocale().setLocale`. Never call `i18n.changeLanguage` anywhere else — a
