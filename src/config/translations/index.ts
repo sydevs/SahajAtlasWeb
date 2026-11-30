@@ -16,8 +16,6 @@ import type { TranslationTree } from '@/types'
 // through Node's own ESM loader, which refuses a JSON import without one.
 import schema from './schema.json' with { type: 'json' }
 
-export type TranslationSchema = typeof schema
-
 /**
  * One leaf's or group's shape, as the builder below walks it.
  *
@@ -39,9 +37,7 @@ type SchemaNode = {
  * #559 — a key declared here is readable in the same commit, instead of waiting for SahajCloud's
  * types to come back round through `pnpm types:cms`.
  */
-export type DeclaredTranslations = Branch<TranslationSchema>
-
-type Branch<Node> = Node extends { properties: infer Props } ? Group<Props> : string
+export type DeclaredTranslations = Branch<typeof schema>
 
 /**
  * ⚠ **A plural leaf expands into one key per form**, so `sessions_count` is declared once and
@@ -52,15 +48,17 @@ type Branch<Node> = Node extends { properties: infer Props } ? Group<Props> : st
  * The forms come from the leaf's own `default` object, which is why a new plural category needs
  * no edit here.
  */
-type Group<Props> = {
-  [Key in keyof Props as Key extends string ? PluralKeys<Key, Props[Key]> : never]: Branch<
-    Props[Key]
-  >
-}
-
-type PluralKeys<Key extends string, Node> = Node extends { plural: boolean; default: infer Forms }
-  ? `${Key}_${keyof Forms & string}`
-  : Key
+type Branch<Node> = Node extends { properties: infer Props }
+  ? {
+      [
+        Key in keyof Props as Key extends string
+          ? Props[Key] extends { plural: boolean; default: infer Forms }
+            ? `${Key}_${keyof Forms & string}`
+            : Key
+          : never
+      ]: Branch<Props[Key]>
+    }
+  : string
 
 /**
  * The English tree a declaration's `default`s describe, typed from that declaration.
