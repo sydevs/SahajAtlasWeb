@@ -842,6 +842,14 @@ no-referrer`.
 
 ### Fixed
 
+- **A visitor whose region has no English data reads their own date order.** ([#568]) A browser
+  whose first language is pt-BR, ru-RU, tr-TR, es-MX, ar-EG or zh-CN kept its own clock but read
+  US month-first dates — "Fri, Nov 13" where it writes "Fri 13 Nov". Those visitors now read
+  their own order, their calendar's Month starts on their own first weekday, and their distances
+  stay in kilometres. A visitor whose region does have English data — the UK, the US, Germany,
+  Czechia, Australia, India — reads exactly as before. ⚠ A browser naming only `en`, with no
+  region at all, is now read as the US and shows miles; it showed kilometres before.
+
 - **The loading spinner turns, and loading placeholders pulse.** ([#540]) Both had stood still: the
   build renamed their animations and left the old names behind. Both stay still for a visitor
   who asks their device for reduced motion.
@@ -1494,6 +1502,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
   (`//evil.com`) and non-allowlisted-scheme hrefs. Defense in depth — no live hole was
   found. ([#111], [#136])
 
+[#568]: https://github.com/sydevs/SahajAtlasWeb/pull/568
 [#556]: https://github.com/sydevs/SahajAtlasWeb/pull/556
 [#555]: https://github.com/sydevs/SahajAtlasWeb/pull/555
 [#509]: https://github.com/sydevs/SahajAtlasWeb/pull/509
