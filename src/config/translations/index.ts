@@ -61,30 +61,23 @@ type Branch<Node> = Node extends { properties: infer Props }
   : string
 
 /**
- * The English tree a declaration's `default`s describe, typed from that declaration.
+ * The English tree a declaration's `default`s describe.
  *
  * Pure, and takes the declaration as an argument, so a spec can build a three-key fixture and
  * read the result rather than searching the real tree for the one case it is about.
  *
- * ⚠ **`plural` is what decides a plural leaf, here and in `PluralKeys` above — one field, read
+ * ⚠ **`plural` is what decides a plural leaf, here and in `Branch` above — one field, read
  * twice.** Deciding it from the shape of `default` instead would state the same rule a second
  * way: a leaf with an object `default` and no flag would then type as one key and render as two,
  * with lint, typecheck and the lane green. `config/translations.test.ts` pins the flag and the
  * shape against each other for the same reason.
  */
-export function englishDefaults<Node extends SchemaNode>(declaration: Node): Branch<Node> {
-  // The one cast: `build` answers in the shape `DeclaredTranslations` describes, by walking the
-  // same `properties`, `plural` and `default`s that type reads. Nothing but this function's two
-  // halves can disagree, and the spec holds them together against the real file.
-  return build(declaration) as Branch<Node>
-}
-
-const build = (declaration: SchemaNode): TranslationTree => {
+export function englishDefaults(declaration: SchemaNode): TranslationTree {
   const tree: TranslationTree = {}
 
   for (const [key, node] of Object.entries(declaration.properties ?? {})) {
     if (node.properties) {
-      tree[key] = build(node)
+      tree[key] = englishDefaults(node)
     } else if (node.plural) {
       for (const [form, value] of Object.entries(node.default ?? {})) {
         tree[`${key}_${form}`] = value
@@ -97,5 +90,11 @@ const build = (declaration: SchemaNode): TranslationTree => {
   return tree
 }
 
-/** What the widget boots with, and the floor every CMS bundle lands on top of. */
-export const DECLARED_ENGLISH = englishDefaults(schema)
+/**
+ * What the widget boots with, and the floor every CMS bundle lands on top of.
+ *
+ * The one cast: the walk above reads the same `properties`, `plural` and `default`s that `Branch`
+ * reads, so nothing but those two can disagree, and the spec holds them together against the real
+ * file.
+ */
+export const DECLARED_ENGLISH = englishDefaults(schema) as DeclaredTranslations
