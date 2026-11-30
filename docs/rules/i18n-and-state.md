@@ -31,12 +31,9 @@ paths:
     `useAvailableLocales`, `currentLocales`.
     ⚠ `useLocale().formatLocale` is not one: it is the active locale written the way the
     visitor's browser region writes it (`en-CZ`, `en-GB-u-hc-h12`), for formatting dates and
-    times only. Never fetch, store or key a query on it. ⚠ **Its region is a date-order choice,
-    not the visitor's** — CLDR has no English for Brazil, so a pt-BR visitor formats through
-    `en-GB`. Every region decision reads `useLocale().formatRegion`, which is the browser's own
-    — `formatDistance` and `firstWeekday` both take it beside the locale, and the miles a
-    Brazilian visitor would otherwise read, and the Monday their Month would otherwise start on,
-    are what that split is for.
+    times only. Never fetch, store or key a query on it. ⚠ Its region is a date-order choice,
+    not the visitor's, so a format reads `useLocale().formatRegion` instead — `src/AGENTS.md`
+    § Dates and times owns that split, and loads for the files it constrains.
   - **Language** is a human language as CONTENT — an event's spoken language in a
     filter, or a display name for one (`languageLabel`, `nativeLanguageLabel`), plus
     `useLocale().languageCode`, the base subtag a font subset keys on.
