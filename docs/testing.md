@@ -460,21 +460,22 @@ job's `--no-shell`.
 refuses a pin that is not an exact version: a step output is repository text, and a newline inside
 one forges further outputs on a fork's pull request.
 
-| scenario (`tests/browser/`)                                       | host page              | watched failing against                                              |
-| ----------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------- |
-| the map embed boots, lists, draws its map                         | `full-map.html`        | no Mapbox token passed to the map                                    |
-| browse in, then Back retraces it                                  | `full-map.html`        | Back climbing to the parent instead of going back                    |
-| a deep link's Back climbs past the places holding only its class  | `full-map.html?atlas=` | Back going `navigate(-1)` at depth 0 (#89)                           |
-| a place holding one class opens it, and Back does not re-enter it | `full-map.html?atlas=` | a climb landing back in the class it left                            |
-| `map=false` lists and draws no map                                | `sidebar-mapless.html` | the map rendered whatever `hasMap` said                              |
-| a slot too small renders the compact card                         | `sidebar-map.html`     | the slot decision never choosing the card                            |
-| the expanded card and the panel inside it are named apart         | `sidebar-map.html`     | the card's dialog taking the widget's own name, as the panel does    |
-| host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped |
-| registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)     |
-| a place's calendar, its Week by name, and List back to the place  | `full-map.html?atlas=` | the List switch stacking the place again instead of stepping back    |
-| Escape collapses the phone sheet, and Show more reopens it        | `full-map.html`        | the sheet machine's toggle leaving the sheet at its peek             |
-| Escape back from a country leaves the first screen open           | `full-map.html`        | vaul's post-close reset taken as a stop, collapsing the landed view  |
-| a contained map bounds both cog submenus by the frame             | `contained-map.html`   | a submenu's collision boundary missing, or resolved to `null` (#491) |
+| scenario (`tests/browser/`)                                       | host page              | watched failing against                                                           |
+| ----------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------- |
+| the map embed boots, lists, draws its map                         | `full-map.html`        | no Mapbox token passed to the map                                                 |
+| browse in, then Back retraces it                                  | `full-map.html`        | Back climbing to the parent instead of going back                                 |
+| a deep link's Back climbs past the places holding only its class  | `full-map.html?atlas=` | Back going `navigate(-1)` at depth 0 (#89)                                        |
+| a place holding one class opens it, and Back does not re-enter it | `full-map.html?atlas=` | a climb landing back in the class it left                                         |
+| `map=false` lists and draws no map                                | `sidebar-mapless.html` | the map rendered whatever `hasMap` said                                           |
+| a slot too small renders the compact card                         | `sidebar-map.html`     | the slot decision never choosing the card                                         |
+| the expanded card and the panel inside it are named apart         | `sidebar-map.html`     | the card's dialog taking the widget's own name, as the panel does                 |
+| host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped              |
+| registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)                  |
+| a place's calendar, its Week by name, and List back to the place  | `full-map.html?atlas=` | the List switch stacking the place again instead of stepping back                 |
+| Escape collapses the phone sheet, and Show more reopens it        | `full-map.html`        | the sheet machine's toggle leaving the sheet at its peek                          |
+| Escape back from a country leaves the first screen open           | `full-map.html`        | vaul's post-close reset taken as a stop, collapsing the landed view               |
+| a contained map bounds both cog submenus by the frame             | `contained-map.html`   | a submenu's collision boundary missing, or resolved to `null` (#491)              |
+| a place's own subtitle holds its band while its classes arrive    | `full-map.html?atlas=` | the loading chrome drawing no subtitle, leaving the header band 20px short (#494) |
 
 ### Why hermetic: it answers the missing-backend problem
 

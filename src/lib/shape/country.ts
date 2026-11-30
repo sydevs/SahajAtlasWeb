@@ -26,6 +26,24 @@ export const isoCountryCode = (value: string | null | undefined): string | undef
   typeof value === 'string' && /^[A-Za-z]{2}$/.test(value) ? value.toUpperCase() : undefined
 
 /**
+ * What a place is CALLED on screen: a country by its name in the visitor's language, every
+ * other place by the name its own data gives it. A page, the chrome standing in for it while it
+ * loads, the Back button and the country list each resolved this for themselves, so one could
+ * read "United Kingdom" where another read "GB".
+ *
+ * `countryName` is the lookup, passed in, because this module stays free of `Intl` and of React.
+ * A malformed code never reaches it: `isoCountryCode` guards the shape.
+ */
+export const placeName = (
+  place: { countryCode?: string | null; name?: string | null } | undefined,
+  countryName: ((code: string) => string | undefined) | undefined,
+): string | undefined => {
+  const code = isoCountryCode(place?.countryCode)
+
+  return (code ? countryName?.(code) : undefined) || place?.name || undefined
+}
+
+/**
  * The query whose search inside `country` came back empty, so the place search dropped the
  * country and repeated itself worldwide.
  */

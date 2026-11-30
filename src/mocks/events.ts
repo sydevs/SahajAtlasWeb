@@ -70,7 +70,7 @@ const mockRegion: RegionRef = {
   slug: 'cambridge',
   level: 'city',
   name: 'Cambridge',
-  subtitle: null,
+  subtitle: 'Cambridgeshire',
   webPath: '/united-kingdom/cambridge',
   webUrl: 'https://atlas.example/united-kingdom/cambridge',
 }

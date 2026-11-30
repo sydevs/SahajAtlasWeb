@@ -79,6 +79,14 @@ export const listsPlaces = (level: RegionLevel): boolean =>
   level === 'country' || level === 'region'
 
 /**
+ * The subtitle a place page carries of its own. The chrome that stands in for the page while it
+ * loads reads this too, so the line it draws cannot drift from the one that arrives (#494).
+ */
+export const ownSubtitle = (
+  place: { level?: RegionLevel | null; subtitle?: string | null } | undefined,
+): string | undefined => (place?.level === 'city' ? (place.subtitle ?? undefined) : undefined)
+
+/**
  * `listsPlaces` for a page whose level may not be known yet (a deep link before the region tree
  * arrives). The route then guesses: nothing three levels down lists places. Wrong for a city
  * directly under its country (`/cz/prague`), which shows place rows a moment before its classes.
