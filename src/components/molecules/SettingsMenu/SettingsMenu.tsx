@@ -1,20 +1,10 @@
 import { type ReactNode, useState } from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight, Info, Languages, Monitor, Moon, Settings, Sun } from 'lucide-react'
 
 import { Button } from '@/components/atoms/Button'
 import { HoverLabel } from '@/components/atoms/HoverLabel'
-import {
-  Menu,
-  MenuContent,
-  type MenuContentProps,
-  MenuItem,
-  MenuRadioItem,
-  MenuSeparator,
-  MenuSubContent,
-  MenuSubTrigger,
-} from '@/components/atoms/Menu'
+import { Menu, type MenuContentProps } from '@/components/atoms/Menu'
 import { useAvailableLocales } from '@/hooks/use-available-locales'
 import { useWidgetMode } from '@/config/mode'
 import { useReportModal } from '@/config/store'
@@ -29,10 +19,9 @@ const GLYPH = 20
 
 // A floating cog that opens a settings dropdown: language and colour
 // mode, each a row showing the current choice, icon and label, that
-// opens a submenu to change it. This is built on Radix DropdownMenu (Sub
-// and RadioGroup), one clean menu with submenu flow, replacing the old
-// footer's LanguageSelector and ThemeSwitch. `className` positions the
-// trigger button.
+// opens a submenu to change it. It is the `Menu` atom's parts throughout —
+// `Menu.Sub` and `Menu.RadioGroup` included — replacing the old footer's
+// LanguageSelector and ThemeSwitch. `className` positions the trigger button.
 export type SettingsMenuProps = {
   /** Positions the trigger button. */
   className?: string
@@ -98,7 +87,7 @@ export function SettingsMenu({
   const [menuOpen, setMenuOpen] = useState(false)
   const label = t('common.a11y.settings')
   const trigger = (
-    <DropdownMenu.Trigger asChild>
+    <Menu.Trigger asChild>
       {/* ⚠ The caller's `fixed` or `absolute` reaches the Button's recipe, which merges it over
             the `relative` its `touch-target` needs; a `clsx` join would let `relative` win the
             cascade and unpin the cog (#432). */}
@@ -112,7 +101,7 @@ export function SettingsMenu({
       >
         <Settings size={GLYPH} />
       </Button>
-    </DropdownMenu.Trigger>
+    </Menu.Trigger>
   )
 
   return (
@@ -125,9 +114,9 @@ export function SettingsMenu({
         trigger
       )}
 
-      <MenuContent align={align} side={side}>
-        <DropdownMenu.Sub>
-          <MenuSubTrigger>
+      <Menu.Content align={align} side={side}>
+        <Menu.Sub>
+          <Menu.SubTrigger>
             <Languages size={18} />
             {/* The same endonym the list below shows. It was already one
                 by construction: a DisplayNames built in `locale`, naming
@@ -137,8 +126,8 @@ export function SettingsMenu({
               {nativeLanguageLabel(locale)}
             </span>
             <ChevronRight className="text-gray-11 rtl:-scale-x-100" size={18} />
-          </MenuSubTrigger>
-          <MenuSubContent>
+          </Menu.SubTrigger>
+          <Menu.SubContent>
             {/* Each row reads in ITS OWN language, not the one currently
                 on screen. A menu whose whole purpose is to be used by
                 someone who cannot read the current language must not
@@ -146,51 +135,51 @@ export function SettingsMenu({
                 because Intl returns lowercase endonyms (español,
                 français, русский). It applies per word, so "português
                 (Brasil)" survives it intact. */}
-            <DropdownMenu.RadioGroup value={locale} onValueChange={chooseLocale}>
+            <Menu.RadioGroup value={locale} onValueChange={chooseLocale}>
               {locales.map((lng) => (
-                <MenuRadioItem key={lng} lang={lng} value={lng}>
+                <Menu.RadioItem key={lng} lang={lng} value={lng}>
                   <span className="capitalize">{nativeLanguageLabel(lng)}</span>
-                </MenuRadioItem>
+                </Menu.RadioItem>
               ))}
-            </DropdownMenu.RadioGroup>
-          </MenuSubContent>
-        </DropdownMenu.Sub>
+            </Menu.RadioGroup>
+          </Menu.SubContent>
+        </Menu.Sub>
 
-        <DropdownMenu.Sub>
-          <MenuSubTrigger>
+        <Menu.Sub>
+          <Menu.SubTrigger>
             {currentTheme.icon}
             <span className="flex-1">{currentTheme.label}</span>
             <ChevronRight className="text-gray-11 rtl:-scale-x-100" size={18} />
-          </MenuSubTrigger>
-          <MenuSubContent>
-            <DropdownMenu.RadioGroup
+          </Menu.SubTrigger>
+          <Menu.SubContent>
+            <Menu.RadioGroup
               value={preference}
               onValueChange={(v) => setPreference(v as ThemePreference)}
             >
               {themes.map((th) => (
-                <MenuRadioItem key={th.value} value={th.value}>
+                <Menu.RadioItem key={th.value} value={th.value}>
                   {th.icon}
                   <span>{th.label}</span>
-                </MenuRadioItem>
+                </Menu.RadioItem>
               ))}
-            </DropdownMenu.RadioGroup>
-          </MenuSubContent>
-        </DropdownMenu.Sub>
+            </Menu.RadioGroup>
+          </Menu.SubContent>
+        </Menu.Sub>
 
         {reportEnabled && (
           <>
-            <MenuSeparator />
+            <Menu.Separator />
 
             {/* This is a plain row, not a submenu. It hands off to the report
                 modal, which is ephemeral state, not a setting to pick from a
                 list (issue #79). The separator goes with it. */}
-            <MenuItem onSelect={() => openReport()}>
+            <Menu.Item onSelect={() => openReport()}>
               <Info size={18} />
               <span>{t('common.report.title')}</span>
-            </MenuItem>
+            </Menu.Item>
           </>
         )}
-      </MenuContent>
+      </Menu.Content>
     </Menu>
   )
 }

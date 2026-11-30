@@ -1,18 +1,9 @@
 // @vitest-environment jsdom
 import { act } from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuLabel,
-  MenuRadioItem,
-  MenuSeparator,
-  MenuSubTrigger,
-} from './Menu'
+import { Menu } from './Menu'
 
 import { setThemeRoot } from '@/hooks/use-theme'
 
@@ -59,10 +50,10 @@ describe('a menu opened from the parts', () => {
   it('takes its surface and its rows from the one recipe', () => {
     const root = open(
       <Menu defaultOpen>
-        <DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
-        <MenuContent align="start">
-          <MenuItem>Google Calendar</MenuItem>
-        </MenuContent>
+        <Menu.Trigger>Open</Menu.Trigger>
+        <Menu.Content align="start">
+          <Menu.Item>Google Calendar</Menu.Item>
+        </Menu.Content>
       </Menu>,
     )
 
@@ -75,15 +66,15 @@ describe('a menu opened from the parts', () => {
   it('carries the root’s variants to every part, so no caller repeats one', () => {
     const root = open(
       <Menu defaultOpen submenus rows="stacked">
-        <DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
-        <MenuContent>
-          <DropdownMenu.Sub>
-            <MenuSubTrigger>Language</MenuSubTrigger>
-          </DropdownMenu.Sub>
-          <MenuLabel>Priya</MenuLabel>
-          <MenuSeparator />
-          <MenuItem>Download .ics</MenuItem>
-        </MenuContent>
+        <Menu.Trigger>Open</Menu.Trigger>
+        <Menu.Content>
+          <Menu.Sub>
+            <Menu.SubTrigger>Language</Menu.SubTrigger>
+          </Menu.Sub>
+          <Menu.Label>Priya</Menu.Label>
+          <Menu.Separator />
+          <Menu.Item>Download .ics</Menu.Item>
+        </Menu.Content>
       </Menu>,
     )
     const subTrigger = root.querySelector<HTMLElement>('[data-radix-menu-content] [aria-haspopup]')
@@ -99,17 +90,17 @@ describe('a menu opened from the parts', () => {
   it('renders one checkmark slot per radio row, and forwards the row its own props', () => {
     const root = open(
       <Menu defaultOpen>
-        <DropdownMenu.Trigger>Open</DropdownMenu.Trigger>
-        <MenuContent>
-          <DropdownMenu.RadioGroup value="nl">
-            <MenuRadioItem lang="nl" value="nl">
+        <Menu.Trigger>Open</Menu.Trigger>
+        <Menu.Content>
+          <Menu.RadioGroup value="nl">
+            <Menu.RadioItem lang="nl" value="nl">
               Nederlands
-            </MenuRadioItem>
-            <MenuRadioItem lang="fr" value="fr">
+            </Menu.RadioItem>
+            <Menu.RadioItem lang="fr" value="fr">
               français
-            </MenuRadioItem>
-          </DropdownMenu.RadioGroup>
-        </MenuContent>
+            </Menu.RadioItem>
+          </Menu.RadioGroup>
+        </Menu.Content>
       </Menu>,
     )
     const radios = [...root.querySelectorAll<HTMLElement>('[role="menuitemradio"]')]

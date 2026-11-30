@@ -1,13 +1,12 @@
 import type { EventDisplayStrings } from '@/hooks/use-event-display'
 
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy, Globe, MessageCircle, Navigation, Phone, Share } from 'lucide-react'
 
 import { Button } from '@/components/atoms/Button'
 import { Link } from '@/components/atoms/Link'
-import { Menu, MenuContent, MenuItem, MenuLabel } from '@/components/atoms/Menu'
+import { Menu } from '@/components/atoms/Menu'
 // The leaf path, not the barrel: ShareButton owns react-share, which the interface's own download
 // must not carry (#96). EventDetails, which renders this row, is itself a lazy chunk.
 import { ShareButton } from '@/components/molecules/ShareContent'
@@ -110,12 +109,12 @@ function ActionContent({ icon, label }: ActionContentProps) {
 function ActionMenu({ trigger, children }: { trigger: ReactNode; children: ReactNode }) {
   return (
     <Menu modal={false}>
-      <DropdownMenu.Trigger asChild>
+      <Menu.Trigger asChild>
         <Button className={ACTION} variant="flat">
           {trigger}
         </Button>
-      </DropdownMenu.Trigger>
-      <MenuContent align="start">{children}</MenuContent>
+      </Menu.Trigger>
+      <Menu.Content align="start">{children}</Menu.Content>
     </Menu>
   )
 }
@@ -125,11 +124,11 @@ function DirectionsMenu({ links, label }: { links: DirectionsLink[]; label: stri
   return (
     <ActionMenu trigger={<ActionContent icon={<Navigation size={ICON_SIZE} />} label={label} />}>
       {links.map(({ provider, name, href }) => (
-        <MenuItem key={provider} asChild>
+        <Menu.Item key={provider} asChild>
           <Link href={href} target="_blank">
             {name}
           </Link>
-        </MenuItem>
+        </Menu.Item>
       ))}
     </ActionMenu>
   )
@@ -157,22 +156,22 @@ function ContactMenu({
 
   return (
     <ActionMenu trigger={<ActionContent icon={<Phone size={ICON_SIZE} />} label={label} />}>
-      {name && <MenuLabel>{name}</MenuLabel>}
-      <MenuItem asChild>
+      {name && <Menu.Label>{name}</Menu.Label>}
+      <Menu.Item asChild>
         <Link href={telHref(phone)}>
           <Phone aria-hidden size={16} />
           <span ref={numberRef}>{phone}</span>
         </Link>
-      </MenuItem>
+      </Menu.Item>
       {whatsapp && (
-        <MenuItem asChild>
+        <Menu.Item asChild>
           <Link href={whatsapp} target="_blank">
             <MessageCircle aria-hidden size={16} />
             WhatsApp
           </Link>
-        </MenuItem>
+        </Menu.Item>
       )}
-      <MenuItem
+      <Menu.Item
         onSelect={(event) => {
           // Stay open, so the row can say it worked.
           event.preventDefault()
@@ -181,7 +180,7 @@ function ContactMenu({
       >
         {copied ? <Check aria-hidden size={16} /> : <Copy aria-hidden size={16} />}
         {copied ? t('common.chrome.copied') : t('event.actions.copy_number')}
-      </MenuItem>
+      </Menu.Item>
       <span aria-live="polite" className="sr-only">
         {copied ? t('common.chrome.copied') : ''}
       </span>

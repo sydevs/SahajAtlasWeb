@@ -1,10 +1,9 @@
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { useTranslation } from 'react-i18next'
 import { CalendarPlus, ChevronDown } from 'lucide-react'
 
 import { Button } from '@/components/atoms/Button'
 import { Link } from '@/components/atoms/Link'
-import { Menu, MenuContent, MenuItem } from '@/components/atoms/Menu'
+import { Menu } from '@/components/atoms/Menu'
 import {
   type IcsEventInput,
   buildEventIcs,
@@ -76,8 +75,8 @@ function downloadEventIcs(event: IcsEventInput) {
  * now (#368) — but the escape hatch for every other client (Thunderbird, Proton, desktop
  * Outlook), so its row says plainly that it downloads a file.
  *
- * Built on Radix DropdownMenu (as SortMenu is) for real menu semantics: roving focus,
- * typeahead, and Escape. `rows="stacked"` is the skin for a label over a sub-label.
+ * The `Menu` atom (as SortMenu is) for real menu semantics: roving focus, typeahead, and
+ * Escape. `rows="stacked"` is the skin for a label over a sub-label.
  */
 export function AddToCalendar({ event }: AddToCalendarProps) {
   const { t } = useTranslation()
@@ -85,27 +84,27 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
   // `modal={false}`: this opens inside a vaul drawer (`Menu`'s docblock).
   return (
     <Menu modal={false} rows="stacked">
-      <DropdownMenu.Trigger asChild>
+      <Menu.Trigger asChild>
         <Button className="w-full" color="secondary" variant="flat">
           <CalendarPlus size={16} />
           {t('event.actions.add_calendar')}
           <ChevronDown size={16} />
         </Button>
-      </DropdownMenu.Trigger>
+      </Menu.Trigger>
 
-      <MenuContent align="start">
+      <Menu.Content align="start">
         {calendarLinkTargets(event).map(({ href, label, opensPage }) => (
-          <MenuItem key={label} asChild>
+          <Menu.Item key={label} asChild>
             <Link href={href} target={opensPage ? '_blank' : undefined}>
               {label}
             </Link>
-          </MenuItem>
+          </Menu.Item>
         ))}
 
-        <MenuItem onSelect={() => downloadEventIcs(event)}>
+        <Menu.Item onSelect={() => downloadEventIcs(event)}>
           <span>{t('event.actions.download_ics')}</span>
-        </MenuItem>
-      </MenuContent>
+        </Menu.Item>
+      </Menu.Content>
     </Menu>
   )
 }

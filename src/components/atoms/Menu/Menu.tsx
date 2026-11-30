@@ -57,7 +57,7 @@ export type MenuProps = DropdownMenu.DropdownMenuProps & {
  * `modal={false}`, because Radix's scroll-lock and body pointer-events trap fight the sheet's own
  * drag and scroll; the settings cog is not in a sheet and keeps Radix's `true`.
  */
-export function Menu({ rows = 'inline', submenus = false, children, ...root }: MenuProps) {
+function MenuRoot({ rows = 'inline', submenus = false, children, ...root }: MenuProps) {
   return (
     <MenuContext.Provider value={{ rows, submenus }}>
       <DropdownMenu.Root {...root}>{children}</DropdownMenu.Root>
@@ -82,7 +82,7 @@ export type MenuContentProps = {
  * `overflow-clip` then erases (#169). Owning it here is what stops one surface being bounded and
  * its sibling not.
  */
-export function MenuContent({ align, side, children }: MenuContentProps) {
+function MenuContent({ align, side, children }: MenuContentProps) {
   const { surface } = useMenuChrome()
 
   return (
@@ -101,7 +101,7 @@ export function MenuContent({ align, side, children }: MenuContentProps) {
 }
 
 /** A submenu's surface, set closer to its trigger row than a root menu is to the control. */
-export function MenuSubContent({ children }: { children: ReactNode }) {
+function MenuSubContent({ children }: { children: ReactNode }) {
   const { surface } = useMenuChrome()
 
   return (
@@ -113,7 +113,7 @@ export function MenuSubContent({ children }: { children: ReactNode }) {
   )
 }
 
-export function MenuItem({ className, ...props }: DropdownMenu.DropdownMenuItemProps) {
+function MenuItem({ className, ...props }: DropdownMenu.DropdownMenuItemProps) {
   const { row } = useMenuChrome()
 
   return <DropdownMenu.Item className={row({ className })} {...props} />
@@ -123,11 +123,7 @@ export function MenuItem({ className, ...props }: DropdownMenu.DropdownMenuItemP
  * A radio row. The checkmark sits in a fixed-width slot, so labels line up whether or not the row
  * is the current choice.
  */
-export function MenuRadioItem({
-  className,
-  children,
-  ...props
-}: DropdownMenu.DropdownMenuRadioItemProps) {
+function MenuRadioItem({ className, children, ...props }: DropdownMenu.DropdownMenuRadioItemProps) {
   const { row } = useMenuChrome()
 
   return (
@@ -142,13 +138,13 @@ export function MenuRadioItem({
   )
 }
 
-export function MenuSubTrigger({ className, ...props }: DropdownMenu.DropdownMenuSubTriggerProps) {
+function MenuSubTrigger({ className, ...props }: DropdownMenu.DropdownMenuSubTriggerProps) {
   const { row } = useMenuChrome()
 
   return <DropdownMenu.SubTrigger className={row({ className })} {...props} />
 }
 
-export function MenuLabel({ className, ...props }: DropdownMenu.DropdownMenuLabelProps) {
+function MenuLabel({ className, ...props }: DropdownMenu.DropdownMenuLabelProps) {
   const { label } = useMenuChrome()
 
   return <DropdownMenu.Label className={label({ className })} {...props} />
@@ -156,8 +152,30 @@ export function MenuLabel({ className, ...props }: DropdownMenu.DropdownMenuLabe
 
 /** A rule between sections. It belongs to the section above it: a trailing one reads as a
  *  section that lost its contents. */
-export function MenuSeparator() {
+function MenuSeparator() {
   const { separator } = useMenuChrome()
 
   return <DropdownMenu.Separator className={separator()} />
 }
+
+/**
+ * The menu, as one compound: `Menu` plus every part it is built from.
+ *
+ * `Trigger`, `Sub` and `RadioGroup` are Radix's own, published here rather than wrapped — each
+ * is pure behaviour with no skin to carry, and a wrapper that only renamed its props would be
+ * the pass-through `DESIGN_SYSTEM.md` refuses. Publishing them is what lets a menu compose Radix
+ * freely while importing one name: a call site that reaches for the package directly is reaching
+ * past the surface and the rows this atom exists to own.
+ */
+export const Menu = Object.assign(MenuRoot, {
+  Trigger: DropdownMenu.Trigger,
+  Content: MenuContent,
+  Sub: DropdownMenu.Sub,
+  SubTrigger: MenuSubTrigger,
+  SubContent: MenuSubContent,
+  Item: MenuItem,
+  RadioGroup: DropdownMenu.RadioGroup,
+  RadioItem: MenuRadioItem,
+  Label: MenuLabel,
+  Separator: MenuSeparator,
+})

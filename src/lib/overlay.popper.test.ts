@@ -47,7 +47,7 @@ const SOURCE_FILES = sourceFiles()
 const POPPER_PACKAGES =
   /@radix-ui\/react-(select|popover|dropdown-menu|tooltip|hover-card|context-menu)/
 
-/** The Radix dropdown menus, which render the `Menu` atom's parts — the second block below. */
+/** The app's dropdown menus, which render the `Menu` atom — the second block below. */
 const MENUS: Record<string, string> = {
   'components/molecules/AddToCalendar/AddToCalendar.tsx': 'the add-to-calendar provider menu',
   'components/molecules/EventActions/EventActions.tsx': "an event's Directions and Contact menus",
@@ -59,17 +59,16 @@ const MENUS: Record<string, string> = {
 const BOUNDED: Record<string, string> = {
   'components/atoms/Menu/Menu.tsx': "the dropdown menus' surface and submenu surface",
   'components/atoms/Select/Select.tsx': 'the list picker',
-  ...MENUS,
 }
 
 /**
  * Every popper surface a module renders, as a JSX element — a popper package's `Content` or
  * `SubContent` part.
  *
- * ⚠ Narrower than the import test above, on purpose: importing a popper package and positioning
- * a surface are two different questions, and a menu answers only the first now that `atoms/Menu`
- * renders the surfaces. A surface spelled some other way — a destructured `Content` — falls out
- * of this scan, which is the blind spot `BOUNDED`'s closed list covers.
+ * ⚠ It runs over `BOUNDED` alone, and must: the tag pattern matches any `X.Content`, so a menu's
+ * own `<Menu.Content>` would read as a surface needing a boundary it cannot carry. A surface
+ * spelled some other way — a destructured `Content` — falls out of this scan, which is the blind
+ * spot `BOUNDED`'s closed list covers.
  */
 const surfacesIn = (relative: string) => {
   const parsed = parseSource(relative)
@@ -98,9 +97,6 @@ const isBounded = (element: ts.JsxOpeningLikeElement, relative: string) =>
       property.expression.getText(parseSource(relative)) === 'frameCollision()',
   )
 
-/** The files that position one, so a surface moving house is a decision rather than a drift. */
-const POSITIONED = ['components/atoms/Menu/Menu.tsx', 'components/atoms/Select/Select.tsx']
-
 describe('Radix poppers are bounded by the frame', () => {
   it('is a real scan — it still finds the modules it polices', () => {
     // Guards the scan itself: a rename that emptied this list would make the assertion below
@@ -109,16 +105,18 @@ describe('Radix poppers are bounded by the frame', () => {
     expect(SOURCE_FILES.length).toBeGreaterThan(50)
   })
 
-  it('names every component that renders one', () => {
+  it('names every component that imports one', () => {
+    // Two atoms, and nothing else. A menu composes Radix's Sub and RadioGroup through the parts
+    // `atoms/Menu` publishes, so reaching the package directly is now the anomaly this catches.
     const importers = SOURCE_FILES.filter((relative) => POPPER_PACKAGES.test(read(relative)))
 
     expect(importers.sort()).toEqual(Object.keys(BOUNDED).sort())
   })
 
-  it('is these files that position one', () => {
+  it('has every one of them positioning a surface, so no entry is spare', () => {
     const positions = Object.keys(BOUNDED).filter((relative) => surfacesIn(relative).length > 0)
 
-    expect(positions.sort()).toEqual([...POSITIONED].sort())
+    expect(positions.sort()).toEqual(Object.keys(BOUNDED).sort())
   })
 
   it('spreads frameCollision on each surface it renders', () => {
@@ -141,7 +139,7 @@ describe('Radix poppers are bounded by the frame', () => {
 })
 
 /**
- * `MENUS` render the `Menu` atom's parts, and spell none of the skin themselves (#367).
+ * `MENUS` render the `Menu` atom, and spell none of the skin themselves (#367).
  *
  * `menuChrome`'s own docblock carries why there is one recipe. What matters here is that an
  * unintended class is still a valid class, so nothing else in the repo — not lint, not typecheck,
@@ -166,10 +164,12 @@ const SKIN_RUNS = [
 describe('the dropdown menus share one skin', () => {
   it("reads it from the Menu atom's parts at each of them", () => {
     // Call-shaped: the parts replace the recipe call each menu used to make, and `menuChrome`
-    // itself is now spelled in one file.
+    // itself is now spelled in one file. The package assertion is the same property from the
+    // other side — a menu that imported Radix could compose an unskinned surface of its own.
     for (const relative of Object.keys(MENUS)) {
-      expect(read(relative), relative).toMatch(/<MenuContent\b/)
+      expect(read(relative), relative).toMatch(/<Menu\.Content\b/)
       expect(read(relative), relative).not.toContain('menuChrome')
+      expect(POPPER_PACKAGES.test(read(relative)), relative).toBe(false)
     }
 
     expect(SOURCE_FILES.filter((relative) => read(relative).includes('menuChrome'))).toEqual([
