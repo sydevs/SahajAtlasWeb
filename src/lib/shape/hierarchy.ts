@@ -83,7 +83,7 @@ export const listsPlaces = (level: RegionLevel): boolean =>
  * loads reads this too, so the line it draws cannot drift from the one that arrives (#494).
  */
 export const ownSubtitle = (
-  place: { level: RegionLevel; subtitle?: string | null } | undefined,
+  place: { level?: RegionLevel | null; subtitle?: string | null } | undefined,
 ): string | undefined => (place?.level === 'city' ? (place.subtitle ?? undefined) : undefined)
 
 /**

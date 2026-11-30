@@ -26,12 +26,12 @@ import {
   climbDestination,
   hasActiveFilters,
   loneClassExit,
-  ownSubtitle,
   resolveStack,
   searchPath,
 } from '@/lib/shape'
 import { validateWebUrl } from '@/lib/url'
 import { NavHeader } from '@/views/nav'
+import { pageHeader } from '@/views/nav-names'
 import {
   CalendarButton,
   FilterButton,
@@ -93,7 +93,12 @@ export function RegionView({ slug }: { slug: string }) {
     if (!redirect) frameRegion(framed ?? region)
   }, [framed, region, frameRegion, Boolean(redirect)])
 
-  const header = (region.countryCode && regionNames.of(region.countryCode)) || region.name
+  // The same rule the loading chrome reads, so the header it stands in for arrives unchanged.
+  const { title: header, subtitle: ownLine } = pageHeader('region', {
+    t,
+    place: region,
+    countryName: (code) => regionNames.of(code),
+  })
   const canonicalUrl = validateWebUrl(region.webUrl)
   // A region with sub-region cards surfaces its online roll-up behind a dedicated "Online
   // Classes" card. A region without sub-regions lists its online events inline.
@@ -119,9 +124,8 @@ export function RegionView({ slug }: { slug: string }) {
   // chip repeats on cards — but only where events are actually listed. A city's own subtitle
   // takes the slot when present. The place rows dropped that same field because a row
   // annotated one child while the reader was still choosing a region. Here they have arrived
-  // at the place it names; the loading chrome reads it too, through `ownSubtitle` (#494).
-  const subheader =
-    ownSubtitle(region) ?? (hasEventList ? t('common.chrome.all_classes_free') : undefined)
+  // at the place it names; the loading chrome draws the same line, off `pageHeader` (#494).
+  const subheader = ownLine ?? (hasEventList ? t('common.chrome.all_classes_free') : undefined)
 
   if (redirect) return <Navigate replace state={redirect.state} to={redirect.to} />
 

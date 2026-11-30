@@ -17,13 +17,7 @@ import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { classifyError, errorMessage } from '@/lib/report'
-import {
-  baseStackEntry,
-  isoCountryCode,
-  nearestKnownRegion,
-  ownSubtitle,
-  resolveStack,
-} from '@/lib/shape'
+import { baseStackEntry, nearestKnownRegion, resolveStack } from '@/lib/shape'
 import {
   CALENDAR_HEADER,
   LOADING_BODY_CLIP,
@@ -34,6 +28,7 @@ import {
   skeletonShape,
 } from '@/components/organisms/Skeleton/Skeleton'
 import { BackButton, NavHeader, NavRow } from '@/views/nav'
+import { pageHeader } from '@/views/nav-names'
 import {
   CalendarButton,
   DrawerTitle,
@@ -101,7 +96,8 @@ const hasFieldBand = (entry: StackEntry | undefined) => entry?.kind === 'region'
  * "Loading…".
  *
  * It cannot THROW. Every lookup is a non-suspending cache read that degrades to
- * `undefined`. Its own `t()` calls carry a `defaultValue`. An unrecognised route
+ * `undefined`. Every `t()` call behind its header carries a `defaultValue`
+ * (`pageHeader`, `nav-names.ts`). An unrecognised route
  * simply omits the title — a header with only a way back still beats no header.
  *
  * Nor can it SUSPEND on a string. `useLocale()` and every control this renders read
@@ -137,47 +133,17 @@ export function DrawerChrome({
   const region = useCachedRegion(
     entry?.kind === 'region' ? entry.slug : entry?.kind === 'online' ? entry.regionSlug : undefined,
   )
-  // RegionView's own heading for a country, which needs no region tree, so a deep link names the
-  // country at once. Not for a place that doesn't exist: any two letters name some "region".
-  const countryCode = notFound ? undefined : isoCountryCode(region.slug)
-  const regionName = (countryCode && countryNames.of(countryCode)) || region.node?.name || undefined
-
-  const title = (() => {
-    if (entry?.kind === 'region') return regionName
-    if (entry?.kind === 'event') return titles?.get(entry.id)
-
-    switch (entry?.kind) {
-      case 'online':
-        return t('online.title', { defaultValue: 'Online classes' })
-      case 'search':
-        return t('search.chrome.title', { defaultValue: 'Search' })
-      case 'calendar':
-        return t('calendar.title', { defaultValue: 'Calendar' })
-      case 'filters':
-        return t('filters.chrome.title', { defaultValue: 'Filters' })
-      case 'register':
-        return t('registration.form.title', { defaultValue: 'Register for this class' })
-      default:
-        return undefined
-    }
-  })()
-
-  // The line under the title, so the band below it lands where the view will put it. Both read
-  // the node above, which is the node `getRegion` derives the page from, so neither can name
-  // something the page contradicts. RegionView's other subtitle, "All classes are free", is
-  // withheld: it holds only where the page lists events of its own, which the tree never says (#494).
-  const subtitle = (() => {
-    switch (entry?.kind) {
-      case 'register':
-        return t('registration.form.reassurance')
-      case 'online':
-        return regionName
-      case 'region':
-        return ownSubtitle(region.node)
-      default:
-        return undefined
-    }
-  })()
+  // The header its own view will draw, from the one rule both read, so the band below it lands
+  // where the view puts it (#494). The node is the one `getRegion` derives the page from, so
+  // neither can name something the other contradicts. A country needs no region tree, so a deep
+  // link names it at once — but not a place that doesn't exist: any two letters name some
+  // "region", and the slug is all a dead link leaves to read.
+  const { title, subtitle } = pageHeader(entry?.kind, {
+    t,
+    place: { ...region.node, countryCode: region.slug },
+    countryName: notFound ? undefined : (code) => countryNames.of(code),
+    eventTitle: entry?.kind === 'event' ? titles?.get(entry.id) : undefined,
+  })
 
   // The root and the search view lead with the geocoder, rather than a title, so
   // they get the header their view would render. Everything in it is a NAVIGATION —

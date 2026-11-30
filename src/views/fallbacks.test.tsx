@@ -124,6 +124,13 @@ describe("a place page's loading and error chrome", () => {
     )
   })
 
+  it('offers the free line under the roll-up before the region tree names the place', () => {
+    // OnlineView's own fallback, so the roll-up's header is the same height either way.
+    expect(at('/gb/nowhere/online', <DrawerLoading />)).toMatch(
+      /^<header><h2>online\.title<\/h2><p>common\.chrome\.all_classes_free<\/p><\/header>/,
+    )
+  })
+
   it('names a loading city by its own subtitle, so the band below it does not move', () => {
     const markup = at('/gb/east-sussex/brighton', <DrawerLoading />)
 

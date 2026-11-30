@@ -846,7 +846,8 @@ no-referrer`.
   loading screen draws the city's own subtitle under its name, as the loaded page does, so the
   search box and everything under it stay where they were. A place with no subtitle of its own,
   and any place opened before the widget has read the region list, still move by one line (20px).
-  No parameter, origin or CSP change.
+  The online classes page's loading screen carries its own line the same way. No parameter,
+  origin or CSP change.
 
 - **The loading spinner turns, and loading placeholders pulse.** ([#540]) Both had stood still: the
   build renamed their animations and left the old names behind. Both stay still for a visitor
