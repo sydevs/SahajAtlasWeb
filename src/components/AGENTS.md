@@ -658,8 +658,8 @@ invalid field via react-hook-form's `shouldFocusError`, so a custom form control
 validity as the viewer types.
 
 **Copy stays a prop, even for screen-reader-only text.** No atom calls
-`useTranslation` — `Spinner`'s `srLabel` defaults to English instead, since a spinner
-can render in a Suspense fallback before translation bundles load.
+`useTranslation` — it would pull the provider into the render path of every atom that
+composes one, such as `Button`. `Spinner`'s `srLabel` defaults to English instead.
 
 **A control on the drawer needs `data-vaul-no-drag`.** vaul reads a tap carrying any
 micro-movement as a drag and swallows the click, so a control without this attribute
