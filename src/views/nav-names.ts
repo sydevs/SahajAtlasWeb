@@ -30,7 +30,6 @@ type NavTranslate = {
   (key: TranslationKey): string
   (key: TranslationKey, options: { title: string }): string
   (key: TranslationKey, options: { place: string }): string
-  (key: TranslationKey, options: { defaultValue: string }): string
 }
 
 export type NavNaming = {
@@ -91,22 +90,22 @@ export function pageHeader(
       return { title: placeName(place, countryName), subtitle: ownSubtitle(place) }
     case 'online':
       return {
-        title: t('online.title', { defaultValue: 'Online classes' }),
+        title: t('online.title'),
         subtitle: placeName(place, countryName) ?? t('common.chrome.all_classes_free'),
       }
     case 'register':
       return {
-        title: t('registration.form.title', { defaultValue: 'Register for this class' }),
+        title: t('registration.form.title'),
         subtitle: t('registration.form.reassurance'),
       }
     case 'event':
       return { title: eventTitle }
     case 'search':
-      return { title: t('search.chrome.title', { defaultValue: 'Search' }) }
+      return { title: t('search.chrome.title') }
     case 'calendar':
-      return { title: t('calendar.title', { defaultValue: 'Calendar' }) }
+      return { title: t('calendar.title') }
     case 'filters':
-      return { title: t('filters.chrome.title', { defaultValue: 'Filters' }) }
+      return { title: t('filters.chrome.title') }
     default:
       return {}
   }

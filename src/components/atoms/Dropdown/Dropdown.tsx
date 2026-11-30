@@ -108,9 +108,8 @@ function toPlacement(side: DropdownSide, align: DropdownAlign): Placement {
  * tokens, so it follows light and dark mode and the accent theme.
  *
  * This is a **popover shell**, not a menu. It frames arbitrary content and
- * takes its ARIA role from `role`. Menus with submenus or radio groups are
- * built on `@radix-ui/react-dropdown-menu` instead (see the SettingsMenu
- * molecule). That library models roving focus and typeahead, which this
+ * takes its ARIA role from `role`. Menus render the `Menu` atom, which publishes
+ * Radix's dropdown parts and so brings roving focus and typeahead — which this
  * shell deliberately does not.
  *
  * @example

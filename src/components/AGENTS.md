@@ -578,8 +578,9 @@ replaces the other.
 **The 44px tap floor is met by growing an invisible area, not by redrawing the control.**
 `touch-target` (`globals.css`) puts a 44px `::after` on a smaller control, under
 `TOUCH_ONLY_QUERY` (`config/responsive.ts`), so a touchscreen laptop's mouse meets no area it
-cannot see and nothing moves on a desktop. A drawn `pointer-coarse:` size still asks
-`(pointer: coarse)` alone. It needs `relative` beside it, and
+cannot see and nothing moves on a desktop. A drawn `pointer-coarse:` size asks the same query:
+`globals.css` redefines Tailwind's variant, whose built-in asks `(pointer: coarse)` alone (#512),
+and `focus-ring.test.ts` holds the two together. `touch-target` needs `relative` beside it, and
 three things defeat it:
 
 - **`overflow: hidden` clips it**, so a `truncate` on the control itself takes the area away and
@@ -658,8 +659,8 @@ invalid field via react-hook-form's `shouldFocusError`, so a custom form control
 validity as the viewer types.
 
 **Copy stays a prop, even for screen-reader-only text.** No atom calls
-`useTranslation` — `Spinner`'s `srLabel` defaults to English instead, since a spinner
-can render in a Suspense fallback before translation bundles load.
+`useTranslation` — it would pull the provider into the render path of every atom that
+composes one, such as `Button`. `Spinner`'s `srLabel` defaults to English instead.
 
 **A control on the drawer needs `data-vaul-no-drag`.** vaul reads a tap carrying any
 micro-movement as a drag and swallows the click, so a control without this attribute

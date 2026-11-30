@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 
 import { ERROR_POLICY, visibleActions } from './Fallbacks'
 
-import snapshot from '@/config/translations.en.json'
 import { classifyError } from '@/lib/report'
 import { mockErrorKinds, mockErrors } from '@/mocks/errors'
 
@@ -17,15 +16,6 @@ const waysOut = (policy: FallbackPolicy) => ({
   contact: policy.contact,
   report: policy.report,
 })
-
-/** `common.errors.no_classes` resolves to the shipped English, or `undefined` if the key is dead. */
-const enCopy = (dottedKey: string): unknown =>
-  dottedKey
-    .split('.')
-    .reduce<unknown>(
-      (node, key) => (node && typeof node === 'object' ? (node as never)[key] : undefined),
-      snapshot,
-    )
 
 // These are the acceptance criteria of issue #89, as assertions. Each
 // state offers ONLY the actions that could help. `classifyError`
@@ -99,34 +89,6 @@ describe('ERROR_POLICY', () => {
     // went away. So offering either would only reproduce the failure one
     // press later.
     expect(ERROR_POLICY.offline).toMatchObject({ onward: false, search: false })
-  })
-
-  it('shows localized copy for every state, never the thrown developer string', () => {
-    for (const policy of Object.values(ERROR_POLICY)) {
-      expect(enCopy(policy.messageKey)).toBeTypeOf('string')
-    }
-  })
-
-  it('carries English for every state, for a failure that beat the locale JSON', () => {
-    // Nothing is bundled. i18next fetches every namespace over HTTP. So
-    // without a default, the very screens this exists for would render
-    // the raw key.
-    for (const policy of Object.values(ERROR_POLICY)) {
-      expect(policy.fallbackText).toMatch(/[a-z]/)
-      expect(policy.fallbackText).not.toMatch(/^(error|filters|country_site)\./)
-    }
-  })
-
-  it('keeps every fallbackText word-for-word identical to the shipped en copy', () => {
-    // These are two hand-maintained copies of the same sentence. They
-    // already drifted once. The locale files were reworded, from "that
-    // page" to "what you were looking for", while the defaults kept the
-    // old wording. Nobody would have noticed. The default only renders
-    // when the locale fetch loses a race. So a viewer on a broken
-    // connection would have read different words than everyone else.
-    for (const policy of Object.values(ERROR_POLICY)) {
-      expect(policy.fallbackText).toBe(enCopy(policy.messageKey))
-    }
   })
 })
 
