@@ -36,17 +36,15 @@ export const fieldChrome = tv({
 })
 
 /**
- * The inside of a field trigger: the current value, and the chevron that keeps its width.
+ * The inside both field triggers render. It is a separate piece because the two trigger
+ * ELEMENTS are not ours to share: Radix owns the `Select`'s, and the `Dropdown` atom owns the
+ * filters'.
  *
  * `min-w-0` is what lets `truncate` engage — a flex item's `min-width: auto` refuses to shrink
- * below its text — so without it a long CMS-authored label pushes the chevron out of a
- * `justify-between` trigger instead. 16px fields reach that point sooner than 14px ones do. The
- * wrapper carries both classes because `RadixSelect.Value` destructures `className` and `style`
- * out and forwards neither.
- *
- * The glyph needs no `RadixSelect.Icon` around it: that part adds an `aria-hidden` span and
- * nothing else, and lucide sets `aria-hidden` on the glyph itself. As the trigger's own flex
- * child it also keeps the `shrink-0` the wrapper would have swallowed.
+ * below its text — and it sits on a wrapper because `RadixSelect.Value` drops a `className`.
+ * The glyph takes no `RadixSelect.Icon`: that part only adds an `aria-hidden` span, which lucide
+ * already sets on the glyph, and leaving it off makes the chevron the trigger's own `shrink-0`
+ * flex child.
  */
 function TriggerInside({ children }: { children: ReactNode }) {
   return (
