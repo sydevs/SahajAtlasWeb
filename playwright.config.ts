@@ -35,9 +35,7 @@ export default defineConfig({
     // budget, against none of 30 with motion reduced (#550). No scenario asserts an animation.
     reducedMotion: 'reduce',
     launchOptions: {
-      // For a machine whose Chromium is not the one this Playwright pins, such as an image with
-      // its own browsers preinstalled. Unset, Playwright launches the browser it installed.
-      // `scripts/check-a11y.mjs` reads the same resolver, so both lanes land on one browser.
+      // `scripts/check-a11y.mjs` reads the same resolver, so both lanes land on one browser (#557).
       executablePath: chromiumExecutablePath(),
       args: [
         // ⚠ **The map needs WebGL, and a runner has no GPU.** SwiftShader is Chromium's software

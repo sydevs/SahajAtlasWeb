@@ -542,14 +542,14 @@ order:
 
 1. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, where set — even where it names nothing, so a wrong
    value fails loudly instead of being swapped for a browser nobody asked for.
-2. `chromium` under `PLAYWRIGHT_BROWSERS_PATH` (`/opt/pw-browsers` where that is unset), where it
-   exists. An image that preinstalls browsers names what it installed there, without the revision.
-3. Nothing, which leaves Playwright to resolve the revision its own pin downloaded.
+2. A `chromium` **file** under `PLAYWRIGHT_BROWSERS_PATH` (`/opt/pw-browsers` where that is
+   unset). An image that preinstalls browsers names what it installed there, without the revision.
+3. Nothing, which leaves Playwright to resolve the revision its own pin downloaded — the branch a
+   CI runner takes, since it installs that revision and writes no unversioned name beside it.
 
-A CI runner takes the third branch, having installed that revision and holding no unversioned
-link. A machine whose preinstalled Chromium is some other revision takes the second, and until
-#557 took none at all: Playwright hunted `chromium-<revision>/`, found nothing, and both lanes
-died before their first scenario — each after paying for a build, 22 loop sessions over five days.
+Until #557 there was no second branch, and an image's own Chromium cost 22 loop sessions over
+five days: Playwright hunted `chromium-<revision>/`, found nothing, and both lanes died before
+their first scenario, each after paying for a build.
 
 ⚠ **An `executablePath` overrides `channel: 'chromium'` outright**, so what the first two branches
 point at has to be the full browser rather than the headless shell beside it.
@@ -565,8 +565,8 @@ pnpm exec playwright test navigation    # one file; add --headed, --debug or --u
 
 Locally traces are off, and `--trace on` records one per test. The server listens on
 `BROWSER_LANE_PORT` (5310 by default) and, like `pnpm review:embed`, refuses a port already in
-use. On a machine that already has a Chromium, the resolver above launches it rather than the
-install line, and `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` names a third one.
+use. ⚠ On a machine that already has a Chromium, the § above launches that one and this install
+is inert — `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is how you name the one you installed.
 
 ### Debugging a failure
 
@@ -594,8 +594,7 @@ and paints a focus indicator.
 the browser lane drives, so one `main`-warmed entry serves both in CI and one install serves both
 locally (#459). It drove the headless shell until then, a separate download under the same
 directory. Re-measured 2026-11-22 on the converged build: 52 stories, clean. Which executable that
-channel resolves to is § "Which Chromium both lanes launch" above — this gate reads the browser
-lane's resolver, so a machine with its own Chromium does not fail one of the two (#557).
+channel resolves to: § "Which Chromium both lanes launch" above (#557).
 
 **The unit lane cannot host it, and measuring said so.** ⚠ Both figures below were taken on the
 headless shell, the build this gate drove then; what they weigh is layout against no layout, which

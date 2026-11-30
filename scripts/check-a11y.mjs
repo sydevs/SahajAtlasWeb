@@ -685,8 +685,6 @@ export async function run({ only, origin } = {}) {
   // `channel: 'chromium'` launches the full browser, which the browser lane drives too, so one
   // warmed cache entry serves both CI consumers. The default launches the headless shell, a
   // download of its own under the same directory (#459).
-  // ⚠ An `executablePath` overrides that resolution outright, so what the resolver points at has
-  // to be the full browser as well (#557).
   const browser = await chromium.launch({
     channel: 'chromium',
     executablePath: chromiumExecutablePath(),
