@@ -7,7 +7,8 @@
   "common": {
     "loading": "Cargando…",
     "finding_classes": "Buscando clases…",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "expanded_map": "Mapa"
   },
   "event": {
     "view_photo": "Ver foto",

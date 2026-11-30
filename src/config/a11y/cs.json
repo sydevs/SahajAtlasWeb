@@ -7,7 +7,8 @@
   "common": {
     "loading": "Načítání…",
     "finding_classes": "Hledáme lekce…",
-    "settings": "Nastavení"
+    "settings": "Nastavení",
+    "expanded_map": "Mapa"
   },
   "event": {
     "view_photo": "Zobrazit fotku",

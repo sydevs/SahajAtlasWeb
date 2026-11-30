@@ -79,7 +79,10 @@ export function useCoarsePointer(): boolean {
   return useMediaQuery({ query: TOUCH_ONLY_QUERY })
 }
 
-/** A device whose only input is touch. `globals.css`'s `touch-target` restates it in CSS. */
+/**
+ * A device whose only input is touch. `globals.css` restates it in CSS twice: in `touch-target`,
+ * and as the `pointer-coarse` variant every drawn touch size uses.
+ */
 export const TOUCH_ONLY_QUERY = '(hover: none) and (pointer: coarse)'
 
 // The phone sheet's two pixel stops, read by DrawerStack for the sheet and by the camera for the

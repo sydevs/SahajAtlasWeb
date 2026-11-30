@@ -71,6 +71,9 @@ const cacheActions = (scope: string) =>
 /** `browser-cache.yml`, the one writer of the browser cache both `ci.yml` consumers restore. */
 const warmWorkflow = readRepoSource('.github/workflows/browser-cache.yml')
 
+/** The accessibility gate, whose launch call the two blocks below read for different reasons. */
+const a11yGate = readRepoSource('scripts/check-a11y.mjs')
+
 describe('production-smoke.yml', () => {
   const lane = readRepoSource('.github/workflows/production-smoke.yml')
   const target = match(lane, /^\s*PREVIEW_URL: (\S+)$/m)
@@ -385,9 +388,7 @@ describe('browser-cache.yml', () => {
 
     expect(install).toHaveLength(1)
     expect(match(install[0], /^\s*run: (.+playwright install.+)$/m)).toContain('--no-shell')
-    expect(readRepoSource('scripts/check-a11y.mjs')).toContain(
-      "chromium.launch({ channel: 'chromium' })",
-    )
+    expect(a11yGate).toMatch(/chromium\.launch\(\{\s*channel: 'chromium'/)
   })
 
   it('pins every action it uses by commit SHA', () => {
@@ -395,6 +396,17 @@ describe('browser-cache.yml', () => {
 
     expect(refs.length).toBeGreaterThan(0)
     for (const ref of refs) expect(ref).toMatch(/^[0-9a-f]{40}$/)
+  })
+})
+
+// A lane that stopped reading the resolver would be green everywhere a browser is installed, and
+// fail only on the machines #557 is about.
+describe('the Chromium both lanes launch', () => {
+  it('resolves the executable through one reader, so one answer serves both', () => {
+    const wiring = 'executablePath: chromiumExecutablePath()'
+
+    expect(readRepoSource('playwright.config.ts')).toContain(wiring)
+    expect(a11yGate).toContain(wiring)
   })
 })
 

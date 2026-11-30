@@ -201,9 +201,9 @@ function ExpandedDialog({ children }: { children: ReactNode }) {
             style={{ top }}
             transition={{ duration: 0.15 }}
           >
-            {/* The same name the widget's own landmark carries: a dialog whose accessible name
-                resolves empty is announced as an unlabelled group. */}
-            <Primitive.Title className="sr-only">{t('common.chrome.widget_label')}</Primitive.Title>
+            {/* Not the widget's own name: the panel inside carries that one, and two nested
+                dialogs with one name cannot be told apart (#533). */}
+            <Primitive.Title className="sr-only">{t('common.a11y.expanded_map')}</Primitive.Title>
             {/* Held back until the ref above has published this node, so the first drawer
                 portals inside the dialog rather than beside it. */}
             {node && children}

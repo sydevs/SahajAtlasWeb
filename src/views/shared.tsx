@@ -553,9 +553,7 @@ export function EmptyEventList() {
     <FallbackPanel align="start" kind="empty">
       {/* `label` is the field's accessible name AND its placeholder, so it does the whole
           job of prompting here, where the field stands alone in an empty page. */}
-      <SearchField
-        label={t('common.errors.search_label', { defaultValue: 'Or search for a place' })}
-      />
+      <SearchField label={t('common.errors.search_label')} />
     </FallbackPanel>
   )
 }

@@ -49,6 +49,12 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **Touch-sized controls appear only where the tap areas do.** ([#560]) Buttons, fields and
+  toggles draw at their 44px touch size only on a touch-only screen,
+  `(hover: none) and (pointer: coarse)`, the same screens that get the invisible tap areas. A
+  device whose main pointer is coarse but which can also hover, such as a tablet with a mouse,
+  now gets the mouse-sized controls. Phones and desktops are unchanged. No parameter, origin or
+  CSP change.
 - **Near me and the map's find-my-location button share one request.** ([#556]) A position found
   through the filters' Near me now shows on the map's button too, and a refusal shows only on
   the control that asked. On a registration form, the line under Register asks for the security
@@ -876,6 +882,10 @@ no-referrer`.
 
 ### Fixed
 
+- **A screen reader can tell the expanded map from the panel inside it.** ([#560]) The dialog
+  that an embed's "Expand map" button opens was named "Free meditation classes", the same as
+  the panel inside it. It is now named "Map". Nothing visible changes.
+
 - **The loading spinner turns, and loading placeholders pulse.** ([#540]) Both had stood still: the
   build renamed their animations and left the old names behind. Both stay still for a visitor
   who asks their device for reduced motion.
@@ -1528,6 +1538,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
   (`//evil.com`) and non-allowlisted-scheme hrefs. Defense in depth — no live hole was
   found. ([#111], [#136])
 
+[#560]: https://github.com/sydevs/SahajAtlasWeb/pull/560
 [#556]: https://github.com/sydevs/SahajAtlasWeb/pull/556
 [#555]: https://github.com/sydevs/SahajAtlasWeb/pull/555
 [#509]: https://github.com/sydevs/SahajAtlasWeb/pull/509

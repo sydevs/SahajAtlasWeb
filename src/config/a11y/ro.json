@@ -7,7 +7,8 @@
   "common": {
     "loading": "Se încarcă…",
     "finding_classes": "Căutăm cursuri…",
-    "settings": "Setări"
+    "settings": "Setări",
+    "expanded_map": "Hartă"
   },
   "event": {
     "view_photo": "Vezi fotografia",

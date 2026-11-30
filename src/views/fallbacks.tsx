@@ -75,9 +75,8 @@ const hasFieldBand = (entry: StackEntry | undefined) => entry?.kind === 'region'
 // an outer one costs only that layer:
 //
 //   0 — the frame (`DrawerChrome`): a header plus a working way back, rebuilt
-//       from the URL and already-cached data. Only total calls — `t()` with
-//       `defaultValue`, a context read, non-suspending cache reads, and
-//       `resolveStack`, which is pure.
+//       from the URL and already-cached data. Only total calls — `t()`, a context
+//       read, non-suspending cache reads, and `resolveStack`, which is pure.
 //   1+2 — the message and the offer, layered inside `FallbackPanel` (see its doc
 //       comment).
 //
@@ -98,8 +97,8 @@ const hasFieldBand = (entry: StackEntry | undefined) => entry?.kind === 'region'
  * "Loading…".
  *
  * It cannot THROW. Every lookup is a non-suspending cache read that degrades to
- * `undefined`. Its own `t()` calls carry a `defaultValue`. An unrecognised route
- * simply omits the title — a header with only a way back still beats no header.
+ * `undefined`. An unrecognised route simply omits the title — a header with only a way
+ * back still beats no header.
  *
  * Nor can it SUSPEND on a string. `useLocale()` and every control this renders read
  * i18next through a plain `useTranslation()`, which is always ready: the English
@@ -146,15 +145,15 @@ export function DrawerChrome({
 
     switch (entry?.kind) {
       case 'online':
-        return t('online.title', { defaultValue: 'Online classes' })
+        return t('online.title')
       case 'search':
-        return t('search.chrome.title', { defaultValue: 'Search' })
+        return t('search.chrome.title')
       case 'calendar':
-        return t('calendar.title', { defaultValue: 'Calendar' })
+        return t('calendar.title')
       case 'filters':
-        return t('filters.chrome.title', { defaultValue: 'Filters' })
+        return t('filters.chrome.title')
       case 'register':
-        return t('registration.form.title', { defaultValue: 'Register for this class' })
+        return t('registration.form.title')
       default:
         return undefined
     }
@@ -357,9 +356,8 @@ const fallbackAlign = (kind: StackEntry['kind'] | undefined): FallbackAlign =>
  * still about the event. Only the routes with no entity fall through to the
  * generic.
  *
- * Each is a row of `ERROR_POLICY`, rather than a message override, so the sentences
- * live beside every other one, and the "fallbackText matches the shipped en copy"
- * test covers them too.
+ * Each is a row of `ERROR_POLICY`, rather than a message override, so every sentence is
+ * reached by one key.
  */
 const notFoundKind = (kind: StackEntry['kind'] | undefined): FallbackKind => {
   switch (kind) {
@@ -411,9 +409,7 @@ export function ErrorPanel({ error, resetErrorBoundary }: FallbackProps) {
       reportContext={errorMessage(error) ?? undefined}
       resetErrorBoundary={resetErrorBoundary}
     >
-      <SearchField
-        label={t('common.errors.search_label', { defaultValue: 'Or search for a place' })}
-      />
+      <SearchField label={t('common.errors.search_label')} />
     </FallbackPanel>
   )
 }

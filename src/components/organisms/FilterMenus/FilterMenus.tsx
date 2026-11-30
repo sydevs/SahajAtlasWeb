@@ -142,7 +142,7 @@ function FilterMenu({
           className={clsx('max-w-56', variant === 'inline' && !filled && 'border-gray-6')}
           radius="full"
         >
-          <span className="truncate">
+          <span className="min-w-0 truncate">
             {summary ? (
               <>
                 <span className="sr-only">{label}: </span>

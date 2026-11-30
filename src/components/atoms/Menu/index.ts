@@ -1,1 +1,2 @@
-export { menuChrome } from './Menu'
+export { Menu } from './Menu'
+export type { MenuProps, MenuContentProps } from './Menu'
