@@ -110,8 +110,6 @@ export function useLocale() {
     // The locale every date, time and distance is written in: the page's language, formatted the
     // way the visitor's browser region writes it (`regionalLocale`).
     formatLocale: regionalLocale(locale),
-    // Where the visitor is. Every region decision takes this, never `formatLocale`'s region,
-    // which `browserRegion` says why.
     formatRegion: browserRegion(),
     languageCode: locale.split('-')[0],
     languageNames,

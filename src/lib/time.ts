@@ -142,8 +142,7 @@ export const formatDateRange = (start: DateTime, end: DateTime, locale: string):
 
 /**
  * The weekday weeks start on, as Luxon numbers them: 1 for Monday, 7 for Sunday. `region` is the
- * visitor's own (`browserRegion`), because this reads a region and `regionalLocale`'s tag carries
- * one picked for date order — `en-GB` for a pt-BR visitor, whose weeks start Sunday.
+ * visitor's own (`browserRegion`), never `regionalLocale`'s.
  */
 export const firstWeekday = (locale: string, region?: string): number =>
   Info.getStartOfWeek({ locale: region ? `${locale.split('-')[0]}-${region}` : locale })

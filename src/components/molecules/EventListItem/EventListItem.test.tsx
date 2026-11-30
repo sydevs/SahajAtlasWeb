@@ -22,8 +22,7 @@ vi.mock('react-i18next', () => ({
       [key, ...Object.values(vars ?? {})].join(' '),
   }),
 }))
-// A pt-BR visitor's dates come out of `en-GB`, so the tag alone would turn their distances
-// imperial. `formatRegion` carries where they actually are.
+// A pt-BR visitor: `browserRegion` says BR, while the format tag reads `en-GB`.
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({ locale: 'en', formatLocale: 'en-GB', formatRegion: 'BR' }),
 }))
@@ -63,7 +62,7 @@ describe('EventListItem', () => {
     expect(render(false)).not.toContain('event.display.distance_away')
   })
 
-  // The mocked locale is a pt-BR visitor's: the `en-GB` tag alone reads "7.5 mi".
+  // The tag alone reads "7.5 mi".
   it('measures in the visitor region, not the format locale', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
