@@ -2,6 +2,9 @@
 // Ladle story instance, `.ladle/i18n.ts`.
 // So the single namespace and the Ruby-style `%{...}` interpolation delimiters, shared with
 // SahajCloud, which owns every string since #198, can never drift between the two.
+// SahajCloud's `src/lib/translations/translator.ts` and WeMeditateWeb's `lib/i18n/i18n.ts` read
+// those strings through i18next too, with the same delimiters and `_one`/`_few`/`_many`/`_other`
+// plural keys. Their fallback options are their own.
 //
 // Keep this module side-effect-free.
 // Ladle imports it without booting the language detector.
