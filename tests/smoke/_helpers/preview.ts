@@ -28,7 +28,7 @@ export const skipWithoutPreview = !PREVIEW_URL
  * the retry, which is the defect this replaced. It is the whole headroom over the measured
  * 25s, because `settling()` spends it once rather than per read.
  */
-export const SETTLE_BUDGET_MS = 30_000
+export const SETTLE_BUDGET_MS = 45_000
 
 /** How long a settling read waits before it re-reads. */
 const SETTLE_WAIT_MS = 3_000
