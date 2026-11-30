@@ -28,8 +28,22 @@ describe('touch-target', () => {
 
 describe('focus-ring', () => {
   it('draws inside the control, with a band of the panel colour', () => {
-    expect(utility('focus-outline')).toContain(
-      '@apply outline-2 -outline-offset-2 outline-focus inset-ring-4 inset-ring-background',
+    // ⚠ The set, not the spelling: prettier-plugin-tailwindcss sorts an `@apply` list, so a
+    // literal here pins the sort rather than the drawing (#468). The five set five different
+    // properties, so their order carries nothing. A missing match fails on the empty array.
+    const applied =
+      utility('focus-outline')
+        .match(/@apply ([^;]+);/)?.[1]
+        .split(' ') ?? []
+
+    expect(new Set(applied)).toEqual(
+      new Set([
+        'outline-2',
+        '-outline-offset-2',
+        'outline-focus',
+        'inset-ring-4',
+        'inset-ring-background',
+      ]),
     )
   })
 
