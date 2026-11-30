@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
+import { chromiumExecutablePath } from './scripts/_chromium-executable.mjs'
 import { LANE_DIST, LANE_PORT } from './tests/browser/lane.mjs'
 import { SAHAJCLOUD_API_KEY } from './src/mocks/sahajcloud'
 
@@ -34,9 +35,10 @@ export default defineConfig({
     // budget, against none of 30 with motion reduced (#550). No scenario asserts an animation.
     reducedMotion: 'reduce',
     launchOptions: {
-      // For a machine whose Chromium is not the one this Playwright pins, such as a sandbox with
+      // For a machine whose Chromium is not the one this Playwright pins, such as an image with
       // its own browsers preinstalled. Unset, Playwright launches the browser it installed.
-      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+      // `scripts/check-a11y.mjs` reads the same resolver, so both lanes land on one browser.
+      executablePath: chromiumExecutablePath(),
       args: [
         // ⚠ **The map needs WebGL, and a runner has no GPU.** SwiftShader is Chromium's software
         // renderer, reached through ANGLE, and the first switch makes it the renderer on every

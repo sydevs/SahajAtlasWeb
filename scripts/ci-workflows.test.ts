@@ -385,8 +385,8 @@ describe('browser-cache.yml', () => {
 
     expect(install).toHaveLength(1)
     expect(match(install[0], /^\s*run: (.+playwright install.+)$/m)).toContain('--no-shell')
-    expect(readRepoSource('scripts/check-a11y.mjs')).toContain(
-      "chromium.launch({ channel: 'chromium' })",
+    expect(readRepoSource('scripts/check-a11y.mjs')).toMatch(
+      /chromium\.launch\(\{\s*channel: 'chromium'[,\s}]/,
     )
   })
 
@@ -395,6 +395,19 @@ describe('browser-cache.yml', () => {
 
     expect(refs.length).toBeGreaterThan(0)
     for (const ref of refs) expect(ref).toMatch(/^[0-9a-f]{40}$/)
+  })
+})
+
+// Neither launch site is reachable from this lane — one is a Playwright config, the other sits
+// inside a function that launches a browser — so the wiring is what nothing else can see. A lane
+// that stopped reading the resolver would be green everywhere a browser is installed, and fail
+// only on the machines #557 is about.
+describe('the Chromium both lanes launch', () => {
+  it('resolves the executable through one reader, so one answer serves both', () => {
+    const wiring = 'executablePath: chromiumExecutablePath()'
+
+    expect(readRepoSource('playwright.config.ts')).toContain(wiring)
+    expect(readRepoSource('scripts/check-a11y.mjs')).toContain(wiring)
   })
 })
 
