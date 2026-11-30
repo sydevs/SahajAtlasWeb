@@ -7,13 +7,10 @@
   "common": {
     "loading": "Laden…",
     "finding_classes": "Lessen zoeken…",
-    "settings": "Instellingen"
-  },
-  "countries": {
-    "panel_label": "Landen"
+    "settings": "Instellingen",
+    "expanded_map": "Kaart"
   },
   "event": {
-    "panel_label": "Meditatieles",
     "view_photo": "Foto bekijken",
     "photo_position": "Foto %{current} van %{total}",
     "previous_photo": "Vorige foto",

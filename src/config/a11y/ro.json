@@ -7,13 +7,10 @@
   "common": {
     "loading": "Se încarcă…",
     "finding_classes": "Căutăm cursuri…",
-    "settings": "Setări"
-  },
-  "countries": {
-    "panel_label": "Țări"
+    "settings": "Setări",
+    "expanded_map": "Hartă"
   },
   "event": {
-    "panel_label": "Curs de meditație",
     "view_photo": "Vezi fotografia",
     "photo_position": "Fotografia %{current} din %{total}",
     "previous_photo": "Fotografia anterioară",

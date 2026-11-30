@@ -615,17 +615,6 @@ viewer says what they can see. So a weekday pill reading `Mon` is named `Mon`, n
 value-showing trigger is named `<field>: <value>`; and a copy button whose content is a URL
 carries that URL in its name. Radix's `Select` trigger is exempt by taking `role="combobox"`.
 
-**A drawer is named by its view's heading** (#533). A view drawing its heading another way must
-claim it through `useDrawerHeadingId` (the Drawer atom), or the panel keeps the name `panelLabel`
-derives. The root never names its panel: its heading reads as the widget's own, which the compact
-card's dialog carries.
-
-⚠ **`views/nav-names.ts` holds the one derivation of what a page is CALLED** — `entryName`, read
-by Back, by the loading and error header (`views/fallbacks.tsx`) and by `panelLabel`. A second
-copy drifts: a panel read "GB" beside "Back to United Kingdom" on every cold region load. Build a
-naming object with `useNavNaming` (`views/nav.tsx`), never inline — a caller that passes `t`
-alone loses every cached name.
-
 **Text colour comes from the ramp's step 11, never the bare token, which is step 9** — a solid
 background colour. `text-contrast` measured 3.22:1 on the light background. ⚠ Step 11 is
 guaranteed against steps 1 and 2 only, so a link on a step-3 surface (an Alert's tint, a story

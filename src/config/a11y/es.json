@@ -7,13 +7,10 @@
   "common": {
     "loading": "Cargando…",
     "finding_classes": "Buscando clases…",
-    "settings": "Ajustes"
-  },
-  "countries": {
-    "panel_label": "Países"
+    "settings": "Ajustes",
+    "expanded_map": "Mapa"
   },
   "event": {
-    "panel_label": "Clase de meditación",
     "view_photo": "Ver foto",
     "photo_position": "Foto %{current} de %{total}",
     "previous_photo": "Foto anterior",

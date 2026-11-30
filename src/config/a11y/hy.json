@@ -7,13 +7,10 @@
   "common": {
     "loading": "Բեռնվում է…",
     "finding_classes": "Դասերի որոնում…",
-    "settings": "Կարգավորումներ"
-  },
-  "countries": {
-    "panel_label": "Երկրներ"
+    "settings": "Կարգավորումներ",
+    "expanded_map": "Քարտեզ"
   },
   "event": {
-    "panel_label": "Մեդիտացիայի դաս",
     "view_photo": "Դիտել լուսանկարը",
     "photo_position": "Լուսանկար %{current}՝ %{total}-ից",
     "previous_photo": "Նախորդ լուսանկարը",

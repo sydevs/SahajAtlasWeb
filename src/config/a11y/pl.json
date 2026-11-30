@@ -7,13 +7,10 @@
   "common": {
     "loading": "Wczytywanie…",
     "finding_classes": "Szukamy zajęć…",
-    "settings": "Ustawienia"
-  },
-  "countries": {
-    "panel_label": "Kraje"
+    "settings": "Ustawienia",
+    "expanded_map": "Mapa"
   },
   "event": {
-    "panel_label": "Zajęcia medytacyjne",
     "view_photo": "Wyświetl zdjęcie",
     "photo_position": "Zdjęcie %{current} z %{total}",
     "previous_photo": "Poprzednie zdjęcie",

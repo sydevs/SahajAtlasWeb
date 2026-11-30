@@ -848,13 +848,9 @@ no-referrer`.
 
 ### Fixed
 
-- **A screen reader hears each panel named for what it shows.** ([#560]) Every panel was
-  announced as "Free meditation classes", the same name as the widget itself. Inside the expanded
-  compact card, that gave two nested dialogs with one name. A panel is now named by its heading
-  ("United Kingdom", "Filters", a class's title), or what the page is called where it draws no
-  heading ("Search", "Calendar"). The first page's panel is called "Countries", since its heading
-  reads the same as the widget's name, and a class opened from a link is called "Meditation class"
-  until its title loads. Nothing visible changes.
+- **A screen reader can tell the expanded card from the panel inside it.** ([#560]) The dialog
+  that a small embed's "Expand map" button opens was named "Free meditation classes", the same as
+  the panel inside it. It is now named "Map". Nothing visible changes.
 
 - **The loading spinner turns, and loading placeholders pulse.** ([#540]) Both had stood still: the
   build renamed their animations and left the old names behind. Both stay still for a visitor

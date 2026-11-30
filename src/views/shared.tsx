@@ -12,7 +12,6 @@ import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
 import { Alert } from '@/components/atoms/Alert'
-import { useDrawerHeadingId } from '@/components/atoms/Drawer'
 import { Spinner } from '@/components/atoms/Spinner'
 import { FallbackPanel } from '@/components/molecules'
 import { MapSearch } from '@/components/organisms'
@@ -111,19 +110,16 @@ export type DrawerTitleProps = {
  * across five views, which let the weight drift (`font-bold` here versus the event
  * panel's `font-semibold`) and left all five as plain `<div>`s — so screen-reader
  * users had no heading to navigate the drawer content by. This renders a real
- * `<h2>`, which also names the drawer it sits in (`useDrawerHeadingId`).
+ * `<h2>`: the dialog itself is named by the sr-only Vaul.Title, so this is the
+ * content heading below it, not a competing label.
  */
 export function DrawerTitle({ title, subtitle, note }: DrawerTitleProps) {
-  const id = useDrawerHeadingId()
-
   return (
     <div className="min-w-0">
       {/* Wraps rather than truncates: beside a header's icons a 20px name such as "North of
           England" runs out of room on a phone, and a cut place name is the one thing a
           visitor came to read. `break-words` reaches the one a wrap cannot fit either way. */}
-      <h2 className="line-clamp-2 text-xl break-words" id={id}>
-        {title}
-      </h2>
+      <h2 className="line-clamp-2 text-xl break-words">{title}</h2>
       {subtitle && <div className="truncate text-sm text-gray-11">{subtitle}</div>}
       {note && <div className="truncate text-xs text-gray-11">{note}</div>}
     </div>

@@ -1278,11 +1278,9 @@ you needed than have you reach through the boundary.
 The widget renders as a labelled `role="region"` landmark, so a screen-reader user can jump to
 and out of it rather than meeting an unbounded run of content mid-page. It carries its own `lang`
 and `dir`, tracking the active locale — your page's `<html lang>` is almost never the widget's.
-The place-search field inside it is a named `search` landmark, and each panel is a dialog named
-for what it shows: the heading on screen ("United Kingdom", "Filters", a class's title), or what
-the page is called where it draws no heading ("Search", "Calendar"). The first page's panel is
-called "Countries", since its heading reads the same as the widget's own name; a class opened from
-a link is called "Meditation class" for as long as its title is still loading.
+The place-search field inside it is a named `search` landmark, and the panel is a dialog named for
+the atlas. A compact card opens the atlas in a dialog of its own, named "Map", so a screen reader
+can tell that dialog from the panel inside it.
 
 Inside that landmark, every control the widget draws:
 
@@ -1290,10 +1288,10 @@ Inside that landmark, every control the widget draws:
   a 2px line in your brand colour, inside the control;
 - is never a Tab stop while it is invisible;
 - carries a name in the page's language, icon-only controls included;
-- answers to a tap of at least 44 × 44 CSS pixels on a touch-only screen (`(hover: none) and
-(pointer: coarse)`). A device that can also hover, such as a touchscreen laptop or a tablet
-  with a mouse, gets the mouse-sized controls and none of the invisible tap areas, which its
-  mouse would hit without seeing them.
+- answers to a tap of at least 44 × 44 CSS pixels on a touch-only screen,
+  `(hover: none) and (pointer: coarse)`. A device that can also hover, such as a touchscreen
+  laptop or a tablet with a mouse, gets the mouse-sized controls and none of the invisible tap
+  areas, which its mouse would hit without seeing them.
 
 **Each of those is checked on every change we make**, in a real browser at phone size, over every
 component in the library — `axe-core` for the rule set, a hit test for the tap areas, and a

@@ -7,13 +7,10 @@
   "common": {
     "loading": "در حال بارگذاری…",
     "finding_classes": "در حال یافتن کلاس‌ها…",
-    "settings": "تنظیمات"
-  },
-  "countries": {
-    "panel_label": "کشورها"
+    "settings": "تنظیمات",
+    "expanded_map": "نقشه"
   },
   "event": {
-    "panel_label": "کلاس مدیتیشن",
     "view_photo": "مشاهده عکس",
     "photo_position": "عکس %{current} از %{total}",
     "previous_photo": "عکس قبلی",

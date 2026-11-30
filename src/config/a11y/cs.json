@@ -7,13 +7,10 @@
   "common": {
     "loading": "Načítání…",
     "finding_classes": "Hledáme lekce…",
-    "settings": "Nastavení"
-  },
-  "countries": {
-    "panel_label": "Země"
+    "settings": "Nastavení",
+    "expanded_map": "Mapa"
   },
   "event": {
-    "panel_label": "Lekce meditace",
     "view_photo": "Zobrazit fotku",
     "photo_position": "Fotka %{current} z %{total}",
     "previous_photo": "Předchozí fotka",

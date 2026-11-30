@@ -7,13 +7,10 @@
   "common": {
     "loading": "Φόρτωση…",
     "finding_classes": "Αναζήτηση μαθημάτων…",
-    "settings": "Ρυθμίσεις"
-  },
-  "countries": {
-    "panel_label": "Χώρες"
+    "settings": "Ρυθμίσεις",
+    "expanded_map": "Χάρτης"
   },
   "event": {
-    "panel_label": "Μάθημα διαλογισμού",
     "view_photo": "Προβολή φωτογραφίας",
     "photo_position": "Φωτογραφία %{current} από %{total}",
     "previous_photo": "Προηγούμενη φωτογραφία",

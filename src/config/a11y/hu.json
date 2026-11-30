@@ -7,13 +7,10 @@
   "common": {
     "loading": "Betöltés…",
     "finding_classes": "Foglalkozások keresése…",
-    "settings": "Beállítások"
-  },
-  "countries": {
-    "panel_label": "Országok"
+    "settings": "Beállítások",
+    "expanded_map": "Térkép"
   },
   "event": {
-    "panel_label": "Meditációs foglalkozás",
     "view_photo": "Fotó megtekintése",
     "photo_position": "%{current}. fotó / %{total}",
     "previous_photo": "Előző fotó",

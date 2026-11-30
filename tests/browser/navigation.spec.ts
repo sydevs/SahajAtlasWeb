@@ -1,6 +1,5 @@
 import { SAHAJCLOUD_EVENT } from '../../src/mocks/sahajcloud'
 import en from '../../src/config/translations.en.json' with { type: 'json' }
-import a11y from '../../src/config/a11y/en.json' with { type: 'json' }
 
 import { atlasRoute, copy, expect, hostPage, test, widget } from './fixtures'
 
@@ -56,35 +55,6 @@ test('browsing in moves the URL and the drawers, and Back retraces it', async ({
   await page.goBack()
   await expect.poll(() => atlasRoute(page)).toBeNull()
   await expect(atlas.getByRole('link', { name: PATH[0].link })).toBeVisible()
-})
-
-// The panel is a dialog named for what it shows (#533): its heading, or what Back calls the page
-// where no heading names it. The first page's heading reads the same as the widget's own name.
-test('each panel is named for what it shows', async ({ page }) => {
-  await page.goto(hostPage('full-map.html'))
-
-  const atlas = widget(page)
-  const panel = (name: string) => atlas.getByRole('dialog', { name, exact: true })
-
-  await expect(panel(a11y.countries.panel_label)).toBeVisible()
-
-  for (const step of PATH) {
-    await atlas.getByRole('link', { name: step.link }).click()
-    await expect(panel(step.title)).toBeVisible()
-  }
-
-  await page.goto(hostPage('full-map.html', '/search'))
-  await expect(panel(en.search.chrome.title)).toBeVisible()
-
-  await page.goto(hostPage('full-map.html', '/filters'))
-  await expect(panel(en.filters.chrome.title)).toBeVisible()
-
-  // A class reached by a link is the one page no already-filled cache names: nothing loads the
-  // titles sliver on its own route, so only its heading can name the panel. It reads
-  // `event.panel_label` for as long as the title is loading, never the widget's own name.
-  await page.goto(hostPage('full-map.html', SAHAJCLOUD_EVENT.path))
-  await expect(panel(SAHAJCLOUD_EVENT.title)).toBeVisible()
-  await expect(panel(en.countries.title)).toHaveCount(0)
 })
 
 test('a deep link to a class goes back past the places that hold only it', async ({ page }) => {

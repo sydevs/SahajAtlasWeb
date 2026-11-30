@@ -7,13 +7,10 @@
   "common": {
     "loading": "Caricamento…",
     "finding_classes": "Ricerca dei corsi…",
-    "settings": "Impostazioni"
-  },
-  "countries": {
-    "panel_label": "Paesi"
+    "settings": "Impostazioni",
+    "expanded_map": "Mappa"
   },
   "event": {
-    "panel_label": "Corso di meditazione",
     "view_photo": "Visualizza foto",
     "photo_position": "Foto %{current} di %{total}",
     "previous_photo": "Foto precedente",

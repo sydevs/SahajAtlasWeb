@@ -7,13 +7,10 @@
   "common": {
     "loading": "Загрузка…",
     "finding_classes": "Ищем занятия…",
-    "settings": "Настройки"
-  },
-  "countries": {
-    "panel_label": "Страны"
+    "settings": "Настройки",
+    "expanded_map": "Карта"
   },
   "event": {
-    "panel_label": "Занятие по медитации",
     "view_photo": "Открыть фото",
     "photo_position": "Фото %{current} из %{total}",
     "previous_photo": "Предыдущее фото",

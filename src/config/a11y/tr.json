@@ -7,13 +7,10 @@
   "common": {
     "loading": "Yükleniyor…",
     "finding_classes": "Dersler aranıyor…",
-    "settings": "Ayarlar"
-  },
-  "countries": {
-    "panel_label": "Ülkeler"
+    "settings": "Ayarlar",
+    "expanded_map": "Harita"
   },
   "event": {
-    "panel_label": "Meditasyon dersi",
     "view_photo": "Fotoğrafı görüntüle",
     "photo_position": "Fotoğraf %{current} / %{total}",
     "previous_photo": "Önceki fotoğraf",

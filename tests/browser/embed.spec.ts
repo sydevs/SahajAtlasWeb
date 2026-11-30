@@ -18,8 +18,10 @@ test('a full-page map embed boots, lists the countries and draws its map', async
 
   const atlas = widget(page)
 
-  // One heading of these words: the panel's own name differs from its title here (#533).
-  await expect(atlas.getByRole('heading', { name: en.countries.title })).toBeVisible()
+  // The panel's own title, beside the dialog's screen-reader name of the same words.
+  await expect(
+    atlas.getByRole('heading', { name: en.countries.title }).and(atlas.locator(':not(.sr-only)')),
+  ).toBeVisible()
   await expect(atlas.getByRole('link', { name: UNITED_KINGDOM })).toBeVisible()
 
   // The style is the map's first request, so it proves mapbox-gl constructed a map, and the
@@ -94,8 +96,8 @@ test('a slot too small for any layout renders the compact card', async ({ page }
   expect(requests.filter((url) => MAPBOX_CHUNK.test(url))).toEqual([])
 })
 
-// Expanded, the card's dialog holds the panel's, and the panel's first heading reads the same as
-// the widget's own name, which the card's dialog carries. Each dialog needs a name of its own (#533).
+// Expanded, the card's dialog holds the panel's, which carries the widget's own name. Two nested
+// dialogs with one name cannot be told apart (#533).
 test('the expanded card and the panel inside it are named apart', async ({ page }) => {
   await page.goto(hostPage('sidebar-map.html'))
 
@@ -103,11 +105,9 @@ test('the expanded card and the panel inside it are named apart', async ({ page 
 
   await atlas.getByRole('button', { name: en.common.map.expand }).click()
   await expect(
-    atlas.getByRole('dialog', { name: en.common.chrome.widget_label, exact: true }),
-  ).toHaveCount(1)
-  await expect(
-    atlas.getByRole('dialog', { name: a11y.countries.panel_label, exact: true }),
+    atlas.getByRole('dialog', { name: a11y.common.expanded_map, exact: true }),
   ).toBeVisible()
+  await expect(atlas.getByRole('dialog', { name: en.countries.title, exact: true })).toHaveCount(1)
 })
 
 // The page's rules are aimed at every button, div and span, at `!important` and above zero
@@ -116,7 +116,9 @@ test('hostile host CSS does not restyle the widget', async ({ page }) => {
   await page.goto(hostPage('hostile-css.html'))
 
   const filters = widget(page).getByRole('button', { name: en.filters.chrome.title })
-  const heading = widget(page).getByRole('heading', { name: en.countries.title })
+  const heading = widget(page)
+    .getByRole('heading', { name: en.countries.title })
+    .and(widget(page).locator(':not(.sr-only)'))
 
   await expect(filters).toBeVisible()
 

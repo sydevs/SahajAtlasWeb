@@ -7,13 +7,10 @@
   "common": {
     "loading": "Chargement…",
     "finding_classes": "Recherche des cours…",
-    "settings": "Réglages"
-  },
-  "countries": {
-    "panel_label": "Pays"
+    "settings": "Réglages",
+    "expanded_map": "Carte"
   },
   "event": {
-    "panel_label": "Cours de méditation",
     "view_photo": "Voir la photo",
     "photo_position": "Photo %{current} sur %{total}",
     "previous_photo": "Photo précédente",
