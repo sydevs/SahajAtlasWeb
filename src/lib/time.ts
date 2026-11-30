@@ -246,9 +246,6 @@ export function regionalLocale(
   return found
 }
 
-// Asked per card on every render, like `regionalLocale`, and `maximize` is a CLDR lookup.
-const regions = new Map<string, string | undefined>()
-
 /**
  * Where the visitor is, from the browser's FIRST language — `BR` for pt-BR. Every region decision
  * reads this, never `regionalLocale`'s tag, whose region is picked for date order: a pt-BR
@@ -264,17 +261,10 @@ export function browserRegion(
   const [first] = browserLocales
 
   if (!first) return undefined
-  if (regions.has(first)) return regions.get(first)
-
-  let found: string | undefined
 
   try {
-    found = new Intl.Locale(first).maximize().region
+    return new Intl.Locale(first).maximize().region
   } catch {
-    found = undefined
+    return undefined
   }
-
-  regions.set(first, found)
-
-  return found
 }
