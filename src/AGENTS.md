@@ -35,7 +35,7 @@ Do not format files by hand. PostToolUse hooks run Prettier and `eslint --fix` a
 
 ## Dates and times
 
-- **Every date, time and distance on screen is formatted through `@/lib/time`** (distances through `formatDistance`), given `useLocale().formatLocale` — and a distance also takes `useLocale().formatRegion` beside it, because the format locale's region is picked for date order and reads `en-GB` for a pt-BR visitor. Never assemble a time, a day period or a date by hand, and never force `hour12`. A machine format (a form value, an ICS stamp, a calendar entry's wall-clock strings) is data and stays a `toFormat`.
+- **Every date, time and distance on screen is formatted through `@/lib/time`** (distances through `formatDistance`), given `useLocale().formatLocale`. ⚠ **A region decision takes `useLocale().formatRegion` beside it** — `formatLocale`'s own region is picked for date order and reads `en-GB` for a pt-BR visitor, so `formatDistance` and `firstWeekday` each take the visitor's region as well. Never assemble a time, a day period or a date by hand, and never force `hour12`. A machine format (a form value, an ICS stamp, a calendar entry's wall-clock strings) is data and stays a `toFormat`.
 
 ## Environment variables
 
