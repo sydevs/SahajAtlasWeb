@@ -565,8 +565,10 @@ pnpm exec playwright test navigation    # one file; add --headed, --debug or --u
 
 Locally traces are off, and `--trace on` records one per test. The server listens on
 `BROWSER_LANE_PORT` (5310 by default) and, like `pnpm review:embed`, refuses a port already in
-use. ⚠ On a machine that already has a Chromium, the § above launches that one and this install
-is inert — `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is how you name the one you installed.
+use. ⚠ Where a `chromium` **file** already sits under `PLAYWRIGHT_BROWSERS_PATH`, the § above
+launches that one and this install is inert — `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is how you
+name the one you installed instead. The install above writes `chromium-<revision>/` and no such
+name, so on an ordinary machine it is the browser both lanes get.
 
 ### Debugging a failure
 
