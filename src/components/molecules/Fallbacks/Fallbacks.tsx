@@ -164,14 +164,8 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // drawer usually knows more: the URL shows whether the viewer opened an event or
   // a place. `<event>/register` still counts as the event.
   'not-found': { ...DEAD_END, messageKey: 'common.errors.not_found' },
-  'not-found-event': {
-    ...DEAD_END,
-    messageKey: 'common.errors.not_found_event',
-  },
-  'not-found-region': {
-    ...DEAD_END,
-    messageKey: 'common.errors.not_found_region',
-  },
+  'not-found-event': { ...DEAD_END, messageKey: 'common.errors.not_found_event' },
+  'not-found-region': { ...DEAD_END, messageKey: 'common.errors.not_found_region' },
   // The embed is misconfigured, or SahajCloud's data shape drifted. Both need a
   // human to fix them. No button here fixes either one.
   config: {
@@ -224,10 +218,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // A searched country that lists no programs at all (issue #82). This is
   // structurally a dead end, like the other rows. The only difference: the caller
   // knows a better next step than the recovery ladder does, and passes it in.
-  'country-site': {
-    ...DEAD_END,
-    messageKey: 'search.country_site.title',
-  },
+  'country-site': { ...DEAD_END, messageKey: 'search.country_site.title' },
   // This is the only row that offers nothing, and the only one that should.
   // Every match is simply farther away than the boundary, and the list's own
   // "Show distant events" control sits right below it saying so. `visibleActions`
@@ -249,7 +240,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
  *
  * This holds values only. A caller cannot swap the KEY. One key means one sentence, so a
  * state that needs different words gets a different row instead (`not-found-event`,
- * `not-found-region`) rather than a second way to say the same thing.
+ * `not-found-region`).
  */
 export type FallbackValues = Record<string, string | number>
 
@@ -482,8 +473,6 @@ export function FallbackActions({
   resetErrorBoundary,
   align = 'center',
 }: FallbackActionsProps) {
-  // Like `useFallbackDisplay`, this can render before SahajCloud's copy arrives, and reads
-  // the bundled English without suspending.
   const { t } = useTranslation()
   const openReport = useReportModal((state) => state.openReport)
 

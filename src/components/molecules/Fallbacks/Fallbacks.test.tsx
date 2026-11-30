@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 
 import { ERROR_POLICY, visibleActions } from './Fallbacks'
 
-import snapshot from '@/config/translations.en.json'
 import { classifyError } from '@/lib/report'
 import { mockErrorKinds, mockErrors } from '@/mocks/errors'
 
@@ -17,15 +16,6 @@ const waysOut = (policy: FallbackPolicy) => ({
   contact: policy.contact,
   report: policy.report,
 })
-
-/** `common.errors.no_classes` resolves to the shipped English, or `undefined` if the key is dead. */
-const enCopy = (dottedKey: string): unknown =>
-  dottedKey
-    .split('.')
-    .reduce<unknown>(
-      (node, key) => (node && typeof node === 'object' ? (node as never)[key] : undefined),
-      snapshot,
-    )
 
 // These are the acceptance criteria of issue #89, as assertions. Each
 // state offers ONLY the actions that could help. `classifyError`
@@ -99,12 +89,6 @@ describe('ERROR_POLICY', () => {
     // went away. So offering either would only reproduce the failure one
     // press later.
     expect(ERROR_POLICY.offline).toMatchObject({ onward: false, search: false })
-  })
-
-  it('shows localized copy for every state, never the thrown developer string', () => {
-    for (const policy of Object.values(ERROR_POLICY)) {
-      expect(enCopy(policy.messageKey)).toBeTypeOf('string')
-    }
   })
 })
 

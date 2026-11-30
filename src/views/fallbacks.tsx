@@ -337,7 +337,7 @@ const fallbackAlign = (kind: StackEntry['kind'] | undefined): FallbackAlign =>
  * generic.
  *
  * Each is a row of `ERROR_POLICY`, rather than a message override, so every sentence is
- * reached by one key, and `translations.test.ts` holds them all the same way.
+ * reached by one key.
  */
 const notFoundKind = (kind: StackEntry['kind'] | undefined): FallbackKind => {
   switch (kind) {
