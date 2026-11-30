@@ -48,7 +48,7 @@ export function WhereFilter({
   onSearchInstead,
 }: WhereFilterProps) {
   const { t } = useTranslation()
-  const { formatLocale } = useLocale()
+  const { formatLocale, formatRegion } = useLocale()
   const [searchParams] = useSearchParams()
   const { hasMap } = useWidgetMode()
   const center = parseCenter(searchParams.get('center'))
@@ -112,7 +112,7 @@ export function WhereFilter({
           <p className="text-sm text-gray-11">
             {t('filters.where.scope', {
               near: counts.offline,
-              distance: formatDistance(NEARBY_KM, formatLocale),
+              distance: formatDistance(NEARBY_KM, formatLocale, formatRegion),
               online: counts.online,
             })}
           </p>

@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 
 import { applyLocale } from '@/config/locale'
 import { currentLocales } from '@/hooks/use-available-locales'
-import { regionalLocale } from '@/lib/time'
+import { browserRegion, regionalLocale } from '@/lib/time'
 
 // This holds one `Intl.DisplayNames` per locale and type, for the widget's lifetime.
 // This is keyed here, not held in a component memo, because every list card calls `useLocale`.
@@ -110,6 +110,10 @@ export function useLocale() {
     // The locale every date, time and distance is written in: the page's language, formatted the
     // way the visitor's browser region writes it (`regionalLocale`).
     formatLocale: regionalLocale(locale),
+    // Where the visitor is, for the distance unit alone. `formatLocale`'s region is picked for
+    // date order, so it reads `en-GB` for a pt-BR visitor and would turn their kilometres into
+    // miles.
+    formatRegion: browserRegion(),
     languageCode: locale.split('-')[0],
     languageNames,
     languageLabel,
