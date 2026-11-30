@@ -4,7 +4,7 @@
 
 Prettier controls all formatting (`.prettierrc`).
 
-Do not format files by hand. PostToolUse hooks run Prettier and `eslint --fix` after every edit. Run `pnpm lint:fix` to format a file yourself.
+Do not format files by hand. PostToolUse hooks run Prettier and `eslint --fix` after every edit. ⚠ **That hook skips `.md`, `.yml` and `.jsonc` on purpose**, while `pnpm format:check` gates them in CI (#468) — so run `pnpm format` yourself before committing a doc, a workflow or a wrangler config, or the required check reds on a file nothing formatted. `pnpm lint:fix` formats nothing: eslint carries no `prettier/prettier` rule, so `pnpm format` is the only formatter you can run by hand.
 
 **Tailwind class order is automatic.** `prettier-plugin-tailwindcss` sorts every class list into one canonical order. Do not reorder classes by hand, and do not fight the sort in review. A fixed order makes a real class change visible in a diff instead of a reshuffle. This is how copy-pasted UI chrome that drifted apart becomes visible. `tailwindStylesheet` in `.prettierrc` points it at `src/styles/globals.css`, because v4 has no config file for it to find — without that it cannot see our own `@utility` names and sorts them as unknown.
 

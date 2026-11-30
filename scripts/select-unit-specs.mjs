@@ -167,7 +167,10 @@ function referenceIndex(specs, read) {
 
 export function coLocatedSpecs(rel, specs) {
   const dir = dirOf(rel)
-  const stem = rel.slice(dir.length + 1).replace(SPEC, '').replace(SOURCE_EXT, '')
+  const stem = rel
+    .slice(dir.length + 1)
+    .replace(SPEC, '')
+    .replace(SOURCE_EXT, '')
 
   return specs.filter((spec) => {
     if (dirOf(spec) !== dir) return false
