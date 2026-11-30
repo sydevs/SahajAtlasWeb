@@ -539,7 +539,7 @@ html.sy-atlas {
    `overflow` clip cannot cut it, with a band of the panel's colour inside the line: the line alone
    measured 1:1 on Register in dark mode. */
 @utility focus-outline {
-  @apply outline-2 -outline-offset-2 outline-focus inset-ring-4 inset-ring-background;
+  @apply inset-ring-4 inset-ring-background outline-2 -outline-offset-2 outline-focus;
 }
 
 @utility focus-ring {
