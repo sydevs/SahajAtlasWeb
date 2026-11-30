@@ -38,6 +38,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { chromiumExecutablePath } from './_chromium-executable.mjs'
 import { annotate, report } from './_ci-output.mjs'
 import { MIME } from './_mime.mjs'
 
@@ -105,7 +106,7 @@ export const TAP_EXCEPTIONS = [
   {
     selector: '[data-radix-focus-guard]',
     reason:
-      'Radix\'s own focus sentinels. They are deliberately empty and focusable, one either side of a trap.',
+      "Radix's own focus sentinels. They are deliberately empty and focusable, one either side of a trap.",
   },
 ]
 
@@ -258,7 +259,7 @@ export function formatUnmeasured(unmeasured) {
  *
  * @param {{ disabledRules: string[], minTap: number, selectors: string[], step: number }} options
  */
- 
+
 async function pageAudit({ disabledRules, minTap, selectors, step }) {
   const root = document.body
   const rules = {}
@@ -467,7 +468,6 @@ async function pageAudit({ disabledRules, minTap, selectors, step }) {
     stops: stops().length,
   }
 }
- 
 
 /** How long the DOM must sit still before a story counts as rendered, and the cap on waiting. */
 const QUIET_MS = 250
@@ -612,7 +612,6 @@ async function keyboardWalk(page, count, resting, selectors) {
   for (let reached = 0, presses = 0; reached < count && presses < count * 3 + 2; presses += 1) {
     await page.keyboard.press('Tab')
 
-     
     const stop = await page.evaluate((exceptions) => {
       const el = /** @type {any} */ (document.activeElement)
 
@@ -631,14 +630,17 @@ async function keyboardWalk(page, count, resting, selectors) {
         painted: paint(el),
       }
     }, selectors)
-     
 
     if (!stop) break
     if (stop.skip) continue
     // Back on the first stop: Tab wrapped round, so the walk is complete. `count` is the
     // tabbable elements, and a roving-tabindex group (the weekday picker) is one Tab stop holding
     // several, so the walk can outlast the page and wrap without passing the body.
-    if (stops.length > 0 && stop.order === stops[0].order && stops[stops.length - 1].order !== stop.order) {
+    if (
+      stops.length > 0 &&
+      stop.order === stops[0].order &&
+      stops[stops.length - 1].order !== stop.order
+    ) {
       break
     }
 
@@ -649,8 +651,7 @@ async function keyboardWalk(page, count, resting, selectors) {
       // opened on focus. It has no resting style to compare against, so the indicator check
       // abstains rather than guessing.
       indicated:
-        resting[String(stop.order)] === undefined ||
-        stop.painted !== resting[String(stop.order)],
+        resting[String(stop.order)] === undefined || stop.painted !== resting[String(stop.order)],
     })
   }
 
@@ -684,7 +685,10 @@ export async function run({ only, origin } = {}) {
   // `channel: 'chromium'` launches the full browser, which the browser lane drives too, so one
   // warmed cache entry serves both CI consumers. The default launches the headless shell, a
   // download of its own under the same directory (#459).
-  const browser = await chromium.launch({ channel: 'chromium' })
+  const browser = await chromium.launch({
+    channel: 'chromium',
+    executablePath: chromiumExecutablePath(),
+  })
   // `isMobile` is what makes `(hover: none) and (pointer: coarse)` match, and the
   // `touch-target` utility is written against that query — on a fine pointer every small control
   // would be reported and the gate would be measuring a device nobody taps.
@@ -730,7 +734,7 @@ export async function run({ only, origin } = {}) {
             setTimeout(
               () =>
                 done({
-                  ...(/** @type {any} */ (window).__a11y.recount()),
+                  .../** @type {any} */ (window).__a11y.recount(),
                   loading: document.querySelectorAll(selector).length,
                 }),
               pause,

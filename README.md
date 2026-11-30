@@ -154,7 +154,7 @@ pnpm build        # typecheck + production build → dist/ (+ its output asserti
 pnpm preview      # serve the production build
 pnpm typecheck    # tsc --noEmit (app + tests, scripts and the Vite configs)
 pnpm lint         # eslint, fails on any warning (CI gate)
-pnpm lint:fix     # eslint --fix + Prettier
+pnpm lint:fix     # eslint --fix (no formatting — pnpm format does that)
 pnpm test         # vitest watch (fast unit lane)
 pnpm test:run     # vitest run (pre-PR gate)
 pnpm test:coverage # the same run with coverage (CI gate — measured, no threshold)

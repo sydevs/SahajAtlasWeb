@@ -35,6 +35,48 @@ export const fieldChrome = tv({
   defaultVariants: { isInvalid: false, trigger: false },
 })
 
+/**
+ * The inside both field triggers render. It is a separate piece because the two trigger
+ * ELEMENTS are not ours to share: Radix owns the `Select`'s, and the `Dropdown` atom owns the
+ * filters'.
+ *
+ * `min-w-0` is what lets `truncate` engage — a flex item's `min-width: auto` refuses to shrink
+ * below its text — and it sits on a wrapper because `RadixSelect.Value` drops a `className`.
+ * The glyph takes no `RadixSelect.Icon`: that part only adds an `aria-hidden` span, which lucide
+ * already sets on the glyph, and leaving it off makes the chevron the trigger's own `shrink-0`
+ * flex child.
+ */
+function TriggerInside({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <span className="min-w-0 truncate">{children}</span>
+      <ChevronDown className="h-4 w-4 shrink-0 opacity-70" />
+    </>
+  )
+}
+
+export type FieldTriggerProps = {
+  /** The field's current value, or the copy standing in for "any". */
+  children: ReactNode
+  /** Primary-tint the trigger to flag an active field. */
+  highlight?: boolean
+}
+
+/**
+ * A field-shaped trigger for a control that is not a `Select` — the filters' language dropdown,
+ * which hands its trigger to the `Dropdown` atom and so owns no Radix trigger of its own.
+ *
+ * It renders the span the `Dropdown` atom expects. A Radix `Select` keeps its own trigger element
+ * and shares only the inside, since Radix needs the trigger to be its own node.
+ */
+export function FieldTrigger({ children, highlight }: FieldTriggerProps) {
+  return (
+    <span className={fieldChrome({ highlight, trigger: true })}>
+      <TriggerInside>{children}</TriggerInside>
+    </span>
+  )
+}
+
 // A select built on @radix-ui/react-select. It is controlled through
 // `value` and `onValueChange` (pair it with react-hook-form's Controller
 // for forms). The listbox portals into the theme root, so it stays brand
@@ -104,19 +146,9 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
         id={id}
         onBlur={onBlur}
       >
-        {/* The value ellipsises and the chevron holds its width. Without both, a long
-            CMS-authored option label pushes the chevron out of a `justify-between`
-            trigger instead — 16px fields reach that point sooner than 14px ones do.
-            The wrapper carries it because `RadixSelect.Value` destructures `className`
-            and `style` out and forwards neither; `min-w-0` because a flex item's
-            `min-width: auto` refuses to shrink below its text, so `truncate` never
-            engages without it. */}
-        <span className="min-w-0 truncate">
+        <TriggerInside>
           <RadixSelect.Value placeholder={placeholder} />
-        </span>
-        <RadixSelect.Icon>
-          <ChevronDown className="h-4 w-4 shrink-0 opacity-70" />
-        </RadixSelect.Icon>
+        </TriggerInside>
       </RadixSelect.Trigger>
 
       <RadixSelect.Portal container={overlayContainer()}>

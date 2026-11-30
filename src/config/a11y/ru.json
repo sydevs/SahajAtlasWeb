@@ -7,7 +7,8 @@
   "common": {
     "loading": "Загрузка…",
     "finding_classes": "Ищем занятия…",
-    "settings": "Настройки"
+    "settings": "Настройки",
+    "expanded_map": "Карта"
   },
   "event": {
     "view_photo": "Открыть фото",

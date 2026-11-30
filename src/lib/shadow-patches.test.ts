@@ -8,7 +8,7 @@ import { hideOthers } from 'aria-hidden'
 import { createElement } from 'react'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { deepActiveElement } from './active-element'
 
@@ -39,6 +39,10 @@ const FOCUS_SCOPE = '@radix-ui/react-focus-scope'
 const ARIA_HIDDEN = 'aria-hidden'
 
 const VAUL = 'vaul'
+
+const SEARCH_JS_WEB = '@mapbox/search-js-web'
+
+const SEARCH_JS_REACT = '@mapbox/search-js-react'
 
 const PATCHES: Record<string, Patch> = {
   [FOCUS_SCOPE]: {
@@ -76,6 +80,22 @@ const PATCHES: Record<string, Patch> = {
     hunks: [],
     gone: [['the stylesheet is appended to the page’s <head>', 'head.appendChild(style)']],
     onlyIn: { 'dist/index.mjs': [['Dialog.Root is handed `modal`', 'modal: modal,']] },
+  },
+  // ⚠ `dist/index-esm.js` alone, the build every consumer loads: the bundle, the dev
+  // pre-bundle, Ladle and the browser lane all resolve `module`.
+  // shortcut: this lane's own resolution takes the minified `dist/index.js`, which nothing
+  // ships, so the spec below drives the ESM build by path; patch the CJS build too once
+  // anything ships it — its 41kB minified line costs ~83kB of patch file.
+  [SEARCH_JS_WEB]: {
+    patch: 'patches/@mapbox__search-js-web@1.6.0.patch',
+    files: ['dist/index-esm.js'],
+    hunks: [
+      [
+        'remove() flushes, then clears the timer that flush re-armed',
+        '__privateGet(this, _flush).call(this);\n      clearTimeout(__privateGet(this, _timer));',
+      ],
+    ],
+    gone: [],
   },
 }
 
@@ -173,16 +193,17 @@ function consumersOf(module: string) {
  * The dependency patches the shadow boundary forces (#236).
  *
  * Each library reads the DOM in ways a shadow root defeats, and each fails SILENTLY: no
- * throw, no log, just a focus trap that does not trap, a screen reader that still reaches
- * everything behind a modal, and a calendar with no grid. `patches/` carries the fixes, so what is asserted
+ * throw, no log, just a focus trap that does not trap and a screen reader that still reaches
+ * everything behind a modal. `patches/` carries the fixes, so what is asserted
  * here is the installed library's behaviour through a real boundary — the only place the
  * defect is observable.
  *
  * jsdom, because a shadow root and its retargeting ARE the subject.
  *
- * vaul's patch (#30, #91) has nothing to do with the boundary, but fails just as silently — a
- * host page's own `fadeIn` replaced by ours, a map that keyboard and screen reader cannot reach
- * behind an open drawer — so it is pinned here too.
+ * Two patches have nothing to do with the boundary and fail just as silently, so they are
+ * pinned here too: vaul's (#30, #91) — a host page's own `fadeIn` replaced by ours, a map that
+ * keyboard and screen reader cannot reach behind an open drawer — and the place-search field's
+ * leaked telemetry timer (#487), which nothing on screen shows at all.
  */
 
 function mountShadowHost() {
@@ -397,6 +418,84 @@ describe('vaul', () => {
   })
 })
 
+/** What the constructor arms, and what `#flush` re-arms. */
+const FLUSH_MS = 1000
+
+/**
+ * The geocoder's telemetry timer (#487).
+ *
+ * `MapboxEventManager` arms `setTimeout(flush, 1000)` in its constructor, and `#flush` re-arms
+ * itself whenever `#flushInterval` is set, which it always is. `remove()` was `#flush()`, so
+ * tearing a field down re-armed the timer instead of clearing it, and the count grew for as
+ * long as a host page kept the widget open. The patch clears what that last flush re-armed.
+ *
+ * Counting through the global is the only seam: the manager is a module-private class, holding
+ * its `#timer` and `#flushInterval` in private fields.
+ *
+ * jsdom, because the subject is a custom element's connect and disconnect, which is what calls
+ * `remove()`.
+ *
+ * ⚠ **It drives `dist/index-esm.js` by path**, the build every consumer loads. The `shortcut:`
+ * on its `PATCHES` row says why this lane's own resolution is not that build.
+ */
+describe('the place-search field’s telemetry timer', () => {
+  /** Defines `<mapbox-geocoder>` from the ESM build, resolved as `search-js-react` resolves it. */
+  async function defineGeocoder() {
+    // Two jsdom gaps the library falls into, both read off the installed bundle: it scopes its
+    // CSS through a `document.implementation` sub-document, whose `<style>` jsdom gives no
+    // `sheet`, and its listbox opens a Floating UI popover, which needs `ResizeObserver`.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+    vi.spyOn(document.implementation, 'createHTMLDocument').mockReturnValue(document)
+
+    const from = createRequire(join(packageRoot(require_, SEARCH_JS_REACT), 'package.json'))
+
+    await import(
+      /* @vite-ignore */ join(packageRoot(from, SEARCH_JS_WEB), PATCHES[SEARCH_JS_WEB].files[0])
+    )
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('arms nothing more once the field is removed', async () => {
+    await defineGeocoder()
+    vi.useFakeTimers()
+
+    // `useRealTimers` in the teardown puts the global back, so the spy needs no restore of its own.
+    const armed = vi.spyOn(globalThis, 'setTimeout')
+    const flushes = () => armed.mock.calls.filter(([, ms]) => ms === FLUSH_MS).length
+
+    const field = document.createElement('mapbox-geocoder')
+
+    document.body.append(field)
+    expect(flushes(), 'the constructor armed no flush').toBe(1)
+
+    // The loop a mounted field needs is untouched, so its telemetry still leaves on the same
+    // cadence. This is also what stops the assertion below passing vacuously.
+    vi.advanceTimersByTime(3 * FLUSH_MS)
+    expect(flushes(), 'a mounted field stopped re-arming').toBe(4)
+
+    const beforeRemoval = flushes()
+
+    field.remove()
+    vi.advanceTimersByTime(5 * FLUSH_MS)
+
+    // Removal's last flush re-arms as every flush does, and the patch cancels that one timer, so
+    // nothing wakes up again. Unpatched the delta is 6: the re-arm, then one per second.
+    expect(flushes() - beforeRemoval, 'a removed field is still waking up').toBe(1)
+    expect(vi.getTimerCount(), 'the removed field left a timer pending').toBe(0)
+  })
+})
+
 /**
  * ⚠ The focus-scope and aria-hidden pins above answer for the copy OUR patch is keyed to, so
  * neither can report drift.
@@ -419,9 +518,14 @@ describe('vaul', () => {
  * label. And the fourth real consumer, `@radix-ui/react-menu`, is transitive under
  * `react-dropdown-menu`, so a name filter never asks it. Deriving the set also means a newly
  * added primitive is covered the day it lands.
+ *
+ * ⚠ For `@mapbox/search-js-web` this is the ONLY pin: we declare it nowhere, so it has no
+ * "our own pinned copy" case above. It is transitive under `@mapbox/search-js-react`, which
+ * declares it under a caret, so one published release puts an unpatched copy under it with no
+ * bump of ours — and nothing but this pin would say so.
  */
 describe('the patched copy each consumer resolves', () => {
-  it.each([FOCUS_SCOPE, ARIA_HIDDEN])(
+  it.each([FOCUS_SCOPE, ARIA_HIDDEN, SEARCH_JS_WEB])(
     'resolves ONE patched %s from every package that declares it',
     (module) => {
       const consumers = consumersOf(module)

@@ -76,6 +76,11 @@
    `.dark\:bg-primary:where(.dark, .dark *)`. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Replaces the built-in `pointer-coarse:`, which asks `(pointer: coarse)` alone, with
+   `TOUCH_ONLY_QUERY` (`config/responsive.ts`), so a drawn touch size and `touch-target`'s tap area
+   answer one question (#512). */
+@custom-variant pointer-coarse (@media (hover: none) and (pointer: coarse));
+
 /* The theme. This is v3's `tailwind.config.js`, which is deleted.
  *
  * Every scale is re-pinned in px. v4's own defaults are rem, and a host page that sets
@@ -490,8 +495,8 @@ html.sy-atlas {
   @apply text-[16px] md:pointer-fine:text-sm;
 }
 
-/* The one field height every form shares: 40px with a mouse, 44px on a touch screen, where the
-   field is a thumb's target (#432). It asks the tap-floor question (`pointer-coarse`), not
+/* The one field height every form shares: 40px with a mouse, 44px on a touch-only screen, where
+   the field is a thumb's target (#432). It asks the tap-floor question (`pointer-coarse`), not
    `field-size`'s zoom one, so a narrow desktop window keeps 40px fields. One utility rather than
    the class pair, so `@/styles/tv` can register it as a height and a textarea's `h-auto` replaces
    both arms at once. */
@@ -507,8 +512,9 @@ html.sy-atlas {
 
 /* An invisible 44px tap area around a smaller control, on touch screens only, so the control
    keeps its drawn size. It needs a positioned element, so pair it with `relative`.
-   The query is `useCoarsePointer`'s (`config/responsive.ts`): `(pointer: coarse)` alone is also
-   true on a touchscreen laptop, whose mouse would then hit an area it cannot see. */
+   The query is `useCoarsePointer`'s (`config/responsive.ts`), which the `pointer-coarse` variant
+   above asks too: `(pointer: coarse)` alone is also true on a device that can hover, whose mouse
+   would then hit an area it cannot see. */
 @utility touch-target {
   @media (hover: none) and (pointer: coarse) {
     &::after {
@@ -527,7 +533,7 @@ html.sy-atlas {
    `overflow` clip cannot cut it, with a band of the panel's colour inside the line: the line alone
    measured 1:1 on Register in dark mode. */
 @utility focus-outline {
-  @apply outline-2 -outline-offset-2 outline-focus inset-ring-4 inset-ring-background;
+  @apply inset-ring-4 inset-ring-background outline-2 -outline-offset-2 outline-focus;
 }
 
 @utility focus-ring {
