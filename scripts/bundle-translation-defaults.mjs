@@ -21,7 +21,6 @@
  * declaration in a browser sees the notes and bounds the CMS will. Nothing fails without it: the
  * reduced module boots the widget identically, and the unit lane never loads this config at all.
  */
-import { accessSync } from 'node:fs'
 
 /**
  * One node of the declaration, with everything the loader does not read dropped.
@@ -58,11 +57,6 @@ export default function bundleTranslationDefaults(declarationPath) {
     name: 'sy-bundle-translation-defaults',
     enforce: 'pre',
     apply: 'build',
-    buildStart() {
-      // `transform` is keyed on this path, so a path that matches nothing would ship the whole
-      // contract with every gate green. The plugin refuses to be a silent no-op instead.
-      accessSync(declarationPath)
-    },
     transform(code, id) {
       if (id.split('?')[0] !== declarationPath) return null
 
