@@ -1,4 +1,5 @@
 import en from '../../src/config/translations.en.json' with { type: 'json' }
+import a11y from '../../src/config/a11y/en.json' with { type: 'json' }
 
 import { MAPBOX_CHUNK, expect, hostPage, rendered, test, widget } from './fixtures'
 
@@ -93,6 +94,20 @@ test('a slot too small for any layout renders the compact card', async ({ page }
   await expect(atlas.getByRole('link', { name: UNITED_KINGDOM })).toHaveCount(0)
   await expect(atlas.locator('canvas')).toHaveCount(0)
   expect(requests.filter((url) => MAPBOX_CHUNK.test(url))).toEqual([])
+})
+
+// Expanded, the card's dialog holds the panel's, which carries the widget's own name. Two nested
+// dialogs with one name cannot be told apart (#533).
+test('the expanded card and the panel inside it are named apart', async ({ page }) => {
+  await page.goto(hostPage('sidebar-map.html'))
+
+  const atlas = widget(page)
+
+  await atlas.getByRole('button', { name: en.common.map.expand }).click()
+  await expect(
+    atlas.getByRole('dialog', { name: a11y.common.expanded_map, exact: true }),
+  ).toBeVisible()
+  await expect(atlas.getByRole('dialog', { name: en.countries.title, exact: true })).toHaveCount(1)
 })
 
 // The page's rules are aimed at every button, div and span, at `!important` and above zero
