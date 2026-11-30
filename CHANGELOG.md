@@ -52,13 +52,17 @@ cover everything a host would notice since the widget was first deployed.
 - **A few sentences read the same wherever they appear, and say "class".** ([#566]) The widget's
   copy held several near-duplicate sentences, one per screen; each pair is now one sentence, so a
   form's email error, its security-check messages and the "see other classes nearby" link read
-  alike on the report form and the registration form. What a visitor sees change: "Show distant
-  events" is now "Show distant classes"; a class that cannot be joined says "This class can't be
-  joined right now"; the filters' own footer says "No classes match your filters"; the link out of
-  a class that is full or over reads "See other classes nearby"; a registration form asks you to
+  alike on the report form and the registration form. Visible changes: "Show distant events"
+  becomes "Show distant classes"; a class that cannot be joined says "This class can't be joined
+  right now"; the filters' own footer says "No classes match your filters"; the link out of a
+  class that is full or over reads "See other classes nearby"; a registration form asks you to
   "Choose your first class"; and the line under a disabled Register button no longer repeats the
-  message already shown above it. Nothing changes about the snippet, the parameters, the origins
-  the widget contacts, or your CSP.
+  message already shown above it.
+  Two notes on timing, since the copy itself is served from our CMS rather than compiled in: a
+  reworded sentence reaches English as the CMS takes the change, and **the other nine languages
+  keep their current wording for those sentences until a translator updates them** — the meaning
+  is unchanged in each case. Nothing changes about the snippet, the parameters, the origins the
+  widget contacts, or your CSP.
 - **Near me and the map's find-my-location button share one request.** ([#556]) A position found
   through the filters' Near me now shows on the map's button too, and a refusal shows only on
   the control that asked. On a registration form, the line under Register asks for the security

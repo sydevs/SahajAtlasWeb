@@ -17,16 +17,18 @@
  * plugin, so it runs ahead of a user plugin with no `enforce` and this would be handed the
  * JavaScript it emitted instead.
  *
- * ⚠ **`apply: 'build'` keeps the unit lane and `pnpm dev` on the whole file**, which is where
- * `config/translations.test.ts` asserts that every leaf carries a note and a bound.
+ * ⚠ **`apply: 'build'` keeps `pnpm dev` on the whole file**, so a reader stepping through the
+ * declaration in a browser sees the notes and bounds the CMS will. Nothing fails without it: the
+ * reduced module boots the widget identically, and the unit lane never loads this config at all.
  */
-import { readFileSync } from 'node:fs'
-
-/** The fields the loader reads. Everything else is the contract's, not the bundle's. */
-export const LOADER_FIELDS = ['default', 'properties']
+import { accessSync } from 'node:fs'
 
 /**
- * One node of the declaration, with everything but `default` and its children dropped.
+ * One node of the declaration, with everything the loader does not read dropped.
+ *
+ * ⚠ **`plural` is kept, and it is the one field here that is not a value.** `englishDefaults`
+ * reads it to decide whether to spread a leaf into `_one`/`_other`, so a reduced module without
+ * it renders every plural key blank. Its own spec is what caught that.
  *
  * ⚠ **This walks the declaration as a TREE, never as nested objects.** A name is metadata only
  * OUTSIDE a `properties` map, and inside one it is a translation key: `common.report` declares a
@@ -37,6 +39,7 @@ export function defaultsOnly(node) {
   const kept = {}
 
   if ('default' in node) kept.default = node.default
+  if ('plural' in node) kept.plural = node.plural
 
   if (node.properties) {
     kept.properties = Object.fromEntries(
@@ -56,9 +59,9 @@ export default function bundleTranslationDefaults(declarationPath) {
     enforce: 'pre',
     apply: 'build',
     buildStart() {
-      // A path that matches nothing would ship the whole contract with every gate green, so the
-      // plugin refuses to be a no-op instead.
-      readFileSync(declarationPath, 'utf8')
+      // `transform` is keyed on this path, so a path that matches nothing would ship the whole
+      // contract with every gate green. The plugin refuses to be a silent no-op instead.
+      accessSync(declarationPath)
     },
     transform(code, id) {
       if (id.split('?')[0] !== declarationPath) return null

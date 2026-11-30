@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 
 import { TRANSLATION_SELECT } from './api/fetch'
 import { EN_A11Y, withA11y } from './a11y/a11y'
-import { DECLARED_ENGLISH, WIDGET_TRANSLATION_TABS, englishDefaults } from './translations'
+import { DECLARED_ENGLISH, englishDefaults } from './translations'
 import declaration from './translations/schema.json'
 
 import { REGISTRATION_QUESTION_NAMES } from '@/types'
@@ -47,46 +47,43 @@ const sources = sourceFiles({ includeStories: true, includeGeneratedTypes: false
 )
 const allSource = sources.join('\n')
 
-const flatten = (node: unknown, prefix = ''): [string, unknown][] =>
+const dottedKeys = (node: unknown, prefix = ''): string[] =>
   typeof node === 'object' && node !== null
-    ? Object.entries(node).flatMap(([key, child]) => flatten(child, `${prefix}${key}.`))
-    : [[prefix.slice(0, -1), node]]
+    ? Object.entries(node).flatMap(([key, child]) => dottedKeys(child, `${prefix}${key}.`))
+    : [prefix.slice(0, -1)]
 
 // The boot resource is the declaration's English with this repo's screen-reader strings mounted
 // on it (`config/a11y/`), so both directions below cover our own copy as well as the CMS's.
-const entries = flatten(withA11y(DECLARED_ENGLISH, EN_A11Y))
-const keys = new Set(entries.map(([key]) => key))
+const keys = new Set(dottedKeys(withA11y(DECLARED_ENGLISH, EN_A11Y)))
 
 /** A key the declaration must answer, whether or not a literal in the source spells it out. */
 const resolves = (key: string) => keys.has(key) || keys.has(`${key}_other`)
 
-/** Every leaf of the declaration, by dotted key. A group is a node carrying `properties`. */
-type Leaf = { default?: unknown; description?: string; plural?: boolean; renamedFrom?: string }
-type Node = { properties?: Record<string, Node>; description?: string } & Leaf
-
-const walk = (node: Node, prefix = ''): { leaves: [string, Leaf][]; groups: [string, Node][] } => {
-  const children = Object.entries(node.properties ?? {})
-  const leaves: [string, Leaf][] = []
-  const groups: [string, Node][] = []
-
-  for (const [key, child] of children) {
-    if (!child.properties) {
-      leaves.push([`${prefix}${key}`, child])
-      continue
-    }
-
-    groups.push([`${prefix}${key}`, child])
-
-    const nested = walk(child, `${prefix}${key}.`)
-
-    leaves.push(...nested.leaves)
-    groups.push(...nested.groups)
-  }
-
-  return { leaves, groups }
+/**
+ * Every node of the declaration, by dotted key. A node carrying `properties` is a group; one
+ * without is a leaf.
+ *
+ * ⚠ This is a third walk of the same tree — `englishDefaults` and the build plugin's
+ * `defaultsOnly` have their own. The plugin's cannot be shared (a `.mjs` cannot import the TS
+ * module) and is pinned against `englishDefaults` by its own spec; this one is pinned by the
+ * leaf count below, which a walk that stopped matching would fail.
+ */
+type Node = {
+  properties?: Record<string, Node>
+  default?: unknown
+  description?: string
+  plural?: boolean
+  renamedFrom?: string
 }
 
-const { leaves, groups } = walk(declaration as Node)
+const walk = (node: Node, prefix = ''): [string, Node][] =>
+  Object.entries(node.properties ?? {}).flatMap(([key, child]) => [
+    [`${prefix}${key}`, child] as [string, Node],
+    ...walk(child, `${prefix}${key}.`),
+  ])
+
+const nodes = walk(declaration as Node)
+const leaves = nodes.filter(([, node]) => !node.properties)
 
 // ── The families a literal sweep cannot see ─────────────────────────────────────
 
@@ -96,16 +93,11 @@ const literalOptions = (source: string, name: string): string[] => {
   return table ? [...table[1].matchAll(/['"]([a-z_][a-zA-Z0-9_.]*)['"]/g)].map((m) => m[1]) : []
 }
 
-/**
- * The array form of the same idea, for a table written `= [...]` rather than `= {...}`.
- *
- * `CADENCE_OPTIONS` is why the literal class is not lower-case-only here: its members are the
- * CMS's own `DAILY` / `WEEKLY` spellings, which the call site lower-cases into the key.
- */
+/** The array form of the same idea, for a table written `= [...]` rather than `= {...}`. */
 const arrayLiterals = (source: string, name: string): string[] => {
   const table = new RegExp(`${name}[^[]*\\[([^\\]]*)\\]`, 's').exec(source)
 
-  return table ? [...table[1].matchAll(/['"]([A-Za-z_][a-zA-Z0-9_.]*)['"]/g)].map((m) => m[1]) : []
+  return table ? [...table[1].matchAll(/['"]([a-z_][a-zA-Z0-9_.]*)['"]/g)].map((m) => m[1]) : []
 }
 
 // `FORMAT_OPTIONS` is module-local to the component that renders it — exporting a list only a
@@ -181,7 +173,7 @@ describe('the declaration', () => {
       'no English default — add one',
     ).toEqual([])
 
-    const unnoted = [...leaves, ...groups].filter(([, node]) => !node.description?.trim())
+    const unnoted = nodes.filter(([, node]) => !node.description?.trim())
 
     expect(
       unnoted.map(([key]) => key),
@@ -189,23 +181,36 @@ describe('the declaration', () => {
     ).toEqual([])
   })
 
+  it('marks a plural leaf, and only a plural leaf, with an object default', () => {
+    // ⚠ The flag is what `englishDefaults` and `PluralKeys` both read, and the shape of `default`
+    // is what SahajCloud reconciles. Disagree, and a leaf types as one key and renders as two —
+    // a raw dotted name in front of a visitor, through every other gate.
+    const mismatched = leaves.filter(
+      ([, leaf]) => Boolean(leaf.plural) !== (typeof leaf.default === 'object'),
+    )
+
+    expect(
+      mismatched.map(([key]) => key),
+      'a `plural: true` leaf takes an object default, and nothing else may',
+    ).toEqual([])
+  })
+
   it('carries both English plural forms on every plural leaf', () => {
     // i18next resolves `_one`/`_other` from `count`, never the bare key, so a plural leaf
-    // missing a form renders a raw key on whatever card reads it.
+    // missing a form renders a raw key on whatever card reads it. Asserted on the BUILT tree, so
+    // this covers the spread as well as the declaration.
     const plurals = leaves.filter(([, leaf]) => leaf.plural)
 
     expect(plurals.length).toBeGreaterThan(5)
 
-    const short = plurals.filter(([, leaf]) => {
-      const forms = Object.keys(leaf.default as Record<string, string>)
+    const wrong = plurals.filter(
+      ([key]) => !keys.has(`${key}_one`) || !keys.has(`${key}_other`) || keys.has(key),
+    )
 
-      return !forms.includes('one') || !forms.includes('other')
-    })
-
-    expect(short.map(([key]) => key)).toEqual([])
-    expect(keys.has('event.display.sessions_count_one')).toBe(true)
-    expect(keys.has('event.display.sessions_count_other')).toBe(true)
-    expect(keys.has('event.display.sessions_count')).toBe(false)
+    expect(
+      wrong.map(([key]) => key),
+      'a plural key must reach the tree as `_one` and `_other`, and never bare',
+    ).toEqual([])
   })
 
   it('renames only from a key it no longer declares', () => {
@@ -242,7 +247,7 @@ describe('the declaration', () => {
           group: {
             properties: {
               plain: { default: 'Plain' },
-              counted: { default: { one: 'One class', other: '%{count} classes' } },
+              counted: { plural: true, default: { one: 'One class', other: '%{count} classes' } },
             },
           },
         },
@@ -254,12 +259,13 @@ describe('the declaration', () => {
 })
 
 describe('the tab list the widget reads', () => {
-  it('is the declaration, in the constant and in the select', () => {
-    // Two statements in two places that cannot both derive it: the SDK `select` must stay a
-    // literal for its own type-check (`config/api/fetch.ts`). Before this, adding a tab to one
-    // left the other silently behind.
-    expect([...WIDGET_TRANSLATION_TABS].sort()).toEqual(Object.keys(declaration.properties).sort())
-    expect(Object.keys(TRANSLATION_SELECT).sort()).toEqual([...WIDGET_TRANSLATION_TABS].sort())
+  it('is the declaration, in the select the widget sends', () => {
+    // The one statement that cannot derive it: the SDK `select` must stay a literal for its own
+    // type-check (`config/api/fetch.ts`). Before this, adding a tab to the declaration left the
+    // select silently behind, so a group reached the snapshot without ever being requested.
+    expect(Object.keys(TRANSLATION_SELECT).sort()).toEqual(
+      Object.keys(declaration.properties).sort(),
+    )
   })
 
   it('selects every sub-group of `event`, and nothing else', () => {

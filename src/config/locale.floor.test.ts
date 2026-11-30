@@ -19,27 +19,22 @@ import { DECLARED_ENGLISH } from './translations'
  * already filled — a shallow add replaces that whole namespace. Both are asserted, and the
  * English one is the one a one-word edit can lose.
  *
- * ⚠ **This drives the real i18next**, unlike `locale.test.ts` beside it, which mocks the instance
- * to drive the single writer's ORDERING. Reading the arguments `addResourceBundle` was called
- * with cannot answer this: what the flags mean is the library's, so a spec that restates them
- * proves only that the call was not edited.
+ * ⚠ **This drives the real i18next**, booted through `englishInstance()` the way the widget boots
+ * it, unlike `locale.test.ts` beside it, which mocks the instance to drive the single writer's
+ * ORDERING. Reading the arguments `addResourceBundle` was called with cannot answer this: what
+ * the flags mean is the library's, so a spec that restates them proves only that the call was not
+ * edited.
  */
-const { getQueryData, ensureQueryData } = vi.hoisted(() => ({
-  getQueryData: vi.fn(),
-  ensureQueryData: vi.fn(),
-}))
+const { getQueryData } = vi.hoisted(() => ({ getQueryData: vi.fn() }))
 
 vi.mock('./i18n', async () => {
-  const { createInstance } = await import('i18next')
-  const { bootResources, i18nSharedOptions } = await import('./i18n-options')
+  const { englishInstance } = await import('@/test-support/english-t')
 
-  const instance = createInstance()
-
-  await instance.init({ ...i18nSharedOptions, lng: 'en', resources: bootResources })
-
-  return { default: instance }
+  return { default: await englishInstance() }
 })
-vi.mock('./query-client', () => ({ queryClient: { getQueryData, ensureQueryData } }))
+vi.mock('./query-client', () => ({
+  queryClient: { getQueryData, ensureQueryData: vi.fn() },
+}))
 vi.mock('./api/fetch', () => ({
   translationsQuery: (locale: string) => ({ queryKey: ['translations', locale] }),
 }))
@@ -54,7 +49,6 @@ const partialBundle = (value: string) => ({ common: { chrome: { back: value } } 
 
 beforeEach(() => {
   getQueryData.mockReset()
-  ensureQueryData.mockReset()
 })
 
 // ⚠ The translated case runs FIRST, because the instance is shared and only the English case

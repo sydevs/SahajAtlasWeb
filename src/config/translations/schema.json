@@ -1,4 +1,5 @@
 {
+  "$comment": "The atlas widget's translation keys, in SahajCloud's translations-schema format (#559). This repo is the producer: on every merge that changes this file, sydevs/claude-workflow#335 copies it to SahajCloud as src/globals/SahajAtlasTranslations/widget.schema.json, where SahajCloud MERGES it with its own translationsSchema.json rather than replacing it, and reconciles the change on its next boot (sydevs/SahajCloud#1317). So sync it by raw GitHub URL, never by re-deriving the keys. The tabs here are the widget's own; emails, event.title and seo stay SahajCloud's, because its own server reads those and no widget surface does. A leaf's `default` is where a key STARTS — the English the widget boots with, and what SahajCloud writes for a key nobody has translated. Live wording in every language, English included, is edited in SahajCloud's admin, so editing a default retranslates nothing. `renamedFrom` names the key whose translations a renamed key takes.",
   "type": "object",
   "properties": {
     "common": {

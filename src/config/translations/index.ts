@@ -21,11 +21,13 @@ export type TranslationSchema = typeof schema
 /**
  * One leaf's or group's shape, as the builder below walks it.
  *
- * Deliberately narrower than the file: the builder reads `properties`, `default` and nothing
- * else, so a note, a bound or a `renamedFrom` can be added to a leaf without touching this.
+ * Deliberately narrower than the file: the builder reads `properties`, `plural` and `default`,
+ * and nothing else, so a note, a bound or a `renamedFrom` can be added to a leaf without
+ * touching this.
  */
 type SchemaNode = {
   properties?: Record<string, SchemaNode>
+  plural?: boolean
   default?: string | Record<string, string>
 }
 
@@ -61,48 +63,41 @@ type PluralKeys<Key extends string, Node> = Node extends { plural: boolean; defa
   : Key
 
 /**
- * The English tree a declaration's `default`s describe.
+ * The English tree a declaration's `default`s describe, typed from that declaration.
  *
  * Pure, and takes the declaration as an argument, so a spec can build a three-key fixture and
  * read the result rather than searching the real tree for the one case it is about.
+ *
+ * ⚠ **`plural` is what decides a plural leaf, here and in `PluralKeys` above — one field, read
+ * twice.** Deciding it from the shape of `default` instead would state the same rule a second
+ * way: a leaf with an object `default` and no flag would then type as one key and render as two,
+ * with lint, typecheck and the lane green. `config/translations.test.ts` pins the flag and the
+ * shape against each other for the same reason.
  */
-export function englishDefaults(declaration: SchemaNode): TranslationTree {
+export function englishDefaults<Node extends SchemaNode>(declaration: Node): Branch<Node> {
+  // The one cast: `build` answers in the shape `DeclaredTranslations` describes, by walking the
+  // same `properties`, `plural` and `default`s that type reads. Nothing but this function's two
+  // halves can disagree, and the spec holds them together against the real file.
+  return build(declaration) as Branch<Node>
+}
+
+const build = (declaration: SchemaNode): TranslationTree => {
   const tree: TranslationTree = {}
 
   for (const [key, node] of Object.entries(declaration.properties ?? {})) {
     if (node.properties) {
-      tree[key] = englishDefaults(node)
-    } else if (typeof node.default === 'object') {
-      for (const [form, value] of Object.entries(node.default)) tree[`${key}_${form}`] = value
+      tree[key] = build(node)
+    } else if (node.plural) {
+      for (const [form, value] of Object.entries(node.default ?? {})) {
+        tree[`${key}_${form}`] = value
+      }
     } else {
-      tree[key] = node.default ?? ''
+      tree[key] = typeof node.default === 'string' ? node.default : ''
     }
   }
 
   return tree
 }
 
-/**
- * What the widget boots with, and the floor every CMS bundle lands on top of.
- *
- * The cast is the one place the builder's `TranslationTree` meets the type the declaration
- * describes. They agree by construction — `englishDefaults` walks the same `properties` and
- * `default`s `DeclaredTranslations` reads — and `config/translations.test.ts` holds that both
- * ways against the real file.
- */
-export const DECLARED_ENGLISH = englishDefaults(schema) as unknown as DeclaredTranslations
-
-/** A top-level group of the declaration: one tab in SahajCloud's admin, and one `select` key. */
-export type WidgetTranslationTab = keyof TranslationSchema['properties']
-
-/**
- * The tabs the widget reads, straight off the declaration.
- *
- * `emails`, `event.title` and `seo` are SahajCloud's own: each is read by its server, has no
- * widget surface, and so is declared there and absent here. The two runtime copies of this list
- * that cannot derive it — `TRANSLATION_SELECT` in `config/api/fetch.ts`, which stays a literal
- * for the SDK's typed `select` — are pinned against it by `config/translations.test.ts`.
- */
-export const WIDGET_TRANSLATION_TABS = Object.keys(
-  schema.properties,
-) as readonly WidgetTranslationTab[]
+/** What the widget boots with, and the floor every CMS bundle lands on top of. */
+export const DECLARED_ENGLISH = englishDefaults(schema)
