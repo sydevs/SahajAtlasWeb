@@ -41,7 +41,7 @@
     "not_found_handling": "single-page-application",
     // The per-visitor location module, and nothing else: every embed and the standalone page
     // import it, and every other file stays a static asset.
-    "run_worker_first": ["/geo.js"]
+    "run_worker_first": ["/geo.js"],
   },
 
   // Not the default — wrangler's own schema says `false`.
@@ -49,5 +49,5 @@
 
   // Empty on purpose; `cloudflare/wrangler-action` throws without the block
   // (sydevs/SahajCloud#903). `wrangler.design.jsonc` carries what it is pre-placed for.
-  "previews": {}
+  "previews": {},
 }

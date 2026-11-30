@@ -4,7 +4,6 @@ import jsxA11y from 'eslint-plugin-jsx-a11y'
 import importPlugin from 'eslint-plugin-import'
 import unusedImports from 'eslint-plugin-unused-imports'
 import prettierConfig from 'eslint-config-prettier'
-import prettier from 'eslint-plugin-prettier'
 import tsParser from '@typescript-eslint/parser'
 import tsPlugin from '@typescript-eslint/eslint-plugin'
 
@@ -12,6 +11,11 @@ import tsPlugin from '@typescript-eslint/eslint-plugin'
 // sy-devs-cms. Prettier handles formatting through `.prettierrc`. The lint
 // rules below match this project's existing conventions: import order,
 // jsx-sort-props, padding lines, and automatic removal of unused imports.
+//
+// ⚠ **No `prettier/prettier` rule, deliberately**: `pnpm format:check` gates the same bytes and
+// more, so running prettier from inside eslint only paid for it twice — `pnpm lint` measured 16.9s
+// with the rule against 8.1s without, 4 cores (#468). `eslint-config-prettier` stays, so eslint's
+// own stylistic rules keep out of prettier's way.
 
 // Vite rewrites this expression under the WEB transform, which vitest picks for every jsdom
 // spec, so `fileURLToPath` throws AT IMPORT and the file dies before one assertion.
@@ -69,7 +73,6 @@ export default [
       'react-hooks': reactHooks,
       import: importPlugin,
       'unused-imports': unusedImports,
-      prettier,
     },
     rules: {
       'no-console': ['warn', { allow: ['warn', 'error'] }],
@@ -84,7 +87,6 @@ export default [
       'jsx-a11y/click-events-have-key-events': 'warn',
       'jsx-a11y/interactive-supports-focus': 'warn',
       'jsx-a11y/no-static-element-interactions': 'warn',
-      'prettier/prettier': 'warn',
       'no-unused-vars': 'off',
       // A redeclaration written by hand fails here instead of waiting for `pnpm typecheck`.
       // ⚠ It did not catch #370 because that merge went past the merge queue, not because the

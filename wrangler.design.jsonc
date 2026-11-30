@@ -22,7 +22,7 @@
   // check runs server-side, past the dry run.
   "assets": {
     "directory": "build",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
   },
 
   // Not the default — wrangler's own schema says `false` — and switching previews off is
@@ -36,5 +36,5 @@
   // and #279's child 4 is what introduces that Action — this Worker deploys through Workers
   // Builds, so nothing here reads it. Measured: `wrangler deploy --dry-run` is silent either
   // way, so do not go looking for a local failure it prevents.
-  "previews": {}
+  "previews": {},
 }
