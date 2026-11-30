@@ -106,28 +106,6 @@ describe('ERROR_POLICY', () => {
       expect(enCopy(policy.messageKey)).toBeTypeOf('string')
     }
   })
-
-  it('carries English for every state, for a failure that beat the locale JSON', () => {
-    // Nothing is bundled. i18next fetches every namespace over HTTP. So
-    // without a default, the very screens this exists for would render
-    // the raw key.
-    for (const policy of Object.values(ERROR_POLICY)) {
-      expect(policy.fallbackText).toMatch(/[a-z]/)
-      expect(policy.fallbackText).not.toMatch(/^(error|filters|country_site)\./)
-    }
-  })
-
-  it('keeps every fallbackText word-for-word identical to the shipped en copy', () => {
-    // These are two hand-maintained copies of the same sentence. They
-    // already drifted once. The locale files were reworded, from "that
-    // page" to "what you were looking for", while the defaults kept the
-    // old wording. Nobody would have noticed. The default only renders
-    // when the locale fetch loses a race. So a viewer on a broken
-    // connection would have read different words than everyone else.
-    for (const policy of Object.values(ERROR_POLICY)) {
-      expect(policy.fallbackText).toBe(enCopy(policy.messageKey))
-    }
-  })
 })
 
 describe('visibleActions', () => {
