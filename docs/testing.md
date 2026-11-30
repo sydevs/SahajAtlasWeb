@@ -202,15 +202,32 @@ that mechanism.
 `robots.smoke.test.ts` pins the #91 CORS headers against displacement by the #106 `/*` rule — a
 claim about platform behaviour, asserted rather than left as a comment.
 
-### A fresh version can 5xx for its own assets, and the chunk crawl waits that out
+### A fresh version can 5xx for its own assets, and every read in the lane waits that out
 
-The specs read a version uploaded seconds earlier, and on **PR #466** four of its chunks answered
-**500** while the rest of the deploy served normally. So `embed.smoke.test.ts` re-checks a 5xx for
-`SETTLE_ROUNDS` rounds before it calls a chunk broken, rather than leaning on the lane's
-`retry: 2` — each retry re-crawls from scratch, so all three race the same window again.
+The specs read a version uploaded seconds earlier, and that version can 5xx for files it holds
+perfectly. On **PR #466** four of its chunks answered **500** while the rest of the deploy served
+normally, and the set differed between the lane's own retries. Run #470 read `/loader.js` as 500
+on all three attempts of a commit whose every other required check was green — and 11 of 12 later
+reads of that same pinned preview answered 200. So this is a read of the deploy going wrong, never
+the commit, and it reds a required check in the merge queue as well as on a pull request.
 
-⚠ **This costs the defect the spec exists to catch nothing**, and the reason is the second
-invariant above: a chunk the deploy does not hold answers the SPA shell with **200 `text/html`**,
+So a read waits a 5xx out before it reports the status, rather than leaning on the lane's
+`retry: 2` — each retry reads from scratch, so all three race the same window again.
+`fetchPreviewSettled` (`tests/smoke/_helpers/preview.ts`) is that read, and every read in the lane
+goes through it, `embed.smoke.test.ts`'s chunk crawl included. A thrown fetch waits with the 5xx,
+since one of #466's later reads was a dropped connection. `fetchPreview` beside it stays the raw
+read, for a spec about the first answer.
+
+⚠ **The budget is wall clock for the whole lane, not a count per read**, because the window
+belongs to the deploy's age rather than to any one path. `settling()` owns it, each spec file
+spends it at most once, retries included, and `vitest.smoke.config.ts` derives `testTimeout` from
+it rather than restating a number. Per read the lane had no aggregate bound at all, and a slow red
+reports nothing: the helper's ⚠ holds what that cost and against which job timeout. Read it
+before tuning `SETTLE_BUDGET_MS`, which is now the lane's whole headroom over the measured
+window.
+
+⚠ **This costs the defect the specs exist to catch nothing**, and the reason is the second
+invariant above: a path the deploy does not hold answers the SPA shell with **200 `text/html`**,
 never a 5xx. Do not widen the wait to a non-5xx status: that is the half that must stay instant.
 
 ### A deployed file is not a working one — check the origins the bundle will REQUEST
@@ -335,9 +352,13 @@ Every spec reads both hosts alike. Count the lane rather than trusting a figure,
 makes its cases and its declarations differ. Measured 2026-10-06 against the 16 it
 was then: all 16 passed against `sahajatlas.com`. Re-measured 2026-10-13 against the playground
 on its Worker (`PREVIEW_URL=https://design.sahajatlas.com pnpm test:smoke`, #279): **10 of the 17
-failed**, so the lane is not vacuously green. The ten are every spec that reads the app's own
+failed**, so the lane is not vacuously green. The ten were every spec that reads the app's own
 files — `boot-origins`, both entry-file `cache-headers`, both `embed`, the three `robots` cases,
 `root` and `spa-fallback`.
+
+**Re-measured 2026-11-29 at 23 cases: all 23 pass against `sahajatlas.com`, and 21 fail against
+the playground**, in 2.4s and none of them by waiting — which is the check that the settle budget
+above left the instant half alone.
 
 **On 2026-10-03 the custom domain was 14 of 16, and that split was the lane's first find.** The
 two cache-header specs failed on the unhashed loader files while `sahajatlas.pages.dev` passed all

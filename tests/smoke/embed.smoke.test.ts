@@ -1,10 +1,8 @@
-import { setTimeout as wait } from 'node:timers/promises'
-
 import { describe, expect, test } from 'vitest'
 
 import { auditBridge } from '../../scripts/assert-classic-bridge.mjs'
 
-import { fetchPreview, skipWithoutPreview } from './_helpers/preview'
+import { fetchPreviewSettled, skipWithoutPreview } from './_helpers/preview'
 
 // Smoke test: does the deploy serve the file a host installs?
 //
@@ -35,7 +33,7 @@ import { fetchPreview, skipWithoutPreview } from './_helpers/preview'
 let embed: Promise<{ status: number; body: string }> | undefined
 
 function fetchEmbed() {
-  embed ??= fetchPreview('/auto.js')
+  embed ??= fetchPreviewSettled('/auto.js')
     .then(async (res) => {
       if (res.status !== 200) embed = undefined
 
@@ -48,22 +46,6 @@ function fetchEmbed() {
 
   return embed
 }
-
-/**
- * How long the crawl waits out a 5xx before it calls a chunk broken.
- *
- * A 5xx is never how a MISSING chunk answers: `assets.not_found_handling` serves the SPA
- * shell with 200 `text/html`, which the content-type check below reports with no waiting
- * at all. What a 5xx does mean is a version uploaded seconds ago that has not finished
- * serving its own assets — measured on PR #466, where four chunks answered 500 for about
- * 25 seconds and 200 after. The lane's own `retry: 2` cannot buy that time, because each
- * retry re-crawls from scratch and so races the same window again.
- *
- * ⚠ Keep `SETTLE_ROUNDS` × `SETTLE_WAIT_MS` above that window. Under it the lane is back to
- * depending on the retry, which is the defect this replaced.
- */
-const SETTLE_ROUNDS = 10
-const SETTLE_WAIT_MS = 3_000
 
 async function crawlFromLoader() {
   const { body } = await fetchEmbed()
@@ -105,13 +87,24 @@ async function crawlFromLoader() {
   const seen = new Set<string>()
   const queue = ['/auto.js']
   const bodies = new Map<string, string>([['/auto.js', body]])
-  let unsettled = new Map<string, string>()
 
   const read = async (path: string) => {
     // Uses GET, not HEAD. The body serves both as the assertion and as the next
     // frontier to crawl. The whole deploy is roughly 440 KiB gzipped, and this
     // lane runs separately from the PR gate.
-    const res = await fetchPreview(path)
+    //
+    // The lane's settle budget is one absolute deadline, so reading each chunk through it
+    // in turn costs no more wall clock than re-reading them in batched rounds would.
+    const res = await fetchPreviewSettled(path).catch((err: unknown) => {
+      // A dropped connection is the settling edge `fetchPreviewSettled` waits out and has
+      // no answer to hand back, so the path is named here instead.
+      broken.push(`${path} → ${err instanceof Error ? err.message : String(err)}`)
+
+      return undefined
+    })
+
+    if (!res) return
+
     const type = res.headers.get('content-type') ?? ''
 
     if (res.status === 200 && /javascript|ecmascript/i.test(type)) {
@@ -121,46 +114,23 @@ async function crawlFromLoader() {
       return
     }
 
-    if (res.status >= 500) {
-      unsettled.set(path, `${path} → ${res.status} ${type}`)
-
-      return
-    }
-
     broken.push(`${path} → ${res.status} ${type}`)
   }
 
-  for (let round = 0; ; round += 1) {
-    while (queue.length) {
-      const path = queue.pop() as string
-      const source = bodies.get(path)
+  while (queue.length) {
+    const path = queue.pop() as string
+    const source = bodies.get(path)
 
-      if (!source) continue
+    if (!source) continue
 
-      for (const [, spec] of source.matchAll(RELATIVE_JS)) {
-        const next = resolveFrom(path, spec)
+    for (const [, spec] of source.matchAll(RELATIVE_JS)) {
+      const next = resolveFrom(path, spec)
 
-        if (seen.has(next)) continue
+      if (seen.has(next)) continue
 
-        seen.add(next)
-        await read(next)
-      }
+      seen.add(next)
+      await read(next)
     }
-
-    if (unsettled.size === 0) break
-
-    if (round >= SETTLE_ROUNDS) {
-      broken.push(...unsettled.values())
-      break
-    }
-
-    const retrying = [...unsettled.keys()]
-
-    unsettled = new Map()
-
-    await wait(SETTLE_WAIT_MS)
-
-    for (const path of retrying) await read(path)
   }
 
   return { seen: [...seen], broken }
@@ -181,7 +151,7 @@ describe('embed bundle', () => {
   )
 
   test.skipIf(skipWithoutPreview)('serves loader.js as a loader, not as the widget', async () => {
-    const res = await fetchPreview('/loader.js')
+    const res = await fetchPreviewSettled('/loader.js')
     const body = await res.text()
 
     expect(res.status).toBe(200)
@@ -206,18 +176,11 @@ describe('embed bundle', () => {
     expect(body.length).toBeLessThan(20_000)
   })
 
-  // The timeout covers the crawl plus `SETTLE_ROUNDS` waits, and the lane's config budgets
-  // 30s. A broken deploy still fails on the first pass, so this slack is spent only on an
-  // edge that is still settling.
-  test.skipIf(skipWithoutPreview)(
-    'serves every chunk the loader can reach',
-    async () => {
-      const { seen, broken } = await crawlFromLoader()
+  test.skipIf(skipWithoutPreview)('serves every chunk the loader can reach', async () => {
+    const { seen, broken } = await crawlFromLoader()
 
-      expect(seen.length).toBeGreaterThan(0)
+    expect(seen.length).toBeGreaterThan(0)
 
-      expect(broken).toEqual([])
-    },
-    90_000,
-  )
+    expect(broken).toEqual([])
+  })
 })
