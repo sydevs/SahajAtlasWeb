@@ -15,9 +15,6 @@ import { join } from 'node:path'
  * plain `chromium`, without the revision the pin asks for — a name Playwright never writes, which
  * is why a file is required rather than any entry sitting there.
  *
- * `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` wins even when it points at nothing: a value somebody set
- * has to fail loudly rather than be swapped for a browser they did not ask for.
- *
  * ⚠ `PLAYWRIGHT_BROWSERS_PATH` is read as a directory to look in, nothing more. Playwright reads
  * `0` and a relative value its own way (`registryDirectory`), and this does not. `/opt/pw-browsers`
  * stands in where an image sets no such variable — ⚠ not Playwright's own default root, which is
