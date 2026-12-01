@@ -10,11 +10,7 @@ import { WeekList } from './WeekList'
 
 import { Button } from '@/components/atoms/Button'
 import { DrawerBody, DrawerHeader } from '@/components/atoms/Drawer'
-import {
-  CALENDAR_HEADER,
-  calendarBody,
-  calendarControls,
-} from '@/components/organisms/Skeleton/Skeleton'
+import { CALENDAR_HEADER, calendarControls } from '@/components/organisms/Skeleton/Skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
 import { ActiveFilterChips, ResetErrorBoundary } from '@/components/molecules'
 import api, { regionsQuery } from '@/config/api'
@@ -253,7 +249,7 @@ export function CalendarView() {
       <ResetErrorBoundary FallbackComponent={DrawerErrorBody} resetKeys={[filtersKey(filters)]}>
         {/* Below the header, so the body's placeholder alone: the drawer's own fallback draws
             the same month, so the two hand over without a change. */}
-        <Suspense fallback={<DrawerLoadingBody body={calendarBody(view === 'week')} />}>
+        <Suspense fallback={<DrawerLoadingBody body={view} />}>
           <CalendarBody filters={filters} view={view} week={week} />
         </Suspense>
       </ResetErrorBoundary>

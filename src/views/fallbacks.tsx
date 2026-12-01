@@ -205,7 +205,7 @@ export function DrawerChrome({
   if (loading && entry.kind === 'calendar') {
     return (
       <DrawerHeader className={CALENDAR_HEADER}>
-        <SkeletonCalendarControls week={calendarViewFromSearch(location.search) === 'week'} />
+        <SkeletonCalendarControls view={calendarViewFromSearch(location.search)} />
       </DrawerHeader>
     )
   }
@@ -279,7 +279,7 @@ export function DrawerLoading() {
   const region = useCachedRegion(entry?.kind === 'region' ? entry.slug : undefined)
   const shape = skeletonShape(entry, {
     level: region.node?.level,
-    week: calendarViewFromSearch(location.search) === 'week',
+    view: calendarViewFromSearch(location.search),
   })
 
   return (

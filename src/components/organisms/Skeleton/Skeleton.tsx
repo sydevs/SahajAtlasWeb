@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { CalendarViewName } from '@/lib/shape/calendar-view'
 import type { StackEntry } from '@/lib/shape/path'
 import type { RegionLevel } from '@/types'
 
@@ -111,18 +112,16 @@ export type SkeletonBodyKind =
 
 export type SkeletonShape = { header: SkeletonHeaderKind; body: SkeletonBodyKind }
 
-/** The calendar's body, per view. The one mapping: `CalendarView` draws the same fallback. */
-export const calendarBody = (week: boolean): SkeletonBodyKind => (week ? 'week' : 'month')
-
 /**
  * The shape of the view a route opens, so it loads under the outline of what arrives.
  *
- * `level` is the place's, once the region tree has it. `week` is the calendar's view, which the
- * route carries as a parameter rather than in its path (`calendarViewFromSearch`).
+ * `level` is the place's, once the region tree has it. `view` is the calendar's, which the route
+ * carries as a parameter rather than in its path (`calendarViewFromSearch`); it names the body it
+ * draws, so nothing converts it on the way.
  */
 export function skeletonShape(
   entry: StackEntry | undefined,
-  { level, week = false }: { level?: RegionLevel; week?: boolean } = {},
+  { level, view = 'month' }: { level?: RegionLevel; view?: CalendarViewName } = {},
 ): SkeletonShape {
   switch (entry?.kind) {
     case undefined:
@@ -143,7 +142,7 @@ export function skeletonShape(
     case 'filters':
       return { header: 'closable', body: 'filters' }
     case 'calendar':
-      return { header: 'calendar', body: calendarBody(week) }
+      return { header: 'calendar', body: view }
   }
 }
 
@@ -232,7 +231,7 @@ export function SkeletonHeader({
 
 /** The calendar's own header (CalendarView's): Back and Filters, the place's name, then the view
  *  switch beside the date between its arrows, laid out by `calendarControls`. */
-export function SkeletonCalendarControls({ week = false }: { week?: boolean }) {
+export function SkeletonCalendarControls({ view = 'month' }: { view?: CalendarViewName }) {
   return (
     <>
       <SkeletonGroup className="flex h-8 w-full items-center justify-between">
@@ -242,7 +241,7 @@ export function SkeletonCalendarControls({ week = false }: { week?: boolean }) {
       <SkeletonGroup className="w-full">
         <SkeletonLine className="text-xl" width="w-1/2" />
       </SkeletonGroup>
-      <SkeletonGroup className={calendarControls({ week })}>
+      <SkeletonGroup className={calendarControls({ week: view === 'week' })}>
         <SkeletonBlock className="h-8 w-36 pointer-coarse:h-11" />
         <SkeletonBlock className="h-8 w-44 pointer-coarse:h-11" />
       </SkeletonGroup>
@@ -496,7 +495,7 @@ export function Skeleton({ shape, cta, direction = 'left' }: SkeletonProps) {
           data-band="header"
         >
           {header === 'calendar' ? (
-            <SkeletonCalendarControls week={body === 'week'} />
+            <SkeletonCalendarControls view={body === 'week' ? 'week' : 'month'} />
           ) : (
             <SkeletonHeader
               header={

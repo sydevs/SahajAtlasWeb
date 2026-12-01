@@ -34,7 +34,7 @@ describe('skeletonShape', () => {
   it('loads the calendar’s Week as a list and its Month as a grid', () => {
     const calendar = resolveStack('/calendar').at(-1)
 
-    expect(skeletonShape(calendar, { week: true }).body).toBe('week')
+    expect(skeletonShape(calendar, { view: 'week' }).body).toBe('week')
     expect(skeletonShape(calendar).body).toBe('month')
   })
 

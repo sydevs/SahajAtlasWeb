@@ -61,7 +61,7 @@ export function BootFallback() {
         <Skeleton
           cta={isWide}
           direction={direction}
-          shape={skeletonShape(entry, { week: view === 'week' })}
+          shape={skeletonShape(entry, { view })}
         />
       </div>
     </div>
