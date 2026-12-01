@@ -195,6 +195,13 @@ describe('slugPlaceName', () => {
     expect(slugPlaceName('nova-lima', city(null), countryName)).toBe('Nova Lima')
   })
 
+  it('reads an unnamed namesake slug as a place, not as a country code', () => {
+    // `RegionNodeSchema` makes `name` nullish, so the namesake case survives the tree naming
+    // nothing: the code rung has to answer the level too, or a city `as` reads "AS".
+    expect(slugPlaceName('as', city(null), countryName)).toBe('As')
+    expect(slugPlaceName('as', { level: 'venue', name: null }, countryName)).toBe('As')
+  })
+
   it('never falls through to the raw slug', () => {
     for (const slug of ['gb', 'cambridge', 'nova-lima', 'x'])
       expect(slugPlaceName(slug, undefined, undefined)).not.toBe(slug)
