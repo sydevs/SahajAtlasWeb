@@ -594,7 +594,7 @@ function LocationLine({ near, onRefused }: { near: SearchNear; onRefused: () => 
     navigate(
       placeSearchPath(
         searchParams,
-        guessedPlace(offer, countryCode, countryCode && regionNames.of(countryCode)),
+        guessedPlace(offer, countryCode, (code) => regionNames.of(code)),
       ),
     )
   }

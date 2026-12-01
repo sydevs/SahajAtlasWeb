@@ -13,6 +13,7 @@ import {
   DEFAULT_REVEAL,
   hasActiveFilters,
   hiddenInPerson,
+  placeName,
   revealKey,
   revealRows,
   searchedPlaceName,
@@ -224,9 +225,11 @@ function EmptyResults({ nearbyKm }: { nearbyKm?: number }) {
   const countrySite = useCountrySite()
 
   if (countrySite) {
-    // `countryCode` is always canonical uppercase alpha-2 (`isoCountryCode`), so `of`
-    // resolves or returns the code — it can't throw here.
-    const country = regionNames.of(countrySite.countryCode) ?? countrySite.countryCode
+    // The code is all this offer holds of the country, so `placeName` has no name to fall back
+    // on and the raw code stands in for one it cannot resolve.
+    const country =
+      placeName({ countryCode: countrySite.countryCode }, (code) => regionNames.of(code)) ??
+      countrySite.countryCode
 
     return (
       <FallbackPanel

@@ -2,6 +2,8 @@ import type { Geojson } from '@/types'
 import type { BBox } from 'geojson'
 import type { PlaceSearch } from '@/lib/shape'
 
+import { placeName } from '@/lib/shape'
+
 import { approxBounds, boundsOfPoints, distanceKm } from './geo'
 import { geocodeCountryCode, reverseGeocode } from './geocode'
 
@@ -170,13 +172,20 @@ export const shouldShowGeolocationPrompt = ({
 export const guessedPlace = (
   guess: { city: string; center: [number, number] },
   countryCode?: string,
-  countryName?: string,
-): PlaceSearch => ({
-  q: countryName ? `${guess.city}, ${countryName}` : guess.city,
-  center: guess.center,
-  bbox: approxBounds(guess.center, NEARBY_RADIUS_KM),
-  countryCode,
-})
+  countryName?: (code: string) => string | undefined,
+): PlaceSearch => {
+  // The guess holds a code and no name, so `placeName` either resolves the country or the town
+  // stands alone. It also guards the shape: a malformed code names no country rather than
+  // echoing itself back into the query.
+  const country = placeName({ countryCode }, countryName)
+
+  return {
+    q: country ? `${guess.city}, ${country}` : guess.city,
+    center: guess.center,
+    bbox: approxBounds(guess.center, NEARBY_RADIUS_KM),
+    countryCode,
+  }
+}
 
 /**
  * Where a located visitor is, in the terms a typed search uses, for both ways in: the map's
