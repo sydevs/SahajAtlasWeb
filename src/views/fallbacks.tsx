@@ -17,7 +17,12 @@ import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { classifyError, errorMessage } from '@/lib/report'
-import { baseStackEntry, nearestKnownRegion, resolveStack } from '@/lib/shape'
+import {
+  baseStackEntry,
+  calendarViewFromSearch,
+  nearestKnownRegion,
+  resolveStack,
+} from '@/lib/shape'
 import {
   CALENDAR_HEADER,
   LOADING_BODY_CLIP,
@@ -195,11 +200,12 @@ export function DrawerChrome({
     return <EventHeader nav={<NavRow />} title={title} />
   }
 
-  // The calendar's header is its controls, not a title.
+  // The calendar's header is its controls, not a title. Its Week lays them out differently, and
+  // the address says which view is on its way.
   if (loading && entry.kind === 'calendar') {
     return (
       <DrawerHeader className={CALENDAR_HEADER}>
-        <SkeletonCalendarControls />
+        <SkeletonCalendarControls week={calendarViewFromSearch(location.search) === 'week'} />
       </DrawerHeader>
     )
   }
@@ -271,7 +277,10 @@ export function DrawerLoading() {
   const location = useLocation()
   const entry = baseStackEntry(resolveStack(location.pathname), hasMap)
   const region = useCachedRegion(entry?.kind === 'region' ? entry.slug : undefined)
-  const shape = skeletonShape(entry, region.node?.level)
+  const shape = skeletonShape(entry, {
+    level: region.node?.level,
+    week: calendarViewFromSearch(location.search) === 'week',
+  })
 
   return (
     <>

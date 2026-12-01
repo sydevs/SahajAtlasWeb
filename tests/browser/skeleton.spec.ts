@@ -1,5 +1,8 @@
 import type { Page, Route } from '@playwright/test'
 
+import { DateTime } from 'luxon'
+
+import en from '../../src/config/translations.en.json' with { type: 'json' }
 import { SAHAJCLOUD_EVENT, regionNodes } from '../../src/mocks/sahajcloud'
 
 import { expect, hostPage, test, widget } from './fixtures'
@@ -48,9 +51,10 @@ if (!cityNode?.subtitle || !cityNode.name) {
 const CITY = { route: cityNode.webPath, name: cityNode.name }
 
 /**
- * The panel's shape, as geometry: where each band (header, the search band, body) starts and how
- * tall it is, measured from the panel's top, and the first rows of its list, measured from the
- * body's top. A placeholder and the view it stands for should draw the same shape.
+ * The panel's shape, as geometry: its own width, where each band (header, the search band, body)
+ * starts and how tall it is, measured from the panel's top, and the first rows of its list,
+ * measured from the body's top. A placeholder and the view it stands for should draw the same
+ * shape.
  */
 const shape = (page: Page) =>
   widget(page).evaluate((host) => {
@@ -74,7 +78,7 @@ const shape = (page: Page) =>
     // A Month day's classes are a list inside a grid cell, not a row of the panel's own list.
     const rows = [...body.querySelectorAll('li:not(table li)')].filter(visible).slice(0, 2)
 
-    return { bands, rows: rows.map((row) => from(bodyTop, row)) }
+    return { panel: Math.round(panel.width), bands, rows: rows.map((row) => from(bodyTop, row)) }
   })
 
 type Shape = NonNullable<Awaited<ReturnType<typeof shape>>>
@@ -87,6 +91,10 @@ type Shape = NonNullable<Awaited<ReturnType<typeof shape>>>
 function expectSameShape(loading: Shape, loaded: Shape, exactRows: boolean) {
   const bands = (s: Shape) => s.bands.map(({ band }) => band)
 
+  // The panel the chrome is drawn in, before its contents: the calendar is the one view whose
+  // width depends on which of it is open, so a chrome that reads the wrong one lands every band
+  // in the wrong place at once (#576).
+  expect(Math.abs(loading.panel - loaded.panel), 'the same panel width').toBeLessThanOrEqual(1)
   expect(bands(loading), 'the same bands, in order').toEqual(bands(loaded))
   loading.bands.forEach((band, index) => {
     expect(Math.abs(band.top - loaded.bands[index].top), `${band.band} top`).toBeLessThanOrEqual(1)
@@ -128,6 +136,17 @@ const VIEWPORTS = [
 // `exactRows` where the fixtures' rows carry nothing a placeholder leaves out: a country's places
 // are a name and a count. The first screen opens on the online-classes row, with its line under
 // the name, and the fixture classes carry chips.
+// `/calendar` is the Month. The Week differs from it in both measured ways — its label is a date
+// range no width bounds, where the Month's is one of twelve month names, and it keeps the 352px
+// panel where the Month takes the whole widget — so both ends of that range are measured: this
+// week, named in words and the shortest label the Week draws, and December 29 a year out, which
+// crosses into January so its range names two years, the widest form there is, whenever this runs.
+const DATED_WEEK = DateTime.now().plus({ years: 1 }).set({ month: 12, day: 29 }).toISODate()
+// The Week's own list, so a route that stopped reaching it fails rather than measuring the Month
+// under a name that says Week.
+const onTheWeek = (page: Page) =>
+  expect(widget(page).getByRole('radio', { checked: true })).toHaveText(en.calendar.view_week)
+
 const ROUTES = [
   { name: 'the first screen', route: undefined, exactRows: false },
   { name: 'a country', route: '/gb', exactRows: true },
@@ -136,6 +155,18 @@ const ROUTES = [
   { name: 'the sign-up form', route: `${SAHAJCLOUD_EVENT.path}/register`, exactRows: false },
   { name: 'the filters', route: '/filters', exactRows: false },
   { name: 'the calendar', route: '/calendar', exactRows: false },
+  {
+    name: "the calendar's week",
+    route: '/calendar?view=week',
+    exactRows: false,
+    loaded: onTheWeek,
+  },
+  {
+    name: "the calendar's week, dated",
+    route: `/calendar?view=week&week=${DATED_WEEK}`,
+    exactRows: false,
+    loaded: onTheWeek,
+  },
 ]
 
 const STAGES = [
@@ -145,7 +176,7 @@ const STAGES = [
 
 for (const viewport of VIEWPORTS) {
   for (const { stage, boot } of STAGES) {
-    for (const { name, route, exactRows } of ROUTES) {
+    for (const { name, route, exactRows, loaded: settled } of ROUTES) {
       test(`${name}: ${stage} loads in the shape it arrives in (${viewport.name})`, async ({
         page,
       }) => {
@@ -160,6 +191,7 @@ for (const viewport of VIEWPORTS) {
 
         release()
         await expect(widget(page).locator('[data-sy-loading]')).toHaveCount(0)
+        await settled?.(page)
         // The cross-fade's outgoing layer leaves after 150ms.
         await page.waitForTimeout(400)
         const loaded = await shape(page)

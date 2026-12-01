@@ -10,7 +10,11 @@ import { WeekList } from './WeekList'
 
 import { Button } from '@/components/atoms/Button'
 import { DrawerBody, DrawerHeader } from '@/components/atoms/Drawer'
-import { CALENDAR_HEADER } from '@/components/organisms/Skeleton/Skeleton'
+import {
+  CALENDAR_HEADER,
+  calendarBody,
+  calendarControls,
+} from '@/components/organisms/Skeleton/Skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
 import { ActiveFilterChips, ResetErrorBoundary } from '@/components/molecules'
 import api, { regionsQuery } from '@/config/api'
@@ -97,10 +101,9 @@ function CalendarHeader({
   const today = todayISO()
   const isWeek = view === 'week'
   const month = DateTime.fromISO(focused).startOf('month')
-  // The switch and the date share one row, and a long month name decides whether they still fit:
-  // measured at 390px, "November 2026" cleared the row by 0.4px and "December 2026" wrapped it,
-  // growing the header 40px between two months and leaving the loading chrome standing for a
-  // shape it cannot predict. The short name clears it by about 34px in every month.
+  // The short month name is what keeps the Month's one row (`calendarControls`) independent of
+  // which month it is: measured at 390px, "December 2026" wrapped the row where "November 2026"
+  // cleared it by 0.4px, and the short name clears it by about 34px in all twelve (#574).
   // shortcut: a box narrower than 390px wraps the row again — pass the width signal into the
   // chrome (`SkeletonCalendarControls`) once one is needed there.
   const label = !isWeek
@@ -154,7 +157,7 @@ function CalendarHeader({
       <ExpandSheetButton />
       <DrawerTitle title={place.name ?? t('calendar.title')} />
 
-      <div className="flex w-full flex-wrap items-center gap-2">
+      <div className={calendarControls({ week: isWeek })}>
         <ToggleGroup
           joined
           aria-label={t('calendar.title')}
@@ -246,7 +249,7 @@ export function CalendarView() {
       <ResetErrorBoundary FallbackComponent={DrawerErrorBody} resetKeys={[filtersKey(filters)]}>
         {/* Below the header, so the body's placeholder alone: the drawer's own fallback draws
             the same month, so the two hand over without a change. */}
-        <Suspense fallback={<DrawerLoadingBody body={view === 'week' ? 'classes' : 'calendar'} />}>
+        <Suspense fallback={<DrawerLoadingBody body={calendarBody(view === 'week')} />}>
           <CalendarBody filters={filters} view={view} week={week} />
         </Suspense>
       </ResetErrorBoundary>

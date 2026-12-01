@@ -4,6 +4,7 @@ import { DateTime } from 'luxon'
 
 import { DEFAULT_DURATION, eventTimeZone, scheduleTimeZone, withEndTime } from './event'
 import { type EventFilters, dateFloor, occurrenceMatchesFilters } from './filters'
+import { WEEK_PARAM } from './calendar-view'
 
 /**
  * Feed → calendar-entry expansion. SahajCloud pre-computes each event's recurrence
@@ -139,44 +140,6 @@ export const eventsToCalendarEntries = (
   }
 
   return entries
-}
-
-// ===== VIEWS ===== //
-
-/** The calendar's two views. Month is the default, so only `?view=week` is ever written. */
-export type CalendarViewName = 'month' | 'week'
-
-const VIEW_PARAM = 'view'
-// The Week's first day, when it is not today. Its own word rather than the `dates` filter, so the
-// arrows never touch a range the visitor chose.
-const WEEK_PARAM = 'week'
-
-export const calendarViewFromParams = (params: URLSearchParams): CalendarViewName =>
-  params.get(VIEW_PARAM) === 'week' ? 'week' : 'month'
-
-/**
- * Whether the calendar on top fills the widget rather than the 352px panel: its Month, above the
- * wide crossing (#331). Its Week is one column and keeps the panel. The drawer's size and the
- * calendar's own header row both read this.
- */
-export const isCalendarFullWidth = (
-  top: string | undefined,
-  isWide: boolean,
-  view: CalendarViewName,
-): boolean => top === 'calendar' && isWide && view === 'month'
-
-/** Writes the view onto `params`: `view=week` and its `week`, or neither for the Month. */
-export const calendarViewToParams = (
-  view: CalendarViewName,
-  week: string | null,
-  params: URLSearchParams,
-): URLSearchParams => {
-  if (view === 'week') params.set(VIEW_PARAM, 'week')
-  else params.delete(VIEW_PARAM)
-  if (view === 'week' && week) params.set(WEEK_PARAM, week)
-  else params.delete(WEEK_PARAM)
-
-  return params
 }
 
 // ===== THE WEEK ===== //

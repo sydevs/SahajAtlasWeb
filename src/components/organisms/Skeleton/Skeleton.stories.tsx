@@ -53,8 +53,14 @@ const PANELS: { title: string; description: string; shape: SkeletonShape; cta?: 
   {
     title: 'Calendar',
     description:
-      'The calendar’s controls — Back, the view switch, the date and Filters, wrapping where the drawer is narrow — over a weekday row and the month grid.',
-    shape: { header: 'calendar', body: 'calendar' },
+      'The calendar’s controls — Back, the view switch, the date and Filters — over a weekday row and the month grid.',
+    shape: { header: 'calendar', body: 'month' },
+  },
+  {
+    title: 'Calendar — the week',
+    description:
+      'The same controls, with the week’s dates on their own line, over each day’s classes under its date.',
+    shape: { header: 'calendar', body: 'week' },
   },
 ]
 

@@ -103,18 +103,27 @@ export type SkeletonHeaderKind =
 
 /**
  * What fills the panel: place rows, class cards, a class page, the registration form, the filter
- * questions, or the calendar's month grid.
+ * questions, the calendar's Month as a grid of days, or its Week as a list of them — class rows
+ * under a date band each, which no other view draws and which stands 36px above the first row.
  */
-export type SkeletonBodyKind = 'places' | 'classes' | 'class' | 'form' | 'filters' | 'calendar'
+export type SkeletonBodyKind =
+  'places' | 'classes' | 'class' | 'form' | 'filters' | 'month' | 'week'
 
 export type SkeletonShape = { header: SkeletonHeaderKind; body: SkeletonBodyKind }
+
+/** The calendar's body, per view. The one mapping: `CalendarView` draws the same fallback. */
+export const calendarBody = (week: boolean): SkeletonBodyKind => (week ? 'week' : 'month')
 
 /**
  * The shape of the view a route opens, so it loads under the outline of what arrives.
  *
- * `level` is the place's, once the region tree has it.
+ * `level` is the place's, once the region tree has it. `week` is the calendar's view, which the
+ * route carries as a parameter rather than in its path (`calendarViewFromSearch`).
  */
-export function skeletonShape(entry: StackEntry | undefined, level?: RegionLevel): SkeletonShape {
+export function skeletonShape(
+  entry: StackEntry | undefined,
+  { level, week = false }: { level?: RegionLevel; week?: boolean } = {},
+): SkeletonShape {
   switch (entry?.kind) {
     case undefined:
       return { header: 'home', body: 'places' }
@@ -134,12 +143,28 @@ export function skeletonShape(entry: StackEntry | undefined, level?: RegionLevel
     case 'filters':
       return { header: 'closable', body: 'filters' }
     case 'calendar':
-      return { header: 'calendar', body: 'calendar' }
+      return { header: 'calendar', body: calendarBody(week) }
   }
 }
 
-/** CalendarView's header band: its controls in one row, wrapping where the drawer is narrow. */
+/** CalendarView's header band: Back and Filters, the place's name, then `calendarControls`. */
 export const CALENDAR_HEADER = 'max-w-none flex-wrap items-center gap-x-3 gap-y-2'
+
+/**
+ * The view switch and the date between its arrows, in CalendarView's header and in the chrome that
+ * stands for it — one definition, because a chrome drawing a different number of rows from the
+ * header is a 40px step under everything below it (#494, #565, #576).
+ *
+ * The Month shares a row, which its twelve month names fit (#574). The Week takes a row each,
+ * because nothing bounds a date range: `Intl.formatRange` writes BOTH years across a year
+ * boundary whatever fields are asked for, so no format can be chosen that fits. Measured at the
+ * 302px row of the 352px panel: the switch is 150.58px and the range runs 147.3px ("Jun 7 – 13")
+ * to 254.75px ("Dec 29, 2027 – Jan 4, 2028"), so even the narrowest week overflows by 4px.
+ */
+export const calendarControls = tv({
+  base: 'flex w-full gap-2',
+  variants: { week: { true: 'flex-col items-start', false: 'flex-wrap items-center' } },
+})
 
 // A field's drawn height, 46px on a touch screen (`field-height` in globals.css).
 const FIELD_HEIGHT = 'h-[38px] pointer-coarse:h-[46px]'
@@ -206,8 +231,8 @@ export function SkeletonHeader({
 }
 
 /** The calendar's own header (CalendarView's): Back and Filters, the place's name, then the view
- *  switch beside the date between its arrows. */
-export function SkeletonCalendarControls() {
+ *  switch beside the date between its arrows, laid out by `calendarControls`. */
+export function SkeletonCalendarControls({ week = false }: { week?: boolean }) {
   return (
     <>
       <SkeletonGroup className="flex h-8 w-full items-center justify-between">
@@ -217,7 +242,7 @@ export function SkeletonCalendarControls() {
       <SkeletonGroup className="w-full">
         <SkeletonLine className="text-xl" width="w-1/2" />
       </SkeletonGroup>
-      <SkeletonGroup className="flex w-full flex-wrap items-center gap-2">
+      <SkeletonGroup className={calendarControls({ week })}>
         <SkeletonBlock className="h-8 w-36 pointer-coarse:h-11" />
         <SkeletonBlock className="h-8 w-44 pointer-coarse:h-11" />
       </SkeletonGroup>
@@ -228,15 +253,24 @@ export function SkeletonCalendarControls() {
 const ROW = 'flex items-center gap-1 px-gutter'
 const CHEVRON = <ChevronRight className="shrink-0 text-gray-9 rtl:-scale-x-100" size={20} />
 
+/** A row as `ListItem` draws one, whatever stands in its second slot: a count, or a line under. */
+function ListItemRow({ children }: { children: ReactNode }) {
+  return (
+    <li className={clsx(ROW, 'min-h-14 py-3')}>
+      {children}
+      {CHEVRON}
+    </li>
+  )
+}
+
 function PlaceRows() {
   return (
     <List>
-      {['w-2/5', 'w-1/2', 'w-1/3', 'w-2/5', 'w-1/4', 'w-1/3'].map((width, row) => (
-        <li key={row} className={clsx(ROW, 'min-h-14 py-3')}>
+      {['w-2/5', 'w-1/2', 'w-1/3', 'w-2/5', 'w-1/4', 'w-1/3'].map((width) => (
+        <ListItemRow key={width}>
           <SkeletonLine className="flex-grow text-lg" width={width} />
           <SkeletonLine className="me-1 text-sm" width="w-5" />
-          {CHEVRON}
-        </li>
+        </ListItemRow>
       ))}
     </List>
   )
@@ -258,6 +292,38 @@ function ClassCards() {
         </li>
       ))}
     </List>
+  )
+}
+
+/**
+ * The Week's body: each day's classes under its own date band (`DayClasses`), which sticks to the
+ * body's top edge — so the band's own height stands between the body's top and the first card.
+ */
+function WeekDays() {
+  return (
+    <>
+      {[
+        { heading: 'w-32', rows: ['w-3/5', 'w-4/5'] },
+        { heading: 'w-28', rows: ['w-1/2', 'w-2/3'] },
+      ].map(({ heading, rows }) => (
+        <div key={heading}>
+          <div className="flex items-baseline px-gutter py-2">
+            <SkeletonLine className="text-sm" width={heading} />
+          </div>
+          <List>
+            {rows.map((width) => (
+              <ListItemRow key={width}>
+                {/* A class's own name, then its time and town under it. */}
+                <div className="flex-grow">
+                  <SkeletonLine className="text-lg" width={width} />
+                  <SkeletonLine className="text-sm" width="w-2/5" />
+                </div>
+              </ListItemRow>
+            ))}
+          </List>
+        </div>
+      ))}
+    </>
   )
 }
 
@@ -340,7 +406,7 @@ function FilterPage() {
 }
 
 /** The month grid below the calendar's header: a weekday row over five rows of days. */
-function CalendarPage() {
+function MonthGrid() {
   return (
     <div className="flex flex-col gap-2 px-gutter py-2">
       <div className="grid grid-cols-7 gap-1">
@@ -371,7 +437,7 @@ export function SkeletonBody({ body, cta = true }: { body: SkeletonBodyKind; cta
     <div {...LOADING}>
       <p className="sr-only" role="status">
         {t(
-          body === 'places' || body === 'classes' || body === 'calendar'
+          body === 'places' || body === 'classes' || body === 'month' || body === 'week'
             ? 'common.a11y.finding_classes'
             : 'common.a11y.loading',
         )}
@@ -379,10 +445,11 @@ export function SkeletonBody({ body, cta = true }: { body: SkeletonBodyKind; cta
       <SkeletonGroup>
         {body === 'places' && <PlaceRows />}
         {body === 'classes' && <ClassCards />}
+        {body === 'week' && <WeekDays />}
         {body === 'class' && <ClassPage cta={cta} />}
         {body === 'form' && <RegistrationPage />}
         {body === 'filters' && <FilterPage />}
-        {body === 'calendar' && <CalendarPage />}
+        {body === 'month' && <MonthGrid />}
       </SkeletonGroup>
     </div>
   )
@@ -403,7 +470,7 @@ export interface SkeletonProps {
  * keeps its real header and draws only `SkeletonBody`.
  */
 export function Skeleton({ shape, cta, direction = 'left' }: SkeletonProps) {
-  const { header } = shape
+  const { header, body } = shape
   const panel = drawer({ direction, mode: 'anchored' })
 
   return (
@@ -428,7 +495,7 @@ export function Skeleton({ shape, cta, direction = 'left' }: SkeletonProps) {
           data-band="header"
         >
           {header === 'calendar' ? (
-            <SkeletonCalendarControls />
+            <SkeletonCalendarControls week={body === 'week'} />
           ) : (
             <SkeletonHeader
               header={
