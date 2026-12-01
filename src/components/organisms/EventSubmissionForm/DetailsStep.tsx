@@ -104,7 +104,7 @@ export function DetailsStep({
 
       <FormField
         optional
-        error={errors.website && t('submit.errors.online_url')}
+        error={errors.website && t('submit.errors.website')}
         htmlFor="submit-website"
         label={t('submit.details.website_label')}
       >

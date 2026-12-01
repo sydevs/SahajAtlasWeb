@@ -2049,7 +2049,12 @@
             "online_url": {
               "type": "string",
               "default": "Enter a link starting with https://",
-              "description": "Place or Details: a link that is not a web address."
+              "description": "Place: an online class’s join link that is not a web address."
+            },
+            "website": {
+              "type": "string",
+              "default": "Enter a web address starting with https://",
+              "description": "Details: a website that is not a web address."
             },
             "room_time": {
               "type": "string",
