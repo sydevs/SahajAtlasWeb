@@ -1,16 +1,18 @@
-import { type ReactNode } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { ChevronDown, X } from 'lucide-react'
+import { ChevronDown, Funnel, X } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
 import { Dropdown } from '@/components/atoms/Dropdown'
 import { HoverLabel } from '@/components/atoms/HoverLabel'
+import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/Modal'
 import {
   DayFilter,
   FormatFilter,
   LanguageFilter,
   MoreFilters,
+  SearchFilters,
   TimeFilter,
 } from '@/components/organisms/SearchFilters'
 import { WhereFilter, type WhereFilterProps } from '@/components/organisms/WhereFilter'
@@ -18,11 +20,14 @@ import { useSearchFocus } from '@/config/store'
 import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterLabels } from '@/hooks/use-filter-labels'
+import { useFilterRecovery } from '@/hooks/use-filter-recovery'
+import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
 import { useNearVisitor } from '@/hooks/use-near-me'
 import { usePlaceName } from '@/hooks/use-place-name'
 import {
   type EventFilters,
+  activeFilterCount,
   hasActiveFilters,
   isDateRestricted,
   parseCenter,
@@ -58,6 +63,12 @@ export type FilterMenusProps = {
    * `floating`: buttons lifted off the map, beside its own controls in Mapbox's control corner.
    */
   variant?: Variant
+  /**
+   * Inline only: in a box narrower than `@lg`, one Filters button in place of the row, opening
+   * every question at once in a modal. A phone's row wraps into a block taller than the map strip
+   * under it.
+   */
+  collapse?: boolean
 }
 
 // Focuses the list's search box beside the buttons, and leaves no request behind where none is
@@ -163,12 +174,150 @@ function FilterMenu({
 }
 
 /**
+ * The Filters button a narrow toolbar shows instead of the row, and the modal it opens: the
+ * filter drawer's questions and footer, writing the URL on every tap as the row does. Closing
+ * leaves the visitor on the list the answers already narrowed.
+ */
+function FilterPanelButton({
+  value,
+  onChange,
+  onClear,
+  where,
+  className,
+}: {
+  value: EventFilters
+  onChange: (next: EventFilters) => void
+  onClear: () => void
+  where: Omit<WhereFilterProps, 'counts' | 'onSearchInstead'>
+  className?: string
+}) {
+  const { t } = useLocale()
+  const [open, setOpen] = useState(false)
+  // "Search instead" sends focus to the list's search box, which the modal's own focus restore
+  // would otherwise take straight back to this button.
+  const searching = useRef(false)
+  const count = activeFilterCount(useEventFilters())
+  const label = count > 0 ? `${t('filters.chrome.title')} (${count})` : t('filters.chrome.title')
+
+  return (
+    <>
+      <Button
+        {...buttonLook('inline', count > 0)}
+        className={clsx(className, count === 0 && 'border-gray-6')}
+        radius="full"
+        onClick={() => setOpen(true)}
+      >
+        <Funnel aria-hidden size={16} />
+        <span className="literal-count">{label}</span>
+      </Button>
+      <Modal open={open} onOpenChange={setOpen}>
+        <ModalContent
+          closeLabel={t('common.chrome.close')}
+          title={t('filters.chrome.title')}
+          onCloseAutoFocus={(event) => {
+            if (!searching.current) return
+            searching.current = false
+            event.preventDefault()
+            focusSearch()
+          }}
+        >
+          {/* Mounted only while open, so the live counts are taken only while someone chooses. */}
+          <FilterPanel
+            value={value}
+            where={{
+              ...where,
+              onSearchInstead: () => {
+                searching.current = true
+                setOpen(false)
+              },
+            }}
+            onChange={onChange}
+            onClear={onClear}
+            onDone={() => setOpen(false)}
+          />
+        </ModalContent>
+      </Modal>
+    </>
+  )
+}
+
+function FilterPanel({
+  value,
+  onChange,
+  onClear,
+  onDone,
+  where,
+}: {
+  value: EventFilters
+  onChange: (next: EventFilters) => void
+  onClear: () => void
+  onDone: () => void
+  where: Omit<WhereFilterProps, 'counts'>
+}) {
+  const { t } = useLocale()
+  const facets = useFilterCounts(value)
+  const count = facets?.counts.total
+  const answered = hasActiveFilters({ ...value, region: null })
+  const removal = useFilterRecovery(value, count === 0 ? facets?.recovery : undefined, onChange)
+  // Nothing matches, and removing any one answer still finds nothing: Clear is the way out.
+  const clearLeads = count === 0 && !removal
+
+  return (
+    <>
+      <ModalBody className="pb-4">
+        <SearchFilters
+          facets={facets}
+          value={value}
+          where={<WhereFilter {...where} counts={facets?.counts.format} />}
+          onChange={onChange}
+        />
+      </ModalBody>
+      <ModalFooter className="flex-wrap items-center">
+        {count === 0 && (
+          <p className="w-full text-sm text-foreground" role="status">
+            {t('filters.chrome.no_match')}
+          </p>
+        )}
+        {answered && (
+          <Button
+            className={clearLeads ? 'flex-1' : undefined}
+            color={clearLeads ? 'primary' : 'neutral'}
+            variant={clearLeads ? 'solid' : 'flat'}
+            onClick={onClear}
+          >
+            {t('filters.chrome.clear')}
+          </Button>
+        )}
+        {removal ? (
+          <Button className="min-w-0 flex-1" color="primary" onClick={removal.apply}>
+            <span className="truncate">{removal.label}</span>
+          </Button>
+        ) : (
+          !clearLeads && (
+            <Button
+              className="flex-1"
+              color={answered ? 'primary' : 'neutral'}
+              variant={answered ? 'solid' : 'flat'}
+              onClick={onDone}
+            >
+              {answered && count !== undefined
+                ? t('filters.chrome.show_classes', { count })
+                : t('common.chrome.close')}
+            </Button>
+          )
+        )}
+      </ModalFooter>
+    </>
+  )
+}
+
+/**
  * The filters on a computer: Where, When and Language, each a button whose menu asks the phone's
  * own questions (`shownGroups`) from the same blocks. They read and write the URL
  * (`useFilterEditor`), and every tap applies at once. A button with an answer is filled and names
  * it ("Tue · Evening"); Where names the place in scope, as an answer where a place was searched.
  */
-export function FilterMenus({ variant = 'inline' }: FilterMenusProps) {
+export function FilterMenus({ variant = 'inline', collapse = false }: FilterMenusProps) {
   const { t } = useLocale()
   const { filters: value, write: onChange, clear: onClear, where } = useFilterEditor('buttons')
   const [searchParams] = useSearchParams()
@@ -216,7 +365,7 @@ export function FilterMenus({ variant = 'inline' }: FilterMenusProps) {
     </HoverLabel>
   )
 
-  return (
+  const row = (
     <div
       aria-label={t('filters.chrome.title')}
       // On the map the row is part of Mapbox's control corner (`MapControls`), which places it.
@@ -257,5 +406,22 @@ export function FilterMenus({ variant = 'inline' }: FilterMenusProps) {
         </FilterMenu>
       )}
     </div>
+  )
+
+  if (variant !== 'inline' || !collapse) return row
+
+  // Both drawn, and the box's width picks one in CSS (#107): no measuring, and no first frame
+  // of the wrong one.
+  return (
+    <>
+      <div className="hidden @lg:contents">{row}</div>
+      <FilterPanelButton
+        className="@lg:hidden"
+        value={value}
+        where={where}
+        onChange={onChange}
+        onClear={onClear}
+      />
+    </>
   )
 }

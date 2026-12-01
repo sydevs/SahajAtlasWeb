@@ -63,6 +63,23 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
+        description="Collapsed, in a box narrower than 512px, as on a phone above the inline map: one Filters button, counting the answers, opens every question in a modal."
+        title="Collapsed"
+      >
+        <div className="flex flex-col gap-4">
+          {['/search', '/search?days=2&time=evening&langs=en'].map((path) => (
+            <StoryAddress key={path} path={path}>
+              <div className="@container w-[360px] max-w-full">
+                <Row>
+                  <FilterMenus collapse />
+                </Row>
+              </div>
+            </StoryAddress>
+          ))}
+        </div>
+      </StorySection>
+
+      <StorySection
         description="Each button names its question. A place page's Where names the place without filling."
         title="Nothing chosen"
       >
