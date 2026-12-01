@@ -95,9 +95,9 @@ test('a sized slot opens inline, grows to its content, and expands the map on re
 
   await atlas.getByRole('button', { name: en.common.map.expand, exact: true }).click()
 
-  // The panel inside is a dialog too, named for the page, which reads the same; the expanded map
-  // holds it, so it comes first.
-  const expanded = atlas.getByRole('dialog', { name: en.countries.title, exact: true }).first()
+  // The map's own dialog, named apart from the panel it holds (#560) — which carries the page's
+  // name, so locating it by that would find the panel instead.
+  const expanded = atlas.getByRole('dialog', { name: a11y.common.expanded_map, exact: true })
 
   await expect(expanded).toBeVisible()
   await expanded.getByRole('button', { name: en.common.map.close, exact: true }).click()
@@ -126,9 +126,9 @@ test('a box too small for the atlas shows its heading and "Expand map" alone', a
 
   await expand.click()
 
-  // The panel inside is a dialog too, named for the page, which reads the same; the expanded map
-  // holds it, so it comes first.
-  const expanded = atlas.getByRole('dialog', { name: en.countries.title, exact: true }).first()
+  // The map's own dialog, named apart from the panel it holds (#560) — which carries the page's
+  // name, so locating it by that would find the panel instead.
+  const expanded = atlas.getByRole('dialog', { name: a11y.common.expanded_map, exact: true })
 
   await expect(expanded).toBeVisible()
   await expect(expanded.getByRole('link', { name: UNITED_KINGDOM })).toBeVisible()

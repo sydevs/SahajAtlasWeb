@@ -1,8 +1,9 @@
 import type { Locator, Page, Route } from '@playwright/test'
 
 import { SAHAJCLOUD_API_KEY, SAHAJCLOUD_EVENT, regionNodes } from '../../src/mocks/sahajcloud'
+import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 
-import { expect, hostPage, test, widget } from './fixtures'
+import { copy, expect, hostPage, test, widget } from './fixtures'
 import { LANE_API_ORIGIN } from './lane.mjs'
 
 /**
@@ -195,10 +196,14 @@ for (const viewport of VIEWPORTS) {
 
     await page.goto(hostPage('full-map.html', CITY.route))
     // Awaited before anything is measured: the tree arrives on its own schedule, and reading the
-    // shape ahead of it would measure the cold chrome instead. Scoped to the open drawer's own
-    // header, as `shape` is — an ancestor's drawer names this place's parent, not this place.
+    // shape ahead of it would measure the cold chrome instead. The page heading is what names the
+    // place inline — the drawer's own header keeps its subtitle and hides its title there, so
+    // waiting on that title would wait for something this form never draws.
     await expect(
-      widget(page).locator('[data-band="header"]').last().getByText(CITY.name, { exact: true }),
+      widget(page).getByRole('heading', {
+        name: copy(en.countries.place_title, { place: CITY.name }),
+        exact: true,
+      }),
     ).toBeVisible()
     await expect(widget(page).locator('[data-sy-loading]').first()).toBeVisible()
     const loading = await shape(widget(page))

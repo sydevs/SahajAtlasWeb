@@ -1,3 +1,4 @@
+import a11y from '../../src/config/a11y/en.json' with { type: 'json' }
 import { SAHAJCLOUD_EVENT } from '../../src/mocks/sahajcloud'
 import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 
@@ -46,8 +47,10 @@ test('browsing the expanded map moves the URL and the drawers, and Back retraces
   // The drawer stack lives in the expanded map; inline, the same views sit in the page.
   await widget(page).getByRole('button', { name: en.common.map.expand, exact: true }).click()
 
+  // The map's own dialog, not the panel inside it: both are dialogs, and the panel carries the
+  // page's name (#560).
   const atlas = widget(page).getByRole('dialog', {
-    name: en.countries.title,
+    name: a11y.common.expanded_map,
     exact: true,
   })
   const heading = (title: string) => atlas.getByRole('heading', { name: title, exact: true })
