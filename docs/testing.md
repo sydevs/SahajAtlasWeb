@@ -146,37 +146,25 @@ nothing. ⚠ What the collapse must not lose is the lesson under `failed`: never
 re-run a job that will fail identically. Each row above points at the one step that can answer
 it.
 
-**That lesson has a converse.** A
-Cloudflare outage during the upload is the one publish failure a re-run _does_ repair, and until
-#573 the report told the reader the opposite — on 2026-11-30 the upload died with
-`GET /accounts/…/workers/services/sahajatlas-web -> 503 Service Unavailable`, the report said a
-re-run "fails identically", and the loop spent a `fix-ci` session on an outage no commit caused.
-So that row's annotation is **titled** `infrastructure-failure`: the dispatcher in
-`sydevs/claude-workflow` classifies a red check off that title (`ci.infraLabel`) and re-runs the
-job itself, up to `ceilings.ciInfraReruns` per head, before handing it to a person. ⚠ **The title
-is a cross-repo spelling, and a one-sided rename is silent** — this repo would keep emitting a
-title nobody classifies on, and the red would look ordinary.
+**That lesson has a converse.** A Cloudflare outage during the upload is the one publish failure
+a re-run _does_ repair, and until #573 the report told the reader the opposite, so the loop spent
+a `fix-ci` session on an outage no commit caused. That row's annotation is **titled**
+`infrastructure-failure`: the dispatcher in `sydevs/claude-workflow` classifies a red check off
+that title (`ci.infraLabel`) and re-runs the job itself, up to `ceilings.ciInfraReruns` per head,
+before handing it to a person. ⚠ **The title is a cross-repo spelling, and a one-sided rename is
+silent** — this repo would keep emitting a title nobody classifies on, and the red would look
+ordinary.
 
-⚠ **The signature is read from wrangler's own output file, and the two sources you would reach
-for first do not carry it.**
-`cloudflare/wrangler-action` declares a `command-stderr` output, but `wranglerCommands` rethrows
-the exec error before its two `setOutput` calls, so a **failed** publish sets neither it nor
-`command-output` — the guard step reads `command-output` safely only because its `if:` is
-implicitly `success()`. And wrangler's debug log, which the publish step's own last line names,
-appends asynchronously: driving wrangler 4.150.0 against a 503 stub reproduced the outage
-message on stderr both times and left it out of the log file both times. What survives is
-`{"type":"command-failed"}` in the structured output file, written with `appendFileSync`. ⚠ Do
-not tidy the directory glob away by setting `WRANGLER_OUTPUT_FILE_PATH` on the publish step: it
-takes precedence over the directory the action chose, the action reads `deployment-url` out of
-that directory, and the guard would then refuse an empty address on every **healthy** publish.
+⚠ **The signature is wrangler's malformed-response text, read from its structured output file.**
+The report step's own comment in `ci.yml` owns why — which sources a failed publish leaves empty,
+and why `WRANGLER_OUTPUT_FILE_PATH` must never tidy the directory glob away. The measurement
+behind it: wrangler 4.150.0 driven against a 503 stub put the message on stderr both times and
+left it out of the debug log both times, so the structured entry is what survives that exit.
 
-What the entry carries is the message alone, never the status — so the match is wrangler's
-malformed-response text, which is what an edge 5xx produces and what no credential, `--config`
-or rejected asset can produce, since those answer in well-formed JSON. ⚠ **A 5xx that arrives
-AS well-formed JSON renders no status either, and stays untitled** — only the observed shape is
-classified. An unreadable cause is treated as this repo's.
-`scripts/ci-workflows.test.ts` runs the step's own shell over a recorded artifact to pin all
-three branches, because a live outage is the only other thing that exercises them.
+⚠ **A 5xx that arrives AS well-formed JSON stays untitled**, since that entry carries the
+message alone and never the status — only the observed shape is classified, and an unreadable
+cause is treated as this repo's. `scripts/ci-workflows.test.ts` runs the step's own shell over a
+recorded artifact to pin the branches.
 
 Four findings from the subsystem this replaced, worth keeping so nobody re-derives them:
 
