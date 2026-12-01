@@ -95,7 +95,7 @@ describe('a mistyped email', () => {
     await mount()
     await typeAndLeave('anna@gmail')
 
-    expect(container.querySelector('#email-error')?.textContent).toBe('registration.errors.email')
+    expect(container.querySelector('#email-error')?.textContent).toBe('common.form_errors.email')
     expect(email().getAttribute('aria-invalid')).toBe('true')
     expect(email().getAttribute('aria-describedby')).toBe('email-error')
     // The browser's own bubble never gets a say.
@@ -112,7 +112,7 @@ describe('a mistyped email', () => {
     })
 
     expect(container.querySelector('#email-error')?.textContent).toBe(
-      'common.report_errors.disposable_email',
+      'common.form_errors.disposable_email',
     )
   })
 
@@ -131,7 +131,7 @@ describe('a mistyped email', () => {
     await mount()
 
     expect(email().value).toBe('anna@gmail')
-    expect(container.querySelector('#email-error')?.textContent).toBe('registration.errors.email')
+    expect(container.querySelector('#email-error')?.textContent).toBe('common.form_errors.email')
   })
 })
 

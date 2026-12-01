@@ -1,4 +1,4 @@
-import en from '../../src/config/translations.en.json' with { type: 'json' }
+import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 
 import { expect, hostPage, test, widget } from './fixtures'
 

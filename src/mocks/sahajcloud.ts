@@ -13,7 +13,7 @@ import type { RegionNode } from '@/types'
 import { mockEvent, mockEventImages, mockEventSlimList } from './events'
 import { mockGeojson, mockRegionNodes } from './regions'
 
-import translations from '@/config/translations.en.json' with { type: 'json' }
+import { DECLARED_ENGLISH as translations } from '@/config/translations'
 import { CLIENT_PAGE_LIMIT } from '@/config/api/paginate'
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json }

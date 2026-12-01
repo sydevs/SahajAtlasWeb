@@ -145,7 +145,7 @@ function MonthBox({ entry, locale }: { entry: CalendarEntry; locale: string }) {
   const { t } = useTranslation()
   const time = formatTimeRange(entryTime(entry.start), null, locale)
   // An online class is anywhere, so its box says so where an in-person one names its town.
-  const where = entry.online ? t('event.display.online') : (entry.place ?? entry.name)
+  const where = entry.online ? t('common.format.online') : (entry.place ?? entry.name)
   const text = `${time} ${where}`
   const named = where !== entry.name
 

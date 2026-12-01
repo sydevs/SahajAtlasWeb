@@ -10,7 +10,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, opts?: { shown?: number; total?: number }) =>
       ({
-        'search.results.more': 'Show more',
+        'common.chrome.show_more': 'Show more',
         'search.results.farther': 'Show distant events',
         'search.a11y.results_showing': `Showing ${opts?.shown} of ${opts?.total} classes`,
       })[key] ?? key,

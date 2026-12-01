@@ -132,7 +132,7 @@ export function LoadMore({
           onClick={() => onReveal('press')}
         >
           {loading && <Spinner decorative color="current" size="sm" />}
-          {more === 'farther' ? t('search.results.farther') : t('search.results.more')}
+          {more === 'farther' ? t('search.results.farther') : t('common.chrome.show_more')}
         </Button>
       )}
       <span aria-live="polite" className="sr-only" role="status">
