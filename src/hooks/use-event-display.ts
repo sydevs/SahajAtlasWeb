@@ -253,7 +253,6 @@ export function useEventDisplay(event: DisplayableEvent): EventDisplayStrings {
       : null
 
     const locality = localityName(event.address?.city, event.region?.name)
-    const town = locality ?? ''
     const originCity = locality ?? zoneCity(origin?.zoneName)
 
     // ── Where ──
@@ -265,8 +264,8 @@ export function useEventDisplay(event: DisplayableEvent): EventDisplayStrings {
     const whereLine = display.online
       ? `${t('common.format.online')} • ${t('event.display.hosted_from', { city: originCity })}`
       : townOnly
-        ? town
-        : streetAndCity(event.address?.street, event.address?.city) || town
+        ? (locality ?? '')
+        : streetAndCity(event.address?.street, event.address?.city) || locality || ''
     // A listing that hides the street hides its postcode and room too: each is a near-exact place.
     const showsStreet = !display.online && !townOnly
     // Added as typed, even where the street seems to hold it already: a house number can read
