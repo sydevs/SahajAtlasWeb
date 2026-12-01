@@ -2,9 +2,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
-import { SkeletonBody, calendarControls, skeletonShape } from './Skeleton'
+import { SkeletonBody, skeletonShape } from './Skeleton'
 
 import { BootFallback } from '@/views/BootFallback'
+import { calendarControls } from '@/views/CalendarView/calendar-chrome'
 import { resolveStack } from '@/lib/shape/path'
 
 // Node-only SSR assertions (see `docs/testing.md`). Every key renders as itself.

@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { DrawerErrorFallback, DrawerLoading } from './fallbacks'
 
-import { calendarControls } from '@/components/organisms/Skeleton/Skeleton'
+import { calendarControls } from '@/views/CalendarView/calendar-chrome'
 import { atlasError } from '@/lib/report'
 
 // The chrome a view keeps while it loads or after it threw mirrors the loaded view's header,

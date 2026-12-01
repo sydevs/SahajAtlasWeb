@@ -24,7 +24,6 @@ import {
   resolveStack,
 } from '@/lib/shape'
 import {
-  CALENDAR_HEADER,
   LOADING_BODY_CLIP,
   SkeletonBody,
   SkeletonCalendarControls,
@@ -32,6 +31,7 @@ import {
   SkeletonLocation,
   skeletonShape,
 } from '@/components/organisms/Skeleton/Skeleton'
+import { CALENDAR_HEADER } from '@/views/CalendarView/calendar-chrome'
 import { BackButton, NavHeader, NavRow } from '@/views/nav'
 import { pageHeader } from '@/views/nav-names'
 import {

@@ -13,6 +13,8 @@ import { RESULTS_BAND, drawer } from '@/components/atoms/Drawer/drawer-style'
 import { List } from '@/components/molecules/List/List'
 import { guessListsPlaces } from '@/lib/shape/hierarchy'
 import { tv } from '@/styles/tv'
+// The real header's own layout, which this chrome stands in for, so the two cannot drift.
+import { CALENDAR_HEADER, calendarControls } from '@/views/CalendarView/calendar-chrome'
 
 // The loading panel: a few generic shapes, one set for every view that loads, shared by the boot
 // panel and the drawer's own loading state. Each is sized like what replaces it — a 56px place
@@ -145,25 +147,6 @@ export function skeletonShape(
       return { header: 'calendar', body: view }
   }
 }
-
-/** CalendarView's header band: Back and Filters, the place's name, then `calendarControls`. */
-export const CALENDAR_HEADER = 'max-w-none flex-wrap items-center gap-x-3 gap-y-2'
-
-/**
- * The view switch and the date between its arrows, in CalendarView's header and in the chrome that
- * stands for it — one definition, because a chrome drawing a different number of rows from the
- * header is a 40px step under everything below it (#494, #565, #576).
- *
- * The Month shares a row, which its twelve month names fit (#574). The Week takes a row each,
- * because nothing bounds a date range: `Intl.formatRange` writes BOTH years across a year
- * boundary whatever fields are asked for, so no format can be chosen that fits. Measured at the
- * 302px row of the 352px panel: the switch is 150.58px and the range runs 147.3px ("Jun 7 – 13")
- * to 254.75px ("Dec 29, 2027 – Jan 4, 2028"), so even the narrowest week overflows by 4px.
- */
-export const calendarControls = tv({
-  base: 'flex w-full gap-2',
-  variants: { week: { true: 'flex-col items-start', false: 'flex-wrap items-center' } },
-})
 
 // A field's drawn height, 46px on a touch screen (`field-height` in globals.css).
 const FIELD_HEIGHT = 'h-[38px] pointer-coarse:h-[46px]'

@@ -7,10 +7,10 @@ import { ChevronRight } from 'lucide-react'
 
 import { MonthView } from './MonthView'
 import { WeekList } from './WeekList'
+import { CALENDAR_HEADER, calendarControls } from './calendar-chrome'
 
 import { Button } from '@/components/atoms/Button'
 import { DrawerBody, DrawerHeader } from '@/components/atoms/Drawer'
-import { CALENDAR_HEADER, calendarControls } from '@/components/organisms/Skeleton/Skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
 import { ActiveFilterChips, ResetErrorBoundary } from '@/components/molecules'
 import api, { regionsQuery } from '@/config/api'
