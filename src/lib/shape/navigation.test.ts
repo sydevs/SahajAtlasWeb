@@ -180,6 +180,22 @@ describe('backStep — closing the filters', () => {
     })
   })
 
+  // The Week is the calendar on a second route (#576), and its own list is the filtered classes
+  // just as the Month's is — a path comparison sent these answers to `/search` instead.
+  it('returns to the Week the overlay covers, not to the search', () => {
+    expect(backStep({ pathname: '/calendar/week/filters', search: '?days=2' })).toEqual({
+      to: '/calendar/week?days=2',
+      how: 'replace',
+    })
+    expect(
+      backStep({
+        pathname: '/calendar/week/filters',
+        search: '?days=2&week=2026-12-29',
+        state: { depth: 2, from: '/calendar/week?week=2026-12-29' },
+      }),
+    ).toEqual({ to: '/calendar/week?days=2&week=2026-12-29', how: 'history' })
+  })
+
   it('closes like any view with nothing answered', () => {
     expect(backStep({ pathname: '/gb/filters', state: { depth: 1, from: '/gb' } })).toEqual({
       to: '/gb',
