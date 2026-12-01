@@ -28,16 +28,27 @@ import { readRepoSource } from '@/test-support/repo-source'
 const BRAND = /sahaj\s*atlas|we\s?meditate/i
 
 /**
- * The committed English snapshot: what `pnpm sync:translations --write` pulls out of SahajCloud,
- * and the copy the widget boots with (#198).
+ * The key declaration: every key's English, and the copy the widget boots with (#198, #559).
  *
  * ⚠ **This checks one locale where it used to check ten, and that is a real narrowing.** The nine
- * other languages now live in the CMS, where nothing here can read them — a brand name typed into
- * the French copy is caught by a SahajCloud-side gate or not at all. What this still holds is the
+ * other languages live in the CMS, where nothing here can read them — a brand name typed into the
+ * French copy is caught by a SahajCloud-side gate or not at all. What this still holds is the
  * direction that matters most: English is the source every translator works from, so a brand name
- * reaches the other nine through it.
+ * reaches the other nine through it. It also reads the translator notes, which a translator does.
+ *
+ * ⚠ **The root `$comment` is dropped first, and only it.** That key is the cross-repo sync
+ * pointer, so it names the repositories by name — nothing renders it to anybody, and leaving it
+ * in scope would fail this check for saying where the file goes.
  */
-const copySnapshot = () => 'src/config/translations.en.json'
+const DECLARATION = 'src/config/translations/schema.json'
+
+const declarationCopy = () => {
+  const declared = JSON.parse(readRepoSource(DECLARATION))
+
+  delete declared.$comment
+
+  return JSON.stringify(declared)
+}
 
 /**
  * Source files that carry user-visible copy.
@@ -64,8 +75,8 @@ const COPY_FILES = [
 ]
 
 describe('no brand names reach a visitor', () => {
-  it(copySnapshot(), () => {
-    expect(readRepoSource(copySnapshot())).not.toMatch(BRAND)
+  it(DECLARATION, () => {
+    expect(declarationCopy()).not.toMatch(BRAND)
   })
 
   it.each(COPY_FILES)('%s', (file) => {

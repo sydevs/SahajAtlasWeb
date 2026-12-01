@@ -366,11 +366,11 @@ const offerLabel = (t: ReturnType<typeof useTranslation>['t'], offer: RecoveryOf
     case 'countries':
       return t('common.errors.browse_countries')
     case 'city':
-      return t('common.errors.classes_near_city', { city: offer.name })
+      return t('countries.near_city', { city: offer.name })
     case 'country-site':
       return t('search.country_site.cta', { country: offer.name })
     default:
-      return t('common.errors.back_to_region', { region: offer.name })
+      return t('common.errors.see_region', { region: offer.name })
   }
 }
 

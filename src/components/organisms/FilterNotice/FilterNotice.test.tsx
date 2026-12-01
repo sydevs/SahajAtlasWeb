@@ -39,7 +39,7 @@ describe('FilterNotice — no match', () => {
     recovery = { group: 'days', count: 3, patch: { daysOfWeek: [] } }
     const html = renderToStaticMarkup(<FilterNotice kind="no-match" />)
 
-    expect(html).toContain('filters.chrome.no_results_classes')
+    expect(html).toContain('filters.chrome.no_match')
     expect(html.indexOf('filters.chrome.widen')).toBeGreaterThan(-1)
     expect(html.indexOf('filters.chrome.widen')).toBeLessThan(html.indexOf('filters.chrome.clear'))
   })

@@ -565,7 +565,6 @@ describe("ci.yml's gate job, on formatting", () => {
     for (const path of [
       'src/types/payload/',
       'src/lib/shape/atlas-url-contract.json',
-      'src/config/translations.en.json',
       'pnpm-lock.yaml',
       '.claude/',
       '.mcp.json',
