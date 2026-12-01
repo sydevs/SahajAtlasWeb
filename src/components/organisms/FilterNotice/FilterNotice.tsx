@@ -67,7 +67,7 @@ function NoMatch({ filters }: { filters: EventFilters }) {
 
   return (
     <div className="flex flex-col items-start gap-1 px-gutter py-4 text-sm" role="status">
-      <p className="text-gray-11">{t('filters.chrome.no_results_classes')}</p>
+      <p className="text-gray-11">{t('filters.chrome.no_match')}</p>
       {removal && (
         <Button color="primary" variant="link" onClick={removal.apply}>
           {removal.label}

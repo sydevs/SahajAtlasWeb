@@ -1,5 +1,5 @@
-import en from '../../src/config/translations.en.json' with { type: 'json' }
 import a11y from '../../src/config/a11y/en.json' with { type: 'json' }
+import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 
 import { MAPBOX_CHUNK, expect, hostPage, rendered, test, widget } from './fixtures'
 

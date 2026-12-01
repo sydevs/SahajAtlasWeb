@@ -157,9 +157,12 @@ export const formatWeekday = (
 export const weekdayNames = (locale: string, width: 'long' | 'short' = 'long'): string[] =>
   Info.weekdays(width, { locale })
 
-/** A month and its year: "November 2026". */
-export const formatMonth = (at: DateTime, locale: string): string =>
-  at.setLocale(locale).toLocaleString({ month: 'long', year: 'numeric' })
+/** A month and its year: "November 2026", or "Nov 2026" where the box is too narrow for it. */
+export const formatMonth = (
+  at: DateTime,
+  locale: string,
+  width: 'long' | 'short' = 'long',
+): string => at.setLocale(locale).toLocaleString({ month: width, year: 'numeric' })
 
 /**
  * How far off a date is, counted in `unit`, to lead a phrase: "Today", "Next week", "In 2 weeks".

@@ -85,9 +85,9 @@ const REFUSAL_MESSAGE_KEYS: Record<RegistrationErrorCode, TranslationKey> = {
   ...STATE_MESSAGE_KEYS,
   event_not_found: 'common.errors.unavailable',
   ...INPUT_REFUSAL_KEYS,
-  captcha_failed: 'registration.form.captcha_retry',
-  captcha_unavailable: 'registration.form.captcha_retry',
-  content_unscannable: 'registration.form.captcha_retry',
+  captcha_failed: 'common.form_errors.captcha',
+  captcha_unavailable: 'common.form_errors.captcha',
+  content_unscannable: 'common.form_errors.captcha',
 }
 
 /**
@@ -124,7 +124,7 @@ const unansweredKey = (error: unknown): TranslationKey => {
   if (kind === 'offline') return 'common.errors.offline'
   if (kind === 'server') return 'common.errors.server'
 
-  return 'registration.form.captcha_retry'
+  return 'common.form_errors.captcha'
 }
 
 /** A field error set from a refusal, as opposed to one the schema raised. */
@@ -420,7 +420,7 @@ export function RegistrationForm({
   const onlineNotice = isOnline && (
     <Alert
       color="primary"
-      description={t('registration.form.online_notice')}
+      description={t('event.display.online_joining_note')}
       icon={false}
       title={t('registration.form.online_notice_title')}
       variant="bordered"
@@ -444,16 +444,12 @@ export function RegistrationForm({
       >
         {t('registration.form.submit')}
       </Button>
+      {/* Blocked says nothing here: the Alert above already carries that sentence, and a
+          second line under the button announced the same refusal twice. */}
       <p aria-live="polite" className="min-h-5 text-center text-xs text-gray-11">
-        {isPreview || token
+        {isPreview || token || challengeStatus === 'blocked'
           ? ''
-          : t(
-              challengeStatus === 'blocked'
-                ? 'registration.form.register_when_check_loads'
-                : needsClick
-                  ? 'registration.form.security_check'
-                  : 'registration.form.checking',
-            )}
+          : t(needsClick ? 'registration.form.security_check' : 'registration.form.checking')}
       </p>
     </div>
   )
@@ -542,7 +538,7 @@ export function RegistrationForm({
               <Alert
                 className="w-full"
                 color="secondary"
-                description={t('registration.form.captcha_blocked')}
+                description={t('common.form_errors.captcha_blocked')}
                 role="alert"
               />
               <Button variant="flat" onClick={retryChallenge}>
@@ -559,7 +555,7 @@ export function RegistrationForm({
               color={refusalMessage ? 'secondary' : 'danger'}
               description={failureDescription && t(failureDescription)}
               role="alert"
-              title={t(refusalMessage ?? 'registration.form.error_title')}
+              title={t(refusalMessage ?? 'common.errors.generic')}
             />
           )}
 
@@ -712,7 +708,7 @@ function RegistrationFields({
         render={({ field }) => (
           <FormField
             required
-            error={errors.startingAt && t('registration.errors.starting_at')}
+            error={errors.startingAt && t('registration.errors.first_class')}
             htmlFor={field.name}
             label={t('registration.form.first_class')}
           >
@@ -753,8 +749,8 @@ function RegistrationFields({
       <LabeledInput
         required
         autoComplete="email"
-        error={errorCopy(errors.email, t, 'registration.errors.email')}
-        label={t('registration.form.email')}
+        error={errorCopy(errors.email, t, 'common.form_errors.email')}
+        label={t('common.form.your_email')}
         registration={{
           ...email,
           onBlur: async (event) => {

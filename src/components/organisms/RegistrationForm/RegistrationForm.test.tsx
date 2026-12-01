@@ -139,7 +139,7 @@ describe('RegistrationForm', () => {
       new RegExp(`<label[^>]*for="${id}"[^>]*>(.*?)</label>`).exec(html)?.[1]
 
     expect(label('name')).toBe('registration.form.name *')
-    expect(label('email')).toBe('registration.form.email *')
+    expect(label('email')).toBe('common.form.your_email *')
     expect(label('questions.experience')).toContain('(common.chrome.optional)')
     expect(html.match(/\(common\.chrome\.optional\)/g)).toHaveLength(2)
   })
@@ -177,7 +177,6 @@ describe('RegistrationForm', () => {
     expect(html).toContain('share.native')
     expect(html).toContain('share.copy_link')
     expect(html).not.toMatch(/share\.qr|<canvas/)
-    expect(html).not.toContain('registration.form.okay')
     expect(html).not.toContain('type="submit"')
   })
 

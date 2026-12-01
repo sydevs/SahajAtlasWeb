@@ -5,12 +5,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { dayHeadingParts } from './day-heading'
 
-import { englishT } from '@/test-support/english-t'
+import { englishInstance } from '@/test-support/english-t'
 
 let t: TFunction
 
 beforeAll(async () => {
-  t = await englishT()
+  t = (await englishInstance()).t
 })
 
 const day = (iso: string) => DateTime.fromISO(iso)

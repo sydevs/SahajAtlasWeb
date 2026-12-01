@@ -97,8 +97,14 @@ function CalendarHeader({
   const today = todayISO()
   const isWeek = view === 'week'
   const month = DateTime.fromISO(focused).startOf('month')
+  // The switch and the date share one row, and a long month name decides whether they still fit:
+  // measured at 390px, "November 2026" cleared the row by 0.4px and "December 2026" wrapped it,
+  // growing the header 40px between two months and leaving the loading chrome standing for a
+  // shape it cannot predict. The short name clears it by about 34px in every month.
+  // shortcut: a box narrower than 390px wraps the row again — pass the width signal into the
+  // chrome (`SkeletonCalendarControls`) once one is needed there.
   const label = !isWeek
-    ? formatMonth(month, formatLocale)
+    ? formatMonth(month, formatLocale, fullWidth ? 'long' : 'short')
     : week.isThisWeek
       ? t('calendar.next_7_days')
       : formatDateRange(DateTime.fromISO(week.start), DateTime.fromISO(week.end), formatLocale)

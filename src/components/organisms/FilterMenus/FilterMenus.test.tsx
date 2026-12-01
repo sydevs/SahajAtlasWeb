@@ -90,7 +90,7 @@ describe('FilterMenus — Tuesday evening, online', () => {
 
   it('fills each answered button and names its answer', () => {
     expect(filled(whereButton)).toBe(true)
-    expect(whereButton).toContain('filters.format.online')
+    expect(whereButton).toContain('common.format.online')
     expect(filled(when)).toBe(true)
     expect(when).toContain('Tue · filters.time.evening')
   })
