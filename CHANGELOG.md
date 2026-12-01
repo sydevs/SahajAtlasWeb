@@ -848,6 +848,13 @@ no-referrer`.
 
 ### Fixed
 
+- **A place page's search box no longer jumps down when the page finishes loading.** ([#565]) The
+  loading screen draws the city's own subtitle under its name, as the loaded page does, so the
+  search box and everything under it stay where they were. A place with no subtitle of its own,
+  and any place opened before the widget has read the region list, still move by one line (20px).
+  The online classes page's loading screen carries its own line the same way. No parameter,
+  origin or CSP change.
+
 - **A screen reader can tell the expanded card from the panel inside it.** ([#560]) The dialog
   that a small embed's "Expand map" button opens was named "Free meditation classes", the same as
   the panel inside it. It is now named "Map". Nothing visible changes.
@@ -1636,3 +1643,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#528]: https://github.com/sydevs/SahajAtlasWeb/pull/528
 [#529]: https://github.com/sydevs/SahajAtlasWeb/pull/529
 [#542]: https://github.com/sydevs/SahajAtlasWeb/pull/542
+[#565]: https://github.com/sydevs/SahajAtlasWeb/pull/565

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { fetchPreview, skipWithoutPreview } from './_helpers/preview'
+import { fetchPreviewSettled, skipWithoutPreview } from './_helpers/preview'
 
 // Smoke test: does the published preview serve the SPA shell for a deep link that is
 // not the root?
@@ -18,7 +18,7 @@ import { fetchPreview, skipWithoutPreview } from './_helpers/preview'
 
 describe('SPA deep-link fallback', () => {
   test.skipIf(skipWithoutPreview)('serves the SPA shell at a deep link (/search)', async () => {
-    const res = await fetchPreview('/search')
+    const res = await fetchPreviewSettled('/search')
 
     expect(res.status).toBe(200)
 

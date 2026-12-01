@@ -1,16 +1,19 @@
 import type { Page, Route } from '@playwright/test'
 
-import { SAHAJCLOUD_EVENT } from '../../src/mocks/sahajcloud'
+import { SAHAJCLOUD_EVENT, regionNodes } from '../../src/mocks/sahajcloud'
 
 import { expect, hostPage, test, widget } from './fixtures'
 import { LANE_API_ORIGIN } from './lane.mjs'
 
 /**
- * Holds every SahajCloud read until released, so a spec can measure the loading state — and, for
- * the boot panel, the interface's own code too, so what is on screen is the panel that stands in
- * before it arrives.
+ * Holds SahajCloud reads until released, so a spec can measure the loading state — every read by
+ * default, or just the ones `api` matches — and, for the boot panel, the interface's own code too,
+ * so what is on screen is the panel that stands in before it arrives.
  */
-async function hold(page: Page, boot: boolean) {
+async function hold(
+  page: Page,
+  { boot = false, api = `${LANE_API_ORIGIN}/**` as string | RegExp },
+) {
   let release = () => {}
   const gate = new Promise<void>((resolve) => (release = resolve))
   const wait = async (route: Route) => {
@@ -18,11 +21,31 @@ async function hold(page: Page, boot: boolean) {
     await route.fallback()
   }
 
-  await page.context().route(`${LANE_API_ORIGIN}/**`, wait)
+  await page.context().route(api, wait)
   if (boot) await page.context().route(/\/assets\/FullInterface-[\w-]+\.js$/, wait)
 
   return release
 }
+
+/** The geojson feed alone — every class, every count, every bound the app draws from. */
+const FEED = /\/api\/events\/geojson/
+
+/**
+ * A place whose node carries a subtitle of its own — the line the chrome can only name once the
+ * region tree is cached (#494) — and whose page renders rather than redirecting. Cambridge has a
+ * subtitle too, but the feed holds a single class under it, so its page opens that class instead.
+ * The route and the line come off the tree, so a fixture that stops carrying one fails here
+ * rather than going vacuously green.
+ */
+const cityNode = regionNodes.find((node) => node.slug === 'london')
+
+if (!cityNode?.subtitle || !cityNode.name) {
+  throw new Error('browser lane: the london fixture carries no name and subtitle of its own')
+}
+
+// The scenario waits on the NAME, not on the subtitle: a wait on the line under test would time
+// out before anything was measured, where the shapes say how far the band actually moved.
+const CITY = { route: cityNode.webPath, name: cityNode.name }
 
 /**
  * The panel's shape, as geometry: where each band (header, the search band, body) starts and how
@@ -127,7 +150,7 @@ for (const viewport of VIEWPORTS) {
         page,
       }) => {
         await page.setViewportSize(viewport)
-        const release = await hold(page, boot)
+        const release = await hold(page, { boot })
 
         await page.goto(hostPage('full-map.html', route))
         await expect(widget(page).locator('[data-sy-loading]').first()).toBeVisible()
@@ -147,4 +170,36 @@ for (const viewport of VIEWPORTS) {
       })
     }
   }
+}
+
+// `getRegion` derives a place page from the region tree and the feed, so a `hold` that releases
+// both at once can only ever measure a chrome whose tree has not arrived — no route above reaches
+// the one window where the chrome knows the place's own name and subtitle. Holding the feed alone
+// opens it: the tree lands, the classes do not.
+for (const viewport of VIEWPORTS) {
+  test(`a place: its own subtitle holds the band while its classes arrive (${viewport.name})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    const release = await hold(page, { api: FEED })
+
+    await page.goto(hostPage('full-map.html', CITY.route))
+    // Awaited before anything is measured: the tree arrives on its own schedule, and reading the
+    // shape ahead of it would measure the cold chrome instead. Scoped to the open drawer's own
+    // header, as `shape` is — an ancestor's drawer names this place's parent, not this place.
+    await expect(
+      widget(page).locator('[data-band="header"]').last().getByText(CITY.name, { exact: true }),
+    ).toBeVisible()
+    await expect(widget(page).locator('[data-sy-loading]').first()).toBeVisible()
+    const loading = await shape(page)
+
+    release()
+    await expect(widget(page).locator('[data-sy-loading]')).toHaveCount(0)
+    await page.waitForTimeout(400)
+    const loaded = await shape(page)
+
+    expect(loading, 'a loading panel').not.toBeNull()
+    expect(loaded, 'a loaded panel').not.toBeNull()
+    expectSameShape(loading!, loaded!, false)
+  })
 }

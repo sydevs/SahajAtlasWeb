@@ -299,6 +299,11 @@ source of truth, so all three stay linkable and shareable:
   costs the name and never the control. It is a separate pure module because
   importing `DrawerStack.tsx` to test one string would drag mapbox-gl and vaul
   into the node lane.
+  **The same module owns a page's header text** (`pageHeader`): the title and
+  the line under it, per entry kind, read by the view itself and by the chrome
+  that stands in for it while it loads, so neither can draw a line the other
+  does not. What a place is CALLED sits one layer below, in `placeName`
+  (`lib/shape/country.ts`), which every surface naming a region reads.
 
 Camera control always goes through the `MapController` seam
 (`src/hooks/use-map-controller.tsx`) — never a store, never the map directly.
