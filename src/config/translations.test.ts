@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 
 import { TRANSLATION_SELECT } from './api/fetch'
 import { EN_A11Y, withA11y } from './a11y/a11y'
-import { DECLARED_ENGLISH, SAHAJCLOUD_READER, englishDefaults } from './translations'
+import { DECLARED_ENGLISH, englishDefaults } from './translations'
 import declaration from './translations/schema.json'
 
 import { REGISTRATION_QUESTION_NAMES } from '@/types'
@@ -267,8 +267,8 @@ describe('the declaration', () => {
 
     expect(
       [...new Set(marked.map(([, node]) => node.reader))],
-      `the only reader is \`${SAHAJCLOUD_READER}\``,
-    ).toEqual([SAHAJCLOUD_READER])
+      'the only reader is `sahajcloud`',
+    ).toEqual(['sahajcloud'])
 
     // Nested marks would make the inheritance above ambiguous, and buy nothing: the subtree of a
     // marked node is already out of every widget-facing derivation.

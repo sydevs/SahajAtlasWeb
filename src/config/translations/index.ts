@@ -37,17 +37,6 @@ type SchemaNode = {
 }
 
 /**
- * The one server that may claim a key the widget does not render.
- *
- * ⚠ **Presence of `reader` is what every reader here acts on, never its value**, because a JSON
- * module types a string as `string`: `Node extends { reader: 'sahajcloud' }` can never match, so
- * `Branch` below discriminates on the key being there at all. The value still has to be exactly
- * this, and `config/translations.test.ts` is what holds it — otherwise a typo would silently
- * excuse a key from both directions of that spec.
- */
-export const SAHAJCLOUD_READER = 'sahajcloud'
-
-/**
  * The declared tree, as a type: `{ common: { chrome: { back: string, … }, … }, … }`.
  *
  * This is what types every `t()` key, through `types/i18next.d.ts`. It derives from the
@@ -65,6 +54,12 @@ export type DeclaredTranslations = Branch<typeof schema>
  *
  * The forms come from the leaf's own `default` object, which is why a new plural category needs
  * no edit here.
+ *
+ * ⚠ **A `reader` node is discriminated on the field being THERE, never on its value**, because a
+ * JSON module types a string as `string` and `{ reader: 'sahajcloud' }` can never match. The
+ * value still has to be exactly that, and `config/translations.test.ts` is the only thing holding
+ * it — without that pin a misspelled one would excuse a key from both directions of that spec
+ * while reading as if it had not.
  */
 type Branch<Node> = Node extends { properties: infer Props }
   ? {
