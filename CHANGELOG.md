@@ -868,7 +868,10 @@ no-referrer`.
   their own order, their calendar's Month starts on their own first weekday, and their distances
   stay in kilometres. A visitor whose region does have English data — the UK, the US, Germany,
   Czechia, Australia, India — reads exactly as before. ⚠ A browser naming only `en`, with no
-  region at all, is now read as the US and shows miles; it showed kilometres before.
+  region at all, is now read as the US and shows miles; it showed kilometres before. The share
+  sheet's networks and the Directions menu's map apps are picked for that same region as soon as
+  the widget renders, instead of standing on the universal set until the approximate location
+  lands.
 
 - **A place page's search box no longer jumps down when the page finishes loading.** ([#565]) The
   loading screen draws the city's own subtitle under its name, as the loaded page does, so the
