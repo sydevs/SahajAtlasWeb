@@ -9,6 +9,7 @@ import { useLocale } from './use-locale'
 
 import {
   hasApproximatePlace,
+  localityName,
   resolveEventDisplay,
   scheduleNamesZone,
   streetAndCity,
@@ -251,7 +252,8 @@ export function useEventDisplay(event: DisplayableEvent): EventDisplayStrings {
       ? withZone(formatTimeRange(next, schedule?.endTime ? nextEnd : null, formatLocale))
       : null
 
-    const originCity = event.address?.city ?? event.region?.name ?? zoneCity(origin?.zoneName)
+    const locality = localityName(event.address?.city, event.region?.name)
+    const originCity = locality ?? zoneCity(origin?.zoneName)
 
     // ── Where ──
     // An inactive venue, or a street that names no place, has no precise location (#15).
@@ -262,8 +264,8 @@ export function useEventDisplay(event: DisplayableEvent): EventDisplayStrings {
     const whereLine = display.online
       ? `${t('event.display.online')} • ${t('event.display.hosted_from', { city: originCity })}`
       : townOnly
-        ? event.address?.city || event.region?.name || ''
-        : streetAndCity(event.address?.street, event.address?.city) || event.region?.name || ''
+        ? (locality ?? '')
+        : streetAndCity(event.address?.street, event.address?.city) || (locality ?? '')
     // A listing that hides the street hides its postcode and room too: each is a near-exact place.
     const showsStreet = !display.online && !townOnly
     // Added as typed, even where the street seems to hold it already: a house number can read
