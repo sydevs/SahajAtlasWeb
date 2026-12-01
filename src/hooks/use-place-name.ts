@@ -21,6 +21,10 @@ export function usePlaceName(slug: string | null | undefined): string | undefine
   return useMemo(() => {
     if (!slug) return undefined
 
-    return slugPlaceName(slug, regions?.find((node) => node.slug === slug), countryName)
+    return slugPlaceName(
+      slug,
+      regions?.find((node) => node.slug === slug),
+      countryName,
+    )
   }, [slug, regions, countryName])
 }
