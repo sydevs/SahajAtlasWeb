@@ -9,8 +9,7 @@ import { slugPlaceName } from '@/lib/shape'
 /**
  * What the place a region slug names is CALLED, from the cache-once region tree and the
  * visitor's language. This is the one layer over `slugPlaceName`, for a surface that holds a
- * slug and no place: the applied-filter chips, the Where button, the scope pill, the calendar's
- * title.
+ * slug and no place: the applied-filter chips, the Where button and the scope pill.
  *
  * A surface already holding a tree node calls the rule directly instead — the Back button, the
  * loading chrome, the recovery offer. Not because of how they read the tree, but because none of

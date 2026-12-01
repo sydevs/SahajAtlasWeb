@@ -25,7 +25,6 @@ const SLUG_SURFACES = [
   'components/molecules/ActiveFilterChips/ActiveFilterChips.tsx',
   'components/organisms/FilterMenus/FilterMenus.tsx',
   'components/organisms/WhereFilter/WhereFilter.tsx',
-  'views/CalendarView/CalendarView.tsx',
 ] as const
 
 /**
@@ -34,13 +33,13 @@ const SLUG_SURFACES = [
  *
  * Reads that produce a NAME, and must go through the rule:
  * - `hooks/use-place-name.ts` — the naming layer, which hands the node to `slugPlaceName`.
- * - `hooks/use-recovery-offer.ts` and `views/fallbacks.tsx` — both need the node for more than
- *   its name (a route; `ownSubtitle` and the level), so neither can read a name-only hook. Both
- *   read the tree cache-only, since they render on the failures a second read would amplify.
+ * - `hooks/use-recovery-offer.ts`, `views/fallbacks.tsx` and `views/CalendarView/CalendarView.tsx`
+ *   — each needs the node for more than its name (a route; `ownSubtitle` and the level), so none
+ *   can read a name-only hook. The first two read the tree cache-only, since they render on the
+ *   failures a second read would amplify.
  * - `views/nav.tsx` — feeds `NavNaming.regionNode`, which `slugPlaceName` reads through Back.
  *
  * Reads that produce no name at all — the tree's own mechanics:
- * - `views/CalendarView/CalendarView.tsx` — the route to the place's own list.
  * - `lib/shape/country.ts` — `countryHasPrograms`, a subtree membership test.
  * - `lib/shape/hierarchy.ts` — the index itself, and `ancestorSlugs`.
  * - `lib/shape/filters.ts` — `buildRegionMatcher`, which maps a slug to its subtree's ids.
