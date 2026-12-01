@@ -151,25 +151,3 @@ export const draftPlace = (draft: ListingDraft): PickedPlace | null =>
 /** Where the class sits, for `sendEventSubmission`'s `location`: the address, or an online class's city. */
 export const draftLocation = (draft: ListingDraft): EventSubmissionLocation =>
   draftPlace(draft)?.location ?? {}
-
-/**
- * The place SahajCloud's auto-title names: the building, else the street's first segment
- * (`addressPlaceName` in SahajCloud's `src/lib/eventTitle/compose.ts`). ⚠ Cross-repo copy: change
- * it with SahajCloud's.
- */
-export const draftPlaceName = (draft: ListingDraft): string =>
-  draft.venueName.trim() || draft.address?.street?.split(',')[0]?.trim() || ''
-
-/**
- * Which `event.auto_title` template a start time gets (`titleSlotForLocalTime` in SahajCloud's
- * `src/lib/eventTitle/compose.ts`). ⚠ Cross-repo copy: change it with SahajCloud's.
- */
-export const titleSlot = (startTime: string): 'morning' | 'afternoon' | 'evening' | 'default' => {
-  const hour = Number(startTime.slice(0, 2))
-
-  if (!startTime || !Number.isInteger(hour)) return 'default'
-  if (hour >= 5 && hour < 12) return 'morning'
-  if (hour >= 12 && hour < 17) return 'afternoon'
-
-  return hour >= 17 && hour < 22 ? 'evening' : 'default'
-}

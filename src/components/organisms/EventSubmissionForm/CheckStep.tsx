@@ -14,7 +14,7 @@ import type { ReactNode, Ref } from 'react'
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 
-import { GroupHeading, StepHeading, useAutoTitle } from './fields'
+import { GroupHeading, StepHeading } from './fields'
 
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
@@ -114,7 +114,7 @@ export function CheckStep({
   const { t } = useTranslation()
   const strings = useEventDisplay(listing)
   const baseStrings = useEventDisplay(correction?.event ?? listing)
-  const lines = useLines(draft, strings)
+  const lines = useLines()
 
   return (
     <div className="flex flex-col gap-6">
@@ -188,17 +188,15 @@ export function CheckStep({
 type Lines = Record<string, string>
 
 /** Each line of a listing as words, from a draft and the display strings of what it publishes. */
-function useLines(draft: ListingDraft, strings: EventDisplayStrings) {
+function useLines() {
   const { t } = useTranslation()
   const { formatLocale, languageLabel } = useLocale()
-  const autoTitle = useAutoTitle(draft)
-
   const of = (from: ListingDraft, display: EventDisplayStrings): Lines => {
     const { primary, time } = display.surfaces.page.when
     const online = from.eventType === 'online'
 
     return {
-      title: from.title.trim() || (from === draft ? (autoTitle ?? '') : ''),
+      title: from.title.trim(),
       when: from.startTime ? [primary, time].filter(Boolean).join(' · ') : '',
       last:
         from.repeats !== 'once' && from.endsOn && from.endDate
@@ -223,7 +221,7 @@ function useLines(draft: ListingDraft, strings: EventDisplayStrings) {
     }
   }
 
-  return { of, strings }
+  return { of }
 }
 
 /** A new listing, every line with Edit, and an optional part left empty with Add. */
@@ -278,7 +276,15 @@ function Listing({
   return (
     <SummaryList
       rows={[
-        row('title', 'submit.details.name_label', 'details', lines.title),
+        // A class left unnamed is named when it is published, so its line says so rather than
+        // offering to add a name it does not need.
+        lines.title
+          ? row('title', 'submit.details.name_label', 'details', lines.title)
+          : {
+              ...row('title', 'submit.details.name_label', 'details', lines.title),
+              value: t('submit.review.name_auto'),
+              muted: true,
+            },
         {
           ...row('when', 'submit.summary.when', 'when', lines.when),
           value: (

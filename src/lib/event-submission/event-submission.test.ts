@@ -20,7 +20,6 @@ import {
   previewEvent,
   previewSessions,
   searchProximity,
-  draftPlaceName,
   endAfter,
   firstDateOnDays,
   monthlyOptions,
@@ -29,7 +28,6 @@ import {
   stepChanged,
   stepErrors,
   textIssues,
-  titleSlot,
 } from '.'
 
 import { EVENT_SUBMISSION_FIELDS } from '@/config/api/event-submission'
@@ -699,34 +697,5 @@ describe('the schedule helpers', () => {
     expect(monthlyOptions('')).toEqual(['date'])
     expect(resolvedMonthlyBy('2026-11-29', 'weekday')).toBe('last')
     expect(resolvedMonthlyBy('2026-11-03', 'last')).toBe('weekday')
-  })
-})
-
-// ⚠ Cross-repo copies of SahajCloud's `src/lib/eventTitle/compose.ts`, pinned to its own cases:
-// a drift here previews a title the class will not get.
-describe('the auto-title SahajCloud gives an unnamed class', () => {
-  it('picks the slot from the local start time, as SahajCloud does', () => {
-    expect(
-      ['05:00', '11:59', '12:00', '16:59', '17:00', '21:59', '22:00', '04:59', ''].map(titleSlot),
-    ).toEqual([
-      'morning',
-      'morning',
-      'afternoon',
-      'afternoon',
-      'evening',
-      'evening',
-      'default',
-      'default',
-      'default',
-    ])
-  })
-
-  it('names the building, else the street up to its first comma', () => {
-    expect(draftPlaceName(inPerson({ venueName: ' Balham Library ' }))).toBe('Balham Library')
-    expect(
-      draftPlaceName(
-        inPerson({ address: { label: '', street: 'Beethovenstraße 12, 2nd floor', location: {} } }),
-      ),
-    ).toBe('Beethovenstraße 12')
   })
 })

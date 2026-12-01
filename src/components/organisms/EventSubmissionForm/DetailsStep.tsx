@@ -4,14 +4,7 @@ import type { TranslationKey } from '@/types/i18next'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import {
-  type StepProps,
-  CONTACT_MAX,
-  GroupHeading,
-  StepHeading,
-  TITLE_MAX,
-  useAutoTitle,
-} from './fields'
+import { type StepProps, CONTACT_MAX, GroupHeading, StepHeading, TITLE_MAX } from './fields'
 
 import { Dropdown } from '@/components/atoms/Dropdown'
 import { Input } from '@/components/atoms/Input'
@@ -49,7 +42,6 @@ export function DetailsStep({
 }) {
   const { t } = useTranslation()
   const { languageLabel } = useLocale()
-  const autoTitle = useAutoTitle(draft)
   const codes = useMemo(
     () => [...new Set([...draft.languages, ...languageOptions])],
     [draft.languages, languageOptions],
@@ -62,9 +54,7 @@ export function DetailsStep({
       })
     : correction
       ? t('submit.details.title_keep')
-      : !draft.title.trim() && autoTitle
-        ? t('submit.details.title_blank', { name: autoTitle })
-        : t('submit.details.title_guidance')
+      : t('submit.details.title_guidance')
 
   return (
     <div className="flex flex-col gap-5">

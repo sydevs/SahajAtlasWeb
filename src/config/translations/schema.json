@@ -1080,37 +1080,6 @@
             }
           },
           "additionalProperties": false
-        },
-        "auto_title": {
-          "type": "object",
-          "description": "The title SahajCloud gives a class saved with none, from its local start time. Read by SahajCloud’s Events hook to write the title, and by the add-a-class panel to preview it.  = the building’s name, else its street.",
-          "properties": {
-            "morning": {
-              "type": "string",
-              "renamedFrom": "event.title.morning",
-              "default": "Morning Meditation at %{place}",
-              "description": "Start between 05:00 and 11:59."
-            },
-            "afternoon": {
-              "type": "string",
-              "renamedFrom": "event.title.afternoon",
-              "default": "Afternoon Meditation at %{place}",
-              "description": "Start between 12:00 and 16:59."
-            },
-            "evening": {
-              "type": "string",
-              "renamedFrom": "event.title.evening",
-              "default": "Evening Meditation at %{place}",
-              "description": "Start between 17:00 and 21:59."
-            },
-            "default": {
-              "type": "string",
-              "renamedFrom": "event.title.default",
-              "default": "Meditation at %{place}",
-              "description": "A late-night start, or no schedule."
-            }
-          },
-          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -1636,11 +1605,6 @@
               "default": "Just the name, no times or links.",
               "description": "Help under the class name field."
             },
-            "title_blank": {
-              "type": "string",
-              "default": "Left blank, it reads “%{name}”.",
-              "description": "Help under an empty class name: the title SahajCloud will give an in-person class. `%{name}` = that title."
-            },
             "title_keep": {
               "type": "string",
               "default": "Leave blank to keep the name it has now.",
@@ -1788,6 +1752,11 @@
               "type": "string",
               "default": "Not added",
               "description": "An empty optional row on Check."
+            },
+            "name_auto": {
+              "type": "string",
+              "default": "Named after the building when it’s added",
+              "description": "The class name line on Check when the visitor left it blank: SahajCloud names it from the building, or the street, and the time of day."
             },
             "online_line": {
               "type": "string",
