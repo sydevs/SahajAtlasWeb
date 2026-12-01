@@ -29,9 +29,11 @@ paths:
     `availableLocales`, a query key, i18next's active language. Every symbol that
     handles one is named for it — `applyLocale`, `bootLocale`, `preferredLocale`,
     `useAvailableLocales`, `currentLocales`.
-    ⚠ `useLocale().formatLocale` is not one: it is the active locale in the visitor's browser
-    region (`en-CZ`, `en-BR-u-hc-h23`), for formatting dates, times and distances only. Never
-    fetch, store or key a query on it.
+    ⚠ `useLocale().formatLocale` is not one: it is the active locale written the way the
+    visitor's browser region writes it (`en-CZ`, `en-GB-u-hc-h12`), for formatting dates and
+    times only. Never fetch, store or key a query on it. ⚠ Its region is a date-order choice,
+    not the visitor's, so a format reads `useLocale().formatRegion` instead — `src/AGENTS.md`
+    § Dates and times owns that split, and loads for the files it constrains.
   - **Language** is a human language as CONTENT — an event's spoken language in a
     filter, or a display name for one (`languageLabel`, `nativeLanguageLabel`), plus
     `useLocale().languageCode`, the base subtag a font subset keys on.
