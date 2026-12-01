@@ -1,5 +1,4 @@
 import { type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { ChevronDown, X } from 'lucide-react'
 import clsx from 'clsx'
@@ -15,13 +14,13 @@ import {
   TimeFilter,
 } from '@/components/organisms/SearchFilters'
 import { WhereFilter, type WhereFilterProps } from '@/components/organisms/WhereFilter'
-import { regionsQuery } from '@/config/api'
 import { useSearchFocus } from '@/config/store'
 import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterLabels } from '@/hooks/use-filter-labels'
 import { useLocale } from '@/hooks/use-locale'
 import { useNearVisitor } from '@/hooks/use-near-me'
+import { usePlaceName } from '@/hooks/use-place-name'
 import {
   type EventFilters,
   hasActiveFilters,
@@ -175,9 +174,9 @@ export function FilterMenus({ variant = 'inline' }: FilterMenusProps) {
   const [searchParams] = useSearchParams()
   const center = parseCenter(searchParams.get('center'))
   const nearMe = useNearVisitor(center)
-  const { data: regions } = useQuery(regionsQuery())
   const scope = useFilterScope(value)
   const labels = useFilterLabels(value)
+  const regionName = usePlaceName(value.region)
   const menu = { value, onChange, where }
 
   // A searched place or Near me is an answer; a place page names its place without being one.
@@ -185,7 +184,7 @@ export function FilterMenus({ variant = 'inline' }: FilterMenusProps) {
     ? nearMe
       ? t('filters.where.near_me')
       : searchedPlaceName(searchParams.get('q'))
-    : regions?.find((node) => node.slug === value.region)?.name
+    : regionName
   const whereSummary = summarize([place, labels.format])
   const whenCount =
     value.daysOfWeek.length +

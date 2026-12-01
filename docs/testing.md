@@ -890,8 +890,9 @@ still right. It just is not enough on its own when the pure part encodes a forei
 
 ### A spec that inventories `src/` walks it through `src/test-support/` (issue #286)
 
-Eleven specs assert that some list of call sites is CLOSED — the JSX anchors, the viewport reads,
-the Radix poppers, the frame boxes, the SahajCloud reads, the form fields' 16px zoom floor. Nine of
+Twelve specs assert that some list of call sites is CLOSED — the JSX anchors, the viewport reads,
+the Radix poppers, the frame boxes, the SahajCloud reads, the form fields' 16px zoom floor, the
+surfaces that may name a place. Nine of
 them rolled their own `readdirSync`, in three shapes that were not interchangeable, so the next
 would inherit whichever one its author copied.
 `sourceFiles()` (`src/test-support/source-tree.ts`) is the one walk now, with
@@ -944,10 +945,10 @@ nothing. ⚠ **The walker mark itself costs no selection**: since #293 `selectFr
 the walkers to every edit, but it still selects one that names the edited module, so a walker runs
 per edit like any other spec. `lane.walkers` is a register, read only by the closed-list pin.
 
-⚠ **The scopes did not merge, and must not** — the eleven cover seven different file sets, and
+⚠ **The scopes did not merge, and must not** — the twelve cover seven different file sets, and
 `source-tree.ts`'s own docblock owns that rule. Each spec passes its own `sourceFiles({…})`
 options beside the assertions they serve, and `source-tree.test.ts` pins every option as biting
-in both directions, because a scope that silently stopped matching would make all eleven closed
+in both directions, because a scope that silently stopped matching would make all twelve closed
 lists pass by vacuum.
 
 **This is one walk implementation, not fewer walks.** Vitest gives each spec file its own module
@@ -1039,8 +1040,9 @@ their merge 25, and `src/hooks/use-locale.ts` passed `repo-source.ts` as the wid
 `BrandTheme.palette.test.tsx` from 18 to 19, `theme-color.test.ts` from 19 to 20, and
 `assert-classic-bridge.test.ts` from 21 to 22, `gutter.test.tsx` from 22 to 23, and
 `typecheck-coverage.test.ts` from 23 to 24 (measured 2.0–2.9s against `i18n.ts`'s 2.6s,
-2026-11-26, 11 cores), and the #556/#555 merge from 24 to 25 (measured 8.8s against `i18n.ts`'s
-8.8s, 2026-11-28, 4 cores). ⚠ Width is not time, and which of
+2026-11-26, 11 cores), the #556/#555 merge from 24 to 25 (measured 8.8s against `i18n.ts`'s
+8.8s, 2026-11-28, 4 cores), and #572's `place-naming.test.ts` from 25 to 26 (measured 9.0s
+against `i18n.ts`'s 9.1s, medians of three, 2026-12-01, 4 cores). ⚠ Width is not time, and which of
 the pair is slower has flipped across machines — `i18n.ts` selects 12, four of them jsdom, and
 measured 6.0s against the widest's 4.4s at twenty-three (2026-11-24, 4 cores), 6.2s against 5.5s
 at nineteen, having been the faster

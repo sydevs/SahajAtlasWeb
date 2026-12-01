@@ -38,6 +38,7 @@ import {
   filtersKey,
   hasActiveFilters,
   shiftWeek,
+  slugPlaceName,
   todayISO,
   weekFrom,
 } from '@/lib/shape'
@@ -68,15 +69,18 @@ function useSetCalendarView() {
     })
 }
 
-// The place the calendar is scoped to, from the cache-once region tree.
+// The place the calendar is scoped to: its name from the one naming rule, and the route to its
+// own list, which is a different question from what it is called. The node answers both, so this
+// calls the rule rather than `usePlaceName`, which would read the same tree a second time.
 function usePlace(slug: string | null) {
+  const { countryName } = useLocale()
   const { data: regions } = useQuery(regionsQuery())
+  const node = slug ? regions?.find((region) => region.slug === slug) : undefined
 
-  return useMemo(() => {
-    const node = slug ? regions?.find((region) => region.slug === slug) : undefined
-
-    return { name: node?.name ?? undefined, path: node ? regionRoute(node) : '/' }
-  }, [regions, slug])
+  return {
+    name: slug ? slugPlaceName(slug, node, countryName) : undefined,
+    path: node ? regionRoute(node) : '/',
+  }
 }
 
 function CalendarHeader({
