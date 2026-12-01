@@ -217,18 +217,27 @@ function ExpandedDialog({ children }: { children: ReactNode }) {
 // ===== THE VIEW ===== //
 
 /**
+ * What "Expand map" does: opens the map over the page, or, where that cannot be, a page that fits
+ * in a new tab. A frame cannot grow where it is — the standalone page framed, or a host page that
+ * is itself framed — and a map-less atlas has no map of its own to expand.
+ */
+function useExpandMap(): { href: string } | { expand: () => void } {
+  const { standalone, hasMap } = useWidgetMode()
+  const { expand } = useExpansion()
+
+  return standalone || !hasMap || embed.observed?.topLevel === false
+    ? { href: fallbackUrl() }
+    : { expand }
+}
+
+/**
  * In the inline map's bottom-left corner, placed by Mapbox as the map's one action (`MapAction`)
  * — physically left, since the wordmark holds the bottom right — or under the heading of an atlas
  * too small for its box.
- *
- * A frame cannot grow where it is — the standalone page framed, or a host page that is itself
- * framed — so there the button opens a page that fits, in a new tab. So does a map-less atlas,
- * which has no map of its own to expand.
  */
 export function ExpandButton({ className }: { className?: string }) {
   const { t } = useLocale()
-  const { standalone, hasMap } = useWidgetMode()
-  const { expand } = useExpansion()
+  const action = useExpandMap()
   const props = { className, radius: 'full', size: 'sm', variant: 'floating' } as const
   const label = (
     <>
@@ -239,15 +248,30 @@ export function ExpandButton({ className }: { className?: string }) {
 
   // Two JSX branches, not a conditional `href`: `ButtonProps` is a discriminated union, so a
   // maybe-undefined href does not narrow into the anchor arm.
-  return standalone || !hasMap || embed.observed?.topLevel === false ? (
-    <Button {...props} href={fallbackUrl()} target="_blank">
+  return 'href' in action ? (
+    <Button {...props} href={action.href} target="_blank">
       {label}
     </Button>
   ) : (
-    <Button {...props} onClick={expand}>
+    <Button {...props} onClick={action.expand}>
       {label}
     </Button>
   )
+}
+
+/**
+ * The inline map: a still picture of the place, since a map partway down a page fights the page
+ * for every scroll. A tap anywhere on it does what "Expand map" does, on every device: a map that
+ * looks clickable and does nothing reads as broken. The button stays as the keyboard's way in.
+ */
+function InlineMap() {
+  const action = useExpandMap()
+  const onTap = () => {
+    if ('href' in action) window.open(action.href, '_blank', 'noopener')
+    else action.expand()
+  }
+
+  return <MapLayer action={<ExpandButton />} controls={false} onTap={onTap} />
 }
 
 /**
@@ -260,7 +284,7 @@ export function ExpandButton({ className }: { className?: string }) {
  * 352px, so at the crossing (two of them and the gap) both start out even.
  *
  * The map's controls sit in a toolbar above it, not on it: the filter buttons, in their inline
- * look, and settings. Over the filters' own view, which asks the same questions, find-me stands
+ * look (one Filters button on a phone), and settings. Over the filters' own view, which asks the same questions, find-me stands
  * in for the buttons.
  *
  * The view stories render one view in it, which is why it takes its content as children.
@@ -348,7 +372,9 @@ export function InlineColumns({
           >
             <div ref={setToolbar}>
               <MapControls
-                filterMenus={NO_FILTER_MENUS.has(topKind ?? '') ? undefined : <FilterMenus />}
+                filterMenus={
+                  NO_FILTER_MENUS.has(topKind ?? '') ? undefined : <FilterMenus collapse />
+                }
                 // A class's own page has nothing to look for near the visitor.
                 findMe={!classPage}
                 variant="inline"
@@ -511,15 +537,7 @@ function InlineLayout() {
                 }
                 // The expanded dialog runs its own map, and two maps would fight over the one
                 // camera-settled flag; this one comes back, and re-frames, on collapse.
-                map={
-                  !expanded && (
-                    <MapLayer
-                      action={<ExpandButton />}
-                      controls={false}
-                      cooperative={embed.config.cooperative}
-                    />
-                  )
-                }
+                map={!expanded && <InlineMap />}
                 top={top}
               >
                 {/* Hidden while the expanded map shows the same view: its effects would frame a

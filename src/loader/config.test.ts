@@ -11,9 +11,7 @@ const at = (query: string, pageSearch = '') =>
 
 describe('parseConfig', () => {
   it('reads every documented parameter off the script URL', () => {
-    const config = at(
-      '?key=abc123&map=false&locale=fr&routing=path&atlas=/gb/london&gestures=cooperative',
-    )
+    const config = at('?key=abc123&map=false&locale=fr&routing=path&atlas=/gb/london')
 
     expect(config).toEqual({
       key: 'abc123',
@@ -22,7 +20,6 @@ describe('parseConfig', () => {
       routing: 'path',
       route: '/gb/london',
       routeFromPage: false,
-      cooperative: true,
     })
   })
 
@@ -33,7 +30,6 @@ describe('parseConfig', () => {
       map: true,
       routing: 'query',
       routeFromPage: false,
-      cooperative: false,
     })
     expect(config.locale).toBeUndefined()
     expect(config.route).toBeUndefined()
@@ -57,6 +53,8 @@ describe('parseConfig', () => {
     'secondary-color=%2300ff00',
     'mount=/map',
     'base-path=/gb/london',
+    // The inline map is a still picture since #466, so there is no gesture to share with the page.
+    'gestures=cooperative',
   ])('ignores the removed parameter %s', (param) => {
     const config = at(`?key=abc123&${param}`)
 
@@ -67,17 +65,8 @@ describe('parseConfig', () => {
       routing: 'query',
       route: undefined,
       routeFromPage: false,
-      cooperative: false,
     })
   })
-
-  // Opt-in by exact name, like `routing=path`: anything else leaves the map taking every gesture.
-  it.each(['', 'true', 'Cooperative', 'greedy', '1'])(
-    'reads gestures=%s as not cooperative',
-    (value) => {
-      expect(at(`?gestures=${value}`).cooperative).toBe(false)
-    },
-  )
 
   // The rule that exists so a typo can never silently switch off a flow the host relies on.
   describe('boolean parameters', () => {

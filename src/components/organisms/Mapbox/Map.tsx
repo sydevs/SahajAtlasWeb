@@ -238,18 +238,31 @@ function EventPinPopover({
   )
 }
 
+// Every gesture handler react-map-gl reconciles, off for a still map. ⚠ Not `interactive={false}`:
+// that is construction-only, and `reuseMaps` hands this instance on to the expanded map.
+const STILL = {
+  boxZoom: false,
+  doubleClickZoom: false,
+  dragPan: false,
+  dragRotate: false,
+  keyboard: false,
+  scrollZoom: false,
+  touchPitch: false,
+  touchZoomRotate: false,
+} as const
+
 /**
- * @param cooperative Leave one-finger and wheel scrolling to the host page, moving the map only on
- *   two fingers or Ctrl/⌘ + wheel (`gestures=cooperative`, the inline map only).
+ * @param onTap Makes the map a still picture whose every tap or click calls this (the inline map's
+ *   expand): no pan, zoom or pin, and no tab stop, since the map's action is the keyboard's way in.
  * @param controls What sits in the map's top-right corner above the credits (`MapControls`). The
  *   inline map has none: its controls sit in the toolbar above it.
  * @param action The map's one action, bottom left: the inline map's "Expand map".
  */
 export function Mapbox({
-  cooperative = false,
+  onTap,
   controls,
   action,
-}: { cooperative?: boolean; controls?: ReactNode; action?: ReactNode } = {}) {
+}: { onTap?: () => void; controls?: ReactNode; action?: ReactNode } = {}) {
   let navigate = useAtlasNavigate()
   const { mapbox, padding, moveMap } = useMapbox()
   // ⚠ Not `zoom`, `latitude` or `longitude`: the map is uncontrolled, so nothing here draws from
@@ -381,6 +394,16 @@ export function Mapbox({
   // A touch device gets no hover at all, so one tap opens the class. iOS sends a fake mouse move
   // before a tap, and when that reveals content Safari treats the tap as a hover and doesn't click.
   const hasRealPointer = useHasRealPointer()
+  const still = onTap !== undefined
+
+  // On the canvas itself, which the reused instance carries from one map to the next.
+  useEffect(() => {
+    if (!mapbox) return
+    const canvas = mapbox.getCanvas()
+
+    canvas.style.cursor = still ? 'zoom-in' : ''
+    canvas.tabIndex = still ? -1 : 0
+  }, [mapbox, still])
 
   // This filters the feed before it reaches the clustering source, so
   // cluster counts reflect the filters — a layer-level `filter` would leave
@@ -491,7 +514,6 @@ export function Mapbox({
       <ReactMapGL
         reuseMaps
         attributionControl={false}
-        cooperativeGestures={cooperative}
         // Symbols — pins, clusters, the selection and hover highlights —
         // appear instantly instead of Mapbox's default ~300ms icon fade-in.
         // The card-hover highlight must track the pointer immediately.
@@ -511,7 +533,8 @@ export function Mapbox({
         minZoom={minZoom}
         style={canvasStyle}
         worldview={mapWorldview(languageCode)}
-        onClick={selectFeature}
+        {...(still ? STILL : {})}
+        onClick={still ? onTap : selectFeature}
         // This is the backstop on the reveal. A route that never frames the
         // camera — CalendarView is the one that deliberately does not — must
         // not leave the map hidden for the whole session.
@@ -519,7 +542,7 @@ export function Mapbox({
           armReveal()
           setMinZoom(worldMinZoom(event.target.getContainer().clientWidth))
         }}
-        onMouseMove={hasRealPointer ? hoverOnFeature : undefined}
+        onMouseMove={hasRealPointer && !still ? hoverOnFeature : undefined}
         // This dismisses the timing popover when the pointer leaves the
         // canvas. `mouseout` (react-map-gl `onMouseOut`) is the canvas-exit
         // event. `hoverOnFeature` above handles moving between pins or onto

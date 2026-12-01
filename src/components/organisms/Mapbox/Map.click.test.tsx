@@ -19,6 +19,7 @@ import { useViewState } from '@/config/store'
 const harness = vi.hoisted(() => ({
   renders: 0,
   onClick: undefined as ((event: unknown) => void) | undefined,
+  props: {} as Record<string, unknown>,
   moveMap: (() => {}) as (options: unknown) => void,
   navigate: () => {},
   geolocate: () => {},
@@ -26,6 +27,7 @@ const harness = vi.hoisted(() => ({
   padding: { top: 0, right: 0, bottom: 0, left: 0 },
   locale: { t: (key: string) => key, locale: 'en', formatLocale: 'en-US', languageCode: 'en' },
   mapbox: {
+    getCanvas: () => ({ style: {}, tabIndex: 0 }),
     getLanguage: () => 'en',
     getZoom: () => 5,
     getSource: () => ({
@@ -44,6 +46,7 @@ vi.mock('react-map-gl/mapbox', async () => {
     default: forwardRef(function FakeMap(props: { onClick?: (event: unknown) => void }, _ref) {
       harness.renders += 1
       harness.onClick = props.onClick
+      harness.props = props
 
       return null
     }),
@@ -134,6 +137,52 @@ describe('Mapbox — the cluster click', () => {
     expect(current).toHaveBeenCalledTimes(1)
     expect(current.mock.calls[0][0]).toMatchObject({ center: [14.4, 50.1], zoom: 8 })
     expect(mounted).not.toHaveBeenCalled()
+  })
+})
+
+describe('Mapbox — the still map', () => {
+  const pinClick = {
+    features: [
+      { layer: { id: LAYER_IDS.unclusteredPoint }, properties: { id: 7, webPath: '/gb/7' } },
+    ],
+  } as unknown as MapMouseEvent
+
+  // The inline map expands on a tap wherever it lands, a pin included, and takes no gesture.
+  it('hands every tap to onTap and turns every gesture off', async () => {
+    const onTap = vi.fn()
+    const navigate = vi.fn()
+
+    harness.navigate = navigate
+    await act(async () => root.render(<Mapbox onTap={onTap} />))
+
+    harness.onClick?.(pinClick)
+
+    expect(onTap).toHaveBeenCalledTimes(1)
+    expect(navigate).not.toHaveBeenCalled()
+    expect(harness.props).toMatchObject({
+      boxZoom: false,
+      doubleClickZoom: false,
+      dragPan: false,
+      dragRotate: false,
+      keyboard: false,
+      scrollZoom: false,
+      touchPitch: false,
+      touchZoomRotate: false,
+    })
+  })
+
+  // The other direction: the same instance is reused by the expanded map, which must move.
+  it('leaves the gestures and the pin to a map without onTap', async () => {
+    const navigate = vi.fn()
+
+    harness.navigate = navigate
+    await render()
+
+    harness.onClick?.(pinClick)
+
+    expect(navigate).toHaveBeenCalledWith('/gb/7')
+    expect(harness.props.dragPan).toBeUndefined()
+    expect(harness.props.scrollZoom).toBeUndefined()
   })
 })
 

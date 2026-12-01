@@ -161,16 +161,16 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
  * expanded dialog, or the inline embed's map box. Inline fixed/inset, so the map always fills
  * its box behind the drawers, independent of Tailwind viewport-unit utility generation.
  *
- * `cooperative` leaves one-finger and wheel scrolling to the page (`gestures=cooperative`). Never
- * in a map that fills its own window, where nothing scrolls. `controls={false}` leaves the map's
- * corner to its credits, for the inline map, whose controls sit in the toolbar above it.
+ * `onTap` makes it a still picture that answers any tap (the inline map's expand).
+ * `controls={false}` leaves the map's corner to its credits, for the inline map, whose controls sit
+ * in the toolbar above it.
  */
 export function MapLayer({
-  cooperative = false,
+  onTap,
   controls = true,
   action,
 }: {
-  cooperative?: boolean
+  onTap?: () => void
   controls?: boolean
   /** The map's one action, bottom left, placed by Mapbox (`MapAction`). */
   action?: ReactNode
@@ -184,7 +184,7 @@ export function MapLayer({
             <MapControls filterMenus={<FilterMenus variant="floating" />} variant="floating" />
           )
         }
-        cooperative={cooperative}
+        onTap={onTap}
       />
       <MapCurtain />
     </div>

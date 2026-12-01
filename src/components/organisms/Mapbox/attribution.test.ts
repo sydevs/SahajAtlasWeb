@@ -144,7 +144,9 @@ describe('the map label language', () => {
 // the click never fires. Nothing in the node lane can run that, so the wiring is what is pinned.
 describe('the pin hover popover', () => {
   it('is wired only on a device with a real pointer', () => {
-    expect(read(MAP)).toContain('onMouseMove={hasRealPointer ? hoverOnFeature : undefined}')
+    expect(read(MAP)).toContain(
+      'onMouseMove={hasRealPointer && !still ? hoverOnFeature : undefined}',
+    )
   })
 })
 

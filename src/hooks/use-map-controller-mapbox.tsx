@@ -97,7 +97,7 @@ export function MapboxControllerProvider({
   children: ReactNode
   inline?: boolean
 }) {
-  const { mapbox, padding, moveMap, fitBounds, isPointVisible, flyTo } = useMapbox()
+  const { mapbox, padding, moveMap, fitBounds, isPointVisible, flyTo } = useMapbox(inline ? 2 : 1)
   const setPadding = usePaddingState((s) => s.setPadding)
   const setSelection = useViewState((s) => s.setSelection)
   const setHover = useViewState((s) => s.setHover)
