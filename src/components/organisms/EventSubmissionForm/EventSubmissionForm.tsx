@@ -276,6 +276,8 @@ export function EventSubmissionForm({
           <PlaceStep
             draft={draft}
             errors={errors}
+            keepsLink={base?.eventType === 'online'}
+            listing={listing}
             proximity={proximity}
             showRoomIssues={attempted === 'where'}
             onChange={onChange}

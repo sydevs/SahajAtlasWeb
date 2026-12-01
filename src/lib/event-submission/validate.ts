@@ -16,9 +16,12 @@ export type ListingField =
   | 'weekdays'
   | 'firstDate'
   | 'startTime'
+  | 'endTime'
   | 'endDate'
   | 'languages'
   | 'website'
+  | 'contactName'
+  | 'contactPhone'
   | 'contactEmail'
   | 'details'
 
@@ -45,7 +48,8 @@ export const textIssues = (value: string): TextIssue[] =>
   TEXT_ISSUES.filter(([, pattern]) => pattern.test(value)).map(([issue]) => issue)
 
 /**
- * What stops a step from moving on. Details may be left blank, but not filled wrongly.
+ * What stops a step from moving on. A field a form shows without "(optional)" is refused blank
+ * here, and an optional one may be left blank but not filled wrongly.
  *
  * `base` is the published class a correction opened as. The widget never reads a class's join
  * link, so correcting a class that is already online leaves the link blank and keeps the stored
@@ -77,6 +81,8 @@ export const stepErrors = (
     // An end TIME before the start is an overnight session, so it is not checked.
     if (!DATE.test(draft.firstDate)) errors.firstDate = true
     if (!HHMM.test(draft.startTime)) errors.startTime = true
+    // The length is optional, but an end time asked for is not.
+    if (draft.customEnd && !HHMM.test(draft.endTime)) errors.endTime = true
 
     const ending = draft.repeats !== 'once' && draft.endsOn
 
@@ -90,6 +96,9 @@ export const stepErrors = (
     if (draft.languages.length === 0) errors.languages = true
     // Refused here rather than dropped by the patch, where it would silently clear a stored one.
     if (draft.website.trim() && !isWebUrl(draft.website)) errors.website = true
+    // A contact on the listing is someone to ask for: a name and a number to call them on.
+    if (draft.showContact && !draft.contactName.trim()) errors.contactName = true
+    if (draft.showContact && !draft.contactPhone.trim()) errors.contactPhone = true
     if (draft.showContact && draft.contactEmail.trim() && !isEmail(draft.contactEmail)) {
       errors.contactEmail = true
     }

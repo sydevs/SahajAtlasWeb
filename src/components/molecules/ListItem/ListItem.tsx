@@ -42,8 +42,9 @@ const item = tv({
         // Square, so the line runs straight to both ends rather than following the row's radius.
         row: 'rounded-none border-t border-divider',
         icon: 'size-9 rounded-full bg-primary-3 text-primary-11',
-        label: 'text-base font-semibold',
-        description: 'font-normal',
+        // A size under a place row's, so a long place name rarely wraps the call to action.
+        label: 'text-sm font-semibold',
+        description: 'text-xs font-normal',
       },
     },
   },

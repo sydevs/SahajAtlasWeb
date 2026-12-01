@@ -34,7 +34,7 @@ vi.mock('react-i18next', () => ({
         'common.report.message_label': 'What went wrong?',
         'common.report.message_placeholder': 'Describe what you were doing and what looked wrong.',
         'common.form.email': 'Email',
-        'common.report.email_help': 'Optional — we can only reply if you leave one.',
+        'common.report.email_reply_help': 'We can only reply if you leave one.',
         'common.report.email_placeholder': 'you@example.com',
         'common.chrome.cancel': 'Cancel',
         'common.report.sent': 'Thank you — your report is on its way to the team.',
@@ -63,14 +63,19 @@ const form = (over: Partial<Parameters<typeof ReportIssueForm>[0]> = {}) => (
 )
 
 describe('ReportIssueForm', () => {
-  it('renders the authored labels and the required marker the operator set', () => {
+  it('marks the field the operator left optional, and requires the rest', () => {
     const html = render(form())
 
-    expect(html).toContain('What went wrong?')
-    // The message carries the required marker. The email deliberately does not.
-    expect(html).toContain('What went wrong? *')
-    expect(html).toContain('Email')
-    expect(html).not.toContain('Email *')
+    // A required field carries no marker; an optional one says so after its label.
+    expect(html).toContain('What went wrong?</label>')
+    expect(html).toContain('Email<span class="font-normal text-gray-11"> (common.chrome.optional)')
+    expect(html).not.toContain(' *')
+    expect(html).toMatch(
+      /id="report-field-0"[^>]*aria-required="true"|aria-required="true"[^>]*id="report-field-0"/,
+    )
+    expect(html).not.toMatch(
+      /id="report-field-1"[^>]*aria-required|aria-required[^>]*id="report-field-1"/,
+    )
   })
 
   it('renders every authored block, and nothing it cannot render', () => {
@@ -114,11 +119,11 @@ describe('ReportIssueForm', () => {
       }),
     )
 
-    expect(unlabelled).toContain('What went wrong? *')
+    expect(unlabelled).toContain('What went wrong?</label>')
     expect(unlabelled).toContain('Describe what you were doing and what looked wrong.')
     expect(unlabelled).toContain('you@example.com')
     // The caveat is addressable, not just visible — an SR user hears it on the field.
-    expect(unlabelled).toContain('Optional — we can only reply if you leave one.')
+    expect(unlabelled).toContain('We can only reply if you leave one.')
     expect(unlabelled).toContain('id="report-field-1-help"')
     expect(unlabelled).toContain('aria-describedby="report-field-1-help"')
 
@@ -126,7 +131,7 @@ describe('ReportIssueForm', () => {
     const authored = render(form())
 
     expect(authored).not.toContain('Describe what you were doing')
-    expect(authored).not.toContain('Optional — we can only reply')
+    expect(authored).not.toContain('We can only reply')
   })
 
   it('caps an authored textarea at the schema ceiling', () => {

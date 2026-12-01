@@ -172,7 +172,6 @@ export function NoteStep({
         htmlFor="submit-report-details"
         label={t(intent === 'other' ? 'submit.note.other_label' : 'submit.note.details_label')}
         optional={intent !== 'other'}
-        required={intent === 'other'}
       >
         {(control) => (
           <Textarea

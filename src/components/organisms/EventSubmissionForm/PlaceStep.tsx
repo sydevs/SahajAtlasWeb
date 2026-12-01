@@ -1,17 +1,20 @@
 import type { ListingDraft } from '@/lib/event-submission'
+import type { Event } from '@/types'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MapPin, Monitor } from 'lucide-react'
 
-import { type StepProps, CONTACT_MAX, StepHeading, useRoomIssues } from './fields'
+import { type StepProps, CONTACT_MAX, ListingPreview, StepHeading, useRoomIssues } from './fields'
 
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
 import { RadioGroup } from '@/components/atoms/RadioGroup'
+import { EventFacts } from '@/components/molecules/EventFacts'
 import { FormField } from '@/components/molecules/FormField'
 import { MapSearch, type MapSearchProps } from '@/components/organisms/Mapbox/MapSearch'
+import { useEventDisplay } from '@/hooks/use-event-display'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 import { textIssues } from '@/lib/event-submission'
 
@@ -20,16 +23,23 @@ import { textIssues } from '@/lib/event-submission'
  * and the room; online asks the join link and the city it is hosted from.
  *
  * A correction's published address shows as a card with Change, so a room or a building can be
- * corrected without searching the address again.
+ * corrected without searching the address again. Under it the place reads back as the class
+ * page's own where fact.
  */
 export function PlaceStep({
   draft,
   errors = {},
+  keepsLink,
+  listing,
   proximity,
   showRoomIssues,
   onChange,
   onPick,
 }: StepProps & {
+  /** A class already online keeps its stored link when this is left blank: nobody can read it. */
+  keepsLink: boolean
+  /** The draft as it will publish, read back under the fields. */
+  listing: Event
   proximity?: { lng: number; lat: number }
   /** The room's issues show once Continue has been tried, as every other error does. */
   showRoomIssues: boolean
@@ -37,6 +47,10 @@ export function PlaceStep({
 }) {
   const { t } = useTranslation()
   const roomIssues = useRoomIssues(showRoomIssues ? textIssues(draft.room) : [])
+  const strings = useEventDisplay(listing)
+  // An online line names its host city whatever is picked, so it waits for the pick, as an
+  // address does.
+  const placed = draft.eventType === 'online' ? draft.city : draft.address
 
   return (
     <div className="flex flex-col gap-5">
@@ -70,7 +84,6 @@ export function PlaceStep({
       {draft.eventType === 'offline' ? (
         <>
           <FormField
-            required
             as="fieldset"
             error={errors.address && t('submit.errors.address_required')}
             help={t('submit.where.address_help')}
@@ -124,11 +137,11 @@ export function PlaceStep({
       ) : (
         <>
           <FormField
-            required
             error={errors.onlineUrl && t('submit.errors.online_url')}
-            help={t('submit.where.online_url_help')}
+            help={t(keepsLink ? 'submit.where.online_url_keep' : 'submit.where.online_url_help')}
             htmlFor="submit-online-url"
             label={t('submit.where.online_url_label')}
+            optional={keepsLink}
           >
             {(control) => (
               <Input
@@ -142,7 +155,6 @@ export function PlaceStep({
             )}
           </FormField>
           <FormField
-            required
             as="fieldset"
             error={errors.city && t('submit.errors.city_required')}
             help={t('submit.where.city_admins_help')}
@@ -161,6 +173,14 @@ export function PlaceStep({
           </FormField>
         </>
       )}
+
+      <ListingPreview>
+        {placed && strings.whereLine ? (
+          <EventFacts preview only="where" strings={strings} />
+        ) : (
+          <p className="text-sm text-gray-11">{t('submit.where.summary_empty')}</p>
+        )}
+      </ListingPreview>
     </div>
   )
 }

@@ -274,10 +274,10 @@
               "default": "Describe what you were doing and what looked wrong.",
               "description": "Placeholder of the message textarea."
             },
-            "email_help": {
+            "email_reply_help": {
               "type": "string",
-              "default": "Optional — we can only reply if you leave one.",
-              "description": "Helper text under the email field, explaining it is optional."
+              "default": "We can only reply if you leave one.",
+              "description": "Helper text under the optional email field, which its label already marks optional."
             },
             "email_placeholder": {
               "type": "string",
@@ -1446,6 +1446,11 @@
               "default": "The link people use to join. It’s shared with people who sign up.",
               "description": "Help under the join link field."
             },
+            "online_url_keep": {
+              "type": "string",
+              "default": "Leave blank to keep the link it has now.",
+              "description": "Help under the join link field when correcting a class that is already online: a blank link keeps the stored one."
+            },
             "city_label": {
               "type": "string",
               "default": "City",
@@ -1460,6 +1465,11 @@
               "type": "string",
               "default": "The city the class is hosted from, so the right admins review it.",
               "description": "Help under the city search."
+            },
+            "summary_empty": {
+              "type": "string",
+              "default": "Choose a place to see how it will read.",
+              "description": "Placeholder for the place read-back under the Place step, before an address or a city is chosen."
             }
           },
           "additionalProperties": false
@@ -1592,7 +1602,7 @@
             },
             "intro": {
               "type": "string",
-              "default": "Only the language is needed. The rest helps people decide to come.",
+              "default": "These details help people decide to come.",
               "description": "Line under the Details heading."
             },
             "name_label": {
@@ -2091,6 +2101,11 @@
               "default": "Choose a start time.",
               "description": "Time: no start time."
             },
+            "end_time": {
+              "type": "string",
+              "default": "Choose an end time, or pick a length instead.",
+              "description": "Time: “Set the end time” chosen with no end time."
+            },
             "last_date": {
               "type": "string",
               "default": "Choose the last date, on or after the first, or turn this off.",
@@ -2100,6 +2115,16 @@
               "type": "string",
               "default": "Choose at least one language.",
               "description": "Details: no language."
+            },
+            "contact_name": {
+              "type": "string",
+              "default": "Enter the name people can ask for.",
+              "description": "Details: a contact shown on the listing with no name."
+            },
+            "contact_phone": {
+              "type": "string",
+              "default": "Enter a phone number people can call.",
+              "description": "Details: a contact shown on the listing with no phone."
             }
           },
           "additionalProperties": false

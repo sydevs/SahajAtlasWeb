@@ -1,5 +1,6 @@
 import type { ListingDraft, ListingErrors, TextIssue } from '@/lib/event-submission'
 import type { TranslationKey } from '@/types/i18next'
+import type { ReactNode } from 'react'
 
 import { useTranslation } from 'react-i18next'
 
@@ -30,6 +31,18 @@ export function GroupHeading({ title, help }: { title: string; help?: string }) 
     <div className="flex flex-col gap-0.5">
       <h4 className="text-base font-semibold">{title}</h4>
       {help && <p className="text-sm text-gray-11">{help}</p>}
+    </div>
+  )
+}
+
+/**
+ * A step's part of the listing, read back as the class page will show it. Polite, so a screen
+ * reader hears the line change as the fields above it do.
+ */
+export function ListingPreview({ children }: { children: ReactNode }) {
+  return (
+    <div aria-live="polite" className="flex flex-col gap-2 rounded-lg bg-gray-2 px-3 py-3">
+      {children}
     </div>
   )
 }

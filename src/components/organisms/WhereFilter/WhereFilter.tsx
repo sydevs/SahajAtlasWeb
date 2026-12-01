@@ -63,7 +63,7 @@ export function WhereFilter({
   if (!searchable && !scopeLabel) return null
 
   return (
-    <FormField as="fieldset" label={t('filters.where.label')} name="filter-where">
+    <FormField filter as="fieldset" label={t('filters.where.label')} name="filter-where">
       <div className="flex flex-col gap-2">
         {searchable && (
           <Button

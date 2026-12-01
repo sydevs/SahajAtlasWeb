@@ -20,6 +20,7 @@ import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
 import { Textarea } from '@/components/atoms/Textarea'
+import { EventFacts } from '@/components/molecules/EventFacts'
 import { FormField } from '@/components/molecules/FormField'
 import { SummaryList } from '@/components/molecules/SummaryList'
 import { userSubmissionValueMax } from '@/config/api/mutate'
@@ -140,7 +141,12 @@ export function CheckStep({
       ) : (
         <>
           <StepHeading intro={t('submit.review.intro')} title={t('submit.review.title')} />
-          <Listing draft={draft} lines={lines.of(draft, strings)} onEdit={onEdit} />
+          <Listing
+            draft={draft}
+            lines={lines.of(draft, strings)}
+            strings={strings}
+            onEdit={onEdit}
+          />
         </>
       )}
 
@@ -150,7 +156,6 @@ export function CheckStep({
           title={t('submit.review.you_title')}
         />
         <FormField
-          required
           error={emailError && t('common.form_errors.email')}
           htmlFor="submit-sender-email"
           label={t('submit.review.sender_email_label')}
@@ -233,14 +238,20 @@ function useLines() {
   return { of }
 }
 
-/** A new listing, every line with Edit, and an optional part left empty with Add. */
+/**
+ * A new listing, every line with Edit, and an optional part left empty with Add. When and where
+ * read as the class page's own facts; the building's name and the join link, which the page does
+ * not show, follow the where fact.
+ */
 function Listing({
   draft,
   lines,
+  strings,
   onEdit,
 }: {
   draft: ListingDraft
   lines: Lines
+  strings: EventDisplayStrings
   onEdit: (section: ListingSection) => void
 }) {
   const { t } = useTranslation()
@@ -260,9 +271,7 @@ function Listing({
     )
   }
   const online = draft.eventType === 'online'
-  const where = [lines.venue, lines.where, lines.room, online ? lines.link : '']
-    .filter(Boolean)
-    .join(' · ')
+  const asides = [lines.venue, online ? lines.link : ''].filter(Boolean)
   const row = (
     id: string,
     label: TranslationKey,
@@ -288,17 +297,29 @@ function Listing({
         {
           ...row('when', 'submit.summary.when', 'when', lines.when),
           value: (
-            <>
-              <span className="block">{lines.when}</span>
+            <div className="flex flex-col gap-1">
+              <EventFacts preview only="when" strings={strings} />
               {draft.repeats !== 'once' && draft.endsOn && (
-                <span className="block text-gray-11">
+                <p className="text-gray-11">
                   {t('submit.summary.last_line', { date: lines.last })}
-                </span>
+                </p>
               )}
-            </>
+            </div>
           ),
         },
-        row('where', 'submit.summary.where', 'where', where),
+        {
+          ...row('where', 'submit.summary.where', 'where', lines.where),
+          value: (
+            <div className="flex flex-col gap-1">
+              <EventFacts preview only="where" strings={strings} />
+              {asides.map((aside) => (
+                <p key={aside} className="text-gray-11">
+                  {aside}
+                </p>
+              ))}
+            </div>
+          ),
+        },
         row('languages', 'submit.details.languages_label', 'details', lines.languages),
         row('contact', 'submit.contact.title', 'details', lines.contact, true),
         row('description', 'submit.about.description_label', 'details', lines.description, true),

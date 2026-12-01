@@ -135,6 +135,7 @@ function Question({ name, label, active, onClear, children }: QuestionProps) {
 
   return (
     <FormField
+      filter
       as="fieldset"
       clear={{ label: t('filters.chrome.clear_question'), active, onClear }}
       label={label}

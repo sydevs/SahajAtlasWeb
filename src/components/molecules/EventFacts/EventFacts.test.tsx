@@ -197,3 +197,34 @@ describe('EventFacts — the address', () => {
     expect(html).not.toContain('CB2 3QJ')
   })
 })
+
+describe('EventFacts — one fact, and a preview', () => {
+  const street = mockEvent.address?.street ?? ''
+
+  it('reads back the when fact alone', () => {
+    const html = renderToStaticMarkup(<Facts event={withRoom} only="when" />)
+
+    expect(html).not.toContain(street)
+    expect(html).not.toContain(roomLine)
+    expect(html).toContain('lucide-calendar-days')
+  })
+
+  it('reads back the where fact alone, room and all', () => {
+    const html = renderToStaticMarkup(<Facts event={withRoom} only="where" />)
+
+    expect(html).not.toContain('lucide-calendar-days')
+    expect(html).toContain(roomLine)
+    expect(html).toContain(street)
+  })
+
+  it('gives a preview its address as text, with nothing to copy and no fold', () => {
+    const live = renderToStaticMarkup(<Facts event={mockEvent} />)
+    const preview = renderToStaticMarkup(<Facts preview event={mockEvent} />)
+
+    expect(live).toContain('<button')
+    expect(live).toContain('data-sheet-fold')
+    expect(preview).not.toContain('<button')
+    expect(preview).not.toContain('data-sheet-fold')
+    expect(preview).toContain(street)
+  })
+})

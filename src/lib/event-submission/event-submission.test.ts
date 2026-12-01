@@ -158,6 +158,14 @@ describe('stepErrors', () => {
     expect(stepErrors('when', inPerson({ endTime: '' }))).toEqual({})
   })
 
+  it('leaves the length optional, but needs an end time once one is asked for', () => {
+    expect(stepErrors('when', inPerson({ customEnd: false, endTime: '' }))).toEqual({})
+    expect(stepErrors('when', inPerson({ customEnd: true, endTime: '' }))).toEqual({
+      endTime: true,
+    })
+    expect(stepErrors('when', inPerson({ customEnd: true, endTime: '21:00' }))).toEqual({})
+  })
+
   it('needs a last date on or after the first once a repeating class ends on one', () => {
     const ending = { endsOn: true, firstDate: '2026-11-03' }
 
@@ -190,6 +198,25 @@ describe('stepErrors', () => {
     expect(stepErrors('details', inPerson({ website: 'https://oxford.example' }))).toEqual({})
     expect(stepErrors('details', inPerson({ website: '' }))).toEqual({})
     expect(firstInvalidStep(inPerson({ website: 'oxford.example' }))).toBe('details')
+  })
+
+  it('needs a name and a phone for a contact shown on the listing, and an email that is one', () => {
+    const shown = { showContact: true, contactName: 'Ada', contactPhone: '020 7946 0000' }
+
+    expect(stepErrors('details', inPerson(shown))).toEqual({})
+    expect(
+      stepErrors('details', inPerson({ ...shown, contactName: ' ', contactPhone: '' })),
+    ).toEqual({ contactName: true, contactPhone: true })
+    expect(stepErrors('details', inPerson({ ...shown, contactEmail: 'ada@' }))).toEqual({
+      contactEmail: true,
+    })
+    // Hidden, nothing about a contact is asked.
+    expect(
+      stepErrors(
+        'details',
+        inPerson({ showContact: false, contactName: '', contactEmail: 'ada@' }),
+      ),
+    ).toEqual({})
   })
 
   it('names the first step a submit would be refused at', () => {
@@ -329,15 +356,6 @@ describe('a new listing', () => {
       'contactName',
     )
     expect(EVENT_SUBMISSION_FIELDS).toContain('contactEmail')
-  })
-
-  it('needs a real address in the contact email, and only while the contact is shown', () => {
-    expect(stepErrors('details', inPerson({ showContact: true, contactEmail: 'ada@' }))).toEqual({
-      contactEmail: true,
-    })
-    expect(stepErrors('details', inPerson({ showContact: false, contactEmail: 'ada@' }))).toEqual(
-      {},
-    )
   })
 
   it('writes the description as paragraphs of rich text', () => {

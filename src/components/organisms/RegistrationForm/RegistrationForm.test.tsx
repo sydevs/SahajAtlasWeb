@@ -138,8 +138,8 @@ describe('RegistrationForm', () => {
     const label = (id: string) =>
       new RegExp(`<label[^>]*for="${id}"[^>]*>(.*?)</label>`).exec(html)?.[1]
 
-    expect(label('name')).toBe('registration.form.name *')
-    expect(label('email')).toBe('common.form.your_email *')
+    expect(label('name')).toBe('registration.form.name')
+    expect(label('email')).toBe('common.form.your_email')
     expect(label('questions.experience')).toContain('(common.chrome.optional)')
     expect(html.match(/\(common\.chrome\.optional\)/g)).toHaveLength(2)
   })

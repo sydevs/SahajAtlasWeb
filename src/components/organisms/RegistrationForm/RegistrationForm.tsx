@@ -608,7 +608,6 @@ function LabeledInput({
   autoComplete,
   label,
   maxLength,
-  required,
   error,
   type = 'text',
   registration,
@@ -617,13 +616,12 @@ function LabeledInput({
   autoComplete?: string
   label: ReactNode
   maxLength?: number
-  required?: boolean
   error?: ReactNode
   type?: string
   registration: UseFormRegisterReturn
 }) {
   return (
-    <FormField error={error} htmlFor={registration.name} label={label} required={required}>
+    <FormField error={error} htmlFor={registration.name} label={label}>
       {(control) => (
         <Input
           {...control}
@@ -707,7 +705,6 @@ function RegistrationFields({
         name="startingAt"
         render={({ field }) => (
           <FormField
-            required
             error={errors.startingAt && t('registration.errors.first_class')}
             htmlFor={field.name}
             label={t('registration.form.first_class')}
@@ -737,7 +734,6 @@ function RegistrationFields({
       />
 
       <LabeledInput
-        required
         autoComplete="name"
         error={errorCopy(errors.name, t, 'registration.errors.name')}
         label={t('registration.form.name')}
@@ -747,7 +743,6 @@ function RegistrationFields({
       />
 
       <LabeledInput
-        required
         autoComplete="email"
         error={errorCopy(errors.email, t, 'common.form_errors.email')}
         label={t('common.form.your_email')}

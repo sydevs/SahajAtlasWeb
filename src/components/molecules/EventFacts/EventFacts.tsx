@@ -69,6 +69,10 @@ export type EventFactsProps = {
   trailing?: { when?: ReactNode; where?: ReactNode }
   /** Drops every faded second line. */
   hideSubtext?: boolean
+  /** One fact alone, for a form step that reads back only the part it asks about. */
+  only?: 'when' | 'where'
+  /** A listing read back before it exists: its address is text, with nothing to copy yet. */
+  preview?: boolean
   className?: string
 }
 
@@ -87,27 +91,40 @@ export function EventFacts({
   distance,
   trailing,
   hideSubtext = false,
+  only,
+  preview = false,
   className,
 }: EventFactsProps) {
   const { display, surfaces, whereLine, whereLineWithPostCode, roomLine, whereSubtext } = strings
   const { primary, time, detail } = surfaces[surface].when
 
-  const items: Fact[] = [
-    {
-      icon: CalendarDays,
-      text: [primary, time].filter(Boolean).join(' · '),
-      subtext: detail ?? undefined,
-      trailing: trailing?.when,
-    },
-  ]
+  const items: Fact[] =
+    only === 'where'
+      ? []
+      : [
+          {
+            icon: CalendarDays,
+            text: [primary, time].filter(Boolean).join(' · '),
+            subtext: detail ?? undefined,
+            trailing: trailing?.when,
+          },
+        ]
 
-  if (whereLine && display.status !== 'ended') {
+  if (only !== 'when' && whereLine && display.status !== 'ended') {
     // The room and the copyable address are for finding the place, so only the panel carries
     // them. The list card, and the summary that reuses it, are triage and recap (#316).
     const page = surface === 'page'
     const room = page ? roomLine : null
     const where =
-      page && whereLineWithPostCode ? <CopyAddress value={whereLineWithPostCode} /> : whereLine
+      page && whereLineWithPostCode ? (
+        preview ? (
+          whereLineWithPostCode
+        ) : (
+          <CopyAddress value={whereLineWithPostCode} />
+        )
+      ) : (
+        whereLine
+      )
 
     items.push({
       icon: display.online ? Monitor : MapPin,
@@ -129,8 +146,12 @@ export function EventFacts({
   const slots = facts({ surface })
 
   return (
-    // `data-sheet-fold`: the panel's facts end a class's key-facts stop (`foldHeight`).
-    <div className={slots.base({ className })} data-sheet-fold={surface === 'page' || undefined}>
+    // `data-sheet-fold`: the panel's facts end a class's key-facts stop (`foldHeight`). A preview
+    // is not that panel.
+    <div
+      className={slots.base({ className })}
+      data-sheet-fold={(surface === 'page' && !preview) || undefined}
+    >
       {items.map(({ icon: Icon, text, subtext: line, stacked, trailing: end }, index) => {
         const subtext = hideSubtext ? undefined : line
         // Alignment is per-fact. Only a stacked fact, one with two lines,

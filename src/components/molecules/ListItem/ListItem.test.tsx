@@ -57,6 +57,9 @@ describe('ListItem', () => {
     expect(html).toMatch(/<a[^>]*class="[^"]*\bborder-t\b[^"]*"/)
     expect(html).toMatch(/<span class="[^"]*rounded-full[^"]*bg-primary-3[^"]*"><i>\+<\/i><\/span>/)
     expect(html).toMatch(/<div class="[^"]*font-normal[^"]*">Hint<\/div>/)
+    // A size under a place row's label and hint, so the call to action rarely wraps.
+    expect(html).toMatch(/<div class="[^"]*\btext-sm\b[^"]*font-semibold[^"]*">Add a class/)
+    expect(html).toMatch(/<div class="[^"]*\btext-xs\b[^"]*">Hint<\/div>/)
     expect(
       renderToStaticMarkup(
         <MemoryRouter>

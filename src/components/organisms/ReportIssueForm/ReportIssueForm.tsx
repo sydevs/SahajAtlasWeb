@@ -116,7 +116,7 @@ const FIELD_COPY: Partial<Record<ReportFormField['blockType'], FieldCopy>> = {
   email: {
     label: 'common.form.email',
     placeholder: 'common.report.email_placeholder',
-    help: 'common.report.email_help',
+    help: 'common.report.email_reply_help',
   },
   textarea: {
     label: 'common.report.message_label',
@@ -273,7 +273,7 @@ const AuthoredField = memo(function AuthoredField({
       // A checkbox labels itself, so its id keys only the help and error it points at.
       {...(field.blockType === 'checkbox' ? { name: id } : { htmlFor: id })}
       label={label}
-      required={Boolean(field.required)}
+      optional={!field.required}
     >
       {authoredControl}
     </FormField>

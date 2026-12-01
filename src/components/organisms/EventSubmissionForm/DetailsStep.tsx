@@ -25,8 +25,8 @@ const ISSUE_WORDS = {
 } as const satisfies Record<TextIssue, TranslationKey>
 
 /**
- * Details: what to expect, its languages, its website and who to contact. Only the language is
- * needed. A new class is named by SahajCloud from its building and time of day, so only a
+ * Details: what to expect, its languages, its website and who to contact. The languages are
+ * needed, and a contact shown on the listing needs a name and a phone. A new class is named by SahajCloud from its building and time of day, so only a
  * correction asks for a name, where a time, a link or "free" in it brings a hint that never
  * blocks: a class called "Free Spirit Hall" must still be sendable.
  */
@@ -92,7 +92,6 @@ export function DetailsStep({
       )}
 
       <FormField
-        required
         as="fieldset"
         error={errors.languages && t('submit.errors.languages')}
         help={t('submit.details.languages_help')}
@@ -147,7 +146,7 @@ export function DetailsStep({
         {draft.showContact && (
           <>
             <FormField
-              optional
+              error={errors.contactName && t('submit.errors.contact_name')}
               htmlFor="submit-contact-name"
               label={t('submit.contact.name_label')}
             >
@@ -161,7 +160,7 @@ export function DetailsStep({
               )}
             </FormField>
             <FormField
-              optional
+              error={errors.contactPhone && t('submit.errors.contact_phone')}
               htmlFor="submit-contact-phone"
               label={t('submit.contact.phone_label')}
             >

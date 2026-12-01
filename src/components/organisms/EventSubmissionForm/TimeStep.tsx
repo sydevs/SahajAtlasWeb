@@ -4,13 +4,13 @@ import type { TranslationKey } from '@/types/i18next'
 
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
-import { CalendarDays } from 'lucide-react'
 
-import { type StepProps, StepHeading } from './fields'
+import { type StepProps, ListingPreview, StepHeading } from './fields'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Input } from '@/components/atoms/Input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
+import { EventFacts } from '@/components/molecules/EventFacts'
 import { FormField } from '@/components/molecules/FormField'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { useLocale } from '@/hooks/use-locale'
@@ -47,9 +47,8 @@ const WEEK_KEYS = {
 } as const satisfies Record<string, TranslationKey>
 
 /**
- * Time: how often, the day, the start, then how long. A line under it reads the schedule back as
- * the listing will — the same `useEventDisplay` strings the class page shows — and names the
- * zone the times are in.
+ * Time: how often, the day, the start, then how long. Under it the schedule reads back as the
+ * class page's own when fact, and names the zone the times are in wherever that fact does not.
  */
 export function TimeStep({
   draft,
@@ -78,7 +77,8 @@ export function TimeStep({
     ? 'custom'
     : SESSION_LENGTHS.find((option) => option === minutes)?.toString()
   const repeating = draft.repeats !== 'once'
-  const { primary, time } = strings.surfaces.page.when
+  const zone = t('event.display.zone_time', { city: zoneCity(draft.timeZone) })
+  const namesZone = strings.surfaces.page.when.time?.includes(zone) ?? false
 
   const setStart = (startTime: string) =>
     onChange({
@@ -142,7 +142,6 @@ export function TimeStep({
 
       {draft.repeats === 'weekly' && (
         <FormField
-          required
           as="fieldset"
           error={errors.weekdays && t('submit.errors.weekday')}
           label={t('submit.when.weekday_label')}
@@ -183,7 +182,6 @@ export function TimeStep({
       {/* A weekly class that already runs has a first date nobody needs to see again. */}
       {!(correction && draft.repeats === 'weekly') && (
         <FormField
-          required
           error={errors.firstDate && t('submit.errors.first_date')}
           help={draft.repeats === 'weekly' ? t('submit.when.first_help') : undefined}
           htmlFor="submit-first-date"
@@ -228,7 +226,6 @@ export function TimeStep({
       )}
 
       <FormField
-        required
         error={errors.startTime && t('submit.errors.start_time')}
         htmlFor="submit-start-time"
         label={t('submit.when.start_time')}
@@ -243,7 +240,7 @@ export function TimeStep({
         )}
       </FormField>
 
-      <FormField as="fieldset" label={t('submit.when.duration')} name="submit-length">
+      <FormField optional as="fieldset" label={t('submit.when.duration')} name="submit-length">
         {(control) => (
           <ToggleGroup
             {...control}
@@ -252,7 +249,8 @@ export function TimeStep({
             type="single"
             value={length ?? ''}
             onValueChange={(value) => {
-              if (!value) return
+              // Pressing the chosen length again takes it back: the class then shows a start only.
+              if (!value) return onChange({ customEnd: false, endTime: '' })
               if (value === 'custom') return onChange({ customEnd: true })
               onChange({ customEnd: false, endTime: endAfter(draft.startTime, Number(value)) })
             }}
@@ -269,6 +267,7 @@ export function TimeStep({
 
       {draft.customEnd && (
         <FormField
+          error={errors.endTime && t('submit.errors.end_time')}
           help={
             minutes !== null && draft.endTime < draft.startTime
               ? t('submit.when.overnight')
@@ -299,7 +298,6 @@ export function TimeStep({
           </Checkbox>
           {draft.endsOn && (
             <FormField
-              required
               error={errors.endDate && t('submit.errors.last_date')}
               htmlFor="submit-end-date"
               label={t('submit.when.last_class')}
@@ -318,19 +316,18 @@ export function TimeStep({
         </div>
       )}
 
-      <div aria-live="polite" className="flex gap-3 rounded-lg bg-gray-2 px-3 py-2.5 text-sm">
-        <CalendarDays aria-hidden className="mt-0.5 shrink-0 text-gray-11" size={18} />
-        <div className="flex flex-col gap-0.5">
-          {listing.schedule ? (
-            <p className="font-medium">{[primary, time].filter(Boolean).join(' · ')}</p>
-          ) : (
-            <p className="text-gray-11">{t('submit.when.summary_empty')}</p>
-          )}
-          <p className="text-gray-11">
+      <ListingPreview>
+        {listing.schedule ? (
+          <EventFacts preview only="when" strings={strings} />
+        ) : (
+          <p className="text-sm text-gray-11">{t('submit.when.summary_empty')}</p>
+        )}
+        {!namesZone && (
+          <p className="text-sm text-gray-11">
             {t('submit.when.zone_note', { zone: zoneCity(draft.timeZone) })}
           </p>
-        </div>
-      </div>
+        )}
+      </ListingPreview>
     </div>
   )
 }

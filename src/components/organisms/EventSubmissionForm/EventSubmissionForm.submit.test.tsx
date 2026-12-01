@@ -307,6 +307,23 @@ describe('a new listing', () => {
     await act(async () => root.unmount())
   })
 
+  it('takes the length back when it is pressed again, leaving a start alone', async () => {
+    const root = await mount({ initial: inPerson, startAt: 'when' })
+    const chosen = () =>
+      [...container.querySelectorAll('#submit-length-label ~ * [aria-checked="true"]')].map(
+        (item) => item.textContent,
+      )
+
+    expect(chosen()).toEqual(['submit.when.duration_90'])
+    await press('submit.when.duration_90')
+    expect(chosen()).toEqual([])
+    // Nothing on Time is refused for it: the length is optional.
+    await submit()
+    expect(container.textContent).toContain('submit.details.title')
+
+    await act(async () => root.unmount())
+  })
+
   it('holds Place while the room holds the time, and says where the time goes', async () => {
     const root = await mount({
       initial: { ...inPerson, room: 'Upstairs 7.30pm' },
@@ -380,6 +397,7 @@ describe('a correction', () => {
   const published = (): ListingDraft => ({
     ...inPerson,
     showContact: true,
+    contactName: 'Ada',
     contactPhone: '020 7946 0000',
   })
 
