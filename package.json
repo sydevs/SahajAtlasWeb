@@ -33,7 +33,6 @@
     "preview": "vite preview",
     "review:embed": "node scripts/serve-embed-review.mjs",
     "sync:atlas-contract": "node scripts/sync-atlas-contract.mjs",
-    "sync:translations": "node scripts/sync-translations.mjs",
     "types:cms": "node scripts/sync-cms-types.mjs",
     "types:openapi": "node scripts/fetch-openapi.mjs"
   },
@@ -69,7 +68,7 @@
     "dompurify": "^3.4.18",
     "fathom-client": "^3.7.2",
     "framer-motion": "^14.14.0",
-    "i18next": "^27.2.2",
+    "i18next": "^27.2.10",
     "i18next-browser-languagedetector": "^8.3.1",
     "lucide-react": "1.73.0",
     "luxon": "^3.7.2",

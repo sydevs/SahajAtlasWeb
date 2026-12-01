@@ -3,7 +3,7 @@ import type { TranslationTree } from '@/types'
 
 import { describe, expect, it } from 'vitest'
 
-import snapshot from '../translations.en.json'
+import { DECLARED_ENGLISH as snapshot } from '../translations'
 
 import { EN_A11Y, loadA11yStrings, withA11y } from './a11y'
 import context from './context.json'

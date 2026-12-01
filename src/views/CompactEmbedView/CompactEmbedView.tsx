@@ -68,10 +68,9 @@ function Card({ action }: { action: CardAction }) {
       {/* Capped, rather than full-bleed: a button stretched across a 1000px-wide slot
           reads as a broken layout rather than a card. */}
       <div className="flex w-full max-w-xs flex-col gap-2">
-        {/* The same key the widget's landmark uses, deliberately: two keys for one
-            phrase, differing only in casing, is a drift waiting to happen across ten
-            locales. */}
-        <h2 className="text-sm font-semibold">{t('common.chrome.widget_label')}</h2>
+        {/* The atlas's own heading, the same key the widget's landmark uses: a second key
+            for one phrase is a drift waiting to happen across ten locales. */}
+        <h2 className="text-sm font-semibold">{t('countries.title')}</h2>
         {/* Two JSX branches, not a conditional `href`: `ButtonProps` is a discriminated
             union, so a maybe-undefined href does not narrow into the anchor arm. The
             anchor form is also why this is the `Button` atom rather than a hand-rolled
@@ -296,10 +295,9 @@ function Expandable({ children }: { children: ReactNode }) {
       <ExpandedDialog
         closeLabel={t('common.chrome.close')}
         open={expanded}
-        // The same name the widget's own landmark carries, for the same reason: a
-        // dialog whose accessible name resolves empty is announced as an unlabelled
-        // group.
-        title={t('common.chrome.widget_label')}
+        // Not the widget's own name: the panel inside carries that one, and two nested dialogs
+        // with one name cannot be told apart (#533).
+        title={t('common.a11y.expanded_map')}
         onOpenChange={(next) => {
           if (next) return
 

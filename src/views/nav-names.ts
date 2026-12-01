@@ -1,7 +1,14 @@
 import type { TranslationKey } from '@/types/i18next'
 import type { StackEntry } from '@/lib/shape'
+import type { RegionLevel } from '@/types'
 
-import { isoCountryCode, resolveStack, searchedPlaceName } from '@/lib/shape'
+import {
+  isoCountryCode,
+  ownSubtitle,
+  placeName,
+  resolveStack,
+  searchedPlaceName,
+} from '@/lib/shape'
 
 /**
  * What a place in the widget is CALLED, for the Back button.
@@ -45,36 +52,82 @@ const readableSlug = (slug: string): string =>
     .map((word) => word.charAt(0).toLocaleUpperCase() + word.slice(1))
     .join(' ')
 
-/** The name of one stack entry, or `undefined` where nothing true is known. */
-function entryName(
-  entry: StackEntry,
-  { t, regionName, countryName }: NavNaming,
-): string | undefined {
-  switch (entry.kind) {
-    case 'region': {
-      // A two-letter slug no cache names reads as its code: "GB".
-      const code = isoCountryCode(entry.slug)
+/** The place a page is about, in whatever shape its caller already holds it: a node of the
+ *  cached region tree, or the page's own view-model. */
+export type HeaderPlace = {
+  countryCode?: string | null
+  name?: string | null
+  level?: RegionLevel | null
+  subtitle?: string | null
+}
 
-      return (
-        (code && countryName?.(code)) ||
-        regionName?.(entry.slug) ||
-        code ||
-        readableSlug(entry.slug)
-      )
-    }
+export type HeaderNaming = {
+  t: NavTranslate
+  place?: HeaderPlace
+  countryName?: (code: string) => string | undefined
+  /** A class is named by its own data rather than by its kind, so its caller resolves it. */
+  eventTitle?: string
+}
+
+/** A page's header text: what it is called, and the line under it. */
+export type PageHeader = { title?: string; subtitle?: string }
+
+/**
+ * What one page's header says. The page itself and the chrome that stands in for it while it
+ * loads both read this, so neither can draw a line the other does not (#494), and a place is
+ * named the same way wherever its data came from.
+ *
+ * RegionView's own "All classes are free" is not here: it holds only where that page lists
+ * classes of its own, which the region tree never says. The online roll-up always lists some,
+ * so its fallback does belong here.
+ */
+export function pageHeader(
+  kind: StackEntry['kind'] | undefined,
+  { t, place, countryName, eventTitle }: HeaderNaming,
+): PageHeader {
+  switch (kind) {
+    case 'region':
+      return { title: placeName(place, countryName), subtitle: ownSubtitle(place) }
     case 'online':
-      return t('online.title')
+      return {
+        title: t('online.title'),
+        subtitle: placeName(place, countryName) ?? t('common.chrome.all_classes_free'),
+      }
+    case 'register':
+      return {
+        title: t('registration.form.title'),
+        subtitle: t('registration.form.reassurance'),
+      }
+    case 'event':
+      return { title: eventTitle }
     case 'search':
-      return t('search.chrome.title')
+      return { title: t('search.chrome.title') }
     case 'calendar':
-      return t('calendar.title')
+      return { title: t('calendar.title') }
     case 'filters':
-      return t('filters.chrome.title')
-    // A class is named by `backLabel`, and `register` is a leaf, so neither can be somewhere to
-    // go back to.
+      return { title: t('filters.chrome.title') }
     default:
-      return undefined
+      return {}
   }
+}
+
+/** The name of one stack entry, or `undefined` where nothing true is known. */
+function entryName(entry: StackEntry, naming: NavNaming): string | undefined {
+  const { t, regionName, countryName } = naming
+
+  if (entry.kind === 'region')
+    return (
+      placeName({ countryCode: entry.slug, name: regionName?.(entry.slug) }, countryName) ??
+      // A two-letter slug no cache names reads as its code: "GB".
+      isoCountryCode(entry.slug) ??
+      readableSlug(entry.slug)
+    )
+
+  // A class is named by `backLabel`, and `register` is a leaf, so neither can be somewhere to
+  // go back to.
+  if (entry.kind === 'event' || entry.kind === 'register') return undefined
+
+  return pageHeader(entry.kind, { t }).title
 }
 
 /**

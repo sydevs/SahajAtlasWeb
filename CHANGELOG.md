@@ -49,6 +49,26 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A few sentences read the same wherever they appear, and say "class".** ([#566]) The widget's
+  copy held several near-duplicate sentences, one per screen; each pair is now one sentence, so a
+  form's email error, its security-check messages and the "see other classes nearby" link read
+  alike on the report form and the registration form. Visible changes: "Show distant events"
+  becomes "Show distant classes"; a class that cannot be joined says "This class can't be joined
+  right now"; the filters' own footer says "No classes match your filters"; the link out of a
+  class that is full or over reads "See other classes nearby"; a registration form asks you to
+  "Choose your first class"; and the line under a disabled Register button no longer repeats the
+  message already shown above it.
+  Two notes on timing, since the copy itself is served from our CMS rather than compiled in: a
+  reworded sentence reaches English as the CMS takes the change, and **the other nine languages
+  keep their current wording for those sentences until a translator updates them** — the meaning
+  is unchanged in each case. Nothing changes about the snippet, the parameters, the origins the
+  widget contacts, or your CSP.
+- **Touch-sized controls appear only where the tap areas do.** ([#560]) Buttons, fields and
+  toggles draw at their 44px touch size only on a touch-only screen,
+  `(hover: none) and (pointer: coarse)`, the same screens that get the invisible tap areas. A
+  device whose main pointer is coarse but which can also hover, such as a tablet with a mouse,
+  now gets the mouse-sized controls. Phones and desktops are unchanged. No parameter, origin or
+  CSP change.
 - **Near me and the map's find-my-location button share one request.** ([#556]) A position found
   through the filters' Near me now shows on the map's button too, and a refusal shows only on
   the control that asked. On a registration form, the line under Register asks for the security
@@ -850,6 +870,17 @@ no-referrer`.
   Czechia, Australia, India — reads exactly as before. ⚠ A browser naming only `en`, with no
   region at all, is now read as the US and shows miles; it showed kilometres before.
 
+- **A place page's search box no longer jumps down when the page finishes loading.** ([#565]) The
+  loading screen draws the city's own subtitle under its name, as the loaded page does, so the
+  search box and everything under it stay where they were. A place with no subtitle of its own,
+  and any place opened before the widget has read the region list, still move by one line (20px).
+  The online classes page's loading screen carries its own line the same way. No parameter,
+  origin or CSP change.
+
+- **A screen reader can tell the expanded card from the panel inside it.** ([#560]) The dialog
+  that a small embed's "Expand map" button opens was named "Free meditation classes", the same as
+  the panel inside it. It is now named "Map". Nothing visible changes.
+
 - **The loading spinner turns, and loading placeholders pulse.** ([#540]) Both had stood still: the
   build renamed their animations and left the old names behind. Both stay still for a visitor
   who asks their device for reduced motion.
@@ -1503,6 +1534,8 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
   found. ([#111], [#136])
 
 [#568]: https://github.com/sydevs/SahajAtlasWeb/pull/568
+[#566]: https://github.com/sydevs/SahajAtlasWeb/pull/566
+[#560]: https://github.com/sydevs/SahajAtlasWeb/pull/560
 [#556]: https://github.com/sydevs/SahajAtlasWeb/pull/556
 [#555]: https://github.com/sydevs/SahajAtlasWeb/pull/555
 [#509]: https://github.com/sydevs/SahajAtlasWeb/pull/509
@@ -1634,3 +1667,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#528]: https://github.com/sydevs/SahajAtlasWeb/pull/528
 [#529]: https://github.com/sydevs/SahajAtlasWeb/pull/529
 [#542]: https://github.com/sydevs/SahajAtlasWeb/pull/542
+[#565]: https://github.com/sydevs/SahajAtlasWeb/pull/565

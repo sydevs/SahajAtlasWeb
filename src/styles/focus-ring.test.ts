@@ -18,6 +18,12 @@ describe('touch-target', () => {
   it('applies on the touch-only screens useCoarsePointer answers for', () => {
     expect(utility('touch-target')).toContain(`@media ${TOUCH_ONLY_QUERY}`)
   })
+
+  // Tailwind's built-in variant asks `(pointer: coarse)` alone, so a drawn touch size would apply
+  // where the tap area around it does not (#512).
+  it('is the question every drawn pointer-coarse: size asks', () => {
+    expect(globals).toContain(`@custom-variant pointer-coarse (@media ${TOUCH_ONLY_QUERY});`)
+  })
 })
 
 describe('focus-ring', () => {

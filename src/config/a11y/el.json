@@ -7,7 +7,8 @@
   "common": {
     "loading": "Φόρτωση…",
     "finding_classes": "Αναζήτηση μαθημάτων…",
-    "settings": "Ρυθμίσεις"
+    "settings": "Ρυθμίσεις",
+    "expanded_map": "Χάρτης"
   },
   "event": {
     "view_photo": "Προβολή φωτογραφίας",

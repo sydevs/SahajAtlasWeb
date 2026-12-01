@@ -202,15 +202,32 @@ that mechanism.
 `robots.smoke.test.ts` pins the #91 CORS headers against displacement by the #106 `/*` rule — a
 claim about platform behaviour, asserted rather than left as a comment.
 
-### A fresh version can 5xx for its own assets, and the chunk crawl waits that out
+### A fresh version can 5xx for its own assets, and every read in the lane waits that out
 
-The specs read a version uploaded seconds earlier, and on **PR #466** four of its chunks answered
-**500** while the rest of the deploy served normally. So `embed.smoke.test.ts` re-checks a 5xx for
-`SETTLE_ROUNDS` rounds before it calls a chunk broken, rather than leaning on the lane's
-`retry: 2` — each retry re-crawls from scratch, so all three race the same window again.
+The specs read a version uploaded seconds earlier, and that version can 5xx for files it holds
+perfectly. On **PR #466** four of its chunks answered **500** while the rest of the deploy served
+normally, and the set differed between the lane's own retries. Run #470 read `/loader.js` as 500
+on all three attempts of a commit whose every other required check was green — and 11 of 12 later
+reads of that same pinned preview answered 200. So this is a read of the deploy going wrong, never
+the commit, and it reds a required check in the merge queue as well as on a pull request.
 
-⚠ **This costs the defect the spec exists to catch nothing**, and the reason is the second
-invariant above: a chunk the deploy does not hold answers the SPA shell with **200 `text/html`**,
+So a read waits a 5xx out before it reports the status, rather than leaning on the lane's
+`retry: 2` — each retry reads from scratch, so all three race the same window again.
+`fetchPreviewSettled` (`tests/smoke/_helpers/preview.ts`) is that read, and every read in the lane
+goes through it, `embed.smoke.test.ts`'s chunk crawl included. A thrown fetch waits with the 5xx,
+since one of #466's later reads was a dropped connection. `fetchPreview` beside it stays the raw
+read, for a spec about the first answer.
+
+⚠ **The budget is wall clock for the whole lane, not a count per read**, because the window
+belongs to the deploy's age rather than to any one path. `settling()` owns it, each spec file
+spends it at most once, retries included, and `vitest.smoke.config.ts` derives `testTimeout` from
+it rather than restating a number. Per read the lane had no aggregate bound at all, and a slow red
+reports nothing: the helper's ⚠ holds what that cost and against which job timeout. Read it
+before tuning `SETTLE_BUDGET_MS`, which is now the lane's whole headroom over the measured
+window.
+
+⚠ **This costs the defect the specs exist to catch nothing**, and the reason is the second
+invariant above: a path the deploy does not hold answers the SPA shell with **200 `text/html`**,
 never a 5xx. Do not widen the wait to a non-5xx status: that is the half that must stay instant.
 
 ### A deployed file is not a working one — check the origins the bundle will REQUEST
@@ -335,9 +352,13 @@ Every spec reads both hosts alike. Count the lane rather than trusting a figure,
 makes its cases and its declarations differ. Measured 2026-10-06 against the 16 it
 was then: all 16 passed against `sahajatlas.com`. Re-measured 2026-10-13 against the playground
 on its Worker (`PREVIEW_URL=https://design.sahajatlas.com pnpm test:smoke`, #279): **10 of the 17
-failed**, so the lane is not vacuously green. The ten are every spec that reads the app's own
+failed**, so the lane is not vacuously green. The ten were every spec that reads the app's own
 files — `boot-origins`, both entry-file `cache-headers`, both `embed`, the three `robots` cases,
 `root` and `spa-fallback`.
+
+**Re-measured 2026-11-29 at 23 cases: all 23 pass against `sahajatlas.com`, and 21 fail against
+the playground**, in 2.4s and none of them by waiting — which is the check that the settle budget
+above left the instant half alone.
 
 **On 2026-10-03 the custom domain was 14 of 16, and that split was the lane's first find.** The
 two cache-header specs failed on the unhashed loader files while `sahajatlas.pages.dev` passed all
@@ -439,19 +460,22 @@ job's `--no-shell`.
 refuses a pin that is not an exact version: a step output is repository text, and a newline inside
 one forges further outputs on a fork's pull request.
 
-| scenario (`tests/browser/`)                                       | host page              | watched failing against                                              |
-| ----------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------- |
-| the map embed boots, lists, draws its map                         | `full-map.html`        | no Mapbox token passed to the map                                    |
-| browse in, then Back retraces it                                  | `full-map.html`        | Back climbing to the parent instead of going back                    |
-| a deep link's Back climbs past the places holding only its class  | `full-map.html?atlas=` | Back going `navigate(-1)` at depth 0 (#89)                           |
-| a place holding one class opens it, and Back does not re-enter it | `full-map.html?atlas=` | a climb landing back in the class it left                            |
-| `map=false` lists and draws no map                                | `sidebar-mapless.html` | the map rendered whatever `hasMap` said                              |
-| a slot too small renders the compact card                         | `sidebar-map.html`     | the slot decision never choosing the card                            |
-| host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped |
-| registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)     |
-| a place's calendar, its Week by name, and List back to the place  | `full-map.html?atlas=` | the List switch stacking the place again instead of stepping back    |
-| Escape collapses the phone sheet, and Show more reopens it        | `full-map.html`        | the sheet machine's toggle leaving the sheet at its peek             |
-| Escape back from a country leaves the first screen open           | `full-map.html`        | vaul's post-close reset taken as a stop, collapsing the landed view  |
+| scenario (`tests/browser/`)                                       | host page              | watched failing against                                                           |
+| ----------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------- |
+| the map embed boots, lists, draws its map                         | `full-map.html`        | no Mapbox token passed to the map                                                 |
+| browse in, then Back retraces it                                  | `full-map.html`        | Back climbing to the parent instead of going back                                 |
+| a deep link's Back climbs past the places holding only its class  | `full-map.html?atlas=` | Back going `navigate(-1)` at depth 0 (#89)                                        |
+| a place holding one class opens it, and Back does not re-enter it | `full-map.html?atlas=` | a climb landing back in the class it left                                         |
+| `map=false` lists and draws no map                                | `sidebar-mapless.html` | the map rendered whatever `hasMap` said                                           |
+| a slot too small renders the compact card                         | `sidebar-map.html`     | the slot decision never choosing the card                                         |
+| the expanded card and the panel inside it are named apart         | `sidebar-map.html`     | the card's dialog taking the widget's own name, as the panel does                 |
+| host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped              |
+| registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)                  |
+| a place's calendar, its Week by name, and List back to the place  | `full-map.html?atlas=` | the List switch stacking the place again instead of stepping back                 |
+| Escape collapses the phone sheet, and Show more reopens it        | `full-map.html`        | the sheet machine's toggle leaving the sheet at its peek                          |
+| Escape back from a country leaves the first screen open           | `full-map.html`        | vaul's post-close reset taken as a stop, collapsing the landed view               |
+| a contained map bounds both cog submenus by the frame             | `contained-map.html`   | a submenu's collision boundary missing, or resolved to `null` (#491)              |
+| a place's own subtitle holds its band while its classes arrive    | `full-map.html?atlas=` | the loading chrome drawing no subtitle, leaving the header band 20px short (#494) |
 
 ### Why hermetic: it answers the missing-backend problem
 
@@ -534,6 +558,26 @@ Nothing but the browser holds the second half. `FullInterface` imports `Map.tsx`
 `hasMap` reads, so a `loadMapLib` call moved to module scope would download the library again
 with every gate green.
 
+### Which Chromium both lanes launch
+
+`playwright.config.ts` and `scripts/check-a11y.mjs` each pass an `executablePath` from
+`scripts/_chromium-executable.mjs`, so one answer serves both lanes (#557). It answers in this
+order:
+
+1. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, where set — even where it names nothing, so a wrong
+   value fails loudly instead of being swapped for a browser nobody asked for.
+2. A `chromium` **file** under `PLAYWRIGHT_BROWSERS_PATH` (`/opt/pw-browsers` where that is
+   unset). An image that preinstalls browsers names what it installed there, without the revision.
+3. Nothing, which leaves Playwright to resolve the revision its own pin downloaded — the branch a
+   CI runner takes, since it installs that revision and writes no unversioned name beside it.
+
+Until #557 there was no second branch, and an image's own Chromium cost 22 loop sessions over
+five days: Playwright hunted `chromium-<revision>/`, found nothing, and both lanes died before
+their first scenario, each after paying for a build.
+
+⚠ **An `executablePath` overrides `channel: 'chromium'` outright**, so what the first two branches
+point at has to be the full browser rather than the headless shell beside it.
+
 ### Running it locally
 
 ```bash
@@ -545,8 +589,10 @@ pnpm exec playwright test navigation    # one file; add --headed, --debug or --u
 
 Locally traces are off, and `--trace on` records one per test. The server listens on
 `BROWSER_LANE_PORT` (5310 by default) and, like `pnpm review:embed`, refuses a port already in
-use. On a machine whose preinstalled Chromium is not the one the pinned Playwright expects — a
-sandbox image, say — point `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` at it instead of installing.
+use. ⚠ Where a `chromium` **file** already sits under `PLAYWRIGHT_BROWSERS_PATH`, the § above
+launches that one and this install is inert — `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is how you
+name the one you installed instead. The install above writes `chromium-<revision>/` and no such
+name, so on an ordinary machine it is the browser both lanes get.
 
 ### Debugging a failure
 
@@ -573,7 +619,8 @@ and paints a focus indicator.
 ⚠ **The Chromium it drives is the full browser**, asked for by `channel: 'chromium'` — the one
 the browser lane drives, so one `main`-warmed entry serves both in CI and one install serves both
 locally (#459). It drove the headless shell until then, a separate download under the same
-directory. Re-measured 2026-11-22 on the converged build: 52 stories, clean.
+directory. Re-measured 2026-11-22 on the converged build: 52 stories, clean. Which executable that
+channel resolves to: § "Which Chromium both lanes launch" above (#557).
 
 **The unit lane cannot host it, and measuring said so.** ⚠ Both figures below were taken on the
 headless shell, the build this gate drove then; what they weigh is layout against no layout, which

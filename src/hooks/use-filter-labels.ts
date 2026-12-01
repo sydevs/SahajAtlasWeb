@@ -24,7 +24,7 @@ export function useFilterLabels(
   const weekdays = weekdayNames(formatLocale, width)
 
   return {
-    format: filters.format === 'any' ? '' : t(`filters.format.${filters.format}`),
+    format: filters.format === 'any' ? '' : t(`common.format.${filters.format}`),
     days: filters.daysOfWeek.map((day) => weekdays[day - 1]).join(', '),
     time: filters.timeOfDay.map((period) => t(`filters.time.${period}`)).join(', '),
     cadence:

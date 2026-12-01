@@ -37,11 +37,11 @@ describe('EventSummary', () => {
 
   it('tags an online class after its title', () => {
     const html = renderToStaticMarkup(<Summary event={mockEventSlimOnline} />)
-    const tag = html.indexOf('>event.display.online<')
+    const tag = html.indexOf('>common.format.online<')
 
     expect(tag).toBeGreaterThan(html.indexOf(mockEventSlimOnline.title))
     expect(renderToStaticMarkup(<Summary event={mockEvent} />)).not.toContain(
-      '>event.display.online<',
+      '>common.format.online<',
     )
   })
 

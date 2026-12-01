@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { fetchPreview, skipWithoutPreview } from './_helpers/preview'
+import { fetchPreviewSettled, skipWithoutPreview } from './_helpers/preview'
 
 // Does the deployed app Worker serve `/geo.js`, the visitor's approximate location, as a module a
 // host page can import? A deploy-time fact: the unit lane holds the Worker's code, but only a
@@ -14,7 +14,7 @@ describe('the visitor’s approximate location', () => {
   test.skipIf(skipWithoutPreview)(
     '/geo.js is a module, importable cross-origin, never stored',
     async () => {
-      const res = await fetchPreview('/geo.js')
+      const res = await fetchPreviewSettled('/geo.js')
 
       // A missing file answers 200 as the SPA shell, so the type is asserted, not the status.
       expect(res.headers.get('content-type')).toMatch(/javascript/)

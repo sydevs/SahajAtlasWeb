@@ -49,15 +49,9 @@ export type SpinnerProps = VariantProps<typeof spinner> & {
   /**
    * The screen-reader-only name for the busy state. It is used when there is
    * no visible `label`. It arrives as a prop, like every other atom's copy,
-   * instead of the atom calling `t()` itself. That choice is deliberate, for
-   * two reasons (issue #102).
-   *
-   * A spinner is what a Suspense fallback renders, and some of those run
-   * before the translation bundles finish loading. `useTranslation` then
-   * resolves to the raw key. So localizing here would trade one
-   * untranslated string for a worse one. It would also make this the first
+   * instead of the atom calling `t()` itself: that would make this the first
    * atom to depend on react-i18next, pulling the provider into the render
-   * path of every atom that composes it, such as Button.
+   * path of every atom that composes it, such as Button (issue #102).
    *
    * The default is English, because English is the app's `fallbackLng`. A
    * caller with no translation to hand degrades to exactly the word this

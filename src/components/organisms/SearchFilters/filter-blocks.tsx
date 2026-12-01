@@ -2,13 +2,13 @@ import type { TranslationKey } from '@/types/i18next'
 
 import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, Moon, MoonStar, Sun, Sunrise } from 'lucide-react'
+import { Moon, MoonStar, Sun, Sunrise } from 'lucide-react'
 
 import { Disclosure } from '@/components/atoms/Disclosure'
 import { Dropdown } from '@/components/atoms/Dropdown'
 import { Input } from '@/components/atoms/Input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
-import { fieldChrome } from '@/components/atoms/Select'
+import { FieldTrigger } from '@/components/atoms/Select'
 import { CheckboxGroup } from '@/components/molecules/CheckboxGroup'
 import { type FieldControlProps, FormField } from '@/components/molecules/FormField'
 import { useLocale } from '@/hooks/use-locale'
@@ -136,7 +136,7 @@ function Question({ name, label, active, onClear, children }: QuestionProps) {
   return (
     <FormField
       as="fieldset"
-      clear={{ label: t('filters.chrome.clear_one'), active, onClear }}
+      clear={{ label: t('filters.chrome.clear_question'), active, onClear }}
       label={label}
       name={name}
     >
@@ -269,10 +269,9 @@ function LanguageChoices({ control, ...props }: FilterBlockProps & { control: Fi
       aria-label={t('filters.language.label')}
       role="dialog"
       trigger={
-        <span className={fieldChrome({ trigger: true, highlight: languages.length > 0 })}>
-          <span className="truncate">{selected || t('filters.language.all')}</span>
-          <ChevronDown className="h-4 w-4 shrink-0 opacity-70" />
-        </span>
+        <FieldTrigger highlight={languages.length > 0}>
+          {selected || t('filters.language.all')}
+        </FieldTrigger>
       }
     >
       <div className="max-h-56 overflow-y-auto p-1">
@@ -363,7 +362,7 @@ export function FormatFilter({ value, patch, facets }: FilterBlockProps) {
   return (
     <Question
       active={format !== 'any'}
-      label={t('filters.format.question')}
+      label={t('filters.format.label')}
       name="filter-format"
       onClear={() => patch({ format: 'any' })}
     >
@@ -374,7 +373,7 @@ export function FormatFilter({ value, patch, facets }: FilterBlockProps) {
           itemClassName="gap-1.5"
           options={FORMAT_OPTIONS.map((option) => ({
             value: option,
-            label: t(`filters.format.${option}`),
+            label: t(`common.format.${option}`),
             count: facets?.counts.format[option],
           }))}
           type="single"
@@ -405,7 +404,7 @@ export function DayFilter({ value, patch, facets }: FilterBlockProps) {
   return (
     <Question
       active={daysOfWeek.length > 0}
-      label={t('filters.days.short_label')}
+      label={t('filters.days.label')}
       name="filter-days"
       onClear={() => patch({ daysOfWeek: [] })}
     >
