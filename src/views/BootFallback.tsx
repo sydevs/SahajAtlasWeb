@@ -58,11 +58,7 @@ export function BootFallback() {
         {/* vaul's own handle styling (`styles/vaul.css`), on the element it would draw. */}
         {!isWide && <div aria-hidden className={slots.handle()} data-vaul-handle="" />}
         {/* The phone sheet pins Register to its foot once the class arrives. */}
-        <Skeleton
-          cta={isWide}
-          direction={direction}
-          shape={skeletonShape(entry, { view })}
-        />
+        <Skeleton cta={isWide} direction={direction} shape={skeletonShape(entry, { view })} />
       </div>
     </div>
   )

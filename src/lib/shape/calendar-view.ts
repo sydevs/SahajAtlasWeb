@@ -6,7 +6,8 @@
 /** The calendar's two views. Month is the default, so only `?view=week` is ever written. */
 export type CalendarViewName = 'month' | 'week'
 
-export const VIEW_PARAM = 'view'
+const VIEW_PARAM = 'view'
+
 // The Week's first day, when it is not today. Its own word rather than the `dates` filter, so the
 // arrows never touch a range the visitor chose.
 export const WEEK_PARAM = 'week'
