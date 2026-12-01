@@ -28,8 +28,11 @@ type NavTranslate = {
 
 export type NavNaming = {
   t: NavTranslate
-  /** A region's name by slug, from the cached region tree. */
-  regionName?: (slug: string) => string | undefined
+  /**
+   * What the cached region tree says about a slug. The LEVEL comes with the name because only a
+   * country's slug is its ISO code — `slugPlaceName` owns why.
+   */
+  regionNode?: (slug: string) => { level?: string | null; name?: string | null } | undefined
   /**
    * A country's name in the visitor's language, by its ISO code: the name RegionView's heading
    * shows, known before the region tree arrives, so a deep link never reads "GB" meanwhile.
@@ -98,10 +101,10 @@ export function pageHeader(
 
 /** The name of one stack entry, or `undefined` where nothing true is known. */
 function entryName(entry: StackEntry, naming: NavNaming): string | undefined {
-  const { t, regionName, countryName } = naming
+  const { t, regionNode, countryName } = naming
 
   if (entry.kind === 'region')
-    return slugPlaceName(entry.slug, regionName?.(entry.slug), countryName)
+    return slugPlaceName(entry.slug, regionNode?.(entry.slug), countryName)
 
   // A class is named by `backLabel`, and `register` is a leaf, so neither can be somewhere to
   // go back to.

@@ -55,19 +55,29 @@ const readableSlug = (slug: string): string =>
 /**
  * What the place behind a region SLUG is called, for a surface holding a slug where another
  * holds the place itself: `placeName`'s answer, then the slug read as a country code, then the
- * slug made readable. Never the raw slug, which is a machine string.
+ * slug made readable.
  *
- * `name` is the tree's own name for that slug, passed in, because the tree is fetched. Four
- * surfaces named a slug for themselves and each stopped a rung short — the chips and the scope
- * pill fell through to the slug, the Where button and the calendar's title to nothing, and none
- * of the four reached the visitor's own language for a country (#572).
+ * `place` is what the region tree says about that slug, passed in because the tree is fetched.
+ * Four surfaces named a slug for themselves and each stopped a rung short — the chips and the
+ * scope pill fell through to the raw slug, the Where button and the calendar's title to nothing,
+ * and none of the four reached the visitor's own language for a country (#572).
+ *
+ * ⚠ **Only a COUNTRY's slug is a country code**, which is why the level decides and not the
+ * slug's shape. Slugs are unique across the whole tree rather than per level, so a two-letter
+ * slug further down is a namesake: a city `as` is not American Samoa, and an unguarded lookup
+ * rendered it as one. `countryHasPrograms` guards the same hazard with the same test.
  */
 export const slugPlaceName = (
   slug: string,
-  name: string | null | undefined,
+  place: { level?: string | null; name?: string | null } | undefined,
   countryName: ((code: string) => string | undefined) | undefined,
 ): string =>
-  placeName({ countryCode: slug, name }, countryName) ?? isoCountryCode(slug) ?? readableSlug(slug)
+  placeName(
+    { countryCode: place?.level === 'country' ? slug : undefined, name: place?.name },
+    countryName,
+  ) ??
+  isoCountryCode(slug) ??
+  readableSlug(slug)
 
 /**
  * The query whose search inside `country` came back empty, so the place search dropped the

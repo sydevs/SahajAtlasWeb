@@ -37,10 +37,10 @@ export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
   const label = backLabel(backTo, {
     t,
     countryName: (code) => countryNames.of(code),
-    regionName: (slug) =>
+    regionNode: (slug) =>
       queryClient
         .getQueryData<RegionNode[]>(regionsQuery().queryKey)
-        ?.find((node) => node.slug === slug)?.name ?? undefined,
+        ?.find((node) => node.slug === slug),
   })
 
   if (iconOnly) {

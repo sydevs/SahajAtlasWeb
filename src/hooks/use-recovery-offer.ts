@@ -94,7 +94,7 @@ export const useRecoveryOffer = (): RecoveryOffer => {
           return {
             kind: 'region',
             path: regionRoute(node),
-            name: slugPlaceName(node.slug, node.name, countryName),
+            name: slugPlaceName(node.slug, node, countryName),
           }
         }
       }
@@ -110,7 +110,7 @@ export const useRecoveryOffer = (): RecoveryOffer => {
         return {
           kind: 'region',
           path: homePath,
-          name: slugPlaceName(home.slug, home.name, countryName),
+          name: slugPlaceName(home.slug, home, countryName),
         }
       }
 

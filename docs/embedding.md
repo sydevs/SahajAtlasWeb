@@ -244,9 +244,9 @@ be monolingual. `<html lang>` already says it per page, and your CMS already set
 **A country is named in that language wherever it appears** — a place page's heading, the
 calendar's title, the Where button, an applied filter's chip, the place scope pill, the country
 list, and the recovery offer on a dead link. Every other place is named by the name its own CMS
-record carries, in whatever language that was written in. A country the browser cannot name in
-your page's language falls back to its own record, then to its ISO code ("GB"), never to a URL
-slug.
+record carries, in whatever language that was written in. A place the widget cannot name at all —
+a region it has not loaded yet, or one your CMS leaves unnamed — reads as its ISO code ("GB") or
+its slug made readable ("Nova Lima"), never as a raw slug.
 
 **Page translators leave the widget alone.** Its subtree carries `translate="no"`, so Google
 Translate, GTranslate and the browser's own page translation skip it rather than rewriting text

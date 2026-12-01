@@ -36,7 +36,7 @@ vi.mock('react-router', async (original) => ({
 // own case below reads the naming layer rather than the raw node (#572).
 vi.mock('@tanstack/react-query', async (original) => ({
   ...(await original<object>()),
-  useQuery: () => ({ data: [{ slug: 'gb', name: 'Great Britain' }] }),
+  useQuery: () => ({ data: [{ slug: 'gb', level: 'country', name: 'Great Britain' }] }),
 }))
 vi.mock('@/config/api', () => ({ regionsQuery: () => ({ queryKey: ['regions'] }) }))
 vi.mock('@/components/organisms/WhereFilter', () => ({ WhereFilter: () => null }))
