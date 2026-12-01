@@ -591,12 +591,7 @@ function LocationLine({ near, onRefused }: { near: SearchNear; onRefused: () => 
 
     // The searched-country marker SearchField writes, so a guess in a program-less country gets
     // the country-site offer too.
-    navigate(
-      placeSearchPath(
-        searchParams,
-        guessedPlace(offer, countryCode, countryName),
-      ),
-    )
+    navigate(placeSearchPath(searchParams, guessedPlace(offer, countryCode, countryName)))
   }
 
   // With a guess, the line waits for the feed that decides whether the guess is worth offering,

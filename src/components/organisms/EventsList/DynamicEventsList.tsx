@@ -228,8 +228,7 @@ function EmptyResults({ nearbyKm }: { nearbyKm?: number }) {
     // The code is all this offer holds of the country, so `placeName` has no name to fall back
     // on and the raw code stands in for one it cannot resolve.
     const country =
-      placeName({ countryCode: countrySite.countryCode }, countryName) ??
-      countrySite.countryCode
+      placeName({ countryCode: countrySite.countryCode }, countryName) ?? countrySite.countryCode
 
     return (
       <FallbackPanel
