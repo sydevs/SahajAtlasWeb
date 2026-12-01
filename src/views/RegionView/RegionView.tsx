@@ -7,21 +7,21 @@ import { Alert } from '@/components/atoms/Alert'
 import { Link } from '@/components/atoms/Link'
 import { DrawerBody, DrawerToolbar } from '@/components/atoms/Drawer'
 import {
-  ActiveFilterPills,
+  ActiveFilterChips,
   EventListItem,
   FallbackPanel,
   List,
   ListItem,
 } from '@/components/molecules'
+import { FilterNotice } from '@/components/organisms'
 import { regionQuery } from '@/config/api'
-import { useEventFilters, useFilterSearch, useSetFilters } from '@/hooks/use-filters'
+import { useEventFilters, useFilterSearch } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { usePostEventFeedback } from '@/hooks/use-post-event-feedback'
 import { usePrefetchEvents } from '@/hooks/use-prefetch-event'
 import { useWidgetMode } from '@/config/mode'
 import {
-  DEFAULT_FILTERS,
   addClassPath,
   childRoute,
   climbDestination,
@@ -35,15 +35,15 @@ import { NavHeader } from '@/views/nav'
 import {
   CalendarButton,
   FilterButton,
-  GeolocationSuggestion,
   SearchField,
   useFrameOnTop,
+  useFrameableRegion,
 } from '@/views/shared'
 
 // A region at any level, at route `<region-path>`. It shows child-region cards, then this
 // region's own located events, in ONE mixed list. A city can hold both venue and centre
 // sub-regions, and free-floating events — an event pinned to the city rather than to a venue —
-// and both show together. A region whose online events roll up leads with an "Online Classes"
+// and both show together. A region whose online events roll up leads with an "Online classes"
 // card, which opens its own `<region-path>/online` drawer and keeps those placeless classes
 // out of the list. A region without that card lists its online events inline, after the
 // located ones. This view frames the map to the region's bounds when it is the top of the
@@ -64,7 +64,6 @@ export function RegionView({ slug }: { slug: string }) {
   // the list, the counts and the links one level down must too, or the two disagree.
   const filters = useEventFilters()
   const filterSearch = useFilterSearch()
-  const { setFilters } = useSetFilters()
   const { data: region } = useSuspenseQuery(regionQuery(slug, locale, filters))
 
   // A place with one class opens it: a list of one is an extra tap. Only while this view is the
@@ -83,10 +82,16 @@ export function RegionView({ slug }: { slug: string }) {
         ? { to: climbDestination(location.pathname), state: { climbedFrom: location.pathname } }
         : { to: lone, state: location.state }
 
+  // A region whose only classes are online has no bounds, so framing it moves nothing and leaves
+  // the camera wherever the visitor came from. The climb hands back the nearest ancestor that can
+  // be fitted, and `region` itself when there is none — which still clears the boundary and the
+  // pin the previous view drew.
+  const framed = useFrameableRegion(slug)
+
   // The page it redirects to frames the map itself, so framing this one too flew the camera twice.
   useFrameOnTop(() => {
-    if (!redirect) frameRegion(region)
-  }, [region, frameRegion, Boolean(redirect)])
+    if (!redirect) frameRegion(framed ?? region)
+  }, [framed, region, frameRegion, Boolean(redirect)])
 
   const header = (region.countryCode && regionNames.of(region.countryCode)) || region.name
   const canonicalUrl = validateWebUrl(region.webUrl)
@@ -96,7 +101,7 @@ export function RegionView({ slug }: { slug: string }) {
 
   // Warm the first few events actually rendered as cards, on idle, so opening one is a cache
   // hit even on touch — there is no hover to trigger the per-card prefetch. Online events
-  // behind the "Online Classes" roll-up card are not tappable from here, so this excludes
+  // behind the "Online classes" roll-up card are not tappable from here, so this excludes
   // them. Only the inline online list, shown when there is no roll-up card, gets warmed.
   usePrefetchEvents(
     [...region.events, ...(showOnlineCard ? [] : region.onlineEvents)].map((event) => event.id),
@@ -143,10 +148,12 @@ export function RegionView({ slug }: { slug: string }) {
       {/* A field, not an icon, so a visitor who landed in the wrong place can search again from
           here. */}
       <DrawerToolbar field>
-        <SearchField />
+        {/* A place page's own search, with the location line its region allows. Not while
+            the acknowledgement is up: two prompts are more than the screen can carry. */}
+        <SearchField near={feedback ? undefined : region} />
       </DrawerToolbar>
       <DrawerBody>
-        <ActiveFilterPills />
+        <ActiveFilterChips />
         {/* Above the region's own content, which IS the "other classes near them" the
             acknowledgement hands off to. So the banner carries no onward link of its own.
             This stays neutral and unticked. A tick would read as "yes, it's gone", and one
@@ -183,17 +190,12 @@ export function RegionView({ slug }: { slug: string }) {
             onClose={dismissFeedback}
           />
         )}
-        {/* This is suppressed while the acknowledgement is up. Two stacked prompts above the
-            list are more than the screen can carry, and the reader has just acted once
-            already. It returns as soon as they dismiss the banner. */}
-        {!feedback && <GeolocationSuggestion position="above" regionCenter={region.center} />}
         {isEmpty ? (
-          <FallbackPanel
-            hasSearchChrome
-            align="start"
-            kind={hasActiveFilters(filters) ? 'no-results' : 'empty'}
-            onClearFilters={() => setFilters(DEFAULT_FILTERS)}
-          />
+          hasActiveFilters(filters) ? (
+            <FilterNotice kind="no-match" />
+          ) : (
+            <FallbackPanel hasSearchChrome align="start" kind="empty" />
+          )
         ) : (
           <List>
             {/* On a region with sub-regions, the online roll-up opens in its own drawer
@@ -230,7 +232,6 @@ export function RegionView({ slug }: { slug: string }) {
               ))}
           </List>
         )}
-        {!feedback && <GeolocationSuggestion position="below" regionCenter={region.center} />}
         {/* A region or venue page opens the flow over itself, so its address search starts
             near this place (#147). */}
         <Link appearance="footnote" href={addClassPath(region.path)}>

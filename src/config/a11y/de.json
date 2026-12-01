@@ -7,22 +7,26 @@
   "common": {
     "loading": "Wird geladen …",
     "finding_classes": "Kurse werden gesucht …",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "expanded_map": "Karte"
   },
   "event": {
     "view_photo": "Foto ansehen",
-    "pause_slideshow": "Diashow anhalten",
+    "photo_position": "Foto %{current} von %{total}",
+    "previous_photo": "Vorheriges Foto",
+    "next_photo": "Nächstes Foto",
+    "close_photo": "Foto schließen",
     "copy_address": "Adresse kopieren"
   },
   "filters": {
-    "remove": "%{label} entfernen"
+    "remove": "%{label} entfernen",
+    "search_languages": "Sprachen suchen"
   },
   "search": {
-    "results_showing": "%{shown} von %{total} Veranstaltungen werden angezeigt",
+    "results_showing": "%{shown} von %{total} Kursen werden angezeigt",
     "dismiss_nearby_prompt": "Schließen"
   },
   "share": {
-    "copy_link": "Link kopieren",
     "share_on": "Auf %{platform} teilen",
     "qr_code": "QR-Code für %{title}"
   }

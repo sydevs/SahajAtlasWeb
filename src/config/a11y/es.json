@@ -7,22 +7,26 @@
   "common": {
     "loading": "Cargando…",
     "finding_classes": "Buscando clases…",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "expanded_map": "Mapa"
   },
   "event": {
     "view_photo": "Ver foto",
-    "pause_slideshow": "Pausar presentación",
+    "photo_position": "Foto %{current} de %{total}",
+    "previous_photo": "Foto anterior",
+    "next_photo": "Foto siguiente",
+    "close_photo": "Cerrar foto",
     "copy_address": "Copiar dirección"
   },
   "filters": {
-    "remove": "Quitar %{label}"
+    "remove": "Quitar %{label}",
+    "search_languages": "Buscar idiomas"
   },
   "search": {
-    "results_showing": "Mostrando %{shown} de %{total} eventos",
+    "results_showing": "Mostrando %{shown} de %{total} clases",
     "dismiss_nearby_prompt": "Cerrar"
   },
   "share": {
-    "copy_link": "Copiar enlace",
     "share_on": "Compartir en %{platform}",
     "qr_code": "Código QR de %{title}"
   }

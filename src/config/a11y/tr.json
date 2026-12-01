@@ -7,22 +7,26 @@
   "common": {
     "loading": "Yükleniyor…",
     "finding_classes": "Dersler aranıyor…",
-    "settings": "Ayarlar"
+    "settings": "Ayarlar",
+    "expanded_map": "Harita"
   },
   "event": {
     "view_photo": "Fotoğrafı görüntüle",
-    "pause_slideshow": "Slayt gösterisini duraklat",
+    "photo_position": "Fotoğraf %{current} / %{total}",
+    "previous_photo": "Önceki fotoğraf",
+    "next_photo": "Sonraki fotoğraf",
+    "close_photo": "Fotoğrafı kapat",
     "copy_address": "Adresi kopyala"
   },
   "filters": {
-    "remove": "Kaldır: %{label}"
+    "remove": "Kaldır: %{label}",
+    "search_languages": "Dil ara"
   },
   "search": {
-    "results_showing": "%{total} etkinliğin %{shown} tanesi gösteriliyor",
+    "results_showing": "%{total} dersin %{shown} tanesi gösteriliyor",
     "dismiss_nearby_prompt": "Yoksay"
   },
   "share": {
-    "copy_link": "Bağlantıyı kopyala",
     "share_on": "Paylaş: %{platform}",
     "qr_code": "%{title} için QR kodu"
   }

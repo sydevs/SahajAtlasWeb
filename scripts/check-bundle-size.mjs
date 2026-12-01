@@ -92,12 +92,18 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
-//   338/336  324.8/325.9  #318  `add`/`correct` routes, the mailing-list schema
-//                               field, and the submission helpers all three
-//                               forms share, +2.9 KiB on both graphs. Chunk
-//                               counts held at 8/3/8, so the `SENTRY_GAP_KIB`
-//                               entries stand. The two budgets differ, so this
-//                               column pairs them
+//   349/351  347.7/349.2  #318  the `add`/`correct` routes, the footnote links into them,
+//                           the mailing-list schema field and the `submit` copy in the
+//                           English snapshot, +1.2 KiB on both graphs over #556. Standalone
+//                           keeps 0.1 spare; embed went 0.4 over, so it alone moves
+//   349/350  346.5/347.9  #556  xstate 5, +11.6/+11.8 KiB: the challenge machine reaches
+//                           both shells through the app-wide report form, and page
+//                           ownership the embed's through `Widget.tsx`; the locate and
+//                           sheet machines reuse it from the lazy interface. Each budget
+//                           keeps the ~1 KiB it had spare before
+//   338  334.8/336.0  #531  embed only. The first screen's title, its location line
+//                           (the Alert, Near me's hook and the guess's rules) and its
+//                           sheet stop took the last of the headroom, as #435 did
 //   336  321.9/323.1  #449  framer-motion 14, merged in from `main`, +5.8 KiB;
 //                           budget held, as above
 //   336  316.1/317.2  #446  React 19: `react` + `react-dom/client` alone gzip
@@ -137,9 +143,9 @@ import { annotate, report } from './_ci-output.mjs'
 // glyphs cost less than the hand-drawn path data they replaced. A swap that
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
-  standalone: 338,
+  standalone: 349,
   loader: 3.6,
-  embed: 336,
+  embed: 351,
 }
 
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph,

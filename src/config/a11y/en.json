@@ -7,22 +7,26 @@
   "common": {
     "loading": "Loading…",
     "finding_classes": "Finding classes…",
-    "settings": "Settings"
+    "settings": "Settings",
+    "expanded_map": "Map"
   },
   "event": {
     "view_photo": "View photo",
-    "pause_slideshow": "Pause slideshow",
+    "photo_position": "Photo %{current} of %{total}",
+    "previous_photo": "Previous photo",
+    "next_photo": "Next photo",
+    "close_photo": "Close photo",
     "copy_address": "Copy address"
   },
   "filters": {
-    "remove": "Remove %{label}"
+    "remove": "Remove %{label}",
+    "search_languages": "Search languages"
   },
   "search": {
-    "results_showing": "Showing %{shown} of %{total} events",
+    "results_showing": "Showing %{shown} of %{total} classes",
     "dismiss_nearby_prompt": "Dismiss"
   },
   "share": {
-    "copy_link": "Copy link",
     "share_on": "Share on %{platform}",
     "qr_code": "QR code for %{title}"
   }

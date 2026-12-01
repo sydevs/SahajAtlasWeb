@@ -26,7 +26,7 @@ const ON_THE_RECIPE = /fieldChrome\(/
 const BARE_BREAKPOINT = /\bmd:text-sm\b/
 
 /** Atoms whose own `className` prop reaches `fieldChrome`. */
-const FIELD_COMPONENTS = ['Input', 'Textarea', 'Select', 'Combobox']
+const FIELD_COMPONENTS = ['Input', 'Textarea', 'Select']
 
 /**
  * A caller's `text-*` silently outranks the floor.
@@ -39,13 +39,10 @@ const FIELD_COMPONENTS = ['Input', 'Textarea', 'Select', 'Combobox']
 const CALLER_TEXT_SIZE = /\btext-(?:xs|sm|base|lg|xl|2xl|\[)/
 
 /**
- * Tags that render a focusable text field.
- *
- * `CommandInput` is cmdk's, and the Combobox's real text entry — the Radix trigger beside it is
- * a button. Our own `Input` and `Textarea` atoms are absent on purpose: they are the `<input>`
- * and `<textarea>` in this list already, through their own files.
+ * Tags that render a focusable text field. Our own `Input` and `Textarea` atoms are absent on
+ * purpose: they are the `<input>` and `<textarea>` in this list already, through their own files.
  */
-const FIELD_TAGS = ['input', 'textarea', 'select', 'CommandInput']
+const FIELD_TAGS = ['input', 'textarea', 'select']
 
 /** `type`s that take no typing, so focusing one zooms nothing. */
 const NON_TEXT_TYPES = ['checkbox', 'radio']
@@ -101,12 +98,8 @@ describe('every field clears the 16px iOS zoom floor', () => {
   /**
    * Two blind spots, since a guard that oversells itself is worse than none. A field rendered by
    * a component not in `FIELD_TAGS` is invisible here — the geocoder is that case, pinned below.
-   * So is Schedule-X's `.sx__date-input`, measured at 14px and inert only because `globals.css`
-   * hides the `.sx__calendar-header` it sits in: un-hiding that header puts a zooming field back
-   * on screen that nothing here would catch.
    */
   const INVENTORY = [
-    'components/atoms/Combobox/Combobox.tsx <CommandInput>',
     'components/atoms/Input/Input.tsx <input>',
     'components/atoms/Textarea/Textarea.tsx <textarea>',
     'components/organisms/Mapbox/MapSearch.tsx <input>',
@@ -148,6 +141,26 @@ describe('every field clears the 16px iOS zoom floor', () => {
     // not against the conditional half — so the field ends up smaller at every width. Change the
     // recipe instead, or wrap the field.
     expect(callers.map(label)).toEqual([])
+  })
+})
+
+describe('the recipe behind the floor', () => {
+  it('is called only by the atoms that own a field', () => {
+    // The floor's "every field in the app" claim rests on every field going through an atom, and
+    // a caller outside `atoms/` that calls the recipe itself is a field this scan cannot see:
+    // `fieldsIn` reads tags, and such a call site renders whatever element it likes. The filters'
+    // language trigger was one, until it moved onto the `FieldTrigger` part.
+    //
+    // Comment-stripped: a file documenting this rule must not count as a caller of it.
+    const callers = sourceFiles().filter((path) =>
+      ON_THE_RECIPE.test(readSourceWithoutComments(path)),
+    )
+
+    expect(callers.sort()).toEqual([
+      'components/atoms/Input/Input.tsx',
+      'components/atoms/Select/Select.tsx',
+      'components/atoms/Textarea/Textarea.tsx',
+    ])
   })
 })
 

@@ -8,6 +8,7 @@ import {
   PEEK_SNAP,
   resolveStop,
   sheetLadder,
+  sheetOpening,
   SNAP_POINTS,
 } from './sheet-ladder'
 
@@ -58,7 +59,7 @@ describe('sheetLadder for every other view', () => {
     expect(sheetLadder({ classView, fit: null, fold: null }).points).toBe(SNAP_POINTS)
   })
 
-  it('slots a fit (Share) between the open and near-full stops', () => {
+  it('slots a fit between the open and near-full stops', () => {
     expect(sheetLadder({ classView, fit: 600, fold: null }).points).toEqual([
       PEEK_SNAP,
       OPEN_SNAP,
@@ -152,5 +153,34 @@ describe('resolveStop', () => {
     expect(resolveStop(sheetLadder({ classView: false, fit: null, fold: null }), '440px')).toBe(
       OPEN_SNAP,
     )
+  })
+})
+
+describe('sheetOpening', () => {
+  it('opens the calendar and the sign-up form near full', () => {
+    expect(sheetOpening('calendar')).toBe('tall')
+    expect(sheetOpening('register')).toBe('tall')
+  })
+
+  it('opens both add-a-class flows near full, under their step panel', () => {
+    expect(sheetOpening('add')).toBe('tall')
+    expect(sheetOpening('correct')).toBe('tall')
+  })
+
+  it('fits a class and the filters to their content', () => {
+    expect(['event', 'filters'].map((kind) => sheetOpening(kind as never))).toEqual(['fit', 'fit'])
+  })
+
+  it('keeps the open stop for the lists', () => {
+    expect(['search', 'region', 'online'].map((kind) => sheetOpening(kind as never))).toEqual([
+      'open',
+      'open',
+      'open',
+    ])
+  })
+
+  // The first screen shows its first country below the search, its line and online classes.
+  it('opens the first screen at its own stop', () => {
+    expect(sheetOpening(undefined)).toBe('home')
   })
 })

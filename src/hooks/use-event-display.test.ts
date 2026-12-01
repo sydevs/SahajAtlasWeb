@@ -21,7 +21,9 @@ vi.mock('react-i18next', () => ({
       copy(key).replace(/%\{(\w+)\}/g, (_, name: string) => options[name]),
   }),
 }))
-vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ locale: 'en' }) }))
+vi.mock('@/hooks/use-locale', () => ({
+  useLocale: () => ({ locale: 'en', formatLocale: 'en-US' }),
+}))
 
 // What each surface says, as pure decisions over the resolved state and its strings.
 describe('surfaceView', () => {
@@ -44,7 +46,7 @@ describe('surfaceView', () => {
     status: 'upcoming',
     recurrenceLine: null,
     whenLine: 'Sat, 5 Jul',
-    typeLabel: 'One-off event',
+    typeLabel: 'One-off class',
     isDefaultType: false,
   }
 
@@ -101,7 +103,7 @@ describe('surfaceView', () => {
 
   it('keeps the "Next session" line off a card', () => {
     expect(surfaceView(weekly, 'card').when.detail).toBeNull()
-    expect(surfaceView(weekly, 'summary').when.detail).toBe('Next session: Thu, 4 Jul')
+    expect(surfaceView(weekly, 'page').when.detail).toBe('Next session: Thu, 4 Jul')
   })
 
   it('says "Started" only for a course', () => {
@@ -282,7 +284,7 @@ describe('useEventDisplay — the type label', () => {
   })
 
   it('names the same listing without the flag', () => {
-    expect(labelFor({ ...stored, inactive: false })).toBe('One-off event')
+    expect(labelFor({ ...stored, inactive: false })).toBe('One-off class')
   })
 
   // An unflagged class with no session left reads "Contact host for timings" too.

@@ -7,22 +7,26 @@
   "common": {
     "loading": "Բեռնվում է…",
     "finding_classes": "Դասերի որոնում…",
-    "settings": "Կարգավորումներ"
+    "settings": "Կարգավորումներ",
+    "expanded_map": "Քարտեզ"
   },
   "event": {
     "view_photo": "Դիտել լուսանկարը",
-    "pause_slideshow": "Դադարեցնել սլայդ-շոուն",
+    "photo_position": "Լուսանկար %{current}՝ %{total}-ից",
+    "previous_photo": "Նախորդ լուսանկարը",
+    "next_photo": "Հաջորդ լուսանկարը",
+    "close_photo": "Փակել լուսանկարը",
     "copy_address": "Պատճենել հասցեն"
   },
   "filters": {
-    "remove": "Հեռացնել՝ %{label}"
+    "remove": "Հեռացնել՝ %{label}",
+    "search_languages": "Որոնել լեզուներ"
   },
   "search": {
-    "results_showing": "Ցուցադրված՝ %{shown}, ընդամենը՝ %{total} միջոցառում",
+    "results_showing": "Ցուցադրված՝ %{shown}, ընդամենը՝ %{total} դաս",
     "dismiss_nearby_prompt": "Անտեսել"
   },
   "share": {
-    "copy_link": "Պատճենել հղումը",
     "share_on": "Կիսվել՝ %{platform}",
     "qr_code": "QR կոդ՝ %{title}"
   }

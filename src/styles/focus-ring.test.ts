@@ -18,12 +18,32 @@ describe('touch-target', () => {
   it('applies on the touch-only screens useCoarsePointer answers for', () => {
     expect(utility('touch-target')).toContain(`@media ${TOUCH_ONLY_QUERY}`)
   })
+
+  // Tailwind's built-in variant asks `(pointer: coarse)` alone, so a drawn touch size would apply
+  // where the tap area around it does not (#512).
+  it('is the question every drawn pointer-coarse: size asks', () => {
+    expect(globals).toContain(`@custom-variant pointer-coarse (@media ${TOUCH_ONLY_QUERY});`)
+  })
 })
 
 describe('focus-ring', () => {
   it('draws inside the control, with a band of the panel colour', () => {
-    expect(utility('focus-outline')).toContain(
-      '@apply outline-2 -outline-offset-2 outline-focus inset-ring-4 inset-ring-background',
+    // ⚠ The set, not the spelling: prettier-plugin-tailwindcss sorts an `@apply` list, so a
+    // literal here pins the sort rather than the drawing (#468). The five set five different
+    // properties, so their order carries nothing. A missing match fails on the empty array.
+    const applied =
+      utility('focus-outline')
+        .match(/@apply ([^;]+);/)?.[1]
+        .split(' ') ?? []
+
+    expect(new Set(applied)).toEqual(
+      new Set([
+        'outline-2',
+        '-outline-offset-2',
+        'outline-focus',
+        'inset-ring-4',
+        'inset-ring-background',
+      ]),
     )
   })
 

@@ -18,7 +18,6 @@ import { useFeedHints } from './use-feed-hints'
 
 import { type SubmitEntry, submitPanelPlacement, submitTitleKey } from '@/lib/shape'
 import { DrawerBody } from '@/components/atoms/Drawer'
-import { IpLookupContext } from '@/hooks/use-ip-location'
 import { EventHeader } from '@/components/organisms/EventDetails/EventHeader'
 import { EventSubmissionForm } from '@/components/organisms/EventSubmissionForm'
 import { regionQuery } from '@/config/api'
@@ -246,20 +245,18 @@ function Listing({ target, inlinePanel }: { target: FlowTarget; inlinePanel: boo
       <EventHeader nav={<NavRow />} title={title} />
       <DrawerBody>
         {inlinePanel && (
-          <div className="mx-6 mb-4 rounded-lg border border-divider">
+          <div className="mx-gutter mb-4 rounded-lg border border-divider">
             <FlowPanel target={target} />
           </div>
         )}
         {!session.sent && (
-          <p className="mx-6 mb-2 text-xs text-gray-11">{t('submit.chrome.preview_note')}</p>
+          <p className="mx-gutter mb-2 text-xs text-gray-11">{t('submit.chrome.preview_note')}</p>
         )}
-        <IpLookupContext.Provider value={false}>
-          <ListingDetails
-            listing={listing}
-            path={target.path}
-            onEdit={session.step === 'review' && !session.sent ? setStep : undefined}
-          />
-        </IpLookupContext.Provider>
+        <ListingDetails
+          listing={listing}
+          path={target.path}
+          onEdit={session.step === 'review' && !session.sent ? setStep : undefined}
+        />
       </DrawerBody>
     </>
   )

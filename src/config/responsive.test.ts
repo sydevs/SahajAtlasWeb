@@ -41,8 +41,7 @@ const VIEWPORT_CALLERS: Record<string, string> = {
  * `DrawerStack`'s direction is the original fix, #107. A narrow map-less embed becomes a bottom sheet.
  * `EventView`'s sticky bar reads the same signal, so it cannot disagree with the drawer it pins inside.
  *
- * **`CalendarView` joined them in #331.** Schedule-X refuses its month grid and its week grid below the crossing, and emits nothing when it substitutes one.
- * So which view renders, which options the switch offers, and which one it lights are all this signal's answer now, and a viewport read would light a grid a 320px column cannot draw.
+ * **`CalendarView` joined them in #331.** Its Month draws boxes or a dot grid by this signal, and the drawer's width follows the same answer, so a viewport read would draw boxes a 320px column cannot fit.
  *
  * **The map camera padding joined them in #169.** This is the entry worth understanding.
  * It was the ONE sanctioned viewport read in the app, on an argument that was true when it was written.
@@ -50,14 +49,13 @@ const VIEWPORT_CALLERS: Record<string, string> = {
  * Reading either one kept the padding on the same crossing as the panel it pads around.
  * Containment breaks that equality.
  * A 600px contained map gets the bottom sheet, while a viewport read would still reserve 352px of camera for a panel that is not there.
- * This code cannot take `WidgetWidthContext`, since it RENDERS the provider.
- * So both now measure `frameElement()`, which is `null`, and therefore the viewport, wherever no frame exists.
+ * So the map controller now measures `frameElement()` (`null`, and therefore the viewport, wherever no frame exists) and provides it to the map and to `DrawerStack` alike.
  */
 const CONTAINER_CALLERS = [
   'views/DrawerStack/DrawerStack.tsx',
   'views/EventView/EventView.tsx',
   'views/CalendarView/CalendarView.tsx',
-  'hooks/use-map-controller-real.tsx',
+  'hooks/use-map-controller-mapbox.tsx',
 ]
 
 // `useIsDesktop` is gone.
@@ -94,13 +92,6 @@ describe('the container-vs-viewport decision table', () => {
     for (const relative of CONTAINER_CALLERS) {
       expect(read(relative)).toMatch(/\buseIsWide(Widget)?\s*\(/)
     }
-
-    // Contact is the third case, and it is neither of the other two.
-    // `tel:` depends on the device, not on how much room the widget was given.
-    // This is pinned separately, so "make everything container-derived" cannot quietly sweep it up.
-    expect(read('components/molecules/EventActions/EventActions.tsx')).toMatch(
-      /\buseCoarsePointer\b/,
-    )
   })
 
   // This checks for a CALL, not a mention.
@@ -148,7 +139,7 @@ const RAW_VIEWPORT_READERS: Record<string, string> = {
   'components/atoms/HoverLabel/HoverLabel.tsx': 'grows a label rightward when the left has no room',
   // The height of the window a frameless phone sheet sits in, shared by the sheet and the boot panel.
   'config/responsive.ts': "caps a short window's sheet stops (`shortSheetCap`)",
-  'hooks/use-map-controller-real.tsx': 'caps camera padding for a short viewport',
+  'hooks/use-map-controller-mapbox.tsx': 'caps camera padding for a short viewport',
   'lib/slot-decision.ts':
     'the slot decision: compares the host slot to the viewport, and a frame to the screen, before React renders',
   // The height of the box the sheet slides in, when no frame owns it: to tell the peek, and to

@@ -5,6 +5,7 @@ import type { TranslationKey } from '@/types/i18next'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/atoms/Button'
+import { useEventDisplay } from '@/hooks/use-event-display'
 import {
   DetailsSection,
   EventDetails,
@@ -43,6 +44,7 @@ export function ListingDetails({
   onEdit?: (section: ListingSection) => void
 }) {
   const { t } = useTranslation()
+  const strings = useEventDisplay(listing)
   const edit = (section: ListingSection) =>
     onEdit && (
       <Button
@@ -71,6 +73,7 @@ export function ListingDetails({
       basePath={path}
       event={listing}
       sectionTrailing={(section) => edit(SECTION_STEPS[section])}
+      strings={strings}
     />
   )
 }

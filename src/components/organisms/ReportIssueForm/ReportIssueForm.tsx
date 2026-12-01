@@ -88,14 +88,6 @@ export type ReportIssueFormProps = {
   /** Story-only: start on the thank-you screen rather than the live form. */
   initialSubmitted?: boolean
   /**
-   * Story-only: render the send-failed state without a real failed request.
-   * This shows the generic failure. The captcha-rejection wording is a
-   * live-only path.
-   */
-  initialFailed?: boolean
-  /** Story-only: render the degraded state as if Turnstile were blocked. */
-  captchaUnavailable?: boolean
-  /**
    * Pre-fill the fields, keyed by `fieldKey` (the field's position), not by
    * the authored name. Seeded values are validated on mount, so their state shows.
    */
@@ -311,19 +303,10 @@ export function ReportIssueForm({
   context,
   onClose,
   initialSubmitted = false,
-  initialFailed = false,
-  captchaUnavailable = false,
   initialValues,
 }: ReportIssueFormProps) {
   const { t } = useTranslation()
-  const {
-    challengeRef,
-    token,
-    status,
-    reset: resetCaptcha,
-  } = useTurnstile({
-    disabled: captchaUnavailable,
-  })
+  const { challengeRef, token, take: takeToken, status, reset: resetCaptcha } = useTurnstile()
 
   // All three are memoized because this form validates on every keystroke (`mode: 'onChange'`
   // below), and react-hook-form reads the defaults once, at mount. Rebuilding a zod schema and
@@ -411,22 +394,23 @@ export function ReportIssueForm({
     refusalCopyKey(mutation.error, REFUSAL_MESSAGE_KEYS, 'common.report_errors.send_failed'),
   )
 
-  const failed = initialFailed || mutation.isError
+  const failed = mutation.isError
 
   return (
     <form
       className="flex min-h-0 flex-1 flex-col"
       onSubmit={handleSubmit((values) => {
-        // No token means the challenge is not solved, or it was just reset
-        // after a failed send. The control is disabled in that state. This
-        // check is an extra safeguard.
-        if (!token || mutation.isPending) return
+        // No token means the challenge is not solved, or it was just reset after a failed send,
+        // or a submit in the same tick already took it. The control is disabled in the first two.
+        const turnstileToken = takeToken()
+
+        if (!turnstileToken) return
 
         mutation.mutate({
           form: form.id,
           answers: reportAnswers(fields, values),
           senderEmail: reportSenderEmail(fields, values),
-          turnstileToken: token,
+          turnstileToken,
           context,
         })
       })}

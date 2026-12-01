@@ -3,11 +3,15 @@ import { describe, it, expect } from 'vitest'
 import { placePathsOf } from './path'
 import {
   atlasDepth,
+  cameFrom,
   atlasPushState,
   backStep,
+  clearsBackToPlace,
   climbDestination,
   loneClassExit,
+  pageRegion,
   passablePlaces,
+  sameRoute,
 } from './navigation'
 
 // The in-widget history shaping that turns a chronological-back dismiss on and the
@@ -122,29 +126,92 @@ describe('backStep', () => {
   it('steps back to the entry the push left, query included', () => {
     expect(
       backStep({ pathname: '/gb/712', state: { depth: 1, from: '/search?q=Prague' } }),
-    ).toEqual({ to: '/search?q=Prague', history: true })
+    ).toEqual({ to: '/search?q=Prague', how: 'history' })
   })
 
   it('climbs on a fresh deep link, even with a stale `from`', () => {
     // Never a history step at depth 0: the embedded widget shares history with the host page.
     expect(backStep({ pathname: '/gb/712', state: { from: '/search' } })).toEqual({
       to: '/gb',
-      history: false,
+      how: 'climb',
     })
   })
 
   it('climbs, rather than stepping back blind, from an entry stamped with no `from`', () => {
     expect(backStep({ pathname: '/gb/712', state: { depth: 2 } })).toEqual({
       to: '/gb',
-      history: false,
+      how: 'climb',
     })
   })
 
   it('keeps the search query when climbing back into the results', () => {
-    expect(backStep({ pathname: '/search/filters', search: '?q=Prague' })).toEqual({
+    expect(backStep({ pathname: '/search/42', search: '?q=Prague' })).toEqual({
       to: '/search?q=Prague',
-      history: false,
+      how: 'climb',
     })
+  })
+})
+
+describe('backStep — closing the filters', () => {
+  it('steps back onto the search it opened over, with the answers now in the URL', () => {
+    expect(
+      backStep({
+        pathname: '/search/filters',
+        search: '?q=Prague&days=2',
+        state: { depth: 2, from: '/search?q=Prague' },
+      }),
+    ).toEqual({ to: '/search?q=Prague&days=2', how: 'history' })
+  })
+
+  it('opens the results scoped to the region it was opened over, replacing its own entry', () => {
+    expect(
+      backStep({ pathname: '/gb/filters', search: '?days=2', state: { depth: 1, from: '/gb' } }),
+    ).toEqual({ to: '/search?days=2&region=gb', how: 'replace' })
+  })
+
+  it('keeps a fresh link on the widget: the results replace it, never a step back', () => {
+    expect(backStep({ pathname: '/gb/filters', search: '?days=2' })).toEqual({
+      to: '/search?days=2&region=gb',
+      how: 'replace',
+    })
+    expect(backStep({ pathname: '/calendar/filters', search: '?days=2' })).toEqual({
+      to: '/calendar?days=2',
+      how: 'replace',
+    })
+  })
+
+  it('closes like any view with nothing answered', () => {
+    expect(backStep({ pathname: '/gb/filters', state: { depth: 1, from: '/gb' } })).toEqual({
+      to: '/gb',
+      how: 'history',
+    })
+    expect(backStep({ pathname: '/gb/filters' })).toEqual({ to: '/gb', how: 'climb' })
+    expect(backStep({ pathname: '/filters' })).toEqual({ to: '/', how: 'climb' })
+  })
+
+  it('says the cleared query it lands on, so a step back does not restore the old answers', () => {
+    expect(backStep({ pathname: '/gb/filters', state: { depth: 1, from: '/gb?days=2' } })).toEqual({
+      to: '/gb',
+      how: 'history',
+    })
+  })
+
+  it('returns to the calendar the overlay covers, query kept', () => {
+    expect(
+      backStep({
+        pathname: '/calendar/filters',
+        search: '?time=evening',
+        state: { depth: 2, from: '/calendar' },
+      }),
+    ).toEqual({ to: '/calendar?time=evening', how: 'history' })
+  })
+})
+
+describe('sameRoute', () => {
+  it('ignores the order of query parameters, and nothing else', () => {
+    expect(sameRoute('/search?a=1&b=2', '/search?b=2&a=1')).toBe(true)
+    expect(sameRoute('/search?a=1', '/search')).toBe(false)
+    expect(sameRoute('/gb', '/gb?')).toBe(true)
   })
 })
 
@@ -189,5 +256,73 @@ describe('loneClassExit', () => {
     expect(
       loneClassExit({ state: { depth: 1, climbedFrom: '/lu/1185', from: '/lu' } }, '/lu/1185'),
     ).toBe('climbed')
+  })
+})
+
+describe('pageRegion', () => {
+  it('names the place a place page shows, and nothing off one', () => {
+    expect(pageRegion('/gb')).toBe('gb')
+    expect(pageRegion('/gb/south-east/london')).toBe('london')
+    expect(pageRegion('/search')).toBeNull()
+    expect(pageRegion('/')).toBeNull()
+  })
+
+  it('steps over a trailing filters, at any depth', () => {
+    expect(pageRegion('/gb/filters')).toBe('gb')
+    expect(pageRegion('/gb/london/filters')).toBe('london')
+    expect(pageRegion('/gb/s%C3%A3o-paulo/filters')).toBe('são-paulo')
+  })
+
+  it('is null over a filters path whose page is not a place', () => {
+    expect(pageRegion('/filters')).toBeNull()
+    expect(pageRegion('/search/filters')).toBeNull()
+    expect(pageRegion('/calendar/filters')).toBeNull()
+    expect(pageRegion('/gb/london/507/filters')).toBeNull()
+  })
+})
+
+describe('clearsBackToPlace', () => {
+  // The results an answer on /gb opened: one push deep, stamped from the place page.
+  const opened = {
+    pathname: '/search',
+    search: '?days=2&region=gb',
+    state: { depth: 1, from: '/gb' },
+  }
+
+  it('goes back to the place page the results were opened from', () => {
+    expect(clearsBackToPlace(opened, 'gb')).toBe(true)
+  })
+
+  it('only clears on a fresh link, which has no page to go back to', () => {
+    expect(clearsBackToPlace({ ...opened, state: null }, 'gb')).toBe(false)
+  })
+
+  it('only clears once a place was searched since', () => {
+    expect(clearsBackToPlace({ ...opened, search: '?days=2&center=51.5,-0.1' }, 'gb')).toBe(false)
+  })
+
+  it('only clears when the place in scope is no longer the page it came from', () => {
+    expect(clearsBackToPlace(opened, 'fr')).toBe(false)
+    expect(
+      clearsBackToPlace({ ...opened, state: { depth: 1, from: '/search?days=1' } }, 'gb'),
+    ).toBe(false)
+  })
+
+  it('only applies to the results', () => {
+    expect(clearsBackToPlace({ ...opened, pathname: '/calendar' }, 'gb')).toBe(false)
+  })
+})
+
+describe('cameFrom', () => {
+  it('is true only for an in-widget step from that page, whatever its query', () => {
+    const from = (state: unknown) => ({ state })
+
+    expect(
+      cameFrom(from({ depth: 1, from: '/calendar?region=gb&view=week' }), '/calendar?region=gb'),
+    ).toBe(true)
+    expect(cameFrom(from({ depth: 1, from: '/gb' }), '/calendar')).toBe(false)
+    // A fresh deep link has no step to go back to, and a host's own state is not ours.
+    expect(cameFrom(from({ from: '/calendar' }), '/calendar')).toBe(false)
+    expect(cameFrom(from({ depth: 1, from: 42 }), '/calendar')).toBe(false)
   })
 })

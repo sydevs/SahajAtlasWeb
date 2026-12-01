@@ -1,11 +1,11 @@
-import type { MultiSelectOption } from '@/components/molecules/MultiSelect'
+import type { CheckboxGroupOption } from '@/components/molecules/CheckboxGroup'
 
 import { useMemo } from 'react'
 
 import { useLocale } from '@/hooks/use-locale'
 
 /** Language codes as picker options, each labelled once in the UI locale and sorted by it. */
-export function useLanguageOptions(codes: readonly string[]): MultiSelectOption[] {
+export function useLanguageOptions(codes: readonly string[]): CheckboxGroupOption[] {
   const { locale, languageLabel } = useLocale()
 
   return useMemo(() => {

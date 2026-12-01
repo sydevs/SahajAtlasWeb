@@ -2,6 +2,7 @@ import type { ErrorBoundaryProps } from 'react-error-boundary'
 import type { ReactNode } from 'react'
 import type { ErrorKind } from '@/lib/report'
 import type { RecoveryOffer } from '@/hooks/use-recovery-offer'
+import type { TranslationKey } from '@/types/i18next'
 
 import { useEffect, useRef } from 'react'
 import { CircleFlag } from 'react-circle-flags'
@@ -45,7 +46,7 @@ export function LoadingFallback() {
   return (
     <div className={APP_SURFACE}>
       {/* Use `srLabel`, not `label`. Screen readers announce it, but it does not draw
-          on screen. `DrawerLoadingBody` makes the same choice. A visible "Loading…"
+          on screen. A visible "Loading…"
           text adds nothing the spinner has not already said. Its height would also
           push the spinner off centre. */}
       <Spinner color="secondary" srLabel={t('common.a11y.loading')} />
@@ -69,21 +70,13 @@ export type FallbackKind =
   | 'not-found-region'
   | 'empty'
   | 'unavailable'
-  | 'share-unavailable'
   | 'country-site'
-  | 'no-results'
   | 'no-nearby'
 
 /** The copy, the register, and the actions one state is allowed to render. */
 export type FallbackPolicy = {
-  /** `common` namespace key for the sentence shown in place of the thrown string. */
-  messageKey: string
-  /**
-   * English text for when that key cannot resolve. The English snapshot is bundled
-   * (`config/i18n.ts`), so that is a key the snapshot does not hold, where the viewer
-   * would otherwise read the raw key, like "error.offline".
-   */
-  fallbackText: string
+  /** The key for the sentence shown in place of the thrown string. */
+  messageKey: TranslationKey
   /**
    * The visual register, and the announcement style that comes with it. `danger` marks
    * a malfunction. It shows red, and interrupts a screen reader. `neutral` marks a dead
@@ -97,8 +90,6 @@ export type FallbackPolicy = {
   onward: boolean
   /** A geocoder. It lets the viewer name a place the offer's rungs cannot guess. */
   search: boolean
-  /** Drop the active filters. Offered only when they are the reason the list is empty. */
-  clearFilters: boolean
   /**
    * Put the viewer in touch with a person. Only the registration-blocked row uses this.
    * When a class is full, or registration has closed, only the organiser can still let
@@ -124,13 +115,9 @@ const DEAD_END = {
   retry: false,
   onward: true,
   search: true,
-  clearFilters: false,
   contact: false,
   report: false,
 } as const
-
-/** Shared with the app-level surface. That surface has no view context, so it cannot name an entity. */
-const NOT_FOUND_TEXT = "We couldn't find what you were looking for."
 
 /**
  * This is the action table (issue #89). It is kept as data, so no fallback hard-codes a
@@ -156,23 +143,19 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // failed. Offering them would only produce the same failure one press later.
   offline: {
     messageKey: 'common.errors.offline',
-    fallbackText: 'You appear to be offline.',
     color: 'danger',
     retry: true,
     onward: false,
     search: false,
-    clearFilters: false,
     contact: false,
     report: false,
   },
   server: {
     messageKey: 'common.errors.server',
-    fallbackText: 'Our servers are having trouble right now.',
     color: 'danger',
     retry: true,
     onward: false,
     search: false,
-    clearFilters: false,
     contact: false,
     report: true,
   },
@@ -180,27 +163,17 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // state's wording and its way out. `not-found` is the honest generic case. The
   // drawer usually knows more: the URL shows whether the viewer opened an event or
   // a place. `<event>/register` still counts as the event.
-  'not-found': { ...DEAD_END, messageKey: 'common.errors.not_found', fallbackText: NOT_FOUND_TEXT },
-  'not-found-event': {
-    ...DEAD_END,
-    messageKey: 'common.errors.not_found_event',
-    fallbackText: "We couldn't find that event.",
-  },
-  'not-found-region': {
-    ...DEAD_END,
-    messageKey: 'common.errors.not_found_region',
-    fallbackText: "We couldn't find that place.",
-  },
+  'not-found': { ...DEAD_END, messageKey: 'common.errors.not_found' },
+  'not-found-event': { ...DEAD_END, messageKey: 'common.errors.not_found_event' },
+  'not-found-region': { ...DEAD_END, messageKey: 'common.errors.not_found_region' },
   // The embed is misconfigured, or SahajCloud's data shape drifted. Both need a
   // human to fix them. No button here fixes either one.
   config: {
     messageKey: 'common.errors.config',
-    fallbackText: "This Atlas isn't set up correctly on this page.",
     color: 'danger',
     retry: false,
     onward: false,
     search: false,
-    clearFilters: false,
     contact: false,
     report: true,
   },
@@ -211,19 +184,17 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // viewer can do nothing about it.
   unknown: {
     messageKey: 'common.errors.generic',
-    fallbackText: 'Something went wrong.',
     color: 'danger',
     retry: true,
     onward: false,
     search: false,
-    clearFilters: false,
     contact: false,
     report: true,
   },
   // This row used to offer no action, on the idea that an empty region is
   // nobody's mistake. That is true, but it still left one sentence and nothing to
   // press. That is the same dead end whether the URL was wrong or just empty.
-  empty: { ...DEAD_END, messageKey: 'common.errors.no_events', fallbackText: 'No events found.' },
+  empty: { ...DEAD_END, messageKey: 'common.errors.no_classes' },
   // A class that exists and runs, but cannot be joined: full, ended, or
   // registration closed. Not an error, and not empty. This is the one row whose
   // best next step is a PERSON. It leads with the organiser's number, and falls
@@ -237,79 +208,27 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // back empty.
   unavailable: {
     messageKey: 'common.errors.unavailable',
-    fallbackText: 'This program can’t be joined right now.',
     color: 'neutral',
     retry: false,
     onward: true,
     search: false,
-    clearFilters: false,
-    contact: true,
-    report: false,
-  },
-  // The share screen for a class with no link to give out. It has no
-  // canonical page on the main site, and the host page routes the widget off-URL.
-  // So the address bar names the host's article, not this meditation (issue #115).
-  // Nothing is broken, and nothing is missing from the class. Only the link is
-  // missing. So this row uses the neutral register.
-  //
-  // This row is its own, not `unavailable`'s, which it briefly borrowed. The
-  // reason is the one `FallbackValues` states: a state that needs a different
-  // sentence gets a different row. This keeps every sentence under the test that
-  // pins `fallbackText` to the shipped English copy. `unavailable` also grants
-  // `onward`. Here that would answer "you can't share this" with "see events in
-  // Cambridgeshire" — sending the viewer away from the class they meant to share.
-  //
-  // This row grants `contact` alone. That is the one thing that still works
-  // without a URL: telling a person about a class, even where a link cannot. With
-  // nobody to call, `visibleActions`' promised-but-not-offered rule shows the
-  // report action instead. This is accepted, not designed around. A class with
-  // neither a public page nor a contact IS a gap worth a report. That beats a
-  // sentence with nothing else beside it.
-  'share-unavailable': {
-    messageKey: 'common.errors.share_unavailable',
-    fallbackText: 'There is no link to share for this meditation yet.',
-    color: 'neutral',
-    retry: false,
-    onward: false,
-    search: false,
-    clearFilters: false,
     contact: true,
     report: false,
   },
   // A searched country that lists no programs at all (issue #82). This is
   // structurally a dead end, like the other rows. The only difference: the caller
   // knows a better next step than the recovery ladder does, and passes it in.
-  'country-site': {
-    ...DEAD_END,
-    messageKey: 'search.country_site.title',
-    fallbackText: 'No classes listed in %{country} yet.',
-  },
-  // Filters are both the explanation and the way out. So this row keeps "Clear
-  // all" and nothing else. An onward link would compete with the one action that
-  // actually restores results here.
-  'no-results': {
-    messageKey: 'filters.chrome.no_results',
-    fallbackText: 'No events match your filters.',
-    color: 'neutral',
-    retry: false,
-    onward: false,
-    search: false,
-    clearFilters: true,
-    contact: false,
-    report: false,
-  },
+  'country-site': { ...DEAD_END, messageKey: 'search.country_site.title' },
   // This is the only row that offers nothing, and the only one that should.
   // Every match is simply farther away than the boundary, and the list's own
   // "Show distant events" control sits right below it saying so. `visibleActions`
   // leaves this row alone, since it promised nothing for a surface to remove.
   'no-nearby': {
-    messageKey: 'search.results.no_nearby',
-    fallbackText: 'No events within %{km} km.',
+    messageKey: 'search.results.no_nearby_classes',
     color: 'neutral',
     retry: false,
     onward: false,
     search: false,
-    clearFilters: false,
     contact: false,
     report: false,
   },
@@ -319,11 +238,9 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
  * Ruby-style `%{name}` interpolation, for a row whose sentence names something the
  * table cannot know: how far "nearby" reached, or which country lists nothing.
  *
- * This holds values only. A caller cannot swap the KEY or its English default. When a
- * state needs a different sentence, it gets a different row instead (`not-found-event`,
- * `not-found-region`). That keeps every sentence under the test that pins
- * `fallbackText` to the shipped English copy. An override would be a second, untested
- * way to vary the copy.
+ * This holds values only. A caller cannot swap the KEY. One key means one sentence, so a
+ * state that needs different words gets a different row instead (`not-found-event`,
+ * `not-found-region`).
  */
 export type FallbackValues = Record<string, string | number>
 
@@ -332,7 +249,7 @@ export type FallbackValues = Record<string, string | number>
  * states, which have nothing to classify, can reach the same table by naming their kind
  * directly.
  *
- * The read cannot suspend: the English snapshot is bundled and i18next initialises
+ * The read cannot suspend: the English boot resource is bundled and i18next initialises
  * synchronously (`config/i18n.ts`). That has to hold, because this can render before
  * SahajCloud's copy arrives. An embed with no API key throws on the very first render.
  * Suspending HERE would push the tree back to the parent's loading fallback, and show
@@ -351,9 +268,7 @@ export function useFallbackDisplay(kind: FallbackKind, values?: FallbackValues) 
 
   return {
     policy,
-    // `defaultValue` makes a key that cannot resolve render English, not the raw
-    // key. See `fallbackText`.
-    message: t(policy.messageKey, { ...values, defaultValue: policy.fallbackText }),
+    message: t(policy.messageKey, { ...values }),
   }
 }
 
@@ -378,8 +293,6 @@ export type VisibleActions = ReturnType<typeof visibleActions>
 export type SurfaceLimits = {
   /** There is a boundary to reset. */
   canRetry: boolean
-  /** There is a filter set to drop. */
-  canClearFilters?: boolean
   /**
    * In-widget navigation reaches somewhere else. False on the app-level fallback. There
    * the drawer stack never mounted, so a route change would move the URL and nothing
@@ -420,7 +333,6 @@ export const visibleActions = (
   policy: FallbackPolicy,
   {
     canRetry,
-    canClearFilters = false,
     canNavigate = true,
     hasSearchChrome = false,
     canContact = false,
@@ -435,17 +347,14 @@ export const visibleActions = (
   // when nobody is there to call.
   const onward = policy.onward && canNavigate && !contact
   const search = policy.search && canNavigate && !hasSearchChrome
-  const clearFilters = policy.clearFilters && canClearFilters
 
-  const promised =
-    policy.retry || policy.onward || policy.search || policy.clearFilters || policy.contact
-  const offered = retry || onward || search || clearFilters || contact
+  const promised = policy.retry || policy.onward || policy.search || policy.contact
+  const offered = retry || onward || search || contact
 
   return {
     retry,
     onward,
     search,
-    clearFilters,
     contact,
     report: (policy.report || (promised && !offered)) && canReport,
   }
@@ -455,22 +364,13 @@ export const visibleActions = (
 const offerLabel = (t: ReturnType<typeof useTranslation>['t'], offer: RecoveryOffer) => {
   switch (offer.kind) {
     case 'countries':
-      return t('common.errors.browse_countries', { defaultValue: 'Browse all countries' })
+      return t('common.errors.browse_countries')
     case 'city':
-      return t('common.errors.near_city', {
-        city: offer.name,
-        defaultValue: 'See events near %{city}',
-      })
+      return t('common.errors.classes_near_city', { city: offer.name })
     case 'country-site':
-      return t('search.country_site.cta', {
-        country: offer.name,
-        defaultValue: 'Visit the %{country} website',
-      })
+      return t('search.country_site.cta', { country: offer.name })
     default:
-      return t('common.errors.back_to_region', {
-        region: offer.name,
-        defaultValue: 'See events in %{region}',
-      })
+      return t('common.errors.back_to_region', { region: offer.name })
   }
 }
 
@@ -549,8 +449,6 @@ export type FallbackActionsProps = {
   reportContext: string
   /** Reset the boundary and re-run the failed query. */
   resetErrorBoundary?: () => void
-  /** Drop the active filters. */
-  onClearFilters?: () => void
   /** Follows the panel's posture. This stops the buttons floating centred under
    *  left-aligned copy. Defaults to `center`, matching `FallbackPanel`. */
   align?: FallbackAlign
@@ -573,21 +471,15 @@ export function FallbackActions({
   contact,
   reportContext,
   resetErrorBoundary,
-  onClearFilters,
   align = 'center',
 }: FallbackActionsProps) {
-  // Like `useFallbackDisplay`, this can render before SahajCloud's copy arrives, and
-  // reads the bundled English snapshot without suspending. `defaultValue` on each
-  // label covers a key the snapshot lacks. A raw "error.retry" on a button is worse
-  // than an untranslated one.
   const { t } = useTranslation()
   const openReport = useReportModal((state) => state.openReport)
 
   // `visibleActions` is the single answer for what shows. It already accounts
   // for whether a filter set exists to drop, and for whether this atlas has a report form
   // to send to at all. Nothing here re-derives that.
-  if (!actions.retry && !actions.report && !actions.clearFilters && !(actions.contact && contact))
-    return null
+  if (!actions.retry && !actions.report && !(actions.contact && contact)) return null
 
   // This is one wrappable row, not a column. These buttons are peers: a way
   // forward, and a way to tell us. Stacking short buttons vertically would read
@@ -603,7 +495,7 @@ export function FallbackActions({
         // one more likely to help must carry more weight than the one of last
         // resort.
         <Button color="primary" variant="flat" onClick={resetErrorBoundary}>
-          {t('common.errors.retry', { defaultValue: 'Try again' })}
+          {t('common.errors.retry')}
         </Button>
       )}
       {actions.contact && contact && (
@@ -617,11 +509,7 @@ export function FallbackActions({
           // The number is in the name as well as on screen: it is this link's visible
           // text, and a name that dropped it would leave a speech-input viewer with
           // nothing to say (WCAG 2.5.3).
-          aria-label={[
-            t('event.actions.contact', { defaultValue: 'Contact' }),
-            contact.name,
-            contact.phone,
-          ]
+          aria-label={[t('event.actions.contact'), contact.name, contact.phone]
             .filter(Boolean)
             .join(' — ')}
           className={callSkin}
@@ -631,11 +519,6 @@ export function FallbackActions({
           <PhoneOutgoing size={18} />
           {contact.phone}
         </Link>
-      )}
-      {actions.clearFilters && (
-        <Button color="primary" variant="flat" onClick={onClearFilters}>
-          {t('filters.chrome.clear', { defaultValue: 'Clear all' })}
-        </Button>
       )}
       {/* A way to tell us, when the fault is ours rather than the link's. It
           carries the thrown message as report context (issue #79). Suppressed for
@@ -647,7 +530,7 @@ export function FallbackActions({
         // would read as disabled next to a filled one. `neutral` keeps its lower
         // weight instead.
         <Button color="neutral" variant="flat" onClick={() => openReport(reportContext)}>
-          {t('common.report.title', { defaultValue: 'Report an issue' })}
+          {t('common.report.title')}
         </Button>
       )}
     </div>
@@ -863,7 +746,6 @@ export type FallbackPanelProps = {
    */
   offer?: RecoveryOffer
   resetErrorBoundary?: () => void
-  onClearFilters?: () => void
   /**
    * Where the panel sits in its body. `center` (the default) suits a drawer whose
    * whole content this replaces. `start` suits the LIST views, where the fallback
@@ -911,7 +793,6 @@ export function FallbackPanel({
   offer,
   contact,
   resetErrorBoundary,
-  onClearFilters,
   align,
   hasSearchChrome,
   children,
@@ -920,7 +801,6 @@ export function FallbackPanel({
   const { enabled: reportEnabled } = useReportForm()
   const actions = visibleActions(policy, {
     canRetry: !!resetErrorBoundary,
-    canClearFilters: !!onClearFilters,
     canContact: !!contact,
     canReport: reportEnabled,
     hasSearchChrome,
@@ -933,7 +813,6 @@ export function FallbackPanel({
     contact,
     reportContext: reportContext ?? text,
     resetErrorBoundary,
-    onClearFilters,
     align,
     actions,
     offer,

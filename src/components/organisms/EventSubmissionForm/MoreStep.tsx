@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next'
 
 import { type StepProps, TITLE_MAX } from './fields'
 
+import { Dropdown } from '@/components/atoms/Dropdown'
 import { Input } from '@/components/atoms/Input'
+import { FieldTrigger } from '@/components/atoms/Select'
+import { CheckboxGroup } from '@/components/molecules/CheckboxGroup'
 import { FormField } from '@/components/molecules/FormField'
 import { USER_SUBMISSION_VALUE_MAX } from '@/config/api/mutate'
-import { useLocale } from '@/hooks/use-locale'
 import { useLanguageOptions } from '@/hooks/use-language-options'
-import { MultiSelect } from '@/components/molecules/MultiSelect'
+import { useLocale } from '@/hooks/use-locale'
 
 export function MoreStep({
   draft,
@@ -41,14 +43,23 @@ export function MoreStep({
           />
         )}
       </FormField>
-      <FormField label={t('submit.more.languages_label')}>
-        <MultiSelect
-          label={t('submit.more.languages_label')}
-          options={options}
-          triggerLabel={draft.languages.map(languageLabel).join(', ')}
-          value={draft.languages}
-          onChange={(languages) => onChange({ languages })}
-        />
+      <FormField as="fieldset" label={t('submit.more.languages_label')} name="submit-languages">
+        <Dropdown
+          fullWidth
+          aria-label={t('submit.more.languages_label')}
+          role="dialog"
+          trigger={<FieldTrigger>{draft.languages.map(languageLabel).join(', ')}</FieldTrigger>}
+        >
+          <div className="max-h-56 overflow-y-auto p-1">
+            <CheckboxGroup
+              aria-label={t('submit.more.languages_label')}
+              options={options}
+              searchLabel={t('filters.a11y.search_languages')}
+              value={draft.languages}
+              onChange={(languages) => onChange({ languages })}
+            />
+          </div>
+        </Dropdown>
       </FormField>
       <FormField
         error={errors.website && t('submit.errors.online_url')}

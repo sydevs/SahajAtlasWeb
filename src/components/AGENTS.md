@@ -16,9 +16,8 @@ Before hand-rolling UI, check in this order:
 1. **`src/components/atoms/`** — its atoms already exist and carry the app's tokens
    and focus behavior. Drawer (vaul) is the surface for anything that is a _place_ in
    the URL-driven stack. Modal (Radix Dialog) is the ephemeral surface that never
-   touches the URL or history. `Combobox` is the search-in-the-field picker; `Select` is
-   the plain list picker. Every form-control atom shares one error and active-state
-   interface: **`isInvalid`**
+   touches the URL or history. `Select` is the list picker. Every form-control atom
+   shares one error and active-state interface: **`isInvalid`**
    (danger visual plus `aria-invalid`, with `aria-describedby` for the error text)
    and **`highlight`** (tints the _unselected_ state, no layout shift, to flag an
    active filter). See `DESIGN_SYSTEM.md`.
@@ -58,7 +57,7 @@ pipeline or its check.
   the shadow root; `scripts/postcss-scope-widget.mjs` owns that argument. It runs
   last in the PostCSS chain and rewrites every emitted selector to `:where(.sy-atlas)`
   — Preflight, generated utilities, and the third-party sheets we `@import` (mapbox-gl,
-  swiper, vaul, Radix Colors) included — and it namespaces every `@keyframes`.
+  vaul, Radix Colors) included — and it namespaces every `@keyframes`.
   `scripts/assert-css-scoped.mjs` reads the CSS back out of the built bundle and
   fails `pnpm build` if anything escapes. Write plain selectors in `globals.css`.
   Hand-scoping is not required. Three namespaces are document-global and carry no
@@ -194,8 +193,9 @@ The widget is embedded in layouts we do not own, so **"how big is the screen" an
 browser window.** Every decision names one of three signals
 (`src/config/responsive.ts`):
 
-- **container** — `useIsWide(element)` in `DrawerStack`, which owns the measurement,
-  and `useIsWideWidget()` for descendants reading it back off `WidgetWidthContext`.
+- **container** — `useIsWide(element)`, measured once: on a map by `MapboxControllerProvider`
+  (the frame), map-less by `DrawerStack` (its own box). Everything else reads it back off
+  `WidgetWidthContext` with `useIsWideWidget()`.
 - **viewport** — `useIsWideViewport()`. Only where the screen genuinely is the
   question.
 - **input** — `useCoarsePointer()`. For affordances that depend on the device.
@@ -205,22 +205,22 @@ asserts the viewport call sites as a closed list, the way `href.test.ts` pins th
 app's JSX anchors. A fourth call site turns the unit lane red instead of
 shipping a narrow embed that quietly behaves like a desktop.
 
-| Behavior | Signal | Why |
-| --- | --- | --- |
-| Drawer direction — left panel vs. bottom sheet (`DrawerStack`) | container (the map-less root, or the frame) | A fit question: does a 352px side panel leave usable space beside it? Since #169 map mode has a frame where one exists — a contained embed's box, or the compact card's expanded dialog. |
-| Drag handle, swipe-dismiss, `handleOnly`, the snap ladder | container (follows direction) | The handle exists only for a bottom sheet. `DrawerStack` passes it explicitly rather than trust the atom's own default, which would leave a narrow map-less sheet draggable with nothing on screen saying so. |
-| Filter-overlay direction (right vs. bottom) | container | Same panel-vs-sheet question, same answer. |
-| Sticky Register bar (`EventView`) | container | A snap sheet can scroll the CTA out of sight. This is a property of the sheet. |
-| Contact — `tel:` vs. number + copy popover (`EventActions`) | input | Whether `tel:` reaches a dialer is hardware, not window width. This is the one place "narrow ⇒ mobile" reads wrong. |
-| Map camera padding (`use-map-controller`) | container (the frame) | Camera padding must agree with whatever picked the panel it pads around. Reads `frameElement()` — `null`, and so the viewport, wherever no frame exists. |
-| Map controls: column vs row (`MapControls`) | viewport (via `useIsShortViewport`) | A phone on its side is too short for a column. The same answer caps the frameless phone sheet's stops (`DrawerStack`), so the row stays above that sheet's top. |
-| Anchored-panel geometry — `lg:top-4`, the content-height cap, `lg:rounded-2xl` (Drawer atom) | viewport (accepted residue) | #169 broke "viewport equals container". A contained map can reach a `lg:` crossing its frame never sees. What survives is cosmetic float, rounding, and a panel as tall as its view. |
-| Which calendar view renders, which options the switch offers, and which one it lights (`CalendarView`, and `DrawerStack` for the drawer's width) | container (via `useIsWideWidget`) | Not a fit question but a **capability** one: Schedule-X refuses its month grid and its week grid below the crossing, and substitutes silently. So this is the one row where the signal decides what a third-party library *can draw*, not how much room to give it — and a viewport read would light a grid a 320px column cannot render (#331). All five seams read one resolver, so they cannot disagree. |
-| Modal box sizing | container (the frame) | Portals through `overlayContainer()`, so a frame contains and clips it on both axes. |
-| `EventHeader`'s `md:pt-4` | viewport (accepted residue) | The only variant that fires wrongly in a narrow map-less embed. It is cosmetic — fix it if you are already there. |
-| Form-field font size — the 16px floor (the `field-size` utility, on `fieldChrome` and both search fields) | **input, then viewport** — one `@utility` in `globals.css`, not one of the three hooks | iOS Safari scales the whole page in when a focused field computes under 16px, and embedded that zoom lands on the host's page. The trigger is the engine, not the box: an iPhone is 932px wide in landscape, so a `md:`-only floor handed it the 14px size back and zoomed exactly as before (measured). So 14px needs a wide screen **and** a fine pointer — the same hardware question the `tel:` row asks, in CSS rather than `useCoarsePointer()`. A 400px iframe on a desktop therefore does render 16px fields, which is cosmetic and accepted. One utility rather than a class pair also lets `[&_input]:field-size` reach the geocoder's own input in a single arm. `src/styles/mobile-zoom.test.ts` holds the floor, refuses a bare `md:`, and refuses a caller `text-*`, which a custom utility cannot outrank (#322). |
-| Compact card vs. full interface (`AppShell`) | the slot, measured ONCE at mount | Not one of the three signals, and deliberately not reactive — see below. |
-| Reduced motion, color scheme | preference | Not a size question at all — see the accessibility motion seams below. |
+| Behavior                                                                                                                                                        | Signal                                                                                 | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Drawer direction — left panel vs. bottom sheet (`DrawerStack`)                                                                                                  | container (the map-less root, or the frame)                                            | A fit question: does a 352px side panel leave usable space beside it? Since #169 map mode has a frame where one exists — a contained embed's box, or the compact card's expanded dialog.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Drag handle, swipe-dismiss, `handleOnly`, the snap ladder                                                                                                       | container (follows direction)                                                          | The handle exists only for a bottom sheet. `DrawerStack` passes it explicitly rather than trust the atom's own default, which would leave a narrow map-less sheet draggable with nothing on screen saying so.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Filter-overlay direction (right vs. bottom)                                                                                                                     | container                                                                              | Same panel-vs-sheet question, same answer.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Filter buttons vs. the Filters button (`useFilterButtonsShown`)                                                                                                 | container (follows direction)                                                          | The buttons show over the map wherever the panel sits beside it, wrapping where the map is narrow. The full-width calendar carries them in its header instead (`isCalendarFullWidth`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Sticky Register bar (`EventView`)                                                                                                                               | container                                                                              | A snap sheet can scroll the CTA out of sight. This is a property of the sheet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Map camera padding (`use-map-controller`)                                                                                                                       | container (the frame)                                                                  | Camera padding must agree with whatever picked the panel it pads around. Reads `frameElement()` — `null`, and so the viewport, wherever no frame exists.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Map controls: column vs row (`MapControls`)                                                                                                                     | viewport (via `useIsShortViewport`)                                                    | A phone on its side is too short for a column. The same answer caps the frameless phone sheet's stops (`DrawerStack`), so the row stays above that sheet's top.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Anchored-panel geometry — `lg:top-4`, the content-height cap, `lg:rounded-2xl` (Drawer atom)                                                                    | viewport (accepted residue)                                                            | #169 broke "viewport equals container". A contained map can reach a `lg:` crossing its frame never sees. What survives is cosmetic float, rounding, and a panel as tall as its view.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Month's layout — day boxes or the dot grid (`MonthView`), and the drawer's width (`DrawerStack`: the Month takes the wide panel, the Week keeps the side panel) | container (via `useIsWideWidget`)                                                      | A fit question like the drawer's: a 7-column grid of named boxes needs the wide panel, and a 320px column gets the dot grid. A viewport read would draw boxes in a narrow embed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Modal box sizing                                                                                                                                                | container (the frame)                                                                  | Portals through `overlayContainer()`, so a frame contains and clips it on both axes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `EventHeader`'s `md:pt-4`                                                                                                                                       | viewport (accepted residue)                                                            | The only variant that fires wrongly in a narrow map-less embed. It is cosmetic — fix it if you are already there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Form-field font size — the 16px floor (the `field-size` utility, on `fieldChrome` and both search fields)                                                       | **input, then viewport** — one `@utility` in `globals.css`, not one of the three hooks | iOS Safari scales the whole page in when a focused field computes under 16px, and embedded that zoom lands on the host's page. The trigger is the engine, not the box: an iPhone is 932px wide in landscape, so a `md:`-only floor handed it the 14px size back and zoomed exactly as before (measured). So 14px needs a wide screen **and** a fine pointer — the hardware question `useCoarsePointer()` asks (as the copy-failure hint does), in CSS. A 400px iframe on a desktop therefore does render 16px fields, which is cosmetic and accepted. One utility rather than a class pair also lets `[&_input]:field-size` reach the geocoder's own input in a single arm. `src/styles/mobile-zoom.test.ts` holds the floor, refuses a bare `md:`, and refuses a caller `text-*`, which a custom utility cannot outrank (#322). |
+| Compact card vs. full interface (`AppShell`)                                                                                                                    | the slot, measured ONCE at mount                                                       | Not one of the three signals, and deliberately not reactive — see below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Reduced motion, color scheme                                                                                                                                    | preference                                                                             | Not a size question at all — see the accessibility motion seams below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 Two properties of the mechanism are load-bearing:
 
@@ -345,12 +345,12 @@ and one task-named button that opens the interface somewhere it fits.
 separate bugs.** Anything that writes the host's URL, reads data, injects a script, or
 reports must mount with the **interface** (`FullInterface`), never with the shell:
 
-| Fired from a collapsed card | Cost |
-| --- | --- |
-| The home-region redirect | `navigate` wrote `?atlas=/nl` onto the HOST's URL. Reloading that URL opened a dialog nobody asked for. |
-| `api.warmCaches()` | The whole events feed and region tree, on every page view of a sidebar nobody pressed. |
-| `Fathom.load` | Our tracker script injected into the host's page. |
-| `Fathom.trackPageview` | A pageview of `/` recorded for an interface nobody opened. |
+| Fired from a collapsed card | Cost                                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The home-region redirect    | `navigate` wrote `?atlas=/nl` onto the HOST's URL. Reloading that URL opened a dialog nobody asked for. |
+| `api.warmCaches()`          | The whole events feed and region tree, on every page view of a sidebar nobody pressed.                  |
+| `Fathom.load`               | Our tracker script injected into the host's page.                                                       |
+| `Fathom.trackPageview`      | A pageview of `/` recorded for an interface nobody opened.                                              |
 
 **One property underwrites all four**: React never renders the card's `children`
 until the dialog opens — which also keeps mapbox-gl unfetched.
@@ -378,14 +378,14 @@ found any other way.**
 
 ⚠ **Two dependencies read the DOM in ways the shadow boundary defeats, and both are
 patched rather than worked around (#236).** `patches/` holds them, under
-`pnpm.patchedDependencies` beside the vaul patch. Patching stays the LAST resort, and
+`pnpm.patchedDependencies` beside the vaul and search-js-web patches. Patching stays the LAST resort, and
 these two earn it because neither failure is reachable from our own code: the reads are
 inside the libraries, and every call site we own already passes the right arguments.
 Where our own code can reach the failure it fixes it itself, as `Mapbox/geocoder-dom.ts` does.
 
 - **`@radix-ui/react-focus-scope@1.3.1`** listens for `focusin`/`focusout` on
   `document` and asks `container.contains(event.target)`. Inside a shadow root that
-  target retargets to `<sahaj-atlas>`, the container's own *ancestor*, so the test is
+  target retargets to `<sahaj-atlas>`, the container's own _ancestor_, so the test is
   always false. Three consequences, not one: `lastFocusedElementRef` is never set and
   the yank-back focuses nothing, so a **modal** dialog does not trap; the `Tab`
   handler's `document.activeElement` can never equal the container's first or last
@@ -446,38 +446,18 @@ means re-basing the patch, the `patchedDependencies` key and the override in one
 
 `pnpm install` already fails hard (`ERR_PNPM_PATCH_FAILED`, `ERR_PNPM_PATCH_NOT_APPLIED`)
 when a patch does not apply or its keyed version is no longer installed, so no extra guard
-exists for that. The one silent case, a second unpatched copy, is covered for focus-scope and
-aria-hidden by the spec above. Every row is pinned in `src/lib/shadow-patches.test.ts` — a
+exists for that. The one silent case, a second unpatched copy, is covered for focus-scope,
+aria-hidden and search-js-web by the spec above. Every row is pinned in `src/lib/shadow-patches.test.ts` — a
 behavioural spec wherever jsdom can show the defect, plus a drift pin on the built files — and
 that spec fails if `pnpm.patchedDependencies` gains a patch it does not pin. Check this table
 whenever a patched package has a release.
 
-| Patch | Fixes | Upstream | Remove when |
-| --- | --- | --- | --- |
-| `vaul@1.1.2` | Stops vaul injecting its unscoped `<style>` (global `@keyframes`) into the host's `<head>`; forwards `modal` to Radix so `modal={false}` is really non-modal (#30, #91). ⚠ The `modal` hunk is in `dist/index.mjs` alone — the build every consumer loads (bundle, dev pre-bundle, Ladle, both lane environments); the `require` build has only the CSS hunk | [vaul#497](https://github.com/emilkowalski/vaul/issues/497), [vaul#192](https://github.com/emilkowalski/vaul/issues/192). **Unmaintained**: the upstream README says so, and 1.1.2 (2024-12-14) was still the newest release on 2026-11-19. Re-check with `npm view vaul version time.modified` and the note atop the README at github.com/emilkowalski/vaul | A vaul release forwards `modal` and stops injecting CSS, or we move off vaul |
-| `@radix-ui/react-focus-scope@1.3.1` | `focusin`/`focusout`/`activeElement` retarget to the shadow host, so the modal trap, Tab cycle and mount auto-focus break (#236) | [primitives#3353](https://github.com/radix-ui/primitives/issues/3353) (open) | FocusScope resolves `composedPath()` and the deep active element itself |
-| `aria-hidden@1.2.6` | `hideOthers` cannot cross a shadow boundary, so a modal never hides the background (#236) | [aria-hidden#14](https://github.com/theKashey/aria-hidden/issues/14) is the related closed report; 1.2.6 is the newest release | A release that climbs `ShadowRoot.host` and descends into kept roots |
-| `@schedule-x/calendar@4.9.1` | Looks up ids and selectors on `document` and writes CSS variables on `<html>`; breaks inside a shadow root (#236). Also reads a global `Temporal`, which the polyfill only provides by overwriting the host page's `Temporal`, `Intl.DateTimeFormat` and `Date.prototype.toTemporalInstant`. And re-zones an event on every read of its start or end, which made a full feed several times slower to lay out than 2.36 | [schedule-x#1223](https://github.com/schedule-x/schedule-x/issues/1223) (open, no fix linked; 4.9.1 is the newest release). Nothing filed for `Temporal` or the re-zoning | A release whose lookups and variables are scoped to the rendered root; for `Temporal`, one that imports it or takes it in config; for the re-zoning, one that skips it for an event already in the calendar's zone |
-
-**The Schedule-X patch** is made in all three builds (`core.js`, `core.cjs.js`, `core.umd.js`)
-and re-derived with `pnpm patch` on every upgrade. Its hunks do four things:
-
-- **`Temporal` is the `temporal-polyfill` module**, bound once at the top, so the core never reads
-  the page's global. ⚠ CalendarView imports the same module: the core's `instanceof` checks fail
-  against a second copy.
-- **Every `document` lookup and `<html>` variable write the rendered calendar reaches goes through
-  three helpers**, `sydevsById`, `sydevsQuery` and `sydevsSetProperty`, which try `document`, then
-  the root of every element a calendar rendered into. `shadow-patches.test.ts` pins the built
-  files.
-- **`render` records its element and sets the colours again**, since the ones `createCalendar` set
-  reached no element; `destroy` forgets it.
-- **An event's `start` and `end` getters return an event already in the calendar's `timezone` as
-  is**, rather than re-zoning it on every read. CalendarView anchors every entry in that zone
-  (`timeline.ts`), so none is re-zoned.
-
-Deliberately left on `document`: `getDirection`, which reads the HOST page's `<html dir>`, and
-UI this app hides or never registers — the date picker, the view dropdown, the year grid's day
-modal, and the resize handler only `isResponsive` registers.
+| Patch                               | Fixes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Upstream                                                                                                                                                                                                                                                                                                                                                     | Remove when                                                                  |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `vaul@1.1.2`                        | Stops vaul injecting its unscoped `<style>` (global `@keyframes`) into the host's `<head>`; forwards `modal` to Radix so `modal={false}` is really non-modal (#30, #91). ⚠ The `modal` hunk is in `dist/index.mjs` alone — the build every consumer loads (bundle, dev pre-bundle, Ladle, both lane environments); the `require` build has only the CSS hunk                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | [vaul#497](https://github.com/emilkowalski/vaul/issues/497), [vaul#192](https://github.com/emilkowalski/vaul/issues/192). **Unmaintained**: the upstream README says so, and 1.1.2 (2024-12-14) was still the newest release on 2026-11-19. Re-check with `npm view vaul version time.modified` and the note atop the README at github.com/emilkowalski/vaul | A vaul release forwards `modal` and stops injecting CSS, or we move off vaul |
+| `@radix-ui/react-focus-scope@1.3.1` | `focusin`/`focusout`/`activeElement` retarget to the shadow host, so the modal trap, Tab cycle and mount auto-focus break (#236)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | [primitives#3353](https://github.com/radix-ui/primitives/issues/3353) (open)                                                                                                                                                                                                                                                                                 | FocusScope resolves `composedPath()` and the deep active element itself      |
+| `aria-hidden@1.2.6`                 | `hideOthers` cannot cross a shadow boundary, so a modal never hides the background (#236)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | [aria-hidden#14](https://github.com/theKashey/aria-hidden/issues/14) is the related closed report; 1.2.6 is the newest release                                                                                                                                                                                                                               | A release that climbs `ShadowRoot.host` and descends into kept roots         |
+| `@mapbox/search-js-web@1.6.0`       | `MapboxEventManager.remove()` was its own `#flush`, which re-arms the 1s telemetry timer unconditionally — so every place-search field the widget unmounted left one running, for as long as a host page kept the widget open (#487). `remove()` now clears what that flush re-armed, which keeps the queue's last send and leaves nothing scheduled. ⚠ The hunk is in `dist/index-esm.js` alone, and nothing of ours declares the package — `shadow-patches.test.ts` owns which build it drives and why the consumer pin stands alone here. **shortcut:** an element React builds in a render pass that never commits runs no `disconnectedCallback`, so its timer outlives the page — measured at one, not growing, holding only the manager and sending nothing; if that count is ever seen growing, arm the timer in `#push` instead of the constructor | None: Mapbox's search-js repository is not public. 1.6.0 (checked 2026-11-29) is the newest release — re-check with `npm view @mapbox/search-js-web version time.modified`                                                                                                                                                                                   | `remove()` clears its own timer, or `#timer` becomes reachable               |
 
 **`pnpm.overrides` also holds `undici`, which pins no patch.** It is a security floor for
 build tooling: `wrangler`'s `miniflare` pins `undici` to one exact version that carries known
@@ -527,12 +507,12 @@ repeated that `container-type: inline-size` makes an element a containing block 
 canvas and every drawer are fixed. Measured in
 Chrome 151:
 
-| host style | fixed child resolves against |
-| --- | --- |
+| host style                    | fixed child resolves against                  |
+| ----------------------------- | --------------------------------------------- |
 | `container-type: inline-size` | the **viewport** (1440×900) — no re-parenting |
-| `container-type: size` | the **viewport** (1440×900) — no re-parenting |
-| `contain: layout` | the **host** (400×200) |
-| `transform: translateZ(0)` | the **host** (400×200) |
+| `container-type: size`        | the **viewport** (1440×900) — no re-parenting |
+| `contain: layout`             | the **host** (400×200)                        |
+| `transform: translateZ(0)`    | the **host** (400×200)                        |
 
 So `container-type` is _not_ the hazard. `contain` and `transform` are. Do not "fix"
 code to match the common assumption — it is the assumption that is wrong. If a
@@ -598,8 +578,9 @@ replaces the other.
 **The 44px tap floor is met by growing an invisible area, not by redrawing the control.**
 `touch-target` (`globals.css`) puts a 44px `::after` on a smaller control, under
 `TOUCH_ONLY_QUERY` (`config/responsive.ts`), so a touchscreen laptop's mouse meets no area it
-cannot see and nothing moves on a desktop. A drawn `pointer-coarse:` size still asks
-`(pointer: coarse)` alone. It needs `relative` beside it, and
+cannot see and nothing moves on a desktop. A drawn `pointer-coarse:` size asks the same query:
+`globals.css` redefines Tailwind's variant, whose built-in asks `(pointer: coarse)` alone (#512),
+and `focus-ring.test.ts` holds the two together. `touch-target` needs `relative` beside it, and
 three things defeat it:
 
 - **`overflow: hidden` clips it**, so a `truncate` on the control itself takes the area away and
@@ -632,8 +613,7 @@ and the comment there says why neither end is spare.
 **An accessible name must contain the control's own visible text** (WCAG 2.5.3): a speech-input
 viewer says what they can see. So a weekday pill reading `Mon` is named `Mon`, not `Monday`; a
 value-showing trigger is named `<field>: <value>`; and a copy button whose content is a URL
-carries that URL in its name. Radix's `Select` trigger is exempt by taking `role="combobox"`,
-which our `Combobox`'s trigger deliberately does not.
+carries that URL in its name. Radix's `Select` trigger is exempt by taking `role="combobox"`.
 
 **Text colour comes from the ramp's step 11, never the bare token, which is step 9** — a solid
 background colour. `text-contrast` measured 3.22:1 on the light background. ⚠ Step 11 is
@@ -644,9 +624,8 @@ section's panel) needs step 12 or a lighter surface — measure it, do not assum
 for more than five seconds needs a visible, keyboard-operable control to stop it, and
 must not move at all under `prefers-reduced-motion: reduce` — read live via
 **`usePrefersReducedMotion`** (`src/hooks/use-reduced-motion.ts`), not a one-shot
-read at mount. The image carousel is the worked example: its pause/play toggle keeps
-one accessible name while `aria-pressed` carries the state, and it renders only when
-the carousel actually autoplays.
+read at mount. A toggle for it keeps one accessible name while `aria-pressed` carries the
+state, and renders only when the thing actually moves.
 
 **The rest of the app's motion is off under that preference too, through four
 seams — one per animation technology** (issue #102):
@@ -680,10 +659,10 @@ invalid field via react-hook-form's `shouldFocusError`, so a custom form control
 validity as the viewer types.
 
 **Copy stays a prop, even for screen-reader-only text.** No atom calls
-`useTranslation` — `Spinner`'s `srLabel` defaults to English instead, since a spinner
-can render in a Suspense fallback before translation bundles load.
+`useTranslation` — it would pull the provider into the render path of every atom that
+composes one, such as `Button`. `Spinner`'s `srLabel` defaults to English instead.
 
 **A control on the drawer needs `data-vaul-no-drag`.** vaul reads a tap carrying any
 micro-movement as a drag and swallows the click, so a control without this attribute
 fires only intermittently on touch. The `Button` atom sets it for you. Anything
-hand-rolled (the carousel's pause button) must carry it itself.
+hand-rolled (the image gallery's tiles) must carry it itself.

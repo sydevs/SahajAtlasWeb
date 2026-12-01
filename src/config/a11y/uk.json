@@ -7,22 +7,26 @@
   "common": {
     "loading": "Завантаження…",
     "finding_classes": "Шукаємо заняття…",
-    "settings": "Налаштування"
+    "settings": "Налаштування",
+    "expanded_map": "Карта"
   },
   "event": {
     "view_photo": "Відкрити фото",
-    "pause_slideshow": "Призупинити слайд-шоу",
+    "photo_position": "Фото %{current} з %{total}",
+    "previous_photo": "Попереднє фото",
+    "next_photo": "Наступне фото",
+    "close_photo": "Закрити фото",
     "copy_address": "Копіювати адресу"
   },
   "filters": {
-    "remove": "Вилучити: %{label}"
+    "remove": "Вилучити: %{label}",
+    "search_languages": "Пошук мов"
   },
   "search": {
-    "results_showing": "Показано подій: %{shown} з %{total}",
+    "results_showing": "Показано занять: %{shown} з %{total}",
     "dismiss_nearby_prompt": "Приховати"
   },
   "share": {
-    "copy_link": "Копіювати посилання",
     "share_on": "Поділитися: %{platform}",
     "qr_code": "QR-код для %{title}"
   }

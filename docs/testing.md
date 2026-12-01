@@ -202,15 +202,32 @@ that mechanism.
 `robots.smoke.test.ts` pins the #91 CORS headers against displacement by the #106 `/*` rule — a
 claim about platform behaviour, asserted rather than left as a comment.
 
-### A fresh version can 5xx for its own assets, and the chunk crawl waits that out
+### A fresh version can 5xx for its own assets, and every read in the lane waits that out
 
-The specs read a version uploaded seconds earlier, and on **PR #466** four of its chunks answered
-**500** while the rest of the deploy served normally. So `embed.smoke.test.ts` re-checks a 5xx for
-`SETTLE_ROUNDS` rounds before it calls a chunk broken, rather than leaning on the lane's
-`retry: 2` — each retry re-crawls from scratch, so all three race the same window again.
+The specs read a version uploaded seconds earlier, and that version can 5xx for files it holds
+perfectly. On **PR #466** four of its chunks answered **500** while the rest of the deploy served
+normally, and the set differed between the lane's own retries. Run #470 read `/loader.js` as 500
+on all three attempts of a commit whose every other required check was green — and 11 of 12 later
+reads of that same pinned preview answered 200. So this is a read of the deploy going wrong, never
+the commit, and it reds a required check in the merge queue as well as on a pull request.
 
-⚠ **This costs the defect the spec exists to catch nothing**, and the reason is the second
-invariant above: a chunk the deploy does not hold answers the SPA shell with **200 `text/html`**,
+So a read waits a 5xx out before it reports the status, rather than leaning on the lane's
+`retry: 2` — each retry reads from scratch, so all three race the same window again.
+`fetchPreviewSettled` (`tests/smoke/_helpers/preview.ts`) is that read, and every read in the lane
+goes through it, `embed.smoke.test.ts`'s chunk crawl included. A thrown fetch waits with the 5xx,
+since one of #466's later reads was a dropped connection. `fetchPreview` beside it stays the raw
+read, for a spec about the first answer.
+
+⚠ **The budget is wall clock for the whole lane, not a count per read**, because the window
+belongs to the deploy's age rather than to any one path. `settling()` owns it, each spec file
+spends it at most once, retries included, and `vitest.smoke.config.ts` derives `testTimeout` from
+it rather than restating a number. Per read the lane had no aggregate bound at all, and a slow red
+reports nothing: the helper's ⚠ holds what that cost and against which job timeout. Read it
+before tuning `SETTLE_BUDGET_MS`, which is now the lane's whole headroom over the measured
+window.
+
+⚠ **This costs the defect the specs exist to catch nothing**, and the reason is the second
+invariant above: a path the deploy does not hold answers the SPA shell with **200 `text/html`**,
 never a 5xx. Do not widen the wait to a non-5xx status: that is the half that must stay instant.
 
 ### A deployed file is not a working one — check the origins the bundle will REQUEST
@@ -335,9 +352,13 @@ Every spec reads both hosts alike. Count the lane rather than trusting a figure,
 makes its cases and its declarations differ. Measured 2026-10-06 against the 16 it
 was then: all 16 passed against `sahajatlas.com`. Re-measured 2026-10-13 against the playground
 on its Worker (`PREVIEW_URL=https://design.sahajatlas.com pnpm test:smoke`, #279): **10 of the 17
-failed**, so the lane is not vacuously green. The ten are every spec that reads the app's own
+failed**, so the lane is not vacuously green. The ten were every spec that reads the app's own
 files — `boot-origins`, both entry-file `cache-headers`, both `embed`, the three `robots` cases,
 `root` and `spa-fallback`.
+
+**Re-measured 2026-11-29 at 23 cases: all 23 pass against `sahajatlas.com`, and 21 fail against
+the playground**, in 2.4s and none of them by waiting — which is the check that the settle budget
+above left the instant half alone.
 
 **On 2026-10-03 the custom domain was 14 of 16, and that split was the lane's first find.** The
 two cache-header specs failed on the unhashed loader files while `sahajatlas.pages.dev` passed all
@@ -447,8 +468,13 @@ one forges further outputs on a fork's pull request.
 | a place holding one class opens it, and Back does not re-enter it | `full-map.html?atlas=` | a climb landing back in the class it left                            |
 | `map=false` lists and draws no map                                | `sidebar-mapless.html` | the map rendered whatever `hasMap` said                              |
 | a slot too small renders the compact card                         | `sidebar-map.html`     | the slot decision never choosing the card                            |
+| the expanded card and the panel inside it are named apart         | `sidebar-map.html`     | the card's dialog taking the widget's own name, as the panel does    |
 | host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped |
 | registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)     |
+| a place's calendar, its Week by name, and List back to the place  | `full-map.html?atlas=` | the List switch stacking the place again instead of stepping back    |
+| Escape collapses the phone sheet, and Show more reopens it        | `full-map.html`        | the sheet machine's toggle leaving the sheet at its peek             |
+| Escape back from a country leaves the first screen open           | `full-map.html`        | vaul's post-close reset taken as a stop, collapsing the landed view  |
+| a contained map bounds both cog submenus by the frame             | `contained-map.html`   | a submenu's collision boundary missing, or resolved to `null` (#491) |
 
 ### Why hermetic: it answers the missing-backend problem
 
@@ -457,7 +483,8 @@ backend, and a key that backend accepts. The seeded local backend refuses both k
 `.env.local` (the header of `scripts/serve-embed-review.mjs`), a fork's CI holds no key at all, and
 a run against production would test production's data rather than this commit. So the lane
 brings its own backend: every SahajCloud request is answered from `src/mocks/sahajcloud.ts`, keyed to
-`SAHAJCLOUD_API_KEY`, Mapbox from a minimal style, and the IP lookup from a refusal. That also makes the
+`SAHAJCLOUD_API_KEY`, Mapbox from a minimal style. The review server answers the app Worker's `/geo.js` with no
+location, so no scenario shows the nearby suggestion. That also makes the
 lane deterministic, since nothing it reads changes under it, and lets a fork and a merge-queue
 entry run it exactly as a pull request does — which is what lets it be a required check.
 
@@ -508,6 +535,15 @@ Chromium 153: the context reports `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Devi
 the map loads the fixture style, and the app's own pins draw at Cambridge. The full-map scenario
 asserts a live WebGL2 context on the map's canvas and that the map asked for its style.
 
+⚠ **The lane runs with motion reduced (`reducedMotion: 'reduce'`), because a CSS animation
+stalls the map under SwiftShader.** Software compositing puts the skeleton's pulse and the
+spinner's turn in the GPU process the map's GL calls wait on. Once #540 made those animations
+run, mapbox-gl's `supported()` probe blocked the main thread for 4–5s in 14 of 30 deep-link
+loads, against 0 of 30 with motion reduced (2026-11-27, two workers), and the navigation
+scenarios failed their 5s budget about half the time in CI. A GPU composites the same
+animation for nothing, so this is the lane's cost, not a visitor's. A scenario that needs to
+see an animation run has to opt back in with `page.emulateMedia`.
+
 ### A map-less embed must not download mapbox-gl
 
 ⚠ **The lane asserted the opposite until react-map-gl 8 landed (#445).** Under react-map-gl 7,
@@ -521,6 +557,26 @@ Nothing but the browser holds the second half. `FullInterface` imports `Map.tsx`
 `hasMap` reads, so a `loadMapLib` call moved to module scope would download the library again
 with every gate green.
 
+### Which Chromium both lanes launch
+
+`playwright.config.ts` and `scripts/check-a11y.mjs` each pass an `executablePath` from
+`scripts/_chromium-executable.mjs`, so one answer serves both lanes (#557). It answers in this
+order:
+
+1. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, where set — even where it names nothing, so a wrong
+   value fails loudly instead of being swapped for a browser nobody asked for.
+2. A `chromium` **file** under `PLAYWRIGHT_BROWSERS_PATH` (`/opt/pw-browsers` where that is
+   unset). An image that preinstalls browsers names what it installed there, without the revision.
+3. Nothing, which leaves Playwright to resolve the revision its own pin downloaded — the branch a
+   CI runner takes, since it installs that revision and writes no unversioned name beside it.
+
+Until #557 there was no second branch, and an image's own Chromium cost 22 loop sessions over
+five days: Playwright hunted `chromium-<revision>/`, found nothing, and both lanes died before
+their first scenario, each after paying for a build.
+
+⚠ **An `executablePath` overrides `channel: 'chromium'` outright**, so what the first two branches
+point at has to be the full browser rather than the headless shell beside it.
+
 ### Running it locally
 
 ```bash
@@ -532,8 +588,10 @@ pnpm exec playwright test navigation    # one file; add --headed, --debug or --u
 
 Locally traces are off, and `--trace on` records one per test. The server listens on
 `BROWSER_LANE_PORT` (5310 by default) and, like `pnpm review:embed`, refuses a port already in
-use. On a machine whose preinstalled Chromium is not the one the pinned Playwright expects — a
-sandbox image, say — point `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` at it instead of installing.
+use. ⚠ Where a `chromium` **file** already sits under `PLAYWRIGHT_BROWSERS_PATH`, the § above
+launches that one and this install is inert — `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is how you
+name the one you installed instead. The install above writes `chromium-<revision>/` and no such
+name, so on an ordinary machine it is the browser both lanes get.
 
 ### Debugging a failure
 
@@ -560,7 +618,8 @@ and paints a focus indicator.
 ⚠ **The Chromium it drives is the full browser**, asked for by `channel: 'chromium'` — the one
 the browser lane drives, so one `main`-warmed entry serves both in CI and one install serves both
 locally (#459). It drove the headless shell until then, a separate download under the same
-directory. Re-measured 2026-11-22 on the converged build: 52 stories, clean.
+directory. Re-measured 2026-11-22 on the converged build: 52 stories, clean. Which executable that
+channel resolves to: § "Which Chromium both lanes launch" above (#557).
 
 **The unit lane cannot host it, and measuring said so.** ⚠ Both figures below were taken on the
 headless shell, the build this gate drove then; what they weigh is layout against no layout, which
@@ -571,7 +630,7 @@ browser 131** — and the browser's 80 contrast failures and 24 label-in-name fa
 among the 31, which is the whole argument. (The browser figure is from the 49 stories that
 rendered; three forms timed out in that first pass.)
 
-Five things about it are deliberate:
+Seven things about it are deliberate:
 
 - **The quiet period it waits for cannot close until the story has changed the page once.** `load`
   fires before React mounts, so a run that looked in that gap found the page quiet because nothing
@@ -580,17 +639,28 @@ Five things about it are deliberate:
   either way — a green required check that had read nothing. With the first mutation required,
   three runs measured 645, 655 and 655 controls, clean, in about 43s (2026-11-22, 4 cores).
   ⚠ A story that mutates nothing is still released by the 4s cap, so the wait cannot hang the gate.
-  ⚠ **A quiet DOM is not a finished one: a chunk in flight mutates nothing.** A story behind a
-  `lazy` import holds its Suspense fallback without a single mutation while the chunk loads, so
-  the window closes inside the fetch. Measured on `views--event` with that chunk held 1.5s: the
-  audit read **2 controls instead of 12**, and the panel landing mid-walk was reported as out of
-  document order, naming the first control it brought. So the network is waited on first, out of
-  the same 4s budget — **our own scripts and sheets only**, since a wait on the whole network is a
-  wait on `views--registration`'s Turnstile iframe, whose focus indicator is Cloudflare's. A stop
-  the audit never stamped also abstains from the order check now, as it already did from the
-  focus-indicator one — it has no document position to be compared against. ⚠ The wait costs
-  real time: measured 2026-11-24 on 4 cores, 54 stories, 790 controls, **52s before it and 2m20
-  after**, of which the settle itself accounts for about 0.3s a story. The rest is unexplained.
+- **Nor can it close while a loading placeholder (`data-sy-loading`) is on the page, and a
+  recount checks the read was whole** (#515). React holds a Suspense boundary's content back at
+  least 300ms after its fallback commits (react-dom 19's `FALLBACK_THROTTLE_MS`), so a view that
+  draws a skeleton first goes quiet for longer than the 250ms window: `views--event` and its
+  sticky-register sibling were audited on the skeleton — 2 tab stops on one run, 12 on the next,
+  one build (#509). The tab stops are counted before axe runs, after the probe, and again 100ms
+  later; a changed count, a control the audit never stamped, or a placeholder still on the
+  page fails the story as **`unsettled`**, with no other verdict. `PLACEHOLDER_STORIES` lists the
+  one story whose skeletons are the subject.
+  ⚠ **The marker covers skeleton phases only, so do not shorten the quiet window to win time
+  back.** The boot spinner, the lazy map library and a late row in `views--countries` carry no
+  marker: at a 50ms window, 7 of 18 reads of those stories were partial (2026-11-26).
+  Measured 2026-11-26 on 11 cores: five full runs measured 689 controls each, about 49s against
+  41s before. With the placeholder wait off and a 50ms window, the recount reported the
+  skeleton read on every run.
+- **The keyboard walk starts from an anchor it focuses at the top of the body, and an empty walk
+  is a finding** (#515). `document.body.focus()` is a no-op, so the walk used to start wherever
+  the page had put focus — Schedule-X's month agenda focuses its day cell on any attribute change
+  inside it, the audit's own stamping included, and `views--calendar` walked 0 of its 9 stops and
+  passed. A skipped Radix focus sentinel no longer spends one of the walk's presses either, which
+  had left `atoms--drawer` at 0 of 1. A walk that reaches none of a story's stops now fails as
+  `keyboard-walk`; a roving-tabindex group still ends one short of the count legitimately.
 - **It reads a BUILD, never `ladle serve`.** The dev server compiles a story when it is opened,
   so a story that failed to build would pass by never having been built. `--origin
 http://localhost:61000` points it at the dev server anyway, for the local fix loop only.
@@ -625,7 +695,7 @@ http://localhost:61000` points it at the dev server anyway, for the local fix lo
   claim that no axe rule was left out.
 
 ⚠ **The gate's own arithmetic is in the unit lane** (`scripts/check-a11y.test.ts`) — the span
-measurement, the report's grouping, and the exemption list. Only the browser half needs a
+measurement, the report's grouping, the unsettled-read verdict, and the exemption lists. Only the browser half needs a
 browser.
 
 ## Decision: node-only (no jsdom / Testing Library)
@@ -871,7 +941,7 @@ failures as non-blocking context. No hook type-checks an edit; run `pnpm typeche
 That is the hook's whole command, wall clock, not the lane, which takes ~36s. Measured 2026-10-16
 on 4 cores, median of three: **0.12s** for a lane source with no spec of its own, **6.6s** for
 `src/config/i18n.ts` (12 specs, the slowest edit in the tree), and **4.5s** for
-`src/test-support/repo-source.ts` (the widest — #289 moved it there). The slowest edit
+`src/test-support/repo-source.ts` (then the widest — #289 moved it there). The slowest edit
 sits at about half the bound, and has in every re-measurement since, on 4 cores and on 11, as the
 widest selection grew. Time the hook (below) rather than quoting a figure: the ceiling is the
 narrower constraint of the two — a slot is spent long before a second is.
@@ -934,19 +1004,23 @@ to select from. The full lane still runs in the lean gate (`.claude/skills/pr-pr
 in CI, so this narrows the inner loop, not the gate.
 
 **What holds the budget is the selection's width, and `scripts/select-unit-specs.test.ts` pins
-that**: the widest edit in the tree, exhaustively through the real composition, at 24 against a
-ceiling of 24 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
+that**: the widest edit in the tree, exhaustively through the real composition, at 27 against a
+ceiling of 27 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
 and the answer is to time the hook and ratchet, never to drop a spec. ⚠ **Two PRs can trip it
 without either one doing so alone**: #322's `mobile-zoom.test.ts` and #324's `attribution.test.ts`
-each took a slot, and the pin went red on the merge rather than on either branch; #328's
+each took a slot, and the pin went red on the merge rather than on either branch, as #556's
+`use-locate.test.tsx` and #555's `shared.search-pick.test.tsx` did again — each side measured 24,
+their merge 25, and `src/hooks/use-locale.ts` passed `repo-source.ts` as the widest; #328's
 `Drawer.scroll.test.tsx` ratcheted it from 17 to 18, #17's
-`BrandTheme.palette.test.tsx` from 18 to 19, `theme-color.test.ts` from 19 to 20,
-`assert-classic-bridge.test.ts` from 21 to 22, and `gutter.test.tsx` from 22 to 23 — and then
-#318's `add-class-entry.test.ts` from 23 to 24, on the merge again, since neither #318 nor
-`gutter.test.tsx` trips the next step alone. ⚠ Width is not time, and which of
-the pair is slower has flipped across machines — `i18n.ts` selects 19, eight of them jsdom, and
-measured 6.6s against the widest's 4.3s at twenty-four (2026-11-24, 4 cores), 6.0s against 4.4s
-at twenty-three, 6.2s against 5.5s at nineteen, having been the faster
+`BrandTheme.palette.test.tsx` from 18 to 19, `theme-color.test.ts` from 19 to 20, and
+`assert-classic-bridge.test.ts` from 21 to 22, `gutter.test.tsx` from 22 to 23, and
+`typecheck-coverage.test.ts` from 23 to 24 (measured 2.0–2.9s against `i18n.ts`'s 2.6s,
+2026-11-26, 11 cores), and the #556/#555 merge from 24 to 25 (measured 8.8s against `i18n.ts`'s
+8.8s, 2026-11-28, 4 cores), and #318's add-a-class specs from 25 to 27 on the merge (measured
+2.9s against `i18n.ts`'s 3.3s, 2026-11-30, 11 cores). ⚠ Width is not time, and which of
+the pair is slower has flipped across machines — `i18n.ts` selects 12, four of them jsdom, and
+measured 6.0s against the widest's 4.4s at twenty-three (2026-11-24, 4 cores), 6.2s against 5.5s
+at nineteen, having been the faster
 of the two at eighteen — so width
 bounds the slice, never the time, and a jump in either is a re-measure of both. It also pins each
 of the three specifier forms, end to end against this tree; the tree-walking set as a closed list,

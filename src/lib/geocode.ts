@@ -61,7 +61,7 @@ export const geocodeBounds = (feature: GeocodingFeature): BBox | undefined => {
  *
  * **Never throws, and resolves `null` on anything unexpected.** It runs after a navigation has
  * already happened — the results are on screen, ranked by distance from the fix — so a failure
- * here costs a place name and a country code, not the feature. Same posture as `fetchIpLocation`.
+ * here costs a place name and a country code, not the feature.
  *
  * No CSP consequence: `api.mapbox.com` is already in the documented `connect-src`, because the
  * forward geocoder behind the search field calls the same host.
@@ -91,4 +91,26 @@ export const reverseGeocode = async (
   } catch {
     return null
   }
+}
+
+/**
+ * The ids a picked place could be stored under as a region's `mapboxId`: its own, then the town's.
+ * A temporary lookup answers the same id a permanent one stores, so these are compared, never kept
+ * (`docs/rules/mapbox.md`).
+ */
+export const geocodeRegionIds = (feature: GeocodingFeature): string[] => {
+  const properties = feature.properties
+  // A pick of one of these may open the town it sits in, and never anything coarser. The literal
+  // is `FeatureTypes` so a typo fails to compile, and the Set is read as `string` because the
+  // vendor types `feature_type` as one — asking a `Set<FeatureTypes>` directly does not compile.
+  const withinTown: ReadonlySet<string> = new Set<FeatureTypes>([
+    'locality',
+    'neighborhood',
+    'postcode',
+  ])
+  const town = withinTown.has(properties?.feature_type)
+    ? properties?.context?.place?.mapbox_id
+    : undefined
+
+  return [properties?.mapbox_id, town].filter((id): id is string => !!id)
 }

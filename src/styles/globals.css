@@ -23,9 +23,6 @@
  * declared with a runtime-resolved URL.
  */
 @import 'mapbox-gl/dist/mapbox-gl.css';
-@import 'swiper/css';
-@import 'swiper/css/a11y';
-@import 'swiper/css/pagination';
 /* vaul drawer slide/snap transforms + handle — vendored (see src/styles/vaul.css header) */
 @import './vaul.css';
 
@@ -79,13 +76,18 @@
    `.dark\:bg-primary:where(.dark, .dark *)`. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Replaces the built-in `pointer-coarse:`, which asks `(pointer: coarse)` alone, with
+   `TOUCH_ONLY_QUERY` (`config/responsive.ts`), so a drawn touch size and `touch-target`'s tap area
+   answer one question (#512). */
+@custom-variant pointer-coarse (@media (hover: none) and (pointer: coarse));
+
 /* The theme. This is v3's `tailwind.config.js`, which is deleted.
  *
  * Every scale is re-pinned in px. v4's own defaults are rem, and a host page that sets
  * `html { font-size: 62.5% }` rescales every rem we ship — a rem resolves against the
  * host's root font size from inside the shadow root too — and it once shrank the side
- * panel to 220px (#238). `pnpm assert:css` fails the build on a rem declaration outside
- * the lazy calendar chunk.
+ * panel to 220px (#238). `pnpm assert:css` fails the build on a rem declaration in any
+ * sheet.
  *
  * `*: initial` clears a namespace before re-declaring it, because the v3 config
  * REPLACED these scales rather than extending them. Without the clear, v4's rem-based
@@ -493,8 +495,8 @@ html.sy-atlas {
   @apply text-[16px] md:pointer-fine:text-sm;
 }
 
-/* The one field height every form shares: 40px with a mouse, 44px on a touch screen, where the
-   field is a thumb's target (#432). It asks the tap-floor question (`pointer-coarse`), not
+/* The one field height every form shares: 40px with a mouse, 44px on a touch-only screen, where
+   the field is a thumb's target (#432). It asks the tap-floor question (`pointer-coarse`), not
    `field-size`'s zoom one, so a narrow desktop window keeps 40px fields. One utility rather than
    the class pair, so `@/styles/tv` can register it as a height and a textarea's `h-auto` replaces
    both arms at once. */
@@ -502,10 +504,17 @@ html.sy-atlas {
   @apply h-10 pointer-coarse:h-11;
 }
 
+/* A count in parentheses, such as "Filters (2)". Rethink Sans ships a standard ligature that
+   draws "(1)" to "(20)" as a circled digit ("①"), so a counter turns its common ligatures off. */
+@utility literal-count {
+  font-variant-ligatures: no-common-ligatures;
+}
+
 /* An invisible 44px tap area around a smaller control, on touch screens only, so the control
    keeps its drawn size. It needs a positioned element, so pair it with `relative`.
-   The query is `useCoarsePointer`'s (`config/responsive.ts`): `(pointer: coarse)` alone is also
-   true on a touchscreen laptop, whose mouse would then hit an area it cannot see. */
+   The query is `useCoarsePointer`'s (`config/responsive.ts`), which the `pointer-coarse` variant
+   above asks too: `(pointer: coarse)` alone is also true on a device that can hover, whose mouse
+   would then hit an area it cannot see. */
 @utility touch-target {
   @media (hover: none) and (pointer: coarse) {
     &::after {
@@ -524,7 +533,7 @@ html.sy-atlas {
    `overflow` clip cannot cut it, with a band of the panel's colour inside the line: the line alone
    measured 1:1 on Register in dark mode. */
 @utility focus-outline {
-  @apply outline-2 -outline-offset-2 outline-focus inset-ring-4 inset-ring-background;
+  @apply inset-ring-4 inset-ring-background outline-2 -outline-offset-2 outline-focus;
 }
 
 @utility focus-ring {
@@ -550,99 +559,6 @@ html.sy-atlas {
   @apply text-primary! hover:opacity-hover!;
 }
 
-/* Schedule-X (CalendarView) theming. This maps its Material-style `--sx-*` tokens onto
-   our theme-aware Radix tokens, set on the `.sx-calendar` wrapper so they INHERIT into
-   Schedule-X's DOM — overriding its own `:root`/`.is-dark` values. Because our tokens
-   already flip with light/dark plus the tenant accent, the calendar follows the theme
-   with no second palette. This sits outside a Tailwind layer, so the overrides always
-   win. `.is-dark` repeats the mapping because Schedule-X sets its own purple palette on that
-   class, on an element inside this wrapper, which beat the inherited values. */
-.sx-calendar,
-.sx-calendar .is-dark {
-  /* The primary fill is the solid Button's: step 12 under white in light mode, and
-     (below) step 9 under its on-colour in dark — so the today highlight is never the
-     bright solid under black beside the buttons. The on-colours are the `--*-on` tokens,
-     NOT a `--*-contrast` token, which doesn't exist: that resolved to an invalid colour
-     and fell back to black (the today-highlight readability bug). */
-  --sx-color-primary: hsl(var(--primary-12));
-  --sx-color-on-primary: #ffffff;
-  --sx-color-primary-container: hsl(var(--primary-4));
-  --sx-color-on-primary-container: hsl(var(--primary-11));
-  --sx-color-secondary: hsl(var(--secondary-9));
-  --sx-color-on-secondary: hsl(var(--secondary-on));
-  --sx-color-secondary-container: hsl(var(--secondary-4));
-  --sx-color-on-secondary-container: hsl(var(--secondary-11));
-  --sx-color-tertiary: hsl(var(--primary-12));
-  --sx-color-on-tertiary: #ffffff;
-  --sx-color-tertiary-container: hsl(var(--primary-4));
-  --sx-color-on-tertiary-container: hsl(var(--primary-11));
-  --sx-color-surface: hsl(var(--background));
-  --sx-color-surface-bright: hsl(var(--background));
-  --sx-color-surface-dim: var(--gray-2);
-  --sx-color-surface-container: var(--gray-2);
-  --sx-color-surface-container-low: var(--gray-2);
-  --sx-color-surface-container-high: var(--gray-3);
-  --sx-color-on-surface: var(--gray-12);
-  --sx-color-background: hsl(var(--background));
-  --sx-color-on-background: var(--gray-12);
-  --sx-color-outline: var(--gray-7);
-  --sx-color-outline-variant: var(--gray-6);
-  --sx-color-neutral: var(--gray-9);
-  --sx-color-neutral-variant: var(--gray-8);
-  --sx-internal-color-text: var(--gray-12);
-  --sx-internal-color-light-gray: var(--gray-4);
-  --sx-border: var(--gray-6);
-}
-
-.dark .sx-calendar,
-.dark .sx-calendar .is-dark {
-  --sx-color-primary: hsl(var(--primary-9));
-  --sx-color-on-primary: hsl(var(--primary-on));
-  --sx-color-tertiary: hsl(var(--primary-9));
-  --sx-color-on-tertiary: hsl(var(--primary-on));
-}
-
-.sx-calendar {
-  height: 100%;
-  min-height: 0;
-}
-
-/* Fills the drawer body: the wrapper and the calendar root take the available
-   height, so the month grid is not clipped and the week/day views scroll
-   internally. */
-.sx-calendar .sx-react-calendar-wrapper,
-.sx-calendar .sx__calendar {
-  height: 100%;
-  width: 100%;
-}
-
-/* Drops Schedule-X's own border on the calendar body — the DrawerBody's `p-4`
-   already frames it, and the outline (more visible in dark mode) broke the
-   look of that padding. */
-.sx-calendar .sx__calendar {
-  border: none;
-}
-
-/* Hides Schedule-X's built-in header bar entirely — this app drives the calendar from
-   its own header (CalendarControls) via the calendar-controls plugin, so SX's Today,
-   nav, date-picker, and view-selector controls are unused. This keeps the app out of
-   the CSS-override battle with its chrome. */
-.sx-calendar .sx__calendar-header {
-  display: none;
-}
-
-/* Suppresses Schedule-X's per-event "grow in" animation (`sx-grow-event` on
-   `.is-event-new`). The CalendarGrid remounts when the filters change (to
-   refresh events and dayBoundaries), which otherwise replays this grow on
-   every entry — a distracting reanimation on each filter apply. Month-page
-   and week slide transitions are left intact. */
-.sx-calendar .sx__month-grid-event.is-event-new,
-.sx-calendar .sx__month-agenda-event.is-event-new,
-.sx-calendar .sx__time-grid-event.is-event-new,
-.sx-calendar .sx__date-grid-event.is-event-new {
-  animation: none;
-}
-
 /* Inside a frame the fixed layer is contained by it, so the frame IS the box to fill.
    Carried by `CompactEmbedView`'s expanded dialog and by `MapFrame`. See
    `lib/overlay.ts` for why there is only ever one. `data-sy-expanded` below is the
@@ -665,6 +581,12 @@ html.sy-atlas {
   z-index: 20;
 }
 
+/* The map is the size container its control corner measures against: the filter menus beside the
+   column cap their width to what the side panel leaves (`FilterMenus`). */
+.mapboxgl-map {
+  container-type: inline-size;
+}
+
 /* Keeps Mapbox's own control column clear of the expanded surface's collapse control.
    Both sit in the top-inline-end corner (`CompactEmbedView`'s `ExpandedDialog`), and map
    mode renders its control column there (`Mapbox/MapControls`). This is unconditional,
@@ -680,8 +602,9 @@ html.sy-atlas {
    top edge, so they are reset; the column's own gap spaces it. On a touch screen it gets the 44px
    tap area every other control has, without growing the 24px button.
    `attribution.test.ts` fails if a mapbox-gl upgrade renames the classes this targets. */
+/* Centred under the 40px buttons above it while closed; open, it grows leftward from there. */
 .sy-map-controls .mapboxgl-ctrl-attrib.mapboxgl-compact {
-  margin: 0;
+  margin: 0 8px 0 0;
   float: none;
 }
 

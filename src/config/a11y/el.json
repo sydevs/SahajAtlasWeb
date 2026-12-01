@@ -7,22 +7,26 @@
   "common": {
     "loading": "Φόρτωση…",
     "finding_classes": "Αναζήτηση μαθημάτων…",
-    "settings": "Ρυθμίσεις"
+    "settings": "Ρυθμίσεις",
+    "expanded_map": "Χάρτης"
   },
   "event": {
     "view_photo": "Προβολή φωτογραφίας",
-    "pause_slideshow": "Παύση προβολής διαφανειών",
+    "photo_position": "Φωτογραφία %{current} από %{total}",
+    "previous_photo": "Προηγούμενη φωτογραφία",
+    "next_photo": "Επόμενη φωτογραφία",
+    "close_photo": "Κλείσιμο φωτογραφίας",
     "copy_address": "Αντιγραφή διεύθυνσης"
   },
   "filters": {
-    "remove": "Αφαίρεση: %{label}"
+    "remove": "Αφαίρεση: %{label}",
+    "search_languages": "Αναζήτηση γλωσσών"
   },
   "search": {
-    "results_showing": "Εμφανίζονται %{shown} από %{total} εκδηλώσεις",
+    "results_showing": "Εμφανίζονται %{shown} από %{total} μαθήματα",
     "dismiss_nearby_prompt": "Απόρριψη"
   },
   "share": {
-    "copy_link": "Αντιγραφή συνδέσμου",
     "share_on": "Κοινοποίηση: %{platform}",
     "qr_code": "Κωδικός QR για %{title}"
   }

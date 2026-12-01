@@ -1,5 +1,6 @@
 import type { FallbackProps } from 'react-error-boundary'
 import type { FallbackAlign, FallbackKind } from '@/components/molecules'
+import type { SkeletonBodyKind } from '@/components/organisms/Skeleton/Skeleton'
 import type { StackEntry } from '@/lib/shape'
 
 import { useEffect, useMemo } from 'react'
@@ -8,8 +9,7 @@ import { useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
-import { Spinner } from '@/components/atoms/Spinner'
-import { CENTERED_BODY, FallbackPanel, ListToolbar, SortMenu } from '@/components/molecules'
+import { FallbackPanel, ListToolbar, SortMenu } from '@/components/molecules'
 import { EventHeader } from '@/components/organisms/EventDetails/EventHeader'
 import { eventTitlesQuery, regionQuery, regionsQuery } from '@/config/api'
 import { useWidgetMode } from '@/config/mode'
@@ -25,14 +25,18 @@ import {
   submitTitleKey,
 } from '@/lib/shape'
 import {
+  CALENDAR_HEADER,
   LOADING_BODY_CLIP,
   SkeletonBody,
+  SkeletonCalendarControls,
   SkeletonField,
+  SkeletonLocation,
   skeletonShape,
 } from '@/components/organisms/Skeleton/Skeleton'
 import { BackButton, NavHeader, NavRow } from '@/views/nav'
 import {
   CalendarButton,
+  DrawerTitle,
   ExpandSheetButton,
   FilterButton,
   SearchField,
@@ -74,9 +78,8 @@ const hasFieldBand = (entry: StackEntry | undefined) => entry?.kind === 'region'
 // an outer one costs only that layer:
 //
 //   0 — the frame (`DrawerChrome`): a header plus a working way back, rebuilt
-//       from the URL and already-cached data. Only total calls — `t()` with
-//       `defaultValue`, a context read, non-suspending cache reads, and
-//       `resolveStack`, which is pure.
+//       from the URL and already-cached data. Only total calls — `t()`, a context
+//       read, non-suspending cache reads, and `resolveStack`, which is pure.
 //   1+2 — the message and the offer, layered inside `FallbackPanel` (see its doc
 //       comment).
 //
@@ -97,8 +100,8 @@ const hasFieldBand = (entry: StackEntry | undefined) => entry?.kind === 'region'
  * "Loading…".
  *
  * It cannot THROW. Every lookup is a non-suspending cache read that degrades to
- * `undefined`. Its own `t()` calls carry a `defaultValue`. An unrecognised route
- * simply omits the title — a header with only a way back still beats no header.
+ * `undefined`. An unrecognised route simply omits the title — a header with only a way
+ * back still beats no header.
  *
  * Nor can it SUSPEND on a string. `useLocale()` and every control this renders read
  * i18next through a plain `useTranslation()`, which is always ready: the English
@@ -141,17 +144,15 @@ export function DrawerChrome({
 
     switch (entry?.kind) {
       case 'online':
-        return t('online.title', { defaultValue: 'Online Classes' })
+        return t('online.title')
       case 'search':
-        return t('search.chrome.title', { defaultValue: 'Search' })
+        return t('search.chrome.title')
       case 'calendar':
-        return t('calendar.title', { defaultValue: 'Calendar' })
+        return t('calendar.title')
       case 'filters':
-        return t('filters.chrome.title', { defaultValue: 'Filters' })
+        return t('filters.chrome.title')
       case 'register':
-        return t('registration.form.title', { defaultValue: 'Register for Meditation' })
-      case 'share':
-        return t('share.title', { defaultValue: 'Share Meditation' })
+        return t('registration.form.title')
       case 'add':
       case 'correct':
         return t(submitTitleKey(entry.kind))
@@ -172,13 +173,21 @@ export function DrawerChrome({
     // field. There it is the escape hatch.
     const field = loading ? <SkeletonField /> : <SearchField />
 
-    // CountriesView's header.
+    // CountriesView's header, and its search band with the location line's room.
     if (!entry) {
       return (
-        <DrawerHeader>
-          {field}
-          {collapsed ? <ExpandSheetButton /> : <FilterButton iconOnly />}
-        </DrawerHeader>
+        <>
+          <DrawerHeader className="justify-between">
+            <DrawerTitle title={t('countries.title')} />
+            <div className="flex min-h-8 items-center pointer-coarse:min-h-11">
+              {collapsed ? <ExpandSheetButton /> : <FilterButton iconOnly />}
+            </div>
+          </DrawerHeader>
+          <DrawerToolbar field>
+            {field}
+            {loading && <SkeletonLocation />}
+          </DrawerToolbar>
+        </>
       )
     }
 
@@ -191,9 +200,8 @@ export function DrawerChrome({
           <ExpandSheetButton />
         </DrawerHeader>
         <DrawerToolbar>
-          <ListToolbar>
+          <ListToolbar end={<SortMenu />}>
             <FilterButton />
-            <SortMenu />
           </ListToolbar>
         </DrawerToolbar>
       </>
@@ -203,6 +211,15 @@ export function DrawerChrome({
   // A class loading takes EventView's own header, so the title lands where the real one will.
   if (loading && entry.kind === 'event') {
     return <EventHeader nav={<NavRow />} title={title} />
+  }
+
+  // The calendar's header is its controls, not a title.
+  if (loading && entry.kind === 'calendar') {
+    return (
+      <DrawerHeader className={CALENDAR_HEADER}>
+        <SkeletonCalendarControls />
+      </DrawerHeader>
+    )
   }
 
   // The view's own header, so nothing moves when the view arrives. No title when nothing
@@ -226,6 +243,7 @@ export function DrawerChrome({
       }
       close={entry.kind === 'filters'}
       pendingTitle={loading && entry.kind === 'region' && !title}
+      subtitle={entry.kind === 'register' ? t('registration.form.reassurance') : undefined}
       title={title}
     />
   )
@@ -263,8 +281,7 @@ function useCachedRegion(slug: string | undefined) {
 /**
  * The Suspense fallback for a view whose data is still loading: the view's own header (its way
  * back and its controls work), over the body the boot panel drew (`SkeletonBody`), so nothing
- * changes as one hands over to the other. A view with nothing worth drawing ahead of it waits
- * on the spinner.
+ * changes as one hands over to the other.
  */
 export function DrawerLoading() {
   const { hasMap } = useWidgetMode()
@@ -277,37 +294,25 @@ export function DrawerLoading() {
   return (
     <>
       <DrawerChrome loading />
-      {shape ? (
-        <DrawerBody className={LOADING_BODY_CLIP}>
-          {/* The phone sheet pins Register to its foot once the class arrives. */}
-          <SkeletonBody body={shape.body} cta={!hasMap || isWide} />
-        </DrawerBody>
-      ) : (
-        <DrawerLoadingBody />
-      )}
+      {/* The phone sheet pins Register to its foot once the class arrives. */}
+      <DrawerLoadingBody body={shape.body} cta={!hasMap || isWide} />
     </>
   )
 }
 
 /**
- * The spinner alone, for a Suspense fence that sits BELOW a view's own header — the
- * calendar's grid. The chrome-ful `DrawerLoading` there would draw a second header,
- * with a second Back button, under the one CalendarControls already renders.
+ * What fills the body of a Suspense fence that sits BELOW a view's own header — the
+ * calendar's grid — or under the shared chrome: the view's placeholder shapes. The chrome-ful
+ * `DrawerLoading` below a header would draw a second header, with a second Back button, under
+ * the one CalendarControls already renders.
  *
  * This is the loading counterpart of `DrawerErrorBody`/`ErrorPanel` — same split,
  * same reason.
  */
-export function DrawerLoadingBody() {
-  const { t } = useTranslation()
-
+export function DrawerLoadingBody({ body, cta }: { body: SkeletonBodyKind; cta?: boolean }) {
   return (
-    <DrawerBody className={CENTERED_BODY}>
-      {/* Uses `srLabel`, not `label`: the word is announced, not drawn. A visible "Loading…"
-          under the glyph says nothing a spinner does not already say, and it is what pushed
-          the glyph itself off centre — the column centres, so the label's height sits half
-          of it below the middle. Screen readers still get it through the Spinner's own
-          `role="status"`. */}
-      <Spinner color="secondary" srLabel={t('common.a11y.loading')} />
+    <DrawerBody className={LOADING_BODY_CLIP}>
+      <SkeletonBody body={body} cta={cta} />
     </DrawerBody>
   )
 }
@@ -319,7 +324,7 @@ export function DrawerLoadingBody() {
  * search — put content at the top-left of the body, so a fallback standing in for
  * that list belongs there too. Centring it moves the sentence away from where the
  * reader is already looking, and makes the drawer read as a different kind of
- * screen. Everything else (an event, a registration, a share sheet, the calendar) is
+ * screen. Everything else (an event, a registration, the calendar) is
  * a single composed panel with no such anchor, so its fallback centres.
  *
  * This is derived from the URL, rather than passed down, because the view
@@ -340,15 +345,13 @@ const fallbackAlign = (kind: StackEntry['kind'] | undefined): FallbackAlign =>
  * still about the event. Only the routes with no entity fall through to the
  * generic.
  *
- * Each is a row of `ERROR_POLICY`, rather than a message override, so the sentences
- * live beside every other one, and the "fallbackText matches the shipped en copy"
- * test covers them too.
+ * Each is a row of `ERROR_POLICY`, rather than a message override, so every sentence is
+ * reached by one key.
  */
 const notFoundKind = (kind: StackEntry['kind'] | undefined): FallbackKind => {
   switch (kind) {
     case 'event':
     case 'register':
-    case 'share':
     case 'correct':
       return 'not-found-event'
     case 'region':
@@ -396,9 +399,7 @@ export function ErrorPanel({ error, resetErrorBoundary }: FallbackProps) {
       reportContext={errorMessage(error) ?? undefined}
       resetErrorBoundary={resetErrorBoundary}
     >
-      <SearchField
-        label={t('common.errors.search_label', { defaultValue: 'Or search for a place' })}
-      />
+      <SearchField label={t('common.errors.search_label')} />
     </FallbackPanel>
   )
 }

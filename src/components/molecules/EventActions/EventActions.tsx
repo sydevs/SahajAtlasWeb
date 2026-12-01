@@ -1,17 +1,20 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
-import { FloatingFocusManager, FloatingPortal } from '@floating-ui/react'
-import { useTranslation } from 'react-i18next'
-import { Globe, Navigation, Phone, Share } from 'lucide-react'
+import type { EventDisplayStrings } from '@/hooks/use-event-display'
 
-import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Check, Copy, Globe, MessageCircle, Navigation, Phone, Share } from 'lucide-react'
+
 import { Button } from '@/components/atoms/Button'
-import { CopyField } from '@/components/molecules/ShareContent'
-import { useCoarsePointer } from '@/config/responsive'
-import { useEventDisplay } from '@/hooks/use-event-display'
-import { usePopover } from '@/hooks/use-popover'
-import { directionsUrl } from '@/lib'
-import { telHref } from '@/lib/shape'
-import { overlayContainer } from '@/lib/overlay'
+import { Link } from '@/components/atoms/Link'
+import { Menu } from '@/components/atoms/Menu'
+// The leaf path, not the barrel: ShareButton owns react-share, which the interface's own download
+// must not carry (#96). EventDetails, which renders this row, is itself a lazy chunk.
+import { ShareButton } from '@/components/molecules/ShareContent'
+import { useShareUrl } from '@/hooks/use-share-url'
+import { useViewerCountry } from '@/hooks/use-viewer-country'
+import { useCopy } from '@/hooks/use-copy'
+import { type DirectionsLink, directionsLinks, mapProvidersForCountry } from '@/lib/maps/providers'
+import { telHref, whatsappHref } from '@/lib/shape'
 import { isIOS } from '@/lib/platform'
 import { Event } from '@/types'
 
@@ -101,102 +104,119 @@ function ActionContent({ icon, label }: ActionContentProps) {
   )
 }
 
-// The desktop contact action: the button, plus a popover carrying the
-// number and a copy affordance. A raw `tel:` link is a desktop dead end.
-// This uses the same @floating-ui pattern as the Dropdown atom. It is
-// portaled, so the scrolling panel never clips it. It is viewport-aware,
-// and dismissed on outside click or Esc. This is its own component,
-// because the hook cannot run inside the action `flatMap` below.
-function ContactPopover({
-  label,
+// A menu opened from the row: the trigger is the row's button, the surface comes from the `Menu`
+// atom. `modal={false}`: this opens inside a vaul drawer (`Menu`'s docblock).
+function ActionMenu({ trigger, children }: { trigger: ReactNode; children: ReactNode }) {
+  return (
+    <Menu modal={false}>
+      <Menu.Trigger asChild>
+        <Button className={ACTION} variant="flat">
+          {trigger}
+        </Button>
+      </Menu.Trigger>
+      <Menu.Content align="start">{children}</Menu.Content>
+    </Menu>
+  )
+}
+
+/** Directions, as a menu of map services ordered for the viewer's region and device. */
+function DirectionsMenu({ links, label }: { links: DirectionsLink[]; label: string }) {
+  return (
+    <ActionMenu trigger={<ActionContent icon={<Navigation size={ICON_SIZE} />} label={label} />}>
+      {links.map(({ provider, name, href }) => (
+        <Menu.Item key={provider} asChild>
+          <Link href={href} target="_blank">
+            {name}
+          </Link>
+        </Menu.Item>
+      ))}
+    </ActionMenu>
+  )
+}
+
+/**
+ * Contact, as a menu: the host's name, then a call link showing the number, WhatsApp where the
+ * number is international, and a copy row that answers in place — or, where the host refuses the
+ * clipboard, selects the number for copying by hand. `tel:` reaches a dialer on a phone and
+ * FaceTime or Phone Link on a desktop.
+ */
+function ContactMenu({
   name,
   phone,
+  label,
 }: {
-  label: string
   name?: string | null
   phone: string
+  label: string
 }) {
-  const { isOpen, refs, floatingStyles, context, getReferenceProps, getFloatingProps } = usePopover(
-    {
-      placement: 'top',
-      role: 'dialog',
-    },
-  )
+  const { t } = useTranslation()
+  const { copied, copy } = useCopy(1500)
+  const numberRef = useRef<HTMLSpanElement>(null)
+  const whatsapp = whatsappHref(phone)
 
   return (
-    <>
-      <Button ref={refs.setReference} className={ACTION} variant="flat" {...getReferenceProps()}>
-        <ActionContent icon={<Phone size={ICON_SIZE} />} label={label} />
-      </Button>
-      {isOpen && (
-        <FloatingPortal root={overlayContainer()}>
-          {/* The panel is PORTALED to the theme root. So in DOM order it sits
-              nowhere near the button that opened it. Without a focus manager, a
-              keyboard or screen-reader user pressed Contact, was told a dialog
-              opened, and then tabbed on into whatever follows the map, never
-              reaching the number.
-
-              So unlike the Dropdown atom, this one pulls focus IN. Dropdown uses
-              `initialFocus={-1}`, because its panel is a filter surface a viewer
-              may want to leave alone. Here, the copy button is the whole reason the
-              popover opened. The rest matches Dropdown. It is non-modal, since the
-              page behind stays live and this is a phone number, not a task to
-              finish. It also sets `returnFocus`, so Esc or an outside click puts the
-              caret back on the Contact button, instead of at the top of the
-              document. Esc and outside-click themselves come from `useDismiss` in
-              `usePopover`. The manager only decides where focus goes. */}
-          <FloatingFocusManager context={context} modal={false} returnFocus={true}>
-            <div
-              ref={refs.setFloating}
-              className="z-50 flex min-w-56 flex-col gap-2 rounded-lg border border-gray-6 bg-gray-2 p-3 shadow-md"
-              style={floatingStyles}
-              {...getFloatingProps({ 'aria-label': label })}
-            >
-              {name && <div className="text-sm font-medium">{name}</div>}
-              <CopyField value={phone} />
-            </div>
-          </FloatingFocusManager>
-        </FloatingPortal>
+    <ActionMenu trigger={<ActionContent icon={<Phone size={ICON_SIZE} />} label={label} />}>
+      {name && <Menu.Label>{name}</Menu.Label>}
+      <Menu.Item asChild>
+        <Link href={telHref(phone)}>
+          <Phone aria-hidden size={16} />
+          <span ref={numberRef}>{phone}</span>
+        </Link>
+      </Menu.Item>
+      {whatsapp && (
+        <Menu.Item asChild>
+          <Link href={whatsapp} target="_blank">
+            <MessageCircle aria-hidden size={16} />
+            WhatsApp
+          </Link>
+        </Menu.Item>
       )}
-    </>
+      <Menu.Item
+        onSelect={(event) => {
+          // Stay open, so the row can say it worked.
+          event.preventDefault()
+          void copy(phone, numberRef.current)
+        }}
+      >
+        {copied ? <Check aria-hidden size={16} /> : <Copy aria-hidden size={16} />}
+        {copied ? t('common.chrome.copied') : t('event.actions.copy_number')}
+      </Menu.Item>
+      <span aria-live="polite" className="sr-only">
+        {copied ? t('common.chrome.copied') : ''}
+      </span>
+    </ActionMenu>
   )
 }
 
 export type EventActionsProps = {
   event: Event
-  /** The event's current route. The share action navigates to `${basePath}/share`. */
-  basePath: string
+  /** The view's one `useEventDisplay(event)`, shared with the rest of the page (#505). */
+  strings: EventDisplayStrings
 }
 
 /**
  * The secondary action row (issue #52, WS3): equal-weight labelled buttons,
- * set per resolver state. Contact is `tel:` on touch, and a popover
- * with the number and copy on desktop. A raw tel: link is a desktop dead end.
+ * set per resolver state. Directions and Contact open menus. Share opens the
+ * device's share sheet, or the region's networks and Copy link in a popover, and is left out
+ * when the class has no link to share (#115).
  */
-export function EventActions({ event, basePath }: EventActionsProps) {
+export function EventActions({ event, strings }: EventActionsProps) {
   const { t } = useTranslation()
-  const navigate = useAtlasNavigate()
-  // The one responsive decision in the app that is about the DEVICE, not
-  // the space (issue #107). Whether a `tel:` link reaches anything is a
-  // property of the hardware. Narrowing a desktop window, or embedding
-  // this widget in a 320px column on one, has never given it a dialer. A
-  // phone held sideways can also be wider than any breakpoint this app
-  // would pick. So this asks the pointer, not the width.
-  const canDial = useCoarsePointer()
-  const { display } = useEventDisplay(event)
-
-  const mapsUrl = directionsUrl(event.address, isIOS())
+  const shareUrl = useShareUrl(event.webUrl, event.path)
+  const country = useViewerCountry()
+  const { display } = strings
+  const directions = directionsLinks(
+    mapProvidersForCountry(country, isIOS()),
+    event.address,
+    event.title,
+  )
 
   const buttons = display.actions.flatMap((kind) => {
     switch (kind) {
       case 'directions':
-        if (!mapsUrl) return []
+        if (directions.length === 0) return []
 
-        return (
-          <Button key={kind} className={ACTION} href={mapsUrl} target="_blank" variant="flat">
-            <ActionContent icon={<Navigation size={ICON_SIZE} />} label={t(LABEL.directions)} />
-          </Button>
-        )
+        return <DirectionsMenu key={kind} label={t(LABEL.directions)} links={directions} />
       case 'website':
         if (!event.website) return []
 
@@ -205,34 +225,31 @@ export function EventActions({ event, basePath }: EventActionsProps) {
             <ActionContent icon={<Globe size={ICON_SIZE} />} label={t(LABEL.website)} />
           </Button>
         )
-      case 'contact': {
+      case 'contact':
         if (!event.contactPhone) return []
-        const label = t(LABEL.contact)
 
-        // Touch devices dial. Everything else shows the number with a copy affordance.
-        return canDial ? (
-          <Button key={kind} className={ACTION} href={telHref(event.contactPhone)} variant="flat">
-            <ActionContent icon={<Phone size={ICON_SIZE} />} label={label} />
-          </Button>
-        ) : (
-          <ContactPopover
+        return (
+          <ContactMenu
             key={kind}
-            label={label}
+            label={t(LABEL.contact)}
             name={event.contactName}
             phone={event.contactPhone}
           />
         )
-      }
       case 'share':
+        if (!shareUrl) return []
+
         return (
-          <Button
+          <ShareButton
             key={kind}
             className={ACTION}
+            country={country}
+            label={event.title}
+            url={shareUrl}
             variant="flat"
-            onClick={() => navigate(`${basePath}/share`)}
           >
             <ActionContent icon={<Share size={ICON_SIZE} />} label={t(LABEL.share)} />
-          </Button>
+          </ShareButton>
         )
     }
   })

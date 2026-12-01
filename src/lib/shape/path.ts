@@ -135,6 +135,20 @@ export const parseCenter = (value: string | null): [number, number] | undefined 
 }
 
 /**
+ * A `?bbox=w,s,e,n` param, validated to four finite numbers — a malformed or truncated hand-typed
+ * value resolves to `undefined`, so framing falls back to the centre rather than feeding NaNs into
+ * Mapbox's fitBounds.
+ */
+export const parseBounds = (value: string | null): [number, number, number, number] | undefined => {
+  if (!value) return undefined
+  const nums = value.split(',').map(Number)
+
+  return nums.length === 4 && nums.every(Number.isFinite)
+    ? (nums as [number, number, number, number])
+    : undefined
+}
+
+/**
  * The part of a search URL that decides WHAT the results query asks for —
  * everything except `?q`.
  *
@@ -226,6 +240,21 @@ export const placeSearchPath = (params: URLSearchParams, place: PlaceSearch): st
   return `/search?${next.toString()}`
 }
 
+/** A route with a query appended, and no `?` when the query is empty. */
+export const withQuery = (pathname: string, params: URLSearchParams | string): string => {
+  const query = params.toString().replace(/^\?/, '')
+
+  return query ? `${pathname}?${query}` : pathname
+}
+
+/** The same place search, with the filter drawer still open over it. */
+export const placeFiltersPath = (params: URLSearchParams, place: PlaceSearch): string =>
+  placeSearchPath(params, place).replace('/search?', '/search/filters?')
+
+/** The current query with the searched place dropped, keeping the filters and sort. */
+export const noPlaceSearch = (params: URLSearchParams): string =>
+  preserveSearchState(params).toString()
+
 /**
  * The searched place as a short name — the leading part of `?q`, so "Prague, Czechia" reads
  * "Prague" — or `''` when nothing was searched. A whole address is noise in a one-line label.
@@ -272,8 +301,9 @@ export const resolvePath = (pathname: string): ResolvedPath => {
 
 /**
  * Words that are never a region slug. `search` / `calendar` / `filters` / `register`
- * / `share` / `online` / `add` / `correct` are our own routed views (a SahajCloud region slug
- * can never silently shadow them — this guard prevents that). `preview` is the live-preview
+ * / `online` / `add` / `correct` are our own routed views (a CMS region slug can never
+ * silently shadow them — this guard prevents that). `share` was one, and stays so an old share
+ * link opens its class rather than a region called "share". `preview` is the live-preview
  * boot route, now kept for `user-submissions` alone — every other document previews at
  * its own page (issue #40, and `config/live-preview/protocol.ts`). It carries no drawer.
  * `events` / `areas` / `regions` / `venues` are legacy URL prefixes that carry no
@@ -303,7 +333,6 @@ export type StackEntry =
   | { kind: 'region'; slug: string; path: string }
   | { kind: 'event'; id: number; path: string }
   | { kind: 'register'; eventPath: string; path: string }
-  | { kind: 'share'; eventPath: string; path: string }
   | { kind: 'online'; regionSlug: string; path: string }
   | { kind: 'add'; regionSlug: string | null; path: string }
   | { kind: 'correct'; eventPath: string; path: string }
@@ -323,15 +352,6 @@ export const submitPanelPlacement = (
   top: StackEntry | null | undefined,
   hasMap: boolean,
 ): 'sheet' | 'inline' | null => (isSubmitEntry(top) ? (hasMap ? 'sheet' : 'inline') : null)
-
-/**
- * The views a bottom sheet opens at its near-full snap: the calendar, whose month grid and list
- * both need the height, and the add-a-class listing, whose step panel rises over its lower half.
- */
-const OPENS_TALL: ReadonlySet<StackEntry['kind']> = new Set(['calendar', 'add', 'correct'])
-
-export const opensTall = (kind: StackEntry['kind'] | undefined): boolean =>
-  kind !== undefined && OPENS_TALL.has(kind)
 
 /** The flow's title, which its panel, its listing and the drawer chrome all show. */
 export const submitTitleKey = (kind: SubmitEntry['kind']) =>
@@ -371,7 +391,6 @@ export const resolveStack = (pathname: string): StackEntry[] => {
     else if (word === 'calendar') entries.push({ kind: 'calendar', path })
     else if (word === 'filters') entries.push({ kind: 'filters', path })
     else if (word === 'register') entries.push({ kind: 'register', eventPath: parentPath, path })
-    else if (word === 'share') entries.push({ kind: 'share', eventPath: parentPath, path })
     else if (word === 'online')
       entries.push({ kind: 'online', regionSlug: safeDecode(segments[i - 1] ?? ''), path })
     else if (word === 'add') {
@@ -489,23 +508,6 @@ export const isFilterOverlay = (entries: StackEntry[], hasMap = true): boolean =
   hasMap && entries.at(-1)?.kind === 'filters' && entries.at(-2)?.kind === 'calendar'
 
 /**
- * The region a filter drawer was opened over, or `null` — `/gb/london/filters` → `london`.
- *
- * A region's list does not itself reflect filters, so applying from there lands on
- * `/search`. Without this as the starting scope, that search would be worldwide: filtering
- * "evenings" from the UK would list evenings everywhere.
- */
-export const filterOriginRegion = (pathname: string): string | null => {
-  const entries = resolveStack(pathname)
-
-  if (entries.at(-1)?.kind !== 'filters') return null
-
-  const origin = entries.at(-2)
-
-  return origin?.kind === 'region' ? origin.slug : null
-}
-
-/**
  * The entry the BASE drawer is showing — the stack's last entry, unless that is a
  * filter overlay.
  *
@@ -540,3 +542,11 @@ export const baseStackEntry = (entries: StackEntry[], hasMap = true): StackEntry
  */
 export const topViewKey = (pathname: string, hasMap = true): string =>
   baseStackEntry(resolveStack(pathname), hasMap)?.path ?? '/'
+
+/**
+ * The identity of the view layer on screen, which the drawer cross-fades on. The filter drawer
+ * keeps one identity across its routes: Near me moves it from `/filters` to `/search/filters`
+ * under an open form, and that must not fade the form out and back in.
+ */
+export const viewLayerKey = (top: StackEntry | null | undefined): string =>
+  top?.kind === 'filters' ? 'filters' : (top?.path ?? '/')

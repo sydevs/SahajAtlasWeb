@@ -64,7 +64,14 @@ export function ReviewBar({
   const note = sender.note
   const [emailError, setEmailError] = useState(false)
   const [noChanges, setNoChanges] = useState(false)
-  const { challengeRef, token, reset } = useTurnstile()
+  const {
+    challengeRef,
+    token,
+    take: takeToken,
+    status: challengeStatus,
+    reset,
+    retry: retryChallenge,
+  } = useTurnstile()
 
   const mutation = useMutation({
     // A re-sent proposal would replay a single-use token the server already redeemed.
@@ -116,7 +123,11 @@ export function ReviewBar({
           Object.keys(built.proposed).length === 0 && Object.keys(built.location).length === 0
 
         if (correction && unchanged) return setNoChanges(true)
-        if (token) mutation.mutate({ built, captcha: token })
+
+        // Two submits in one tick would otherwise send one single-use token twice.
+        const captcha = takeToken()
+
+        if (captcha) mutation.mutate({ built, captcha })
       }}
     >
       <FormField
@@ -148,7 +159,26 @@ export function ReviewBar({
         )}
       </FormField>
 
-      <div ref={challengeRef} className="empty:hidden" />
+      {/* Kept mounted while blocked, so a retry renders the challenge back into it. */}
+      <div
+        ref={challengeRef}
+        className={challengeStatus === 'blocked' ? 'hidden' : 'empty:hidden'}
+      />
+
+      {challengeStatus === 'blocked' && (
+        <div className="flex flex-col items-start gap-3">
+          <Alert
+            className="w-full"
+            color="secondary"
+            description={t('common.report.blocked')}
+            role="alert"
+            size="sm"
+          />
+          <Button variant="flat" onClick={retryChallenge}>
+            {t('common.errors.retry')}
+          </Button>
+        </div>
+      )}
 
       {noChanges && <Alert color="neutral" description={t('submit.review.no_changes')} size="sm" />}
       {refusal && <Alert color="danger" description={refusal} role="alert" size="sm" />}

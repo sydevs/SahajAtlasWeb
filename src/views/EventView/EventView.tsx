@@ -3,7 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
 
 import { Alert } from '@/components/atoms/Alert'
-import { DrawerBody, DrawerFooter } from '@/components/atoms/Drawer'
+import { DrawerBody, DrawerFooter, STICKY_FOOTER_CLEARANCE } from '@/components/atoms/Drawer'
 import { Link } from '@/components/atoms/Link'
 import { EventMetadata, ResetErrorBoundary } from '@/components/molecules'
 // This imports leaf files, not the folder index. The index re-exports EventDetails, and
@@ -84,8 +84,8 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
   // renders at all. In map mode there is no container, so the measured signal returns the
   // viewport's answer. The hook is here so a future map-less sticky bar starts out reading the
   // right thing, not because a narrow embed gains one today.
-  const { display } = useEventDisplay(event)
-  const stickyRegister = hasMap && !isWide && hasRegisterSlot(event, display)
+  const strings = useEventDisplay(event)
+  const stickyRegister = hasMap && !isWide && hasRegisterSlot(event, strings.display)
   const onwardHref = parentOf(event.path)
 
   return (
@@ -99,16 +99,9 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
           would otherwise park a field behind the bar. It carries the sheet's live top on
           top of that height because THIS body's bottom edge sits that far below the
           viewport, where the bar paints — measured 519px at the 544px snap, so the bar's
-          height alone cleared it at the top snap only (#326). The ten other drawer bodies
-          have nothing at the bottom to clear. */}
-      <DrawerBody
-        fitSheet
-        className={
-          stickyRegister
-            ? 'scroll-pb-[calc(var(--sy-footer-h,0px)_+_var(--sy-sheet-top,0px))]'
-            : undefined
-        }
-      >
+          height alone cleared it at the top snap only (#326). Of the other drawer bodies,
+          only the sign-up form's has a bar to clear. */}
+      <DrawerBody fitSheet className={stickyRegister ? STICKY_FOOTER_CLEARANCE : undefined}>
         {/* The details are a lazy chunk, so they can fail on their own — a dropped connection
             mid-session, or a host CSP blocking the chunk — after the event itself resolved.
             Keeping that local means the title, Back, and the sticky Register CTA
@@ -121,7 +114,12 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
           {/* The page's shape while its code arrives, marked loading so the phone sheet holds
               still until it has (`useFitSnap`). */}
           <Suspense fallback={<SkeletonBody body="class" cta={!stickyRegister} />}>
-            <EventDetails basePath={basePath} event={event} registerInline={!stickyRegister}>
+            <EventDetails
+              basePath={basePath}
+              event={event}
+              registerInline={!stickyRegister}
+              strings={strings}
+            >
               {/* This is passed as the panel's slot, so it lands immediately above Register,
                   which lives inside EventDetails when it is inline. The acknowledgement belongs
                   beside the action it wants the reader to take, and the panel is the only thing
@@ -171,7 +169,7 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
           className={`px-gutter py-3 transition-transform ${collapsed ? 'translate-y-full opacity-0' : ''}`}
         >
           {/* Only Register pins: the action row stays in the panel, after the facts. */}
-          <EventRegisterBar basePath={basePath} event={event} />
+          <EventRegisterBar basePath={basePath} event={event} strings={strings} />
         </DrawerFooter>
       )}
     </>

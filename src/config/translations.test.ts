@@ -5,7 +5,7 @@ import { TRANSLATION_SELECT } from './api/fetch'
 import { EN_A11Y, withA11y } from './a11y/a11y'
 
 import { REGISTRATION_QUESTION_NAMES, WIDGET_TRANSLATION_TABS } from '@/types'
-import { SORT_ORDERS, TIME_PERIODS } from '@/lib/shape'
+import { EVENT_CADENCES, SORT_ORDERS, TIME_PERIODS } from '@/lib/shape'
 import { readRepoSource } from '@/test-support/repo-source'
 import { readSource, sourceFiles } from '@/test-support/source-tree'
 
@@ -76,16 +76,14 @@ const arrayLiterals = (source: string, name: string): string[] => {
   return table ? [...table[1].matchAll(/['"]([A-Za-z_][a-zA-Z0-9_.]*)['"]/g)].map((m) => m[1]) : []
 }
 
-// `FORMAT_OPTIONS` and `CADENCE_OPTIONS` are module-local to the component that renders them —
-// exporting a list only a spec reads would be the wrong trade — so they are read out of its
-// source, the way `WEEK_NUMBERS` reads `use-event-display.ts`. `TIME_PERIODS` and `SORT_ORDERS`
-// are already exported from `lib/shape`, so those import.
-const filtersSource = readSource('components/molecules/SearchFilters/SearchFilters.tsx')
+// `FORMAT_OPTIONS` is module-local to the component that renders it — exporting a list only a
+// spec reads would be the wrong trade — so it is read out of its source, the way `WEEK_NUMBERS`
+// reads `use-event-display.ts`. `EVENT_CADENCES`, `TIME_PERIODS` and `SORT_ORDERS` are already
+// exported from `lib/shape`, so those import.
+const filtersSource = readSource('components/organisms/SearchFilters/filter-blocks.tsx')
 
 const FORMATS = arrayLiterals(filtersSource, 'const FORMAT_OPTIONS[^=]*=')
-const CADENCES = arrayLiterals(filtersSource, 'const CADENCE_OPTIONS[^=]*=').map((o) =>
-  o.toLowerCase(),
-)
+const CADENCES = EVENT_CADENCES.map((o) => o.toLowerCase())
 
 const FILTER_OPTIONS = [
   ...['label', 'any', ...FORMATS].map((o) => `filters.format.${o}`),
@@ -189,7 +187,6 @@ describe('every key a call site asks for', () => {
     // list back, one file over from the one it was just taken out of.
     for (const [name, family] of Object.entries({
       FORMATS,
-      CADENCES,
       WEEK_NUMBERS,
       REFUSAL_KEYS,
       POLICY_KEYS,
@@ -223,7 +220,10 @@ describe('every key a call site asks for', () => {
  * wholesale, so a sync for one ticket carries every other ticket's pending key with it (#316).
  * Delete an entry in the PR that wires it: the pin below fails until you do.
  */
-const PENDING_KEYS: Record<string, string> = {}
+const PENDING_KEYS: Record<string, string> = {
+  'common.map.close': 'sydevs/SahajAtlasWeb#466',
+  'countries.place_title': 'sydevs/SahajAtlasWeb#466',
+}
 
 /**
  * The mirror image: copy whose last call site is gone, each with the SahajCloud ticket that
@@ -236,21 +236,16 @@ const PENDING_KEYS: Record<string, string> = {}
  * Delete an entry in the sync PR that drops the key: the pin below fails until you do.
  */
 const RETIRING_KEYS: Record<string, string> = {
-  'calendar.next': 'sydevs/SahajCloud#1246',
-  'calendar.pick_date': 'sydevs/SahajCloud#1246',
-  'calendar.previous': 'sydevs/SahajCloud#1246',
-  'common.chrome.explore': 'sydevs/SahajCloud#1246',
-  'common.chrome.loading': 'sydevs/SahajCloud#1246',
-  'common.errors.captcha_blocked': 'sydevs/SahajCloud#1278',
-  'common.settings.title': 'sydevs/SahajCloud#1246',
-  'event.actions.pause_slideshow': 'sydevs/SahajCloud#1246',
-  'event.actions.view_photo': 'sydevs/SahajCloud#1246',
-  'filters.chrome.remove': 'sydevs/SahajCloud#1246',
+  'calendar.see_calendar': 'sydevs/SahajAtlasWeb#538',
+  'calendar.see_list': 'sydevs/SahajAtlasWeb#538',
+  'calendar.share_title': 'sydevs/SahajAtlasWeb#538',
+  'calendar.none_in_window': 'sydevs/SahajAtlasWeb#538',
+  'calendar.none_match_filters': 'sydevs/SahajAtlasWeb#538',
+  'calendar.clear_filters': 'sydevs/SahajAtlasWeb#538',
+  'filters.chrome.apply': 'sydevs/SahajCloud#1293',
+  'registration.form.okay': 'sydevs/SahajCloud#1294',
   'registration.form.show_more_dates': 'sydevs/SahajCloud#1282',
-  'search.nearby_prompt.dismiss': 'sydevs/SahajCloud#1246',
-  'search.results.showing': 'sydevs/SahajCloud#1246',
-  'share.copy_link': 'sydevs/SahajCloud#1246',
-  'share.share_on': 'sydevs/SahajCloud#1246',
+  'registration.form.starting_date': 'sydevs/SahajCloud#1294',
 }
 
 describe('every key the snapshot holds', () => {

@@ -204,7 +204,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   whole world, and it asks by name via `reset()`.
 - **Framing moves only as needed, and flies** (the zoom constants — `EVENT_ZOOM`,
   `VENUE_MAX_ZOOM`, `AREA_MAX_ZOOM`, `REGION_FIT_PADDING`, `ONLINE_ZOOM` — are in
-  `use-map-controller-real.tsx`; the feel is tuned by `FLY_CURVE` / `FLY_SPEED` in
+  `use-map-controller-mapbox.tsx`; the feel is tuned by `FLY_CURVE` / `FLY_SPEED` in
   `use-mapbox.ts`). `frameEvent` keeps the current zoom only for
   an on-screen pin already at detail zoom, and flies in otherwise. A city, region or
   country fit caps at `AREA_MAX_ZOOM` with edge padding, so a place whose classes meet
@@ -222,7 +222,10 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   height is the one exception, and it arrives rather than being read:
   `DrawerStack` resolves its active snap and publishes it through
   `useSheetCover`, so the camera reserves the peek while the sheet is collapsed
-  and a class's measured height while it is open.
+  and a class's or the filters' measured height while it is
+  open, down to a strip of `MIN_MAP_STRIP_PX` (`config/responsive.ts`). A sheet
+  leaving less than that strip hides the map's control column, and the filters
+  dim what is left above them.
 - **The FIRST camera command of a session arrives instead of flying, and the
   canvas is held until it does.** `<ReactMapGL>` is uncontrolled with no
   `initialViewState`, so the map boots at `[0,0]` zoom 0 while a deep-linked
@@ -304,7 +307,7 @@ The control opens the distance-ranked results centered on the visitor —
 `frameSearch` do the framing, so the fit inherits the `VENUE_MAX_ZOOM` cap and
 the list re-ranks. `nearbyBounds` builds the frame from the visitor plus the
 nearest few classes, floored at `NEARBY_RADIUS_KM` and capped at
-`NEARBY_MAX_KM` — the same radius that gates the IP prompt itself, so a class
+`NEARBY_MAX_KM` — the same radius that gates the nearby prompt itself, so a class
 the app declines to suggest cannot widen the camera either.
 
 - **`followUserLocation={false}` stops Mapbox moving the camera itself.** Its
@@ -322,8 +325,8 @@ the app declines to suggest cannot widen the camera either.
 ## The map needs browser PERMISSIONS, and a grep will not find them
 
 `<GeolocateControl />` is our JSX, but `navigator.geolocation` runs **inside
-mapbox-gl**, so grepping `src/` for it finds nothing and wrongly suggests no
-permission is needed. The widget is embedded on pages we do not own, and
+mapbox-gl**, so grepping `src/` for it finds only the locator's map-less fallback
+(`use-locator.tsx`, which Near me reaches in a map-less embed) and misses the map's own request. The widget is embedded on pages we do not own, and
 Permissions Policy can deny `geolocation`, `clipboard-write`, or `web-share` to
 a cross-origin frame by default (a host can also deny a script embed the same
 way with a header) — all three fail **silently**: "Find my location" does
@@ -364,8 +367,8 @@ A corner that follows the layout therefore costs a measured width in React, a
 custom property, and a CSS rule that moves mapbox's container — which is the shape
 #330 shipped first and its review replaced.
 
-**The top right holds ONE control: find-me and settings in a column, with the credits to
-their left.** Mapbox's corner containers float and `clear: both`, so separate controls there
+**The top right holds ONE control: find-me and settings in a column, with the credits under
+them, and on a computer the filter menus beside them.** Mapbox's corner containers float and `clear: both`, so separate controls there
 stack in mount order with Mapbox's own margins, and lining them up with a control of ours would
 take exactly the stylesheet rules above. So `MapControls` is a single `useControl` whose element
 lays out its own children:
@@ -373,19 +376,31 @@ lays out its own children:
 - **Find-me and settings are floating `Button`s**, so they take the theme in every state, and
   each draws its name out of its end in a `HoverLabel` on hover and keyboard focus, the same pill
   shape as the credits button opened.
+- **The filter buttons render in the same control, beside the column.** `FullInterface` hands
+  them to the map as a prop, and `MapControls` shows them while `useFilterButtonsShown` holds (the
+  rule the Filters button and the list's filter tags read too), so Mapbox places them with the buttons and no stylesheet rule positions them. They cap their width against the map, which `globals.css` makes the size
+  container, so they wrap rather than run under the side panel. Being in the same control, the
+  column's hover labels draw over them.
 - **The whole column hides on `useMapControls`.** Today only the phone sheet's near-full stop sets
   it, since there the sheet covers all of the column but a sliver of its top; a drawer elsewhere
   leaves it clear or covers it whole. Anything else that covers the map, or takes these controls
-  over itself, sets the same switch.
+  over itself, sets the same switch. Find-me alone steps aside while the filter buttons show
+  (#542): their Where menu's Near me asks the same question through the same control.
 - **Find-me drives Mapbox's `GeolocateControl` without showing it.** `Map.tsx` renders it with
   `showButton={false}`, and our button calls its `trigger()` through `useLocate`; the blue dot, the permission flow
-  and the `onError` dialog are unchanged. A permission denied before the map loaded used to
+  and the `onError` dialog are unchanged. While the map is mounted, `useLocate` registers that
+  control as the locator's source (`hooks/use-locator.tsx`, one per `FullInterface`), so the
+  filters' Near me asks through it too and draws the same dot. One request is out at a time, a
+  second ask shares it, and its phase is one XState machine (`lib/locate-machine.ts`) both controls
+  read, so a Near me fix lights find-me too; each control still acts only on its own presses, and Near me
+  raises its failure alert only for its own. ⚠ Mapbox answers nothing once its
+  control has left the map, so unmounting rejects the request it was answering. A permission denied before the map loaded used to
   leave Mapbox's button disabled and silent — `trigger()` asks anyway, so that case reaches the
   dialog too.
 - **The credits are Mapbox's own compact `AttributionControl`, in Mapbox's own look**, created
-  inside the column's element, level with its top, rather than added to the map. Opened, it
-  grows leftward, away from the buttons. `globals.css` only resets Mapbox's corner margin and
-  float inside our element, adds the 44px touch tap area, and carries #370's dark-theme fix.
+  inside the column's element, under the buttons, rather than added to the map, so nothing else
+  on the map has to clear it sideways. Opened, it grows leftward from there. `globals.css` only resets Mapbox's corner margin and
+  float inside our element, centres it under the 40px buttons, adds the 44px touch tap area, and carries #370's dark-theme fix.
   `attribution.test.ts` pins the corner literals, the single attribution, and that the
   stylesheet still names the classes it targets.
 
@@ -412,16 +427,21 @@ Mapbox's terms allow keeping a feature id only when the lookup that returned it 
 a class proposal, so its client contract requires them (sydevs/SahajCloud#893).
 
 So permanence is a **`MapSearch` prop**, absent by default, not a constant inside the control: one
-component serves both plain map browsing and the submit flow, and only the second may store what
-it gets back. Set `permanent` on a mount whose answer is submitted, and on no other.
-`reverseGeocode` (`lib/geocode.ts`) stays temporary — its answer fills the search field and `?cc`,
-never a stored row.
+component serves both plain map browsing and the add-a-class Where step (#147), and only the
+second may store what it gets back. Set `permanent` on a mount whose answer is submitted, and on
+no other. `reverseGeocode` (`lib/geocode.ts`) stays temporary — its answer fills the search field
+and `?cc`, never a stored row.
+
+**A pick is compared with the regions' stored ids, never stored itself.** SahajCloud keeps
+`Region.mapboxId` from permanent lookups, and a temporary one answers the same id: measured for a
+country, region, place and locality, for a neighbourhood's and a postcode's `context.place`, and
+for a place asked in three languages (2026-11-27).
 
 ⚠ **An option that may be absent is spread conditionally, and a spec is the only thing holding
 it.** `GeocodingCore` drops a `null` or `undefined` option but serializes a `false`, so `country`
 and `permanent` are both spread rather than passed as themselves — and a spread's keys escape
 TypeScript's excess-property check, which a plainly written key does not. Give every option you
-spread a case in `MapSearch.permanent.test.tsx`, which asserts what each mount hands
+spread a case in `MapSearch.options.test.tsx`, which asserts what each mount hands
 `<Geocoder options>`.
 
 ## Geo helpers
@@ -546,7 +566,7 @@ version, because the folklore on this is older than the code.
   required on that role — so a screen reader meeting the field is not told that suggestions
   appeared under it, the one thing the role exists to announce. `Mapbox/geocoder-dom.ts`
   seeds it, by the same argument it makes for the region: the input is a node in our own
-  subtree, so our code can reach the failure without a fifth `patches/` entry (#432).
+  subtree, so our code can reach the failure with no `patches/` entry of its own (#432).
   ⚠ **Both repairs share one observer**, over one node with one lifetime. They run on the same
   subtree for the same reason, and two subscriptions over it was one change made twice.
   ⚠ **The library maintains the value itself and we must not** — `hideResults()` writes
@@ -559,7 +579,13 @@ version, because the folklore on this is older than the code.
   root**, since that read names the host element. One is reachable: a suggest response
   finds `Geocoder.contains(document.activeElement)` false and re-focuses the input, which
   takes focus back from the suggestion list if a response lands while a keyboard user is
-  already arrowing through it. Narrow, and only fixable by patching the dependency.
+  already arrowing through it. Narrow, and only fixable by patching the dependency —
+  `patches/@mapbox__search-js-web@1.6.0.patch` exists since #487 but covers the telemetry
+  timer alone, so adding these three is a hunk on a file that is already there.
+- **Each field also armed a 1s telemetry timer that outlived it**, which the same patch fixes
+  (#487). ⚠ What it cannot reach is an element React builds in a render pass that never commits:
+  no `disconnectedCallback` runs, so that one timer lives for the page. The register row holds
+  the measurement and the trigger for going deeper.
 
 ## Gotchas
 

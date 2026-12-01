@@ -3,25 +3,28 @@ import { describe, it, expect } from 'vitest'
 import {
   RESERVED_SLUGS,
   addClassPath,
+  baseStackEntry,
+  noPlaceSearch,
+  placeFiltersPath,
   placePathsOf,
   placedPathname,
   childRoute,
   correctionPath,
   isSubmitEntry,
-  opensTall,
   submitPanelPlacement,
   submitTitleKey,
-  filterOriginRegion,
   isCanonicalPath,
   listResetKey,
   nearestKnownRegion,
   parentOf,
+  parseBounds,
   parseCenter,
   placeSearchPath,
   resolvePath,
   resolveStack,
   safePath,
   topViewKey,
+  viewLayerKey,
 } from './path'
 
 describe('safePath', () => {
@@ -60,22 +63,6 @@ describe('safePath', () => {
 
     // Deeper in the path these are just characters, like the backslash above.
     expect(safePath('/be/anna\tmaria')).toBe('/be/anna\tmaria')
-  })
-})
-
-describe('filterOriginRegion', () => {
-  it('names the region a filter drawer was opened over, at any depth', () => {
-    expect(filterOriginRegion('/gb/filters')).toBe('gb')
-    expect(filterOriginRegion('/gb/london/filters')).toBe('london')
-    expect(filterOriginRegion('/gb/s%C3%A3o-paulo/filters')).toBe('são-paulo')
-  })
-
-  it('is null over anything that is not a region, and off the filter drawer', () => {
-    expect(filterOriginRegion('/filters')).toBeNull()
-    expect(filterOriginRegion('/search/filters')).toBeNull()
-    expect(filterOriginRegion('/calendar/filters')).toBeNull()
-    expect(filterOriginRegion('/gb/london/507/filters')).toBeNull()
-    expect(filterOriginRegion('/gb/london')).toBeNull()
   })
 })
 
@@ -172,18 +159,18 @@ describe('resolveStack', () => {
     ])
   })
 
-  it('appends a register/share entry over the parent event', () => {
+  it('appends a register entry over the parent event', () => {
     expect(resolveStack('/india/pune/507/register')).toEqual([
       { kind: 'region', slug: 'india', path: '/india' },
       { kind: 'region', slug: 'pune', path: '/india/pune' },
       { kind: 'event', id: 507, path: '/india/pune/507' },
       { kind: 'register', eventPath: '/india/pune/507', path: '/india/pune/507/register' },
     ])
-    expect(resolveStack('/507/share').at(-1)).toEqual({
-      kind: 'share',
-      eventPath: '/507',
-      path: '/507/share',
-    })
+  })
+
+  // The share drawer is gone, and an old `/share` link opens its class.
+  it('resolves a retired share segment to its event', () => {
+    expect(resolveStack('/507/share')).toEqual([{ kind: 'event', id: 507, path: '/507' }])
   })
 
   it('opens the add-a-class flow with no place, or over the region it was opened from', () => {
@@ -257,6 +244,15 @@ describe('resolveStack', () => {
       { kind: 'region', slug: 'belgium', path: '/belgium' },
       { kind: 'region', slug: 'liège', path: '/belgium/li%C3%A8ge' },
     ])
+  })
+})
+
+describe('parseBounds', () => {
+  it('reads four finite numbers, and nothing else', () => {
+    expect(parseBounds('-0.51,51.28,0.33,51.69')).toEqual([-0.51, 51.28, 0.33, 51.69])
+    expect(parseBounds('-0.51,51.28,0.33')).toBeUndefined()
+    expect(parseBounds('a,b,c,d')).toBeUndefined()
+    expect(parseBounds(null)).toBeUndefined()
   })
 })
 
@@ -535,15 +531,31 @@ describe('the add-a-class routes', () => {
     expect(submitPanelPlacement(resolveStack('/gb/london').at(-1), true)).toBeNull()
   })
 
-  it('opens the calendar and both flows tall, and nothing else', () => {
-    expect(['calendar', 'add', 'correct'].every((kind) => opensTall(kind as never))).toBe(true)
-    expect(opensTall('search')).toBe(false)
-    expect(opensTall('event')).toBe(false)
-    expect(opensTall(undefined)).toBe(false)
-  })
-
   it('titles each flow by its kind', () => {
     expect(submitTitleKey('add')).toBe('submit.chrome.title_add')
     expect(submitTitleKey('correct')).toBe('submit.chrome.title_correct')
+  })
+})
+
+describe('viewLayerKey', () => {
+  it('keeps the filter drawer one layer when Near me moves it onto a search', () => {
+    const over = (pathname: string) => viewLayerKey(baseStackEntry(resolveStack(pathname), false))
+
+    expect(over('/filters')).toBe(over('/search/filters'))
+    expect(over('/search')).not.toBe(over('/search/filters'))
+  })
+})
+
+describe('the filter drawer over a place search', () => {
+  const params = new URLSearchParams('days=2&region=gb&q=Leeds&center=-1.5,53.8')
+
+  it('moves the drawer onto the new place, keeping the answers and dropping the region', () => {
+    expect(placeFiltersPath(params, { center: [-0.128, 51.507], q: 'London' })).toBe(
+      '/search/filters?days=2&q=London&center=-0.128%2C51.507',
+    )
+  })
+
+  it('drops the place and the region, keeping the answers', () => {
+    expect(noPlaceSearch(params)).toBe('days=2')
   })
 })

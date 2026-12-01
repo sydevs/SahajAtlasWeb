@@ -7,22 +7,26 @@
   "common": {
     "loading": "Carregando…",
     "finding_classes": "Buscando aulas…",
-    "settings": "Configurações"
+    "settings": "Configurações",
+    "expanded_map": "Mapa"
   },
   "event": {
     "view_photo": "Ver foto",
-    "pause_slideshow": "Pausar apresentação de slides",
+    "photo_position": "Foto %{current} de %{total}",
+    "previous_photo": "Foto anterior",
+    "next_photo": "Próxima foto",
+    "close_photo": "Fechar foto",
     "copy_address": "Copiar endereço"
   },
   "filters": {
-    "remove": "Remover %{label}"
+    "remove": "Remover %{label}",
+    "search_languages": "Buscar idiomas"
   },
   "search": {
-    "results_showing": "Mostrando %{shown} de %{total} eventos",
+    "results_showing": "Mostrando %{shown} de %{total} aulas",
     "dismiss_nearby_prompt": "Fechar"
   },
   "share": {
-    "copy_link": "Copiar link",
     "share_on": "Compartilhar no %{platform}",
     "qr_code": "Código QR de %{title}"
   }

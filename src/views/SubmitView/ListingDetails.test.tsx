@@ -15,7 +15,6 @@ vi.mock('react-i18next', () => ({
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({ locale: 'en', languageCode: 'en', languageLabel: (code: string) => code }),
 }))
-vi.mock('@/hooks/use-ip-location', () => ({ useIpLocation: () => null }))
 vi.mock('@/components/organisms/EventDetails/EventRegister', () => ({
   EventRegisterBar: () => <i>register-slot</i>,
 }))

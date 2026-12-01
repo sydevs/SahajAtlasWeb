@@ -4,12 +4,17 @@ import type {
   ListingStep,
   OpenedListing,
 } from '@/lib/event-submission'
-import type { CalendarViewOption } from '@/lib/shape'
+import type { ApproxLocation } from '@/lib/approx-location'
 import type { Feature } from 'geojson'
 
 import { create } from 'zustand'
 
 import { deepActiveElement } from '@/lib/active-element'
+import {
+  markGeolocationDismissed,
+  parseApproxLocation,
+  readGeolocationDismissed,
+} from '@/lib/approx-location'
 
 // ===== VIEW STATE ===== //
 
@@ -183,26 +188,17 @@ export const useCameraSettled = create<CameraSettled>((set) => ({
 
 // ===== CALENDAR POSITION ===== //
 
-// This holds the full-width `CalendarView`'s last view — one of the three the switch offers, never the `month-agenda` a width collapses onto — plus its focused date.
-// The store keeps this so applying a filter, which remounts the filters-keyed grid, does not reset Schedule-X to today's month grid.
-// Opening an event and coming back also does not reset it.
-// This state is session-scoped and clears on reload.
-// The grid SEEDS from this store once at mount, through `getState`.
-// It then writes both fields imperatively as the user navigates.
-// So a write never re-renders the calendar.
-// `DrawerStack` also reads `view` reactively, through a selector, to size the drawer — the wide panel exists only above the width crossing, and the list view never takes it (#331).
-// `date` is only ever read through `getState`, so its frequent writes stay render-free.
+// This holds the day the calendar's Month has in view: its month, and on a phone the day whose
+// classes it lists. The store keeps it so applying a filter or opening a class and coming back
+// does not reset the Month to today. The view itself lives in the URL (`?view=week`), with the
+// Week's dates. This state is session-scoped and clears on reload.
 type CalendarPositionState = {
-  view: CalendarViewOption | null
   date: string | null
-  setView: (view: CalendarViewOption) => void
   setDate: (date: string) => void
 }
 
 export const useCalendarPosition = create<CalendarPositionState>((set) => ({
-  view: null,
   date: null,
-  setView: (view) => set(() => ({ view })),
   setDate: (date) => set(() => ({ date })),
 }))
 
@@ -278,6 +274,72 @@ export const useReportModal = create<ReportModalState>((set) => ({
   // This also clears the error.
   // So a later open from the settings menu cannot inherit the error context of an earlier, unrelated report.
   closeReport: () => set(() => ({ open: false, error: null })),
+}))
+
+// ===== APPROXIMATE LOCATION ===== //
+
+// Where the visitor roughly is: the default export of `/geo.js` (`lib/approx-location.ts`), or
+// `null` without one, set once before the first render. A store so the visitor's own answer can
+// join it (`dismissed`), and so a story can set one.
+//
+// `dismissed` is the visitor's X on the guessed town, kept for the browser session: the town is
+// not offered again, and the country list stops putting their country first.
+type ApproxLocationState = {
+  location: ApproxLocation | null
+  dismissed: boolean
+  dismiss: () => void
+}
+
+export const useApproxLocation = create<ApproxLocationState>((set) => ({
+  location: null,
+  dismissed: readGeolocationDismissed(),
+  dismiss: () => {
+    markGeolocationDismissed()
+    set({ dismissed: true })
+  },
+}))
+
+/** Takes the location from `/geo.js`'s default export, read before the first render. */
+export const bootApproxLocation = (geo: unknown): void =>
+  useApproxLocation.setState({ location: parseApproxLocation(geo) })
+
+// ===== NEAR ME ===== //
+
+// The point the Near me filter last searched from. Near me is ON while the URL's `?center` is this
+// point. It stays out of the URL on purpose: a shared link names a place, and only the visitor who
+// pressed Near me is actually there.
+type NearMeState = {
+  center: [number, number] | null
+  setCenter: (center: [number, number] | null) => void
+}
+
+export const useNearMeState = create<NearMeState>((set) => ({
+  center: null,
+  setCenter: (center) => set(() => ({ center })),
+}))
+
+// ===== SEARCH FOCUS ===== //
+
+// A one-shot request for the list's place search to take focus when it next mounts. "Search
+// instead", offered when Near me cannot locate the visitor, closes the filters onto the list,
+// whose search box is not rendered until the drawer has gone.
+type SearchFocusState = {
+  requested: boolean
+  request: () => void
+  /** True once, for the first search box to mount after a request. */
+  consume: () => boolean
+}
+
+export const useSearchFocus = create<SearchFocusState>((set, get) => ({
+  requested: false,
+  request: () => set(() => ({ requested: true })),
+  consume: () => {
+    const requested = get().requested
+
+    if (requested) set(() => ({ requested: false }))
+
+    return requested
+  },
 }))
 
 // ===== REGISTRATION DRAFT ===== //

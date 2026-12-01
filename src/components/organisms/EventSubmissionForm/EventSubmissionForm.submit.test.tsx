@@ -10,13 +10,13 @@ import type { ListingDraft, ListingStep } from '@/lib/event-submission'
 import { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, notifyManager } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EventSubmissionForm } from './EventSubmissionForm'
 
 import { emptyDraft, featureToPlace } from '@/lib/event-submission'
-import { challengeFrameStub } from '@/test-support/turnstile-frame'
+import { challengeFrameStub, sendFromFrame } from '@/test-support/turnstile-frame'
 
 const sdk = vi.hoisted(() => ({ find: vi.fn(), findByID: vi.fn(), request: vi.fn() }))
 
@@ -37,6 +37,10 @@ vi.mock('react-i18next', () => ({
 // The geocoder is a custom element and the map a WebGL canvas; neither is under test here.
 vi.mock('@mapbox/search-js-react', () => ({ Geocoder: () => null }))
 vi.mock('react-map-gl/mapbox', () => ({ useMap: () => ({}) }))
+
+// React Query notifies on a 0ms timer, which an `act` may or may not run before it returns, so a
+// refusal's alert sometimes rendered after the assertion read the page. A microtask always does.
+notifyManager.setScheduler(queueMicrotask)
 
 const addressFeature = {
   type: 'Feature',
@@ -426,5 +430,34 @@ describe('EventSubmissionForm steps', () => {
     expect(container.textContent).toContain('submit.contact.title')
 
     await act(async () => root.unmount())
+  })
+
+  // A host whose CSP refuses the challenge frame left Submit dead with nothing saying why.
+  it('says when the security check is blocked, and offers to load it again', async () => {
+    const root = createRoot(container)
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <QueryClientProvider client={new QueryClient()}>
+            <Harness initial={inPerson} />
+          </QueryClientProvider>
+        </MemoryRouter>,
+      )
+    })
+
+    const frame = container.querySelector('iframe')
+
+    if (!frame) throw new Error('no challenge frame')
+    await act(async () => sendFromFrame(frame, { type: 'error' }))
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe('common.report.blocked')
+    expect(
+      [...container.querySelectorAll('button')].some(
+        (button) => button.textContent === 'common.errors.retry',
+      ),
+    ).toBe(true)
+
+    act(() => root.unmount())
   })
 })

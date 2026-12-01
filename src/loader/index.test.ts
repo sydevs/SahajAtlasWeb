@@ -114,6 +114,8 @@ describe('booting on idle', () => {
     expect(widget.boot).toHaveBeenCalledWith(
       expect.objectContaining({ key: 'test-key' }),
       expect.objectContaining({ mode: 'inline' }),
+      // `/geo.js`'s default export, waited for before boot; this page has none.
+      null,
     )
   })
 

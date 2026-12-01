@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { fetchPreview, skipWithoutPreview } from './_helpers/preview'
+import { fetchPreviewSettled, skipWithoutPreview } from './_helpers/preview'
 
 // Smoke test: does the published preview actually serve the app?
 //
@@ -11,7 +11,7 @@ import { fetchPreview, skipWithoutPreview } from './_helpers/preview'
 
 describe('root page', () => {
   test.skipIf(skipWithoutPreview)('serves the SPA shell at /', async () => {
-    const res = await fetchPreview('/')
+    const res = await fetchPreviewSettled('/')
 
     expect(res.status).toBe(200)
 

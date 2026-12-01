@@ -6,40 +6,54 @@ import type { Event, Region } from '@/types'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigationType, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { useQueries, useQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { CalendarDays, Funnel } from 'lucide-react'
+import { useQueries, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import { CalendarDays, ChevronRight, Funnel, MapPin } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
-import { FallbackPanel, GeolocationPrompt } from '@/components/molecules'
+import { Alert } from '@/components/atoms/Alert'
+import { Spinner } from '@/components/atoms/Spinner'
+import { FallbackPanel } from '@/components/molecules'
 import { MapSearch } from '@/components/organisms'
-import { eventQuery, geojsonQuery, regionQuery, regionsQuery } from '@/config/api'
-import { useCameraHistory } from '@/config/store'
+import {
+  eventQuery,
+  geojsonQuery,
+  regionQuery,
+  regionsQuery,
+  searchedRegionRoute,
+} from '@/config/api'
+import { useApproxLocation, useCameraHistory, useSearchFocus } from '@/config/store'
+import { useWidgetMode } from '@/config/mode'
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useEventFilters } from '@/hooks/use-filters'
-import { useIpLocation } from '@/hooks/use-ip-location'
+import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useLocale } from '@/hooks/use-locale'
+import { useNearMe } from '@/hooks/use-near-me'
 import { useMapController } from '@/hooks/use-map-controller'
+import { deepActiveElement } from '@/lib/active-element'
 import { hasMapPoint } from '@/lib/camera'
-import { approxBounds } from '@/lib/geo'
-import { geocodeBounds, geocodeCountryCode } from '@/lib/geocode'
+import { geocodeBounds, geocodeCountryCode, geocodeRegionIds } from '@/lib/geocode'
 import { atlasError } from '@/lib/report'
 import {
-  NEARBY_RADIUS_KM,
+  guessedPlace,
   hasActivePlaceSearch,
-  markGeolocationDismissed,
-  readGeolocationDismissed,
+  locationLineHere,
   shouldShowGeolocationPrompt,
 } from '@/lib/geolocation'
 import {
+  type EventFilters,
   activeFilterCount,
   ancestorSlugs,
   atlasDepth,
   calendarPath,
-  isoCountryCode,
+  cameFrom,
+  filtersFromParams,
+  isCanonicalPath,
   placeSearchPath,
+  preserveSearchState,
   resolvePath,
   topViewKey,
+  withQuery,
 } from '@/lib/shape'
 
 // The collapse/expand and dismiss control for the sheet, provided by DrawerStack.
@@ -61,6 +75,8 @@ export type DrawerControl = {
   collapsed: boolean
   toggle: () => void
   dismiss: () => void
+  /** Closes the filters onto their results, and opens those as tall as the sheet goes. */
+  showResults: () => void
 }
 
 /** A control with nowhere to go: the default outside DrawerStack, and the base for stand-ins. */
@@ -68,6 +84,7 @@ export const NO_DRAWER_CONTROL: DrawerControl = {
   collapsed: false,
   toggle: () => {},
   dismiss: () => {},
+  showResults: () => {},
 }
 
 export const DrawerControlContext = createContext<DrawerControl>(NO_DRAWER_CONTROL)
@@ -128,23 +145,29 @@ export const HEADER_CONTROL = { variant: 'ghost', isIconOnly: true, size: 'sm' }
 // with the tap area whole.
 export const HEADER_EDGE = 'last:-me-1.5 pointer-coarse:last:-me-3'
 
-// The calendar affordance for region headers (RegionView): opens the full-width
-// calendar pre-scoped to this region (`/calendar?region=<slug>`, pre-setting the
-// Region filter). This uses the same header-control chrome as the other header controls,
-// so the header reads as one set of buttons.
+/**
+ * "Calendar" on a place page: the calendar scoped to that place. Where the page was opened
+ * from that calendar, this steps back to it, so flipping between the two never piles up entries
+ * behind Back.
+ */
 export function CalendarButton({ regionSlug }: { regionSlug: string }) {
   // Renders in the fallback chrome too, so it must not suspend (see `HEADER_CONTROL`).
   const { t } = useTranslation()
   const navigate = useAtlasNavigate()
+  const location = useLocation()
+  const { dismiss } = useDrawerControl()
+  const to = calendarPath(regionSlug)
 
   return (
     <Button
-      {...HEADER_CONTROL}
-      aria-label={t('calendar.title')}
-      className={HEADER_EDGE}
-      onClick={() => navigate(calendarPath(regionSlug))}
+      className="shrink-0"
+      color="primary"
+      size="sm"
+      variant="flat"
+      onClick={() => (cameFrom(location, to) ? dismiss() : navigate(to))}
     >
-      <CalendarDays size={20} />
+      <CalendarDays aria-hidden size={18} />
+      {t('calendar.title')}
     </Button>
   )
 }
@@ -173,16 +196,29 @@ export function ExpandSheetButton() {
 // (SearchView), and — with `iconOnly` — an icon-only header control carrying the
 // active count as a badge (CountriesView's header), so it reads as one set with
 // the other header controls.
-export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
+export function FilterButton({
+  iconOnly = false,
+  counted,
+}: {
+  iconOnly?: boolean
+  /** What the badge counts, where the view names some filters itself (the calendar's place). */
+  counted?: EventFilters
+}) {
   // Renders in the fallback chrome too, so it must not suspend (see `HEADER_CONTROL`).
   const { t } = useTranslation()
   const navigate = useAtlasNavigate()
   const location = useLocation()
-  const count = activeFilterCount(useEventFilters())
+  const applied = useEventFilters()
+  const count = activeFilterCount(counted ?? applied)
+
+  const menusShown = useFilterButtonsShown()
 
   const label = count > 0 ? `${t('filters.chrome.title')} (${count})` : t('filters.chrome.title')
   const to = `${location.pathname === '/' ? '' : location.pathname}/filters`
   const open = () => navigate({ pathname: to, search: location.search })
+
+  // The filter buttons ask the same questions, so this one has nothing left to open.
+  if (menusShown) return null
 
   if (iconOnly) {
     return (
@@ -208,7 +244,7 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
   return (
     <Button size="sm" variant="ghost" onClick={open}>
       <Funnel size={18} />
-      {label}
+      <span className="literal-count">{label}</span>
     </Button>
   )
 }
@@ -220,9 +256,59 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
 // What is typed stays in the field: the URL changes only when a place is picked, never per
 // keystroke. Half-typed text in `?q` renamed everything that reads it, so every result card said
 // "5.1 km from Prag" over London's classes.
-export function SearchField({ label }: Pick<MapSearchProps, 'label'> = {}) {
+/**
+ * Where the place search stands, for the location line under it: the first screen (`'home'`),
+ * or a place page's region. Left out, the field stands alone.
+ */
+export type SearchNear = 'home' | Pick<Region, 'level' | 'countryCode' | 'center'>
+
+export function SearchField({
+  label,
+  near,
+}: Pick<MapSearchProps, 'label'> & {
+  /** Hang the location line under the field, for this page (`LocationLine` decides if it shows). */
+  near?: SearchNear
+} = {}) {
   const { t } = useTranslation()
+  const box = useRef<HTMLDivElement>(null)
+
+  // Takes focus when asked to (`useSearchFocus`), on mount or while already on screen beside the
+  // filter buttons. The geocoder renders its input a moment after mounting, so this watches for it
+  // rather than waiting a set time, as `Modal`'s first-field focus does. The request is cleared only
+  // once the input has the focus, so the field's own re-render cannot drop it first.
+  useEffect(() => {
+    const host = box.current
+
+    if (!host) return
+
+    let watch: MutationObserver | undefined
+    const focusInput = () => {
+      const input = host.querySelector('input')
+
+      if (!input) return false
+      input.focus({ preventScroll: true })
+      useSearchFocus.getState().consume()
+
+      return true
+    }
+    const take = () => {
+      if (!useSearchFocus.getState().requested || focusInput()) return
+      watch?.disconnect()
+      watch = new MutationObserver(() => focusInput() && watch?.disconnect())
+      watch.observe(host, { childList: true, subtree: true })
+    }
+
+    take()
+    const unsubscribe = useSearchFocus.subscribe(take)
+
+    return () => {
+      unsubscribe()
+      watch?.disconnect()
+    }
+  }, [])
   const navigate = useAtlasNavigate()
+  const queryClient = useQueryClient()
+  const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
   const urlQuery = searchParams.get('q') ?? ''
   const [text, setText] = useState(urlQuery)
@@ -239,6 +325,26 @@ export function SearchField({ label }: Pick<MapSearchProps, 'label'> = {}) {
 
   const handleSelect = useCallback(
     (value: GeocodingFeature) => {
+      const kept = preserveSearchState(searchParams)
+      const ids = geocodeRegionIds(value)
+      const region = searchedRegionRoute(
+        queryClient.getQueryData(regionsQuery().queryKey),
+        queryClient.getQueryData(geojsonQuery().queryKey),
+        ids,
+        filtersFromParams(kept),
+      )
+
+      if (region && !isCanonicalPath(pathname, region.route)) {
+        navigate(withQuery(region.route, kept))
+
+        return
+      }
+
+      // Picking the place whose page this already is stays put, rather than stacking the page on
+      // itself. A pick that only CLIMBED to this page asked for somewhere narrower, so it falls
+      // through to the search on that point rather than answering with nothing.
+      if (region && region.id === ids[0]) return
+
       navigate(
         // `placeSearchPath` carries the active filters and sort across and
         // resets the searched location — one builder shared with the IP
@@ -256,17 +362,36 @@ export function SearchField({ label }: Pick<MapSearchProps, 'label'> = {}) {
         }),
       )
     },
-    [navigate, searchParams],
+    [navigate, pathname, queryClient, searchParams],
   )
 
-  return (
-    // A `search` landmark, named from the widget's own translations. The widget as a whole is
-    // one `region` on the host's page (`Widget.tsx`), and each drawer is a named dialog, so
-    // this is what lets a screen-reader viewer tell the place search from the results under it
-    // and from the Filters dialog beside it (#432). The name is the field's, not the view's:
-    // `SearchView` is itself a dialog called Search.
-    <div aria-label={t('search.chrome.title')} className="min-w-0 flex-1" role="search">
+  // After a refused location the line is gone, and the cursor goes to the field, unless the
+  // visitor has already put it somewhere else.
+  const focusFieldUnlessMoved = useCallback(() => {
+    const focused = deepActiveElement()
+
+    if (!focused || focused === document.body) {
+      box.current?.querySelector<HTMLInputElement>('input')?.focus()
+    }
+  }, [])
+
+  // A `search` landmark, named from the widget's own translations. The widget as a whole is one
+  // `region` on the host's page (`Widget.tsx`), and each drawer is a named dialog, so this is what
+  // lets a screen-reader viewer tell the place search from the results under it and from the
+  // Filters dialog beside it (#432). The name is the field's, not the view's: `SearchView` is
+  // itself a dialog called Search.
+  const field = (
+    <div ref={box} aria-label={t('search.chrome.title')} className="min-w-0 flex-1" role="search">
       <MapSearch label={label} value={text} onChange={setText} onSelect={handleSelect} />
+    </div>
+  )
+
+  if (!near) return field
+
+  return (
+    <div className="min-w-0 flex-1">
+      {field}
+      <LocationLine near={near} onRefused={focusFieldUnlessMoved} />
     </div>
   )
 }
@@ -322,7 +447,7 @@ export function useFrameOnTop(frame: (ctx: FrameContext) => void, deps: Dependen
 }
 
 /**
- * The region a placeless view should frame: the nearest one at or above `regionSlug` that
+ * The region a view should frame: the nearest one at or above `regionSlug` that
  * `frameRegion` can actually move the camera to. Undefined for no slug, for `map=false`,
  * or while the reads are in flight.
  *
@@ -358,7 +483,7 @@ export function useFrameableRegion(regionSlug: string | undefined): Region | und
 }
 
 /**
- * Frames an event-level view (the event, its register and share drawers) on the map.
+ * Frames an event-level view (the event, its register drawer) on the map.
  *
  * An event with no stored point, typically an online one, has nothing for `frameEvent` to fly
  * to. Without this fallback a deep link to it left the camera on the boot-time world view.
@@ -379,8 +504,8 @@ export function useFrameEventOnTop(event: Event) {
   )
 }
 
-// RegistrationView and ShareView both resolve an event from its route path, and suspense-fetch
-// it. This is shared here, so the resolvePath-plus-queryKey convention stays in one place.
+// RegistrationView resolves an event from its route path, and suspense-fetches it. This lives
+// here, so the resolvePath-plus-queryKey convention stays in one place.
 // EventView, one level up in the stack, already fetches the same event. TanStack Query's
 // `['event', id, locale]` cache serves this call from that fetch, not a fresh network round
 // trip. `resolveStack` derives `eventPath` from the raw preceding URL segment, without checking
@@ -423,102 +548,114 @@ export function EmptyEventList() {
     // views' error states.
     <FallbackPanel align="start" kind="empty">
       {/* `label` is the field's accessible name AND its placeholder, so it does the whole
-          job of prompting: dropped out of a header, the default "search for events near…"
-          reads on this screen as a promise that there ARE nearby events. */}
-      <SearchField
-        label={t('common.errors.search_label', { defaultValue: 'Or search for a place' })}
-      />
+          job of prompting here, where the field stands alone in an empty page. */}
+      <SearchField label={t('common.errors.search_label')} />
     </FallbackPanel>
   )
 }
 
-// The single shared wiring for the IP-geolocation nearby suggestion, rendered above the list
-// on CountriesView, RegionView, and SearchView, so the behaviour is not triplicated. This reads
-// the passive IP location — one lookup per session, which fails silently, so nothing renders —
-// and, on accept, navigates into the distance-ranked search centred on the guess. It preserves
-// the active URL filters exactly as SearchField does, plus a synthesized city-sized bbox, so
-// SearchView frames a neighbourhood rather than the pinpoint zoom it uses for a bare centre.
-// `shouldShowGeolocationPrompt` (src/lib/geolocation.ts, fully unit-tested) owns the visibility
-// conditions. Only the close button persists a session-scoped dismissal. Accepting merely
-// navigates. The prompt self-hides while the visitor views that area, but returns once they
-// leave it.
-//
-// The lookup can land seconds after the list has painted, and a banner pushed in above rows the
-// visitor may be about to tap moved them 48px under the finger. So a view mounts this twice:
-// `above` shows only if the answer was already known at the first paint, `below` only if it came
-// later, where it moves nothing.
-export function GeolocationSuggestion({
-  regionCenter,
-  position,
-}: {
-  regionCenter?: [number, number] | null
-  position: 'above' | 'below'
-}) {
+/**
+ * The location line under the place search: one obvious way to classes near the visitor. With a
+ * guessed town it offers it ("Classes near Prague ›"), and its × removes a wrong guess for the
+ * visit. On the first screen a line with no guess asks for the visitor's position instead
+ * ("Classes near me ›"), through the filters' Near me; a refusal takes the line away.
+ *
+ * Shown only where it helps: the first screen, and another country's page. Never a region, a
+ * city or the visitor's own country, never during a place search, nor where nothing is within
+ * reach of the guess (`shouldShowGeolocationPrompt`).
+ */
+function LocationLine({ near, onRefused }: { near: SearchNear; onRefused: () => void }) {
+  const { t } = useTranslation()
   const navigate = useAtlasNavigate()
   const [searchParams] = useSearchParams()
-  const [dismissed, setDismissed] = useState(readGeolocationDismissed)
-  // Skips the passive lookup when it could not be shown anyway — dismissed, or a
-  // place search is already active — so those cases never ping the third-party
-  // service.
-  const activeSearch = hasActivePlaceSearch(searchParams)
-  const ipLocation = useIpLocation(!dismissed && !activeSearch)
-
-  // The cached event feed powers the "is anything actually near?" guard.
+  const { regionNames } = useLocale()
+  const { hasMap } = useWidgetMode()
+  const guess = useApproxLocation((s) => (s.dismissed ? undefined : s.location?.place))
+  const countryCode = useApproxLocation((s) => s.location?.countryCode)
+  const dismiss = useApproxLocation((s) => s.dismiss)
   const { data: geojson } = useQuery(geojsonQuery())
+  const home = near === 'home'
+  const regionCenter = home ? undefined : near.center
+  const shown = locationLineHere(near, countryCode)
+  // The filters' Near me, here as a line: a map-less embed promises no Mapbox calls, so there it
+  // searches the coordinates unnamed.
+  // A refusal takes the line away, so the cursor goes to the search.
+  const { status, locate } = useNearMe({
+    naming: hasMap,
+    onPlace: (place) => navigate(placeSearchPath(searchParams, place)),
+    onRefused,
+  })
 
-  const show = useMemo(
-    () =>
-      shouldShowGeolocationPrompt({
-        guess: ipLocation,
-        dismissed,
-        activeSearch,
-        geojson,
-        regionCenter,
-      }),
-    [ipLocation, dismissed, activeSearch, geojson, regionCenter],
-  )
-  const knownAtFirstPaint = useRef(show)
+  const activeSearch = hasActivePlaceSearch(searchParams)
+  const offer =
+    shown &&
+    guess &&
+    status !== 'locating' &&
+    shouldShowGeolocationPrompt({
+      guess: guess.center,
+      dismissed: false,
+      activeSearch,
+      geojson,
+      regionCenter,
+    })
+      ? guess
+      : null
 
-  const handleSelect = useCallback(() => {
-    if (!ipLocation) return
+  const accept = () => {
+    if (!offer) return
 
-    // Accepting must NOT persist a dismissal — only the close button does (handleDismiss).
-    // Zooming to the guess already hides the prompt on its own. The new URL carries
-    // `?center`/`?q`, so `hasActivePlaceSearch` suppresses it while the visitor is looking at
-    // that area. Leaving the area, by clearing the search, brings the suggestion back, so it
-    // keeps offering until the visitor actually dismisses it.
+    // The searched-country marker SearchField writes, so a guess in a program-less country gets
+    // the country-site offer too.
     navigate(
-      placeSearchPath(searchParams, {
-        q: `${ipLocation.city}, ${ipLocation.country}`,
-        center: [ipLocation.longitude, ipLocation.latitude],
-        // A synthesized city-sized box, so the search frames a neighbourhood
-        // rather than the pinpoint zoom a bare centre gets. The device fix
-        // uses the same floor — see `nearbyBounds`, which additionally
-        // extends to the classes themselves, because there the point is
-        // precise enough for that to mean something.
-        bbox: approxBounds([ipLocation.longitude, ipLocation.latitude], NEARBY_RADIUS_KM),
-        // The same searched-country marker SearchField writes — the guess
-        // already carries the code (it also orders an event's share
-        // targets), so an accepted suggestion that lands in a program-less
-        // country gets the offer too.
-        countryCode: isoCountryCode(ipLocation.country_code),
-      }),
+      placeSearchPath(
+        searchParams,
+        guessedPlace(offer, countryCode, countryCode && regionNames.of(countryCode)),
+      ),
     )
-  }, [ipLocation, navigate, searchParams])
+  }
 
-  const handleDismiss = useCallback(() => {
-    markGeolocationDismissed()
-    setDismissed(true)
-  }, [])
-
-  // `!ipLocation` is implied by `!show`, but narrows the type for the render below.
-  if (!ipLocation || !show || knownAtFirstPaint.current !== (position === 'above')) return null
+  // With a guess, the line waits for the feed that decides whether the guess is worth offering,
+  // rather than asking for the device's position first and swapping under the visitor's finger.
+  const judging = guess !== undefined && geojson === undefined
+  const askLine = home && !activeSearch && !judging && status !== 'failed'
+  const busy = status === 'locating'
+  // The × removes a guess; a line that only asks has nothing to remove.
+  const close = offer
+    ? { closeLabel: t('search.a11y.dismiss_nearby_prompt'), onClose: dismiss }
+    : { closeLabel: undefined, onClose: undefined }
 
   return (
-    // Below, it can close the panel, so it carries the space under itself; the last row's own
-    // padding is the space above.
-    <div className={position === 'above' ? 'pb-2' : 'pb-4'}>
-      <GeolocationPrompt city={ipLocation.city} onAccept={handleSelect} onClose={handleDismiss} />
-    </div>
+    <>
+      {(offer || askLine) && (
+        // Framed as a guess, never "your location"; polite, since nobody asked for it.
+        <Alert
+          className="mt-1.5 gap-2.5 ps-3 pe-1"
+          color="secondary"
+          icon={busy ? <Spinner size="sm" /> : <MapPin size={18} />}
+          size="sm"
+          title={
+            <button
+              data-vaul-no-drag
+              className="touch-target relative flex w-full items-center gap-1 text-start focus-ring hover:underline disabled:no-underline"
+              disabled={busy}
+              type="button"
+              onClick={offer ? accept : locate}
+            >
+              <span className="truncate">
+                {offer
+                  ? t('countries.near_city', { city: offer.city })
+                  : busy
+                    ? t('countries.locating')
+                    : t('countries.near_me')}
+              </span>
+              {!busy && (
+                <ChevronRight aria-hidden className="shrink-0 rtl:-scale-x-100" size={16} />
+              )}
+            </button>
+          }
+          {...close}
+        />
+      )}
+    </>
   )
 }

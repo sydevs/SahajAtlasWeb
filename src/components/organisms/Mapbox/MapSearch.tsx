@@ -28,10 +28,8 @@ export interface MapSearchProps {
   value: string
   onChange: (text: string) => void
   /**
-   * This is the accessible name and placeholder. It defaults to the "search
-   * for events near…" phrasing, which is right in a header, where position
-   * already says what the field is for. But it reads as a promise of nearby
-   * events when the field sits in an error body instead.
+   * This is the accessible name and placeholder. It defaults to "Enter your
+   * city or postcode", which names what to type; an error body passes its own words.
    */
   label?: string
   /**
@@ -244,12 +242,11 @@ export function MapSearch({
           map={mapbox?.getMap()}
           options={{
             // Follows a locale switch: this object is rebuilt every render, and the React wrapper
-            // re-applies `options` to the element whenever it changes. Pinned in
-            // `MapSearch.permanent.test.tsx`.
+            // re-applies `options` to the element whenever it changes.
             language: locale,
-            // `country` and `permanent` are left out rather than undefined: the geocoder
-            // serializes what it's given. ⚠ A spread's keys escape the excess-property check,
-            // so only `MapSearch.permanent.test.tsx` catches a misspelled one here.
+            // `country` is left out rather than undefined: the geocoder serializes what it's
+            // given. ⚠ A spread's keys escape the excess-property check, so a misspelled one
+            // here is not caught by the compiler.
             ...(scope ? { country: scope } : {}),
             ...(permanent ? { permanent } : {}),
             proximity: proximity ?? searchBias(mapbox?.getZoom(), mapbox?.getCenter()),

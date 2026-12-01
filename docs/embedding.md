@@ -934,7 +934,7 @@ child-src   blob:
 style-src   'unsafe-inline'
 font-src    https://sahajatlas.com
 img-src     data: https://api.mapbox.com https://imagedelivery.net https://sahajatlas.com https://cloud.sydevelopers.com
-connect-src https://cloud.sydevelopers.com https://api.mapbox.com https://events.mapbox.com https://ipwho.is https://cdn.usefathom.com https://*.sentry.io
+connect-src https://cloud.sydevelopers.com https://api.mapbox.com https://events.mapbox.com https://cdn.usefathom.com https://*.sentry.io
 frame-src   https://cloud.sydevelopers.com
 ```
 
@@ -953,7 +953,7 @@ chunks, Mapbox's RTL plugin and analytics, and `style-src`, `font-src`, `img-src
 
 | Directive                  | Source                                        | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Blocked ⇒                                                                                                                                                                                                     |
 | -------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `script-src`               | the widget's origin                           | The `<script>` tag fetches a small entry that pulls the rest of the bundle from the same origin. It also pulls the calendar, registration and share panels, but only once a viewer opens them, and a non-English page's screen-reader labels.                                                                                                                                                                                                                                                                                                                        | nothing renders — or worse, it renders and then dies on one of those three presses                                                                                                                            |
+| `script-src`               | the widget's origin                           | The `<script>` tag fetches a small entry that pulls the rest of the bundle from the same origin. It also pulls the calendar, the registration form and the share networks, but only once a viewer opens them, and a non-English page's screen-reader labels.                                                                                                                                                                                                                                                                                                         | nothing renders — or worse, it renders and then dies on one of those three presses                                                                                                                            |
 |                            | `api.mapbox.com`                              | Mapbox GL's right-to-left text plugin, loaded on demand from inside the map's worker on first RTL text. Workers inherit the document's policy, so this lands on `script-src` rather than `worker-src`.                                                                                                                                                                                                                                                                                                                                                               | Arabic, Hebrew and Persian labels on the map render in the wrong order                                                                                                                                        |
 |                            | `cdn.usefathom.com`                           | analytics, only on a build with an analytics ID                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | analytics only                                                                                                                                                                                                |
 | `worker-src` / `child-src` | `blob:`                                       | Mapbox GL compiles its worker bundle into a `Blob` and starts a module Worker from the resulting `blob:` URL. `child-src` is the fallback for engines predating `worker-src`.                                                                                                                                                                                                                                                                                                                                                                                        | **the map fails**, the rest of the widget is unaffected                                                                                                                                                       |
@@ -964,12 +964,16 @@ chunks, Mapbox's RTL plugin and analytics, and `style-src`, `font-src`, `img-src
 |                            | `imagedelivery.net`, `cloud.sydevelopers.com` | event and venue photography. The URL comes from the CMS, so the origin is data rather than a bundle-pinned value. Production serves the Cloudflare Images CDN (`imagedelivery.net`) today. Any relative URL resolves against the API origin.                                                                                                                                                                                                                                                                                                                         | images only                                                                                                                                                                                                   |
 |                            | `sahajatlas.com` (the widget's origin)        | country flag SVGs on the country list and the country-website offer, served from the widget's own origin, and sent with `referrer-policy: no-referrer`, so your page's URL is never disclosed. They loaded from `react-circle-flags.pages.dev` until #418; a policy that still names that host is harmless, and the entry can be removed. ⚠ **Add the widget's origin to `img-src`**: your `script-src` and `font-src` already name it, but `img-src` is its own directive, and until it lists the origin a strict policy blocks the flags (the lists still render). | the flag glyphs only, the lists still render                                                                                                                                                                  |
 | `connect-src`              | `cloud.sydevelopers.com`                      | **the API — every event, region and venue, and since 2026-09 every UI string and the list of languages offered**, plus the one-per-load [embed report](#what-the-loader-reports-back).                                                                                                                                                                                                                                                                                                                                                                               | **the widget has no data: its panel shows the error and Try again, with the map still drawn**                                                                                                                 |
-|                            | `api.mapbox.com`                              | tile and style requests. Also the place-search geocoder, and the reverse lookup naming the visitor's own location for "find my location".                                                                                                                                                                                                                                                                                                                                                                                                                            | the map and search fail                                                                                                                                                                                       |
+|                            | `api.mapbox.com`                              | tile and style requests. Also the place-search geocoder, and the reverse lookup naming a located visitor ("find my location", and Near me).                                                                                                                                                                                                                                                                                                                                                                                                                          | the map and search fail                                                                                                                                                                                       |
 |                            | `events.mapbox.com`                           | Mapbox GL's own map-load telemetry                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | nothing visible                                                                                                                                                                                               |
-|                            | `ipwho.is`                                    | the once-per-session IP→city lookup behind "classes near you"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | **degrades**: the nearby suggestion is skipped                                                                                                                                                                |
 |                            | `cdn.usefathom.com`                           | analytics, conditional as above                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | analytics only                                                                                                                                                                                                |
 |                            | `*.sentry.io`                                 | crash reporting. Contacted **only after the widget has already failed**, and only on a build with a DSN.                                                                                                                                                                                                                                                                                                                                                                                                                                                             | **degrades**: the widget notices the refusal and stops trying for the rest of the page's life                                                                                                                 |
 | `frame-src`                | `cloud.sydevelopers.com`                      | **The captcha — required.** Every write the widget makes is captcha-gated. The challenge renders in a frame `cloud.sydevelopers.com` serves, so `challenges.cloudflare.com` belongs in no directive of yours. The frame mounts with the interface, so a policy that omits this is named on the console within about 40 seconds (two 20-second waits, since a refused frame and a slow one look the same) rather than when somebody registers.                                                                                                                        | **browsing still works, but registration and reports can't be sent.** The forms say so — see the note below                                                                                                   |
+
+**`ipwho.is` is no longer contacted.** The widget's approximate location now comes from its own
+origin, as the module `/geo.js`, which `script-src` already covers (see [Privacy, storage and
+third-party requests](#privacy-storage-and-third-party-requests)). A policy that still names
+`https://ipwho.is` is harmless, and the entry can be removed.
 
 Notes on that table:
 
@@ -1065,11 +1069,11 @@ Alongside the origins in the CSP table above, the widget needs three browser **c
 Each is denied to a cross-origin iframe by default, and each can also be denied to a script embed
 by a `Permissions-Policy` header on your own page.
 
-| Feature           | What uses it                                                                                              | What breaks without it                                              |
-| ----------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `geolocation`     | The map's "find my location" control, which opens the classes nearest the visitor                         | The control says it could not get a location                        |
-| `clipboard-write` | The copy-link button on the share sheet, the contact popover's copy button, and tapping a class's address | Copying fails; a tapped address is selected to copy by hand instead |
-| `web-share`       | The native share sheet on mobile                                                                          | The share button falls back to the copy/link list                   |
+| Feature           | What uses it                                                                                                                                                            | What breaks without it                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `geolocation`     | The map's "find my location" control, the filters' Near me and the first screen's "Classes near me" (map-less embeds too), each opening the classes nearest the visitor | Each says it could not get a location                                                                                   |
+| `clipboard-write` | Copy link in the Share popover and on the registration confirmation, Copy number in a class's Contact menu, and tapping a class's address                               | Copy link says it could not copy and selects the link to copy by hand; a number or a tapped address is selected instead |
+| `web-share`       | The Share button, which opens the device's own share sheet                                                                                                              | Share opens a popover of the region's share networks instead                                                            |
 
 **None of the three errors**, so nothing in your console will tell you. If
 you send a `Permissions-Policy` header, allow these three for your own origin. If you embed in
@@ -1108,14 +1112,15 @@ the events — the widget ships an English copy compiled in and fetches every ot
 the CMS, so a blocked `connect-src` leaves a non-English page reading English rather than showing
 raw key names.
 
-Three files sit at the widget's own origin, `https://sahajatlas.com`, and only the first is
+Four files sit at the widget's own origin, `https://sahajatlas.com`, and only the first is
 one you reference:
 
-| File        | What it is                                                     |
-| ----------- | -------------------------------------------------------------- |
-| `auto.js`   | the one you install — it starts the loader, as a module or not |
-| `loader.js` | the loader, which `auto.js` adds to your page                  |
-| `embed.js`  | the widget itself, fetched by the loader on demand             |
+| File        | What it is                                                         |
+| ----------- | ------------------------------------------------------------------ |
+| `auto.js`   | the one you install — it starts the loader, as a module or not     |
+| `loader.js` | the loader, which `auto.js` adds to your page                      |
+| `embed.js`  | the widget itself, fetched by the loader on demand                 |
+| `geo.js`    | the visitor's approximate location, imported by the loader with it |
 
 ## Browser support
 
@@ -1153,7 +1158,7 @@ elements. On top of that, every selector is still confined to the widget's own s
 fails the build if a rule escapes. Your headings, links, lists, forms, `.container`, a `.dark`
 theme class, and your own Swiper or Mapbox instances are all left alone.
 
-Eight honest exceptions, none of them styling your content:
+Nine honest exceptions, none of them styling your content:
 
 - **One `<script>` is appended to your `<head>`, and it stays there.** `auto.js` is a bridge: it
   adds `<script type="module" src="…/loader.js?…">` to start the loader. That tag carries your own
@@ -1176,7 +1181,7 @@ Eight honest exceptions, none of them styling your content:
   document-global by nature. They are declared under the family name **`Atlas Rethink Sans`,
   deliberately not a plain typeface name** — so if your page self-hosts the same typeface, the
   widget's faces cannot override yours. That is the whole reason for the odd name. These three
-  are the only `@font-face` rules the widget contributes. Mapbox and Swiper register none.
+  are the only `@font-face` rules the widget contributes. Mapbox registers none.
 - **One hidden `aria-live` region sits in your `<body>`** while the widget's place-search field is
   mounted, and is removed with it. The search field announces its suggestion counts through it,
   and the library that owns it looks the region up on the document, which cannot see into the
@@ -1201,6 +1206,12 @@ Eight honest exceptions, none of them styling your content:
   so that a page where registration is impossible says so within about 40 seconds. It is
   `position: fixed`, transparent, unfocusable, hidden from assistive technology, and adds no
   scroll height.
+
+- **While a menu is open inside the widget, an Escape pressed inside the widget is consumed.** The
+  widget listens on your `window` for that one key, so the menu can close without the panel
+  behind it closing too, and it stops the key there. It claims nothing else, and only a key
+  pressed inside the widget's own subtree: an Escape in your own modal, menu or `<dialog>`
+  reaches you untouched, whatever the widget has open at the time.
 
 **The reverse direction is a boundary, not a defence.** The widget renders inside a **shadow
 root**, so a selector in your stylesheet cannot match an element inside it — at any specificity,
@@ -1236,9 +1247,7 @@ needed.
 
 **Your root font size does not resize it either.** The widget sizes its layout in pixels, not
 `rem`, so a theme that sets `html { font-size: 62.5% }` — Twenty Twenty and OceanWP both do — gets
-the same side panel, and the same map framing around it, as any other page. The calendar view is
-the one part still sized in `rem`: its grid comes from a third-party theme, so on such a page the
-calendar's text renders smaller than the rest of the widget.
+the same side panel, and the same map framing around it, as any other page, calendar included.
 
 ### The style-tag ids
 
@@ -1269,8 +1278,9 @@ you needed than have you reach through the boundary.
 The widget renders as a labelled `role="region"` landmark, so a screen-reader user can jump to
 and out of it rather than meeting an unbounded run of content mid-page. It carries its own `lang`
 and `dir`, tracking the active locale — your page's `<html lang>` is almost never the widget's.
-The place-search field inside it is a named `search` landmark, and each panel is a dialog with a
-name, so the search, the filters and the results are told apart.
+The place-search field inside it is a named `search` landmark, and the panel is a dialog named for
+the atlas. A compact card opens the atlas in a dialog of its own, named "Map", so a screen reader
+can tell that dialog from the panel inside it.
 
 Inside that landmark, every control the widget draws:
 
@@ -1278,9 +1288,10 @@ Inside that landmark, every control the widget draws:
   a 2px line in your brand colour, inside the control;
 - is never a Tab stop while it is invisible;
 - carries a name in the page's language, icon-only controls included;
-- answers to a tap of at least 44 × 44 CSS pixels on a touch-only screen (`(hover: none) and
-  (pointer: coarse)`). A touchscreen laptop gets the larger drawn controls but none of the
-  invisible tap areas, which its mouse would hit without seeing them.
+- answers to a tap of at least 44 × 44 CSS pixels on a touch-only screen,
+  `(hover: none) and (pointer: coarse)`. A device that can also hover, such as a touchscreen
+  laptop or a tablet with a mouse, gets the mouse-sized controls and none of the invisible tap
+  areas, which its mouse would hit without seeing them.
 
 **Each of those is checked on every change we make**, in a real browser at phone size, over every
 component in the library — `axe-core` for the rule set, a hit test for the tap areas, and a
@@ -1317,12 +1328,12 @@ full detail on each flow, including exactly what an error report does and does n
 `try`/`catch` so a sandboxed iframe degrades the setting rather than breaking the widget, and two
 written by Mapbox GL:
 
-| Key                                | Store            | Holds                                                 | Lifetime            |
-| ---------------------------------- | ---------------- | ----------------------------------------------------- | ------------------- |
-| `atlas.theme`                      | `localStorage`   | the viewer's light/dark/auto choice                   | until cleared       |
-| `atlas.geolocationPromptDismissed` | `sessionStorage` | that they dismissed the "classes near you" suggestion | the browser session |
-| `mapbox.eventData:<token>`         | `localStorage`   | Mapbox GL's own telemetry bookkeeping                 | until cleared       |
-| `mapbox.eventData.uuid:<token>`    | `localStorage`   | a persistent anonymous id Mapbox generates            | until cleared       |
+| Key                                | Store            | Holds                                                      | Lifetime            |
+| ---------------------------------- | ---------------- | ---------------------------------------------------------- | ------------------- |
+| `atlas.theme`                      | `localStorage`   | the viewer's light/dark/auto choice                        | until cleared       |
+| `atlas.geolocationPromptDismissed` | `sessionStorage` | that they removed the guessed town from "classes near you" | the browser session |
+| `mapbox.eventData:<token>`         | `localStorage`   | Mapbox GL's own telemetry bookkeeping                      | until cleared       |
+| `mapbox.eventData.uuid:<token>`    | `localStorage`   | a persistent anonymous id Mapbox generates                 | until cleared       |
 
 **The `theme` key used to be un-namespaced** — the bare string `theme` — so a page storing its
 own light/dark preference under that name had it read and overwritten. That is fixed: our key is
@@ -1333,15 +1344,10 @@ them.
 The language picker persists **nothing** — i18next's detector would cache `i18nextLng` on your
 origin by default, and that write is switched off.
 
-Three third-party flows leave the browser. **None has a script-URL opt-out** — each is designed
+Two third-party flows leave the browser. **Neither has a script-URL opt-out** — each is designed
 so it does not need one. If a flow is still a problem for your privacy notice, talk to the
 maintainers rather than editing the snippet:
 
-- **`ipwho.is`** — a keyless IP→city lookup, once per session, so the widget can offer "classes
-  near you" before the visitor types. No referrer, no key, no cookies, a five-second timeout,
-  silent on failure, and skipped entirely when that prompt could not show — including for the
-  rest of a session after the visitor dismissed it. **An IP is personal data in the EU**, and it is not stored — used to pick a city, then
-  discarded.
 - **`cdn.usefathom.com`** — cookieless, aggregate pageview counting, loaded only when the bundle
   was built with an analytics ID and your client record names a real primary domain.
   Auto-tracking is off, so it reports the widget's own route under that domain — **your page's
@@ -1351,6 +1357,15 @@ maintainers rather than editing the snippet:
   fragment**, which on your site can carry a reset token or an OAuth `#access_token`. It also
   carries the visitor's **`navigator.userAgent`**. No global error handler is installed, so your
   own scripts' exceptions are never captured. No breadcrumbs, no session replay.
+
+**The visitor's approximate location never leaves our own origin.** The loader imports
+`https://sahajatlas.com/geo.js` beside the widget: Cloudflare, which serves that origin, reads a
+town, a country and a point off that request, and our Worker answers with them, sent
+`private, no-store`. No third party is asked, nothing is stored, and the widget sends them on
+nowhere: they pick "classes near you", put the visitor's country first in the country list,
+order the share targets, and name a town to recover to when a link is dead. If the module
+fails, the widget simply has no guess. **An IP is personal
+data in the EU**; it reaches only the server that already answers the widget's own scripts.
 
 **The captcha talks to Cloudflare from a frame, not from your page.** The Turnstile challenge
 gating every form is a small frame served from `cloud.sydevelopers.com`, and that frame's document
@@ -1388,9 +1403,10 @@ observe — parameters, origins, CSP, visible behaviour.
 
 **We serve all three root files with `Cache-Control: public, max-age=0, must-revalidate`**, so
 a browser always asks before reusing one. That is deliberate, and it is the contract: the files
-are unhashed and mutable, and they import content-hashed chunks by name.
+are unhashed and mutable, and they import content-hashed chunks by name. `geo.js`, the visitor's
+own location, is `private, max-age=0, no-store`.
 
-- **Don't cache `auto.js`, `loader.js` or `embed.js` aggressively at your edge.** A stale copy held by a proxy
+- **Don't cache `auto.js`, `loader.js`, `embed.js` or `geo.js` at your edge.** A stale copy held by a proxy
   or service worker will ask for chunk filenames the CDN no longer serves, and those 404s kill
   the widget with no fallback. Let it revalidate. The hashed chunks underneath it are immutable
   and safe to cache hard.
@@ -1446,7 +1462,7 @@ Three things to check when you migrate:
 | **`atlas=` on the script URL seems to be ignored**                           | The page's own URL already carries an `?atlas=` route, which always wins. That is intended — see [`atlas`, and how the route is chosen](#atlas-and-how-the-route-is-chosen).                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **Sharing offers no link**                                                   | The same memory-routing mode, on a page with no canonical atlas URL to offer instead.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **The widget covers the rest of the page**                                   | A map embed with no height of its own renders `position: fixed; inset: 0`. Give the element a `display: block` and a height to keep the map inside it, or use `map=false` for an embed with no map.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **The widget looks wrong on your site only**                                 | Not a selector of yours — the shadow root stops those. Look instead at an inherited property the widget does not restate on its own root, your root `font-size` (the calendar only), or the `sahaj-atlas-fonts` `<style>` missing from your `<head>` — or sitting there inert, which is what a `style-src` without `'unsafe-inline'` leaves behind. See [what the widget does to your page](#what-the-widget-does-to-your-page).                                                                                                                                                                                                                |
+| **The widget looks wrong on your site only**                                 | Not a selector of yours — the shadow root stops those. Look instead at an inherited property the widget does not restate on its own root, or the `sahaj-atlas-fonts` `<style>` missing from your `<head>` — or sitting there inert, which is what a `style-src` without `'unsafe-inline'` leaves behind. See [what the widget does to your page](#what-the-widget-does-to-your-page).                                                                                                                                                                                                                                                           |
 | **It broke after working yesterday**                                         | The embed updates in place. Check [`CHANGELOG.md`](../CHANGELOG.md). Then look for a cached `auto.js`, `loader.js` or `embed.js` at your edge requesting chunk names that no longer exist.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **Console: "could not find a place to render"**                              | The snippet is in `<head>`: add an empty `<sahaj-atlas></sahaj-atlas>` where the widget should appear, or move the snippet into the body. `async` and `defer` are fine on a snippet in the body — the loader waits for your page either way. **Or the snippet is no longer on the page** when the loader looks, which is after your page finishes parsing — a tag something removed, or replaced wholesale. Every setting rides on that tag's URL, so this comes with **"no `key` parameter on the embed script URL"** beside it, and adding the element alone then gets you the configuration-error screen instead. Leave the tag where it is. |
 | **Nothing renders; console: "Cannot use import statement outside a module"** | Something loaded `loader.js` or `embed.js` as a plain script. Install only `auto.js`, which loads the rest itself. If your tag already names `auto.js`, a cache at your edge is serving an old copy of it — let it revalidate (see [Updates and caching](#updates-and-caching)). None of the widget runs in this state, so this browser error is the only report you get.                                                                                                                                                                                                                                                                       |

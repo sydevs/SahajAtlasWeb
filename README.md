@@ -52,12 +52,12 @@ SahajCloud, and every key it stores.
 own, written inside a `try`/`catch` so a sandboxed iframe, or a privacy mode
 that refuses storage, degrades gracefully. Two are written by Mapbox GL:
 
-| Key                                | Store            | Holds                                                 | Lifetime            |
-| ----------------------------------- | ---------------- | ------------------------------------------------------ | -------------------- |
-| `atlas.theme`                      | `localStorage`   | the viewer's light/dark/auto choice                   | until cleared       |
-| `atlas.geolocationPromptDismissed` | `sessionStorage` | that they dismissed the "classes near you" suggestion | the browser session |
-| `mapbox.eventData:<token>`         | `localStorage`   | Mapbox GL's own telemetry bookkeeping                 | until cleared       |
-| `mapbox.eventData.uuid:<token>`    | `localStorage`   | a persistent anonymous id Mapbox generates            | until cleared       |
+| Key                                | Store            | Holds                                                      | Lifetime            |
+| ---------------------------------- | ---------------- | ---------------------------------------------------------- | ------------------- |
+| `atlas.theme`                      | `localStorage`   | the viewer's light/dark/auto choice                        | until cleared       |
+| `atlas.geolocationPromptDismissed` | `sessionStorage` | that they removed the guessed town from "classes near you" | the browser session |
+| `mapbox.eventData:<token>`         | `localStorage`   | Mapbox GL's own telemetry bookkeeping                      | until cleared       |
+| `mapbox.eventData.uuid:<token>`    | `localStorage`   | a persistent anonymous id Mapbox generates                 | until cleared       |
 
 Two notes. **`theme` used to carry no namespace** — the bare string `theme`
 — so a page storing its own light/dark preference under that name had it
@@ -71,15 +71,14 @@ The language picker persists **nothing** — i18next's detector would cache
 comes from a `?locale=` on your page's URL, then the loader script's `locale=`,
 then your page's `<html lang>`, then the browser, per page load.
 
+The visitor's approximate town and country come from the widget's own origin,
+as `/geo.js`: Cloudflare reads them off that request, and the widget sends them
+nowhere. They power "classes near you", put the visitor's country first in
+the country list, order the share targets, and are not stored.
+
 Requests leave the browser for these hosts, none of them yours or
 SahajCloud's:
 
-- **`https://ipwho.is` — IP geolocation.** Once per session, a free, keyless
-  service turns the visitor's IP into a city, so the widget can offer
-  "classes near you" and localize an online class's start time. No referrer,
-  key, or cookie. A five-second timeout. Silent on failure. Skipped when
-  neither feature could show. An IP is personal data in the EU — the widget
-  picks a city with it, then discards it.
 - **`https://cdn.usefathom.com` — Fathom analytics.** Cookieless, aggregate
   pageview counting, loaded only when the build carries an analytics ID and
   your client record names a real (non-localhost) primary domain.
@@ -155,7 +154,7 @@ pnpm build        # typecheck + production build → dist/ (+ its output asserti
 pnpm preview      # serve the production build
 pnpm typecheck    # tsc --noEmit (app + tests, scripts and the Vite configs)
 pnpm lint         # eslint, fails on any warning (CI gate)
-pnpm lint:fix     # eslint --fix + Prettier
+pnpm lint:fix     # eslint --fix (no formatting — pnpm format does that)
 pnpm test         # vitest watch (fast unit lane)
 pnpm test:run     # vitest run (pre-PR gate)
 pnpm test:coverage # the same run with coverage (CI gate — measured, no threshold)

@@ -7,22 +7,26 @@
   "common": {
     "loading": "Read for every loading spinner.",
     "finding_classes": "Read once while a list of places or classes is loading, in place of the placeholder rows drawn on screen.",
-    "settings": "Names the settings cog button."
+    "settings": "Names the settings cog button.",
+    "expanded_map": "Names the dialog that the “Expand map” button on a small embed opens, holding the whole atlas. The atlas panel inside it is named after the atlas itself, so this one says what was opened, and a screen reader can tell the two apart."
   },
   "event": {
-    "view_photo": "Names a photo in an event’s image carousel that has no description of its own; activating it opens the photo full size.",
-    "pause_slideshow": "Names the toggle button that stops the image carousel advancing on its own. The name stays the same whether paused or not; the button’s pressed state carries that.",
+    "view_photo": "Names a photo in an event’s image gallery that has no description of its own; activating it opens the photo full size.",
+    "photo_position": "The accessible name of the full-size photo viewer, read as it opens; a class with one photo reads “Photo 1 of 1”. `%{current}` = the photo on screen, counting from 1; `%{total}` = how many photos the class has.",
+    "previous_photo": "Names the arrow button in the full-size photo viewer that shows the photo before this one.",
+    "next_photo": "Names the arrow button in the full-size photo viewer that shows the photo after this one.",
+    "close_photo": "Names the × button that closes the full-size photo viewer.",
     "copy_address": "Names the button on a class page that copies the venue’s street, town and postcode; the address itself is read right after it, as “Copy address: 120 Heath St, London NW3 1DR”."
   },
   "filters": {
-    "remove": "Names the remove button on an active-filter chip. `%{label}` = the filter’s own label."
+    "remove": "Names the remove button on an active-filter chip. `%{label}` = the filter’s own label.",
+    "search_languages": "Names the search box at the top of a long language list in the filters, which narrows the list as the visitor types. It shows no visible label."
   },
   "search": {
     "results_showing": "Announced after more results load. `%{shown}` = results now listed, `%{total}` = results found.",
     "dismiss_nearby_prompt": "Names the close button on the “use my location” prompt, which hides it for this visit."
   },
   "share": {
-    "copy_link": "Names the button that copies the event link; the link itself is read right after it, as “Copy link: https://…”.",
     "share_on": "Names one share button. `%{platform}` = the platform’s name, e.g. WhatsApp.",
     "qr_code": "Names the QR code image of the class link, which hosts print on posters. `%{title}` = the class title, e.g. “Evening Meditation at The Hut”."
   }

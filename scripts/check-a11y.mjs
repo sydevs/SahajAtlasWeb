@@ -38,6 +38,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { chromiumExecutablePath } from './_chromium-executable.mjs'
 import { annotate, report } from './_ci-output.mjs'
 import { MIME } from './_mime.mjs'
 
@@ -105,7 +106,7 @@ export const TAP_EXCEPTIONS = [
   {
     selector: '[data-radix-focus-guard]',
     reason:
-      'Radix\'s own focus sentinels. They are deliberately empty and focusable, one either side of a trap.',
+      "Radix's own focus sentinels. They are deliberately empty and focusable, one either side of a trap.",
   },
 ]
 
@@ -258,17 +259,12 @@ export function formatUnmeasured(unmeasured) {
  *
  * @param {{ disabledRules: string[], minTap: number, selectors: string[], step: number }} options
  */
- 
+
 async function pageAudit({ disabledRules, minTap, selectors, step }) {
   const root = document.body
   const rules = {}
 
   for (const id of disabledRules) rules[id] = { enabled: false }
-
-  const axeResults = await /** @type {any} */ (window).axe.run(root, {
-    resultTypes: ['violations'],
-    rules,
-  })
 
   const INTERACTIVE = [
     'a[href]',
@@ -327,8 +323,29 @@ async function pageAudit({ disabledRules, minTap, selectors, step }) {
   // apart by one property would report a focus indicator on every control, for ever, with
   // nothing failing.
   const shared = /** @type {any} */ (window)
+  const ORDER = 'data-a11y-order'
+  const stops = () =>
+    [...root.querySelectorAll(`${INTERACTIVE},[tabindex]`)]
+      .map((node) => /** @type {any} */ (node))
+      .filter(tabbable)
+  // The recount after the audit (#515) goes through the same `stops`, so the counts it compares
+  // cannot be taken two ways.
+  const recount = () => {
+    const found = stops()
 
-  shared.__a11y = { describe, paint, visible, tabbable }
+    return { stops: found.length, unstamped: found.filter((el) => !el.hasAttribute(ORDER)).length }
+  }
+
+  shared.__a11y = { describe, paint, visible, recount }
+
+  // ⚠ Counted BEFORE axe runs as well as after the probe: content that lands while axe runs —
+  // where the swap moves on a slower machine — reads the same at the end of the audit and at the
+  // recount, while axe audited the tree it replaced.
+  const stopsBefore = stops().length
+  const axeResults = await /** @type {any} */ (window).axe.run(root, {
+    resultTypes: ['violations'],
+    rules,
+  })
 
   // ⚠ The window reaches a whole tap area either side, not half of one. The centre it walks out
   // from is the CONTROL's, and what it measures is the `touch-target` `::after` around it, so the
@@ -432,7 +449,7 @@ async function pageAudit({ disabledRules, minTap, selectors, step }) {
   for (const node of root.querySelectorAll('*')) {
     const el = /** @type {any} */ (node)
 
-    el.setAttribute('data-a11y-order', String(index))
+    el.setAttribute(ORDER, String(index))
     if (tabbable(el)) resting.set(String(index), paint(el))
     index += 1
   }
@@ -447,62 +464,35 @@ async function pageAudit({ disabledRules, minTap, selectors, step }) {
     })),
     probed,
     resting: Object.fromEntries(resting),
-    stops: [...root.querySelectorAll(`${INTERACTIVE},[tabindex]`)]
-      .map((node) => /** @type {any} */ (node))
-      .filter(tabbable).length,
+    stopsBefore,
+    stops: stops().length,
   }
 }
- 
 
 /** How long the DOM must sit still before a story counts as rendered, and the cap on waiting. */
 const QUIET_MS = 250
 const SETTLE_CAP_MS = 4000
-/** How long the page must ask for nothing before a chunk counts as landed. */
-const NETWORK_QUIET_MS = 150
 
 /**
- * Counts the story's own code in flight, so `settled` can tell a story that has finished from
- * one waiting on a chunk.
- *
- * ⚠ **Scope is what makes this usable: the library's own scripts and sheets, nothing else.** A
- * wait on the whole network is a wait on whatever a story embeds: `views--registration`'s
- * Turnstile iframe loads from Cloudflare, and waiting for it reported a focus indicator inside
- * somebody else's document. Our own chunks are the ones that can arrive after the audit, and they
- * are the ones this counts. `playwright`'s own `networkidle` state cannot be scoped and waits
- * 500ms besides — measured at 0.9 to 1.8s a story, against 150ms here.
- *
- * ⚠ Attach it once per page, not once per story: the listeners outlive a navigation, and a
- * second set would double every count.
- *
- * @param {import('playwright').Page} page
- * @param {string} origin The address the component library is served from
+ * The pause before the recount. The two EventView stories, the only ones measured rendering
+ * late, landed their content 4–31ms after the audit's read with the placeholder wait off
+ * (2026-11-26), so this is about three times the worst.
  */
-function requestTracker(page, origin) {
-  /** @type {Set<unknown>} */
-  const open = new Set()
-  let last = 0
+const RECHECK_MS = 100
 
-  page.on('request', (request) => {
-    if (!request.url().startsWith(`${origin}/`)) return
-    if (request.resourceType() !== 'script' && request.resourceType() !== 'stylesheet') return
+/**
+ * The widget's own loading placeholder: `LOADING_ATTR` in `src/components/organisms/Skeleton`,
+ * duplicated because a script cannot import a `.tsx`, and pinned to it by the spec.
+ */
+export const LOADING_SELECTOR = '[data-sy-loading]'
 
-    open.add(request)
-    last = Date.now()
-  })
-
-  const closed = (/** @type {unknown} */ request) => {
-    if (!open.delete(request)) return
-
-    last = Date.now()
-  }
-
-  page.on('requestfinished', closed)
-  page.on('requestfailed', closed)
-
-  // ⚠ A request that neither finishes nor fails holds this forever, so the caller's own cap is
-  // what releases it. Nothing here may block the gate on a story that keeps the network busy.
-  return { quiet: () => open.size === 0 && Date.now() - last >= NETWORK_QUIET_MS }
-}
+/** Stories whose subject IS a loading placeholder, so the wait does not hold out for it to go. */
+export const PLACEHOLDER_STORIES = [
+  {
+    story: 'organisms--skeleton',
+    reason: 'The placeholder catalogue itself. Its skeletons never resolve, by design.',
+  },
+]
 
 /**
  * Waits until the story has stopped changing.
@@ -522,50 +512,28 @@ function requestTracker(page, origin) {
  * violation either way — green having read nothing. The cap still bounds a story that never
  * mutates.
  *
- * ⚠ **A quiet DOM is not a finished one: a chunk in flight mutates nothing.** A story behind a
- * `lazy` import holds its Suspense fallback with no mutation at all while the chunk loads, so
- * the window closes inside the fetch. `views--event` audited 2 controls instead of 12 that way,
- * and the panel arriving mid-walk was reported as out of document order. Only the network knows
- * a chunk is still coming, so both are waited on, in turn, out of one cap — a chunk whose own
- * render starts the next import is why this alternates rather than asking each once.
+ * ⚠ **Nor may it close while a loading placeholder is on the page** (#515). React holds a
+ * Suspense boundary's content back at least 300ms after its fallback commits (react-dom 19's
+ * `FALLBACK_THROTTLE_MS`), so a view drawing a skeleton first goes quiet for longer than the
+ * window: `views--event` and its sticky-register sibling were read on the skeleton. The window
+ * still covers every pending state the widget does not mark — the boot spinner, the lazy map
+ * library — so a shorter one reopens those, measured.
  *
  * @param {import('playwright').Page} page
- * @param {{ quiet: () => boolean }} network
+ * @param {{ waitForLoading: boolean }} options
  */
-async function settled(page, network) {
-  const deadline = Date.now() + SETTLE_CAP_MS
-
-  for (let pass = 0; ; pass += 1) {
-    while (!network.quiet() && Date.now() < deadline) {
-      await page.waitForTimeout(NETWORK_QUIET_MS)
-    }
-
-    await domQuiet(page, Math.max(QUIET_MS, deadline - Date.now()), pass === 0)
-
-    if (network.quiet() || Date.now() >= deadline) return
-  }
-}
-
-/**
- * The quiet window itself.
- *
- * ⚠ **Only the first pass may insist on a mutation.** A later one is entered because something
- * was still in flight, and that chunk can land without changing the page at all — a prefetch, a
- * sheet, a module nothing renders. Insisting again would leave the window with nothing to
- * release it but the cap.
- *
- * @param {import('playwright').Page} page
- * @param {number} cap
- * @param {boolean} awaitMutation
- */
-async function domQuiet(page, cap, awaitMutation) {
+async function settled(page, { waitForLoading }) {
   await page.evaluate(
-    ([quiet, cap, awaitMutation]) =>
+    ({ quiet, cap, selector, waitForLoading }) =>
       new Promise((done) => {
-        let timer = awaitMutation ? undefined : setTimeout(finish, quiet)
+        let timer
+        // No re-arm while a placeholder is up: the mutation that swaps it out restarts the window.
+        const quietly = () => {
+          if (!waitForLoading || !document.querySelector(selector)) finish()
+        }
         const observer = new MutationObserver(() => {
           clearTimeout(timer)
-          timer = setTimeout(finish, quiet)
+          timer = setTimeout(quietly, quiet)
         })
 
         function finish() {
@@ -579,23 +547,38 @@ async function domQuiet(page, cap, awaitMutation) {
 
         observer.observe(document.body, { childList: true, subtree: true, attributes: true })
       }),
-    /** @type {[number, number, boolean]} */ ([QUIET_MS, cap, awaitMutation]),
+    { quiet: QUIET_MS, cap: SETTLE_CAP_MS, selector: LOADING_SELECTOR, waitForLoading },
   )
 }
 
 /**
- * The document position the walk compares a stop against, or `NaN` for an element the audit
- * never stamped.
+ * Why the page the audit read is not the whole story, or `null` when it is: the tab stops
+ * before axe ran, at the end of the audit and at the recount; controls the audit never stamped;
+ * and a placeholder still on the page. Any of these is a story audited before it finished
+ * rendering (#515), which would otherwise pass or fail on a partial read with nothing saying so.
  *
- * ⚠ `Number(null)` is `0`, which reads as "first in the document", so an element the page added
- * after the stamping pass — a portal opening on focus, a lazy chunk landing — turned every stop
- * already behind it into a backwards jump. An unstamped stop has no position to compare, so the
- * order check abstains on it, as the indicator check already does.
- *
- * @param {string | null | undefined} order
+ * @param {{ stopsBefore: number, stops: number }} audit
+ * @param {{ stops: number, unstamped: number, loading: number }} now
+ * @param {boolean} placeholderStory
  */
-export function stampedOrder(order) {
-  return order === null || order === undefined || order === '' ? NaN : Number(order)
+export function unsettledDetail(audit, now, placeholderStory) {
+  const problems = []
+
+  if (now.loading > 0 && !placeholderStory) {
+    problems.push(
+      `${now.loading} loading placeholder(s) still on the page at the recount (a story whose subject is one belongs in PLACEHOLDER_STORIES)`,
+    )
+  }
+  if (audit.stopsBefore !== audit.stops || audit.stops !== now.stops) {
+    problems.push(
+      `tab stops changed during the audit: ${audit.stopsBefore} before axe ran, ${audit.stops} after the probe, ${now.stops} at the recount`,
+    )
+  }
+  if (now.unstamped > 0) problems.push(`${now.unstamped} control(s) rendered after the audit`)
+
+  return problems.length === 0
+    ? null
+    : `audited before it finished rendering — ${problems.join('; ')}. No other verdict is reported for it.`
 }
 
 /**
@@ -609,12 +592,26 @@ export function stampedOrder(order) {
 async function keyboardWalk(page, count, resting, selectors) {
   const stops = []
 
-  await page.evaluate(() => document.body.focus())
+  // ⚠ Not `document.body.focus()`, which is a no-op: the body is not focusable, so whatever the
+  // page focused during the audit stays the starting point. Schedule-X's month agenda focuses
+  // its day cell on any attribute change inside it, the audit's own stamping included, so
+  // `views--calendar`'s walk began on that cell and its first Tab left the page — 0 of 9 stops,
+  // passing. A focused, unfocusable-by-Tab anchor at the top resets the starting point.
+  await page.evaluate(() => {
+    const anchor = document.createElement('span')
 
-  for (let i = 0; i < count; i += 1) {
+    anchor.tabIndex = -1
+    anchor.setAttribute('data-a11y-walk-start', '')
+    document.body.prepend(anchor)
+    anchor.focus()
+  })
+
+  // A skipped focus sentinel is not one of the `count` stops, so it does not spend one: in
+  // `atoms--drawer` the guard ahead of its one control took the walk's only press. The second
+  // bound stops a page of nothing but sentinels from walking for ever.
+  for (let reached = 0, presses = 0; reached < count && presses < count * 3 + 2; presses += 1) {
     await page.keyboard.press('Tab')
 
-     
     const stop = await page.evaluate((exceptions) => {
       const el = /** @type {any} */ (document.activeElement)
 
@@ -633,19 +630,28 @@ async function keyboardWalk(page, count, resting, selectors) {
         painted: paint(el),
       }
     }, selectors)
-     
 
     if (!stop) break
     if (stop.skip) continue
+    // Back on the first stop: Tab wrapped round, so the walk is complete. `count` is the
+    // tabbable elements, and a roving-tabindex group (the weekday picker) is one Tab stop holding
+    // several, so the walk can outlast the page and wrap without passing the body.
+    if (
+      stops.length > 0 &&
+      stop.order === stops[0].order &&
+      stops[stops.length - 1].order !== stop.order
+    ) {
+      break
+    }
 
+    reached += 1
     stops.push({
       ...stop,
       // An element the audit never stamped is one the page added after it ran — a portal that
       // opened on focus. It has no resting style to compare against, so the indicator check
       // abstains rather than guessing.
       indicated:
-        resting[String(stop.order)] === undefined ||
-        stop.painted !== resting[String(stop.order)],
+        resting[String(stop.order)] === undefined || stop.painted !== resting[String(stop.order)],
     })
   }
 
@@ -679,7 +685,10 @@ export async function run({ only, origin } = {}) {
   // `channel: 'chromium'` launches the full browser, which the browser lane drives too, so one
   // warmed cache entry serves both CI consumers. The default launches the headless shell, a
   // download of its own under the same directory (#459).
-  const browser = await chromium.launch({ channel: 'chromium' })
+  const browser = await chromium.launch({
+    channel: 'chromium',
+    executablePath: chromiumExecutablePath(),
+  })
   // `isMobile` is what makes `(hover: none) and (pointer: coarse)` match, and the
   // `touch-target` utility is written against that query — on a fine pointer every small control
   // would be reported and the gate would be measuring a device nobody taps.
@@ -690,7 +699,6 @@ export async function run({ only, origin } = {}) {
     isMobile: true,
   })
   const page = await context.newPage()
-  const network = requestTracker(page, site.origin)
 
   /** @type {{ story: string, kind: string, detail: string }[]} */
   const failures = []
@@ -704,7 +712,9 @@ export async function run({ only, origin } = {}) {
         waitUntil: 'load',
         timeout: 30_000,
       })
-      await settled(page, network)
+      const placeholderStory = PLACEHOLDER_STORIES.some(({ story }) => story === id)
+
+      await settled(page, { waitForLoading: !placeholderStory })
       // ⚠ By URL, never `content`. axe-core is 650 KB, and inlining it would push that
       // through the debugging protocol and recompile it once per story — 34 MB and 52
       // compiles across this run. A URL is fetched from the server above, cached, and
@@ -717,6 +727,27 @@ export async function run({ only, origin } = {}) {
         selectors,
         step: PROBE_STEP_PX,
       })
+
+      const now = await page.evaluate(
+        ({ pause, selector }) =>
+          new Promise((done) =>
+            setTimeout(
+              () =>
+                done({
+                  .../** @type {any} */ (window).__a11y.recount(),
+                  loading: document.querySelectorAll(selector).length,
+                }),
+              pause,
+            ),
+          ),
+        { pause: RECHECK_MS, selector: LOADING_SELECTOR },
+      )
+      const unsettled = unsettledDetail(result, now, placeholderStory)
+
+      if (unsettled) {
+        failures.push({ story: id, kind: 'unsettled', detail: unsettled })
+        continue
+      }
 
       controls += result.probed.length
 
@@ -754,8 +785,22 @@ export async function run({ only, origin } = {}) {
       let reached = -1
       const checked = new Set()
 
-      for (const stop of await keyboardWalk(page, result.stops, result.resting, selectors)) {
-        const at = stampedOrder(stop.order)
+      const walked = await keyboardWalk(page, result.stops, result.resting, selectors)
+
+      // A roving-tabindex group legitimately ends a walk short of `result.stops`, but never at
+      // zero: an empty walk over a page with stops measured nothing and would pass (#515).
+      if (result.stops > 0 && walked.length === 0) {
+        failures.push({
+          story: id,
+          kind: 'keyboard-walk',
+          detail: `Tab reached none of the ${result.stops} stop(s) the page offers`,
+        })
+      }
+
+      for (const stop of walked) {
+        // ⚠ An unstamped stop (rendered after the audit) has no place in document order, and
+        // `Number(null)` is 0, which would read as a jump back to the top.
+        const at = stop.order === null ? NaN : Number(stop.order)
 
         // `<`, not `<=`: Chromium's own date field moves focus between the segments of ONE
         // input, so the same element is a stop twice in a row, and that is not an order defect.
@@ -849,6 +894,9 @@ async function main() {
   )
   report([
     `## Accessibility gate — ${failures.length} findings`,
+    '',
+    // Printed on red too, so repeated runs compare a control count whatever they found.
+    `${stories} stories, ${controls} controls measured.`,
     '',
     ...formatFailures(failures),
     ...aside,

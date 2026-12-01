@@ -83,7 +83,10 @@ export function useCoarsePointer(): boolean {
   return useMediaQuery({ query: TOUCH_ONLY_QUERY })
 }
 
-/** A device whose only input is touch. `globals.css`'s `touch-target` restates it in CSS. */
+/**
+ * A device whose only input is touch. `globals.css` restates it in CSS twice: in `touch-target`,
+ * and as the `pointer-coarse` variant every drawn touch size uses.
+ */
 export const TOUCH_ONLY_QUERY = '(hover: none) and (pointer: coarse)'
 
 // The phone sheet's two pixel stops, read by DrawerStack for the sheet and by the camera for the
@@ -92,6 +95,11 @@ export const TOUCH_ONLY_QUERY = '(hover: none) and (pointer: coarse)'
 // screen. The open stop shows the Back row, the title, a list row, and a peek of the next.
 export const SHEET_PEEK_PX = 104
 export const SHEET_OPEN_PX = 356
+// The first screen opens taller than the open stop: its title, the search with its location line,
+// online classes and the browse heading come before the first country, which must still show.
+// Measured at 390×844: the first country row ends 346px into the sheet, so 380px shows it and a
+// peek of the next, as the open stop does for other views.
+export const SHEET_HOME_PX = 380
 
 // On a phone on its side, the open and taller stops covered nearly all of a 375px-tall map. There
 // every pixel stop stays this far below the top of the window, the band of map a 300px open stop
@@ -109,6 +117,11 @@ export const shortSheetCap = (): number =>
 // 3% left showing. The boot panel stands at the sheet's stops before vaul exists, and `useFitSnap`
 // calls content this tall full, so a copy in any of the three would drift from the sheet itself.
 export const WIDE_SNAP = 0.97
+
+// What a phone sheet must still leave of the map above it, for the pin the camera just framed, and
+// for the map's control column. It also keeps the camera's padding inside a short contained embed
+// (#169), where padding past the canvas makes `fitBounds` refuse the fit outright.
+export const MIN_MAP_STRIP_PX = 160
 
 /** A pixel stop held down to `cap`. Fractions, and every stop when there is no cap, pass through. */
 export const capStop = <T extends number | string | null>(
@@ -220,7 +233,7 @@ export function useIsWide(element: HTMLElement | null, delayMs = SETTLE_MS): boo
 /**
  * This is the measured answer, shared with the subtree.
  *
- * `DrawerStack` owns the measurement. It renders the widget's layout root, and it needs the answer before it can choose a direction.
+ * One owner measures it: on a map, `MapboxControllerProvider`, which wraps the map and `DrawerStack` alike and measures the frame both sit in; map-less, `DrawerStack`, which renders the widget's layout root and needs the answer before it can choose a direction.
  * So descendants read it from here, instead of each mounting an observer of their own.
  * More importantly, this means they cannot disagree with the drawer they are rendered inside.
  * `null` means nobody is measuring, which is how a Ladle story or a bare unit render behaves.

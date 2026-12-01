@@ -162,6 +162,7 @@ const REGIONS_SELECT = {
   parent: true,
   webPath: true,
   webUrl: true,
+  mapboxId: true,
 } as const
 
 // ── Region tree + feed reads (stale-while-revalidate) ───────────────────────────
@@ -485,6 +486,35 @@ const byEventCountDesc = (a: RegionListItem, b: RegionListItem) => b.eventCount 
 
 // ── Hierarchy fetchers (region tree + geojson-derived counts/bounds) ────────────
 
+/**
+ * The page of the first region stored under one of a searched place's Mapbox ids
+ * (`geocodeRegionIds`, most specific first) that holds a class passing `filters`, with the `id`
+ * that matched, or `undefined` to search around the place instead: an empty region's page would
+ * say so, where the search lists the nearest classes. It takes the cached tree and feed rather
+ * than loading them, so a pick never waits on a cold read.
+ *
+ * The matched id is reported because a climbed candidate can resolve to the page the pick was
+ * made from, and the caller must tell that apart from a pick of the page itself.
+ */
+export const searchedRegionRoute = (
+  regions: RegionNode[] | undefined,
+  geojson: Geojson | undefined,
+  ids: readonly string[],
+  filters?: EventFilters,
+): { id: string; route: string } | undefined => {
+  if (!regions || !geojson) return undefined
+
+  const visible = visibleFeatures(indexedFeed(regions, geojson).events, regions, filters)
+
+  for (const id of ids) {
+    const node = regions.find((region) => region.mapboxId === id)
+
+    if (node && countUnder(visible, node.id) > 0) return { id, route: regionRoute(node) }
+  }
+
+  return undefined
+}
+
 // This builds the home and search country list.
 // It lists level=country regions with counts and ISO codes.
 // It derives both from the cached region tree and feed, with no dedicated `/regions` read.
@@ -735,8 +765,6 @@ const getCalendarEvents = async (
     path: safePath(feature.properties.webPath) ?? `/${feature.properties.id}`,
     eventType: feature.properties.eventType,
     schedule: feature.properties.schedule,
-    // This supplies the concise calendar label.
-    // It uses the parent region name, or the address locality when the calendar is scoped to a region. See `eventsToCalendarEntries`.
     regionName: feature.properties.region?.name ?? null,
     locality: feature.properties.address?.city ?? null,
   }))
@@ -806,7 +834,7 @@ const getEventDoc = async (id: number): Promise<EventDoc> => {
         // So this select list must include `filename`, or `url` comes back null.
         // `thumbnailURL` does not exist on this collection.
         // Cloudflare Images flexible variants replaced fixed sizes here.
-        images: { url: true, filename: true, alt: true },
+        images: { url: true, filename: true, alt: true, width: true, height: true },
       },
     }),
     `event ${id}`,

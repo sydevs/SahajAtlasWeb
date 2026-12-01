@@ -1,6 +1,13 @@
+import type { StackEntry } from '@/lib/shape'
 import type { SheetFit } from '@/views/DrawerStack/use-fit-snap'
 
-import { SHEET_OPEN_PX, SHEET_PEEK_PX, WIDE_SNAP, capStop } from '@/config/responsive'
+import {
+  SHEET_HOME_PX,
+  SHEET_OPEN_PX,
+  SHEET_PEEK_PX,
+  WIDE_SNAP,
+  capStop,
+} from '@/config/responsive'
 
 // The mobile bottom-sheet snap ladder, ascending. vaul reads a string as pixels, and a
 // number as a fraction of the sheet height:
@@ -10,12 +17,52 @@ import { SHEET_OPEN_PX, SHEET_PEEK_PX, WIDE_SNAP, capStop } from '@/config/respo
 //  - 0.97 near-full
 export const PEEK_SNAP = `${SHEET_PEEK_PX}px` // the collapsed peek
 export const OPEN_SNAP = `${SHEET_OPEN_PX}px` // default, and what the peek expands to
+export const HOME_SNAP = `${SHEET_HOME_PX}px` // the first screen's open stop, in place of OPEN_SNAP
 export const SNAP_POINTS = [PEEK_SNAP, OPEN_SNAP, WIDE_SNAP]
+
 // Stands for "as tall as the content" in `snap`. The pixel value moves with the content, so the
 // state holds this token and the ladder carries the live number (`useFitSnap`).
 export const FIT_SNAP = 'fit'
 
-type Stop = number | string | null
+/**
+ * How tall a phone sheet opens: near full (`tall`), as tall as its content (`fit`), the
+ * third-height open stop (`open`), or the first screen's own stop (`home`). Total over the view
+ * kinds, so a new view picks one.
+ */
+export type SheetOpening = 'tall' | 'fit' | 'open' | 'home'
+
+const SHEET_OPENING: Record<StackEntry['kind'], SheetOpening> = {
+  // Its month grid and its list both need the height, whichever of month/week/list shows.
+  calendar: 'tall',
+  // The fields and Register show without a drag.
+  register: 'tall',
+  // The add-a-class listing grows as the steps fill it, and its step panel sits beside it (#147).
+  add: 'tall',
+  correct: 'tall',
+  // Content and footer, up to near full. At the open stop the sticky Register bar covered the
+  // address and sliced the "Next session" line in half; it never opens lower than that stop,
+  // and one drag down stops at its key facts (`sheetLadder`).
+  event: 'fit',
+  // Every question and the bottom button, growing as a question opens.
+  filters: 'fit',
+  search: 'open',
+  region: 'open',
+  online: 'open',
+}
+
+/**
+ * The opening for the top view. The first screen, with no view over it, takes `HOME_SNAP`: its
+ * title, search and location line, online classes and the browse heading come before the first
+ * country, which must still show.
+ */
+export const sheetOpening = (kind: StackEntry['kind'] | undefined): SheetOpening =>
+  kind === undefined ? 'home' : SHEET_OPENING[kind]
+
+/**
+ * The sheet's logical stop: a ladder rung, the `FIT_SNAP` token, or the literal px of a key-facts
+ * stop a visitor dragged to (`heldFoldPx`). `null` only before vaul has a ladder.
+ */
+export type Stop = number | string | null
 
 export type Ladder = {
   points: Array<number | string>
@@ -42,11 +89,16 @@ export function sheetLadder({
   classView,
   fit,
   fold,
+  home = false,
 }: {
   classView: boolean
   fit: SheetFit | null
   fold: number | null
+  /** The first screen, which opens at `HOME_SNAP` instead of the shared open stop. */
+  home?: boolean
 }): Ladder {
+  if (home) return { points: [PEEK_SNAP, HOME_SNAP, WIDE_SNAP], fitStop: HOME_SNAP, fitSnap: null }
+
   // A fit at or below the open stop is no stop of its own: the sheet never opens lower than that.
   const fitPx = typeof fit === 'number' && fit > SHEET_OPEN_PX ? fit : null
   const fitSnap = fitPx === null ? null : `${fitPx}px`

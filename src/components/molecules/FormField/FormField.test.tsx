@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 
 import {
   type FieldControlProps,
@@ -8,6 +8,9 @@ import {
   fieldHelpId,
   fieldLabelId,
 } from './FormField'
+
+// Every key renders as itself, so the marker's copy is visible by name.
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 
 // Node-only SSR assertions (see `docs/testing.md`). This pins the pair of
 // contracts every form atom in the app leans on: the describedby ids, and,
@@ -165,14 +168,56 @@ describe('a field around a control that labels itself', () => {
   })
 })
 
-describe('a field around a composite picker with no id of its own', () => {
-  it('keeps its label as the caption', () => {
-    const html = renderToStaticMarkup(
-      <FormField label="Languages">
-        <div />
+describe('the optional Clear', () => {
+  const field = (clear?: { active: boolean }) =>
+    renderToStaticMarkup(
+      <FormField
+        as="fieldset"
+        clear={clear && { label: 'Clear', active: clear.active, onClear: () => {} }}
+        label="Day"
+        name="days"
+      >
+        <span />
       </FormField>,
     )
 
-    expect(html).toContain('>Languages</label>')
+  it('is absent unless asked for', () => {
+    expect(field()).not.toContain('<button')
+  })
+
+  it('sits outside the legend, so the group keeps the question as its name', () => {
+    const html = field({ active: true })
+
+    expect(html).toMatch(/<legend[^>]*>Day<\/legend>/)
+    expect(html).toMatch(/<button[^>]*>Clear<\/button>/)
+  })
+
+  it('keeps its place while the field is empty, hidden rather than unmounted', () => {
+    expect(field({ active: false })).toMatch(/<button[^>]*\binvisible\b[^>]*>Clear<\/button>/)
+    expect(field({ active: true })).not.toMatch(/\binvisible\b/)
+  })
+})
+
+describe('FormField optional marker', () => {
+  it('puts the translated word in brackets inside the label, after its text', () => {
+    const html = renderToStaticMarkup(
+      <FormField optional htmlFor="question" label="Your question">
+        <textarea id="question" />
+      </FormField>,
+    )
+
+    expect(html).toMatch(
+      /<label[^>]*for="question"[^>]*>Your question<span[^>]*> \(common\.chrome\.optional\)<\/span><\/label>/,
+    )
+  })
+
+  it('marks nothing without the word', () => {
+    const html = renderToStaticMarkup(
+      <FormField htmlFor="question" label="Your question">
+        <textarea id="question" />
+      </FormField>,
+    )
+
+    expect(html).not.toContain('(')
   })
 })

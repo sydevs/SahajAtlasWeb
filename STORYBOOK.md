@@ -19,14 +19,14 @@ pnpm ladle:build  # static build (also the CI gate — broken stories fail it)
 
 ## How it's wired
 
-| Piece                   | What it does                                                                        |
-| ----------------------- | -------------------------------------------------------------------------------------- |
-| `.ladle/config.mjs`     | Story glob (`src/**/*.stories.{ts,tsx}`), title, port, `viteConfig`, and the story order: Atoms, Molecules, Organisms, Views, Interactive, then any other group, each alphabetical inside. |
-| `.ladle/vite.config.ts` | Resolves the `@/` alias to `src/` (Ladle relocates Vite's root). Points the app's SahajCloud origin at Ladle's own, serves the Turnstile challenge there, and swaps in `react-map-gl.tsx`. |
-| `.ladle/backend.ts`     | Answers every SahajCloud read from the browser lane's fixtures (`src/mocks/sahajcloud.ts`), and the IP lookup with Cambridge. Ladle talks to no API. |
+| Piece                     | What it does                                                                                                                                                                                                            |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.ladle/config.mjs`       | Story glob (`src/**/*.stories.{ts,tsx}`), title, port, `viteConfig`, and the story order: Atoms, Molecules, Organisms, Views, Interactive, then any other group, each alphabetical inside.                              |
+| `.ladle/vite.config.ts`   | Resolves the `@/` alias to `src/` (Ladle relocates Vite's root). Points the app's SahajCloud origin at Ladle's own, serves the Turnstile challenge there, and swaps in `react-map-gl.tsx`.                              |
+| `.ladle/backend.ts`       | Answers every SahajCloud read from the browser lane's fixtures (`src/mocks/sahajcloud.ts`), and seeds the visitor's approximate location as Cambridge. Ladle talks to no API.                                           |
 | `.ladle/react-map-gl.tsx` | react-map-gl as a story needs it: `reuseMaps` off (a map carried between Ladle's iframe and its page drew nothing), a canvas that follows its own box, and the realm bridge mapbox-gl needs inside the viewport iframe. |
-| `.ladle/i18n.ts`        | Self-contained i18next over the committed English snapshot and the screen-reader strings, English only. |
-| `.ladle/components.tsx` | The **global decorator**: React Query + Helmet + a `MemoryRouter` (fresh per story) + `<I18nextProvider>`. |
+| `.ladle/i18n.ts`          | Self-contained i18next over the committed English snapshot and the screen-reader strings, English only.                                                                                                                 |
+| `.ladle/components.tsx`   | The **global decorator**: React Query + Helmet + a `MemoryRouter` (fresh per story) + `<I18nextProvider>`.                                                                                                              |
 
 **Theme and canvas.** Ladle's theme toggle drives the **whole canvas** — the
 decorator calls `applyTheme()` with the toggle's state and stamps the `dark`
@@ -76,7 +76,7 @@ writes (paging, clearing a filter) survive instead of being overwritten by a
 re-seed. Memoize on the **case key**, not the query string — two cases
 sharing a query would share one object and one seed, so switching between
 them would not re-seed, and the first case's leftover URL state would carry
-into the second. Used by ActiveFilterPills, CalendarView, and SearchView.
+into the second. Used by ActiveFilterChips, CalendarView, and SearchView.
 
 ### ViewStory + stateControl (view stories)
 
@@ -142,7 +142,9 @@ export default { title: 'Atoms' } satisfies StoryDefault
 export const Default: Story = () => (
   <StoryWrapper>
     <StorySection title="Variants">{/* ... */}</StorySection>
-    <StorySection title="Examples" inContext={true}>{/* ... */}</StorySection>
+    <StorySection title="Examples" inContext={true}>
+      {/* ... */}
+    </StorySection>
     <div />
   </StoryWrapper>
 )

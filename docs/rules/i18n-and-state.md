@@ -12,6 +12,11 @@ paths:
   - 'src/config/a11y/**'
   - 'src/config/locale.ts'
   - 'src/hooks/use-available-locales.ts'
+  - 'src/lib/ownership.ts'
+  - 'src/lib/locate-machine.ts'
+  - 'src/lib/challenge-machine.ts'
+  - 'src/views/DrawerStack/sheet-machine.ts'
+  - 'src/hooks/use-actor-selector.ts'
 ---
 
 # i18n & State
@@ -24,6 +29,9 @@ paths:
     `availableLocales`, a query key, i18next's active language. Every symbol that
     handles one is named for it — `applyLocale`, `bootLocale`, `preferredLocale`,
     `useAvailableLocales`, `currentLocales`.
+    ⚠ `useLocale().formatLocale` is not one: it is the active locale in the visitor's browser
+    region (`en-CZ`, `en-BR-u-hc-h23`), for formatting dates, times and distances only. Never
+    fetch, store or key a query on it.
   - **Language** is a human language as CONTENT — an event's spoken language in a
     filter, or a display name for one (`languageLabel`, `nativeLanguageLabel`), plus
     `useLocale().languageCode`, the base subtag a font subset keys on.
@@ -32,6 +40,7 @@ paths:
 
   The rename that established this is only worth keeping if it holds. A new symbol
   that resolves, narrows, stores or fetches a tag says `locale`, never `language`.
+
 - **Screen-reader strings are this repo's** (`src/config/a11y/`). A string that is only ever
   spoken lives in `<locale>.json`, mounted at `<group>.a11y.<key>`, machine-translated by whoever
   adds it; translators never see it. English is mounted into the boot resource
@@ -90,7 +99,7 @@ paths:
   (`src/config/api/client.ts`). The translations read names its own locale, and it is
   the one request whose locale is deliberately not the active language.
 - **Detection persists nothing** (`i18nDetectionOptions`): `order: ['querystring',
-  'hostHtmlLang', 'navigator']`, `caches: []`. The library's defaults would read
+'hostHtmlLang', 'navigator']`, `caches: []`. The library's defaults would read
   cookies and localStorage, and write `i18nextLng` onto the HOST page's own origin —
   undeclared storage on a domain that is not ours (#95). Read the active locale with
   `useLocale()`, never `i18n.language` directly. `?locale=cimode` is refused
@@ -123,28 +132,11 @@ Ten stores, each the single source of truth for its own slice:
   `useViewState` mirrors the camera only once the map STOPS, so `rememberCamera` would
   otherwise snapshot the place a fly left for the screen it is flying to. Non-reactive,
   like the history it feeds.
-- **`useCalendarPosition`** — the CalendarView's last Schedule-X `view` plus
-  focused `date`, so a filter apply or returning from an event does not reset the
-  grid to the current month. The grid **seeds** from it once at mount (no
-  re-render on write). The header and `DrawerStack` (for sizing) read it
-  **reactively**. The header drives Schedule-X through the public
-  `calendar-controls` plugin — no reach into SX internals. Session-scoped.
-  ⚠ **It holds what the viewer PICKED, never what a width can render** (#331).
-  `month-grid` and `week` declare no small-screen support, so below the crossing
-  both render as `month-agenda` — and every reader resolves the stored name
-  through `resolveCalendarView` (`lib/shape/calendar.ts`) against
-  `useIsWideWidget()` rather than reading it raw. Storing the resolution instead
-  would lose a `week` the moment a viewer passed through a phone width. The
-  header's label and paging step, the switch's value and its offered options, the
-  grid's `defaultView`, and `DrawerStack`'s drawer-width test are all that same
-  resolution. Schedule-X's own `isResponsive` is **off**, so nothing but the
-  resolver decides which view renders: the flag registers the resize listener
-  that is the only path into `setScreenSizeCompatibleView`, which moved off both
-  grids to the FIRST registered compat view and emitted nothing. With it off,
-  neither registration order nor SX's own breakpoint matters. Nothing is lost —
-  the `isCalendarSmall` signal it drops feeds SX's view dropdown and the
-  `sx__is-calendar-small` class, whose rules target the header bar
-  `globals.css` hides, and the year grid this app never registers.
+- **`useCalendarPosition`** — the day the calendar's Month has in view: its month, and on a
+  phone the day whose classes it lists, so a filter apply or returning from a class does not
+  reset the Month to today. Session-scoped. The view itself is not here: it rides in the URL
+  (`?view=week`, and `week` for a Week that does not start today), so a shared link opens the view
+  and the week it was sent from.
 - **`useReportModal`** — whether the report-issue modal is open, plus the thrown
   message when an error CTA opened it. A store, not local state, because its
   three triggers (the settings cog, `ErrorFallback`, `DrawerErrorFallback`) sit
@@ -162,7 +154,7 @@ Ten stores, each the single source of truth for its own slice:
   remounts views, and opening an event then coming back would otherwise drop the
   reader at the top of a list they had paged deep into. Read and advanced through
   `useReveal`, keyed by **`revealKey`** (built from the events query key plus the
-  sort, which that key omits) — reading under a different key simply *is* the
+  sort, which that key omits) — reading under a different key simply _is_ the
   first page, so a new search, a filter edit, or a re-sort resets the reveal **by
   construction**. The reveal advances inside a `useTransition` (`aria-busy`, not
   `disable`, since a disabled control unfocuses under keyboard use).
@@ -237,7 +229,10 @@ source of truth, so all three stay linkable and shareable:
 - **Search filters** — read with `useEventFilters`, mutate with `useSetFilters`.
   Serialized by `filtersToParams` / `filtersFromParams`. The map, the results
   list, the active-filter pills, and the FilterButton badge all read the same
-  URL.
+  URL. The filter drawer keeps no draft: each tap writes the URL with `replace`,
+  so the markers behind it and its count move at once. The drawer and the filter
+  buttons on a computer both edit through `useFilterEditor`; the buttons' first
+  answer over a place page pushes that place's results.
 - **List sort order** — read with `useSortOrder`, mutate with `useSetSortOrder`.
   Serialized under `?sort=` (default `recommended`, omitted). Kept **separate**
   from filters because it is presentation, not a predicate: it only re-orders
@@ -245,7 +240,7 @@ source of truth, so all three stay linkable and shareable:
   lights the filter badge.
 - **The searched location** — `?q` / `?center` / `?bbox`, plus **`?cc`** (the
   searched country's ISO code). Read with a local parse helper, not a codec:
-  unlike filters or sort, these are *replaced* by a new search, not merged —
+  unlike filters or sort, these are _replaced_ by a new search, not merged —
   `preserveSearchState` re-encodes from an **empty** base, so a previous country
   can never leak into the next search. The region filter (`?region=`) is a Where
   too and goes with the old place: a new place search keeps the other filters,
@@ -261,7 +256,7 @@ source of truth, so all three stay linkable and shareable:
   path does not, so there is one claimed name and one encoder in both modes.
 
 - **Navigation** — the drawer stack is a pure function of the URL
-  (`resolveStack`) — of the *router's* location, which on a host page whose
+  (`resolveStack`) — of the _router's_ location, which on a host page whose
   anchor the widget declined to take is a `MemoryRouter`'s location rather than
   the address bar's (`mountDecision`). Nothing below the router can tell, which
   is the point. Back, swipe and Esc are one `dismiss`, history-aware: a
@@ -286,6 +281,16 @@ source of truth, so all three stay linkable and shareable:
   sit over the page they narrow (`NavHeader close`); the filter drawer over the
   calendar also marks its control `overlay`, so its loading and error chrome
   close the same way.
+  **Closing the filters shows their answers, never undoes them.** Every tap
+  writes the URL, so X, swipe, Esc and "Show N classes" all run the same
+  `backStep`, which for a `filters` entry lands on the results: over the search
+  or the calendar it steps back there, and DrawerStack rewrites the landed
+  entry's query to the answers tapped since, so no stale results entry is left
+  behind; over any other view, answers replace the filters' own entry with the
+  search, scoped to the place they were opened over, and none close it like any
+  view. A replace keeps the entry's `depth` and `from`, so Back from those
+  results still names the view before the filters, and a fresh link never takes
+  the host page back.
   **Nothing draws the history behind the view.** Back names where it goes, so
   the stacked edges that once stood for each panel a repeated X would pass
   through are gone, and with them the depth bookkeeping they needed.
@@ -298,6 +303,31 @@ source of truth, so all three stay linkable and shareable:
 Camera control always goes through the `MapController` seam
 (`src/hooks/use-map-controller.tsx`) — never a store, never the map directly.
 
+## Lifecycles are XState machines
+
+A store holds a value. A lifecycle — states that may only follow one another, a timer that
+moves between them, an intent the next event spends — is an **XState 5 machine** instead, so
+the legal states are one type and a transition table can be tested without React. Four exist:
+
+| Machine                              | Owns                                                               | Driven by                             |
+| ------------------------------------ | ------------------------------------------------------------------ | ------------------------------------- |
+| `lib/ownership.ts`                   | which `<sahaj-atlas>` owns the page, and the teardown grace window | `Widget.tsx`'s element callbacks      |
+| `lib/locate-machine.ts`              | the one position request the map's find-me and Near me share       | the locator (`hooks/use-locator.tsx`) |
+| `lib/challenge-machine.ts`           | one Turnstile frame's token, click prompt and blocked state        | `hooks/use-turnstile.ts`              |
+| `views/DrawerStack/sheet-machine.ts` | the phone sheet's stop and the intents a dismissal leaves          | `DrawerStack`                         |
+
+- **The machine module is pure**: no React, no DOM. Side effects are named actions the caller
+  supplies with `.provide()`, and each module has a node-lane table spec.
+- **React reads an actor through `useActorSelector`** (`hooks/use-actor-selector.ts`), one
+  primitive or snapshot-held value at a time. Do not add `@xstate/react`: it is a second
+  dependency in the eager graph for what that hook already does.
+- ⚠ **xstate is in both eager graphs** (`Widget.standalone.test.ts`), and it cost 11.6 KiB
+  (`scripts/check-bundle-size.mjs`). A fifth machine adds no library weight, but it is still a
+  decision: reach for one only when the state is a lifecycle, not a value.
+- ⚠ **A stopped actor ignores every later event, and a throwing action stops it.** Stop an actor
+  only when it owns a timer or a child, and from the same effect that created it, so StrictMode's
+  remount gets a fresh one. Supply only actions that cannot throw.
+
 ## Error boundaries (issue #89)
 
 **Where a boundary sits decides how far a failure propagates. `ERROR_POLICY`
@@ -308,7 +338,7 @@ two axes separate — an inner fallback must never re-throw to escalate.
   `useSuspenseQuery` at the top, then returns its header plus body — a boundary
   inside a view drops that view's header entirely. Add a body-level boundary
   only where a real seam exists: a child with its own suspense read below the
-  chrome (`CalendarGrid`, `DynamicEventsList`, the lazy `EventDetails` — exactly
+  chrome (`CalendarBody`, `DynamicEventsList`, the lazy `EventDetails` — exactly
   three places). Everywhere else, the drawer boundary catches.
 - **Fallbacks render their own chrome.** `DrawerChrome` rebuilds the header from
   the URL plus already-cached data (the region tree for a name, the titles
@@ -322,7 +352,7 @@ two axes separate — an inner fallback must never re-throw to escalate.
   `DrawerErrorBody` — never the chrome-ful pair, which would draw a second
   header.
 - **Body-level boundaries need `resetKeys`.** The drawer boundary keys on the
-  *pathname*, but a re-search or a filter change only moves the query string —
+  _pathname_, but a re-search or a filter change only moves the query string —
   without a `resetKeys` entry, one failure pins its error over every later
   attempt. Search excludes `?q` (only a label; typing never writes it — the URL
   changes when a place is picked).
@@ -331,17 +361,17 @@ two axes separate — an inner fallback must never re-throw to escalate.
   re-throws the cached error.
 - **One table covers empty states too, not only failures.** `FallbackKind` spans
   the five classified failures and the ways a screen ends up with nothing to act
-  on (`empty`, `no-results`, `no-nearby`, `country-site`, `unavailable`,
-  `share-unavailable`) — a barren region and a URL that never existed leave a
+  on (`empty`, `no-nearby`, `country-site`, `unavailable`) — a
+  barren region and a URL that never existed leave a
   viewer in the same position, so both render `FallbackPanel` and only the
-  policy row differs.
+  policy row differs. A list the filters emptied is the exception: the filters
+  are the explanation and the way out, so `FilterNotice` says so in one line
+  with its ways out as links, the same on every list.
   - **`unavailable`** is the row whose next step is a person: a full, ended, or
     closed class still exists, so `contact` leads with a number where one
     exists, and the recovery ladder (nearby classes) takes over otherwise. It is
     the **only** row entitled to a custom `message` — a caller may vary the
-    values a row uses, never the key itself. `share-unavailable` (#115) is
-    `unavailable` minus the onward link, because "see events nearby" would walk
-    the viewer away from the class they were trying to share.
+    values a row uses, never the key itself.
   - **A dead link is not a malfunction.** `color` is the tell: `danger`
     (`role="alert"`) for a real failure, `neutral` (`role="status"`) for a dead
     end or an empty list.
@@ -378,7 +408,7 @@ two axes separate — an inner fallback must never re-throw to escalate.
   the page's own global error events, and on a host page those belong to someone
   else.
 - **Above all of it is `RootBoundary`** (`App.tsx`, #92) — static, untranslated,
-  inline-styled. It catches failures in what the app is *built on*
+  inline-styled. It catches failures in what the app is _built on_
   (`Providers`, `BrandTheme`, the query client, the i18n boot), so it reads
   none of them: a rung that has to consult the thing that just broke is not a
   rung. It mounts twice — in `App` (both entries) and at the widget element's
@@ -396,6 +426,6 @@ two axes separate — an inner fallback must never re-throw to escalate.
 - Keep stores small and slice-focused. Add a new store rather than overloading
   an existing one.
 - Co-locate the `State` type, the `Action` type, and the `create<State &
-  Action>()` call, as the existing stores do.
+Action>()` call, as the existing stores do.
 - Read with selectors (`useViewState(s => s.zoom)` or `useShallow`) rather than
   pulling the whole store object into a component.

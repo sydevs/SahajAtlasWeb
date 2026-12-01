@@ -1,2 +1,2 @@
-export { Select, SelectItem, fieldChrome, panelChrome } from './Select'
-export type { SelectProps, SelectItemProps } from './Select'
+export { Select, SelectItem, FieldTrigger, fieldChrome } from './Select'
+export type { SelectProps, SelectItemProps, FieldTriggerProps } from './Select'

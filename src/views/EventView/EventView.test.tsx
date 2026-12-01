@@ -13,7 +13,6 @@ import { mockEvent } from '@/mocks/events'
 const livePreview = vi.hoisted(() => ({ active: false }))
 
 vi.mock('@/config/live-preview/protocol', () => ({ default: livePreview }))
-vi.mock('@/hooks/use-ip-location', () => ({ useIpLocation: () => null }))
 vi.mock('@mapbox/search-js-react', () => ({ Geocoder: () => null }))
 
 const render = () => {

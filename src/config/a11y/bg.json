@@ -7,22 +7,26 @@
   "common": {
     "loading": "Зареждане…",
     "finding_classes": "Търсим занимания…",
-    "settings": "Настройки"
+    "settings": "Настройки",
+    "expanded_map": "Карта"
   },
   "event": {
     "view_photo": "Преглед на снимката",
-    "pause_slideshow": "Пауза на слайдшоуто",
+    "photo_position": "Снимка %{current} от %{total}",
+    "previous_photo": "Предишна снимка",
+    "next_photo": "Следваща снимка",
+    "close_photo": "Затваряне на снимката",
     "copy_address": "Копиране на адреса"
   },
   "filters": {
-    "remove": "Премахване: %{label}"
+    "remove": "Премахване: %{label}",
+    "search_languages": "Търсене на езици"
   },
   "search": {
-    "results_showing": "Показани събития: %{shown} от %{total}",
+    "results_showing": "Показани занимания: %{shown} от %{total}",
     "dismiss_nearby_prompt": "Скриване"
   },
   "share": {
-    "copy_link": "Копиране на връзката",
     "share_on": "Споделяне: %{platform}",
     "qr_code": "QR код за %{title}"
   }

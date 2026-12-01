@@ -25,6 +25,13 @@ declare module 'i18next' {
     resources: { translation: typeof snapshot & MountedA11y }
     // Mirrors the runtime option in `config/i18n-options.ts`.
     returnEmptyString: true
+    /**
+     * i18next's default is `false`, and that default is an open door: `t()`'s loose overload
+     * takes ANY string the moment a `defaultValue` rides beside it, so a misspelled key
+     * type-checks and renders its own dotted name to a visitor — the failure this file exists
+     * to stop. With this, `ParseKeys` constrains every overload.
+     */
+    strictKeyChecks: true
   }
 }
 

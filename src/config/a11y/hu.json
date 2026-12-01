@@ -7,22 +7,26 @@
   "common": {
     "loading": "Betöltés…",
     "finding_classes": "Foglalkozások keresése…",
-    "settings": "Beállítások"
+    "settings": "Beállítások",
+    "expanded_map": "Térkép"
   },
   "event": {
     "view_photo": "Fotó megtekintése",
-    "pause_slideshow": "Diavetítés szüneteltetése",
+    "photo_position": "%{current}. fotó / %{total}",
+    "previous_photo": "Előző fotó",
+    "next_photo": "Következő fotó",
+    "close_photo": "Fotó bezárása",
     "copy_address": "Cím másolása"
   },
   "filters": {
-    "remove": "Eltávolítás: %{label}"
+    "remove": "Eltávolítás: %{label}",
+    "search_languages": "Nyelvek keresése"
   },
   "search": {
-    "results_showing": "Megjelenítve: %{shown} / %{total} esemény",
+    "results_showing": "Megjelenítve: %{shown} / %{total} foglalkozás",
     "dismiss_nearby_prompt": "Elvetés"
   },
   "share": {
-    "copy_link": "Hivatkozás másolása",
     "share_on": "Megosztás: %{platform}",
     "qr_code": "QR-kód: %{title}"
   }

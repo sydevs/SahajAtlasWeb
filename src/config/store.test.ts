@@ -8,6 +8,7 @@ import {
   useCameraSettled,
   useCameraTarget,
   useListingDraft,
+  useSearchFocus,
   useViewState,
 } from './store'
 
@@ -281,5 +282,16 @@ describe('useListingDraft', () => {
       .getState()
       .start({ key: 'add:/add', entry: 'e1' }, { draft: emptyDraft('UTC'), step: 'where' })
     expect(useListingDraft.getState().sender).toEqual({ email: '', note: '' })
+  })
+})
+
+describe('useSearchFocus', () => {
+  it('hands one request to the first search box that asks, and to no other', () => {
+    const { request, consume } = useSearchFocus.getState()
+
+    expect(consume()).toBe(false)
+    request()
+    expect(consume()).toBe(true)
+    expect(consume()).toBe(false)
   })
 })

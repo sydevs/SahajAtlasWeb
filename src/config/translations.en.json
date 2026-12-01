@@ -1,9 +1,19 @@
 {
   "calendar": {
-    "next": "Next",
-    "pick_date": "Pick a date",
-    "previous": "Previous",
-    "times_note": "Times are local to each class. Online classes show your time (%{zone}).",
+    "clear_filters": "Clear filters",
+    "day_count_one": "%{count} class",
+    "day_count_other": "%{count} classes",
+    "more_one": "+ %{count} class",
+    "more_other": "+ %{count} classes",
+    "next_7_days": "Next 7 days",
+    "next_class": "Next class: %{date}",
+    "none": "No classes",
+    "none_in_window": "No classes on these dates.",
+    "none_match_filters": "No classes match your filters on these dates.",
+    "see_calendar": "See calendar",
+    "see_list": "See list",
+    "share_title": "Meditation classes, %{dates}",
+    "times_note": "Online class times are in your time zone (%{zone}).",
     "title": "Calendar",
     "view_list": "List",
     "view_month": "Month",
@@ -20,27 +30,24 @@
       "cancel": "Cancel",
       "close": "Close",
       "copied": "Copied",
-      "explore": "Explore",
-      "loading": "Loading…",
+      "optional": "optional",
       "show_more": "Show more",
       "widget_label": "Free meditation classes"
     },
     "errors": {
-      "back_to_region": "See events in %{region}",
+      "back_to_region": "See classes in %{region}",
       "browse_countries": "Browse all countries",
-      "captcha_blocked": "The map can't load here right now, because its security check didn't respond. Try again later.",
+      "classes_near_city": "See classes near %{city}",
       "config": "This Atlas isn't set up correctly on this page.",
       "generic": "Something went wrong.",
-      "near_city": "See events near %{city}",
-      "no_events": "No events found.",
+      "no_classes": "No classes found.",
       "not_found": "We couldn't find what you were looking for.",
-      "not_found_event": "We couldn't find that event.",
+      "not_found_event": "We couldn't find that class.",
       "not_found_region": "We couldn't find that place.",
       "offline": "You appear to be offline.",
       "retry": "Try again",
       "search_label": "Or search for a place",
       "server": "Our servers are having trouble right now.",
-      "share_unavailable": "There is no link to share for this meditation yet.",
       "unavailable": "This program can’t be joined right now."
     },
     "feedback": {
@@ -52,6 +59,8 @@
       "nearby": "See other classes nearby"
     },
     "map": {
+      "close": "Close map",
+      "expand": "Expand map",
       "find_my_location": "Find my location",
       "location_failed": "We couldn’t get your location. Search for a place instead.",
       "location_not_available": "Location not available"
@@ -79,49 +88,48 @@
     },
     "settings": {
       "theme_auto": "System (Auto)",
-      "theme_dark": "Dark Theme",
-      "theme_light": "Light Theme",
-      "title": "Settings"
+      "theme_dark": "Dark theme",
+      "theme_light": "Light theme"
     }
-  },
-  "compact": {
-    "open": "Find a class near you"
   },
   "countries": {
     "browse_heading": "Or browse by country",
-    "title": "Free Meditation Classes"
+    "locating": "Finding your location…",
+    "near_city": "Classes near %{city}",
+    "near_me": "Classes near me",
+    "place_title": "Free meditation classes in %{place}",
+    "title": "Free meditation classes"
   },
   "event": {
     "actions": {
       "add_calendar": "Add to calendar",
       "contact": "Contact",
+      "copy_number": "Copy number",
       "directions": "Directions",
       "download_ics": "Download .ics file",
-      "pause_slideshow": "Pause slideshow",
       "share": "Share",
-      "view_photo": "View photo",
       "website": "Website"
     },
     "display": {
       "about": "About this class",
       "chip_today": "Today",
+      "class_ended": "This class is over",
+      "class_full": "This class is full",
       "contact_for_timing": "Contact host for timings",
       "contact_to_join_full": "Contact the host to join anyway",
       "contact_to_join_late": "Contact the host to join late",
       "distance_away": "%{distance} away",
       "distance_from_place": "%{distance} from %{place}",
       "distance_from_search": "%{distance} from the searched location",
-      "event_ended": "This event has ended",
-      "event_full": "This event is full",
       "first_session": "First session: %{date}",
-      "free_meditation_class": "Free Meditation Class",
+      "free_meditation_class": "Free meditation class",
       "hosted_from": "Hosted from %{city}",
       "next_session": "Next session: %{date}",
       "online": "Online",
       "online_joining_note": "Meeting link will be sent to you by email",
       "register_now": "Register Now",
       "registration_closed": "Registration closed",
-      "registration_external": "Registration for this event happens on another website",
+      "registration_external": "Registration for this class happens on another website",
       "registration_required": "Registration required",
       "room": "Room: %{room}",
       "see_nearby": "See nearby events",
@@ -134,13 +142,13 @@
       "type_class_monthly": "Monthly class",
       "type_class_weekly": "Weekly class",
       "type_course": "Course",
-      "type_oneoff": "One-off event",
+      "type_oneoff_class": "One-off class",
       "unverified_note": "This listing has not been verified by a local coordinator yet.",
       "unverified_title": "Unverified listing",
       "zone_time": "%{city} time"
     },
     "recurrence": {
-      "daily": "Every Day",
+      "daily": "Every day",
       "daily_n": "Every %{interval} days",
       "monthly_1st": "1st %{weekday} of every month",
       "monthly_2nd": "2nd %{weekday} of every month",
@@ -166,11 +174,17 @@
     "chrome": {
       "any_time": "Any time",
       "apply": "Apply",
-      "clear": "Clear all",
+      "clear": "Clear filters",
       "clear_one": "Clear",
-      "no_results": "No events match your filters.",
-      "remove": "Remove %{label}",
-      "title": "Filters"
+      "no_match": "No classes match",
+      "no_results_classes": "No classes match your filters.",
+      "show_classes_one": "Show %{count} class",
+      "show_classes_other": "Show %{count} classes",
+      "title": "Filters",
+      "widen_one": "Remove %{label} (%{count} class)",
+      "widen_other": "Remove %{label} (%{count} classes)",
+      "more_area_one": "%{count} more class in this area.",
+      "more_area_other": "%{count} more classes in this area."
     },
     "dates": {
       "from": "From",
@@ -181,24 +195,23 @@
       "to": "To"
     },
     "days": {
-      "label": "Day of week"
+      "short_label": "Day"
     },
     "format": {
       "any": "Any",
       "label": "Format",
       "offline": "In person",
-      "online": "Online"
+      "online": "Online",
+      "question": "Online or in person"
     },
     "language": {
       "all": "All languages",
-      "empty": "No languages available",
+      "count_one": "%{count} language",
+      "count_other": "%{count} languages",
       "label": "Language"
     },
-    "region": {
-      "all": "All regions",
-      "empty": "No regions found",
-      "label": "Region",
-      "search": "Search regions…"
+    "more": {
+      "label": "More filters"
     },
     "time": {
       "afternoon": "Afternoon",
@@ -206,11 +219,21 @@
       "label": "Time of day",
       "morning": "Morning",
       "night": "Night"
+    },
+    "when": {
+      "count_one": "%{count} timing",
+      "count_other": "%{count} timings",
+      "label": "When"
+    },
+    "where": {
+      "label": "Where",
+      "near_me": "Near me",
+      "scope": "%{near} within %{distance}, plus %{online} online"
     }
   },
   "online": {
     "subtitle": "Join from anywhere",
-    "title": "Online Classes"
+    "title": "Online classes"
   },
   "registration": {
     "errors": {
@@ -221,46 +244,49 @@
     "form": {
       "captcha_blocked": "We couldn't load the security check, so you can't register just yet.",
       "captcha_retry": "The security check needs doing again. Wait for it to refresh, then register once more.",
+      "checking": "Checking you’re not a robot…",
+      "confirm_email": "We’ll email a confirmation to %{email} shortly.",
+      "confirmed_title": "You’re registered",
       "email": "Your email",
       "error_title": "Something went wrong",
+      "first_class": "Your first class",
       "followup": "Email confirmation sent",
       "invite_friend": "Invite a friend along",
       "name": "Your name",
       "okay": "Okay",
       "online_notice": "The link to join this class online will be emailed to you.",
-      "online_notice_title": "Online Session",
+      "online_notice_title": "Online session",
       "privacy_policy": "By registering you confirm you agree to receive follow up messages about this and similar events, in accordance with our <link>privacy policy</link>.",
+      "reassurance": "Free, with no account needed.",
+      "register_when_check_loads": "You can register once the security check loads.",
+      "security_check": "Please complete the security check above.",
+      "see_you": "See you on %{date}.",
       "show_more_dates": "Show more dates",
       "starting_date": "Starting date",
       "submit": "Register",
       "subscribe": "Send me news about meditation programmes near me",
-      "title": "Register for Meditation"
+      "title": "Register for this class"
     },
     "questions": {
       "aspirations": "What are you hoping to get out of this?",
       "experience": "Have you practised Sahaja Yoga meditation before?",
       "questions": "Do you have any questions for us?",
-      "referral": "How did you hear about this event?"
+      "referral": "How did you hear about this class?"
     }
   },
   "search": {
     "chrome": {
-      "placeholder": "Search for events near…",
+      "placeholder": "Enter your city or postcode",
       "title": "Search"
     },
     "country_site": {
       "cta": "Visit the %{country} website",
       "title": "No classes listed in %{country} yet."
     },
-    "nearby_prompt": {
-      "dismiss": "Dismiss",
-      "title": "Looking for classes near %{city}?"
-    },
     "results": {
       "farther": "Show distant events",
       "more": "Show more",
-      "no_nearby": "No events within %{km} km.",
-      "showing": "Showing %{shown} of %{total} events"
+      "no_nearby_classes": "No classes within %{km} km."
     },
     "sort": {
       "closest": "Closest",
@@ -270,14 +296,16 @@
     }
   },
   "share": {
+    "copy_failed_pointer": "Couldn’t copy it. The link below is selected: press Ctrl+C, or ⌘C on a Mac.",
+    "copy_failed_touch": "Couldn’t copy it. Press and hold the link below, then choose Copy.",
     "copy_link": "Copy link",
+    "email": "Email",
+    "link_copied": "Link copied",
     "native": "Share…",
     "qr_download": "Download for printing",
     "qr_failed": "The QR code didn’t load. Check your connection, then close and reopen this.",
     "qr_hint": "Print this on posters or flyers. People can point their phone camera at it to open this class.",
-    "qr_title": "QR code for posters",
-    "share_on": "Share on %{platform}",
-    "title": "Share Meditation"
+    "qr_title": "QR code for posters"
   },
   "submit": {
     "about": {
