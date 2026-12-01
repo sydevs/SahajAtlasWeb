@@ -236,6 +236,30 @@ describe('the declaration', () => {
     ).toEqual([])
   })
 
+  it('carries both English plural forms on a marked plural leaf too', () => {
+    // The assertion above reads the BUILT tree, which a marked leaf never reaches, so nothing
+    // held its forms: delete `other` from `emails.sessions_count` and this lane stays green while
+    // SahajCloud spreads what it finds and a registrant email renders the raw suffixed key.
+    const marks = nodes.filter(([, node]) => node.reader).map(([key]) => key)
+    const plurals = leaves.filter(
+      ([key, leaf]) =>
+        leaf.plural && marks.some((mark) => key === mark || key.startsWith(`${mark}.`)),
+    )
+
+    expect(plurals.length).toBeGreaterThan(0)
+
+    const wrong = plurals.filter(([, leaf]) => {
+      const forms = Object.keys((leaf.default ?? {}) as Record<string, unknown>)
+
+      return !forms.includes('one') || !forms.includes('other')
+    })
+
+    expect(
+      wrong.map(([key]) => key),
+      'a marked plural leaf declares `one` and `other`',
+    ).toEqual([])
+  })
+
   it('renames only from a key it no longer declares', () => {
     // `renamedFrom` asks SahajCloud for another key's translations (sydevs/SahajCloud#1317). A
     // source the declaration still holds is live copy, so claiming it would give one key's
