@@ -70,9 +70,12 @@ paths:
     atlas translation key, and SahajCloud composes nothing.
     - **The mark is read, never a list of tab names**, by `englishDefaults`, the `DeclaredTranslations`
       type, `scripts/bundle-translation-defaults.mjs` and `TRANSLATION_SELECT` — so a marked key
-      reaches no bundle, types no `t()` call, and is asked of the API by nothing. Dropping a mark
-      ships email templates to every host page; `translations.test.ts` pins the set and the one
-      reader name.
+      reaches no bundle and types no `t()` call. Dropping a mark ships email templates to every
+      host page; `translations.test.ts` pins the set and the one reader name.
+      ⚠ **Only a marked TAB is left out of the select.** `TRANSLATION_SELECT` asks for `common`
+      whole (`src/config/api/fetch.ts`), so `common.chrome.widget_label` comes back with it and
+      reaches i18next on every host page. A mark nested inside a selected tab keeps a key out of
+      the bundle and the `t()` type, not off the wire.
     - **It still needs an English `default` and a translator note**, like every other leaf: that
       English is the floor SahajCloud writes for a locale nobody has translated.
   - `src/config/translations.test.ts` holds the declaration and the call sites against each other

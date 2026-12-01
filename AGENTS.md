@@ -123,7 +123,8 @@ pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
   SahajCloud's admin, and a `default` is only where a key starts. **This file declares the keys
   SahajCloud's own server reads too** — `emails`, `seo`, `event.title`,
   `common.chrome.widget_label` and `submit` — each marked `reader`, which keeps it out of the boot
-  English, the `t()` key type, the bundle and the widget's `select` (sydevs/SahajCloud#1324).
+  English, the `t()` key type and the bundle, and a marked TAB out of the widget's `select`
+  (sydevs/SahajCloud#1324).
   SahajCloud composes nothing and declares no atlas key of its own.
   A string only a screen
   reader speaks — an `aria-label`, an `sr-only` span, a live-region announcement — lives in
