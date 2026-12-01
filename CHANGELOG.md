@@ -848,6 +848,14 @@ no-referrer`.
 
 ### Fixed
 
+- **The calendar's week view no longer jumps as its classes arrive.** ([#579]) Its loading screen
+  drew the month view's shape: on a computer a full-width panel that then collapsed to the 352px
+  side panel, and on a phone a header 40px short of the one that replaced it for any week carrying
+  a year — so everything below the header moved. The week's dates now sit on their own line, under
+  the Month / Week / List switch rather than beside it, at every width, which is 40px taller than
+  before for weeks that used to fit one line and the same height for every other week. No
+  parameter, origin or CSP change.
+
 - **A place page's search box no longer jumps down when the page finishes loading.** ([#565]) The
   loading screen draws the city's own subtitle under its name, as the loaded page does, so the
   search box and everything under it stay where they were. A place with no subtitle of its own,
@@ -1644,3 +1652,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#529]: https://github.com/sydevs/SahajAtlasWeb/pull/529
 [#542]: https://github.com/sydevs/SahajAtlasWeb/pull/542
 [#565]: https://github.com/sydevs/SahajAtlasWeb/pull/565
+[#579]: https://github.com/sydevs/SahajAtlasWeb/pull/579
