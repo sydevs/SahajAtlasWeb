@@ -22,6 +22,7 @@ export const EVENT_SUBMISSION_FIELDS = [
   'languages',
   'contactName',
   'contactPhone',
+  'contactEmail',
   'description',
   'website',
   'eventType',

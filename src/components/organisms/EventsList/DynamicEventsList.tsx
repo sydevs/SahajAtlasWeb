@@ -192,7 +192,7 @@ export function DynamicEventsList({
           so the flow opens with none and its address search starts unbiased (#147). */}
       <div data-sy-add-class>
         <List>
-          <ListItem {...addClass} icon={<Plus aria-hidden size={20} />} />
+          <ListItem {...addClass} action icon={<Plus aria-hidden size={18} />} />
         </List>
       </div>
     </>

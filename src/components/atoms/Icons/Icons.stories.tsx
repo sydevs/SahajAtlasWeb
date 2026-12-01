@@ -2,12 +2,14 @@ import type { Story, StoryDefault } from '@ladle/react'
 
 import {
   ArrowUpRight,
+  CalendarClock,
   CalendarDays,
   CalendarPlus,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleOff,
   Copy,
   Download,
   Funnel,
@@ -19,6 +21,7 @@ import {
   LocateFixed,
   MapPin,
   MessageCircle,
+  MessageSquare,
   Monitor,
   Moon,
   MoonStar,
@@ -31,6 +34,8 @@ import {
   Share,
   Sun,
   Sunrise,
+  UserRound,
+  UserX,
   X,
 } from 'lucide-react'
 
@@ -59,12 +64,14 @@ export default {
  */
 const ICONS = [
   { name: 'ArrowUpRight', Icon: ArrowUpRight },
+  { name: 'CalendarClock', Icon: CalendarClock },
   { name: 'CalendarDays', Icon: CalendarDays },
   { name: 'CalendarPlus', Icon: CalendarPlus },
   { name: 'Check', Icon: Check },
   { name: 'ChevronDown', Icon: ChevronDown },
   { name: 'ChevronLeft', Icon: ChevronLeft },
   { name: 'ChevronRight', Icon: ChevronRight },
+  { name: 'CircleOff', Icon: CircleOff },
   { name: 'Copy', Icon: Copy },
   { name: 'Download', Icon: Download },
   { name: 'Funnel', Icon: Funnel },
@@ -76,6 +83,7 @@ const ICONS = [
   { name: 'LocateFixed', Icon: LocateFixed },
   { name: 'MapPin', Icon: MapPin },
   { name: 'MessageCircle', Icon: MessageCircle },
+  { name: 'MessageSquare', Icon: MessageSquare },
   { name: 'Monitor', Icon: Monitor },
   { name: 'Moon', Icon: Moon },
   { name: 'MoonStar', Icon: MoonStar },
@@ -88,6 +96,8 @@ const ICONS = [
   { name: 'Share', Icon: Share },
   { name: 'Sun', Icon: Sun },
   { name: 'Sunrise', Icon: Sunrise },
+  { name: 'UserRound', Icon: UserRound },
+  { name: 'UserX', Icon: UserX },
   { name: 'X', Icon: X },
 ] as const
 

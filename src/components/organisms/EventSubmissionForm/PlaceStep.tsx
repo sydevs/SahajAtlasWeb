@@ -12,6 +12,7 @@ import { Input } from '@/components/atoms/Input'
 import { RadioGroup } from '@/components/atoms/RadioGroup'
 import { FormField } from '@/components/molecules/FormField'
 import { MapSearch, type MapSearchProps } from '@/components/organisms/Mapbox/MapSearch'
+import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 import { textIssues } from '@/lib/event-submission'
 
 /**
@@ -73,7 +74,7 @@ export function PlaceStep({
             as="fieldset"
             error={errors.address && t('submit.errors.address_required')}
             help={t('submit.where.address_help')}
-            label={t('submit.where.address_label')}
+            label={t('submit.where.venue_address_label')}
             name="submit-address"
           >
             <PlaceField
@@ -107,7 +108,7 @@ export function PlaceStep({
             error={roomIssues}
             help={t('submit.where.room_help')}
             htmlFor="submit-room"
-            label={t('submit.where.room_label')}
+            label={t('submit.where.room_floor_label')}
           >
             {(control) => (
               <Input
@@ -144,7 +145,7 @@ export function PlaceStep({
             required
             as="fieldset"
             error={errors.city && t('submit.errors.city_required')}
-            help={t('submit.where.city_help')}
+            help={t('submit.where.city_admins_help')}
             label={t('submit.where.city_label')}
             name="submit-city"
           >
@@ -178,6 +179,8 @@ function PlaceField({
 } & Omit<MapSearchProps, 'value' | 'onChange'>) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
+  const [searching, setSearching] = useState(false)
+  const reduceMotion = usePrefersReducedMotion()
 
   if (picked) {
     return (
@@ -198,5 +201,36 @@ function PlaceField({
     )
   }
 
-  return <MapSearch permanent value={text} onChange={setText} {...field} />
+  // The suggestion list opens under the field, inside the panel's scrolling body, so a field low
+  // in the panel had its list cut off. While the field has focus, room the size of the list is
+  // held under the step, and the body scrolls the field to its top so the list opens into it.
+  return (
+    <div
+      className={searching ? 'pb-64' : undefined}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setSearching(false)
+      }}
+      onFocus={(event) => {
+        setSearching(true)
+
+        const field = event.currentTarget
+        const body = field.closest<HTMLElement>('[data-band="body"]')
+
+        // After the room is laid out, so there is somewhere to scroll to.
+        requestAnimationFrame(() => {
+          if (!body) return
+          body.scrollTo({
+            top:
+              body.scrollTop +
+              field.getBoundingClientRect().top -
+              body.getBoundingClientRect().top -
+              8,
+            behavior: reduceMotion ? 'auto' : 'smooth',
+          })
+        })
+      }}
+    >
+      <MapSearch permanent value={text} onChange={setText} {...field} />
+    </div>
+  )
 }

@@ -1391,7 +1391,7 @@
               "default": "Zoom or similar",
               "description": "Line under the Online choice."
             },
-            "address_label": {
+            "venue_address_label": {
               "type": "string",
               "default": "Address of the venue",
               "description": "Label of the address search."
@@ -1421,7 +1421,7 @@
               "default": "What people will see on the door. If you leave the class name blank, this names the class.",
               "description": "Help under the building name field."
             },
-            "room_label": {
+            "room_floor_label": {
               "type": "string",
               "default": "Room or floor",
               "description": "Label of the room field. Also the row label on Check."
@@ -1456,7 +1456,7 @@
               "default": "Search for a city",
               "description": "Placeholder and accessible name of the city search."
             },
-            "city_help": {
+            "city_admins_help": {
               "type": "string",
               "default": "The city the class is hosted from, so the right admins review it.",
               "description": "Help under the city search."
@@ -1600,11 +1600,6 @@
               "default": "Class name",
               "description": "Label of the class name field. Also the row label on Check."
             },
-            "title_guidance": {
-              "type": "string",
-              "default": "Just the name, no times or links.",
-              "description": "Help under the class name field."
-            },
             "title_keep": {
               "type": "string",
               "default": "Leave blank to keep the name it has now.",
@@ -1662,6 +1657,11 @@
               "default": "Who can people contact?",
               "description": "Heading of the contact fields on Details. Also the row label on Check."
             },
+            "toggle": {
+              "type": "string",
+              "default": "Show a contact on the listing",
+              "description": "Switch over the contact fields on Details. Off, the listing shows no contact, and a correction clears the one it has."
+            },
             "name_label": {
               "type": "string",
               "default": "Name",
@@ -1671,6 +1671,16 @@
               "type": "string",
               "default": "Phone",
               "description": "Label of the contact phone field."
+            },
+            "email_label": {
+              "type": "string",
+              "default": "Email",
+              "description": "Label of the contact email field, under the contact toggle."
+            },
+            "email_keep": {
+              "type": "string",
+              "default": "Leave blank to keep the email it has now.",
+              "description": "Help under the contact email field in a correction: the widget never shows a class’s stored email, so blank keeps it."
             }
           },
           "additionalProperties": false
@@ -1753,11 +1763,6 @@
               "default": "Not added",
               "description": "An empty optional row on Check."
             },
-            "name_auto": {
-              "type": "string",
-              "default": "Named after the building when it’s added",
-              "description": "The class name line on Check when the visitor left it blank: SahajCloud names it from the building, or the street, and the time of day."
-            },
             "online_line": {
               "type": "string",
               "default": "Online, hosted from %{city}",
@@ -1768,17 +1773,17 @@
               "default": "About you",
               "description": "Heading of the sender’s own fields on Check."
             },
-            "email_label": {
+            "sender_email_label": {
               "type": "string",
               "default": "Your email (not shown)",
               "description": "Label of the sender’s email."
             },
-            "email_help": {
+            "sender_email_help": {
               "type": "string",
               "default": "Only our admins see it, in case they have a question.",
               "description": "Help under the About you heading."
             },
-            "note_label": {
+            "admin_note_label": {
               "type": "string",
               "default": "Note for our admins",
               "description": "Label of the sender’s optional note."

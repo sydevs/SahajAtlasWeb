@@ -55,10 +55,14 @@ const CHANGE_ROWS: ChangeRow[] = [
   { id: 'zone', label: 'submit.summary.zone', fields: ['timeZone'] },
   { id: 'where', label: 'submit.summary.where', fields: ['eventType', 'address', 'city'] },
   { id: 'venue', label: 'submit.where.venue_name_label', fields: ['venueName'] },
-  { id: 'room', label: 'submit.where.room_label', fields: ['room'] },
+  { id: 'room', label: 'submit.where.room_floor_label', fields: ['room'] },
   { id: 'link', label: 'submit.where.online_url_label', fields: ['onlineUrl'] },
   { id: 'languages', label: 'submit.details.languages_label', fields: ['languages'] },
-  { id: 'contact', label: 'submit.contact.title', fields: ['contactName', 'contactPhone'] },
+  {
+    id: 'contact',
+    label: 'submit.contact.title',
+    fields: ['showContact', 'contactName', 'contactPhone', 'contactEmail'],
+  },
   { id: 'description', label: 'submit.about.description_label', fields: ['description'] },
   { id: 'website', label: 'submit.details.website_label', fields: ['website'] },
 ]
@@ -141,12 +145,15 @@ export function CheckStep({
       )}
 
       <section className="flex flex-col gap-3">
-        <GroupHeading help={t('submit.review.email_help')} title={t('submit.review.you_title')} />
+        <GroupHeading
+          help={t('submit.review.sender_email_help')}
+          title={t('submit.review.you_title')}
+        />
         <FormField
           required
           error={emailError && t('common.form_errors.email')}
           htmlFor="submit-sender-email"
-          label={t('submit.review.email_label')}
+          label={t('submit.review.sender_email_label')}
         >
           {(control) => (
             <Input
@@ -159,7 +166,7 @@ export function CheckStep({
             />
           )}
         </FormField>
-        <FormField optional htmlFor="submit-note" label={t('submit.review.note_label')}>
+        <FormField optional htmlFor="submit-note" label={t('submit.review.admin_note_label')}>
           {(control) => (
             <Textarea
               {...control}
@@ -212,10 +219,12 @@ function useLines() {
       room: online ? '' : from.room.trim(),
       link: online ? from.onlineUrl.trim() : '',
       languages: from.languages.map(languageLabel).join(', '),
-      contact: [from.contactName, from.contactPhone]
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .join(' · '),
+      contact: from.showContact
+        ? [from.contactName, from.contactPhone, from.contactEmail]
+            .map((part) => part.trim())
+            .filter(Boolean)
+            .join(' · ')
+        : '',
       description: from.description.trim(),
       website: from.website.trim(),
     }
@@ -276,15 +285,6 @@ function Listing({
   return (
     <SummaryList
       rows={[
-        // A class left unnamed is named when it is published, so its line says so rather than
-        // offering to add a name it does not need.
-        lines.title
-          ? row('title', 'submit.details.name_label', 'details', lines.title)
-          : {
-              ...row('title', 'submit.details.name_label', 'details', lines.title),
-              value: t('submit.review.name_auto'),
-              muted: true,
-            },
         {
           ...row('when', 'submit.summary.when', 'when', lines.when),
           value: (

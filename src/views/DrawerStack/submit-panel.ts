@@ -18,7 +18,13 @@ export function submitSheetChrome(isWide: boolean): {
 } {
   if (!isWide) return { direction: 'bottom', className: '!h-auto max-h-[70%]' }
 
-  // Docked to the bottom corner. `lg` re-states the top because the right variant's own
-  // `lg:inset-y-4` would otherwise put it back.
-  return { direction: 'right', className: '!top-auto !h-auto max-h-[70%] lg:!top-auto' }
+  // Docked to the bottom corner, and as tall as its step up to the map's control row: 16px inset
+  // above that row, its 40px, a 16px gap, and the 16px inset below the panel. `lg` re-states the
+  // top because the right variant's own `lg:inset-y-4` would otherwise put it back.
+  // shortcut: the row's height is a constant here; measure the column if it ever grows a second
+  // row on a wide map (the find-me button only steps back in where the filter buttons hide).
+  return {
+    direction: 'right',
+    className: '!top-auto !h-auto max-h-[calc(100%-88px)] lg:!top-auto',
+  }
 }

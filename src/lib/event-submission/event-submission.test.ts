@@ -315,11 +315,29 @@ describe('a new listing', () => {
     ).toMatchObject({ monthlyMode: 'weekday', weekNumber: '-1', weekdayOfMonth: 'TU' })
   })
 
-  it("sends the building as the address's venue name, and no contact email", () => {
+  it("sends the building as the address's venue name", () => {
     const patch = newListingPatch(inPerson({ venueName: 'Balham Library' }))
 
     expect(patch.address).toMatchObject({ venueName: 'Balham Library' })
-    expect(EVENT_SUBMISSION_FIELDS).not.toContain('contactEmail')
+  })
+
+  it('sends a contact only while it is switched on', () => {
+    const contact = { contactName: 'Ada', contactPhone: '020', contactEmail: 'ada@example.org' }
+
+    expect(newListingPatch(inPerson({ ...contact, showContact: true }))).toMatchObject(contact)
+    expect(newListingPatch(inPerson({ ...contact, showContact: false }))).not.toHaveProperty(
+      'contactName',
+    )
+    expect(EVENT_SUBMISSION_FIELDS).toContain('contactEmail')
+  })
+
+  it('needs a real address in the contact email, and only while the contact is shown', () => {
+    expect(stepErrors('details', inPerson({ showContact: true, contactEmail: 'ada@' }))).toEqual({
+      contactEmail: true,
+    })
+    expect(stepErrors('details', inPerson({ showContact: false, contactEmail: 'ada@' }))).toEqual(
+      {},
+    )
   })
 
   it('writes the description as paragraphs of rich text', () => {
@@ -476,10 +494,13 @@ describe('draftLocation', () => {
 
 describe('the live listing', () => {
   it('fills in from the draft, under the title it is given', () => {
-    const preview = previewEvent(inPerson({ room: 'Hall 2', contactName: 'Ada' }), {
-      path: '/add',
-      title: 'Evening Meditation at 10 Downing Street',
-    })
+    const preview = previewEvent(
+      inPerson({ room: 'Hall 2', showContact: true, contactName: 'Ada' }),
+      {
+        path: '/add',
+        title: 'Evening Meditation at 10 Downing Street',
+      },
+    )
 
     expect(preview.title).toBe('Evening Meditation at 10 Downing Street')
     expect(preview.address?.room).toBe('Hall 2')
@@ -697,5 +718,30 @@ describe('the schedule helpers', () => {
     expect(monthlyOptions('')).toEqual(['date'])
     expect(resolvedMonthlyBy('2026-11-29', 'weekday')).toBe('last')
     expect(resolvedMonthlyBy('2026-11-03', 'last')).toBe('weekday')
+  })
+})
+
+describe('a correction to the contact', () => {
+  it('clears name, phone and the stored email when the contact is switched off', () => {
+    const base = eventToDraft(publishedEvent({ contactName: 'Ada', contactPhone: '020' }))
+
+    expect(base.showContact).toBe(true)
+
+    const { proposed } = buildEventSubmission(
+      { ...base, showContact: false },
+      { eventId: 507, baseDraft: base },
+    )
+
+    expect(proposed).toMatchObject({ contactName: null, contactPhone: null, contactEmail: null })
+  })
+
+  it('keeps the stored email when the field is left blank', () => {
+    const base = eventToDraft(publishedEvent({ contactName: 'Ada' }))
+    const { proposed } = buildEventSubmission(
+      { ...base, contactPhone: '020' },
+      { eventId: 507, baseDraft: base },
+    )
+
+    expect(proposed).not.toHaveProperty('contactEmail')
   })
 })

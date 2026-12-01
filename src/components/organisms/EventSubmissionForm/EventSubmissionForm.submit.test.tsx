@@ -330,8 +330,10 @@ describe('a new listing', () => {
       (button) => button.getAttribute('aria-label') ?? '',
     )
 
-    expect(buttons).toContain('submit.review.edit: submit.details.name_label')
+    // A new class is named by SahajCloud, so Check has no name line to edit.
+    expect(buttons).not.toContain('submit.review.edit: submit.details.name_label')
     expect(buttons).toContain('submit.review.edit: submit.summary.where')
+    expect(buttons).toContain('submit.review.add: submit.contact.title')
     expect(buttons).toContain('submit.review.add: submit.details.website_label')
     expect(container.textContent).toContain('submit.review.not_added')
 
@@ -375,7 +377,11 @@ describe('a new listing', () => {
 })
 
 describe('a correction', () => {
-  const published = (): ListingDraft => ({ ...inPerson, contactPhone: '020 7946 0000' })
+  const published = (): ListingDraft => ({
+    ...inPerson,
+    showContact: true,
+    contactPhone: '020 7946 0000',
+  })
 
   it('opens on "What needs fixing?", and an answer opens only its own step', async () => {
     const root = await mount({ initial: published(), correcting: true, startAt: 'fix' })

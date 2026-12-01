@@ -44,8 +44,10 @@ const filled: ListingDraft = {
   endTime: '20:30',
   repeats: 'weekly',
   weekdays: ['TH'],
+  showContact: true,
   contactName: 'Ada',
   contactPhone: '+44 20 7946 0000',
+  contactEmail: 'ada@example.org',
   description: 'A guided meditation for beginners. Bring a shawl.',
 }
 

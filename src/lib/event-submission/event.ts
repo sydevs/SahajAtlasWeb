@@ -65,8 +65,11 @@ export const eventToDraft = (event: Event): ListingDraft => {
     endsOn: until !== null,
     endDate: until ? untilDay(until) : '',
     timeZone,
+    showContact: Boolean(event.contactName || event.contactPhone),
     contactName: event.contactName ?? '',
     contactPhone: event.contactPhone ?? '',
+    // The widget never reads a class's contact address, so a correction starts it blank.
+    contactEmail: '',
     description: lexicalToText(event.description),
     title: event.title,
     languages: event.languages,

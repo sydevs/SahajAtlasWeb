@@ -76,8 +76,12 @@ export type ListingDraft = {
   endDate: string
   /** IANA zone the date and times are read in. */
   timeZone: string
+  /** "Who can people contact?" is switched on: the contact below is published. */
+  showContact: boolean
   contactName: string
   contactPhone: string
+  /** Blank in a correction keeps the stored address: the widget never reads a class's own. */
+  contactEmail: string
   description: string
   title: string
   languages: string[]
@@ -136,8 +140,12 @@ export const emptyDraft = (timeZone: string, languages: string[] = []): ListingD
   endsOn: false,
   endDate: '',
   timeZone,
+  // Off until the visitor adds one: someone adding a class for another host should not publish
+  // their own number by default.
+  showContact: false,
   contactName: '',
   contactPhone: '',
+  contactEmail: '',
   description: '',
   title: '',
   languages,

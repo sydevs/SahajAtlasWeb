@@ -104,8 +104,11 @@ export const draftToPatch = (
       draft.languages.length > 0
         ? (draft.languages as NonNullable<ProposedEventPatch['languages']>)
         : undefined,
-    contactName: text(draft.contactName),
-    contactPhone: text(draft.contactPhone),
+    // Switched off, the contact is cleared. A blank email is left out, not cleared: the widget
+    // never reads a published class's address, so blank means "keep it".
+    contactName: draft.showContact ? text(draft.contactName) : null,
+    contactPhone: draft.showContact ? text(draft.contactPhone) : null,
+    contactEmail: draft.showContact ? (text(draft.contactEmail) ?? undefined) : null,
     website: isWebUrl(draft.website) ? draft.website.trim() : null,
     description: plainTextToLexical(draft.description) as ProposedEventPatch['description'],
     ...(online
@@ -187,6 +190,9 @@ export const buildEventSubmission = (
   }
 
   const proposed = diffPatch(draftToPatch(correction.baseDraft), draftToPatch(draft))
+
+  // The base never knows the stored email, so switching the contact off clears it explicitly.
+  if (correction.baseDraft.showContact && !draft.showContact) proposed.contactEmail = null
   // A correction re-places the class only when the visitor picked a new place.
   const location = same(draftPlace(draft), draftPlace(correction.baseDraft))
     ? {}

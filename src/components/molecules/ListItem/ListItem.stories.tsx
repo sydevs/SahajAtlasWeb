@@ -1,6 +1,7 @@
 import type { Story, StoryDefault } from '@ladle/react'
 
 import { CircleFlag } from 'react-circle-flags'
+import { Plus } from 'lucide-react'
 
 import { StoryWrapper, StorySection } from '../../ladle'
 
@@ -64,6 +65,24 @@ export const Default: Story = () => (
             label="India"
           />
           <ListItem count={3} href="#country" label="No flag available" />
+        </List>
+      </div>
+    </StorySection>
+
+    <StorySection
+      description="An action row: the add-a-class row that ends a list, set off by a line, its glyph in a tinted circle and its line under the label at body weight."
+      title="Action"
+    >
+      <div className="max-w-md overflow-hidden rounded-lg border border-divider">
+        <List>
+          <ListItem count={12} href="#country" label="London" />
+          <ListItem
+            action
+            description="Run one, or know of one? Our admins check it before it appears."
+            href="#add"
+            icon={<Plus aria-hidden size={18} />}
+            label="Add a class in London to the map"
+          />
         </List>
       </div>
     </StorySection>

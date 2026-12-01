@@ -19,6 +19,7 @@ export type ListingField =
   | 'endDate'
   | 'languages'
   | 'website'
+  | 'contactEmail'
   | 'details'
 
 export type ListingErrors = Partial<Record<ListingField, true>>
@@ -89,6 +90,9 @@ export const stepErrors = (
     if (draft.languages.length === 0) errors.languages = true
     // Refused here rather than dropped by the patch, where it would silently clear a stored one.
     if (draft.website.trim() && !isWebUrl(draft.website)) errors.website = true
+    if (draft.showContact && draft.contactEmail.trim() && !isEmail(draft.contactEmail)) {
+      errors.contactEmail = true
+    }
   }
 
   return errors
@@ -113,7 +117,16 @@ const STEP_FIELDS: Record<ListingSection, (keyof ListingDraft)[]> = {
     'endDate',
     'timeZone',
   ],
-  details: ['languages', 'contactName', 'contactPhone', 'description', 'title', 'website'],
+  details: [
+    'languages',
+    'showContact',
+    'contactName',
+    'contactPhone',
+    'contactEmail',
+    'description',
+    'title',
+    'website',
+  ],
 }
 
 /** Whether `draft` differs from `base` in any field `step` fills in. */

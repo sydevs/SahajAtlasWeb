@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 
 import { type StepProps, CONTACT_MAX, GroupHeading, StepHeading, TITLE_MAX } from './fields'
 
+import { Checkbox } from '@/components/atoms/Checkbox'
 import { Dropdown } from '@/components/atoms/Dropdown'
 import { Input } from '@/components/atoms/Input'
 import { FieldTrigger } from '@/components/atoms/Select'
@@ -24,9 +25,10 @@ const ISSUE_WORDS = {
 } as const satisfies Record<TextIssue, TranslationKey>
 
 /**
- * Details: the class's name, its languages, its website, who to contact and what to expect. Only
- * the language is needed. A time, a link or "free" in the name brings a hint that never blocks:
- * a class called "Free Spirit Hall" must still be sendable.
+ * Details: what to expect, its languages, its website and who to contact. Only the language is
+ * needed. A new class is named by SahajCloud from its building and time of day, so only a
+ * correction asks for a name, where a time, a link or "free" in it brings a hint that never
+ * blocks: a class called "Free Spirit Hall" must still be sendable.
  */
 export function DetailsStep({
   draft,
@@ -37,7 +39,7 @@ export function DetailsStep({
 }: StepProps & {
   /** Languages the classes nearby are held in, offered beside the ones already chosen. */
   languageOptions: string[]
-  /** A correction's blank name keeps the published one, rather than taking the auto-title. */
+  /** A correction can rename the class, and a blank name keeps the published one. */
   correction: boolean
 }) {
   const { t } = useTranslation()
@@ -52,29 +54,42 @@ export function DetailsStep({
     ? t('submit.details.name_warning', {
         parts: issues.map((issue) => t(ISSUE_WORDS[issue])).join(', '),
       })
-    : correction
-      ? t('submit.details.title_keep')
-      : t('submit.details.title_guidance')
+    : t('submit.details.title_keep')
 
   return (
     <div className="flex flex-col gap-5">
       <StepHeading intro={t('submit.details.intro')} title={t('submit.details.title')} />
 
-      <FormField
-        optional
-        help={<span aria-live="polite">{titleHelp}</span>}
-        htmlFor="submit-title"
-        label={t('submit.details.name_label')}
-      >
+      <FormField optional htmlFor="submit-description" label={t('submit.about.description_label')}>
         {(control) => (
-          <Input
+          <Textarea
             {...control}
-            maxLength={TITLE_MAX}
-            value={draft.title}
-            onChange={(event) => onChange({ title: event.target.value })}
+            maxLength={userSubmissionValueMax('message')}
+            placeholder={t('submit.about.description_placeholder')}
+            rows={4}
+            value={draft.description}
+            onChange={(event) => onChange({ description: event.target.value })}
           />
         )}
       </FormField>
+
+      {correction && (
+        <FormField
+          optional
+          help={<span aria-live="polite">{titleHelp}</span>}
+          htmlFor="submit-title"
+          label={t('submit.details.name_label')}
+        >
+          {(control) => (
+            <Input
+              {...control}
+              maxLength={TITLE_MAX}
+              value={draft.title}
+              onChange={(event) => onChange({ title: event.target.value })}
+            />
+          )}
+        </FormField>
+      )}
 
       <FormField
         required
@@ -123,44 +138,65 @@ export function DetailsStep({
 
       <section className="flex flex-col gap-3">
         <GroupHeading help={t('submit.details.contact_help')} title={t('submit.contact.title')} />
-        <FormField optional htmlFor="submit-contact-name" label={t('submit.contact.name_label')}>
-          {(control) => (
-            <Input
-              {...control}
-              autoComplete="name"
-              maxLength={CONTACT_MAX}
-              value={draft.contactName}
-              onChange={(event) => onChange({ contactName: event.target.value })}
-            />
-          )}
-        </FormField>
-        <FormField optional htmlFor="submit-contact-phone" label={t('submit.contact.phone_label')}>
-          {(control) => (
-            <Input
-              {...control}
-              autoComplete="tel"
-              inputMode="tel"
-              maxLength={CONTACT_MAX}
-              type="tel"
-              value={draft.contactPhone}
-              onChange={(event) => onChange({ contactPhone: event.target.value })}
-            />
-          )}
-        </FormField>
-      </section>
-
-      <FormField optional htmlFor="submit-description" label={t('submit.about.description_label')}>
-        {(control) => (
-          <Textarea
-            {...control}
-            maxLength={userSubmissionValueMax('message')}
-            placeholder={t('submit.about.description_placeholder')}
-            rows={4}
-            value={draft.description}
-            onChange={(event) => onChange({ description: event.target.value })}
-          />
+        <Checkbox
+          checked={draft.showContact}
+          onCheckedChange={(checked) => onChange({ showContact: checked === true })}
+        >
+          {t('submit.contact.toggle')}
+        </Checkbox>
+        {draft.showContact && (
+          <>
+            <FormField
+              optional
+              htmlFor="submit-contact-name"
+              label={t('submit.contact.name_label')}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  maxLength={CONTACT_MAX}
+                  value={draft.contactName}
+                  onChange={(event) => onChange({ contactName: event.target.value })}
+                />
+              )}
+            </FormField>
+            <FormField
+              optional
+              htmlFor="submit-contact-phone"
+              label={t('submit.contact.phone_label')}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  inputMode="tel"
+                  maxLength={CONTACT_MAX}
+                  type="tel"
+                  value={draft.contactPhone}
+                  onChange={(event) => onChange({ contactPhone: event.target.value })}
+                />
+              )}
+            </FormField>
+            <FormField
+              optional
+              error={errors.contactEmail && t('common.form_errors.email')}
+              help={correction ? t('submit.contact.email_keep') : undefined}
+              htmlFor="submit-contact-email"
+              label={t('submit.contact.email_label')}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  inputMode="email"
+                  maxLength={CONTACT_MAX}
+                  type="email"
+                  value={draft.contactEmail}
+                  onChange={(event) => onChange({ contactEmail: event.target.value })}
+                />
+              )}
+            </FormField>
+          </>
         )}
-      </FormField>
+      </section>
     </div>
   )
 }
