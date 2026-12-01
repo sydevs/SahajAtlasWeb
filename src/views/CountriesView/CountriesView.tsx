@@ -159,9 +159,11 @@ export function CountriesView() {
           </List>
         )}
         {/* The world list names no place, so the flow opens with none (#147). */}
-        <List>
-          <ListItem {...addClass} icon={<Plus aria-hidden size={20} />} />
-        </List>
+        <div data-sy-add-class>
+          <List>
+            <ListItem {...addClass} icon={<Plus aria-hidden size={20} />} />
+          </List>
+        </div>
       </DrawerBody>
     </>
   )

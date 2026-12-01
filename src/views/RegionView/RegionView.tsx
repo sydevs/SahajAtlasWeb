@@ -239,9 +239,11 @@ export function RegionView({ slug }: { slug: string }) {
           </List>
         )}
         {/* A place opens the flow over itself, so its address search starts near it (#147). */}
-        <List>
-          <ListItem {...addClass} icon={<Plus aria-hidden size={20} />} />
-        </List>
+        <div data-sy-add-class>
+          <List>
+            <ListItem {...addClass} icon={<Plus aria-hidden size={20} />} />
+          </List>
+        </div>
       </DrawerBody>
     </>
   )

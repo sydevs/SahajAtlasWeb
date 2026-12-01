@@ -64,12 +64,13 @@ export function TimeStep({
   correction: boolean
 }) {
   const { t } = useTranslation()
-  const { formatLocale } = useLocale()
+  const { formatLocale, formatRegion } = useLocale()
   const strings = useEventDisplay(listing)
   const today = todayIn(draft.timeZone)
   const names = weekdayNames(formatLocale, 'short')
   const longNames = weekdayNames(formatLocale)
-  const weekStart = firstWeekday(formatLocale)
+  // The visitor's own region decides where the week starts, as the calendar's does (#568).
+  const weekStart = firstWeekday(formatLocale, formatRegion)
   // The locale's own week order: Monday first in most of Europe, Sunday in the US.
   const days = WeekdaySchema.options.map((_, i) => WeekdaySchema.options[(i + weekStart - 1) % 7])
   const minutes = sessionMinutes(draft.startTime, draft.endTime)

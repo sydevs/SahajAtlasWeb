@@ -190,9 +190,11 @@ export function DynamicEventsList({
       )}
       {/* Under the list and under every empty state alike. A search names no place in the tree,
           so the flow opens with none and its address search starts unbiased (#147). */}
-      <List>
-        <ListItem {...addClass} icon={<Plus aria-hidden size={20} />} />
-      </List>
+      <div data-sy-add-class>
+        <List>
+          <ListItem {...addClass} icon={<Plus aria-hidden size={20} />} />
+        </List>
+      </div>
     </>
   )
 }
