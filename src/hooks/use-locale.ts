@@ -95,10 +95,11 @@ export function useLocale() {
     [languageNames],
   )
 
-  // This is the guarded country-name lookup every place-naming rule takes as a parameter.
-  // Eight surfaces wrapped the raw lookup in an arrow of their own, which is a derivation the
-  // owner can hold once. `Intl.DisplayNames.of` throws on a malformed code, so this declines
-  // rather than throwing inside a pure rule.
+  // This is the guarded country-name lookup the place-naming rules take as a parameter.
+  // `Intl.DisplayNames.of` throws on a malformed code, and a pure rule in `lib/` is the wrong
+  // place for that to surface.
+  // It sits here beside `languageLabel` so that no surface wraps `regionNames` itself.
+  // `place-naming.test.ts` refuses a second reader of the instance.
   const countryName = useCallback(
     (code: string) => {
       try {
