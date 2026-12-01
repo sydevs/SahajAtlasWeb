@@ -59,9 +59,9 @@ describe('the check:wrangler gate', () => {
   })
 
   // `--dry-run` is the whole reason a CI gate may run `wrangler deploy`: it keeps the gate
-  // offline and needs no Cloudflare credential. Today a dropped flag only makes a red gate
-  // noisy, because nothing in this repo holds a token. The day #266's child adds
-  // `cloudflare/wrangler-action` and one, the same script would deploy from CI instead.
+  // offline and needs no Cloudflare credential. A dropped flag only makes the `gate` job's red
+  // noisy, since that job holds no token. The smoke job, which does hold one, runs its own
+  // `wrangler versions upload` and never this script.
   it('deploys nothing', () => {
     for (const segment of GATE.split('&&')) expect(segment).toContain('--dry-run')
   })
@@ -102,8 +102,9 @@ describe.each([...CONFIGS])('%s', (file, config) => {
     expect(config.assets?.not_found_handling).toBe('single-page-application')
   })
 
-  // `preview_urls` defaults to `false` in wrangler's schema, and `previews` has no default.
-  // `cloudflare/wrangler-action` throws without the block (sydevs/SahajCloud#903).
+  // `preview_urls` defaults to `false` in wrangler's schema, and `previews` has no default. The
+  // smoke lane's publish needs both: with no preview URL printed, its guard refuses an empty
+  // address (sydevs/SahajCloud#903).
   it('keeps preview URLs and a previews block', () => {
     expect(config.preview_urls).toBe(true)
     expect(config.previews).toBeTruthy()

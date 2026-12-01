@@ -416,50 +416,55 @@ jobs:
       # Worker. Keying the alias on the pull-request number is collision-proof, which a branch
       # slug is not, and Workers Builds' own preview aliases are branch slugs.
       #
-      # ⚠ Never pass this action's `secrets:` input — it writes the PRODUCTION Worker's secrets.
+      # ⚠ This is the only job holding the Cloudflare token, and it runs wrangler itself, so
+      # `deploy`, `versions deploy` or `rollback` here would move production traffic from a pull
+      # request. `scripts/ci-workflows.test.ts` pins the command; `pnpm exec` pins the wrangler.
       #
-      # The action is pinned by SHA and `wranglerVersion` to the version `package.json` pins, so
-      # a behaviour change upstream arrives as a deliberate bump; `scripts/ci-workflows.test.ts`
-      # pins both. Nothing waits for the Worker to answer: a version URL is live when the command
-      # returns, so an unreachable host surfaces as a red smoke spec with its own log.
+      # ⚠ The output is captured because the report step below greps it for an outage and cannot
+      # read this step's log. `pipefail` is what fails the step on a failed upload — the default
+      # shell here is `bash -e` without it — and `tee` keeps the log where the reader is sent.
+      #
+      # Both addresses come off lines wrangler prints; it writes a structured output file only
+      # where `WRANGLER_OUTPUT_FILE_DIRECTORY` names one. `head -n 1` bounds each read to one
+      # line, so neither can forge a further step output. Nothing waits for the Worker to answer:
+      # a version URL is live when the command returns, so an unreachable host surfaces as a red
+      # smoke spec with its own log.
       - name: Publish the preview
         id: publish
         if: steps.plan.outputs.reason == 'publish'
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: '4.150.0'
-          command: versions upload --config wrangler.jsonc --preview-alias pr-${{ github.event.pull_request.number }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -o pipefail
+          LOG="$RUNNER_TEMP/publish.log"
+          pnpm exec wrangler versions upload --config wrangler.jsonc \
+            --preview-alias "pr-$PR_NUMBER" 2>&1 | tee "$LOG"
+          {
+            sed -n 's/^Version Preview URL: */version-url=/p' "$LOG" | head -n 1
+            sed -n 's/^Version Preview Alias URL: */alias-url=/p' "$LOG" | head -n 1
+          } >> "$GITHUB_OUTPUT"
 
       # The publish step cannot say WHICH Worker it published to, and a wrong `--config`, a
       # copied step or a rename would aim the lane at the `sahajatlas-design` playground and
       # collect a green check that verified the wrong site. The guard anchors the whole
       # worker-name label segment at both ends, reading the name off `wrangler.jsonc`.
       #
-      # For `versions upload` the action exposes only the version's own URL, as `deployment-url`.
-      # The alias's URL exists only in wrangler's stdout, so it is read from there, and the guard
-      # refuses it like any other address — an empty read fails the step.
-      #
-      # Both halves of that are read off the two pins, not off a README. At
-      # wrangler-action@953926a2, `action.yml` declares `command-output` ("comes from stdout"),
-      # and `handleVersionsUploadOutputEntry` sets `deployment-url` to the output file's
-      # `preview_url` and reads no other field. At wrangler 4.150.0, `versionsUpload` writes
-      # that `preview_url` as `versionPreviewUrl` — `https://<first 8 of the version id>…` —
-      # and puts the alias in `preview_alias_url`, which the action never reads, logging it as
-      # the `Version Preview Alias URL:` line parsed below. So the two addresses cannot swap,
-      # and `ci-workflows.test.ts` pins the action SHA and `wranglerVersion` that make this
-      # reading hold.
+      # ⚠ The two addresses are different things, and cannot swap. At wrangler 4.150.0,
+      # `versionsUpload` prints the version's own URL — `https://<first 8 of the version id>…` —
+      # as `Version Preview URL:`, and the `pr-<n>` alias as `Version Preview Alias URL:`. It
+      # prints neither unless `preview_urls` is on (`scripts/wrangler-config.test.ts`). The guard
+      # refuses each like any other address, so an empty read fails the step.
       - name: Refuse an address that is not the app Worker's
         id: guard
         if: steps.plan.outputs.reason == 'publish'
         env:
-          PINNED_URL: ${{ steps.publish.outputs.deployment-url }}
-          COMMAND_OUTPUT: ${{ steps.publish.outputs.command-output }}
+          PINNED_URL: ${{ steps.publish.outputs.version-url }}
+          ALIAS_URL: ${{ steps.publish.outputs.alias-url }}
         run: |
-          STABLE_URL=$(printf '%s\n' "$COMMAND_OUTPUT" | sed -n 's/^Version Preview Alias URL: *//p' | head -n 1)
-          node scripts/assert-preview-host.mjs "$PINNED_URL" "$STABLE_URL"
-          echo "stable-url=$STABLE_URL" >> "$GITHUB_OUTPUT"
+          node scripts/assert-preview-host.mjs "$PINNED_URL" "$ALIAS_URL"
+          echo "stable-url=$ALIAS_URL" >> "$GITHUB_OUTPUT"
 
       # `finalize-pr` in sydevs/claude-workflow reads a preview address out of an `<a href>`
       # whose own anchor text matches /branch\s+preview\s+url/i (`branch-preview-url.mjs`). On
@@ -481,7 +486,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           STABLE_URL: ${{ steps.guard.outputs.stable-url }}
-          PINNED_URL: ${{ steps.publish.outputs.deployment-url }}
+          PINNED_URL: ${{ steps.publish.outputs.version-url }}
         run: |
           summary=$(printf '%s\n' \
             "<p><a href=\"$STABLE_URL\">Branch Preview URL</a></p>" \
@@ -495,7 +500,7 @@ jobs:
           }' | gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input - > /dev/null
           echo "📍 [Branch Preview URL]($STABLE_URL) · [this commit's build]($PINNED_URL)" >> "$GITHUB_STEP_SUMMARY"
 
-      # ⚠ The specs read `deployment-url`, the immutable address of the version just uploaded.
+      # ⚠ The specs read the version's own address, which is immutable once uploaded.
       # The `pr-<n>` alias follows the pull request across pushes, so reading it would let a
       # later push's build answer for this commit's — #138's defect in its Workers spelling.
       #
@@ -507,7 +512,7 @@ jobs:
         id: smoke
         if: steps.plan.outputs.reason == 'publish'
         env:
-          PREVIEW_URL: ${{ steps.publish.outputs.deployment-url }}
+          PREVIEW_URL: ${{ steps.publish.outputs.version-url }}
         run: |
           pnpm test:smoke
           {
@@ -525,14 +530,9 @@ jobs:
       # and a failure is already a red step with its own log. An unrecognised reason still takes
       # the loud branch, so a future one cannot inherit the softer advice.
       #
-      # ⚠ The outage signature comes from wrangler's structured output file, not from this step's
-      # own outputs: `wranglerCommands` rethrows before its `setOutput` calls, so a FAILED
-      # publish sets neither `command-stderr` nor `command-output`, and the debug log appends
-      # asynchronously and ends before the error. The action points wrangler at
-      # `join(os.tmpdir(), "wranglerArtifacts-<uuid>")`.
-      # ⚠ Never name that file with `WRANGLER_OUTPUT_FILE_PATH` instead: it takes precedence,
-      # and the action reads `deployment-url` out of the directory it chose, so the guard would
-      # refuse an empty address on every HEALTHY publish.
+      # ⚠ The outage signature is read from the log the publish step captured, the one place it
+      # survives: wrangler puts the message on stderr, and its own debug log appends
+      # asynchronously and ends before the error.
       # `docs/testing.md` § "Why a red Smoke check says which kind of red" holds the measurements.
       - name: Report a smoke run that read nothing
         if: ${{ always() && steps.smoke.outcome == 'skipped' }}
@@ -571,12 +571,11 @@ jobs:
               #
               # shortcut: only wrangler's malformed-response shape is classified, so a second
               # infrastructure signature makes the pattern data rather than a second `elif`.
-              # The glob mirrors `os.tmpdir()`, which is where the action puts the file.
               if [ "$GUARD_OUTCOME" = "failure" ]; then
                 MSG="The published address was refused as not the app Worker's — NO smoke specs ran."
                 HINT="Read the 'Refuse an address that is not the app Worker's' step: the publish named a host that is no preview of the Worker wrangler.jsonc names. A wrong --config is the usual cause."
-              elif grep -qs '"type":"command-failed".*malformed response from the API' \
-                "${TMPDIR:-${TMP:-${TEMP:-/tmp}}}"/wranglerArtifacts-*/wrangler-output-*.json; then
+              elif grep -qs 'Received a malformed response from the API' \
+                "$RUNNER_TEMP/publish.log"; then
                 TITLE=infrastructure-failure
                 MSG="Cloudflare's API did not answer as the API during the preview upload — NO smoke specs ran."
                 HINT="A 5xx from Cloudflare's edge, not this diff: wrangler was handed a body that was no API response at all, which no credential, --config or asset can cause. Re-run the job — for this one publish failure a re-run IS the repair. The 'Publish the preview' step carries the status and the Cloudflare Ray ID."

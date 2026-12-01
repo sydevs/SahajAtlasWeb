@@ -6,7 +6,7 @@
 // end.
 
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -76,7 +76,7 @@ const warmWorkflow = readRepoSource('.github/workflows/browser-cache.yml')
 /** The accessibility gate, whose launch call the two blocks below read for different reasons. */
 const a11yGate = readRepoSource('scripts/check-a11y.mjs')
 
-/** The wrangler this repo pins, with any range prefix stripped. Two blocks below pin against it. */
+/** The wrangler this repo pins, with any range prefix stripped. Two blocks below read it. */
 const pinnedWrangler = readPackage().devDependencies.wrangler.replace(/^[^\d]*/, '')
 
 describe('production-smoke.yml', () => {
@@ -153,45 +153,41 @@ describe('ci.yml', () => {
 
   const smoke = ci.slice(at)
 
-  // The publish must upload with the version this repo pins rather than whatever the action
-  // would pick, so a behaviour change upstream arrives as a deliberate bump.
-  it('uploads with the wrangler package.json pins', () => {
-    expect(match(smoke, /^\s*wranglerVersion: '(\S+)'$/m)).toBe(pinnedWrangler)
-  })
+  // ⚠ This is the one job holding the Cloudflare token, so `versions upload` is the only
+  // wrangler command it may ever run: `deploy`, `versions deploy`, `rollback` or `secret put`
+  // here would move production traffic, or rewrite the production Worker's secrets, from a pull
+  // request. `pnpm exec` is also the whole version pin — it resolves the devDependency, so no
+  // second version in this workflow can drift from `package.json`.
+  it('runs the pinned wrangler, and no command but the upload', () => {
+    const commands = [...smoke.matchAll(/pnpm exec wrangler (\S+(?: \S+)?)/g)].map((m) => m[1])
 
-  // A tag moves; a SHA does not, so a compromised release cannot arrive as an unreviewed upgrade.
-  it('pins cloudflare/wrangler-action by SHA', () => {
-    const refs = [...ci.matchAll(/cloudflare\/wrangler-action@(\S+)/g)].map((m) => m[1])
-
-    expect(refs.length).toBeGreaterThan(0)
-    for (const ref of refs) expect(ref).toMatch(/^[0-9a-f]{40}$/)
+    expect(commands).toEqual(['versions upload'])
+    expect(readPackage().devDependencies.wrangler).toContain(pinnedWrangler)
   })
 
   // ⚠ `wrangler preview` gives an assets-only Worker a placeholder script, and the platform then
   // serves the SPA fallback to browser navigations only, so `fetch('/search')` 404s on the
   // preview while production serves the shell (#282, measured on PR #299). `versions upload`
   // routes like `wrangler deploy`. It must also never become a deploy: that moves production.
-  it('uploads a version of the app Worker under the pull request alias, and deploys nothing', () => {
-    const command = match(smoke, /^\s*command: (.+)$/m)
-
-    expect(command).toMatch(/^versions upload /)
-    expect(match(command, /--config (\S+)/)).toBe(APP_CONFIG)
-    expect(command).toContain('--preview-alias pr-${{ github.event.pull_request.number }}')
+  // ⚠ The default shell here is `bash -e` with no `pipefail`, so `tee` would swallow a failed
+  // upload's status: the step would go green, the seds would write empty addresses, and the
+  // report step would blame a refused address instead of classifying the outage.
+  it('fails the publish when the upload fails, not when the capture does', () => {
+    expect(smoke).toContain('set -o pipefail')
   })
 
-  // ⚠ The action's `secrets:` input writes the PRODUCTION Worker's secrets
-  // (sydevs/SahajCloud#903). Nothing in this repo may pass it, and a run that did would look
-  // like an ordinary green publish.
-  it('never passes the action its production-secret-writing input', () => {
-    expect(smoke).not.toMatch(/^\s*secrets:/m)
+  it('uploads a version of the app Worker under the pull request alias, and deploys nothing', () => {
+    expect(match(smoke, /pnpm exec wrangler versions upload --config (\S+)/)).toBe(APP_CONFIG)
+    expect(smoke).toContain('--preview-alias "pr-$PR_NUMBER"')
+    expect(match(smoke, /^\s*PR_NUMBER: (.+)$/m)).toBe('${{ github.event.pull_request.number }}')
   })
 
   // ⚠ The alias follows the pull request across pushes, so a later push's build would answer for
-  // this commit's — #138's defect, one platform along. The specs read the version's own URL,
-  // which is all the action exposes as `deployment-url` for a version upload.
+  // this commit's — #138's defect, one platform along. The specs read the version's own address,
+  // which is fixed to the version just uploaded.
   it('reads the immutable preview address, not the one that follows the branch', () => {
     expect(match(smoke, /^\s*PREVIEW_URL: \$\{\{ steps\.\S+\.outputs\.(\S+) \}\}$/m)).toBe(
-      'deployment-url',
+      'version-url',
     )
   })
 
@@ -200,15 +196,15 @@ describe('ci.yml', () => {
   // later. `branch-preview-url.mjs` matches the anchor's own text, so the label has to sit on
   // the address that follows the preview. Swapping the two was watched change its output.
   //
-  // The alias's URL is in wrangler's stdout alone, so the guard reads it from the line wrangler
-  // prints, checks it, and hands on only what it checked.
+  // Each address is read off the line wrangler prints it on, and the guard checks both and
+  // hands on only what it checked.
   it('labels the branch-following address in the check run, and only that one', () => {
     expect(match(smoke, /<a href=\\"\$(\w+)\\">Branch Preview URL<\/a>/)).toBe('STABLE_URL')
     expect(match(smoke, /^\s*STABLE_URL: \$\{\{ steps\.(\S+) \}\}$/m)).toBe(
       'guard.outputs.stable-url',
     )
-    expect(smoke).toContain("sed -n 's/^Version Preview Alias URL: *//p'")
-    expect(smoke).toContain('node scripts/assert-preview-host.mjs "$PINNED_URL" "$STABLE_URL"')
+    expect(smoke).toContain("sed -n 's/^Version Preview Alias URL: */alias-url=/p'")
+    expect(smoke).toContain('node scripts/assert-preview-host.mjs "$PINNED_URL" "$ALIAS_URL"')
   })
 
   // ⚠ The upload must run the Worker's own build script, not the plain one. A `dist/_redirects`
@@ -675,47 +671,50 @@ describe("ci.yml's smoke report step", () => {
   afterAll(() => roots.forEach((root) => rmSync(root, { force: true, recursive: true })))
 
   /**
-   * The `command-failed` entry wrangler writes when Cloudflare's edge answers a non-JSON body,
-   * recorded from the wrangler the pin below holds, driven against a 503 stub — so the message
-   * is the real one. The surrounding shapes are the pinned action's: `wranglerArtifacts-<uuid>`
-   * under `os.tmpdir()` is where it points wrangler, and `wrangler-output-<stamp>-<hex>.json`
-   * is the filename its own reader matches.
+   * What the wrangler the pin below holds wrote to stderr when Cloudflare's edge answered a
+   * non-JSON body — recorded from a run against a 503 stub, so the message, its escape codes
+   * and its notes are the real ones rather than a shape assumed of them.
    */
-  const OUTAGE = `{"type":"command-failed","version":1,"message":"Received a malformed response from the API","timestamp":"2026-11-30T23:20:00.000Z"}`
-
-  /** A publish failure this repo caused: the API answered, in well-formed JSON, that it refused. */
-  const REFUSED = `{"type":"command-failed","version":1,"message":"A request to the Cloudflare API (/accounts/x/workers/scripts/sahajatlas-web/versions) failed.","timestamp":"2026-11-30T23:20:00.000Z"}`
+  const OUTAGE = [
+    '\u001b[31m\u2718 \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mReceived a malformed response from the API\u001b[0m',
+    '',
+    '  <!DOCTYPE html><html><head><title>503 Service Temporarily Unavailable</title></head><body><h1>Servic... (length = 132)',
+    '  GET /accounts/x/workers/services/sahajatlas-web -> 503 Service Unavailable',
+    '  Cloudflare Ray ID: 9a1b2c3d4e5f6789-YYZ',
+  ].join('\n')
 
   /**
-   * Runs the step as the default shell runs it, over an artifacts directory holding `entry`.
-   * `tmpVar` is the only variable naming that directory, so the other two spellings are absent.
+   * A publish failure this repo caused: the API answered, in well-formed JSON, that it refused.
+   * Recorded the same way, against a stub answering 403 with an `errors` array.
    */
-  const report = (entry: string | null, guard = 'skipped', tmpVar = 'TMPDIR') => {
+  const REFUSED = [
+    '\u001b[31m\u2718 \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mA request to the Cloudflare API (/accounts/x/workers/services/sahajatlas-web) failed.\u001b[0m',
+    '',
+    '  Authentication error [code: 10000]',
+  ].join('\n')
+
+  /**
+   * Runs the step as the default shell runs it, over the publish log the step greps. A `null`
+   * log is the publish that wrote none — a failure before wrangler ran at all.
+   */
+  const report = (log: string | null, guard = 'skipped') => {
     const tmp = mkdtempSync(join(tmpdir(), 'smoke-report-'))
 
     roots.push(tmp)
 
-    if (entry !== null) {
-      const dir = join(tmp, 'wranglerArtifacts-7f1c3e2a')
+    if (log !== null) writeFileSync(join(tmp, 'publish.log'), `${log}\n`)
 
-      mkdirSync(dir)
-      writeFileSync(join(dir, 'wrangler-output-2026-11-30_23-20-00_000-2ecebd.json'), `${entry}\n`)
-    }
-
-    const env: NodeJS.ProcessEnv = {
-      ...process.env,
-      REASON: 'publish',
-      PUBLISH_OUTCOME: 'failure',
-      GUARD_OUTCOME: guard,
-      GITHUB_STEP_SUMMARY: join(tmp, 'summary.md'),
-    }
-
-    delete env.TMPDIR
-    delete env.TMP
-    delete env.TEMP
-    env[tmpVar] = tmp
-
-    const run = spawnSync('bash', ['-e', '-c', script], { encoding: 'utf8', env })
+    const run = spawnSync('bash', ['-e', '-c', script], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        REASON: 'publish',
+        PUBLISH_OUTCOME: 'failure',
+        GUARD_OUTCOME: guard,
+        GITHUB_STEP_SUMMARY: join(tmp, 'summary.md'),
+        RUNNER_TEMP: tmp,
+      },
+    })
 
     return { annotation: run.stdout.trim(), status: run.status }
   }
@@ -730,18 +729,18 @@ describe("ci.yml's smoke report step", () => {
     expect(status).toBe(1)
   })
 
-  // The glob mirrors `os.tmpdir()`'s own fallback chain, which is how the action chose the
-  // directory. No `runs-on` here sets any of the three, so a cut fallback would stay green on
-  // `ubuntu-latest` and send an outage silently back to the untitled branch on an image that
-  // sets only the one that was cut.
-  it.each(['TMPDIR', 'TMP', 'TEMP'])(
-    'finds the artifacts with only %s naming the temp directory',
-    (tmpVar) => {
-      expect(report(OUTAGE, 'skipped', tmpVar).annotation).toMatch(
-        /^::error title=infrastructure-failure::/,
-      )
-    },
-  )
+  // The publish step writes the log and the report step greps it, and the two name one path in
+  // two places. A drift between them is silent: the grep would find nothing, and every outage
+  // would go back to the untitled branch.
+  it('greps the log the publish step writes', () => {
+    const publish = steps(jobIn(ciWorkflow, 'smoke')).find((it) =>
+      it.startsWith('name: Publish the preview'),
+    )
+
+    if (!publish) throw new Error('no publish step — the assertion below would vacuum')
+
+    expect(script).toContain(`"${match(publish, /^\s*LOG="(\S+)"$/m)}"`)
+  })
 
   it('tells the reader a re-run repairs an outage, never that it fails identically', () => {
     const { annotation } = report(OUTAGE)
@@ -751,20 +750,20 @@ describe("ci.yml's smoke report step", () => {
   })
 
   // An unreadable cause is this repo's until something proves otherwise, which is why the
-  // absent-artifacts case belongs beside the one the API refused in JSON.
+  // no-log case belongs beside the one the API refused in JSON.
   it.each([
     ['a refusal the API answered in JSON', REFUSED],
-    ['no artifacts to read at all', null],
-  ])('leaves a publish failure from this repo untitled (%s)', (_what, entry) => {
-    const { annotation, status } = report(entry)
+    ['no log to read at all', null],
+  ])('leaves a publish failure from this repo untitled (%s)', (_what, log) => {
+    const { annotation, status } = report(log)
 
     expect(annotation).toMatch(/^::error::The preview publish produced no address/)
     expect(annotation).toContain('fails identically')
     expect(status).toBe(1)
   })
 
-  // Read off the guard's outcome rather than any artifact, so it must stay untitled even while
-  // an outage's signature is on disk. This is the branch order the text cannot pin.
+  // Read off the guard's outcome rather than the log, so it must stay untitled even while an
+  // outage's signature is on disk. This is the branch order the text cannot pin.
   it('leaves a refused address untitled, whatever the artifacts say', () => {
     const { annotation, status } = report(OUTAGE, 'failure')
 
@@ -772,8 +771,8 @@ describe("ci.yml's smoke report step", () => {
     expect(status).toBe(1)
   })
 
-  // A bump moves both the message the grep reads and the file it is read from, and that
-  // degradation is silent — outages would go back to firing `fix-ci`.
+  // A bump moves the message the grep reads, and that degradation is silent — outages would go
+  // back to firing `fix-ci`.
   it('reds a wrangler bump, so the outage fixture is re-recorded against it', () => {
     expect(
       pinnedWrangler,
