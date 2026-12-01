@@ -883,6 +883,17 @@ no-referrer`.
   place now carries no `name` at all, which is better structured data than a false one — the same
   rule `organizer` already follows. The town was and remains `addressLocality`, unaffected.
 
+- **A visitor whose region has no English data reads their own date order.** ([#568]) A browser
+  whose first language is pt-BR, ru-RU, tr-TR, es-MX, ar-EG or zh-CN kept its own clock but read
+  US month-first dates — "Fri, Nov 13" where it writes "Fri 13 Nov". Those visitors now read
+  their own order, their calendar's Month starts on their own first weekday, and their distances
+  stay in kilometres. A visitor whose region does have English data — the UK, the US, Germany,
+  Czechia, Australia, India — reads exactly as before. ⚠ A browser naming only `en`, with no
+  region at all, is now read as the US and shows miles; it showed kilometres before. The share
+  sheet's networks and the Directions menu's map apps are picked for that same region as soon as
+  the widget renders, instead of standing on the universal set until the approximate location
+  lands.
+
 - **A place page's search box no longer jumps down when the page finishes loading.** ([#565]) The
   loading screen draws the city's own subtitle under its name, as the loaded page does, so the
   search box and everything under it stay where they were. A place with no subtitle of its own,
@@ -1546,6 +1557,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
   (`//evil.com`) and non-allowlisted-scheme hrefs. Defense in depth — no live hole was
   found. ([#111], [#136])
 
+[#568]: https://github.com/sydevs/SahajAtlasWeb/pull/568
 [#566]: https://github.com/sydevs/SahajAtlasWeb/pull/566
 [#560]: https://github.com/sydevs/SahajAtlasWeb/pull/560
 [#556]: https://github.com/sydevs/SahajAtlasWeb/pull/556
