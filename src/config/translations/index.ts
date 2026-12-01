@@ -6,6 +6,12 @@
 // (sydevs/claude-workflow#335), so the key a `t()` call asks for and the key the CMS answers
 // are one statement in one commit.
 //
+// ⚠ **It also declares the keys SahajCloud's own server reads and no widget surface renders** —
+// its registrant emails, the atlas landing page's `<head>`, an event's auto-title, and the
+// submission flow #318 will render (sydevs/SahajCloud#1324). SahajCloud composes nothing and
+// declares no key of its own, so one file answers "who may name a translation key". Each such
+// node carries `reader`, and everything below reads that mark rather than a list of tab names.
+//
 // ⚠ **Live wording is still edited in SahajCloud's admin, in every language including English.**
 // A `default` here is the value a key STARTS from — what the widget boots with before the CMS
 // answers, and what SahajCloud writes into English for a key nobody has translated yet. Editing
@@ -27,7 +33,19 @@ type SchemaNode = {
   properties?: Record<string, SchemaNode>
   plural?: boolean
   default?: string | Record<string, string>
+  reader?: string
 }
+
+/**
+ * The one server that may claim a key the widget does not render.
+ *
+ * ⚠ **Presence of `reader` is what every reader here acts on, never its value**, because a JSON
+ * module types a string as `string`: `Node extends { reader: 'sahajcloud' }` can never match, so
+ * `Branch` below discriminates on the key being there at all. The value still has to be exactly
+ * this, and `config/translations.test.ts` is what holds it — otherwise a typo would silently
+ * excuse a key from both directions of that spec.
+ */
+export const SAHAJCLOUD_READER = 'sahajcloud'
 
 /**
  * The declared tree, as a type: `{ common: { chrome: { back: string, … }, … }, … }`.
@@ -52,9 +70,11 @@ type Branch<Node> = Node extends { properties: infer Props }
   ? {
       [
         Key in keyof Props as Key extends string
-          ? Props[Key] extends { plural: boolean; default: infer Forms }
-            ? `${Key}_${keyof Forms & string}`
-            : Key
+          ? Props[Key] extends { reader: string }
+            ? never
+            : Props[Key] extends { plural: boolean; default: infer Forms }
+              ? `${Key}_${keyof Forms & string}`
+              : Key
           : never
       ]: Branch<Props[Key]>
     }
@@ -71,11 +91,19 @@ type Branch<Node> = Node extends { properties: infer Props }
  * way: a leaf with an object `default` and no flag would then type as one key and render as two,
  * with lint, typecheck and the lane green. `config/translations.test.ts` pins the flag and the
  * shape against each other for the same reason.
+ *
+ * ⚠ **A `reader` node and everything under it is left out**, so SahajCloud's email templates and
+ * landing-page copy never reach a public bundle, and a `t()` for one fails the spec's
+ * referenced-key sweep rather than rendering empty. That omission is also what keeps those 101
+ * keys out of the dead-key direction: unreachable copy cannot accumulate here, because the widget
+ * never claims it.
  */
 export function englishDefaults(declaration: SchemaNode): TranslationTree {
   const tree: TranslationTree = {}
 
   for (const [key, node] of Object.entries(declaration.properties ?? {})) {
+    if (node.reader) continue
+
     if (node.properties) {
       tree[key] = englishDefaults(node)
     } else if (node.plural) {

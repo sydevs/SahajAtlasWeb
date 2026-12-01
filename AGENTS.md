@@ -120,8 +120,11 @@ pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
   `renamedFrom`. The boot English is built from those `default`s, which also type every `t()`
   key; there is no committed snapshot and no `pnpm sync:translations` any more. **Do not hand-edit
   copy for a live widget here** — wording in every language, English included, is edited in
-  SahajCloud's admin, and a `default` is only where a key starts. `emails`, `event.title` and
-  `seo` stay SahajCloud's, since its own server reads them.
+  SahajCloud's admin, and a `default` is only where a key starts. **This file declares the keys
+  SahajCloud's own server reads too** — `emails`, `seo`, `event.title`,
+  `common.chrome.widget_label` and `submit` — each marked `reader`, which keeps it out of the boot
+  English, the `t()` key type, the bundle and the widget's `select` (sydevs/SahajCloud#1324).
+  SahajCloud composes nothing and declares no atlas key of its own.
   A string only a screen
   reader speaks — an `aria-label`, an `sr-only` span, a live-region announcement — lives in
   `src/config/a11y/` instead and is read as `t('<group>.a11y.<key>')`: add it to `en.json`, describe
