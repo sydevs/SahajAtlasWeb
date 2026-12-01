@@ -3,7 +3,7 @@ import { useLocation } from 'react-router'
 // ⚠ By leaf path throughout: this renders before the interface's code has arrived, so it sits in
 // the eager graph, and a barrel here would carry the whole interface into it.
 import { drawer, inPlaceTransform } from '@/components/atoms/Drawer/drawer-style'
-import { Skeleton, skeletonShape } from '@/components/organisms/Skeleton/Skeleton'
+import { Skeleton } from '@/components/organisms/Skeleton/Skeleton'
 import {
   SHEET_OPEN_PX,
   WIDE_SNAP,
@@ -58,7 +58,7 @@ export function BootFallback() {
         {/* vaul's own handle styling (`styles/vaul.css`), on the element it would draw. */}
         {!isWide && <div aria-hidden className={slots.handle()} data-vaul-handle="" />}
         {/* The phone sheet pins Register to its foot once the class arrives. */}
-        <Skeleton cta={isWide} direction={direction} shape={skeletonShape(entry, { view })} />
+        <Skeleton cta={isWide} direction={direction} entry={entry} view={view} />
       </div>
     </div>
   )

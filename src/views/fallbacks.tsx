@@ -1,6 +1,6 @@
 import type { FallbackProps } from 'react-error-boundary'
 import type { FallbackAlign, FallbackKind } from '@/components/molecules'
-import type { SkeletonBodyKind } from '@/components/organisms/Skeleton/Skeleton'
+import type { SkeletonBodyKind } from '@/components/organisms/Skeleton/shape'
 import type { StackEntry } from '@/lib/shape'
 
 import { useEffect, useMemo } from 'react'
@@ -29,8 +29,8 @@ import {
   SkeletonCalendarControls,
   SkeletonField,
   SkeletonLocation,
-  skeletonShape,
 } from '@/components/organisms/Skeleton/Skeleton'
+import { skeletonShape } from '@/components/organisms/Skeleton/shape'
 import { CALENDAR_HEADER } from '@/views/CalendarView/calendar-chrome'
 import { BackButton, NavHeader, NavRow } from '@/views/nav'
 import { pageHeader } from '@/views/nav-names'
@@ -277,7 +277,8 @@ export function DrawerLoading() {
   const location = useLocation()
   const entry = baseStackEntry(resolveStack(location.pathname), hasMap)
   const region = useCachedRegion(entry?.kind === 'region' ? entry.slug : undefined)
-  const shape = skeletonShape(entry, {
+  const shape = skeletonShape({
+    entry,
     level: region.node?.level,
     view: calendarViewFromSearch(location.search),
   })

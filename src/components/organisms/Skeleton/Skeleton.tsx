@@ -1,17 +1,16 @@
 import type { ReactNode } from 'react'
 import type { CalendarViewName } from '@/lib/shape/calendar-view'
-import type { StackEntry } from '@/lib/shape/path'
-import type { RegionLevel } from '@/types'
 
 import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
 import clsx from 'clsx'
 
+import { type SkeletonBodyKind, type SkeletonRoute, skeletonShape } from './shape'
+
 // ⚠ By leaf path, and no other component of the interface: the boot panel draws this before the
 // interface's code has arrived, so this module sits in the eager graph.
 import { RESULTS_BAND, drawer } from '@/components/atoms/Drawer/drawer-style'
 import { List } from '@/components/molecules/List/List'
-import { guessListsPlaces } from '@/lib/shape/hierarchy'
 import { tv } from '@/styles/tv'
 // The real header's own layout, which this chrome stands in for, so the two cannot drift.
 import { CALENDAR_HEADER, calendarControls } from '@/views/CalendarView/calendar-chrome'
@@ -88,65 +87,6 @@ export function SkeletonBlock({ className }: { className?: string }) {
 }
 
 // ── The panel ───────────────────────────────────────────────────────────────────────────────
-
-/**
- * The header a view opens with: the title over the search and its location line (the first
- * screen), the field over Filters and Sort (search results), Back and a title (with the search box
- * under it on a place), or a class's own header.
- */
-export type SkeletonHeaderKind =
-  | 'home'
-  | 'search'
-  | 'titled'
-  | 'titled-subtitle'
-  | 'titled-field'
-  | 'closable'
-  | 'class'
-  | 'calendar'
-
-/**
- * What fills the panel: place rows, class cards, a class page, the registration form, the filter
- * questions, the calendar's Month as a grid of days, or its Week as a list of them — class rows
- * under a date band each, which no other view draws and which stands 36px above the first row.
- */
-export type SkeletonBodyKind =
-  'places' | 'classes' | 'class' | 'form' | 'filters' | 'month' | 'week'
-
-export type SkeletonShape = { header: SkeletonHeaderKind; body: SkeletonBodyKind }
-
-/**
- * The shape of the view a route opens, so it loads under the outline of what arrives.
- *
- * `level` is the place's, once the region tree has it. `view` is the calendar's, which the route
- * carries as a parameter rather than in its path (`calendarViewFromSearch`); it names the body it
- * draws, so nothing converts it on the way.
- */
-export function skeletonShape(
-  entry: StackEntry | undefined,
-  { level, view = 'month' }: { level?: RegionLevel; view?: CalendarViewName } = {},
-): SkeletonShape {
-  switch (entry?.kind) {
-    case undefined:
-      return { header: 'home', body: 'places' }
-    case 'search':
-      return { header: 'search', body: 'classes' }
-    case 'region':
-      return {
-        header: 'titled-field',
-        body: guessListsPlaces(entry.path, level) ? 'places' : 'classes',
-      }
-    case 'online':
-      return { header: 'titled', body: 'classes' }
-    case 'event':
-      return { header: 'class', body: 'class' }
-    case 'register':
-      return { header: 'titled-subtitle', body: 'form' }
-    case 'filters':
-      return { header: 'closable', body: 'filters' }
-    case 'calendar':
-      return { header: 'calendar', body: view }
-  }
-}
 
 // A field's drawn height, 46px on a touch screen (`field-height` in globals.css).
 const FIELD_HEIGHT = 'h-[38px] pointer-coarse:h-[46px]'
@@ -443,9 +383,7 @@ export function SkeletonBody({ body, cta = true }: { body: SkeletonBodyKind; cta
   )
 }
 
-export interface SkeletonProps {
-  /** The view's shape (`skeletonShape`). */
-  shape: SkeletonShape
+export interface SkeletonProps extends SkeletonRoute {
   /** As on `SkeletonBody`. */
   cta?: boolean
   /** The drawer it stands in for: the side panel, or the phone sheet, whose header sits closer to its handle. */
@@ -457,8 +395,8 @@ export interface SkeletonProps {
  * a panel that has nothing real on screen yet (the boot panel). A view loading inside the drawer
  * keeps its real header and draws only `SkeletonBody`.
  */
-export function Skeleton({ shape, cta, direction = 'left' }: SkeletonProps) {
-  const { header, body } = shape
+export function Skeleton({ entry, level, view, cta, direction = 'left' }: SkeletonProps) {
+  const { header, body } = skeletonShape({ entry, level, view })
   const panel = drawer({ direction, mode: 'anchored' })
 
   return (
@@ -517,7 +455,7 @@ export function Skeleton({ shape, cta, direction = 'left' }: SkeletonProps) {
         </div>
       )}
       <div className={panel.body({ className: LOADING_BODY_CLIP })} data-band="body">
-        <SkeletonBody body={shape.body} cta={cta} />
+        <SkeletonBody body={body} cta={cta} />
       </div>
     </>
   )
