@@ -49,7 +49,7 @@ export function ActiveFilterChips({ filters }: { filters?: EventFilters } = {}) 
 
   const chips: { key: string; label: string; onRemove: () => void }[] = []
 
-  if (region && regionName) {
+  if (regionName) {
     chips.push({ key: 'region', label: regionName, onRemove: () => setRegion(null) })
   }
   if (labels.format) {
