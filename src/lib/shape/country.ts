@@ -43,6 +43,32 @@ export const placeName = (
   return (code ? countryName?.(code) : undefined) || place?.name || undefined
 }
 
+// A slug no cache names, made readable, so a person never reads a raw slug: "united-kingdom"
+// reads "United Kingdom".
+const readableSlug = (slug: string): string =>
+  slug
+    .split('-')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toLocaleUpperCase() + word.slice(1))
+    .join(' ')
+
+/**
+ * What the place behind a region SLUG is called, for a surface holding a slug where another
+ * holds the place itself: `placeName`'s answer, then the slug read as a country code, then the
+ * slug made readable. Never the raw slug, which is a machine string.
+ *
+ * `name` is the tree's own name for that slug, passed in, because the tree is fetched. Four
+ * surfaces named a slug for themselves and each stopped a rung short — the chips and the scope
+ * pill fell through to the slug, the Where button and the calendar's title to nothing, and none
+ * of the four reached the visitor's own language for a country (#572).
+ */
+export const slugPlaceName = (
+  slug: string,
+  name: string | null | undefined,
+  countryName: ((code: string) => string | undefined) | undefined,
+): string =>
+  placeName({ countryCode: slug, name }, countryName) ?? isoCountryCode(slug) ?? readableSlug(slug)
+
 /**
  * The query whose search inside `country` came back empty, so the place search dropped the
  * country and repeated itself worldwide.

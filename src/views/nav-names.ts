@@ -3,11 +3,11 @@ import type { StackEntry } from '@/lib/shape'
 import type { RegionLevel } from '@/types'
 
 import {
-  isoCountryCode,
   ownSubtitle,
   placeName,
   resolveStack,
   searchedPlaceName,
+  slugPlaceName,
 } from '@/lib/shape'
 
 /**
@@ -42,15 +42,6 @@ export type NavNaming = {
    */
   countryName?: (code: string) => string | undefined
 }
-
-// A slug no cache names, made readable, so a person never reads a raw slug: "united-kingdom"
-// reads "United Kingdom".
-const readableSlug = (slug: string): string =>
-  slug
-    .split('-')
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toLocaleUpperCase() + word.slice(1))
-    .join(' ')
 
 /** The place a page is about, in whatever shape its caller already holds it: a node of the
  *  cached region tree, or the page's own view-model. */
@@ -116,12 +107,7 @@ function entryName(entry: StackEntry, naming: NavNaming): string | undefined {
   const { t, regionName, countryName } = naming
 
   if (entry.kind === 'region')
-    return (
-      placeName({ countryCode: entry.slug, name: regionName?.(entry.slug) }, countryName) ??
-      // A two-letter slug no cache names reads as its code: "GB".
-      isoCountryCode(entry.slug) ??
-      readableSlug(entry.slug)
-    )
+    return slugPlaceName(entry.slug, regionName?.(entry.slug), countryName)
 
   // A class is named by `backLabel`, and `register` is a leaf, so neither can be somewhere to
   // go back to.

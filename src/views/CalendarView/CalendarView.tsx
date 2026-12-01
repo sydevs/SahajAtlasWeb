@@ -19,6 +19,7 @@ import { useIsWideWidget } from '@/config/responsive'
 import { useCalendarPosition } from '@/config/store'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
+import { usePlaceName } from '@/hooks/use-place-name'
 import {
   type CalendarViewName,
   type CalendarWindow,
@@ -64,15 +65,18 @@ function useSetCalendarView() {
     })
 }
 
-// The place the calendar is scoped to, from the cache-once region tree.
+// The place the calendar is scoped to: its name through the one naming layer, and the route to
+// its own list, which is a different question from what it is called.
 function usePlace(slug: string | null) {
   const { data: regions } = useQuery(regionsQuery())
-
-  return useMemo(() => {
+  const name = usePlaceName(slug)
+  const path = useMemo(() => {
     const node = slug ? regions?.find((region) => region.slug === slug) : undefined
 
-    return { name: node?.name ?? undefined, path: node ? regionRoute(node) : '/' }
+    return node ? regionRoute(node) : '/'
   }, [regions, slug])
+
+  return { name, path }
 }
 
 function CalendarHeader({

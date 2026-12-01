@@ -2,7 +2,13 @@ import type { CountryTreeNode, RegionedFeature } from './country'
 
 import { describe, it, expect } from 'vitest'
 
-import { countryHasPrograms, isoCountryCode, placeName, searchCountryScope } from './country'
+import {
+  countryHasPrograms,
+  isoCountryCode,
+  placeName,
+  searchCountryScope,
+  slugPlaceName,
+} from './country'
 
 // Country slugs are lowercase ISO codes (SahajCloud#556); Iceland is deliberately
 // absent — the "no programs" country the offer exists for. `as` is a two-letter slug
@@ -142,5 +148,35 @@ describe('placeName', () => {
   it('names nothing rather than something empty', () => {
     expect(placeName(undefined, countryName)).toBeUndefined()
     expect(placeName({ name: '' }, countryName)).toBeUndefined()
+  })
+})
+
+describe('slugPlaceName', () => {
+  const countryName = (code: string) => (code === 'GB' ? 'United Kingdom' : undefined)
+
+  it("prefers the visitor's own name for a country over the tree's", () => {
+    // The drift this family exists to stop: four surfaces showed SahajCloud's own name while
+    // the region page showed the visitor's.
+    expect(slugPlaceName('gb', 'Great Britain', countryName)).toBe('United Kingdom')
+  })
+
+  it("names every other place by its own data", () => {
+    expect(slugPlaceName('cambridge', 'Cambridge', countryName)).toBe('Cambridge')
+  })
+
+  it('reads a two-letter slug the tree does not name as its code', () => {
+    // "GB", never "gb": a slug is a machine string, and the ladder never shows one raw.
+    expect(slugPlaceName('gb', undefined, undefined)).toBe('GB')
+    expect(slugPlaceName('gb', null, () => undefined)).toBe('GB')
+  })
+
+  it('makes any other unnamed slug readable', () => {
+    expect(slugPlaceName('united-kingdom', undefined, countryName)).toBe('United Kingdom')
+    expect(slugPlaceName('nova-lima', null, countryName)).toBe('Nova Lima')
+  })
+
+  it('never falls through to the raw slug', () => {
+    for (const slug of ['gb', 'cambridge', 'nova-lima', 'x'])
+      expect(slugPlaceName(slug, undefined, undefined)).not.toBe(slug)
   })
 })

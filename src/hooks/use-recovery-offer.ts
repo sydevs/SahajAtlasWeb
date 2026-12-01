@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router'
 
@@ -6,8 +6,9 @@ import atlasAuth from '@/config/api/auth'
 import { clientQuery, regionsQuery } from '@/config/api'
 import { regionRoute } from '@/config/api/fetch'
 import { useApproxLocation } from '@/config/store'
-import { isCanonicalPath, nearestKnownRegion, safePath, searchPath } from '@/lib/shape'
+import { isCanonicalPath, nearestKnownRegion, safePath, searchPath, slugPlaceName } from '@/lib/shape'
 import { reportInternalError } from '@/lib/report'
+import { useLocale } from './use-locale'
 
 /**
  * This is somewhere real to send a viewer whose link is dead: a route, plus what to call it.
@@ -67,6 +68,8 @@ export const useRecoveryOffer = (): RecoveryOffer => {
   const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
   const { data: client } = useQuery({ ...clientQuery(atlasAuth.apiKey), enabled: false })
   const guess = useApproxLocation((s) => s.location?.place)
+  const { regionNames } = useLocale()
+  const countryName = useCallback((code: string) => regionNames.of(code), [regionNames])
 
   return useMemo(() => {
     const countries: RecoveryOffer = { kind: 'countries', path: '/' }
@@ -81,7 +84,11 @@ export const useRecoveryOffer = (): RecoveryOffer => {
         const node = slug ? regions.find((region) => region.slug === slug) : undefined
 
         if (node) {
-          return { kind: 'region', path: regionRoute(node), name: node.name ?? node.slug }
+          return {
+            kind: 'region',
+            path: regionRoute(node),
+            name: slugPlaceName(node.slug, node.name, countryName),
+          }
         }
       }
 
@@ -93,7 +100,7 @@ export const useRecoveryOffer = (): RecoveryOffer => {
       const homePath = home ? safePath(home.webPath) : undefined
 
       if (home && homePath && homePath !== '/' && !isCanonicalPath(location.pathname, homePath)) {
-        return { kind: 'region', path: homePath, name: home.name ?? home.slug }
+        return { kind: 'region', path: homePath, name: slugPlaceName(home.slug, home.name, countryName) }
       }
 
       // Rung 3: the visitor's approximate town.
@@ -107,5 +114,5 @@ export const useRecoveryOffer = (): RecoveryOffer => {
 
       return countries
     }
-  }, [location.pathname, regions, client, guess])
+  }, [location.pathname, regions, client, guess, countryName])
 }
