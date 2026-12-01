@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { useTranslation } from 'react-i18next'
+import { Plus } from 'lucide-react'
 
 import { EventsList } from './EventsList'
 import { LoadMore } from './LoadMore'
 
-import { Link } from '@/components/atoms/Link'
 import { ActiveFilterChips } from '@/components/molecules/ActiveFilterChips'
+import { List } from '@/components/molecules/List'
+import { ListItem } from '@/components/molecules/ListItem'
 import { FallbackPanel } from '@/components/molecules/Fallbacks'
 import { FilterNotice } from '@/components/organisms/FilterNotice'
 import { useFilterScope } from '@/hooks/use-filter-counts'
 import {
   DEFAULT_REVEAL,
-  addClassPath,
   hasActiveFilters,
   hiddenInPerson,
   revealKey,
@@ -23,6 +23,7 @@ import {
 } from '@/lib/shape'
 import { useCountrySite } from '@/hooks/use-country-site'
 import { useEventFilters } from '@/hooks/use-filters'
+import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
 import { useReveal } from '@/hooks/use-reveal'
 import { useSearchCountry } from '@/hooks/use-search-country'
@@ -51,7 +52,7 @@ export function DynamicEventsList({
   // filters, so applying a new set triggers a refetch. Filters are edited in
   // the filters' drawer or buttons, not here.
   const filters = useEventFilters()
-  const { t } = useTranslation()
+  const addClass = useAddClassLink()
   const { locale, languageCode } = useLocale()
 
   // This query uses the shared `eventsQuery` factory, so the SearchView story
@@ -186,11 +187,11 @@ export function DynamicEventsList({
           onReveal={reveal}
         />
       )}
-      {/* Under the list and under every empty state alike: no place is in context here, so the
-          flow opens at the root (#147). */}
-      <Link appearance="footnote" href={addClassPath()}>
-        {t('submit.chrome.add_entry')}
-      </Link>
+      {/* Under the list and under every empty state alike. A search names no place in the tree,
+          so the flow opens with none and its address search starts unbiased (#147). */}
+      <List>
+        <ListItem {...addClass} icon={<Plus aria-hidden size={20} />} />
+      </List>
     </>
   )
 }

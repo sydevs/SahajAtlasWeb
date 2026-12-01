@@ -1,33 +1,72 @@
+import type { TFunction } from 'i18next'
 import type { UserSubmissionErrorCode } from '@/config/api/mutate'
 import type { ReportContext } from '@/lib/report'
 import type {
+  BuiltEventSubmission,
+  FixIntent,
   ListingDraft,
   ListingErrors,
+  ListingReport,
+  ListingSection,
   ListingSender,
   ListingStep,
   PickedPlace,
+  ReportIntent,
 } from '@/lib/event-submission'
+import type { Event } from '@/types'
+import type { TranslationKey } from '@/types/i18next'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
-import type { ReactNode } from 'react'
 
 import { useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
+import { Check } from 'lucide-react'
 
-import { AboutStep } from './AboutStep'
-import { ContactStep } from './ContactStep'
-import { MoreStep } from './MoreStep'
-import { ReviewBar } from './ReviewBar'
-import { WhenStep } from './WhenStep'
-import { WhereStep } from './WhereStep'
+import { CheckStep, revertRow } from './CheckStep'
+import { DetailsStep } from './DetailsStep'
+import { FixStep, NoteStep } from './FixStep'
+import { PlaceStep } from './PlaceStep'
+import { StepProgress } from './StepProgress'
+import { TimeStep } from './TimeStep'
 
-import { submitTitleKey } from '@/lib/shape'
-import { viewerTimeZone } from '@/lib/time'
+import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
-import { LISTING_STEPS, draftPlace, featureToPlace, stepErrors } from '@/lib/event-submission'
+import { DrawerBody, DrawerFooter } from '@/components/atoms/Drawer'
+import eventSubmissionApi from '@/config/api/event-submission'
+import { refusalCopyKey } from '@/config/api/mutate'
+import { useLocale } from '@/hooks/use-locale'
+import { useTurnstile } from '@/hooks/use-turnstile'
+import {
+  EMPTY_REPORT,
+  LISTING_STEPS,
+  buildEventSubmission,
+  draftPlace,
+  featureToPlace,
+  firstInvalidStep,
+  fixStep,
+  hasReport,
+  isEmail,
+  isReportIntent,
+  reportErrors,
+  stepErrors,
+  todayIn,
+} from '@/lib/event-submission'
+import { formatDate, viewerTimeZone } from '@/lib/time'
+
+/** The copy for each refusal the proposal intake can return. */
+const REFUSAL_MESSAGE_KEYS: Record<UserSubmissionErrorCode, TranslationKey> = {
+  captcha_failed: 'common.form_errors.captcha',
+  captcha_unavailable: 'common.form_errors.send_failed',
+  invalid_email: 'common.form_errors.email',
+  disposable_email: 'common.form_errors.disposable_email',
+  urls_not_allowed: 'common.form_errors.urls_not_allowed',
+  content_unscannable: 'common.form_errors.send_failed',
+}
 
 export type EventSubmissionFormProps = {
   /** A new listing, or a correction to the published class `correction` names. */
-  correction?: { eventId: number; baseDraft: ListingDraft }
+  correction?: { event: Event; baseDraft: ListingDraft }
   draft: ListingDraft
   step: ListingStep
   onChange: (patch: Partial<ListingDraft>) => void
@@ -35,32 +74,39 @@ export type EventSubmissionFormProps = {
   /** The submitter's address and note, kept beside the draft so an Edit round trip keeps them. */
   sender: ListingSender
   onSender: (patch: Partial<ListingSender>) => void
-  /** Whether review has already been reached this session, as the owner records it. */
+  /** Whether Check has already been reached, as the owner records it. */
   reviewed?: boolean
+  /** A correction's report: what no field holds. */
+  report?: ListingReport
+  onReport?: (patch: Partial<ListingReport>) => void
+  /** The answer to "What needs fixing?" being worked on, and the owner's way to record one. */
+  intent?: FixIntent | null
+  onAnswer?: (intent: FixIntent, step: ListingStep) => void
   /** Whether the submission has been accepted. The form then shows its receipt. */
   sent: boolean
   onSent: () => void
   onClose: () => void
   /** The context the visitor never types: the route, the host page, the locale. */
   context: ReportContext
+  /** The draft as it will publish, for the schedule's words. The view builds it. */
+  listing: Event
   /** Where the place searches start: the region the flow opened from. */
   proximity?: { lng: number; lat: number }
   /** The zone a picked place implies, when one can be told. */
   timeZoneFor?: (place: PickedPlace) => string | undefined
-  /** The languages offered on the details step, beyond the ones already chosen. */
+  /** The languages offered on Details, beyond the ones already chosen. */
   languageOptions?: string[]
-  /** The header's trailing control — the panel's close button. */
-  trailing?: ReactNode
-  /** Story-only: open the review step showing this refusal, without a real request. */
+  /** Story-only: open Check showing this refusal, without a real request. */
   initialRefusal?: UserSubmissionErrorCode | 'unknown'
 }
 
 /**
- * The add-a-class and correction panel (#147): Where, When, Contact, About and Review, with an
- * optional details step off Review. It edits a draft its view owns — the live listing behind
- * the panel renders the same draft — and sends it as a `proposal` submission.
+ * The add-a-class and correction flow (#147), guided: Place, Time, Details, then Check — the
+ * listing read back, and the sender's own address. A correction asks "What needs fixing?" first,
+ * opens only the step that fixes it, and its Check lists only what changes.
  *
- * Contact and About may be skipped. A correction opens on Review and sends only what changed.
+ * It edits a draft its view owns and sends it as a `proposal` submission. It renders the drawer's
+ * body and footer, so Continue and Send stay in reach while the step scrolls.
  */
 export function EventSubmissionForm({
   correction,
@@ -71,142 +117,467 @@ export function EventSubmissionForm({
   reviewed = false,
   sender,
   onSender,
+  report = EMPTY_REPORT,
+  onReport = () => {},
+  intent = null,
+  onAnswer = () => {},
   sent,
   onSent,
   onClose,
   context,
+  listing,
   proximity,
   timeZoneFor,
   languageOptions = [],
-  trailing,
   initialRefusal,
 }: EventSubmissionFormProps) {
   const { t } = useTranslation()
   // Errors show once a step has been attempted, never while it is first being filled in.
   const [attempted, setAttempted] = useState<ListingStep | null>(null)
   const base = correction?.baseDraft
-  const errors: ListingErrors = attempted === step ? stepErrors(step, draft, base) : {}
   const index = LISTING_STEPS.indexOf(step as (typeof LISTING_STEPS)[number])
-  // Once review has been seen — a correction opens there — a step reached by an Edit link
-  // returns to review, rather than walking the visitor through every step after it again.
-  // The owner tracks it, so a remount keeps it.
-  const onward = reviewed || step === 'more' ? 'review' : (LISTING_STEPS[index + 1] ?? 'review')
-
+  const errors: ListingErrors =
+    attempted !== step ? {} : step === 'note' ? reportErrors(report) : stepErrors(step, draft, base)
+  // A correction's step, or a step reached once Check has been seen, returns to Check — never
+  // through every step after it again.
+  const onward: ListingStep =
+    correction || reviewed ? 'review' : (LISTING_STEPS[index + 1] ?? 'review')
+  const backTo: ListingStep | undefined = correction
+    ? step === 'fix'
+      ? undefined
+      : 'fix'
+    : LISTING_STEPS[index - 1]
   const go = (next: ListingStep) => {
     setAttempted(null)
     onStep(next)
   }
 
   const advance = () => {
-    if (Object.keys(stepErrors(step, draft, base)).length > 0) {
-      setAttempted(step)
+    const invalid = step === 'note' ? reportErrors(report) : stepErrors(step, draft, base)
 
-      return
-    }
+    if (Object.keys(invalid).length > 0) return setAttempted(step)
     go(onward)
   }
 
   const pick = (key: 'address' | 'city') => (feature: GeocodingFeature) => {
     const place = featureToPlace(feature)
+    // A new address is a new building, so a correction drops the old building's name unless the
+    // visitor has already typed a new one.
+    const newBuilding = key === 'address' && base && draft.venueName === base.venueName
 
-    // Without a nearby class to lend one, the visitor's own zone — never one inferred earlier.
-    onChange({ [key]: place, timeZone: timeZoneFor?.(place) ?? viewerTimeZone() })
+    onChange({
+      [key]: place,
+      // Without a nearby class to lend one, the visitor's own zone — never one inferred earlier.
+      timeZone: timeZoneFor?.(place) ?? viewerTimeZone(),
+      ...(newBuilding && { venueName: '' }),
+    })
   }
 
+  const answer = (next: FixIntent) => {
+    // A report is kept as soon as it is answered, so its Check lists it even with nothing typed.
+    if (next === 'stopped') onReport({ stopped: true })
+    if (next === 'nobody') onReport({ nobodyOn: report.nobodyOn ?? '' })
+    if (next === 'other') onReport({ other: report.other ?? '' })
+    setAttempted(null)
+    onAnswer(next, fixStep(next))
+  }
+
+  const removeReport = (which: ReportIntent) =>
+    onReport(
+      which === 'stopped'
+        ? { stopped: false, lastClass: '', stoppedNote: '' }
+        : which === 'nobody'
+          ? { nobodyOn: null, nobodyNote: '' }
+          : { other: null },
+    )
+
   if (sent) {
-    const city = draftPlace(draft)?.city
+    const built =
+      correction &&
+      buildEventSubmission(draft, {
+        eventId: correction.event.id,
+        baseDraft: correction.baseDraft,
+      })
+    // A report that changes no field leaves the listing as it is, and its receipt says so.
+    const reportOnly = Boolean(
+      built &&
+      hasReport(report) &&
+      Object.keys(built.proposed).length === 0 &&
+      Object.keys(built.location).length === 0,
+    )
 
     return (
-      <div className="flex flex-col gap-4 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <h2 className="text-lg font-semibold">{t('submit.done.title')}</h2>
-          {trailing}
-        </div>
-        <p className="text-sm">
-          {city ? t('submit.done.body', { city }) : t('submit.done.body_no_city')}
-        </p>
-        <Button className="self-end" color="primary" variant="flat" onClick={onClose}>
-          {t('common.chrome.close')}
-        </Button>
-      </div>
+      <Done
+        correction={Boolean(correction)}
+        draft={draft}
+        reportOnly={reportOnly}
+        onClose={onClose}
+      />
     )
   }
 
-  const backTo: ListingStep | undefined = step === 'more' ? 'review' : LISTING_STEPS[index - 1]
+  if (step === 'review') {
+    return (
+      <Review
+        context={context}
+        correction={correction}
+        draft={draft}
+        initialRefusal={initialRefusal}
+        listing={listing}
+        report={report}
+        sender={sender}
+        onChange={onChange}
+        onInvalid={(invalid) => {
+          setAttempted(invalid)
+          onStep(invalid)
+        }}
+        onInvalidReport={() => {
+          setAttempted('note')
+          onAnswer('other', 'note')
+        }}
+        onRemoveReport={removeReport}
+        onSender={onSender}
+        onSent={onSent}
+        onStep={go}
+      />
+    )
+  }
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-lg leading-tight font-semibold">
-            {t(submitTitleKey(correction ? 'correct' : 'add'))}
-          </h2>
-          {index >= 0 && (
-            <p className="text-sm text-gray-11">
-              {t('submit.chrome.step_progress', { step: index + 1, total: LISTING_STEPS.length })}
-            </p>
-          )}
-        </div>
-        {trailing}
-      </div>
+    <form
+      noValidate
+      className="contents"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (step !== 'fix') advance()
+      }}
+    >
+      <DrawerBody className="flex flex-col gap-5 px-gutter pt-2 pb-6">
+        {!correction && index >= 0 && (
+          <StepProgress
+            current={index}
+            // Every step is open once Check has been seen; before, only those already passed.
+            reachable={reviewed ? LISTING_STEPS.length - 1 : index}
+            onPick={(next) => go(LISTING_STEPS[next])}
+          />
+        )}
 
-      {step === 'where' && (
-        <WhereStep
-          draft={draft}
-          errors={errors}
-          proximity={proximity}
-          onChange={onChange}
-          onPick={pick}
-        />
-      )}
-      {step === 'when' && <WhenStep draft={draft} errors={errors} onChange={onChange} />}
-      {step === 'contact' && <ContactStep draft={draft} errors={errors} onChange={onChange} />}
-      {step === 'about' && <AboutStep draft={draft} onChange={onChange} />}
-      {step === 'more' && (
-        <MoreStep
-          draft={draft}
-          errors={errors}
-          languageOptions={languageOptions}
-          onChange={onChange}
-        />
-      )}
-      {step === 'review' && (
-        <ReviewBar
-          context={context}
-          correction={correction}
-          draft={draft}
-          initialRefusal={initialRefusal}
-          sender={sender}
-          onInvalid={(invalid) => {
-            setAttempted(invalid)
-            onStep(invalid)
-          }}
-          onMore={() => go('more')}
-          onSender={onSender}
-          onSent={onSent}
-        />
-      )}
+        {step === 'fix' && <FixStep onAnswer={answer} />}
+        {step === 'note' && intent && isReportIntent(intent) && (
+          <NoteStep
+            errors={errors}
+            intent={intent}
+            report={report}
+            today={todayIn(draft.timeZone)}
+            onReport={onReport}
+          />
+        )}
+        {step === 'where' && (
+          <PlaceStep
+            draft={draft}
+            errors={errors}
+            proximity={proximity}
+            showRoomIssues={attempted === 'where'}
+            onChange={onChange}
+            onPick={pick}
+          />
+        )}
+        {step === 'when' && (
+          <TimeStep
+            correction={Boolean(correction)}
+            draft={draft}
+            errors={errors}
+            listing={listing}
+            onChange={onChange}
+          />
+        )}
+        {step === 'details' && (
+          <DetailsStep
+            correction={Boolean(correction)}
+            draft={draft}
+            errors={errors}
+            languageOptions={languageOptions}
+            onChange={onChange}
+          />
+        )}
+      </DrawerBody>
 
-      {step !== 'review' && (
-        <div className="flex flex-wrap justify-end gap-2">
-          {backTo && (
-            // The details step is a detour off review, so going back is how it is left.
-            <Button variant="flat" onClick={() => (step === 'more' ? advance() : go(backTo))}>
+      {step !== 'fix' && (
+        <DrawerFooter className="flex justify-between gap-2 border-t border-divider px-gutter py-3">
+          {backTo ? (
+            <Button variant="flat" onClick={() => go(backTo)}>
               {t('submit.chrome.back')}
             </Button>
+          ) : (
+            <span />
           )}
-          {(step === 'contact' || step === 'about') && (
-            <Button variant="ghost" onClick={() => go(onward)}>
-              {t('submit.chrome.skip')}
-            </Button>
-          )}
-          {step !== 'more' && (
-            <Button color="primary" variant="flat" onClick={advance}>
-              {t('submit.chrome.next')}
-            </Button>
-          )}
-        </div>
+          <Button color="primary" type="submit" variant="solid">
+            {t('submit.chrome.continue')}
+          </Button>
+        </DrawerFooter>
       )}
+    </form>
+  )
+}
+
+type ReviewProps = Pick<
+  EventSubmissionFormProps,
+  | 'correction'
+  | 'draft'
+  | 'listing'
+  | 'sender'
+  | 'onSender'
+  | 'onSent'
+  | 'onChange'
+  | 'context'
+  | 'initialRefusal'
+> & {
+  report: ListingReport
+  onStep: (step: ListingStep) => void
+  /** A step a submit would be refused at: the form opens it, flagged. */
+  onInvalid: (step: ListingSection) => void
+  /** "Something else" with no words: the form opens it, flagged. */
+  onInvalidReport: () => void
+  onRemoveReport: (intent: ReportIntent) => void
+}
+
+/**
+ * Check and its Send. It holds the security check, so the challenge mounts only here: each visit
+ * renders a fresh one, rather than holding a token that may expire behind the other steps.
+ */
+function Review({
+  correction,
+  draft,
+  listing,
+  report,
+  sender,
+  onSender,
+  onSent,
+  onChange,
+  onStep,
+  onInvalid,
+  onInvalidReport,
+  onRemoveReport,
+  context,
+  initialRefusal,
+}: ReviewProps) {
+  const { t } = useTranslation()
+  const { formatLocale } = useLocale()
+  const [emailError, setEmailError] = useState(false)
+  const base = correction?.baseDraft
+  const {
+    challengeRef,
+    token,
+    take: takeToken,
+    status: challengeStatus,
+    reset: resetChallenge,
+    retry: retryChallenge,
+  } = useTurnstile()
+
+  const mutation = useMutation({
+    // A re-sent proposal would replay a single-use token the server already redeemed.
+    retry: 0,
+    // Offline, the default would pause this behind a spinner that never resolves.
+    networkMode: 'always',
+    mutationFn: ({
+      built,
+      note,
+      captcha,
+    }: {
+      built: BuiltEventSubmission
+      note: string
+      captcha: string
+    }) =>
+      eventSubmissionApi.sendEventSubmission({
+        ...built,
+        senderEmail: sender.email.trim(),
+        note: note || undefined,
+        turnstileToken: captcha,
+        context,
+      }),
+    onSuccess: onSent,
+    // The token in hand is spent whatever the refusal was, so the retry needs a fresh one.
+    onError: resetChallenge,
+  })
+
+  const send = () => {
+    const invalid = firstInvalidStep(draft, base)
+
+    if (invalid) return onInvalid(invalid)
+    if (correction && Object.keys(reportErrors(report)).length > 0) return onInvalidReport()
+    if (!isEmail(sender.email)) return setEmailError(true)
+    setEmailError(false)
+
+    const built = buildEventSubmission(
+      draft,
+      correction && { eventId: correction.event.id, baseDraft: correction.baseDraft },
+    )
+    // A new place re-places the class through `location` alone, so it counts as a change.
+    const unchanged =
+      Object.keys(built.proposed).length === 0 && Object.keys(built.location).length === 0
+
+    // Check already says so in place of the changes it would list.
+    if (correction && unchanged && !hasReport(report)) return
+
+    // Two submits in one tick would otherwise send one single-use token twice.
+    const captcha = takeToken()
+
+    if (captcha) {
+      mutation.mutate({
+        built,
+        note: submissionNote(t, formatLocale, report, sender.note),
+        captcha,
+      })
+    }
+  }
+
+  // Every refusal renders a sentence: a code this build does not know reads as a send failure.
+  const refusal =
+    (initialRefusal !== undefined || mutation.isError) &&
+    t(
+      refusalCopyKey(
+        initialRefusal ?? mutation.error,
+        REFUSAL_MESSAGE_KEYS,
+        'common.form_errors.send_failed',
+      ),
+    )
+  const blocked = challengeStatus === 'blocked' && (
+    <div className="flex flex-col items-start gap-3">
+      <Alert
+        className="w-full"
+        color="secondary"
+        description={t('common.form_errors.captcha_blocked')}
+        role="alert"
+        size="sm"
+      />
+      <Button variant="flat" onClick={retryChallenge}>
+        {t('common.errors.retry')}
+      </Button>
     </div>
+  )
+
+  return (
+    <form
+      noValidate
+      className="contents"
+      onSubmit={(event) => {
+        event.preventDefault()
+        send()
+      }}
+    >
+      <DrawerBody className="flex flex-col gap-5 px-gutter pt-2 pb-6">
+        {!correction && (
+          <StepProgress
+            current={LISTING_STEPS.length - 1}
+            reachable={LISTING_STEPS.length - 1}
+            onPick={(next) => onStep(LISTING_STEPS[next])}
+          />
+        )}
+        <CheckStep
+          challenge={{
+            ref: challengeRef,
+            waiting: !token && challengeStatus !== 'blocked',
+            blocked,
+          }}
+          correction={correction && { ...correction, report }}
+          draft={draft}
+          emailError={emailError}
+          listing={listing}
+          problem={refusal && <Alert color="danger" description={refusal} role="alert" size="sm" />}
+          sender={sender}
+          onEdit={onStep}
+          onMore={() => onStep('fix')}
+          onRemoveReport={onRemoveReport}
+          onSender={onSender}
+          onUndo={(rowId) => base && onChange(revertRow(rowId, base))}
+        />
+      </DrawerBody>
+      <DrawerFooter className="flex justify-between gap-2 border-t border-divider px-gutter py-3">
+        {correction ? (
+          <span />
+        ) : (
+          <Button variant="flat" onClick={() => onStep('details')}>
+            {t('submit.chrome.back')}
+          </Button>
+        )}
+        <Button
+          color="primary"
+          disabled={!token}
+          isLoading={mutation.isPending}
+          type="submit"
+          variant="solid"
+        >
+          {t('submit.review.send')}
+        </Button>
+      </DrawerFooter>
+    </form>
+  )
+}
+
+/**
+ * What reaches our admins beside the patch: the report, in the visitor's own language, then the
+ * note they wrote on Check. A report is the one way a class that has stopped, or a wasted trip,
+ * reaches anybody.
+ */
+export const submissionNote = (
+  t: TFunction,
+  formatLocale: string,
+  report: ListingReport,
+  note: string,
+): string => {
+  const day = (iso: string) => formatDate(DateTime.fromISO(iso), formatLocale)
+
+  return [
+    report.stopped && t('submit.note.stopped_default'),
+    report.stopped &&
+      (report.lastClass
+        ? t('submit.changes.report_last', { date: day(report.lastClass) })
+        : t('submit.changes.report_last_unknown')),
+    report.stopped && report.stoppedNote.trim(),
+    report.nobodyOn !== null &&
+      (report.nobodyOn
+        ? t('submit.note.nobody_default_on', { date: day(report.nobodyOn) })
+        : t('submit.note.nobody_default')),
+    report.nobodyOn !== null && report.nobodyNote.trim(),
+    report.other?.trim(),
+    note.trim(),
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+}
+
+/** The receipt: what happens next, and the way back to the map. */
+function Done({
+  correction,
+  draft,
+  reportOnly,
+  onClose,
+}: {
+  correction: boolean
+  draft: ListingDraft
+  reportOnly: boolean
+  onClose: () => void
+}) {
+  const { t } = useTranslation()
+  const city = draftPlace(draft)?.city
+  const [heading, body, bodyNoCity]: TranslationKey[] = !correction
+    ? ['submit.done.heading', 'submit.done.body_check', 'submit.done.body_check_no_city']
+    : reportOnly
+      ? ['submit.done.heading_report', 'submit.done.body_report', 'submit.done.body_report_no_city']
+      : ['submit.done.heading', 'submit.done.body_correct', 'submit.done.body_correct_no_city']
+
+  return (
+    <>
+      <DrawerBody className="flex flex-col items-start gap-3 px-gutter pt-4 pb-6">
+        <Check aria-hidden className="text-primary-11" size={32} />
+        <h3 className="text-lg font-semibold">{t(heading)}</h3>
+        <p className="text-sm">{city ? t(body, { city }) : t(bodyNoCity)}</p>
+      </DrawerBody>
+      <DrawerFooter className="flex justify-end border-t border-divider px-gutter py-3">
+        <Button color="primary" variant="solid" onClick={onClose}>
+          {t('submit.done.back')}
+        </Button>
+      </DrawerFooter>
+    </>
   )
 }

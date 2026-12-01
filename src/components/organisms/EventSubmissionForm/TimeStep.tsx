@@ -1,0 +1,335 @@
+import type { ListingRepeats, MonthlyBy } from '@/lib/event-submission'
+import type { Event } from '@/types'
+import type { TranslationKey } from '@/types/i18next'
+
+import { DateTime } from 'luxon'
+import { useTranslation } from 'react-i18next'
+import { CalendarDays } from 'lucide-react'
+
+import { type StepProps, StepHeading } from './fields'
+
+import { Checkbox } from '@/components/atoms/Checkbox'
+import { Input } from '@/components/atoms/Input'
+import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
+import { FormField } from '@/components/molecules/FormField'
+import { useEventDisplay } from '@/hooks/use-event-display'
+import { useLocale } from '@/hooks/use-locale'
+import {
+  SESSION_LENGTHS,
+  endAfter,
+  firstDateOnDays,
+  monthlyOptions,
+  resolvedMonthlyBy,
+  sessionMinutes,
+  todayIn,
+  weekdayCode,
+} from '@/lib/event-submission'
+import { firstWeekday, weekdayNames, zoneCity } from '@/lib/time'
+import { WeekdaySchema, type Weekday } from '@/types/event'
+
+const REPEATS: { value: ListingRepeats; key: TranslationKey }[] = [
+  { value: 'weekly', key: 'submit.when.weekly' },
+  { value: 'monthly', key: 'submit.when.monthly' },
+  { value: 'once', key: 'submit.when.once' },
+]
+
+const LENGTH_KEYS = {
+  60: 'submit.when.duration_60',
+  90: 'submit.when.duration_90',
+  120: 'submit.when.duration_120',
+} as const satisfies Record<(typeof SESSION_LENGTHS)[number], TranslationKey>
+
+const WEEK_KEYS = {
+  '1': 'event.recurrence.monthly_1st',
+  '2': 'event.recurrence.monthly_2nd',
+  '3': 'event.recurrence.monthly_3rd',
+  '4': 'event.recurrence.monthly_4th',
+} as const satisfies Record<string, TranslationKey>
+
+/**
+ * Time: how often, the day, the start, then how long. A line under it reads the schedule back as
+ * the listing will — the same `useEventDisplay` strings the class page shows — and names the
+ * zone the times are in.
+ */
+export function TimeStep({
+  draft,
+  errors = {},
+  onChange,
+  listing,
+  correction,
+}: StepProps & {
+  /** The draft as it will publish, read back in the summary line. */
+  listing: Event
+  /** A correction keeps the week the class started in when its day changes. */
+  correction: boolean
+}) {
+  const { t } = useTranslation()
+  const { formatLocale } = useLocale()
+  const strings = useEventDisplay(listing)
+  const today = todayIn(draft.timeZone)
+  const names = weekdayNames(formatLocale, 'short')
+  const longNames = weekdayNames(formatLocale)
+  const weekStart = firstWeekday(formatLocale)
+  // The locale's own week order: Monday first in most of Europe, Sunday in the US.
+  const days = WeekdaySchema.options.map((_, i) => WeekdaySchema.options[(i + weekStart - 1) % 7])
+  const minutes = sessionMinutes(draft.startTime, draft.endTime)
+  const length = draft.customEnd
+    ? 'custom'
+    : SESSION_LENGTHS.find((option) => option === minutes)?.toString()
+  const repeating = draft.repeats !== 'once'
+  const { primary, time } = strings.surfaces.page.when
+
+  const setStart = (startTime: string) =>
+    onChange({
+      startTime,
+      // A length already chosen moves with the start; a typed end stays where it was put.
+      ...(!draft.customEnd && minutes !== null && { endTime: endAfter(startTime, minutes) }),
+    })
+
+  const setDays = (next: string[]) => {
+    const weekdays = days.filter((day) => next.includes(day)) as Weekday[]
+
+    onChange({
+      weekdays,
+      firstDate: firstDateOnDays(draft.firstDate, weekdays, { today, keepStart: correction }),
+    })
+  }
+
+  // A class turned weekly keeps meeting on the day its first date already falls on.
+  const setRepeats = (repeats: ListingRepeats) => {
+    const first = DateTime.fromISO(draft.firstDate)
+    const keepDay = repeats === 'weekly' && draft.weekdays.length === 0 && first.isValid
+
+    onChange({ repeats, ...(keepDay && { weekdays: [weekdayCode(first.weekday)] }) })
+  }
+
+  const monthlyLabel = (by: MonthlyBy) => {
+    const first = DateTime.fromISO(draft.firstDate)
+    const weekday = first.isValid ? names[first.weekday - 1] : ''
+
+    if (by === 'date') return t('event.recurrence.monthly_date', { day: first.day })
+    if (by === 'last') return t('event.recurrence.monthly_last', { weekday })
+
+    const week = String(Math.ceil(first.day / 7)) as keyof typeof WEEK_KEYS
+
+    return t(WEEK_KEYS[week], { weekday })
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      <StepHeading title={t('submit.when.title')} />
+
+      <FormField as="fieldset" label={t('submit.when.how_often')} name="submit-repeats">
+        {(control) => (
+          <ToggleGroup
+            {...control}
+            joined
+            className="grid grid-cols-3"
+            size="md"
+            type="single"
+            value={draft.repeats}
+            onValueChange={(value) => value && setRepeats(value as ListingRepeats)}
+          >
+            {REPEATS.map(({ value, key }) => (
+              <ToggleGroupItem key={value} value={value}>
+                {t(key)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        )}
+      </FormField>
+
+      {draft.repeats === 'weekly' && (
+        <FormField
+          required
+          as="fieldset"
+          error={errors.weekdays && t('submit.errors.weekday')}
+          label={t('submit.when.weekday_label')}
+          name="submit-weekdays"
+        >
+          {(control) => (
+            // Joined, as the filters' days are: seven gapped days fall under the 44px tap floor
+            // on a phone; flush, they keep it down to a 360px screen (#432). The abbreviation is
+            // the name (WCAG 2.5.3); `title` keeps the full day within a pointer's reach.
+            <ToggleGroup
+              {...control}
+              joined
+              className="grid grid-cols-7"
+              size="md"
+              type="multiple"
+              value={draft.weekdays}
+              onValueChange={setDays}
+            >
+              {days.map((day) => {
+                const index = WeekdaySchema.options.indexOf(day)
+
+                return (
+                  <ToggleGroupItem
+                    key={day}
+                    className="min-w-0 px-0"
+                    title={longNames[index]}
+                    value={day}
+                  >
+                    {names[index]}
+                  </ToggleGroupItem>
+                )
+              })}
+            </ToggleGroup>
+          )}
+        </FormField>
+      )}
+
+      {/* A weekly class that already runs has a first date nobody needs to see again. */}
+      {!(correction && draft.repeats === 'weekly') && (
+        <FormField
+          required
+          error={errors.firstDate && t('submit.errors.first_date')}
+          help={draft.repeats === 'weekly' ? t('submit.when.first_help') : undefined}
+          htmlFor="submit-first-date"
+          label={t(repeating ? 'submit.when.first_class' : 'submit.when.date')}
+        >
+          {(control) => (
+            <Input
+              {...control}
+              min={correction ? undefined : today}
+              type="date"
+              value={draft.firstDate}
+              onChange={(event) =>
+                onChange({
+                  firstDate: event.target.value,
+                  monthlyBy: resolvedMonthlyBy(event.target.value, draft.monthlyBy),
+                })
+              }
+            />
+          )}
+        </FormField>
+      )}
+
+      {draft.repeats === 'monthly' && monthlyOptions(draft.firstDate).length > 1 && (
+        <FormField as="fieldset" label={t('submit.when.monthly_by')} name="submit-monthly-by">
+          {(control) => (
+            <ToggleGroup
+              {...control}
+              className="flex flex-col items-stretch"
+              size="md"
+              type="single"
+              value={resolvedMonthlyBy(draft.firstDate, draft.monthlyBy)}
+              onValueChange={(value) => value && onChange({ monthlyBy: value as MonthlyBy })}
+            >
+              {monthlyOptions(draft.firstDate).map((by) => (
+                <ToggleGroupItem key={by} className="justify-start px-3" value={by}>
+                  {monthlyLabel(by)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          )}
+        </FormField>
+      )}
+
+      <FormField
+        required
+        error={errors.startTime && t('submit.errors.start_time')}
+        htmlFor="submit-start-time"
+        label={t('submit.when.start_time')}
+      >
+        {(control) => (
+          <Input
+            {...control}
+            type="time"
+            value={draft.startTime}
+            onChange={(event) => setStart(event.target.value)}
+          />
+        )}
+      </FormField>
+
+      <FormField as="fieldset" label={t('submit.when.duration')} name="submit-length">
+        {(control) => (
+          <ToggleGroup
+            {...control}
+            className="grid grid-cols-2 gap-2"
+            size="md"
+            type="single"
+            value={length ?? ''}
+            onValueChange={(value) => {
+              if (!value) return
+              if (value === 'custom') return onChange({ customEnd: true })
+              onChange({ customEnd: false, endTime: endAfter(draft.startTime, Number(value)) })
+            }}
+          >
+            {SESSION_LENGTHS.map((option) => (
+              <ToggleGroupItem key={option} value={String(option)}>
+                {t(LENGTH_KEYS[option])}
+              </ToggleGroupItem>
+            ))}
+            <ToggleGroupItem value="custom">{t('submit.when.duration_custom')}</ToggleGroupItem>
+          </ToggleGroup>
+        )}
+      </FormField>
+
+      {draft.customEnd && (
+        <FormField
+          help={
+            minutes !== null && draft.endTime < draft.startTime
+              ? t('submit.when.overnight')
+              : undefined
+          }
+          htmlFor="submit-end-time"
+          label={t('submit.when.end_time')}
+        >
+          {(control) => (
+            <Input
+              {...control}
+              type="time"
+              value={draft.endTime}
+              onChange={(event) => onChange({ endTime: event.target.value })}
+            />
+          )}
+        </FormField>
+      )}
+
+      {repeating && (
+        <div className="flex flex-col gap-3">
+          <Checkbox
+            appearance="checkbox"
+            checked={draft.endsOn}
+            onCheckedChange={(checked) => onChange({ endsOn: checked === true })}
+          >
+            {t('submit.when.ends_toggle')}
+          </Checkbox>
+          {draft.endsOn && (
+            <FormField
+              required
+              error={errors.endDate && t('submit.errors.last_date')}
+              htmlFor="submit-end-date"
+              label={t('submit.when.last_class')}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  min={draft.firstDate || undefined}
+                  type="date"
+                  value={draft.endDate}
+                  onChange={(event) => onChange({ endDate: event.target.value })}
+                />
+              )}
+            </FormField>
+          )}
+        </div>
+      )}
+
+      <div aria-live="polite" className="flex gap-3 rounded-lg bg-gray-2 px-3 py-2.5 text-sm">
+        <CalendarDays aria-hidden className="mt-0.5 shrink-0 text-gray-11" size={18} />
+        <div className="flex flex-col gap-0.5">
+          {listing.schedule ? (
+            <p className="font-medium">{[primary, time].filter(Boolean).join(' · ')}</p>
+          ) : (
+            <p className="text-gray-11">{t('submit.when.summary_empty')}</p>
+          )}
+          <p className="text-gray-11">
+            {t('submit.when.zone_note', { zone: zoneCity(draft.timeZone) })}
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}

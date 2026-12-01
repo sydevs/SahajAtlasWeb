@@ -128,10 +128,11 @@ export function skeletonShape(entry: StackEntry | undefined, level?: RegionLevel
     case 'online':
       return { header: 'titled', body: 'classes' }
     case 'event':
-    // The add-a-class listing is a class page being built (#147).
+      return { header: 'class', body: 'class' }
+    // The add-a-class flow's panel: its title with the X, over a form (#147).
     case 'add':
     case 'correct':
-      return { header: 'class', body: 'class' }
+      return { header: 'closable', body: 'form' }
     case 'register':
       return { header: 'titled-subtitle', body: 'form' }
     case 'filters':

@@ -13,24 +13,30 @@ const wiring = (path: string) =>
     .replace(/\s+/g, '')
 
 describe('the add-a-class entry', () => {
-  it('is offered with no place in context under the results and the country index', () => {
+  it('ends the results and the world list with the row, naming no place', () => {
     for (const path of [
       'src/components/organisms/EventsList/DynamicEventsList.tsx',
       'src/views/CountriesView/CountriesView.tsx',
     ]) {
-      expect(wiring(path)).toContain("href={addClassPath()}>{t('submit.chrome.add_entry')}")
+      expect(wiring(path)).toContain('constaddClass=useAddClassLink()')
+      expect(wiring(path)).toContain('<ListItem{...addClass}')
     }
   })
 
-  it('opens over the region on a region or venue page, so the search starts near it', () => {
-    expect(wiring('src/views/RegionView/RegionView.tsx')).toContain(
-      "href={addClassPath(region.path)}>{t('submit.chrome.add_here')}",
-    )
+  it("ends a place's list with the row for that place, so the search starts near it", () => {
+    const view = wiring('src/views/RegionView/RegionView.tsx')
+
+    expect(view).toContain('constaddClass=useAddClassLink({slug,path:region.path})')
+    expect(view).toContain('<ListItem{...addClass}')
   })
 
   it('offers a correction on a class page', () => {
     expect(wiring('src/views/EventView/EventView.tsx')).toContain(
       "href={correctionPath(basePath)}>{t('submit.chrome.correct_entry')}",
     )
+  })
+
+  it("puts the map's button among its controls", () => {
+    expect(wiring('src/components/organisms/Mapbox/Map.tsx')).toContain('<AddClassControl/>')
   })
 })

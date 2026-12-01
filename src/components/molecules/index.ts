@@ -27,6 +27,11 @@ export { ListToolbar } from './ListToolbar'
 // options at the top.
 export { CheckboxGroup } from './CheckboxGroup'
 export type { CheckboxGroupOption, CheckboxGroupProps } from './CheckboxGroup'
+
+// SummaryList — labelled lines with an action at each end: a listing read back before it is
+// sent, or a correction's changes as Was and Now.
+export { SummaryList } from './SummaryList'
+export type { SummaryListProps, SummaryListRow } from './SummaryList'
 export type { ListToolbarProps } from './ListToolbar'
 
 // SortMenu — the results-list sort selector (Recommended, Closest,

@@ -11,7 +11,8 @@ import {
   childRoute,
   correctionPath,
   isSubmitEntry,
-  submitPanelPlacement,
+  isSubmitOverlay,
+  placeInStack,
   submitTitleKey,
   isCanonicalPath,
   listResetKey,
@@ -523,12 +524,23 @@ describe('the add-a-class routes', () => {
     expect(isSubmitEntry(undefined)).toBe(false)
   })
 
-  it('places the step panel in its own sheet with a map, and inline without one', () => {
-    const add = resolveStack('/gb/london/add').at(-1)
+  it('keeps the page under the flow with a map, and makes the flow the view without one', () => {
+    const stack = resolveStack('/gb/london/add')
 
-    expect(submitPanelPlacement(add, true)).toBe('sheet')
-    expect(submitPanelPlacement(add, false)).toBe('inline')
-    expect(submitPanelPlacement(resolveStack('/gb/london').at(-1), true)).toBeNull()
+    expect(isSubmitOverlay(stack, true)).toBe(true)
+    expect(baseStackEntry(stack, true)?.path).toBe('/gb/london')
+    expect(isSubmitOverlay(stack, false)).toBe(false)
+    expect(baseStackEntry(stack, false)?.kind).toBe('add')
+    expect(baseStackEntry(resolveStack('/add'), true)).toBeUndefined()
+    expect(baseStackEntry(resolveStack('/gb/oxford/507/correct'), true)?.kind).toBe('event')
+  })
+
+  it('finds the deepest place on screen, and none off a place', () => {
+    expect(placeInStack(resolveStack('/gb/south-east/london'))?.path).toBe('/gb/south-east/london')
+    expect(placeInStack(resolveStack('/gb/london/507'))?.path).toBe('/gb/london')
+    expect(placeInStack(resolveStack('/'))).toBeUndefined()
+    expect(placeInStack(resolveStack('/search'))).toBeUndefined()
+    expect(placeInStack(resolveStack('/calendar'))).toBeUndefined()
   })
 
   it('titles each flow by its kind', () => {

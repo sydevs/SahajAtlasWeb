@@ -1,22 +1,23 @@
 import { useMemo, useRef } from 'react'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { Helmet } from 'react-helmet-async'
 import { CircleFlag } from 'react-circle-flags'
 import { useTranslation } from 'react-i18next'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
 import { MeditateFigure } from '@/components/atoms/Icons'
-import { Link } from '@/components/atoms/Link'
 import { ActiveFilterChips, List, ListItem } from '@/components/molecules'
 import { FilterNotice } from '@/components/organisms'
 import api, { clientQuery, countriesQuery } from '@/config/api'
 import atlasAuth from '@/config/api/auth'
 import { useEventFilters, useFilterSearch } from '@/hooks/use-filters'
+import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { useWidgetMode } from '@/config/mode'
 import { useApproxLocation } from '@/config/store'
-import { addClassPath, filtersKey, filtersToParams, hasActiveFilters, placeName } from '@/lib/shape'
+import { filtersKey, filtersToParams, hasActiveFilters, placeName } from '@/lib/shape'
 import { FLAG_CDN_URL } from '@/lib/flag-cdn'
 import { validateWebUrl } from '@/lib/url'
 import {
@@ -36,6 +37,7 @@ import {
 // peek.
 export function CountriesView() {
   const { t } = useTranslation()
+  const addClass = useAddClassLink()
   const { regionNames } = useLocale()
   const { standalone } = useWidgetMode()
   const { collapsed } = useDrawerControl()
@@ -156,9 +158,10 @@ export function CountriesView() {
             ))}
           </List>
         )}
-        <Link appearance="footnote" href={addClassPath()}>
-          {t('submit.chrome.add_entry')}
-        </Link>
+        {/* The world list names no place, so the flow opens with none (#147). */}
+        <List>
+          <ListItem {...addClass} icon={<Plus aria-hidden size={20} />} />
+        </List>
       </DrawerBody>
     </>
   )

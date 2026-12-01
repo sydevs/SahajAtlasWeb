@@ -46,12 +46,12 @@ import {
   isCalendarFullWidth,
   isFilterOverlay,
   isOnline,
-  isSubmitEntry,
+  isSubmitOverlay,
+  type SubmitEntry,
   isoCountryCode,
   passablePlaces,
   placePathsOf,
   resolveStack,
-  submitPanelPlacement,
   submitTitleKey,
   viewLayerKey,
 } from '@/lib/shape'
@@ -107,13 +107,10 @@ const loadSecondaryViews = () => ({
       default: m.RegistrationView,
     })),
   ),
-  // The add-a-class and correction flows (#147): the listing in this sheet, and the step
-  // panel in a sheet of its own beside it. One module, so one chunk serves both.
+  // The add-a-class and correction flows (#147): a panel of its own over the page with a map,
+  // the drawer's view without one.
   SubmitView: lazy(() =>
     import('@/views/SubmitView/SubmitView').then((m) => ({ default: m.SubmitView })),
-  ),
-  SubmitPanel: lazy(() =>
-    import('@/views/SubmitView/SubmitView').then((m) => ({ default: m.SubmitPanel })),
   ),
 })
 
@@ -676,39 +673,50 @@ export function DrawerStack() {
     </DrawerControlContext.Provider>
   ) : null
 
-  // The add-a-class step panel (#147). NON-modal, unlike the filter overlay, because the
-  // listing behind it stays live: its Edit links are how review returns to a step. Not
-  // dismissible, because the flow closes from its own X, which is the stack's dismiss.
+  // The add-a-class panel (#147), over the page it was opened on, which the base sheet keeps.
+  // NON-modal, unlike the filter overlay: the page and the map stay live beside it. Not
+  // dismissible by drag, because the flow closes from its X and Escape, both the stack's
+  // dismiss — so the draft survives, as a Back would leave it.
   const sheetChrome = submitSheetChrome(isWide)
-  const submitPanel =
-    isSubmitEntry(top) && submitPanelPlacement(top, hasMap) === 'sheet' ? (
-      <DrawerControlContext.Provider value={control}>
-        <Drawer
-          key={`submit-panel-${direction}`}
-          handleOnly
-          open
-          container={overlayContainer()}
-          direction={sheetChrome.direction}
-          dismissible={false}
-          measureAgainst={frameElement()}
+  const submitEntry = isSubmitOverlay(entries, hasMap) ? (entries.at(-1) as SubmitEntry) : null
+  const submitPanel = submitEntry ? (
+    <DrawerControlContext.Provider value={control}>
+      <Drawer
+        key={`submit-panel-${direction}`}
+        handleOnly
+        open
+        container={overlayContainer()}
+        direction={sheetChrome.direction}
+        dismissible={false}
+        measureAgainst={frameElement()}
+      >
+        <DrawerContent
+          aria-label={t(submitTitleKey(submitEntry.kind))}
+          className={sheetChrome.className}
+          handle={false}
+          onEscapeKeyDown={(event) => {
+            // An open address list takes the first Escape: it closes itself. Read off the
+            // composed path, since the shadow root retargets the event to the host.
+            const origin = event.composedPath()[0]
+
+            if (origin instanceof Element && origin.getAttribute('aria-expanded') === 'true') {
+              return event.preventDefault()
+            }
+            control.dismiss()
+          }}
         >
-          <DrawerContent
-            aria-label={t(submitTitleKey(top.kind))}
-            className={sheetChrome.className}
-            handle={false}
-          >
-            <Suspense fallback={<DrawerLoading />}>
-              <ResetErrorBoundary
-                FallbackComponent={DrawerErrorFallback}
-                onReset={() => setSecondary(loadSecondaryViews())}
-              >
-                <secondary.SubmitPanel entry={top} />
-              </ResetErrorBoundary>
-            </Suspense>
-          </DrawerContent>
-        </Drawer>
-      </DrawerControlContext.Provider>
-    ) : null
+          <Suspense fallback={<DrawerLoading />}>
+            <ResetErrorBoundary
+              FallbackComponent={DrawerErrorFallback}
+              onReset={() => setSecondary(loadSecondaryViews())}
+            >
+              <secondary.SubmitView entry={submitEntry} />
+            </ResetErrorBoundary>
+          </Suspense>
+        </DrawerContent>
+      </Drawer>
+    </DrawerControlContext.Provider>
+  ) : null
 
   // Map-less: one contained drawer fills the widget container (there is no map to
   // reveal, so no snap ladder). Standalone owns the viewport

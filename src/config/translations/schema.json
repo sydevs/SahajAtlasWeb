@@ -1080,6 +1080,37 @@
             }
           },
           "additionalProperties": false
+        },
+        "auto_title": {
+          "type": "object",
+          "description": "The title SahajCloud gives a class saved with none, from its local start time. Read by SahajCloud’s Events hook to write the title, and by the add-a-class panel to preview it.  = the building’s name, else its street.",
+          "properties": {
+            "morning": {
+              "type": "string",
+              "renamedFrom": "event.title.morning",
+              "default": "Morning Meditation at %{place}",
+              "description": "Start between 05:00 and 11:59."
+            },
+            "afternoon": {
+              "type": "string",
+              "renamedFrom": "event.title.afternoon",
+              "default": "Afternoon Meditation at %{place}",
+              "description": "Start between 12:00 and 16:59."
+            },
+            "evening": {
+              "type": "string",
+              "renamedFrom": "event.title.evening",
+              "default": "Evening Meditation at %{place}",
+              "description": "Start between 17:00 and 21:59."
+            },
+            "default": {
+              "type": "string",
+              "renamedFrom": "event.title.default",
+              "default": "Meditation at %{place}",
+              "description": "A late-night start, or no schedule."
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -1288,372 +1319,860 @@
     },
     "submit": {
       "type": "object",
-      "description": "The add-a-class and suggest-a-correction panel: its entry points, its five steps, the review bar and the confirmation.",
+      "description": "The add-a-class and suggest-a-correction panel: its ways in, its steps, Check and the receipt (#147).",
       "properties": {
         "chrome": {
           "type": "object",
-          "description": "Entry points, panel headings and step navigation.",
+          "description": "Entry points, the panel heading, step navigation and the step bar of the add-a-class and correction panel.",
           "properties": {
-            "add_entry": {
+            "add_row": {
               "type": "string",
-              "default": "Don’t see your class? Add it",
-              "description": "Link at the foot of the event list and in its empty state. Opens the add-a-class panel with no place in context."
+              "default": "Add a class to the map",
+              "description": "Row ending a list with no place in it (the world list, search results). Opens the add-a-class panel with no place in context."
             },
-            "add_here": {
+            "add_row_in": {
               "type": "string",
-              "default": "Add a class here",
-              "description": "Action on a region or venue page. Opens the add-a-class panel with the address search starting near that place."
+              "default": "Add a class in %{place} to the map",
+              "description": "Row ending a place’s list. `%{place}` = the place, or the town a venue stands in. Opens the add-a-class panel near that place."
+            },
+            "add_hint": {
+              "type": "string",
+              "default": "Run one, or know of one? Our admins check it before it appears.",
+              "description": "Line under the add-a-class row."
             },
             "correct_entry": {
               "type": "string",
               "default": "Suggest a correction",
-              "description": "Action on a class page. Opens the panel on its review step, prefilled with the class."
+              "description": "Link at the end of a class page. Opens the correction panel on “What needs fixing?”."
             },
             "title_add": {
               "type": "string",
               "default": "Add a class",
-              "description": "Panel heading while adding a new class."
+              "description": "Panel heading while adding a new class, and the label of the map’s Add a class button."
             },
             "title_correct": {
               "type": "string",
               "default": "Suggest a correction",
               "description": "Panel heading while correcting a published class."
             },
-            "step_progress": {
+            "progress_label": {
               "type": "string",
-              "default": "Step %{step} of %{total}",
-              "description": "Progress line under the panel heading. `%{step}` = the current step, `%{total}` = the number of steps."
+              "default": "Progress",
+              "description": "Screen-reader name of the step bar at the top of the add-a-class panel."
             },
-            "next": {
+            "step_where": {
               "type": "string",
-              "default": "Next",
-              "description": "Button that moves to the next step."
+              "default": "Place",
+              "description": "Step bar: the first step, where the class meets."
+            },
+            "step_when": {
+              "type": "string",
+              "default": "Time",
+              "description": "Step bar: the second step, when the class meets."
+            },
+            "step_details": {
+              "type": "string",
+              "default": "Details",
+              "description": "Step bar: the third step, the name, languages and contact."
+            },
+            "step_review": {
+              "type": "string",
+              "default": "Check",
+              "description": "Step bar: the last step, the listing read back before it is sent."
             },
             "back": {
               "type": "string",
               "default": "Back",
-              "description": "Button that returns to the previous step."
+              "description": "Footer button: back to the previous step."
             },
-            "skip": {
+            "continue": {
               "type": "string",
-              "default": "Skip",
-              "description": "Button on the Contact and About steps, moving on without filling them in."
+              "default": "Continue",
+              "description": "Footer button: on to the next step."
             },
-            "preview_note": {
+            "change": {
               "type": "string",
-              "default": "This is how your class will appear once a coordinator approves it.",
-              "description": "Note above the listing that fills in behind the panel as the visitor types."
+              "default": "Change",
+              "description": "Button beside a picked address or city, to search for another."
             }
           },
           "additionalProperties": false
         },
         "where": {
           "type": "object",
-          "description": "Step 1: in person or online, and where.",
+          "description": "Place: in person or online, and where.",
           "properties": {
             "title": {
               "type": "string",
               "default": "Where does the class take place?",
-              "description": "Step heading."
+              "description": "Heading of the Place step."
             },
-            "offline": {
+            "type_label": {
               "type": "string",
-              "default": "In person",
-              "description": "Toggle option for a class held at a venue."
+              "default": "How does it meet?",
+              "description": "Label of the in-person or online choice."
             },
-            "online": {
+            "offline_hint": {
               "type": "string",
-              "default": "Online",
-              "description": "Toggle option for a class held online."
+              "default": "At a venue",
+              "description": "Line under the In person choice."
+            },
+            "online_hint": {
+              "type": "string",
+              "default": "Zoom or similar",
+              "description": "Line under the Online choice."
             },
             "address_label": {
               "type": "string",
-              "default": "Address",
-              "description": "Label of the address search, in person only."
+              "default": "Address of the venue",
+              "description": "Label of the address search."
             },
             "address_placeholder": {
               "type": "string",
               "default": "Search for the address",
-              "description": "Placeholder of the address search."
+              "description": "Placeholder and accessible name of the address search."
+            },
+            "address_help": {
+              "type": "string",
+              "default": "Type the street and number, then pick it from the list.",
+              "description": "Help under the address search."
+            },
+            "venue_name_label": {
+              "type": "string",
+              "default": "Name of the building",
+              "description": "Label of the building name field. Also the row label on Check."
+            },
+            "venue_name_placeholder": {
+              "type": "string",
+              "default": "For example: Balham Library",
+              "description": "Placeholder of the building name field."
+            },
+            "venue_name_help": {
+              "type": "string",
+              "default": "What people will see on the door. If you leave the class name blank, this names the class.",
+              "description": "Help under the building name field."
             },
             "room_label": {
               "type": "string",
-              "default": "Room or floor (optional)",
-              "description": "Label of the room input under the address."
+              "default": "Room or floor",
+              "description": "Label of the room field. Also the row label on Check."
+            },
+            "room_placeholder": {
+              "type": "string",
+              "default": "For example: upstairs hall",
+              "description": "Placeholder of the room field."
+            },
+            "room_help": {
+              "type": "string",
+              "default": "Only the room or floor. The address and time are already on the listing.",
+              "description": "Help under the room field."
             },
             "online_url_label": {
               "type": "string",
               "default": "Link to join",
-              "description": "Label of the join-link input, online only."
+              "description": "Label of an online class’s join link. Also the row label on Check."
             },
-            "online_url_placeholder": {
+            "online_url_help": {
               "type": "string",
-              "default": "https://",
-              "description": "Placeholder of the join-link input."
+              "default": "The link people use to join. It’s shared with people who sign up.",
+              "description": "Help under the join link field."
             },
             "city_label": {
               "type": "string",
               "default": "City",
-              "description": "Label of the city search, online only."
+              "description": "Label of an online class’s city search."
             },
             "city_placeholder": {
               "type": "string",
               "default": "Search for a city",
-              "description": "Placeholder of the city search."
+              "description": "Placeholder and accessible name of the city search."
             },
             "city_help": {
               "type": "string",
-              "default": "The city the class is hosted from, so the right coordinator reviews it.",
-              "description": "Help text under the city search, online only."
+              "default": "The city the class is hosted from, so the right admins review it.",
+              "description": "Help under the city search."
             }
           },
           "additionalProperties": false
         },
         "when": {
           "type": "object",
-          "description": "Step 2: the schedule. Repeat options reuse `filters.cadence`.",
+          "description": "Time: how often, the day, the start and the length.",
           "properties": {
             "title": {
               "type": "string",
               "default": "When does it meet?",
-              "description": "Step heading."
+              "description": "Heading of the Time step."
             },
-            "first_date": {
+            "how_often": {
               "type": "string",
-              "default": "First date",
-              "description": "Label of the first-session date picker."
+              "default": "How often?",
+              "description": "Label of the weekly, monthly or once choice."
+            },
+            "weekly": {
+              "type": "string",
+              "default": "Every week",
+              "description": "Choice: a weekly class."
+            },
+            "monthly": {
+              "type": "string",
+              "default": "Every month",
+              "description": "Choice: a monthly class."
+            },
+            "once": {
+              "type": "string",
+              "default": "Just once",
+              "description": "Choice: a one-off class."
+            },
+            "weekday_label": {
+              "type": "string",
+              "default": "On which day?",
+              "description": "Label of the weekday choice for a weekly class."
+            },
+            "first_class": {
+              "type": "string",
+              "default": "First class",
+              "description": "Label of a repeating class’s first date."
+            },
+            "first_help": {
+              "type": "string",
+              "default": "Change this if the class starts later.",
+              "description": "Help under a weekly class’s first date, which the day choice fills in."
+            },
+            "date": {
+              "type": "string",
+              "default": "Date",
+              "description": "Label of a one-off class’s date."
+            },
+            "monthly_by": {
+              "type": "string",
+              "default": "Which day each month?",
+              "description": "Label of a monthly class’s choice between its date and its weekday. The options reuse `event.recurrence.monthly_*`."
             },
             "start_time": {
               "type": "string",
               "default": "Starts at",
-              "description": "Label of the start-time input."
+              "description": "Label of the start time."
+            },
+            "duration": {
+              "type": "string",
+              "default": "How long is it?",
+              "description": "Label of the length choice."
+            },
+            "duration_60": {
+              "type": "string",
+              "default": "1 hour",
+              "description": "Length choice."
+            },
+            "duration_90": {
+              "type": "string",
+              "default": "1½ hours",
+              "description": "Length choice."
+            },
+            "duration_120": {
+              "type": "string",
+              "default": "2 hours",
+              "description": "Length choice."
+            },
+            "duration_custom": {
+              "type": "string",
+              "default": "Set the end time",
+              "description": "Length choice that shows an end time field instead."
             },
             "end_time": {
               "type": "string",
               "default": "Ends at",
-              "description": "Label of the end-time input."
+              "description": "Label of the end time field."
             },
-            "repeats": {
+            "overnight": {
               "type": "string",
-              "default": "Repeats",
-              "description": "Label of the repeat choice (one-off, weekly, monthly)."
+              "default": "Ends the next day.",
+              "description": "Help under an end time earlier than the start: an overnight session."
             },
-            "end_date": {
+            "ends_toggle": {
               "type": "string",
-              "default": "Last date (optional)",
-              "description": "Label of the optional end-date picker, shown for a repeating class."
+              "default": "It ends on a set date",
+              "description": "Checkbox for a repeating class with a last date, such as a course."
             },
-            "timezone_note": {
+            "last_class": {
               "type": "string",
-              "default": "Times are in %{timezone}.",
-              "description": "Note under the times. `%{timezone}` = the timezone read from the address or city."
+              "default": "Last class",
+              "description": "Label of a course’s last date. Also the row label on a correction’s Check."
+            },
+            "summary_empty": {
+              "type": "string",
+              "default": "Choose a day and a start time to see how it will read.",
+              "description": "Line where the schedule reads back, before there is one."
+            },
+            "zone_note": {
+              "type": "string",
+              "default": "Times are in %{zone} time.",
+              "description": "Line under the schedule read-back. `%{zone}` = the city its time zone is named for."
+            }
+          },
+          "additionalProperties": false
+        },
+        "details": {
+          "type": "object",
+          "description": "Details: the name, languages, website, contact and description.",
+          "properties": {
+            "title": {
+              "type": "string",
+              "default": "A few more details",
+              "description": "Heading of the Details step."
+            },
+            "intro": {
+              "type": "string",
+              "default": "Only the language is needed. The rest helps people decide to come.",
+              "description": "Line under the Details heading."
+            },
+            "name_label": {
+              "type": "string",
+              "default": "Class name",
+              "description": "Label of the class name field. Also the row label on Check."
+            },
+            "title_guidance": {
+              "type": "string",
+              "default": "Just the name, no times or links.",
+              "description": "Help under the class name field."
+            },
+            "title_blank": {
+              "type": "string",
+              "default": "Left blank, it reads “%{name}”.",
+              "description": "Help under an empty class name: the title SahajCloud will give an in-person class. `%{name}` = that title."
+            },
+            "title_keep": {
+              "type": "string",
+              "default": "Leave blank to keep the name it has now.",
+              "description": "Help under the class name field in a correction."
+            },
+            "name_warning": {
+              "type": "string",
+              "default": "Best left out here: %{parts}.",
+              "description": "Hint when the name holds a time, a link or “free”. It never blocks. `%{parts}` = a list of `issue_*` words."
+            },
+            "issue_link": {
+              "type": "string",
+              "default": "a link",
+              "description": "Part of `name_warning`."
+            },
+            "issue_time": {
+              "type": "string",
+              "default": "the time",
+              "description": "Part of `name_warning`."
+            },
+            "issue_free": {
+              "type": "string",
+              "default": "the word “free”",
+              "description": "Part of `name_warning`."
+            },
+            "languages_label": {
+              "type": "string",
+              "default": "Languages",
+              "description": "Label of the language choice. Also the row label on Check."
+            },
+            "languages_help": {
+              "type": "string",
+              "default": "The languages the class is held in.",
+              "description": "Help under the language choice."
+            },
+            "website_label": {
+              "type": "string",
+              "default": "Website",
+              "description": "Label of the website field. Also the row label on Check."
+            },
+            "contact_help": {
+              "type": "string",
+              "default": "Shown on the listing so newcomers can ask before they come. Adding a class for someone else? Use their details, not yours.",
+              "description": "Help under the contact heading."
             }
           },
           "additionalProperties": false
         },
         "contact": {
           "type": "object",
-          "description": "Step 3: contact details shown on the listing. Skippable.",
+          "description": "The contact shown on the listing.",
           "properties": {
             "title": {
               "type": "string",
               "default": "Who can people contact?",
-              "description": "Step heading."
-            },
-            "help": {
-              "type": "string",
-              "default": "Shown on the listing so people can ask questions before they come.",
-              "description": "Help text under the heading."
+              "description": "Heading of the contact fields on Details. Also the row label on Check."
             },
             "name_label": {
               "type": "string",
               "default": "Name",
-              "description": "Label of the contact name input."
+              "description": "Label of the contact name field."
             },
             "phone_label": {
               "type": "string",
               "default": "Phone",
-              "description": "Label of the contact phone input."
-            },
-            "email_label": {
-              "type": "string",
-              "default": "Email",
-              "description": "Label of the contact email input. Not the submitter’s own address, which `submit.review.email_label` asks for."
+              "description": "Label of the contact phone field."
             }
           },
           "additionalProperties": false
         },
         "about": {
           "type": "object",
-          "description": "Step 4: the description. Skippable.",
+          "description": "The class’s description.",
           "properties": {
-            "title": {
-              "type": "string",
-              "default": "Tell people about the class",
-              "description": "Step heading."
-            },
             "description_label": {
               "type": "string",
               "default": "Description",
-              "description": "Label of the description input."
+              "description": "Label of the description field. Also the row label on Check."
             },
             "description_placeholder": {
               "type": "string",
               "default": "What to expect, who it is for, anything a newcomer should know.",
-              "description": "Placeholder of the description input."
+              "description": "Placeholder of the description field."
             }
           },
           "additionalProperties": false
         },
-        "more": {
+        "summary": {
           "type": "object",
-          "description": "Optional details reached from the review step’s “Add more details”.",
+          "description": "Labels and lines of the listing read back on Check.",
           "properties": {
-            "title": {
+            "when": {
               "type": "string",
-              "default": "More details",
-              "description": "Step heading."
+              "default": "When",
+              "description": "Row label on Check: the schedule."
             },
-            "title_label": {
+            "where": {
               "type": "string",
-              "default": "Class name",
-              "description": "Label of the title input."
+              "default": "Where",
+              "description": "Row label on Check: the place."
             },
-            "title_help": {
+            "zone": {
               "type": "string",
-              "default": "Leave blank to name it after the venue.",
-              "description": "Help text under the title input."
+              "default": "Time zone",
+              "description": "Row label on a correction’s Check."
             },
-            "languages_label": {
+            "last_line": {
               "type": "string",
-              "default": "Languages",
-              "description": "Label of the languages picker."
+              "default": "Last class %{date}",
+              "description": "Line under a course’s schedule on Check. `%{date}` = its last date."
             },
-            "website_label": {
+            "no_end": {
               "type": "string",
-              "default": "Website",
-              "description": "Label of the website input."
+              "default": "No end date",
+              "description": "A correction’s last-class line when the class has none."
             }
           },
           "additionalProperties": false
         },
         "review": {
           "type": "object",
-          "description": "Step 5: the minimal bar under the finished listing.",
+          "description": "Check: the listing read back, and the sender’s own address.",
           "properties": {
+            "title": {
+              "type": "string",
+              "default": "Check your listing",
+              "description": "Heading of Check for a new class."
+            },
+            "intro": {
+              "type": "string",
+              "default": "Make sure everything is right, then add your email and send. Our admins check it before it goes on the map.",
+              "description": "Line under the Check heading."
+            },
             "edit": {
               "type": "string",
               "default": "Edit",
-              "description": "Link on each section of the listing, returning to the step that fills it."
+              "description": "Button at the end of a Check row. Its accessible name adds the row’s label."
+            },
+            "add": {
+              "type": "string",
+              "default": "Add",
+              "description": "Button at the end of an empty optional row on Check."
+            },
+            "not_added": {
+              "type": "string",
+              "default": "Not added",
+              "description": "An empty optional row on Check."
+            },
+            "online_line": {
+              "type": "string",
+              "default": "Online, hosted from %{city}",
+              "description": "Where an online class is, on Check. `%{city}` = the city it is hosted from."
+            },
+            "you_title": {
+              "type": "string",
+              "default": "About you",
+              "description": "Heading of the sender’s own fields on Check."
             },
             "email_label": {
               "type": "string",
-              "default": "Your email",
-              "description": "Label of the submitter’s own email input. Required."
+              "default": "Your email (not shown)",
+              "description": "Label of the sender’s email."
             },
             "email_help": {
               "type": "string",
-              "default": "We’ll only use this to tell you what happens to your submission.",
-              "description": "Help text under the submitter’s email."
+              "default": "Only our admins see it, in case they have a question.",
+              "description": "Help under the About you heading."
             },
             "note_label": {
               "type": "string",
-              "default": "Note for the coordinator (optional)",
-              "description": "Label of the optional note to the reviewer."
+              "default": "Note for our admins",
+              "description": "Label of the sender’s optional note."
             },
-            "submit": {
+            "checking": {
               "type": "string",
-              "default": "Submit",
-              "description": "Button that sends the submission."
+              "default": "You can send once the security check above is done.",
+              "description": "Line while the security check holds Send back."
             },
-            "add_more": {
+            "send": {
               "type": "string",
-              "default": "Add more details",
-              "description": "Button that opens the optional details step."
-            },
-            "no_changes": {
-              "type": "string",
-              "default": "Change at least one detail before submitting.",
-              "description": "Shown when a correction is submitted with nothing changed."
+              "default": "Send for review",
+              "description": "Button that sends the listing or correction."
             }
           },
           "additionalProperties": false
         },
-        "done": {
+        "fix": {
           "type": "object",
-          "description": "The confirmation after a submission is sent.",
+          "description": "“What needs fixing?”: the first screen of a correction.",
           "properties": {
             "title": {
               "type": "string",
-              "default": "Thank you",
-              "description": "Confirmation heading."
+              "default": "What needs fixing?",
+              "description": "Heading of the correction’s first screen."
             },
-            "body": {
+            "intro": {
               "type": "string",
-              "default": "A coordinator for %{city} will review it.",
-              "description": "Confirmation body. `%{city}` = the city the visitor chose."
+              "default": "Anyone who knows the class can suggest a correction. Our admins check it before anything changes.",
+              "description": "Line under the heading."
             },
-            "body_no_city": {
+            "when": {
               "type": "string",
-              "default": "A coordinator will review it.",
-              "description": "Confirmation body when no city name is known."
+              "default": "The day or time changed",
+              "description": "Answer: opens Time."
+            },
+            "where": {
+              "type": "string",
+              "default": "It moved to a new place",
+              "description": "Answer: opens Place."
+            },
+            "details": {
+              "type": "string",
+              "default": "Contact or other details are wrong",
+              "description": "Answer: opens Details."
+            },
+            "nobody": {
+              "type": "string",
+              "default": "I went and nobody was there",
+              "description": "Answer: a report for our admins. The listing stays as it is."
+            },
+            "stopped": {
+              "type": "string",
+              "default": "It has stopped running",
+              "description": "Answer: a report for our admins."
+            },
+            "other": {
+              "type": "string",
+              "default": "Something else",
+              "description": "Answer: a note for our admins."
+            }
+          },
+          "additionalProperties": false
+        },
+        "note": {
+          "type": "object",
+          "description": "The reports a correction can send, which reach our admins as a note.",
+          "properties": {
+            "stopped_title": {
+              "type": "string",
+              "default": "It has stopped running",
+              "description": "Heading of the stopped report."
+            },
+            "stopped_intro": {
+              "type": "string",
+              "default": "Thanks for letting us know. Our admins will check it before anything changes.",
+              "description": "Line under the stopped heading."
+            },
+            "stopped_placeholder": {
+              "type": "string",
+              "default": "For example: the centre told me the last class was in September.",
+              "description": "Placeholder of the stopped report’s details."
+            },
+            "stopped_default": {
+              "type": "string",
+              "default": "This class seems to have stopped running.",
+              "description": "Opening line of the note our admins receive for a stopped report. Written in the visitor’s language."
+            },
+            "last_question": {
+              "type": "string",
+              "default": "When was the last class?",
+              "description": "Question on the stopped report."
+            },
+            "last_unsure": {
+              "type": "string",
+              "default": "I’m not sure",
+              "description": "Answer: no last date."
+            },
+            "last_known": {
+              "type": "string",
+              "default": "I know the date",
+              "description": "Answer: shows a date field."
+            },
+            "last_date": {
+              "type": "string",
+              "default": "Last class",
+              "description": "Accessible name of the last class date field."
+            },
+            "nobody_title": {
+              "type": "string",
+              "default": "You went and nobody was there",
+              "description": "Heading of the nobody-there report."
+            },
+            "nobody_intro": {
+              "type": "string",
+              "default": "Sorry about the wasted trip. This goes to our admins, who can check with the host.",
+              "description": "Line under the nobody-there heading."
+            },
+            "nobody_date": {
+              "type": "string",
+              "default": "When did you go?",
+              "description": "Label of the visit date."
+            },
+            "nobody_placeholder": {
+              "type": "string",
+              "default": "For example: the door was locked and the room was dark.",
+              "description": "Placeholder of the nobody-there details."
+            },
+            "nobody_default": {
+              "type": "string",
+              "default": "Someone went to this class and found nobody there.",
+              "description": "Opening line of the note our admins receive for a nobody-there report."
+            },
+            "nobody_default_on": {
+              "type": "string",
+              "default": "Someone went to this class on %{date} and found nobody there.",
+              "description": "As `nobody_default`, with the day. `%{date}` = the visit date."
+            },
+            "details_label": {
+              "type": "string",
+              "default": "What do you know?",
+              "description": "Label of a report’s optional details."
+            },
+            "other_title": {
+              "type": "string",
+              "default": "What’s wrong?",
+              "description": "Heading of the something-else report."
+            },
+            "other_label": {
+              "type": "string",
+              "default": "Tell our admins",
+              "description": "Label of the something-else box. Required."
+            },
+            "other_placeholder": {
+              "type": "string",
+              "default": "What’s wrong, and what should it say instead?",
+              "description": "Placeholder of the something-else box."
+            },
+            "other_required": {
+              "type": "string",
+              "default": "Write a few words about what’s wrong.",
+              "description": "Error when the something-else box is empty."
+            }
+          },
+          "additionalProperties": false
+        },
+        "changes": {
+          "type": "object",
+          "description": "A correction’s Check: only what changes, as Was and Now.",
+          "properties": {
+            "title": {
+              "type": "string",
+              "default": "Check your suggestion",
+              "description": "Heading of a correction’s Check."
+            },
+            "intro": {
+              "type": "string",
+              "default": "Only these changes are sent. Nothing changes until our admins approve it.",
+              "description": "Line under the heading."
+            },
+            "was": {
+              "type": "string",
+              "default": "Was",
+              "description": "Line label: what a field says now on the listing."
+            },
+            "now": {
+              "type": "string",
+              "default": "Now",
+              "description": "Line label: what it would say."
+            },
+            "undo": {
+              "type": "string",
+              "default": "Undo",
+              "description": "Button that takes a change back. Its accessible name adds the row’s label."
+            },
+            "removed": {
+              "type": "string",
+              "default": "Removed",
+              "description": "A field the correction empties."
+            },
+            "none": {
+              "type": "string",
+              "default": "Nothing changed yet. Go back and change a detail, or write a note.",
+              "description": "A correction’s Check with no change and no report."
+            },
+            "more": {
+              "type": "string",
+              "default": "Add another correction",
+              "description": "Button back to “What needs fixing?”, keeping what is already there."
+            },
+            "stopped": {
+              "type": "string",
+              "default": "Has stopped running",
+              "description": "Row label of a stopped report."
+            },
+            "nobody": {
+              "type": "string",
+              "default": "Nobody was there",
+              "description": "Row label of a nobody-there report."
+            },
+            "other": {
+              "type": "string",
+              "default": "Information for our admins",
+              "description": "Row label of a something-else report."
+            },
+            "nobody_on": {
+              "type": "string",
+              "default": "On %{date}",
+              "description": "A nobody-there report’s row. `%{date}` = the visit date."
+            },
+            "report_info": {
+              "type": "string",
+              "default": "No date given",
+              "description": "A nobody-there report’s row with no date."
+            },
+            "report_last": {
+              "type": "string",
+              "default": "Last class: %{date}",
+              "description": "A stopped report’s row, and its line in the note. `%{date}` = the last class."
+            },
+            "report_last_unknown": {
+              "type": "string",
+              "default": "Last class: not known",
+              "description": "A stopped report’s row with no date."
+            },
+            "remove": {
+              "type": "string",
+              "default": "Remove",
+              "description": "Button that takes a report out. Its accessible name adds the row’s label."
             }
           },
           "additionalProperties": false
         },
         "errors": {
           "type": "object",
-          "description": "Validation messages and server refusals for the panel.",
+          "description": "Validation errors in the add-a-class and correction panel.",
           "properties": {
-            "email": {
-              "type": "string",
-              "default": "Enter a valid email address.",
-              "description": "Validation and refusal (`invalid_email`): the submitter’s email is not an address."
-            },
             "address_required": {
               "type": "string",
               "default": "Choose an address from the search results.",
-              "description": "Validation: in person, no address was picked."
+              "description": "Place: no address picked."
             },
             "city_required": {
               "type": "string",
               "default": "Choose a city from the search results.",
-              "description": "Validation: online, no city was picked."
+              "description": "Place: an online class with no city."
             },
             "online_url": {
               "type": "string",
               "default": "Enter a link starting with https://",
-              "description": "Validation: the join link is not a web address."
+              "description": "Place or Details: a link that is not a web address."
+            },
+            "room_time": {
+              "type": "string",
+              "default": "Put the time in the Time step, not here.",
+              "description": "Place: the room holds a time. Blocks Continue."
+            },
+            "room_link": {
+              "type": "string",
+              "default": "Put links under Website, in Details.",
+              "description": "Place: the room holds a link. Blocks Continue."
+            },
+            "room_free": {
+              "type": "string",
+              "default": "Every class here is free, so there’s no need to say so.",
+              "description": "Place: the room says “free”. Blocks Continue."
+            },
+            "weekday": {
+              "type": "string",
+              "default": "Choose the day it meets.",
+              "description": "Time: a weekly class with no day."
             },
             "first_date": {
               "type": "string",
               "default": "Choose the first date.",
-              "description": "Validation: no first date was picked."
+              "description": "Time: no first date."
             },
             "start_time": {
               "type": "string",
               "default": "Choose a start time.",
-              "description": "Validation: no start time was entered."
+              "description": "Time: no start time."
             },
-            "send_failed": {
+            "last_date": {
               "type": "string",
-              "default": "We couldn’t send your submission. Please try again.",
-              "description": "Refusal: the security check was unavailable, or the send failed for an unnamed reason."
+              "default": "Choose the last date, on or after the first, or turn this off.",
+              "description": "Time: an end date missing or before the first date."
             },
-            "captcha": {
+            "languages": {
               "type": "string",
-              "default": "The security check expired. Please try again.",
-              "description": "Refusal (`captcha_failed`): the security check must be redone before sending."
+              "default": "Choose at least one language.",
+              "description": "Details: no language."
+            }
+          },
+          "additionalProperties": false
+        },
+        "done": {
+          "type": "object",
+          "description": "The receipt once a listing, correction or report is sent.",
+          "properties": {
+            "heading": {
+              "type": "string",
+              "default": "Sent for review",
+              "description": "Receipt heading."
             },
-            "disposable_email": {
+            "heading_report": {
               "type": "string",
-              "default": "Please use a permanent email address.",
-              "description": "Refusal: the email address belongs to a disposable-address provider."
+              "default": "Report sent",
+              "description": "Receipt heading for a report that changes no field."
             },
-            "urls_not_allowed": {
+            "body_check": {
               "type": "string",
-              "default": "Links aren’t allowed here. Please remove them.",
-              "description": "Refusal: a free-text field contains a link, which is rejected as spam."
+              "default": "The admins who look after classes in %{city} will check it before it appears on the map.",
+              "description": "New class. `%{city}` = its city."
+            },
+            "body_check_no_city": {
+              "type": "string",
+              "default": "Our admins will check it before it appears on the map.",
+              "description": "New class with no city."
+            },
+            "body_correct": {
+              "type": "string",
+              "default": "The admins who look after classes in %{city} will check it before anything changes on the listing.",
+              "description": "Correction. `%{city}` = its city."
+            },
+            "body_correct_no_city": {
+              "type": "string",
+              "default": "Our admins will check it before anything changes on the listing.",
+              "description": "Correction with no city."
+            },
+            "body_report": {
+              "type": "string",
+              "default": "The admins who look after classes in %{city} will read your report. It doesn’t change the listing.",
+              "description": "Report. `%{city}` = its city."
+            },
+            "body_report_no_city": {
+              "type": "string",
+              "default": "Our admins will read your report. It doesn’t change the listing.",
+              "description": "Report with no city."
+            },
+            "back": {
+              "type": "string",
+              "default": "Back to the map",
+              "description": "Receipt button that closes the panel."
             }
           },
           "additionalProperties": false

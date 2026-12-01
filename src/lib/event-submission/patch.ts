@@ -4,9 +4,9 @@ import type { ListingDraft } from './draft'
 import { DateTime } from 'luxon'
 
 import { draftLocation, draftPlace } from './draft'
+import { monthWeekNumber, untilInstant, weekdayCode } from './schedule'
 import { DATE, HHMM, compact, isGroup, same, text } from './shared'
 
-import { WeekdaySchema } from '@/types/event'
 import { plainTextToLexical } from '@/lib/shape'
 import { isWebUrl } from '@/lib/url'
 
@@ -15,7 +15,16 @@ import { isWebUrl } from '@/lib/url'
 /** The fields a draft's schedule is built from. */
 export type ScheduleFields = Pick<
   ListingDraft,
-  'firstDate' | 'startTime' | 'endTime' | 'repeats' | 'endDate' | 'timeZone'
+  | 'firstDate'
+  | 'startTime'
+  | 'endTime'
+  | 'repeats'
+  | 'weekdays'
+  | 'interval'
+  | 'monthlyBy'
+  | 'endsOn'
+  | 'endDate'
+  | 'timeZone'
 >
 
 /** The first session, as the instant SahajCloud stores, read in the draft's zone. */
@@ -35,8 +44,18 @@ export const draftSchedule = (draft: ScheduleFields): DraftSchedule | undefined 
 
   if (!start) return undefined
 
-  const repeating = draft.repeats !== 'once'
-  const until = repeating && DATE.test(draft.endDate) ? draft.endDate : null
+  const until = draft.repeats !== 'once' && draft.endsOn && DATE.test(draft.endDate)
+  const interval = Math.max(1, draft.interval)
+  // Every rule field is stated, `null` where it does not apply: SahajCloud merges the group
+  // leaf by leaf, so a leaf left out would keep the rule the class had before.
+  const rule = {
+    interval: null,
+    weekdays: null,
+    monthlyMode: null,
+    monthDay: null,
+    weekNumber: null,
+    weekdayOfMonth: null,
+  }
 
   return {
     firstDate: start.toUTC().toISO() ?? undefined,
@@ -46,17 +65,22 @@ export const draftSchedule = (draft: ScheduleFields): DraftSchedule | undefined 
     endTime: HHMM.test(draft.endTime) ? draft.endTime : null,
     recurrenceType:
       draft.repeats === 'weekly' ? 'WEEKLY' : draft.repeats === 'monthly' ? 'MONTHLY' : null,
-    ...(draft.repeats === 'weekly'
-      ? { interval: 1, weekdays: [WeekdaySchema.options[start.weekday - 1]] }
-      : {}),
-    ...(draft.repeats === 'monthly'
-      ? { interval: 1, monthlyMode: 'date' as const, monthDay: start.day }
-      : {}),
+    ...rule,
+    ...(draft.repeats === 'weekly' && {
+      interval,
+      weekdays: draft.weekdays.length > 0 ? draft.weekdays : [weekdayCode(start.weekday)],
+    }),
+    ...(draft.repeats === 'monthly' &&
+      (draft.monthlyBy === 'date'
+        ? { interval, monthlyMode: 'date' as const, monthDay: start.day }
+        : {
+            interval,
+            monthlyMode: 'weekday' as const,
+            weekNumber: draft.monthlyBy === 'last' ? ('-1' as const) : monthWeekNumber(start),
+            weekdayOfMonth: weekdayCode(start.weekday),
+          })),
     endingType: until ? 'until' : null,
-    untilDate: until
-      ? (DateTime.fromISO(until, { zone: draft.timeZone }).endOf('day').toUTC().toISO() ??
-        undefined)
-      : null,
+    untilDate: until ? untilInstant(draft.endDate) : null,
   }
 }
 
@@ -82,7 +106,6 @@ export const draftToPatch = (
         : undefined,
     contactName: text(draft.contactName),
     contactPhone: text(draft.contactPhone),
-    contactEmail: text(draft.contactEmail),
     website: isWebUrl(draft.website) ? draft.website.trim() : null,
     description: plainTextToLexical(draft.description) as ProposedEventPatch['description'],
     ...(online
@@ -93,6 +116,7 @@ export const draftToPatch = (
           address: address
             ? {
                 mapboxId: address.mapboxId ?? null,
+                venueName: text(draft.venueName),
                 street: address.street ?? null,
                 room: text(draft.room),
                 postCode: address.postCode ?? null,
@@ -102,7 +126,7 @@ export const draftToPatch = (
                 latitude: address.latitude ?? null,
                 longitude: address.longitude ?? null,
               }
-            : { room: text(draft.room) },
+            : { venueName: text(draft.venueName), room: text(draft.room) },
         }),
     schedule: draftSchedule(draft),
   }

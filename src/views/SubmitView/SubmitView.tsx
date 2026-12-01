@@ -13,18 +13,13 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 
-import { ListingDetails } from './ListingDetails'
 import { useFeedHints } from './use-feed-hints'
 
-import { type SubmitEntry, submitPanelPlacement, submitTitleKey } from '@/lib/shape'
-import { DrawerBody } from '@/components/atoms/Drawer'
-import { EventHeader } from '@/components/organisms/EventDetails/EventHeader'
+import { type SubmitEntry, submitTitleKey } from '@/lib/shape'
 import { EventSubmissionForm } from '@/components/organisms/EventSubmissionForm'
 import { regionQuery } from '@/config/api'
-import { useWidgetMode } from '@/config/mode'
 import { useListingDraft } from '@/config/store'
 import { useLocale } from '@/hooks/use-locale'
-import { useMapController } from '@/hooks/use-map-controller'
 import {
   draftPreviewSchedule,
   draftToPatch,
@@ -35,18 +30,16 @@ import {
 } from '@/lib/event-submission'
 import { buildReportContext } from '@/lib/report'
 import { viewerTimeZone } from '@/lib/time'
-import { CloseButton, NavRow } from '@/views/nav'
-import { useDrawerControl, useEventFromPath, useFrameOnTop } from '@/views/shared'
+import { NavHeader } from '@/views/nav'
+import { useDrawerControl, useEventFromPath } from '@/views/shared'
 
 /**
  * The add-a-class and correction flows (#147), at `<region-path>/add`, `/add` and
- * `<event-path>/correct`.
+ * `<event-path>/correct`: one panel, with the page it opened over still showing behind it.
  *
- * Two surfaces share one draft, held in `useListingDraft`: `SubmitView` is the listing in the
- * stack's base sheet, built live from what the visitor has entered, and `SubmitPanel` is the
- * step panel DrawerStack renders beside it — from the right on a wide widget, rising from the
- * bottom on a narrow one. A map-less embed has no room for a second sheet, so there the panel
- * renders above the listing inside this view instead.
+ * With a map, DrawerStack renders this in a sheet of its own — docked at the bottom right on a
+ * wide widget, rising from the bottom on a narrow one — while the base sheet keeps the page. A
+ * map-less embed has no room for a second sheet, so there this is the drawer's view.
  */
 
 /** What a flow opened on: the route's own draft, and whatever place or class it opened over. */
@@ -66,7 +59,7 @@ function AddTarget({
   children: (target: FlowTarget) => ReactNode
 }) {
   const { locale, languageCode } = useLocale()
-  // Only for a starting point and a camera — a miss costs neither the flow nor the listing.
+  // Only for where the address search starts: a miss costs the flow nothing.
   const { data: region } = useQuery({
     ...regionQuery(entry.regionSlug ?? '', locale),
     enabled: entry.regionSlug !== null,
@@ -76,6 +69,7 @@ function AddTarget({
     key: `add:${entry.path}`,
     path: entry.path,
     region,
+    // Held in the language the visitor is reading, which most classes share with their visitors.
     open: () => openListing({ timeZone: viewerTimeZone(), languages: [languageCode] }),
   })
 }
@@ -97,24 +91,10 @@ function CorrectionTarget({
   })
 }
 
-function WithTarget({
-  entry,
-  children,
-}: {
-  entry: SubmitEntry
-  children: (target: FlowTarget) => ReactNode
-}) {
-  return entry.kind === 'correct' ? (
-    <CorrectionTarget entry={entry}>{children}</CorrectionTarget>
-  ) : (
-    <AddTarget entry={entry}>{children}</AddTarget>
-  )
-}
-
 /**
- * The route's draft, started when the flow opens. Both surfaces call this, and only the first
- * to commit starts it. A sent draft starts over only when the flow is reopened — a new history
- * entry — never when a surface remounts, as the step panel does crossing the breakpoint.
+ * The route's draft, started when the flow opens. A sent draft starts over only when the flow is
+ * reopened — a new history entry — never when the panel remounts, as it does crossing the
+ * breakpoint.
  */
 function useListingSession(target: FlowTarget) {
   const session = useListingDraft(
@@ -125,6 +105,8 @@ function useListingSession(target: FlowTarget) {
       base: state.base,
       step: state.step,
       reviewed: state.reviewed,
+      intent: state.intent,
+      report: state.report,
       sent: state.sent,
     })),
   )
@@ -146,7 +128,27 @@ function useListingSession(target: FlowTarget) {
   return session.key === target.key ? session : null
 }
 
-function FlowPanel({ target, trailing }: { target: FlowTarget; trailing?: ReactNode }) {
+/** The draft's schedule preview, rebuilt only when a field it reads changes. */
+function usePreviewSchedule(draft: ListingDraft | null) {
+  const fields: ScheduleFields | null = draft && {
+    firstDate: draft.firstDate,
+    startTime: draft.startTime,
+    endTime: draft.endTime,
+    repeats: draft.repeats,
+    weekdays: draft.weekdays,
+    interval: draft.interval,
+    monthlyBy: draft.monthlyBy,
+    endsOn: draft.endsOn,
+    endDate: draft.endDate,
+    timeZone: draft.timeZone,
+  }
+  const key = JSON.stringify(fields)
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the fields' values: the draft object is new on every keystroke
+  return useMemo(() => (fields ? draftPreviewSchedule(fields) : null), [key])
+}
+
+function Flow({ target }: { target: FlowTarget }) {
   const session = useListingSession(target)
   const { dismiss } = useDrawerControl()
   const { locale } = useLocale()
@@ -156,69 +158,9 @@ function FlowPanel({ target, trailing }: { target: FlowTarget; trailing?: ReactN
     (place: PickedPlace) => nearestTimeZone(place, hints.points),
     [hints.points],
   )
+  const { event } = target
 
-  if (!session?.draft) return null
-
-  const { update, setSender, setStep, markSent } = useListingDraft.getState()
-
-  return (
-    <EventSubmissionForm
-      context={buildReportContext({ path: location.pathname, locale })}
-      correction={
-        target.event && session.base
-          ? { eventId: target.event.id, baseDraft: session.base }
-          : undefined
-      }
-      draft={session.draft}
-      languageOptions={hints.languages}
-      proximity={searchProximity(target.region?.center)}
-      reviewed={session.reviewed}
-      sender={session.sender}
-      sent={session.sent}
-      step={session.step}
-      timeZoneFor={timeZoneFor}
-      trailing={trailing}
-      onChange={update}
-      onClose={dismiss}
-      onSender={setSender}
-      onSent={markSent}
-      onStep={setStep}
-    />
-  )
-}
-
-/** The draft's schedule preview, rebuilt only when a field it reads changes. */
-function usePreviewSchedule(draft: ListingDraft | null) {
-  const {
-    firstDate = '',
-    startTime = '',
-    endTime = '',
-    repeats = 'once',
-    endDate = '',
-    timeZone = 'UTC',
-  }: Partial<ScheduleFields> = draft ?? {}
-
-  return useMemo(
-    () => draftPreviewSchedule({ firstDate, startTime, endTime, repeats, endDate, timeZone }),
-    [firstDate, startTime, endTime, repeats, endDate, timeZone],
-  )
-}
-
-function Listing({ target, inlinePanel }: { target: FlowTarget; inlinePanel: boolean }) {
-  const { t } = useTranslation()
-  const session = useListingSession(target)
-  const { frameEvent, frameRegion } = useMapController()
-  const { event, region } = target
-
-  useFrameOnTop(
-    ({ isEntry }) => {
-      if (event) frameEvent(event, { isEntry })
-      else if (region) frameRegion(region)
-    },
-    [event, region, frameEvent, frameRegion],
-  )
-
-  // Typing re-renders the panel at once and lets the listing behind it catch up.
+  // Typing re-renders the form at once and lets the listing's words catch up.
   const draft = useDeferredValue(session?.draft ?? null)
   const base = session?.base ?? null
   const basePatch = useMemo(() => (base ? draftToPatch(base) : undefined), [base])
@@ -228,6 +170,7 @@ function Listing({ target, inlinePanel }: { target: FlowTarget; inlinePanel: boo
       draft
         ? previewEvent(draft, {
             path: target.path,
+            title: draft.title.trim() || event?.title || '',
             base: event && base ? { event, draft: base, patch: basePatch } : undefined,
             schedule,
           })
@@ -235,53 +178,48 @@ function Listing({ target, inlinePanel }: { target: FlowTarget; inlinePanel: boo
     [draft, base, basePatch, schedule, event, target.path],
   )
 
-  if (!session || !listing) return null
+  if (!session?.draft || !listing) return null
 
-  const { setStep } = useListingDraft.getState()
-  const title = listing.title || t(submitTitleKey(event ? 'correct' : 'add'))
+  const { update, setSender, setStep, answer, setReport, markSent } = useListingDraft.getState()
+
+  return (
+    <EventSubmissionForm
+      context={buildReportContext({ path: location.pathname, locale })}
+      correction={event && session.base ? { event, baseDraft: session.base } : undefined}
+      draft={session.draft}
+      intent={session.intent}
+      languageOptions={hints.languages}
+      listing={listing}
+      proximity={searchProximity(target.region?.center)}
+      report={session.report}
+      reviewed={session.reviewed}
+      sender={session.sender}
+      sent={session.sent}
+      step={session.step}
+      timeZoneFor={timeZoneFor}
+      onAnswer={answer}
+      onChange={update}
+      onClose={dismiss}
+      onReport={setReport}
+      onSender={setSender}
+      onSent={markSent}
+      onStep={setStep}
+    />
+  )
+}
+
+/** The flow's panel: its title with the X that closes it back onto the page, then the steps. */
+export function SubmitView({ entry }: { entry: SubmitEntry }) {
+  const { t } = useTranslation()
 
   return (
     <>
-      <EventHeader nav={<NavRow />} title={title} />
-      <DrawerBody>
-        {inlinePanel && (
-          <div className="mx-gutter mb-4 rounded-lg border border-divider">
-            <FlowPanel target={target} />
-          </div>
-        )}
-        {!session.sent && (
-          <p className="mx-gutter mb-2 text-xs text-gray-11">{t('submit.chrome.preview_note')}</p>
-        )}
-        <ListingDetails
-          listing={listing}
-          path={target.path}
-          onEdit={session.step === 'review' && !session.sent ? setStep : undefined}
-        />
-      </DrawerBody>
-    </>
-  )
-}
-
-/** The listing behind the panel — the base sheet's view for the flow's routes. */
-export function SubmitView({ entry }: { entry: SubmitEntry }) {
-  const { hasMap } = useWidgetMode()
-
-  return (
-    <WithTarget entry={entry}>
-      {(target) => (
-        <Listing inlinePanel={submitPanelPlacement(entry, hasMap) === 'inline'} target={target} />
+      <NavHeader close title={t(submitTitleKey(entry.kind))} />
+      {entry.kind === 'correct' ? (
+        <CorrectionTarget entry={entry}>{(target) => <Flow target={target} />}</CorrectionTarget>
+      ) : (
+        <AddTarget entry={entry}>{(target) => <Flow target={target} />}</AddTarget>
       )}
-    </WithTarget>
-  )
-}
-
-/** The step panel, as DrawerStack mounts it in its own sheet beside the listing. */
-export function SubmitPanel({ entry }: { entry: SubmitEntry }) {
-  return (
-    <DrawerBody>
-      <WithTarget entry={entry}>
-        {(target) => <FlowPanel target={target} trailing={<CloseButton />} />}
-      </WithTarget>
-    </DrawerBody>
+    </>
   )
 }

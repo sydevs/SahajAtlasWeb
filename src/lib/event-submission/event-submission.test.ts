@@ -20,7 +20,16 @@ import {
   previewEvent,
   previewSessions,
   searchProximity,
+  draftPlaceName,
+  endAfter,
+  firstDateOnDays,
+  monthlyOptions,
+  resolvedMonthlyBy,
+  sessionMinutes,
+  stepChanged,
   stepErrors,
+  textIssues,
+  titleSlot,
 } from '.'
 
 import { EVENT_SUBMISSION_FIELDS } from '@/config/api/event-submission'
@@ -71,6 +80,7 @@ const inPerson = (overrides: Partial<ListingDraft> = {}): ListingDraft => ({
   startTime: '19:00',
   endTime: '20:30',
   repeats: 'weekly',
+  weekdays: ['TU'],
   ...overrides,
 })
 
@@ -140,44 +150,63 @@ describe('stepErrors', () => {
     })
   })
 
-  it('needs a first date and a start time, and nothing else on When', () => {
+  it('needs the day, a first date and a start time, and nothing else on When', () => {
     expect(stepErrors('when', inPerson({ firstDate: '', startTime: '7pm' }))).toEqual({
       firstDate: true,
       startTime: true,
     })
+    expect(stepErrors('when', inPerson({ weekdays: [] }))).toEqual({ weekdays: true })
+    expect(stepErrors('when', inPerson({ repeats: 'once', weekdays: [] }))).toEqual({})
     expect(stepErrors('when', inPerson({ endTime: '' }))).toEqual({})
   })
 
-  it('refuses a last date before the first, and only for a repeating class', () => {
-    const backwards = { firstDate: '2026-11-03', endDate: '2026-10-01' }
+  it('needs a last date on or after the first once a repeating class ends on one', () => {
+    const ending = { endsOn: true, firstDate: '2026-11-03' }
 
-    expect(stepErrors('when', inPerson({ ...backwards, repeats: 'weekly' }))).toEqual({
-      firstDate: true,
+    expect(stepErrors('when', inPerson({ ...ending, endDate: '' }))).toEqual({ endDate: true })
+    expect(stepErrors('when', inPerson({ ...ending, endDate: '2026-10-01' }))).toEqual({
+      endDate: true,
     })
-    expect(stepErrors('when', inPerson({ ...backwards, repeats: 'once' }))).toEqual({})
-    expect(
-      stepErrors('when', inPerson({ firstDate: '2026-11-03', endDate: '2026-11-03' })),
-    ).toEqual({})
+    expect(stepErrors('when', inPerson({ ...ending, endDate: '2026-11-03' }))).toEqual({})
+    expect(stepErrors('when', inPerson({ ...ending, repeats: 'once', endDate: '' }))).toEqual({})
+    expect(stepErrors('when', inPerson({ endDate: '2026-10-01' }))).toEqual({})
   })
 
-  it('lets Contact be skipped, but not filled with a broken address', () => {
-    expect(stepErrors('contact', inPerson())).toEqual({})
-    expect(stepErrors('contact', inPerson({ contactEmail: 'nope' }))).toEqual({
-      contactEmail: true,
-    })
+  it('refuses a room that holds the time, a link or "free", and says which', () => {
+    expect(stepErrors('where', inPerson({ room: 'Upstairs 7.30pm' }))).toEqual({ room: true })
+    expect(textIssues('Upstairs 7.30pm')).toEqual(['time'])
+    expect(textIssues('Hall B, see www.example.org')).toEqual(['link'])
+    expect(textIssues('Free entry, 19:30')).toEqual(['time', 'free'])
+    // A floor or a room number is a room, never a time.
+    expect(textIssues('Room 7, 2nd floor')).toEqual([])
+    expect(stepErrors('where', inPerson({ room: 'Room 7, 2nd floor' }))).toEqual({})
+    // An online class has no room to check.
+    expect(stepErrors('where', online({ room: 'free' }))).toEqual({})
   })
 
-  it('refuses a website that is not an absolute web address, rather than dropping it', () => {
-    expect(stepErrors('more', inPerson({ website: 'oxford.example' }))).toEqual({ website: true })
-    expect(stepErrors('more', inPerson({ website: 'https://oxford.example' }))).toEqual({})
-    expect(stepErrors('more', inPerson({ website: '' }))).toEqual({})
-    expect(firstInvalidStep(inPerson({ website: 'oxford.example' }))).toBe('more')
+  it('needs a language on Details, and refuses a website that is not a web address', () => {
+    expect(stepErrors('details', inPerson({ languages: [] }))).toEqual({ languages: true })
+    expect(stepErrors('details', inPerson({ website: 'oxford.example' }))).toEqual({
+      website: true,
+    })
+    expect(stepErrors('details', inPerson({ website: 'https://oxford.example' }))).toEqual({})
+    expect(stepErrors('details', inPerson({ website: '' }))).toEqual({})
+    expect(firstInvalidStep(inPerson({ website: 'oxford.example' }))).toBe('details')
   })
 
   it('names the first step a submit would be refused at', () => {
     expect(firstInvalidStep(online({ city: null }))).toBe('where')
     expect(firstInvalidStep(inPerson({ startTime: '' }))).toBe('when')
     expect(firstInvalidStep(inPerson())).toBeNull()
+  })
+
+  it('holds a correction only to the steps it touched', () => {
+    // A published class with no schedule can still have its phone number fixed.
+    const base = inPerson({ firstDate: '', startTime: '' })
+
+    expect(firstInvalidStep({ ...base, contactPhone: '020 7946 0000' }, base)).toBeNull()
+    expect(stepChanged('details', { ...base, contactPhone: '1' }, base)).toBe(true)
+    expect(stepChanged('when', { ...base, contactPhone: '1' }, base)).toBe(false)
   })
 })
 
@@ -249,12 +278,50 @@ describe('a new listing', () => {
   })
 
   it('ends a repeating class on its end date, and ignores one for a one-off', () => {
-    expect(newListingPatch(inPerson({ endDate: '2027-06-30' })).schedule).toMatchObject({
-      endingType: 'until',
-    })
     expect(
-      newListingPatch(inPerson({ repeats: 'once', endDate: '2027-06-30' })).schedule,
+      newListingPatch(inPerson({ endsOn: true, endDate: '2027-06-30' })).schedule,
+    ).toMatchObject({ endingType: 'until' })
+    expect(
+      newListingPatch(inPerson({ repeats: 'once', endsOn: true, endDate: '2027-06-30' })).schedule,
     ).not.toHaveProperty('endingType')
+    expect(newListingPatch(inPerson({ endDate: '2027-06-30' })).schedule).not.toHaveProperty(
+      'endingType',
+    )
+  })
+
+  // Payload's own day picker stores noon UTC, and SahajCloud reads the day back in UTC, so a
+  // course in the Americas ends on the day chosen, not the one before.
+  it('sends the last date as noon UTC on that day, in every zone', () => {
+    for (const timeZone of ['America/Los_Angeles', 'Pacific/Auckland', 'Europe/London']) {
+      expect(
+        newListingPatch(inPerson({ timeZone, endsOn: true, endDate: '2026-11-30' })).schedule
+          ?.untilDate,
+      ).toBe('2026-11-30T12:00:00.000Z')
+    }
+  })
+
+  it('meets on every day chosen, every so many weeks', () => {
+    expect(
+      newListingPatch(inPerson({ weekdays: ['MO', 'WE'], interval: 2 })).schedule,
+    ).toMatchObject({ recurrenceType: 'WEEKLY', interval: 2, weekdays: ['MO', 'WE'] })
+  })
+
+  it("repeats monthly on its weekday, or the month's last one, when asked", () => {
+    // 3 Nov 2026 is the first Tuesday; 24 Nov the last.
+    expect(
+      newListingPatch(inPerson({ repeats: 'monthly', monthlyBy: 'weekday' })).schedule,
+    ).toMatchObject({ monthlyMode: 'weekday', weekNumber: '1', weekdayOfMonth: 'TU' })
+    expect(
+      newListingPatch(inPerson({ repeats: 'monthly', monthlyBy: 'last', firstDate: '2026-11-24' }))
+        .schedule,
+    ).toMatchObject({ monthlyMode: 'weekday', weekNumber: '-1', weekdayOfMonth: 'TU' })
+  })
+
+  it("sends the building as the address's venue name, and no contact email", () => {
+    const patch = newListingPatch(inPerson({ venueName: 'Balham Library' }))
+
+    expect(patch.address).toMatchObject({ venueName: 'Balham Library' })
+    expect(EVENT_SUBMISSION_FIELDS).not.toContain('contactEmail')
   })
 
   it('writes the description as paragraphs of rich text', () => {
@@ -410,12 +477,13 @@ describe('draftLocation', () => {
 })
 
 describe('the live listing', () => {
-  it('fills in from the draft, and names an untitled class after its street', () => {
+  it('fills in from the draft, under the title it is given', () => {
     const preview = previewEvent(inPerson({ room: 'Hall 2', contactName: 'Ada' }), {
       path: '/add',
+      title: 'Evening Meditation at 10 Downing Street',
     })
 
-    expect(preview.title).toBe('10 Downing Street')
+    expect(preview.title).toBe('Evening Meditation at 10 Downing Street')
     expect(preview.address?.room).toBe('Hall 2')
     expect(preview.contactName).toBe('Ada')
     expect(preview.schedule?.recurrenceType).toBe('WEEKLY')
@@ -423,13 +491,18 @@ describe('the live listing', () => {
   })
 
   it('has no schedule until a date and time are entered', () => {
-    expect(previewEvent(inPerson({ startTime: '' }), { path: '/add' }).schedule).toBeNull()
+    expect(
+      previewEvent(inPerson({ startTime: '' }), { path: '/add', title: '' }).schedule,
+    ).toBeNull()
   })
 
   it('keeps the published description and sessions where the visitor changed neither', () => {
     const event = publishedEvent()
     const base = { event, draft: eventToDraft(event) }
-    const preview = previewEvent({ ...base.draft, contactName: 'Alex' }, { path: '/x', base })
+    const preview = previewEvent(
+      { ...base.draft, contactName: 'Alex' },
+      { path: '/x', title: '', base },
+    )
 
     expect(preview.description).toBe(event.description)
     expect(preview.schedule).toBe(event.schedule)
@@ -440,8 +513,8 @@ describe('the live listing', () => {
     const draft = inPerson()
     const schedule = draftPreviewSchedule(draft)
 
-    expect(previewEvent(draft, { path: '/add', schedule }).schedule).toBe(schedule)
-    expect(previewEvent(draft, { path: '/add' }).schedule).toEqual(schedule)
+    expect(previewEvent(draft, { path: '/add', title: '', schedule }).schedule).toBe(schedule)
+    expect(previewEvent(draft, { path: '/add', title: '' }).schedule).toEqual(schedule)
   })
 
   it('projects the sessions a weekly class would have, from today on', () => {
@@ -455,7 +528,31 @@ describe('the live listing', () => {
   it('stops projecting at the end date', () => {
     const now = DateTime.fromISO('2026-11-01T12:00:00Z')
 
-    expect(previewSessions(inPerson({ endDate: '2026-11-17' }), now)).toHaveLength(3)
+    expect(previewSessions(inPerson({ endsOn: true, endDate: '2026-11-17' }), now)).toHaveLength(3)
+  })
+
+  it('projects every day chosen, every so many weeks', () => {
+    const now = DateTime.fromISO('2026-11-01T12:00:00Z')
+    const days = previewSessions(inPerson({ weekdays: ['TU', 'TH'], interval: 2 }), now)
+      .slice(0, 4)
+      .map((date) => DateTime.fromJSDate(date).setZone('Europe/London').toISODate())
+
+    expect(days).toEqual(['2026-11-03', '2026-11-05', '2026-11-17', '2026-11-19'])
+  })
+
+  it('projects a monthly class on its weekday, and on the last day of a short month', () => {
+    const now = DateTime.fromISO('2026-11-01T12:00:00Z')
+    const days = (overrides: Partial<ListingDraft>) =>
+      previewSessions(inPerson({ repeats: 'monthly', ...overrides }), now)
+        .slice(0, 3)
+        .map((date) => DateTime.fromJSDate(date).setZone('Europe/London').toISODate())
+
+    expect(days({ monthlyBy: 'weekday' })).toEqual(['2026-11-03', '2026-12-01', '2027-01-05'])
+    expect(days({ firstDate: '2026-12-31', monthlyBy: 'date' })).toEqual([
+      '2026-12-31',
+      '2027-01-31',
+      '2027-02-28',
+    ])
   })
 })
 
@@ -487,11 +584,11 @@ describe('searchProximity', () => {
 })
 
 describe('openListing', () => {
-  it('opens a correction on review, prefilled, with the published class as its base', () => {
+  it('opens a correction on "What needs fixing?", prefilled, with the class as its base', () => {
     const event = publishedEvent()
     const opened = openListing({ event })
 
-    expect(opened.step).toBe('review')
+    expect(opened.step).toBe('fix')
     expect(opened.draft).toEqual(eventToDraft(event))
     expect(opened.base).toBe(opened.draft)
   })
@@ -500,5 +597,136 @@ describe('openListing', () => {
     const opened = openListing({ timeZone: 'Europe/Paris', languages: ['fr'] })
 
     expect(opened).toEqual({ draft: emptyDraft('Europe/Paris', ['fr']), step: 'where' })
+  })
+})
+
+describe('a correction to the schedule', () => {
+  it('keeps every day and the interval a published class meets on', () => {
+    const draft = eventToDraft(publishedEvent())
+
+    expect(draft).toMatchObject({ repeats: 'weekly', weekdays: ['MO', 'WE'], interval: 2 })
+  })
+
+  it('sends a new start time alone, keeping "every two weeks on Monday and Wednesday"', () => {
+    const base = eventToDraft(publishedEvent())
+    const { proposed } = buildEventSubmission(
+      { ...base, startTime: '18:30', endTime: '19:30' },
+      { eventId: 507, baseDraft: base },
+    )
+
+    expect(proposed.schedule).not.toHaveProperty('weekdays')
+    expect(proposed.schedule).not.toHaveProperty('interval')
+    expect(proposed.schedule).toHaveProperty('firstDate')
+  })
+
+  it('moves a changed day within the week the class started in, and sends both', () => {
+    const base = eventToDraft(publishedEvent())
+    const weekdays = ['TH' as const]
+    const firstDate = firstDateOnDays(base.firstDate, weekdays, {
+      today: '2026-11-30',
+      keepStart: true,
+    })
+    const { proposed } = buildEventSubmission(
+      { ...base, weekdays, firstDate },
+      { eventId: 507, baseDraft: base },
+    )
+
+    // Monday 8 Jan 2024 moves to Thursday 11 Jan, not to a Thursday this year.
+    expect(firstDate).toBe('2024-01-11')
+    expect(proposed.schedule).toMatchObject({ weekdays: ['TH'] })
+  })
+
+  it('reads a stored last date by its UTC day, so it shows on that day in every zone', () => {
+    const draft = eventToDraft(
+      publishedEvent({
+        schedule: {
+          ...publishedEvent().schedule!,
+          firstDate_tz: 'America/Los_Angeles',
+          endingType: 'until',
+          untilDate: new Date('2026-11-30T12:00:00.000Z'),
+        },
+      }),
+    )
+
+    expect(draft).toMatchObject({ endsOn: true, endDate: '2026-11-30' })
+  })
+
+  it('opens a stored length on its tap, and any other end as a time', () => {
+    const at = (endTime: string) =>
+      eventToDraft(publishedEvent({ schedule: { ...publishedEvent().schedule!, endTime } }))
+
+    // The fixture starts at 19:00 London time.
+    expect(at('20:00').customEnd).toBe(false)
+    expect(at('20:15').customEnd).toBe(true)
+  })
+
+  it('reads the building back, and drops it from nothing', () => {
+    const event = publishedEvent({
+      address: { ...publishedEvent().address!, venueName: 'Balham Library' },
+    })
+
+    expect(eventToDraft(event).venueName).toBe('Balham Library')
+    expect(eventToDraft(publishedEvent()).venueName).toBe('')
+  })
+})
+
+describe('the schedule helpers', () => {
+  it('starts a new weekly class on its earliest day from this week, never before today', () => {
+    // Wednesday 2 Dec 2026.
+    const today = '2026-12-02'
+
+    expect(firstDateOnDays('', ['TH'], { today })).toBe('2026-12-03')
+    expect(firstDateOnDays('', ['MO'], { today })).toBe('2026-12-07')
+    expect(firstDateOnDays('', ['MO', 'FR'], { today })).toBe('2026-12-04')
+    // A first date set for a later week keeps that week.
+    expect(firstDateOnDays('2026-12-15', ['TH'], { today })).toBe('2026-12-17')
+  })
+
+  it('sets an end a length after the start, wrapping past midnight', () => {
+    expect(endAfter('19:00', 90)).toBe('20:30')
+    expect(endAfter('23:30', 60)).toBe('00:30')
+    expect(endAfter('', 60)).toBe('')
+    expect(sessionMinutes('19:00', '20:30')).toBe(90)
+    expect(sessionMinutes('23:30', '00:30')).toBe(60)
+    expect(sessionMinutes('19:00', '')).toBeNull()
+  })
+
+  it('offers a monthly class its date, its week, and the last week only when it is one', () => {
+    // 3 Nov 2026 is the first Tuesday; 24 Nov the last; 29 Nov a fifth Sunday.
+    expect(monthlyOptions('2026-11-03')).toEqual(['date', 'weekday'])
+    expect(monthlyOptions('2026-11-24')).toEqual(['date', 'weekday', 'last'])
+    expect(monthlyOptions('2026-11-29')).toEqual(['date', 'last'])
+    expect(monthlyOptions('')).toEqual(['date'])
+    expect(resolvedMonthlyBy('2026-11-29', 'weekday')).toBe('last')
+    expect(resolvedMonthlyBy('2026-11-03', 'last')).toBe('weekday')
+  })
+})
+
+// ⚠ Cross-repo copies of SahajCloud's `src/lib/eventTitle/compose.ts`, pinned to its own cases:
+// a drift here previews a title the class will not get.
+describe('the auto-title SahajCloud gives an unnamed class', () => {
+  it('picks the slot from the local start time, as SahajCloud does', () => {
+    expect(
+      ['05:00', '11:59', '12:00', '16:59', '17:00', '21:59', '22:00', '04:59', ''].map(titleSlot),
+    ).toEqual([
+      'morning',
+      'morning',
+      'afternoon',
+      'afternoon',
+      'evening',
+      'evening',
+      'default',
+      'default',
+      'default',
+    ])
+  })
+
+  it('names the building, else the street up to its first comma', () => {
+    expect(draftPlaceName(inPerson({ venueName: ' Balham Library ' }))).toBe('Balham Library')
+    expect(
+      draftPlaceName(
+        inPerson({ address: { label: '', street: 'Beethovenstraße 12, 2nd floor', location: {} } }),
+      ),
+    ).toBe('Beethovenstraße 12')
   })
 })

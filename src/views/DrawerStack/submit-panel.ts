@@ -1,17 +1,16 @@
 import type { DrawerDirection } from '@/components/atoms/Drawer'
 
 /**
- * The vaul chrome — direction and classes — for the add-a-class step panel, once
- * `submitPanelPlacement` has answered sheet-versus-inline and said `sheet` (#147).
+ * The vaul chrome — direction and classes — for the add-a-class panel (#147), over the page it
+ * was opened on (`isSubmitOverlay`).
  *
  * Which edge it comes from is a fit question, so it reads the same container signal that picks
- * the left panel over the bottom sheet: a wide widget slides the panel in from the right,
- * leaving the map between it and the listing; a narrow one raises it from the bottom, over the
- * lower part of the listing.
+ * the left panel over the bottom sheet: a wide widget docks the panel at the map's bottom right,
+ * leaving the map between it and the page; a narrow one raises it from the bottom, over the
+ * lower part of the page.
  *
  * Either way the panel is sized to its content and bounded, never the full-height sheet the
- * snap ladder needs: the listing behind it must stay in view, and on a wide widget the map's
- * own pin sits beside it rather than under it.
+ * snap ladder needs: the page behind it stays in view.
  */
 export function submitSheetChrome(isWide: boolean): {
   direction: DrawerDirection

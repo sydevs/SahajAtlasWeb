@@ -5,7 +5,7 @@
 // SSR markup can reach neither. The SDK is mocked at its boundary, so the real `sendEventSubmission`
 // body mapping and refusal re-cast run inside the system under test.
 import type { GeocodingFeature } from '@mapbox/search-js-core'
-import type { ListingDraft, ListingStep } from '@/lib/event-submission'
+import type { FixIntent, ListingDraft, ListingReport, ListingStep } from '@/lib/event-submission'
 
 import { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -15,7 +15,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EventSubmissionForm } from './EventSubmissionForm'
 
-import { emptyDraft, featureToPlace } from '@/lib/event-submission'
+import { EMPTY_REPORT, emptyDraft, featureToPlace, previewEvent } from '@/lib/event-submission'
+import { mockEvent } from '@/mocks/events'
 import { challengeFrameStub, sendFromFrame } from '@/test-support/turnstile-frame'
 
 const sdk = vi.hoisted(() => ({ find: vi.fn(), findByID: vi.fn(), request: vi.fn() }))
@@ -63,8 +64,11 @@ const addressFeature = {
 const inPerson: ListingDraft = {
   ...emptyDraft('Europe/London', ['en']),
   address: featureToPlace(addressFeature),
+  venueName: 'Balham Library',
   firstDate: '2030-11-05',
   startTime: '19:00',
+  endTime: '20:30',
+  weekdays: ['TU'],
 }
 
 const context = {
@@ -95,48 +99,62 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** The view's part, reduced to state: the panel edits a draft its owner holds. */
-function Harness({
-  initial,
-  correction,
-  startAt = 'review',
-  reviewed,
-}: {
-  reviewed?: boolean
+type HarnessProps = {
   initial: ListingDraft
-  correction?: { eventId: number; baseDraft: ListingDraft }
+  /** A correction to the published mock class, opened as `initial`. */
+  correcting?: boolean
   startAt?: ListingStep
-}) {
+  reviewed?: boolean
+}
+
+/** The view's part, reduced to state: the form edits a draft its owner holds. */
+function Harness({ initial, correcting = false, startAt = 'review', reviewed }: HarnessProps) {
   const [draft, setDraft] = useState(initial)
   const [step, setStep] = useState<ListingStep>(startAt)
-  // The store's own rule: a session is reviewed once it has been at review, and a correction
-  // opens there, so one reached through an Edit link arrives already reviewed.
-  const [seenReview, setSeenReview] = useState(startAt === 'review' || Boolean(correction))
+  // The store's own rule: a session is reviewed once it has been at review.
+  const [seenReview, setSeenReview] = useState(startAt === 'review')
   const [sent, setSent] = useState(false)
   const [sender, setSender] = useState({ email: '', note: '' })
+  const [report, setReport] = useState<ListingReport>(EMPTY_REPORT)
+  const [intent, setIntent] = useState<FixIntent | null>(null)
+  const event = { ...mockEvent, id: 507 }
+  const listing = previewEvent(draft, {
+    path: '/x',
+    title: draft.title,
+    base: correcting ? { event, draft: initial } : undefined,
+  })
+  const go = (next: ListingStep) => {
+    setStep(next)
+    if (next === 'review') setSeenReview(true)
+  }
 
   return (
     <EventSubmissionForm
       context={context}
-      correction={correction}
+      correction={correcting ? { event, baseDraft: initial } : undefined}
       draft={draft}
+      intent={intent}
+      listing={listing}
+      report={report}
       reviewed={reviewed ?? seenReview}
       sender={sender}
       sent={sent}
       step={step}
+      onAnswer={(next, at) => {
+        setIntent(next)
+        go(at)
+      }}
       onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
       onClose={() => {}}
+      onReport={(patch) => setReport((current) => ({ ...current, ...patch }))}
       onSender={(patch) => setSender((current) => ({ ...current, ...patch }))}
       onSent={() => setSent(true)}
-      onStep={(next) => {
-        setStep(next)
-        if (next === 'review') setSeenReview(true)
-      }}
+      onStep={go}
     />
   )
 }
 
-async function mount(props: Parameters<typeof Harness>[0]) {
+async function mount(props: HarnessProps, { solve = true } = {}) {
   const root = createRoot(container)
 
   await act(async () => {
@@ -148,9 +166,8 @@ async function mount(props: Parameters<typeof Harness>[0]) {
       </MemoryRouter>,
     )
   })
-  // The challenge page, not our hook. Its frame mounts with the review bar, so a step before
-  // review has none to solve.
-  if (container.querySelector('iframe')) {
+  // The challenge page, not our hook. Its frame mounts with Check, so a step before it has none.
+  if (solve && container.querySelector('iframe')) {
     await act(async () => challengeFrameStub(container).solve())
   }
 
@@ -158,11 +175,12 @@ async function mount(props: Parameters<typeof Harness>[0]) {
 }
 
 async function type(selector: string, value: string) {
-  const field = container.querySelector<HTMLInputElement>(selector)
+  const field = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)
 
   if (!field) throw new Error(`no ${selector}`)
 
-  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+  const prototype = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement
+  const setValue = Object.getOwnPropertyDescriptor(prototype.prototype, 'value')?.set
 
   await act(async () => {
     setValue?.call(field, value)
@@ -178,6 +196,15 @@ async function submit() {
   })
 }
 
+async function press(text: string) {
+  const button = [...container.querySelectorAll('button')].find(
+    (candidate) => candidate.textContent === text,
+  )
+
+  if (!button) throw new Error(`no button "${text}"`)
+  await act(async () => button.click())
+}
+
 const refuse = (code?: string) =>
   sdk.request.mockRejectedValue(
     Object.assign(new Error('Refused.'), {
@@ -186,14 +213,15 @@ const refuse = (code?: string) =>
     }),
   )
 
-describe('EventSubmissionForm submit', () => {
-  it('sends a new listing as a proposal, then shows the receipt', async () => {
-    sdk.request.mockResolvedValue({ json: async () => ({ doc: { id: 7 } }) })
+const accept = () => sdk.request.mockResolvedValue({ json: async () => ({ doc: { id: 7 } }) })
+
+describe('a new listing', () => {
+  it('sends the listing as a proposal, then says our admins check it', async () => {
+    accept()
 
     const root = await mount({ initial: inPerson })
 
     await type('#submit-sender-email', 'ada@example.org')
-    expect(container.textContent).not.toContain('submit.done.title')
     await submit()
 
     expect(sdk.request).toHaveBeenCalledTimes(1)
@@ -202,30 +230,31 @@ describe('EventSubmissionForm submit', () => {
 
     expect(json.type).toBe('proposal')
     expect(json.senderEmail).toBe('ada@example.org')
-    expect(json.proposed.address.mapboxId).toBe('dXJuOm1ieGFkcjoxMjM0')
+    expect(json.proposed.address).toMatchObject({
+      mapboxId: 'dXJuOm1ieGFkcjoxMjM0',
+      venueName: 'Balham Library',
+    })
+    expect(json.proposed).not.toHaveProperty('contactEmail')
     expect(json.location).toEqual({
       placeId: 'dXJuOm1ieHBsYzpBUVRC',
       regionId: 'dXJuOm1ieHBsYzpBVFk=',
       countryId: 'dXJuOm1ieHBsYzpJdTA',
     })
     expect(json).not.toHaveProperty('event')
-    expect(json).not.toHaveProperty('regionHint')
-    expect(json.proposed).not.toHaveProperty('region')
-    // The receipt names the city the visitor chose.
-    expect(container.textContent).toContain('submit.done.title')
-    expect(container.textContent).toContain('submit.done.body')
+    expect(container.textContent).toContain('submit.done.heading')
+    expect(container.textContent).toContain('submit.done.body_check')
 
     await act(async () => root.unmount())
   })
 
   it.each([
-    ['captcha_failed', 'submit.errors.captcha'],
-    ['captcha_unavailable', 'submit.errors.send_failed'],
-    ['invalid_email', 'submit.errors.email'],
-    ['disposable_email', 'submit.errors.disposable_email'],
-    ['urls_not_allowed', 'submit.errors.urls_not_allowed'],
-    ['content_unscannable', 'submit.errors.send_failed'],
-    [undefined, 'submit.errors.send_failed'],
+    ['captcha_failed', 'common.form_errors.captcha'],
+    ['captcha_unavailable', 'common.form_errors.send_failed'],
+    ['invalid_email', 'common.form_errors.email'],
+    ['disposable_email', 'common.form_errors.disposable_email'],
+    ['urls_not_allowed', 'common.form_errors.urls_not_allowed'],
+    ['content_unscannable', 'common.form_errors.send_failed'],
+    [undefined, 'common.form_errors.send_failed'],
   ])('renders the %s refusal as its own sentence, never a bare failure', async (code, key) => {
     refuse(code)
 
@@ -236,12 +265,23 @@ describe('EventSubmissionForm submit', () => {
 
     expect(sdk.request).toHaveBeenCalledTimes(1)
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(key)
-    expect(container.textContent).not.toContain('submit.done.title')
+    expect(container.textContent).not.toContain('submit.done.heading')
 
     await act(async () => root.unmount())
   })
 
-  it('will not send an online class without a city, and returns to Where', async () => {
+  it('needs the sender’s own address', async () => {
+    const root = await mount({ initial: inPerson })
+
+    await submit()
+
+    expect(sdk.request).not.toHaveBeenCalled()
+    expect(container.textContent).toContain('common.form_errors.email')
+
+    await act(async () => root.unmount())
+  })
+
+  it('will not send an online class without a city, and returns to Place', async () => {
     const root = await mount({
       initial: { ...inPerson, eventType: 'online', onlineUrl: 'https://meet.example/a' },
     })
@@ -256,196 +296,66 @@ describe('EventSubmissionForm submit', () => {
     await act(async () => root.unmount())
   })
 
-  it('needs the submitter’s own address', async () => {
-    const root = await mount({ initial: inPerson })
+  it('walks through Place, Time and Details to Check the first time', async () => {
+    const root = await mount({ initial: inPerson, startAt: 'where' })
 
-    await type('#submit-sender-email', 'not-an-address')
-    await submit()
-
-    expect(sdk.request).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('submit.errors.email')
-
-    await act(async () => root.unmount())
-  })
-
-  it('sends a correction naming its event, with only what changed', async () => {
-    sdk.request.mockResolvedValue({ json: async () => ({ doc: { id: 8 } }) })
-
-    const base = { ...inPerson, room: 'Hall A', contactPhone: '01865 000000' }
-    const root = await mount({
-      initial: { ...base, room: 'Hall B' },
-      correction: { eventId: 507, baseDraft: base },
-    })
-
-    await type('#submit-sender-email', 'ada@example.org')
-    await submit()
-
-    const { json } = sdk.request.mock.calls[0][0]
-
-    expect(json.event).toBe(507)
-    expect(json.proposed).toEqual({ address: { room: 'Hall B' } })
-    expect(json).not.toHaveProperty('location')
-
-    await act(async () => root.unmount())
-  })
-
-  it('sends a correction that only moves an online class to a new city', async () => {
-    sdk.request.mockResolvedValue({ json: async () => ({ doc: { id: 9 } }) })
-
-    const online: ListingDraft = {
-      ...inPerson,
-      eventType: 'online',
-      address: null,
-      city: { label: 'Oxford', city: 'Oxford', location: {} },
+    for (const heading of ['submit.when.title', 'submit.details.title', 'submit.review.title']) {
+      await submit()
+      expect(container.textContent).toContain(heading)
     }
+
+    await act(async () => root.unmount())
+  })
+
+  it('holds Place while the room holds the time, and says where the time goes', async () => {
     const root = await mount({
-      initial: { ...online, city: featureToPlace(addressFeature) },
-      correction: { eventId: 507, baseDraft: online },
+      initial: { ...inPerson, room: 'Upstairs 7.30pm' },
+      startAt: 'where',
     })
 
-    await type('#submit-sender-email', 'ada@example.org')
     await submit()
+    expect(container.textContent).toContain('submit.where.title')
+    expect(container.textContent).toContain('submit.errors.room_time')
 
-    expect(container.textContent).not.toContain('submit.review.no_changes')
-    expect(sdk.request.mock.calls[0][0].json.location.placeId).toBe('dXJuOm1ieHBsYzpBUVRC')
-
-    await act(async () => root.unmount())
-  })
-
-  it('says so, and sends nothing, when a correction changes nothing', async () => {
-    const root = await mount({
-      initial: inPerson,
-      correction: { eventId: 507, baseDraft: inPerson },
-    })
-
-    await type('#submit-sender-email', 'ada@example.org')
+    await type('#submit-room', 'Upstairs')
     await submit()
-
-    expect(sdk.request).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('submit.review.no_changes')
-
-    await act(async () => root.unmount())
-  })
-})
-
-/** Presses the button whose visible text is `label` — the copy keys, under the identity `t`. */
-async function press(label: string) {
-  const button = [...container.querySelectorAll('button')].find(
-    (candidate) => candidate.textContent === label,
-  )
-
-  if (!button) throw new Error(`no ${label} button`)
-  await act(async () => button.click())
-}
-
-describe('EventSubmissionForm steps', () => {
-  it('lets Contact and About be skipped on the way to review', async () => {
-    const root = await mount({ initial: inPerson, startAt: 'contact' })
-
-    expect(container.textContent).toContain('submit.contact.title')
-    await press('submit.chrome.skip')
-    expect(container.textContent).toContain('submit.about.title')
-    await press('submit.chrome.skip')
-    expect(container.querySelector('#submit-sender-email')).not.toBeNull()
+    expect(container.textContent).toContain('submit.when.title')
 
     await act(async () => root.unmount())
   })
 
-  it('holds Where until an address is picked', async () => {
-    const root = await mount({ initial: { ...inPerson, address: null }, startAt: 'where' })
-
-    await press('submit.chrome.next')
-    expect(container.textContent).toContain('submit.errors.address_required')
-    expect(container.textContent).not.toContain('submit.when.title')
-
-    await act(async () => root.unmount())
-  })
-
-  it('offers title, languages and website under Add more details, then returns to review', async () => {
+  it('reads every line back with Edit, and an empty optional line with Add', async () => {
     const root = await mount({ initial: inPerson })
-
-    await press('submit.review.add_more')
-    expect(container.querySelector('#submit-title')).not.toBeNull()
-    expect(container.textContent).toContain('submit.more.languages_label')
-    expect(container.querySelector('#submit-website')).not.toBeNull()
-    await press('submit.chrome.back')
-    expect(container.querySelector('#submit-sender-email')).not.toBeNull()
-
-    await act(async () => root.unmount())
-  })
-
-  it('holds Add more details while the website is not a web address', async () => {
-    const root = await mount({
-      initial: { ...inPerson, website: 'oxford.example' },
-      startAt: 'more',
-    })
-
-    await press('submit.chrome.back')
-    expect(container.textContent).toContain('submit.errors.online_url')
-    expect(container.querySelector('#submit-website')).not.toBeNull()
-
-    await act(async () => root.unmount())
-  })
-
-  it('keeps the submitter’s address and note across a details round trip', async () => {
-    const root = await mount({ initial: inPerson })
-
-    await type('#submit-sender-email', 'ada@example.org')
-    await press('submit.review.add_more')
-    await press('submit.chrome.back')
-    expect(container.querySelector<HTMLInputElement>('#submit-sender-email')?.value).toBe(
-      'ada@example.org',
+    const buttons = [...container.querySelectorAll('button')].map(
+      (button) => button.getAttribute('aria-label') ?? '',
     )
 
-    await act(async () => root.unmount())
-  })
-
-  it('returns an Edit link’s step straight to review once review has been seen', async () => {
-    // A correction opens on review, so a step it reaches came from a listing Edit link.
-    const root = await mount({
-      initial: inPerson,
-      correction: { eventId: 507, baseDraft: inPerson },
-      startAt: 'when',
-    })
-
-    await press('submit.chrome.next')
-    expect(container.querySelector('#submit-sender-email')).not.toBeNull()
+    expect(buttons).toContain('submit.review.edit: submit.details.name_label')
+    expect(buttons).toContain('submit.review.edit: submit.summary.where')
+    expect(buttons).toContain('submit.review.add: submit.details.website_label')
+    expect(container.textContent).toContain('submit.review.not_added')
 
     await act(async () => root.unmount())
   })
 
-  it('returns to review when its owner says review was reached before a remount', async () => {
-    const root = await mount({ initial: inPerson, startAt: 'when', reviewed: true })
+  it('returns an Edit or Add straight to Check once Check has been seen', async () => {
+    const root = await mount({ initial: inPerson })
+    const add = container.querySelector<HTMLButtonElement>(
+      '[aria-label="submit.review.add: submit.details.website_label"]',
+    )
 
-    await press('submit.chrome.next')
-    expect(container.querySelector('#submit-sender-email')).not.toBeNull()
+    await act(async () => add?.click())
+    expect(container.textContent).toContain('submit.details.title')
 
-    await act(async () => root.unmount())
-  })
-
-  it('walks a new listing on through each step the first time', async () => {
-    const root = await mount({ initial: inPerson, startAt: 'when' })
-
-    await press('submit.chrome.next')
-    expect(container.textContent).toContain('submit.contact.title')
+    await submit()
+    expect(container.textContent).toContain('submit.review.title')
 
     await act(async () => root.unmount())
   })
 
-  // A host whose CSP refuses the challenge frame left Submit dead with nothing saying why.
+  // A host whose CSP refuses the challenge frame left Send dead with nothing saying why.
   it('says when the security check is blocked, and offers to load it again', async () => {
-    const root = createRoot(container)
-
-    await act(async () => {
-      root.render(
-        <MemoryRouter>
-          <QueryClientProvider client={new QueryClient()}>
-            <Harness initial={inPerson} />
-          </QueryClientProvider>
-        </MemoryRouter>,
-      )
-    })
-
+    const root = await mount({ initial: inPerson }, { solve: false })
     const frame = container.querySelector('iframe')
 
     if (!frame) throw new Error('no challenge frame')
@@ -460,6 +370,108 @@ describe('EventSubmissionForm steps', () => {
       ),
     ).toBe(true)
 
-    act(() => root.unmount())
+    await act(async () => root.unmount())
+  })
+})
+
+describe('a correction', () => {
+  const published = (): ListingDraft => ({ ...inPerson, contactPhone: '020 7946 0000' })
+
+  it('opens on "What needs fixing?", and an answer opens only its own step', async () => {
+    const root = await mount({ initial: published(), correcting: true, startAt: 'fix' })
+
+    expect(container.textContent).toContain('submit.fix.title')
+    await press('submit.fix.details')
+    expect(container.textContent).toContain('submit.details.title')
+    expect(container.textContent).toContain('submit.details.title_keep')
+    await submit()
+    expect(container.textContent).toContain('submit.changes.title')
+
+    await act(async () => root.unmount())
+  })
+
+  it('sends its event with only what changed, shown as Was and Now', async () => {
+    accept()
+
+    const root = await mount({ initial: published(), correcting: true, startAt: 'details' })
+
+    await type('#submit-contact-phone', '020 7946 1111')
+    await submit()
+    expect(container.textContent).toContain('submit.changes.was')
+    expect(container.textContent).toContain('020 7946 1111')
+
+    await act(async () => challengeFrameStub(container).solve())
+    await type('#submit-sender-email', 'ada@example.org')
+    await submit()
+
+    const { json } = sdk.request.mock.calls[0][0]
+
+    expect(json.event).toBe(507)
+    expect(json.proposed).toEqual({ contactPhone: '020 7946 1111' })
+    expect(container.textContent).toContain('submit.done.body_correct')
+
+    await act(async () => root.unmount())
+  })
+
+  it('takes a change back with Undo', async () => {
+    const root = await mount({ initial: published(), correcting: true, startAt: 'details' })
+
+    await type('#submit-contact-phone', '020 7946 1111')
+    await submit()
+    await press('submit.changes.undo')
+    expect(container.textContent).toContain('submit.changes.none')
+
+    await act(async () => root.unmount())
+  })
+
+  it('sends nothing, and says so, when nothing changed and nothing is reported', async () => {
+    const root = await mount({ initial: published(), correcting: true })
+
+    await type('#submit-sender-email', 'ada@example.org')
+    await submit()
+
+    expect(sdk.request).not.toHaveBeenCalled()
+    expect(container.textContent).toContain('submit.changes.none')
+
+    await act(async () => root.unmount())
+  })
+
+  it('sends "nobody was there" as a note alone, and says the listing stays as it is', async () => {
+    accept()
+
+    const root = await mount({ initial: published(), correcting: true, startAt: 'fix' })
+
+    await press('submit.fix.nobody')
+    expect(container.textContent).toContain('submit.note.nobody_title')
+    await type('#submit-report-details', 'The door was locked.')
+    await submit()
+    await act(async () => challengeFrameStub(container).solve())
+    await type('#submit-sender-email', 'ada@example.org')
+    await submit()
+
+    const { json } = sdk.request.mock.calls[0][0]
+    const note = json.submissionData.find((pair: { field: string }) => pair.field === 'note')
+
+    expect(json.event).toBe(507)
+    expect(json.proposed).toEqual({})
+    expect(note.value).toContain('submit.note.nobody_default')
+    expect(note.value).toContain('The door was locked.')
+    expect(container.textContent).toContain('submit.done.heading_report')
+
+    await act(async () => root.unmount())
+  })
+
+  it('holds "Something else" until it has words', async () => {
+    const root = await mount({ initial: published(), correcting: true, startAt: 'fix' })
+
+    await press('submit.fix.other')
+    await submit()
+    expect(container.textContent).toContain('submit.note.other_required')
+
+    await type('#submit-report-details', 'The phone number is wrong.')
+    await submit()
+    expect(container.textContent).toContain('submit.changes.title')
+
+    await act(async () => root.unmount())
   })
 })

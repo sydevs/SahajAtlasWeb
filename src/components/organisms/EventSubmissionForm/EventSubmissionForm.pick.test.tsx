@@ -8,7 +8,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { EventSubmissionForm } from './EventSubmissionForm'
 
-import { emptyDraft } from '@/lib/event-submission'
+import { emptyDraft, previewEvent } from '@/lib/event-submission'
+import { mockEvent } from '@/mocks/events'
 import { EMPTY_SENDER } from '@/config/store'
 import { viewerTimeZone } from '@/lib/time'
 
@@ -51,13 +52,16 @@ const renderWhere = (
   zoneNearby: string | undefined,
   onChange: (patch: Partial<ListingDraft>) => void,
   draft = emptyDraft('Pacific/Kiritimati'),
+  base?: ListingDraft,
 ) =>
   renderToStaticMarkup(
     <MemoryRouter>
       <QueryClientProvider client={new QueryClient()}>
         <EventSubmissionForm
           context={{ path: '/add', pageUrl: 'https://host.example', locale: 'en', userAgent: 'x' }}
+          correction={base && { event: mockEvent, baseDraft: base }}
           draft={draft}
+          listing={previewEvent(draft, { path: '/add', title: '' })}
           sender={EMPTY_SENDER}
           sent={false}
           step="where"
@@ -72,10 +76,10 @@ const renderWhere = (
     </MemoryRouter>,
   )
 
-const pick = (zoneNearby: string | undefined) => {
+const pick = (zoneNearby: string | undefined, draft?: ListingDraft, base?: ListingDraft) => {
   const onChange = vi.fn()
 
-  renderWhere(zoneNearby, onChange)
+  renderWhere(zoneNearby, onChange, draft, base)
   geocoder.retrieve(placeFeature)
 
   return onChange.mock.calls[0][0]
@@ -91,10 +95,23 @@ describe('EventSubmissionForm picking a place', () => {
   })
 
   // SahajCloud keeps the ids a proposal sends, and Mapbox allows storing one only from a
-  // permanent lookup. The header field's half is `MapSearch.permanent.test.tsx`.
+  // permanent lookup. The header field's half is `MapSearch.options.test.tsx`.
   it.each(['offline', 'online'] as const)('asks for a storable answer for an %s class', (type) => {
     renderWhere(undefined, () => {}, { ...emptyDraft('Pacific/Kiritimati'), eventType: type })
 
     expect(geocoder.options.permanent).toBe(true)
+  })
+
+  // A new address is a new building: a correction drops the old building's name with it, unless
+  // the visitor has already typed the new one.
+  it('drops the old building with a corrected address, unless a new one is typed', () => {
+    const base = { ...emptyDraft('Europe/London'), venueName: 'Balham Library' }
+
+    expect(pick(undefined, base, base).venueName).toBe('')
+    expect(pick(undefined, { ...base, venueName: 'Tooting Hall' }, base)).not.toHaveProperty(
+      'venueName',
+    )
+    // A new listing keeps whatever the visitor typed.
+    expect(pick(undefined, base)).not.toHaveProperty('venueName')
   })
 })

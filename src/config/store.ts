@@ -1,5 +1,7 @@
 import type {
+  FixIntent,
   ListingDraft,
+  ListingReport,
   ListingSender,
   ListingStep,
   OpenedListing,
@@ -9,6 +11,7 @@ import type { Feature } from 'geojson'
 
 import { create } from 'zustand'
 
+import { EMPTY_REPORT } from '@/lib/event-submission/draft'
 import { deepActiveElement } from '@/lib/active-element'
 import {
   markGeolocationDismissed,
@@ -386,6 +389,10 @@ type ListingDraftState = {
   step: ListingStep
   /** Whether review has been reached, after which a step returns straight to it. */
   reviewed: boolean
+  /** The answer to "What needs fixing?" being worked on. */
+  intent: FixIntent | null
+  /** A correction's report: what no field holds, for our admins. */
+  report: ListingReport
   /** Set once a submission resolves. Nothing reads the row back, so this is the whole receipt. */
   sent: boolean
 }
@@ -395,6 +402,9 @@ type ListingDraftAction = {
   update: (patch: Partial<ListingDraft>) => void
   setSender: (patch: Partial<ListingSender>) => void
   setStep: (step: ListingStep) => void
+  /** Records an answer to "What needs fixing?" and opens the step it names. */
+  answer: (intent: FixIntent, step: ListingStep) => void
+  setReport: (patch: Partial<ListingReport>) => void
   markSent: () => void
 }
 
@@ -406,6 +416,8 @@ export const useListingDraft = create<ListingDraftState & ListingDraftAction>((s
   sender: EMPTY_SENDER,
   step: 'where',
   reviewed: false,
+  intent: null,
+  report: EMPTY_REPORT,
   sent: false,
   start: ({ key, entry }, { draft, base, step }) =>
     set(() => ({
@@ -416,11 +428,15 @@ export const useListingDraft = create<ListingDraftState & ListingDraftAction>((s
       sender: EMPTY_SENDER,
       step,
       reviewed: step === 'review',
+      intent: null,
+      report: EMPTY_REPORT,
       sent: false,
     })),
   setSender: (patch) => set((state) => ({ sender: { ...state.sender, ...patch } })),
   update: (patch) => set((state) => (state.draft ? { draft: { ...state.draft, ...patch } } : {})),
   setStep: (step) => set((state) => ({ step, reviewed: state.reviewed || step === 'review' })),
+  answer: (intent, step) => set(() => ({ intent, step })),
+  setReport: (patch) => set((state) => ({ report: { ...state.report, ...patch } })),
   markSent: () => set(() => ({ sent: true })),
 }))
 

@@ -900,7 +900,7 @@ export const TRANSLATION_SELECT = {
   search: true,
   filters: true,
   online: true,
-  event: { display: true, actions: true, recurrence: true },
+  event: { display: true, actions: true, recurrence: true, auto_title: true },
   calendar: true,
   registration: true,
   submit: true,

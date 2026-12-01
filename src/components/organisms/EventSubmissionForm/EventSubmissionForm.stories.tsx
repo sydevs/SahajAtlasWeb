@@ -1,16 +1,17 @@
 import type { Story, StoryDefault } from '@ladle/react'
-import type { ListingDraft, ListingStep } from '@/lib/event-submission'
+import type { FixIntent, ListingDraft, ListingReport, ListingStep } from '@/lib/event-submission'
 import type { EventSubmissionFormProps } from './EventSubmissionForm'
 
 import { useState } from 'react'
 
-// Not in the organisms barrel — it is reached only through the lazy submit views.
+// Not in the organisms barrel — it is reached only through the lazy submit view.
 import { StorySection, StoryWrapper } from '../../ladle'
 
 import { EventSubmissionForm } from './EventSubmissionForm'
 
-import { emptyDraft } from '@/lib/event-submission'
+import { EMPTY_REPORT, emptyDraft, eventToDraft, previewEvent } from '@/lib/event-submission'
 import { EMPTY_SENDER } from '@/config/store'
+import { mockEvent } from '@/mocks/events'
 
 export default { title: 'Organisms' } satisfies StoryDefault
 
@@ -27,37 +28,41 @@ const filled: ListingDraft = {
   ...empty,
   address: {
     mapboxId: 'dXJuOm1ieGFkcjoxMjM0',
-    label: '10 Downing Street, London SW1A 2AA, United Kingdom',
-    street: '10 Downing Street',
-    postCode: 'SW1A 2AA',
+    label: '16 Ramsden Rd, London SW12 8QY, United Kingdom',
+    street: '16 Ramsden Rd',
+    postCode: 'SW12 8QY',
     city: 'London',
     country: 'GB',
-    latitude: 51.5034,
-    longitude: -0.1276,
+    latitude: 51.4433,
+    longitude: -0.1527,
     location: { placeId: 'dXJuOm1ieHBsYzpBUVRC' },
   },
-  room: 'Main hall',
-  firstDate: '2026-11-03',
+  venueName: 'Balham Library',
+  room: 'Upstairs hall',
+  firstDate: '2026-12-03',
   startTime: '19:00',
   endTime: '20:30',
   repeats: 'weekly',
+  weekdays: ['TH'],
   contactName: 'Ada',
   contactPhone: '+44 20 7946 0000',
-  contactEmail: 'ada@example.org',
-  description: 'A free guided meditation. Bring a shawl.',
-  title: 'Tuesday evening meditation',
-  website: 'https://example.org',
+  description: 'A guided meditation for beginners. Bring a shawl.',
 }
 
 /** A self-contained panel: the story owns the draft its view would hold in the store. */
 function Panel({
   initial,
   step: initialStep,
-  width = 352,
+  correcting = false,
+  width = 390,
   ...rest
 }: Partial<EventSubmissionFormProps> & {
   initial: ListingDraft
   step: ListingStep
+  /** A correction to the published mock class, opened as `initial`. */
+  correcting?: boolean
+  /** A phone's width by default: the panel's own width on one, where the weekday pills meet
+   *  the 44px tap floor. */
   width?: number
 }) {
   const [draft, setDraft] = useState(initial)
@@ -66,111 +71,141 @@ function Panel({
   const [reviewed, setReviewed] = useState(initialStep === 'review')
   const [sent, setSent] = useState(rest.sent ?? false)
   const [sender, setSender] = useState(EMPTY_SENDER)
+  const [report, setReport] = useState<ListingReport>(rest.report ?? EMPTY_REPORT)
+  const [intent, setIntent] = useState<FixIntent | null>(rest.intent ?? null)
+  const listing = previewEvent(draft, {
+    path: '/add',
+    title: draft.title || (correcting ? mockEvent.title : ''),
+    base: correcting ? { event: mockEvent, draft: initial } : undefined,
+  })
+  const go = (next: ListingStep) => {
+    setStep(next)
+    if (next === 'review') setReviewed(true)
+  }
 
   return (
-    <div className="rounded-lg border border-divider bg-background" style={{ width }}>
+    <div
+      className="flex max-h-[640px] shrink-0 flex-col rounded-lg border border-divider bg-background"
+      style={{ width }}
+    >
       <EventSubmissionForm
         context={context}
+        correction={correcting ? { event: mockEvent, baseDraft: initial } : undefined}
         languageOptions={['en', 'fr', 'de', 'hi']}
-        onClose={() => setSent(false)}
         {...rest}
         draft={draft}
+        intent={intent}
+        listing={listing}
+        report={report}
         reviewed={reviewed}
         sender={sender}
         sent={sent}
         step={step}
+        onAnswer={(next, at) => {
+          setIntent(next)
+          go(at)
+        }}
         onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+        onClose={() => setSent(false)}
+        onReport={(patch) => setReport((current) => ({ ...current, ...patch }))}
         onSender={(patch) => setSender((current) => ({ ...current, ...patch }))}
         onSent={() => setSent(true)}
-        onStep={(next) => {
-          setStep(next)
-          if (next === 'review') setReviewed(true)
-        }}
+        onStep={go}
       />
     </div>
   )
 }
 
-const STEPS: ListingStep[] = ['where', 'when', 'contact', 'about', 'review', 'more']
+const published = eventToDraft(mockEvent)
 
 /**
- * EventSubmissionForm is the add-a-class and correction panel (#147): Where, When, Contact, About and
- * Review, plus the optional details step off Review. In the app it sits in its own sheet beside
- * the live listing — from the right on a wide widget, rising from the bottom on a narrow one —
- * and shrinks to the review bar on step 5. Each section here holds its own draft, so the steps
- * can be walked.
+ * The add-a-class and correction flow (#147): Place, Time, Details and Check, with the step bar.
+ * A correction asks "What needs fixing?" first. Each panel here is live: Continue, the step bar
+ * and Edit walk it the way the view does.
  */
 export const Default: Story = () => (
   <StoryWrapper>
     <StorySection
-      description="Every step of a new listing, before anything is entered. Contact and About carry Skip."
+      description="Each step of a new listing, before anything is entered."
       title="Empty"
     >
       <div className="flex flex-wrap gap-4">
-        {STEPS.map((step) => (
+        {(['where', 'when', 'details'] as const).map((step) => (
           <Panel key={step} initial={empty} step={step} />
         ))}
       </div>
     </StorySection>
 
-    <StorySection description="The same steps, filled in." title="Filled">
+    <StorySection
+      description="The same steps filled in, and Check: every line with Edit, the empty website with Add."
+      title="Filled"
+    >
       <div className="flex flex-wrap gap-4">
-        {STEPS.map((step) => (
+        {(['where', 'when', 'details', 'review'] as const).map((step) => (
           <Panel key={step} initial={filled} step={step} />
         ))}
       </div>
     </StorySection>
 
     <StorySection
-      description="An online class: a join link and a city, which places it in a region."
+      description="A time in the room blocks Continue and says where the time goes. Press Continue to see it."
+      title="Room holds the time"
+    >
+      <Panel initial={{ ...filled, room: 'Upstairs 7.30pm' }} step="where" />
+    </StorySection>
+
+    <StorySection
+      description="An online class: a join link and the city it is hosted from, which places it in a region."
       title="Online"
     >
-      <Panel initial={{ ...filled, eventType: 'online', address: null }} step="where" />
+      <Panel
+        initial={{ ...filled, eventType: 'online', address: null, onlineUrl: '' }}
+        step="where"
+      />
     </StorySection>
 
     <StorySection
-      description="A correction opens on review, prefilled from the published class."
+      description="A correction opens on its six answers. Each opens only its own step; Check lists only what changed, as Was and Now with Undo."
       title="Correction"
     >
-      <Panel correction={{ eventId: 507, baseDraft: filled }} initial={filled} step="review" />
+      <div className="flex flex-wrap gap-4">
+        <Panel correcting initial={published} step="fix" />
+        <Panel correcting initial={published} step="review" />
+        <Panel
+          correcting
+          initial={published}
+          intent="stopped"
+          report={{ ...EMPTY_REPORT, stopped: true }}
+          step="note"
+        />
+      </div>
     </StorySection>
 
     <StorySection
-      description="Each refusal the intake can return renders its own sentence. An unreachable captcha and an unreadable patch read as the generic send failure."
+      description="Each refusal the intake can return renders its own sentence."
       title="Refused"
     >
       <div className="flex flex-wrap gap-4">
-        {(
-          [
-            'captcha_failed',
-            'invalid_email',
-            'disposable_email',
-            'urls_not_allowed',
-            'unknown',
-          ] as const
-        ).map((code) => (
+        {(['invalid_email', 'urls_not_allowed', 'unknown'] as const).map((code) => (
           <Panel key={code} initial={filled} initialRefusal={code} step="review" />
         ))}
       </div>
     </StorySection>
 
-    <StorySection description="The receipt. Nothing reads the submission back." title="Submitted">
-      <div className="flex flex-wrap gap-4">
-        <Panel sent initial={filled} step="review" />
-        <Panel sent initial={{ ...filled, address: null }} step="review" />
-      </div>
+    <StorySection description="The receipt: our admins check it before it appears." title="Sent">
+      <Panel sent initial={filled} step="review" />
     </StorySection>
 
     <StorySection
-      description="A phone's bottom sheet (375px) and the desktop right panel (352px)."
+      description="A 390px and a 375px phone. The desktop panel is 352px, where a mouse needs no 44px tap floor."
       title="Widths"
     >
-      <div className="flex flex-wrap items-start gap-4">
+      <div className="flex flex-wrap gap-4">
+        <Panel initial={filled} step="when" width={390} />
         <Panel initial={filled} step="when" width={375} />
-        <Panel initial={filled} step="when" width={352} />
       </div>
     </StorySection>
-    <div />
   </StoryWrapper>
 )
+
 Default.storyName = 'Event Submission Form'

@@ -1,10 +1,9 @@
 import type { Event, EventSchedule } from '@/types'
-import type { ListingDraft, ListingRepeats, ListingStep } from './draft'
-
-import { DateTime } from 'luxon'
+import type { ListingDraft, ListingRepeats, ListingStep, MonthlyBy } from './draft'
 
 import { emptyDraft } from './draft'
 import { placeFromAddress } from './place'
+import { SESSION_LENGTHS, sessionMinutes, untilDay, weekdayCode } from './schedule'
 
 import { lexicalToText, scheduleStart, scheduleTimeZone } from '@/lib/shape'
 
@@ -18,21 +17,29 @@ const REPEATS: Record<NonNullable<EventSchedule['recurrenceType']>, ListingRepea
   MONTHLY: 'monthly',
 }
 
+const monthlyBy = (schedule: EventSchedule): MonthlyBy => {
+  if (schedule.monthlyMode !== 'weekday') return 'date'
+
+  return schedule.weekNumber === '-1' ? 'last' : 'weekday'
+}
+
 /** A published class, opened for correction. */
 export const eventToDraft = (event: Event): ListingDraft => {
   const schedule = event.schedule
   const timeZone = schedule ? scheduleTimeZone(schedule) : 'UTC'
   const start = schedule ? scheduleStart(schedule) : null
-  const until =
-    schedule?.endingType === 'until' && schedule.untilDate
-      ? DateTime.fromJSDate(schedule.untilDate).setZone(timeZone)
-      : null
+  const until = schedule?.endingType === 'until' && schedule.untilDate ? schedule.untilDate : null
   const regionName = event.region?.name ?? undefined
+  const repeats = schedule?.recurrenceType ? REPEATS[schedule.recurrenceType] : 'once'
+  const startTime = start?.toFormat('HH:mm') ?? ''
+  const endTime = schedule?.endTime ?? ''
+  const minutes = sessionMinutes(startTime, endTime)
 
   return {
     eventType: event.eventType,
     address:
       event.eventType === 'offline' && event.address ? placeFromAddress(event.address) : null,
+    venueName: event.address?.venueName ?? '',
     room: event.address?.room ?? '',
     onlineUrl: '',
     city:
@@ -40,15 +47,26 @@ export const eventToDraft = (event: Event): ListingDraft => {
         ? { label: regionName, city: regionName, location: {} }
         : null,
     firstDate: start?.toISODate() ?? '',
-    startTime: start?.toFormat('HH:mm') ?? '',
-    endTime: schedule?.endTime ?? '',
-    repeats: schedule?.recurrenceType ? REPEATS[schedule.recurrenceType] : 'once',
-    endDate: until?.toISODate() ?? '',
+    startTime,
+    endTime,
+    // A length one tap can set opens on that tap; any other end shows as a time.
+    customEnd: Boolean(endTime) && !SESSION_LENGTHS.some((length) => length === minutes),
+    repeats,
+    weekdays:
+      repeats === 'weekly'
+        ? schedule?.weekdays?.length
+          ? schedule.weekdays
+          : start
+            ? [weekdayCode(start.weekday)]
+            : []
+        : [],
+    interval: Math.max(1, schedule?.interval ?? 1),
+    monthlyBy: schedule ? monthlyBy(schedule) : 'date',
+    endsOn: until !== null,
+    endDate: until ? untilDay(until) : '',
     timeZone,
     contactName: event.contactName ?? '',
     contactPhone: event.contactPhone ?? '',
-    // The widget never reads a class's contact address, so a correction starts it blank.
-    contactEmail: '',
     description: lexicalToText(event.description),
     title: event.title,
     languages: event.languages,
@@ -59,8 +77,9 @@ export const eventToDraft = (event: Event): ListingDraft => {
 export type OpenedListing = { draft: ListingDraft; base?: ListingDraft; step: ListingStep }
 
 /**
- * Where a flow opens. A new listing starts blank on Where. A correction opens straight on
- * Review, prefilled from the published class, which is also the base its diff is taken from.
+ * Where a flow opens. A new listing starts blank on Place, held in the language the visitor is
+ * reading. A correction opens on "What needs fixing?", prefilled from the published class, which
+ * is also the base its diff is taken from.
  */
 export const openListing = (
   opening: { event: Event } | { timeZone: string; languages: string[] },
@@ -68,7 +87,7 @@ export const openListing = (
   if ('event' in opening) {
     const draft = eventToDraft(opening.event)
 
-    return { draft, base: draft, step: 'review' }
+    return { draft, base: draft, step: 'fix' }
   }
 
   return { draft: emptyDraft(opening.timeZone, opening.languages), step: 'where' }

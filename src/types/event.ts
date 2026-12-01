@@ -60,6 +60,9 @@ export type ScheduleExclusion = z.infer<typeof ScheduleExclusionSchema>
 // geojson geometry comes from latitude/longitude when present.
 export const EventAddressSchema = z.object({
   mapboxId: z.string().nullish(),
+  // The building's own name. Read off a class's own document only: the feed's select leaves it
+  // out, since no list or map surface shows it.
+  venueName: z.string().nullish(),
   street: z.string().nullish(),
   room: z.string().nullish(),
   postCode: z.string().nullish(),

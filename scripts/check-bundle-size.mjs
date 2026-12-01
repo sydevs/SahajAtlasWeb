@@ -92,6 +92,10 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
+//   353/354  350.6/352.0  #318  the rebuilt add-a-class flow: its copy in the English boot
+//                           resource (~2.5 KiB gz of `submit`, every key the four steps,
+//                           Check and the six correction answers read) and the map's Add a
+//                           class control. Each budget keeps ~1 KiB spare
 //   350/351  347.8/349.2  #318  the `add`/`correct` routes, the footnote links into them,
 //                           the mailing-list schema field and the `submit` copy in the
 //                           English snapshot, +1.2 KiB on both graphs over #556 and #565.
@@ -143,9 +147,9 @@ import { annotate, report } from './_ci-output.mjs'
 // glyphs cost less than the hand-drawn path data they replaced. A swap that
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
-  standalone: 350,
+  standalone: 353,
   loader: 3.6,
-  embed: 351,
+  embed: 354,
 }
 
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph,

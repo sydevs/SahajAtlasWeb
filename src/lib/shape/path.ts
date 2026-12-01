@@ -343,16 +343,6 @@ export type SubmitEntry = Extract<StackEntry, { kind: 'add' | 'correct' }>
 export const isSubmitEntry = (entry: StackEntry | null | undefined): entry is SubmitEntry =>
   entry?.kind === 'add' || entry?.kind === 'correct'
 
-/**
- * Where the add-a-class step panel renders over `top` (#147): in a sheet of its own beside the
- * listing, or inline above it in a map-less embed, which has no room for a second sheet. `null`
- * off the flow's routes. DrawerStack and SubmitView both read this, so they cannot disagree.
- */
-export const submitPanelPlacement = (
-  top: StackEntry | null | undefined,
-  hasMap: boolean,
-): 'sheet' | 'inline' | null => (isSubmitEntry(top) ? (hasMap ? 'sheet' : 'inline') : null)
-
 /** The flow's title, which its panel, its listing and the drawer chrome all show. */
 export const submitTitleKey = (kind: SubmitEntry['kind']) =>
   kind === 'correct' ? 'submit.chrome.title_correct' : 'submit.chrome.title_add'
@@ -508,8 +498,16 @@ export const isFilterOverlay = (entries: StackEntry[], hasMap = true): boolean =
   hasMap && entries.at(-1)?.kind === 'filters' && entries.at(-2)?.kind === 'calendar'
 
 /**
+ * Whether the stack ends in the add-a-class flow (#147) over a map. Like the filter overlay, the
+ * flow opens as a panel of its own over the page it was opened on, which the base drawer keeps
+ * showing. Map-less there is room for one drawer only, and the flow is its view.
+ */
+export const isSubmitOverlay = (entries: StackEntry[], hasMap = true): boolean =>
+  hasMap && isSubmitEntry(entries.at(-1))
+
+/**
  * The entry the BASE drawer is showing — the stack's last entry, unless that is a
- * filter overlay.
+ * filter overlay or the add-a-class flow's panel.
  *
  * Used by `DrawerChrome`, which would otherwise title the base drawer "Filters"
  * whenever the calendar fails underneath an open overlay (issue #89).
@@ -519,7 +517,9 @@ export const isFilterOverlay = (entries: StackEntry[], hasMap = true): boolean =
  * entry IS the view, and peeling it would title the Filters drawer "Calendar".
  */
 export const baseStackEntry = (entries: StackEntry[], hasMap = true): StackEntry | undefined =>
-  isFilterOverlay(entries, hasMap) ? entries.at(-2) : entries.at(-1)
+  isFilterOverlay(entries, hasMap) || isSubmitOverlay(entries, hasMap)
+    ? entries.at(-2)
+    : entries.at(-1)
 
 /**
  * Which view the base drawer is actually showing, as a stable identity —

@@ -721,11 +721,16 @@ no-referrer`.
   the widget's `script-src` needs no change. On a phone, Share now opens as tall as its content.
 
 - **Visitors can add a class, or suggest a correction to one, from the widget.** ([#147]) Every
-  list ends with a link to add a class; a region or venue page offers to add one there, and a
-  class page offers a correction. The flow opens new routes under your page's URL — `/add`,
-  `<region>/add` and `<class>/correct` — and sends nothing to anyone until the visitor submits;
-  a local coordinator reviews it before it appears. It uses the Mapbox origins and the captcha
-  frame your CSP already allows, so your policy is unchanged.
+  list ends with a row, "Add a class in London to the map", and on a computer the map carries an
+  **Add a class** button at its bottom right, above the Mapbox mark. Both open a panel over the
+  page they were opened on: four steps (Place, Time, Details, Check), docked at the bottom right
+  on a wide embed and rising from the bottom on a phone. A class page ends with "Suggest a
+  correction", which asks what needs fixing and opens only the step that fixes it. The flow adds
+  routes under your page's URL — `/add`, `<region>/add` and `<class>/correct` — and sends nothing
+  until the visitor submits; our admins check it before anything appears or changes. A map embed's
+  CSP needs nothing new. **A `map=false` embed now makes one Mapbox request**: the panel's
+  address search, sent only when a visitor types an address there, so add `api.mapbox.com` to
+  `connect-src` if visitors should be able to add a class from a map-less embed.
 
 - **Registrants can join a mailing list.** ([#147]) Where a list exists for the class's area,
   the registration form shows an opt-in box. Ticking it subscribes them once they register.

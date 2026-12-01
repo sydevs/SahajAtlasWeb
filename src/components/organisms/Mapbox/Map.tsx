@@ -31,6 +31,7 @@ import {
   LAYER_IDS,
   type SymbolLayerProps,
 } from './layers'
+import { AddClassControl } from './AddClassControl'
 import { MapControls } from './MapControls'
 import { mapWorldview, syncMapLanguage } from './map-language'
 import { loadMapLib } from './map-lib'
@@ -615,6 +616,7 @@ export function Mapbox({
           locateRef={locate.buttonRef}
           onLocate={locate.locate}
         />
+        <AddClassControl />
       </ReactMapGL>
       <Modal open={locate.dialogOpen} onOpenChange={locate.setDialogOpen}>
         <ModalContent

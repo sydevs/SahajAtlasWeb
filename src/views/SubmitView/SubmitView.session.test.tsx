@@ -7,11 +7,11 @@ import { MemoryRouter, type NavigateFunction, useNavigate } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { SubmitPanel } from './SubmitView'
+import { SubmitView } from './SubmitView'
 
 import { useListingDraft } from '@/config/store'
 
-// The step panel's sheet remounts when the widget crosses its breakpoint. Whether the session
+// The flow's panel remounts when the widget crosses its breakpoint. Whether the session
 // survives that is a mount-and-remount question, which only a mounted tree can answer.
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -36,7 +36,7 @@ const render = (panel: boolean) =>
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={['/add']}>
           <Navigator />
-          {panel && <SubmitPanel entry={entry} />}
+          {panel && <SubmitView entry={entry} />}
         </MemoryRouter>
       </QueryClientProvider>,
     ),
@@ -44,10 +44,21 @@ const render = (panel: boolean) =>
 
 describe('the listing session', () => {
   beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
     useListingDraft.setState({ key: null, entry: null, draft: null, sent: false })
     root = createRoot(document.createElement('div'))
   })
-  afterEach(() => act(() => root.unmount()))
+  afterEach(() => {
+    act(() => root.unmount())
+    vi.unstubAllGlobals()
+  })
 
   it('keeps a sent receipt when the panel remounts on the same visit', async () => {
     await render(true)
@@ -70,6 +81,12 @@ describe('the listing session', () => {
 
     expect(useListingDraft.getState()).toMatchObject({ step: 'when', reviewed: true })
     expect(useListingDraft.getState().draft?.room).toBe('Hall B')
+  })
+
+  it('starts a new listing in the language the visitor is reading', async () => {
+    await render(true)
+
+    expect(useListingDraft.getState().draft?.languages).toEqual(['en'])
   })
 
   it('starts a new listing when the flow is opened again after sending', async () => {

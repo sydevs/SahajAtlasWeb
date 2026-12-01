@@ -1,10 +1,10 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router'
 
 import { Alert } from '@/components/atoms/Alert'
-import { Link } from '@/components/atoms/Link'
 import { DrawerBody, DrawerToolbar } from '@/components/atoms/Drawer'
 import {
   ActiveFilterChips,
@@ -16,13 +16,14 @@ import {
 import { FilterNotice } from '@/components/organisms'
 import { regionQuery } from '@/config/api'
 import { useEventFilters, useFilterSearch } from '@/hooks/use-filters'
+import { Link } from '@/components/atoms/Link'
+import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { usePostEventFeedback } from '@/hooks/use-post-event-feedback'
 import { usePrefetchEvents } from '@/hooks/use-prefetch-event'
 import { useWidgetMode } from '@/config/mode'
 import {
-  addClassPath,
   childRoute,
   climbDestination,
   hasActiveFilters,
@@ -66,6 +67,7 @@ export function RegionView({ slug }: { slug: string }) {
   const filters = useEventFilters()
   const filterSearch = useFilterSearch()
   const { data: region } = useSuspenseQuery(regionQuery(slug, locale, filters))
+  const addClass = useAddClassLink({ slug, path: region.path })
 
   // A place with one class opens it: a list of one is an extra tap. Only while this view is the
   // page the URL names — DrawerStack keeps an exiting view mounted under the new one, and router
@@ -236,11 +238,10 @@ export function RegionView({ slug }: { slug: string }) {
               ))}
           </List>
         )}
-        {/* A region or venue page opens the flow over itself, so its address search starts
-            near this place (#147). */}
-        <Link appearance="footnote" href={addClassPath(region.path)}>
-          {t('submit.chrome.add_here')}
-        </Link>
+        {/* A place opens the flow over itself, so its address search starts near it (#147). */}
+        <List>
+          <ListItem {...addClass} icon={<Plus aria-hidden size={20} />} />
+        </List>
       </DrawerBody>
     </>
   )

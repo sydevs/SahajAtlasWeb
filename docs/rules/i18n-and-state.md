@@ -133,7 +133,7 @@ paths:
 
 ## zustand stores (`src/config/store.ts`)
 
-Ten stores, each the single source of truth for its own slice:
+Eleven stores, each the single source of truth for its own slice:
 
 - **`useViewState`** — map camera (`zoom` / `latitude` / `longitude`), current
   `selection`, and `boundary`. Read it with a **`useShallow`** selector on the
@@ -141,6 +141,12 @@ Ten stores, each the single source of truth for its own slice:
 - **`useRegistrationDraft`** — in-progress RegistrationView form values, hoisted
   out of the form so the md-crossing drawer remount cannot drop a half-filled
   form.
+- **`useListingDraft`** — the add-a-class or correction flow's session (#147): the draft, the
+  sender's own address, the step, whether Check has been seen, a correction's answer to "What
+  needs fixing?" and its report. Keyed on the route and the history entry, so the panel can
+  remount across the breakpoint without losing it, and a reopened flow starts afresh once sent.
+  ⚠ **A store, not a machine, by the owner's decision** (2026-11-30): its steps can be visited in
+  any order through Edit, Back and the step bar, so it is a value, not a lifecycle.
 - **`useCameraHistory`** — per-`location.key` camera snapshots. Write it
   imperatively (`rememberCamera`, via the `Link` atom and `useAtlasNavigate`)
   before an in-widget push, and read it on a POP (`useFrameOnTop`) to restore the

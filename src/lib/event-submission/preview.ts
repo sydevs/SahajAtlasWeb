@@ -4,14 +4,38 @@ import type { DraftSchedule, ScheduleFields } from './patch'
 
 import { DateTime } from 'luxon'
 
-import { draftTitle } from './draft'
 import { draftSchedule, draftStart, draftToPatch } from './patch'
+import { isoWeekday, monthWeekNumber, ruleDay } from './schedule'
 import { DATE, same } from './shared'
 
 /** The listing a draft previews as, in the shape `EventDetails` renders. */
 
 /** How many sessions the preview projects, enough for the next-session line to resolve. */
 const PREVIEW_SESSIONS = 8
+
+/** Whether a draft's rule meets on `day`, which is on or after its first session. */
+const meetsOn = (draft: ScheduleFields, start: DateTime, day: DateTime): boolean => {
+  const interval = Math.max(1, draft.interval)
+
+  if (draft.repeats === 'weekly') {
+    const weeks = Math.floor(day.startOf('week').diff(start.startOf('week'), 'weeks').weeks)
+    const days = draft.weekdays.length > 0 ? draft.weekdays.map(isoWeekday) : [start.weekday]
+
+    return weeks % interval === 0 && days.includes(day.weekday)
+  }
+
+  const months = (day.year - start.year) * 12 + day.month - start.month
+
+  if (months % interval !== 0) return false
+  if (draft.monthlyBy === 'date') {
+    // A class on the 31st falls on a shorter month's last day.
+    return day.day === Math.min(start.day, day.daysInMonth ?? 31)
+  }
+
+  const week = draft.monthlyBy === 'last' ? '-1' : monthWeekNumber(start)
+
+  return day.day === ruleDay(day, start.weekday, week)
+}
 
 /**
  * The sessions a draft schedule would produce, from today on — SahajCloud computes the real ones.
@@ -22,18 +46,19 @@ export const previewSessions = (draft: ScheduleFields, now: DateTime = DateTime.
   if (!start) return []
   if (draft.repeats === 'once') return [start.toJSDate()]
 
-  const until = DATE.test(draft.endDate)
-    ? DateTime.fromISO(draft.endDate, { zone: draft.timeZone }).endOf('day')
-    : null
+  const until =
+    draft.endsOn && DATE.test(draft.endDate)
+      ? DateTime.fromISO(draft.endDate, { zone: draft.timeZone }).endOf('day')
+      : null
+  const today = now.startOf('day')
   const sessions: Date[] = []
 
-  const today = now.startOf('day')
-
-  for (let i = 0, at = start; sessions.length < PREVIEW_SESSIONS && i < 1000; i += 1) {
+  // Day by day from the first session: two years of days is enough for any rule to land
+  // `PREVIEW_SESSIONS` times, and bounds a rule that never would.
+  for (let at = start; sessions.length < PREVIEW_SESSIONS && at < start.plus({ years: 2 });) {
     if (until && at > until) break
-    if (at >= today) sessions.push(at.toJSDate())
-    // Always from the first session, so a monthly class on the 31st does not drift to the 28th.
-    at = start.plus(draft.repeats === 'weekly' ? { weeks: i + 1 } : { months: i + 1 })
+    if (at >= today && meetsOn(draft, start, at)) sessions.push(at.toJSDate())
+    at = at.plus({ days: 1 })
   }
 
   return sessions
@@ -71,13 +96,24 @@ export type PreviewBase = { event: Event; draft: ListingDraft; patch?: ProposedE
  */
 export const previewEvent = (
   draft: ListingDraft,
-  { path, base, schedule }: { path: string; base?: PreviewBase; schedule?: EventSchedule | null },
+  {
+    path,
+    title,
+    base,
+    schedule,
+  }: {
+    path: string
+    /** What it is called: the visitor's own name, or the auto-title SahajCloud will give it. */
+    title: string
+    base?: PreviewBase
+    schedule?: EventSchedule | null
+  },
 ): Event => {
   const patch = draftToPatch(draft)
   const online = draft.eventType === 'online'
   const fresh: Event = {
     id: 0,
-    title: draftTitle(draft),
+    title,
     eventType: draft.eventType,
     languages: draft.languages,
     inactive: false,
