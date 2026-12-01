@@ -2,7 +2,7 @@ import type { Page, Route } from '@playwright/test'
 
 import { DateTime } from 'luxon'
 
-import en from '../../src/config/translations.en.json' with { type: 'json' }
+import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 import { SAHAJCLOUD_EVENT, regionNodes } from '../../src/mocks/sahajcloud'
 
 import { expect, hostPage, test, widget } from './fixtures'
