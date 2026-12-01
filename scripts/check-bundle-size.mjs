@@ -92,10 +92,10 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
-//   349/351  347.7/349.2  #318  the `add`/`correct` routes, the footnote links into them,
+//   350/351  347.8/349.2  #318  the `add`/`correct` routes, the footnote links into them,
 //                           the mailing-list schema field and the `submit` copy in the
-//                           English snapshot, +1.2 KiB on both graphs over #556. Standalone
-//                           keeps 0.1 spare; embed went 0.4 over, so it alone moves
+//                           English snapshot, +1.2 KiB on both graphs over #556 and #565.
+//                           Standalone keeps 1.0 KiB spare, embed 0.6
 //   349/350  346.5/347.9  #556  xstate 5, +11.6/+11.8 KiB: the challenge machine reaches
 //                           both shells through the app-wide report form, and page
 //                           ownership the embed's through `Widget.tsx`; the locate and
@@ -143,7 +143,7 @@ import { annotate, report } from './_ci-output.mjs'
 // glyphs cost less than the hand-drawn path data they replaced. A swap that
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
-  standalone: 349,
+  standalone: 350,
   loader: 3.6,
   embed: 351,
 }

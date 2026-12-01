@@ -2,7 +2,7 @@ import type { CountryTreeNode, RegionedFeature } from './country'
 
 import { describe, it, expect } from 'vitest'
 
-import { countryHasPrograms, isoCountryCode, searchCountryScope } from './country'
+import { countryHasPrograms, isoCountryCode, placeName, searchCountryScope } from './country'
 
 // Country slugs are lowercase ISO codes (SahajCloud#556); Iceland is deliberately
 // absent — the "no programs" country the offer exists for. `as` is a two-letter slug
@@ -116,5 +116,31 @@ describe('searchCountryScope', () => {
 
   it('stays worldwide where there is no country to stay in', () => {
     expect(searchCountryScope(undefined, 'Hampstead', undefined)).toBeUndefined()
+  })
+})
+
+describe('placeName', () => {
+  const countryName = (code: string) => ({ GB: 'United Kingdom' })[code]
+
+  it("names a country in the visitor's language, whatever case its code arrives in", () => {
+    expect(placeName({ countryCode: 'gb', name: 'UK' }, countryName)).toBe('United Kingdom')
+  })
+
+  it('names every other place by its own name', () => {
+    expect(placeName({ name: 'Brighton' }, countryName)).toBe('Brighton')
+    expect(placeName({ countryCode: 'east-sussex', name: 'East Sussex' }, countryName)).toBe(
+      'East Sussex',
+    )
+  })
+
+  it('falls through to the name when the lookup cannot place the code', () => {
+    // A cold `Intl.DisplayNames`, or a code it does not know: the page still has a name to draw.
+    expect(placeName({ countryCode: 'ZZ', name: 'Elsewhere' }, countryName)).toBe('Elsewhere')
+    expect(placeName({ countryCode: 'GB', name: 'UK' }, undefined)).toBe('UK')
+  })
+
+  it('names nothing rather than something empty', () => {
+    expect(placeName(undefined, countryName)).toBeUndefined()
+    expect(placeName({ name: '' }, countryName)).toBeUndefined()
   })
 })

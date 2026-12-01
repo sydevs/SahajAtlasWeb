@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 
 import { describe, it, expect } from 'vitest'
 
-import { backLabel } from './nav-names'
+import { backLabel, pageHeader } from './nav-names'
 
 // A stand-in for i18next. It returns the en copy for the handful of keys this test
 // reaches, so the assertions read as the sentence a screen reader would speak, not a key.
@@ -17,6 +17,8 @@ const t = ((key: string, opts?: { title?: string; place?: string }) => {
     'online.title': 'Online classes',
     'calendar.title': 'Calendar',
     'filters.chrome.title': 'Filters',
+    'common.chrome.all_classes_free': 'All classes are free',
+    'registration.form.reassurance': 'No account needed',
   }
 
   return copy[key] ?? key
@@ -57,5 +59,55 @@ describe('backLabel', () => {
     // Whatever the caches hold, Back is a button. A button with no accessible name is a worse
     // outcome than a vague one.
     for (const route of ['/', '/gb/london/7/register']) expect(backLabel(route, { t })).toBeTruthy()
+  })
+})
+
+describe('pageHeader', () => {
+  const countryName = (code: string) => (code === 'GB' ? 'United Kingdom' : undefined)
+  const brighton = { name: 'Brighton', level: 'city', subtitle: 'East Sussex' } as const
+
+  // The drawer's loading header, so a deep link into the flow is titled before its chunk lands.
+  it('titles each add-a-class flow by its kind', () => {
+    expect(pageHeader('add', { t }).title).toBe(t('submit.chrome.title_add'))
+    expect(pageHeader('correct', { t }).title).toBe(t('submit.chrome.title_correct'))
+  })
+
+  it('names a place and carries the subtitle the place page itself shows', () => {
+    expect(pageHeader('region', { t, place: brighton, countryName })).toEqual({
+      title: 'Brighton',
+      subtitle: 'East Sussex',
+    })
+  })
+
+  it('withholds a subtitle only a city page shows', () => {
+    // A region page shows "All classes are free", or nothing, and only the page knows which.
+    const eastSussex = { name: 'East Sussex', level: 'region', subtitle: 'The South East' } as const
+
+    expect(pageHeader('region', { t, place: eastSussex, countryName }).subtitle).toBeUndefined()
+  })
+
+  it("names a country in the visitor's language", () => {
+    expect(
+      pageHeader('region', { t, place: { countryCode: 'gb', name: 'UK' }, countryName }).title,
+    ).toBe('United Kingdom')
+  })
+
+  it('puts the region under the roll-up, and the free line where no region is known yet', () => {
+    const place = { name: 'East Sussex', level: 'region' } as const
+
+    expect(pageHeader('online', { t, place, countryName })).toEqual({
+      title: 'Online classes',
+      subtitle: 'East Sussex',
+    })
+    expect(pageHeader('online', { t, countryName }).subtitle).toBe('All classes are free')
+  })
+
+  it('gives the register form its own reassurance', () => {
+    expect(pageHeader('register', { t }).subtitle).toBe('No account needed')
+  })
+
+  it('names a class from its caller, and an unknown route from nothing', () => {
+    expect(pageHeader('event', { t, eventTitle: 'Thursday class' }).title).toBe('Thursday class')
+    expect(pageHeader(undefined, { t })).toEqual({})
   })
 })

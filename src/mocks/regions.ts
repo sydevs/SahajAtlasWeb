@@ -63,6 +63,10 @@ export const mockRegionNodes: RegionNode[] = [
   // The feed's own city ref, so the tree provably contains the region
   // `mockGeojson`'s located feature carries — renumber it there and this follows.
   { ...mockEventSlim.region, parent: 8000 },
+  // `mockCityWithVenuesRegion` itself. The real tree holds every region at every level, so a city
+  // fixture absent from it is a state the app never has — and the chrome reads a place's name and
+  // subtitle off this node while its page loads.
+  { id: 8200, slug: 'london', name: 'London', subtitle: 'Greater London', level: 'city', parent: 8010, webPath: '/gb/greater-london/london', webUrl: null }, // prettier-ignore
 ]
 
 /** A couple of child rows shown inside the mixed region, alongside its own events. */
