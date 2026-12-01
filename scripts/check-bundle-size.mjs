@@ -92,6 +92,9 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
+//   349/351  347.5/348.9  #568  embed only. The dropped-region probe, `browserRegion`
+//                           and the region parameters it feeds are +0.1 KiB, on a graph
+//                           main left 0.1 spare — as #531 and #435 were
 //   349/350  346.5/347.9  #556  xstate 5, +11.6/+11.8 KiB: the challenge machine reaches
 //                           both shells through the app-wide report form, and page
 //                           ownership the embed's through `Widget.tsx`; the locate and
@@ -141,7 +144,7 @@ import { annotate, report } from './_ci-output.mjs'
 export const BUDGET_KIB = {
   standalone: 349,
   loader: 3.6,
-  embed: 350,
+  embed: 351,
 }
 
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph,
