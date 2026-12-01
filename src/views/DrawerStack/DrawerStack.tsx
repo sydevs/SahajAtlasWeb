@@ -628,24 +628,21 @@ export function DrawerStack({
     <DrawerContent
       aria-label={t('countries.title')}
       /**
-       * The last rung of the Escape ladder, and the only place it can be built.
+       * Escape inside the inline embed's expanded map is "Close map", whatever the stack holds
+       * (owner, 2026-12-01): the map was opened over the page, and the key puts it away, as it
+       * would any dialog. Back stays the visible button's.
        *
-       * A drawer is always the TOPMOST dismissable layer — vaul is a Radix dialog
-       * underneath — and Radix delivers Escape to the topmost layer alone. So nothing
-       * containing the widget can ever see the key. Inside the inline embed's expanded
-       * map, the thing containing it is the dialog, whose "Close map" control is otherwise
-       * the only way out. If the host has hidden or confined that control, a visitor with no
-       * Escape is locked out of the page until they reload (issue #161).
+       * Built here because it can be nowhere else. A drawer is always the TOPMOST dismissable
+       * layer — vaul is a Radix dialog underneath — and Radix delivers Escape to the topmost layer
+       * alone, so the expanded dialog around it never sees the key. A menu or modal open above the
+       * drawer still takes it first.
        *
-       * The ladder runs innermost-first. The stack dismisses while it has somewhere to
-       * go. The sheet collapses to its peek while it can. Only then does the key belong
-       * outward. `collapse()` is a no-op with no surface above this component — the
-       * seam's whole point — so a normal embed reaches this line and nothing changes. At
-       * that point vaul's own dismissal was already a no-op too: there is no Back step, and
-       * the sheet is either already collapsed or has no snap points left to collapse to.
+       * Elsewhere the ladder runs innermost-first: the stack dismisses while it has somewhere to
+       * go, and the sheet collapses to its peek while it can. If the host has hidden or confined
+       * "Close map", Escape is still a way out (issue #161).
        */
       onEscapeKeyDown={(event) => {
-        if (step || (canCollapse && !collapsed)) return
+        if (!expanded && (step || (canCollapse && !collapsed))) return
 
         event.preventDefault()
         collapse()

@@ -130,8 +130,8 @@ const contentClass = `fixed inset-x-0 bottom-0 ${aboveHost} overflow-clip bg-bac
  * outside, which includes the host's header.
  *
  * **Escape reaches the topmost layer, which may not be this one.** A vaul drawer inside is a
- * Radix dialog too, so it takes the key first. `DrawerStack`'s `onEscapeKeyDown` finishes the
- * ladder once the stack has nowhere left to go, and its "Close map" button is the visible exit.
+ * Radix dialog too, so it takes the key first, and `DrawerStack`'s `onEscapeKeyDown` closes this
+ * map from there, as its "Close map" button does.
  *
  * **Every portal in the app redirects inside it while it is open** (`setFrame`), because a
  * modal traps focus in its own content and hides everything else from assistive technology.

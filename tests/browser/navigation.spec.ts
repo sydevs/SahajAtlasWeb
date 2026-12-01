@@ -82,6 +82,28 @@ test('browsing the expanded map moves the URL and the drawers, and Back retraces
   await expect(atlas.getByRole('link', { name: PATH[0].link })).toBeVisible()
 })
 
+// Escape is "Close map", even with a step back to take: the key puts away what was opened over
+// the page, and leaves the visitor on the place they had reached.
+test('Escape closes the expanded map rather than going back', async ({ page }) => {
+  await page.goto(hostPage('full-map.html'))
+  await widget(page).getByRole('button', { name: en.common.map.expand, exact: true }).click()
+
+  const expanded = widget(page).getByRole('dialog', {
+    name: a11y.common.expanded_map,
+    exact: true,
+  })
+
+  await expanded.getByRole('link', { name: COUNTRY.link }).click()
+  await expect.poll(() => atlasRoute(page)).toBe(COUNTRY.route)
+  await expect(expanded.getByRole('heading', { name: COUNTRY.title, exact: true })).toBeVisible()
+
+  await page.keyboard.press('Escape')
+
+  await expect(expanded).toHaveCount(0)
+  expect(await atlasRoute(page)).toBe(COUNTRY.route)
+  await expect(placeHeading(widget(page), COUNTRY.title)).toBeVisible()
+})
+
 test('a deep link opens inline onto its class, and Back goes past the places that hold only it', async ({
   page,
 }) => {

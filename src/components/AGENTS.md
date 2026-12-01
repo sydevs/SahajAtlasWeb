@@ -270,7 +270,7 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   strip under it.
 - **The inline map is a still picture** (`MapLayer onTap`): every gesture handler off, no pin
   hover, no tab stop, a `zoom-in` cursor, and a tap anywhere does what "Expand map" does, on every
-  device. Its camera moves at twice the tuned pace (`useMapbox(2)`), since it only follows the page. ⚠ Through
+  device. ⚠ Through
   react-map-gl's reconciled handler props, never `interactive={false}`, which is
   construction-only: `reuseMaps` hands the same instance to the expanded map.
 - **Whatever a view leads with starts level with the map.** The grid's row gap is the toolbar's
@@ -353,9 +353,9 @@ found any other way.**
 
 - Escape never reaches the surface's own dialog on its own: the drawer stack inside
   is vaul over Radix Dialog, so Radix delivers the key to the topmost dismissable
-  layer. Once the stack has nowhere left to dismiss, the ladder is finished in
-  `DrawerStack`'s `onEscapeKeyDown`, which calls `useExpansion().collapse()` — a
-  host could otherwise hide, confine, or scroll away the only remaining exit.
+  layer. So `DrawerStack`'s `onEscapeKeyDown` calls `useExpansion().collapse()` itself:
+  inside the expanded map, Escape is "Close map" whatever the stack holds (owner,
+  2026-12-01), and a host could otherwise hide, confine, or scroll away the only exit.
 - Radix's focus restore targets a `Dialog.Trigger` that does not exist here
   (expansion is requested through the seam), so the surface records the opener
   itself, scoped to the widget root rather than `document` — Safari and Firefox on
