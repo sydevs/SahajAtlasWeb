@@ -380,11 +380,12 @@ describe('a new listing', () => {
     if (!frame) throw new Error('no challenge frame')
     await act(async () => sendFromFrame(frame, { type: 'error' }))
 
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
-      'common.form_errors.captcha_blocked',
-    )
+    const alert = container.querySelector('[role="alert"]')
+
+    expect(alert?.textContent).toContain('common.form_errors.captcha_blocked')
+    // Try again sits inside the notice it answers.
     expect(
-      [...container.querySelectorAll('button')].some(
+      [...(alert?.querySelectorAll('button') ?? [])].some(
         (button) => button.textContent === 'common.errors.retry',
       ),
     ).toBe(true)

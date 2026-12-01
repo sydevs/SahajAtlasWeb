@@ -444,18 +444,22 @@ function Review({
       ),
     )
   const blocked = challengeStatus === 'blocked' && (
-    <div className="flex flex-col items-start gap-3">
-      <Alert
-        className="w-full"
+    <Alert
+      className="w-full"
+      color="secondary"
+      description={t('common.form_errors.captcha_blocked')}
+      role="alert"
+    >
+      <Button
+        className="mt-2"
         color="secondary"
-        description={t('common.form_errors.captcha_blocked')}
-        role="alert"
         size="sm"
-      />
-      <Button variant="flat" onClick={retryChallenge}>
+        variant="bordered"
+        onClick={retryChallenge}
+      >
         {t('common.errors.retry')}
       </Button>
-    </div>
+    </Alert>
   )
 
   return (

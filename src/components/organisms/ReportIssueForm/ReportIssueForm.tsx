@@ -306,7 +306,14 @@ export function ReportIssueForm({
   initialValues,
 }: ReportIssueFormProps) {
   const { t } = useTranslation()
-  const { challengeRef, token, take: takeToken, status, reset: resetCaptcha } = useTurnstile()
+  const {
+    challengeRef,
+    token,
+    take: takeToken,
+    status,
+    reset: resetCaptcha,
+    retry: retryChallenge,
+  } = useTurnstile()
 
   // All three are memoized because this form validates on every keystroke (`mode: 'onChange'`
   // below), and react-hook-form reads the defaults once, at mount. Rebuilding a zod schema and
@@ -443,11 +450,21 @@ export function ReportIssueForm({
 
           {blocked && (
             <Alert
-              align="start"
+              className="w-full"
               color="secondary"
               description={t('common.form_errors.captcha_blocked')}
               role="alert"
-            />
+            >
+              <Button
+                className="mt-2"
+                color="secondary"
+                size="sm"
+                variant="bordered"
+                onClick={retryChallenge}
+              >
+                {t('common.errors.retry')}
+              </Button>
+            </Alert>
           )}
 
           {/* A failed submit is the one thing here worth interrupting a screen

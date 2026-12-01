@@ -1,7 +1,7 @@
 import type { Story, StoryDefault } from '@ladle/react'
 
 import { CircleFlag } from 'react-circle-flags'
-import { Plus } from 'lucide-react'
+import { CalendarClock, MapPin, Plus } from 'lucide-react'
 
 import { StoryWrapper, StorySection } from '../../ladle'
 
@@ -82,6 +82,26 @@ export const Default: Story = () => (
             href="#add"
             icon={<Plus aria-hidden size={18} />}
             label="Add a class in London to the map"
+          />
+        </List>
+      </div>
+    </StorySection>
+
+    <StorySection
+      description="Given onClick instead of href, a row is a button in the same chrome: an answer that opens its own step, as “What needs fixing?” lists them."
+      title="As a button"
+    >
+      <div className="max-w-md overflow-hidden rounded-lg border border-divider">
+        <List>
+          <ListItem
+            icon={<CalendarClock aria-hidden className="text-primary-11" size={20} />}
+            label="The day or time changed"
+            onClick={() => {}}
+          />
+          <ListItem
+            icon={<MapPin aria-hidden className="text-primary-11" size={20} />}
+            label="It moved to a new place"
+            onClick={() => {}}
           />
         </List>
       </div>

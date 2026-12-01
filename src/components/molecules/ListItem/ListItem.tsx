@@ -3,13 +3,15 @@ import type { ReactNode } from 'react'
 import { ListRow } from '@/components/molecules/List/List'
 import { tv } from '@/styles/tv'
 
-export interface ListItemProps {
+/** Where the row goes, or what it does in place: a link or a button, in the same chrome. */
+type ListItemTarget = { href: string; onClick?: never } | { onClick: () => void; href?: never }
+
+export type ListItemProps = ListItemTarget & {
   label: string
   /** A short line under the label, for a row whose label alone does not say what it leads to. */
   description?: string
   /** How many classes the row leads to; left out where the row is one class. */
   count?: number
-  href: string
   /**
    * Leading glyph. This is named, not `children`, because its position is
    * load-bearing. It renders in a fixed slot before the label, not as
@@ -51,24 +53,25 @@ const item = tv({
 })
 
 /**
- * A navigable row in a list: the country to region to area drill-down, the
- * online-classes entry that belongs to no region, and a class in the calendar's
- * lists (its name, then its time and town). One component covers all of them.
- * Only the glyph, the line under the label and the count vary.
+ * A row in a list: the country to region to area drill-down, the online-classes
+ * entry that belongs to no region, a class in the calendar's lists (its name,
+ * then its time and town), and an answer that opens its own step (`onClick`).
+ * One component covers all of them. Only the glyph, the line under the label
+ * and the count vary.
  */
 export function ListItem({
   label,
   description,
   count,
-  href,
   icon,
   tag,
   action = false,
+  ...target
 }: ListItemProps) {
   const slots = item({ action })
 
   return (
-    <ListRow className={slots.row()} href={href}>
+    <ListRow className={slots.row()} {...target}>
       {icon && <span className={slots.icon()}>{icon}</span>}
       <div className={slots.label()}>
         {label}

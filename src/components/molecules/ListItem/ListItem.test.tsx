@@ -68,4 +68,15 @@ describe('ListItem', () => {
       ),
     ).not.toMatch(/border-t|rounded-full|font-normal/)
   })
+
+  it('answers in place as a button, given onClick instead of href', () => {
+    const html = renderToStaticMarkup(
+      <ListItem icon={<i>!</i>} label="It moved" onClick={() => {}} />,
+    )
+
+    expect(html).toMatch(/^<li><button[^>]*type="button"/)
+    expect(html).toMatch(/^<li><button[^>]*class="[^"]*\bmin-h-14\b/)
+    expect(html).toContain('It moved')
+    expect(html).not.toContain('<a')
+  })
 })

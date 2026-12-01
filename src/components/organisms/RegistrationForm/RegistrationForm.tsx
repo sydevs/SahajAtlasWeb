@@ -534,17 +534,22 @@ export function RegistrationForm({
           />
 
           {challengeStatus === 'blocked' && !isPreview && (
-            <div className="flex flex-col items-start gap-3">
-              <Alert
-                className="w-full"
+            <Alert
+              className="w-full"
+              color="secondary"
+              description={t('common.form_errors.captcha_blocked')}
+              role="alert"
+            >
+              <Button
+                className="mt-2"
                 color="secondary"
-                description={t('common.form_errors.captcha_blocked')}
-                role="alert"
-              />
-              <Button variant="flat" onClick={retryChallenge}>
+                size="sm"
+                variant="bordered"
+                onClick={retryChallenge}
+              >
                 {t('common.errors.retry')}
               </Button>
-            </div>
+            </Alert>
           )}
 
           {/* A refusal is not a malfunction, so it states its reason on its

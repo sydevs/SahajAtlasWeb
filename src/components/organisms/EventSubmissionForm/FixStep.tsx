@@ -4,7 +4,6 @@ import type { TranslationKey } from '@/types/i18next'
 import { useTranslation } from 'react-i18next'
 import {
   CalendarClock,
-  ChevronRight,
   CircleOff,
   type LucideIcon,
   MapPin,
@@ -15,11 +14,12 @@ import {
 
 import { StepHeading } from './fields'
 
-import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
 import { RadioGroup } from '@/components/atoms/RadioGroup'
 import { Textarea } from '@/components/atoms/Textarea'
 import { FormField } from '@/components/molecules/FormField'
+import { List } from '@/components/molecules/List'
+import { ListItem } from '@/components/molecules/ListItem'
 import { userSubmissionValueMax } from '@/config/api/mutate'
 import { FIX_INTENTS } from '@/lib/event-submission'
 
@@ -46,25 +46,23 @@ export function FixStep({
   return (
     <div className="flex flex-col gap-4">
       <StepHeading intro={t('submit.fix.intro')} title={t('submit.fix.title')} />
-      <ul className="flex flex-col gap-2">
-        {answers.map((intent) => {
-          const { key, icon: Icon } = ANSWERS[intent]
+      {/* Rows run to the panel's edges, as a place list's do, and carry their own gutter. */}
+      <div className="-mx-gutter">
+        <List>
+          {answers.map((intent) => {
+            const { key, icon: Icon } = ANSWERS[intent]
 
-          return (
-            <li key={intent}>
-              <Button
-                className="h-auto min-h-12 w-full justify-start gap-3 py-3 text-start whitespace-normal"
-                variant="flat"
+            return (
+              <ListItem
+                key={intent}
+                icon={<Icon aria-hidden className="text-primary-11" size={20} />}
+                label={t(key)}
                 onClick={() => onAnswer(intent)}
-              >
-                <Icon aria-hidden className="shrink-0 text-primary-11" size={20} />
-                <span className="min-w-0 flex-1">{t(key)}</span>
-                <ChevronRight aria-hidden className="shrink-0 rtl:-scale-x-100" size={18} />
-              </Button>
-            </li>
-          )
-        })}
-      </ul>
+              />
+            )
+          })}
+        </List>
+      </div>
     </div>
   )
 }
