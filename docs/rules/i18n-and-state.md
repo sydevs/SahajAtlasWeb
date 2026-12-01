@@ -67,7 +67,11 @@ paths:
     (sydevs/SahajCloud#1324): `emails` is its registrant mail, `seo` the atlas landing page's
     `<head>`, `event.title` its auto-titles, `common.chrome.widget_label` that page's fallback
     `<title>`, and `submit` the flow #318 will render. One file therefore answers who may name an
-    atlas translation key, and SahajCloud composes nothing.
+    atlas translation key.
+    ⚠ **That holds only once sydevs/SahajCloud#1324 drops SahajCloud's own fragment, and it has
+    not.** Both repos declare these five groups today, so whichever side merges first its composer
+    reports all 101 leaves as clashes and its own schema spec goes red. The fragment has to go in
+    the same window as this declaration.
     - **The mark is read, never a list of tab names**, by `englishDefaults`, the `DeclaredTranslations`
       type, `scripts/bundle-translation-defaults.mjs` and `TRANSLATION_SELECT` — so a marked key
       reaches no bundle and types no `t()` call. Dropping a mark ships email templates to every

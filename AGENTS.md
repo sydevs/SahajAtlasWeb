@@ -125,7 +125,9 @@ pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
   `common.chrome.widget_label` and `submit` — each marked `reader`, which keeps it out of the boot
   English, the `t()` key type and the bundle, and a marked TAB out of the widget's `select`
   (sydevs/SahajCloud#1324).
-  SahajCloud composes nothing and declares no atlas key of its own.
+  SahajCloud declares no atlas key of its own once #1324 drops its fragment — until then both
+  repos declare these five groups, and the clash reds its composer's spec whichever side lands
+  first.
   A string only a screen
   reader speaks — an `aria-label`, an `sr-only` span, a live-region announcement — lives in
   `src/config/a11y/` instead and is read as `t('<group>.a11y.<key>')`: add it to `en.json`, describe
