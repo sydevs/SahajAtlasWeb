@@ -1,11 +1,10 @@
 import { DateTime } from 'luxon'
-import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { Chip } from '@/components/atoms/Chip'
-import { regionsQuery } from '@/config/api'
 import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useFilterLabels } from '@/hooks/use-filter-labels'
+import { usePlaceName } from '@/hooks/use-place-name'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useLocale } from '@/hooks/use-locale'
 import { formatTimePeriods } from '@/lib'
@@ -46,19 +45,12 @@ export function ActiveFilterChips({ filters }: { filters?: EventFilters } = {}) 
   } = useSetFilters()
 
   const labels = useFilterLabels(shown)
-
-  // The cache-once region tree, to resolve the selected slug to its display name below.
-  const { data: regions } = useQuery(regionsQuery())
+  const regionName = usePlaceName(region)
 
   const chips: { key: string; label: string; onRemove: () => void }[] = []
 
-  if (region) {
-    // This shows the region's name, falling back to the slug until the
-    // tree loads, or for an unknown slug. It resolves where the app uses
-    // it, so there is no null-typed intermediate.
-    const name = regions?.find((node) => node.slug === region)?.name ?? region
-
-    chips.push({ key: 'region', label: name, onRemove: () => setRegion(null) })
+  if (regionName) {
+    chips.push({ key: 'region', label: regionName, onRemove: () => setRegion(null) })
   }
   if (labels.format) {
     chips.push({

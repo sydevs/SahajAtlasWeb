@@ -24,9 +24,14 @@ const t = ((key: string, opts?: { title?: string; place?: string }) => {
   return copy[key] ?? key
 }) as unknown as TFunction
 
-const regionName = (slug: string) =>
-  ({ gb: 'United Kingdom', london: 'London' })[slug as 'gb' | 'london']
-const naming = { t, regionName }
+// The LEVEL comes with the name: only a country's slug is its ISO code, so a two-letter slug
+// further down must keep the tree's own name (`slugPlaceName`).
+const regionNode = (slug: string) =>
+  ({
+    gb: { level: 'country', name: 'United Kingdom' },
+    london: { level: 'city', name: 'London' },
+  })[slug as 'gb' | 'london']
+const naming = { t, regionNode }
 
 describe('backLabel', () => {
   it.each([

@@ -116,7 +116,7 @@ export function DrawerChrome({
   notFound?: boolean
 }) {
   const { t } = useTranslation()
-  const { locale, regionNames: countryNames } = useLocale()
+  const { locale, countryName } = useLocale()
   const { hasMap } = useWidgetMode()
   const { collapsed } = useDrawerControl()
   const location = useLocation()
@@ -139,7 +139,7 @@ export function DrawerChrome({
   const { title, subtitle } = pageHeader(entry?.kind, {
     t,
     place: { ...region.node, countryCode: region.slug },
-    countryName: notFound ? undefined : (code) => countryNames.of(code),
+    countryName: notFound ? undefined : countryName,
     eventTitle: entry?.kind === 'event' ? titles?.get(entry.id) : undefined,
   })
 

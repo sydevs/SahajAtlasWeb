@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { LocateFixed } from 'lucide-react'
@@ -7,10 +6,10 @@ import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Chip } from '@/components/atoms/Chip'
 import { FormField } from '@/components/molecules/FormField'
-import { regionsQuery } from '@/config/api'
 import { useWidgetMode } from '@/config/mode'
 import { useLocale } from '@/hooks/use-locale'
 import { useNearMe, useNearVisitor } from '@/hooks/use-near-me'
+import { usePlaceName } from '@/hooks/use-place-name'
 import { formatDistance } from '@/lib'
 import {
   type FacetCounts,
@@ -53,12 +52,11 @@ export function WhereFilter({
   const { hasMap } = useWidgetMode()
   const center = parseCenter(searchParams.get('center'))
   const nearMeOn = useNearVisitor(center)
-  const { data: regions } = useQuery(regionsQuery())
   const { status, locate } = useNearMe({ naming: hasMap, onPlace })
 
-  const regionName = region ? (regions?.find((node) => node.slug === region)?.name ?? region) : null
-  const placeName = center && !nearMeOn ? searchedPlaceName(searchParams.get('q')) : null
-  const scopeLabel = placeName || regionName
+  const regionName = usePlaceName(region)
+  const searchedPlace = center && !nearMeOn ? searchedPlaceName(searchParams.get('q')) : null
+  const scopeLabel = searchedPlace || regionName
 
   // The calendar's filters have no place to search and, unscoped, nothing in scope to show: a
   // heading over nothing would read as something failing to load.
