@@ -28,7 +28,7 @@ import {
 export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
   // Also rendered by the loading and error chrome, so it must not suspend, and its reads are
   // cache-only: a fetch there would re-issue the read that just failed.
-  const { t, regionNames: countryNames } = useLocale()
+  const { t, countryName } = useLocale()
   const { backTo, dismiss } = useDrawerControl()
   const queryClient = useQueryClient()
 
@@ -36,11 +36,11 @@ export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
 
   const label = backLabel(backTo, {
     t,
-    countryName: (code) => countryNames.of(code),
-    regionName: (slug) =>
+    countryName,
+    regionNode: (slug) =>
       queryClient
         .getQueryData<RegionNode[]>(regionsQuery().queryKey)
-        ?.find((node) => node.slug === slug)?.name ?? undefined,
+        ?.find((node) => node.slug === slug),
   })
 
   if (iconOnly) {

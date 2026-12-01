@@ -2,7 +2,13 @@ import type { EventSchedule, EventType } from '@/types'
 
 import { DateTime } from 'luxon'
 
-import { DEFAULT_DURATION, eventTimeZone, scheduleTimeZone, withEndTime } from './event'
+import {
+  DEFAULT_DURATION,
+  eventTimeZone,
+  localityName,
+  scheduleTimeZone,
+  withEndTime,
+} from './event'
 import { type EventFilters, dateFloor, occurrenceMatchesFilters } from './filters'
 
 /**
@@ -102,9 +108,7 @@ export const eventsToCalendarEntries = (
     const eventZone = event.schedule ? scheduleTimeZone(event.schedule) : 'UTC'
     const endTime = event.schedule?.endTime
     const online = event.eventType === 'online'
-    // The address city first: a region can be one venue ("R. do Catete, 311"), which says
-    // nothing next to the class name.
-    const where = event.locality?.trim() || event.regionName?.trim()
+    const where = localityName(event.locality, event.regionName)
     const place = where ? tidyPlaceCase(where) : undefined
     const title = event.title.trim()
     const name = title || place || ''

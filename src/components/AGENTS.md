@@ -544,6 +544,9 @@ this table or the folklore it fixes. On the frame itself both are deliberate, an
   (`src/hooks/`) and React Query (`src/config/api`), and read shared state from
   zustand selectors. See `docs/rules/data-layer.md` and
   `docs/rules/i18n-and-state.md`.
+- **Never derive a visitor-facing string a second surface already derives.**
+  `DESIGN_SYSTEM.md` § Derived display strings holds the convention and the inventory;
+  `src/lib/shape/place-naming.test.ts` refuses a new one (#565, #572).
 - **A row in a growing list should not subscribe to the URL.** `EventListItem` is the
   repo's one `React.memo`, since the search results list pages to hundreds of rows.
   `memo` only holds because the card reads the searched place from a prop, not

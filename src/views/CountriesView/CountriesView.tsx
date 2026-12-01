@@ -35,7 +35,7 @@ import {
 // peek.
 export function CountriesView() {
   const { t } = useTranslation()
-  const { regionNames } = useLocale()
+  const { countryName } = useLocale()
   const { standalone } = useWidgetMode()
   const { collapsed } = useDrawerControl()
   const { reset } = useMapController()
@@ -150,7 +150,7 @@ export function CountriesView() {
                     />
                   ) : undefined
                 }
-                label={placeName(country, (code) => regionNames.of(code)) ?? country.name}
+                label={placeName(country, countryName) ?? country.name}
               />
             ))}
           </List>

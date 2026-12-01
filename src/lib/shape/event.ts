@@ -498,6 +498,19 @@ export function resolveEventDisplay(
 }
 
 /**
+ * The town a class is IN, as a person would name it: its address's town, else the name of the
+ * region it sits under. The town leads because a region can be one venue ("R. do Catete, 311"),
+ * which says nothing beside the class.
+ *
+ * The where line, the online hosted-from line and the calendar entry each derived this for
+ * themselves, and the calendar's copy trimmed while the other two did not (#572).
+ */
+export const localityName = (
+  city?: string | null,
+  regionName?: string | null,
+): string | undefined => city?.trim() || regionName?.trim() || undefined
+
+/**
  * An in-person class's street and town as one line, without saying the town twice. Hosts often
  * type the town into the street field as well ("32 Cejl, 602 00, Brno", or just "Sneek"), and a
  * plain join read "Brno, Brno". Only a last comma-separated part that IS the town counts, so
