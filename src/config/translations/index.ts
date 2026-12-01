@@ -25,9 +25,9 @@ import schema from './schema.json' with { type: 'json' }
 /**
  * One leaf's or group's shape, as the builder below walks it.
  *
- * Deliberately narrower than the file: the builder reads `properties`, `plural` and `default`,
- * and nothing else, so a note, a bound or a `renamedFrom` can be added to a leaf without
- * touching this.
+ * Deliberately narrower than the file: the builder reads `properties`, `plural`, `default` and
+ * `reader`, and nothing else, so a note, a bound or a `renamedFrom` can be added to a leaf
+ * without touching this.
  */
 type SchemaNode = {
   properties?: Record<string, SchemaNode>
