@@ -1264,7 +1264,7 @@
             "subscribe": {
               "type": "string",
               "default": "Send me news about meditation programmes near me",
-              "description": "Mailing-list opt-in checkbox on the registration form. Shown only when the event’s `offersMailingList` is true."
+              "description": "Label of the mailing-list opt-in on the registration form, shown only where the class’s area has a list."
             }
           },
           "additionalProperties": false

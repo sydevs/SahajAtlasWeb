@@ -193,10 +193,13 @@ Dependabot **security** updates are a repository setting: with them on, an alert
 npm dependency opens a `pnpm-lock.yaml` pull request with no entry in that file, which **does**
 change the deployed bundle and now takes the quiet skip. The loop's own `audit-deps` fixes a
 vulnerability on a `claude/fix-deps-` branch instead.
-⚠ A `cloudflare/wrangler-action` bump also moves the commit the guard step's comment in `ci.yml`
-read the action's outputs at: re-read them before merging it. **The red `Smoke` check used to force
-that re-read and no longer does** — this job is the only place the repo runs that action, so such a
-bump now merges with the publish and guard path never exercised.
+⚠ **A `wrangler` bump moves what the preview publish reads.** Since #575 `ci.yml`'s publish step
+runs `pnpm exec wrangler versions upload` itself — no `cloudflare/wrangler-action` — and takes both
+preview addresses off the lines wrangler prints, while the report step greps that step's captured
+log for Cloudflare's outage message. A green `Smoke` check proves the two address lines on every
+full-lane pull request. It proves nothing about the outage message, which only a live outage
+prints, so `scripts/ci-workflows.test.ts` reds a bump instead and the recorded failure logs are
+re-recorded against the new version.
 
 ## Rolling production back
 

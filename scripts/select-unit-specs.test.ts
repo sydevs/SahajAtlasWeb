@@ -178,7 +178,7 @@ describe('this repository', () => {
    * `docs/testing.md`'s trade paragraph is scoped by, and a spec joining or leaving it fails here
    * and nowhere else.
    *
-   * The eleven `src/` inventories and `source-tree.test.ts` are found by importing the shared walk
+   * The twelve `src/` inventories and `source-tree.test.ts` are found by importing the shared walk
    * (#286); the rest by an enumerating call. `wrangler-config.test.ts` lists only the repo root
    * and `ci-workflows.test.ts` only `.github/workflows`, so no lane edit can break either, but the
    * detector over-includes on purpose and it costs nothing measurable.
@@ -197,6 +197,7 @@ describe('this repository', () => {
     'src/lib/overlay.clip.test.ts',
     'src/lib/overlay.popper.test.ts',
     'src/lib/shape/href.test.ts',
+    'src/lib/shape/place-naming.test.ts',
     'src/styles/focus-ring.test.ts',
     'src/styles/mobile-zoom.test.ts',
     'src/styles/radius.test.ts',
@@ -286,14 +287,15 @@ describe('this repository', () => {
       .map((source) => ({ source, count: selectFrom(source, lane).length }))
       .reduce((a, b) => (b.count > a.count ? b : a))
 
-    // 27, on `src/hooks/use-locale.ts` (#289) — every spec reading one repo file names
+    // 28, on `src/hooks/use-locale.ts` (#289) — every spec reading one repo file names
     // it, and a spec may read one no other way, so this grows by one per adopter. ⚠ Width is
     // not time, and which of the pair is slower has flipped across machines: `i18n.ts` selects
     // 12, four of them jsdom, and measured 6.0s against the widest selection's 4.4s at
-    // twenty-three, 2.0-2.9s against 2.6s at twenty-four on 11 cores, and 8.8s against 8.8s at
-    // twenty-five on 4 cores, and 2.9s against 3.3s at twenty-seven on 11 cores. So this bounds width
+    // twenty-three, 2.0-2.9s against 2.6s at twenty-four on 11 cores, 8.8s against 8.8s at
+    // twenty-five, 9.1s against 9.0s at twenty-six, and 10.6s against 9.6s at twenty-eight, all
+    // three on 4 cores. So this bounds width
     // as a proxy, and the answer when it trips is to time the hook and ratchet, never to drop a spec from the selection. `docs/testing.md` carries the
     // times and the method.
-    expect(worst.count, `widest selection: ${worst.source}`).toBeLessThanOrEqual(27)
+    expect(worst.count, `widest selection: ${worst.source}`).toBeLessThanOrEqual(28)
   })
 })

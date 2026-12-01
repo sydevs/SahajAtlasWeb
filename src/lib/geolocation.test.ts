@@ -196,8 +196,10 @@ describe('locatedPlace', () => {
 describe('guessedPlace', () => {
   const guess = { city: 'Paris', center: PARIS_POINT }
 
+  const countryName = (code: string) => (code === 'FR' ? 'France' : undefined)
+
   it('names the town with its country, and marks the country for the search', () => {
-    expect(guessedPlace(guess, 'FR', 'France')).toMatchObject({
+    expect(guessedPlace(guess, 'FR', countryName)).toMatchObject({
       q: 'Paris, France',
       center: PARIS_POINT,
       countryCode: 'FR',
@@ -206,6 +208,13 @@ describe('guessedPlace', () => {
 
   it('names the town alone without a country', () => {
     expect(guessedPlace(guess).q).toBe('Paris')
+  })
+
+  // `placeName` guards the shape, so a slug or a three-letter code that reached the guess
+  // names no country instead of being appended as one.
+  it('leaves a malformed country code out of the query', () => {
+    expect(guessedPlace(guess, 'FRA', countryName).q).toBe('Paris')
+    expect(guessedPlace(guess, 'FR', () => undefined).q).toBe('Paris')
   })
 
   // An IP guess is too coarse for its nearest classes to be the visitor's.

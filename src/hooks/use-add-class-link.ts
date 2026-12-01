@@ -14,8 +14,8 @@ import {
   isFilterOverlay,
   isSubmitEntry,
   placeInStack,
-  placeName,
   resolveStack,
+  slugPlaceName,
 } from '@/lib/shape'
 
 /**
@@ -33,13 +33,13 @@ export function useAddClassLink(place?: { slug: string; path: string }): {
   description: string
 } {
   const { t } = useTranslation()
-  const { regionNames } = useLocale()
+  const { countryName } = useLocale()
   const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
   const node = place && regions?.find((region) => region.slug === place.slug)
+  // The tree is read for a venue's parent; the name itself is the one rule's.
   const named =
     node?.level === 'venue' ? regions?.find((region) => region.id === node.parent) : node
-  const name =
-    named && placeName({ ...named, countryCode: named.slug }, (code) => regionNames.of(code))
+  const name = named && slugPlaceName(named.slug, named, countryName)
 
   return {
     href: addClassPath(place?.path),

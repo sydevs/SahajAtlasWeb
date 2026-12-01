@@ -54,7 +54,7 @@ import {
 export function RegionView({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const location = useLocation()
-  const { regionNames, locale } = useLocale()
+  const { countryName, locale } = useLocale()
   const { standalone } = useWidgetMode()
   const { frameRegion } = useMapController()
   // A reader redirected here by the post-event email said the class did NOT take place (#164).
@@ -100,7 +100,7 @@ export function RegionView({ slug }: { slug: string }) {
   const { title: header, subtitle: ownLine } = pageHeader('region', {
     t,
     place: region,
-    countryName: (code) => regionNames.of(code),
+    countryName,
   })
   const canonicalUrl = validateWebUrl(region.webUrl)
   // A region with sub-region cards surfaces its online roll-up behind a dedicated "Online
