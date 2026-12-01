@@ -686,8 +686,11 @@ describe("ci.yml's smoke report step", () => {
   /** A publish failure this repo caused: the API answered, in well-formed JSON, that it refused. */
   const REFUSED = `{"type":"command-failed","version":1,"message":"A request to the Cloudflare API (/accounts/x/workers/scripts/sahajatlas-web/versions) failed.","timestamp":"2026-11-30T23:20:00.000Z"}`
 
-  /** Runs the step as the default shell runs it, over an artifacts directory holding `entry`. */
-  const report = (entry: string | null, guard = 'skipped') => {
+  /**
+   * Runs the step as the default shell runs it, over an artifacts directory holding `entry`.
+   * `tmpVar` is the only variable naming that directory, so the other two spellings are absent.
+   */
+  const report = (entry: string | null, guard = 'skipped', tmpVar = 'TMPDIR') => {
     const tmp = mkdtempSync(join(tmpdir(), 'smoke-report-'))
 
     roots.push(tmp)
@@ -699,17 +702,20 @@ describe("ci.yml's smoke report step", () => {
       writeFileSync(join(dir, 'wrangler-output-2026-11-30_23-20-00_000-2ecebd.json'), `${entry}\n`)
     }
 
-    const run = spawnSync('bash', ['-e', '-c', script], {
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        TMPDIR: tmp,
-        REASON: 'publish',
-        PUBLISH_OUTCOME: 'failure',
-        GUARD_OUTCOME: guard,
-        GITHUB_STEP_SUMMARY: join(tmp, 'summary.md'),
-      },
-    })
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      REASON: 'publish',
+      PUBLISH_OUTCOME: 'failure',
+      GUARD_OUTCOME: guard,
+      GITHUB_STEP_SUMMARY: join(tmp, 'summary.md'),
+    }
+
+    delete env.TMPDIR
+    delete env.TMP
+    delete env.TEMP
+    env[tmpVar] = tmp
+
+    const run = spawnSync('bash', ['-e', '-c', script], { encoding: 'utf8', env })
 
     return { annotation: run.stdout.trim(), status: run.status }
   }
@@ -723,6 +729,19 @@ describe("ci.yml's smoke report step", () => {
     expect(annotation).toMatch(/^::error title=infrastructure-failure::/)
     expect(status).toBe(1)
   })
+
+  // The glob mirrors `os.tmpdir()`'s own fallback chain, which is how the action chose the
+  // directory. No `runs-on` here sets any of the three, so a cut fallback would stay green on
+  // `ubuntu-latest` and send an outage silently back to the untitled branch on an image that
+  // sets only the one that was cut.
+  it.each(['TMPDIR', 'TMP', 'TEMP'])(
+    'finds the artifacts with only %s naming the temp directory',
+    (tmpVar) => {
+      expect(report(OUTAGE, 'skipped', tmpVar).annotation).toMatch(
+        /^::error title=infrastructure-failure::/,
+      )
+    },
+  )
 
   it('tells the reader a re-run repairs an outage, never that it fails identically', () => {
     const { annotation } = report(OUTAGE)
