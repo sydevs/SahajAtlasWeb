@@ -213,6 +213,8 @@ Folder-per-component, not re-exported through the component barrels.
 - **Atoms stay primitive. Compositions inline or split by reuse.** An atom (e.g.
   `Chip`) never carries time/date/domain logic. Pure domain logic goes to
   `src/lib/` (`resolveEventDisplay`, the `isSoon` predicate, the time formatters).
+  **A visitor-facing string derived from data belongs to a family with one owner** — see
+  § Derived display strings below for the convention and the inventory.
   A **single-use** composition stays module-private in its one parent (the
   registration form's `Field`/`LabeledInput`). A **multi-use** one becomes a thin
   exported molecule (`EventSummary`, used by the list card and the Share and Register panels; `ListRow`, the
@@ -255,6 +257,50 @@ Folder-per-component, not re-exported through the component barrels.
   with `&` (extending a primitive's or a DOM element's props). Don't inline
   non-trivial prop shapes.
 - `strict` is on — prefer precise types over `any` (see code-style rules).
+
+### Derived display strings — one rule, one layer, no third copy
+
+**A visitor-facing string nothing stores is derived, and a derivation shared by two surfaces is
+a family with one owner.** Two rounds of drift went unnoticed before this was written down: five
+surfaces each named a place for themselves until #565, and four more until #572 — so a country
+read "United Kingdom" on its own page, SahajCloud's own name in the calendar's title, and "gb"
+in a filter chip. Nothing failed, in any lane, either time.
+
+The shape, in three parts:
+
+1. **The rule is pure, in `src/lib/`.** No React, no i18n, no `Intl`. It takes the lookups it
+   needs as parameters, which is what keeps it node-lane testable and lets both an entity and a
+   view-model reach it.
+2. **One layer owns the impure reads** — the `t()` calls, the `Intl` instances, the cached
+   queries. There is exactly one per family.
+3. **Every surface reads the layer**, never the raw fields.
+
+**Build a rule when two surfaces need the derivation, not before.** A single-surface derivation
+stays where it is and carries a comment saying why it is its own — `EventMetadata`'s
+`schema.org/Place` name is the worked example: it reads the same fields as the visible place
+line, in the opposite order, because a venue is not a locality.
+
+| family                                                          | pure rule (`src/lib/`)                                                 | layer                                        | surfaces                                                                                                                                                      |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A class's display state** — type, status, when, register copy | `resolveEventDisplay` (`shape/event.ts`)                               | `useEventDisplay` (`hooks/`)                 | the panel, the card, the form, share headers                                                                                                                  |
+| **What a place is called**                                      | `placeName` (`shape/country.ts`), `ownSubtitle` (`shape/hierarchy.ts`) | `pageHeader` (`views/nav-names.ts`)          | RegionView, OnlineView, CountriesView, the loading chrome, `backLabel`                                                                                        |
+| **What the place behind a SLUG is called**                      | `slugPlaceName` (`shape/country.ts`)                                   | `usePlaceName` (`hooks/`)                    | the filter chips, the Where button, the scope pill, the calendar's title; the two failure screens call the rule directly, with their own cache-only tree read |
+| **The town a class is in**                                      | `localityName` (`shape/event.ts`)                                      | `useEventDisplay`, `eventsToCalendarEntries` | the where line, the hosted-from line, a calendar entry                                                                                                        |
+| **A searched place's short name**                               | `searchedPlaceName` (`shape/path.ts`)                                  | — pure, read directly                        | the scope pill, the Where button, the results list, `backLabel`                                                                                               |
+| **Filter answers as copy**                                      | `shape/filters.ts` predicates                                          | `useFilterLabels` (`hooks/`)                 | the chips, the Where/When buttons, the filter-recovery line                                                                                                   |
+| **Failure and empty-state copy**                                | `FallbackKind` (`lib/report.ts`)                                       | `ERROR_POLICY` (`molecules/Fallbacks`)       | every boundary and empty list                                                                                                                                 |
+| **Dates, times, distances**                                     | `lib/time`, `formatDistance` (`lib/distance.ts`)                       | — pure, given `formatLocale`                 | everything that shows one                                                                                                                                     |
+| **A language's name**                                           | —                                                                      | `languageLabel` (`hooks/use-locale.ts`)      | the language filter, the applied chips, an event's chips, `useFilterLabels`                                                                                   |
+
+Single-surface, deliberately — each stays where it is: `EventMetadata`'s `schema.org/Place`
+name, `RegionView`'s "All classes are free" (it holds only where that page lists classes of its
+own, which the region tree never says), `tidyPlaceCase` (a calendar entry's shouting town), and
+`nativeLanguageLabel` (a language in its own language, for the settings menu).
+
+⚠ **`src/lib/shape/place-naming.test.ts` closes the place-naming lists** — which surfaces read
+the layer, that a region-name lookup is only ever handed on as a function, and which modules may
+resolve a slug against the region tree. A tenth surface growing its own derivation reds the unit
+lane instead of shipping.
 
 ### Styling & `tailwind-variants`
 

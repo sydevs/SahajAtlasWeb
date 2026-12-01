@@ -2,13 +2,7 @@ import type { TranslationKey } from '@/types/i18next'
 import type { StackEntry } from '@/lib/shape'
 import type { RegionLevel } from '@/types'
 
-import {
-  ownSubtitle,
-  placeName,
-  resolveStack,
-  searchedPlaceName,
-  slugPlaceName,
-} from '@/lib/shape'
+import { ownSubtitle, placeName, resolveStack, searchedPlaceName, slugPlaceName } from '@/lib/shape'
 
 /**
  * What a place in the widget is CALLED, for the Back button.

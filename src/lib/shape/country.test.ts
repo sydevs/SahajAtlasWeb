@@ -160,7 +160,7 @@ describe('slugPlaceName', () => {
     expect(slugPlaceName('gb', 'Great Britain', countryName)).toBe('United Kingdom')
   })
 
-  it("names every other place by its own data", () => {
+  it('names every other place by its own data', () => {
     expect(slugPlaceName('cambridge', 'Cambridge', countryName)).toBe('Cambridge')
   })
 

@@ -8,7 +8,13 @@ import atlasAuth from '@/config/api/auth'
 import { clientQuery, regionsQuery } from '@/config/api'
 import { regionRoute } from '@/config/api/fetch'
 import { useApproxLocation } from '@/config/store'
-import { isCanonicalPath, nearestKnownRegion, safePath, searchPath, slugPlaceName } from '@/lib/shape'
+import {
+  isCanonicalPath,
+  nearestKnownRegion,
+  safePath,
+  searchPath,
+  slugPlaceName,
+} from '@/lib/shape'
 import { reportInternalError } from '@/lib/report'
 
 /**
@@ -101,7 +107,11 @@ export const useRecoveryOffer = (): RecoveryOffer => {
       const homePath = home ? safePath(home.webPath) : undefined
 
       if (home && homePath && homePath !== '/' && !isCanonicalPath(location.pathname, homePath)) {
-        return { kind: 'region', path: homePath, name: slugPlaceName(home.slug, home.name, countryName) }
+        return {
+          kind: 'region',
+          path: homePath,
+          name: slugPlaceName(home.slug, home.name, countryName),
+        }
       }
 
       // Rung 3: the visitor's approximate town.

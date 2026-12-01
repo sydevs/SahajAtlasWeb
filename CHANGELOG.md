@@ -848,6 +848,19 @@ no-referrer`.
 
 ### Fixed
 
+- **A country is named in your visitor's language everywhere, not only on its own page.** ([#572])
+  The calendar's title, the Where button, the applied-filter chip, the place scope pill and the
+  dead-link recovery offer each named a place for themselves. A Czech visitor browsing the UK read
+  "Spojené království" on the country's page and "United Kingdom" in the calendar above it; two of
+  the five showed the raw slug, "gb", before the region list arrived, and two showed nothing at
+  all. All five now read the same name as the page. No parameter, origin or CSP change.
+
+- **An event's structured data no longer publishes a region slug as the venue's name.** ([#572])
+  Where a class's region and street both named nothing, `schema.org/Place` fell back to the
+  region's URL slug, so a search engine was told a venue was called "r-do-catete-311". Such a
+  place now carries no `name` at all, which is better structured data than a false one — the same
+  rule `organizer` already follows. The town was and remains `addressLocality`, unaffected.
+
 - **A place page's search box no longer jumps down when the page finishes loading.** ([#565]) The
   loading screen draws the city's own subtitle under its name, as the loaded page does, so the
   search box and everything under it stay where they were. A place with no subtitle of its own,
@@ -1644,3 +1657,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#529]: https://github.com/sydevs/SahajAtlasWeb/pull/529
 [#542]: https://github.com/sydevs/SahajAtlasWeb/pull/542
 [#565]: https://github.com/sydevs/SahajAtlasWeb/pull/565
+[#572]: https://github.com/sydevs/SahajAtlasWeb/issues/572
