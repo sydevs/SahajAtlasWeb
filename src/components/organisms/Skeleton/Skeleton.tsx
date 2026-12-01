@@ -249,15 +249,21 @@ export function SkeletonCalendarControls({ view = 'month' }: { view?: CalendarVi
   )
 }
 
-const ROW = 'flex items-center gap-1 px-gutter'
-const CHEVRON = <ChevronRight className="shrink-0 text-gray-9 rtl:-scale-x-100" size={20} />
-
-/** A row as `ListItem` draws one, whatever stands in its second slot: a count, or a line under. */
-function ListItemRow({ children }: { children: ReactNode }) {
+/**
+ * A row as `ListItem` draws one, whatever stands in its second slot: a count, or a line under.
+ * `className` carries the row's own height and padding, which a card's row spends differently.
+ */
+function ListItemRow({
+  children,
+  className = 'min-h-14 py-3',
+}: {
+  children: ReactNode
+  className?: string
+}) {
   return (
-    <li className={clsx(ROW, 'min-h-14 py-3')}>
+    <li className={clsx('flex items-center gap-1 px-gutter', className)}>
       {children}
-      {CHEVRON}
+      <ChevronRight className="shrink-0 text-gray-9 rtl:-scale-x-100" size={20} />
     </li>
   )
 }
@@ -280,7 +286,7 @@ function ClassCards() {
   return (
     <List>
       {['w-3/5', 'w-4/5', 'w-1/2', 'w-2/3'].map((width) => (
-        <li key={width} className={clsx(ROW, 'py-4')}>
+        <ListItemRow key={width} className="py-4">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <SkeletonLine className="text-lg" width={width} />
             <div className="mt-0.5 mb-1 flex flex-col gap-1.5">
@@ -288,8 +294,7 @@ function ClassCards() {
               <SkeletonLine className="min-h-5.5 text-sm" width="w-2/5" />
             </div>
           </div>
-          {CHEVRON}
-        </li>
+        </ListItemRow>
       ))}
     </List>
   )
