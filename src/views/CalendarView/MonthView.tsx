@@ -24,7 +24,8 @@ const dayNumber = tv({
     today: {
       true: 'dark:text-primary-on bg-primary-12 font-semibold text-white dark:bg-primary-9',
     },
-    outside: { true: 'text-gray-9' },
+    // Radix step 9 is a solid-background step: as 14px text it measures 3.2:1 on the widget surface.
+    outside: { true: 'text-gray-11' },
   },
 })
 
