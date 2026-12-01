@@ -2,10 +2,10 @@ import type { Geojson } from '@/types'
 import type { BBox } from 'geojson'
 import type { PlaceSearch } from '@/lib/shape'
 
-import { placeName } from '@/lib/shape'
-
 import { approxBounds, boundsOfPoints, distanceKm } from './geo'
 import { geocodeCountryCode, reverseGeocode } from './geocode'
+
+import { placeName } from '@/lib/shape'
 
 // The visibility logic behind the approximate-location "nearby classes"
 // suggestion, factored out of the GeolocationSuggestion component so every

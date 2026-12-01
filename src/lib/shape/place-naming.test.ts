@@ -90,6 +90,6 @@ describe('resolving a region slug against the tree is a closed list', () => {
   const lookups = sources.filter((path) => /\.slug ===/.test(readSourceWithoutComments(path)))
 
   it('is exactly the modules with a reason to', () => {
-    expect(lookups.toSorted()).toEqual(Object.keys(TREE_LOOKUPS).toSorted())
+    expect([...lookups].sort()).toEqual(Object.keys(TREE_LOOKUPS).sort())
   })
 })

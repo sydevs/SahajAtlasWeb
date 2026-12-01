@@ -2,13 +2,14 @@ import { useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router'
 
+import { useLocale } from './use-locale'
+
 import atlasAuth from '@/config/api/auth'
 import { clientQuery, regionsQuery } from '@/config/api'
 import { regionRoute } from '@/config/api/fetch'
 import { useApproxLocation } from '@/config/store'
 import { isCanonicalPath, nearestKnownRegion, safePath, searchPath, slugPlaceName } from '@/lib/shape'
 import { reportInternalError } from '@/lib/report'
-import { useLocale } from './use-locale'
 
 /**
  * This is somewhere real to send a viewer whose link is dead: a route, plus what to call it.
