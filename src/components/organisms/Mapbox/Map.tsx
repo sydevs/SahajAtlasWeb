@@ -470,7 +470,6 @@ export function Mapbox({
           moveMap({
             center: pointCoordinates(feature.geometry),
             zoom: (zoom || mapbox.getZoom()) + 1,
-            duration: 500,
           })
         })
       } else {

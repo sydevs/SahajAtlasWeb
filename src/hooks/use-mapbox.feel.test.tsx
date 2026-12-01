@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMapbox } from './use-mapbox'
 
 import { useCameraSettled } from '@/config/store'
+import { easeCamera } from '@/lib/camera'
 
 const mapbox = vi.hoisted(() => ({
   flyTo: vi.fn(),
@@ -20,44 +21,46 @@ vi.mock('react-map-gl/mapbox', () => ({ useMap: () => ({ mapbox }) }))
 
 let camera: ReturnType<typeof useMapbox>
 
-function Probe({ pace }: { pace?: number }) {
-  camera = useMapbox(pace)
+function Probe() {
+  camera = useMapbox()
 
   return null
 }
 
-const mount = async (pace?: number) => {
-  const root = createRoot(document.createElement('div'))
+let root: ReturnType<typeof createRoot>
 
-  await act(async () => root.render(<Probe pace={pace} />))
-
-  return root
-}
-
-beforeEach(() => {
+beforeEach(async () => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   vi.clearAllMocks()
   // Past the session's first command, which jumps rather than moves.
   useCameraSettled.getState().markSettled()
+  root = createRoot(document.createElement('div'))
+  await act(async () => root.render(<Probe />))
 })
 
-afterEach(() => useCameraSettled.getState().forgetSettled())
+afterEach(async () => {
+  await act(async () => root.unmount())
+  useCameraSettled.getState().forgetSettled()
+})
 
-// The inline map moves at twice the tuned pace; every other map keeps it.
-describe('useMapbox — pace', () => {
-  it.each([
-    [undefined, 1, 500],
-    [2, 2, 250],
-  ])('at pace %s flies at speed %s and eases over %sms', async (pace, speed, duration) => {
-    const root = await mount(pace)
-
+// One pace and one easing for every move, on the inline and the expanded map alike.
+describe('useMapbox — the camera feel', () => {
+  it('flies and fits at speed 1.5, on the camera easing', () => {
     camera.flyTo([14.4, 50.1], 9)
     camera.fitBounds([0, 0, 1, 1])
-    camera.moveMap({ zoom: 1 })
 
-    expect(mapbox.flyTo.mock.calls[0][0]).toMatchObject({ speed })
-    expect(mapbox.fitBounds.mock.calls[0][1]).toMatchObject({ speed })
-    expect(mapbox.easeTo.mock.calls[0][0]).toMatchObject({ duration })
-    await act(async () => root.unmount())
+    expect(mapbox.flyTo.mock.calls[0][0]).toMatchObject({ speed: 1.5, easing: easeCamera })
+    expect(mapbox.fitBounds.mock.calls[0][1]).toMatchObject({ speed: 1.5, easing: easeCamera })
+  })
+
+  it('eases over 500ms at the same pace, unless a caller names its own duration', () => {
+    camera.moveMap({ zoom: 1 })
+    camera.moveMap({ zoom: 2, duration: 0 })
+
+    expect(mapbox.easeTo.mock.calls[0][0]).toMatchObject({
+      duration: 500 / 1.5,
+      easing: easeCamera,
+    })
+    expect(mapbox.easeTo.mock.calls[1][0]).toMatchObject({ duration: 0 })
   })
 })

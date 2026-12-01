@@ -172,3 +172,33 @@ export const worldViewCamera = (
     zoom: Math.log2(worldPx / WORLD_PX_AT_ZOOM_0),
   }
 }
+
+/**
+ * The camera's easing: CSS `ease-out`, `cubic-bezier(0, 0, 0.58, 1)` (owner, 2026-12-01). It
+ * leaves at full speed, so a move answers the press at once; any ease-in read as a delay. And it
+ * has covered 94% of the way at 80% of the time, where Mapbox's default, CSS `ease`, is at 98% and
+ * creeps the rest, a glide that reads as drift.
+ */
+export const easeCamera = cubicBezier(0, 0, 0.58, 1)
+
+/** A CSS `cubic-bezier()` timing function, solved for x by bisection: plenty for 60 frames. */
+function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
+  const at = (a: number, b: number, s: number) =>
+    3 * (1 - s) * (1 - s) * s * a + 3 * (1 - s) * s * s * b + s * s * s
+
+  return (t) => {
+    if (t <= 0) return 0
+    if (t >= 1) return 1
+    let low = 0
+    let high = 1
+
+    for (let i = 0; i < 24; i++) {
+      const mid = (low + high) / 2
+
+      if (at(x1, x2, mid) < t) low = mid
+      else high = mid
+    }
+
+    return at(y1, y2, (low + high) / 2)
+  }
+}

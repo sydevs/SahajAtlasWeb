@@ -3,7 +3,7 @@ import { useCallback } from 'react'
 import { useMap } from 'react-map-gl/mapbox'
 import { create } from 'zustand/react'
 
-import { type FitOptions, fitBoundsOptions, isWithinPaddedViewport } from '@/lib/camera'
+import { type FitOptions, easeCamera, fitBoundsOptions, isWithinPaddedViewport } from '@/lib/camera'
 import { useCameraSettled, useCameraTarget } from '@/config/store'
 
 type PaddingState = {
@@ -20,9 +20,12 @@ export const usePaddingState = create<PaddingState>((set) => ({
 // Mapbox's `flyTo` coordinates pan and zoom into one smooth arc.
 // `curve` sets how far it arcs out to show the path. A lower value gives a flatter arc, with less zoom-out.
 // `speed` sets the velocity. A lower value moves slower.
-// These values are tuned down from Mapbox's snappy defaults, curve 1.42 and speed 1.2.
+// The curve is tuned down from Mapbox's default, 1.42; the speed is up from its 1.2, one pace for
+// the inline and the expanded map alike (owner, 2026-12-01).
 const FLY_CURVE = 1.2
-const FLY_SPEED = 1.0
+const FLY_SPEED = 1.5
+// `easeTo`'s duration, Mapbox's own 500ms default at the same pace as the flights.
+const EASE_MS = 500 / 1.5
 
 // REDUCED MOTION IS ALREADY HANDLED. THIS FILE DELIBERATELY DOES NOT HANDLE IT AGAIN. See issue #102.
 //
@@ -92,13 +95,8 @@ const arriving = (): boolean => {
   return !settled
 }
 
-/**
- * @param pace How many times faster than the tuned feel the camera moves: 2 on the inline map,
- *   a small still picture whose moves only follow the page, so a long arc there reads as lag.
- */
-export function useMapbox(pace = 1) {
+export function useMapbox() {
   const { mapbox } = useMap()
-  const speed = FLY_SPEED * pace
   const padding = usePaddingState((s) => s.padding)
   const setPadding = usePaddingState((s) => s.setPadding)
 
@@ -136,7 +134,13 @@ export function useMapbox(pace = 1) {
         const destination = mapbox.cameraForBounds(bounds, base)
 
         if (arriving()) mapbox.fitBounds(bounds, { ...base, linear: true, animate: false })
-        else mapbox.fitBounds(bounds, { ...base, curve: FLY_CURVE, speed })
+        else
+          mapbox.fitBounds(bounds, {
+            ...base,
+            curve: FLY_CURVE,
+            speed: FLY_SPEED,
+            easing: easeCamera,
+          })
 
         // After the call, which fires `moveend` for any fly it interrupts. See `flyTo`.
         if (destination?.center && destination.zoom != null) {
@@ -148,7 +152,7 @@ export function useMapbox(pace = 1) {
           })
         }
       },
-      [mapbox, padding, speed],
+      [mapbox, padding],
     ),
     // This checks whether an event's point sits inside the padded viewport, the map area the drawer does not cover.
     // So `frameEvent` can keep the zoom for an on-screen pin.
@@ -179,8 +183,7 @@ export function useMapbox(pace = 1) {
         // Otherwise, the world reset the root view performs would leave the next command thinking it was the first.
         arriving()
 
-        // Mapbox's own `easeTo` default, 500ms, made explicit so `pace` can shorten it.
-        const eased = { ...options, duration: (options.duration ?? 500) / pace }
+        const eased = { duration: EASE_MS, easing: easeCamera, ...options }
 
         if (eased.padding) {
           changePadding(eased.padding)
@@ -202,7 +205,7 @@ export function useMapbox(pace = 1) {
           },
         })
       },
-      [mapbox, padding, changePadding, pace],
+      [mapbox, padding, changePadding],
     ),
     // This is the app's standard "move between levels" transition to a point and zoom.
     // It uses Mapbox's built-in `flyTo`, ONE smooth, coordinated pan-and-zoom arc.
@@ -216,7 +219,15 @@ export function useMapbox(pace = 1) {
         if (!mapbox) return
 
         if (arriving()) mapbox.jumpTo({ center, zoom, padding })
-        else mapbox.flyTo({ center, zoom, padding, curve: FLY_CURVE, speed })
+        else
+          mapbox.flyTo({
+            center,
+            zoom,
+            padding,
+            curve: FLY_CURVE,
+            speed: FLY_SPEED,
+            easing: easeCamera,
+          })
 
         // Set after the call on purpose. Interrupting a fly fires that fly's `moveend` from
         // inside this call, and `moveend` clears the target (`Map.tsx`). Set first, the new
@@ -226,7 +237,7 @@ export function useMapbox(pace = 1) {
           target: { latitude: center[1], longitude: center[0], zoom },
         })
       },
-      [mapbox, padding, speed],
+      [mapbox, padding],
     ),
   }
 }
