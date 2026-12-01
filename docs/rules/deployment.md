@@ -193,12 +193,11 @@ Dependabot **security** updates are a repository setting: with them on, an alert
 npm dependency opens a `pnpm-lock.yaml` pull request with no entry in that file, which **does**
 change the deployed bundle and now takes the quiet skip. The loop's own `audit-deps` fixes a
 vulnerability on a `claude/fix-deps-` branch instead.
-⚠ A `cloudflare/wrangler-action` bump also moves the commit the guard step's comment in `ci.yml`
-read the action's outputs at: re-read them before merging it. **The red `Smoke` check used to force
-that re-read and no longer does** — this job is the only place the repo runs that action, so such a
-bump now merges with the publish and guard path never exercised. Two of its readings are
-load-bearing: which output carries the alias URL, and that a failed command sets no output at all
-(`docs/testing.md` § "Why a red Smoke check says which kind of red").
+⚠ A `cloudflare/wrangler-action` bump also moves the commit the guard and report steps' comments
+in `ci.yml` read the action's outputs at: re-read them before merging it. **The red `Smoke` check
+used to force that re-read and no longer does** — this job is the only place the repo runs that
+action, so such a bump now merges with the publish and guard path never exercised. Two of those
+readings are load-bearing: the alias URL's source, and what a failed command sets.
 
 ## Rolling production back
 
