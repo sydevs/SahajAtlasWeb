@@ -92,12 +92,13 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
-//   349/351  347.5/348.9  #576  embed only. The boot panel reads the calendar's view off the
-//                           address, so a deep-linked Week loads in the 352px panel it opens in
-//                           rather than the full-width one. `lib/shape/calendar-view` is the
-//                           leaf split off for it, holding the view parameter and no luxon;
-//                           +0.4 KiB on the 0.3 `main` had spare, so the budget takes about a
-//                           KiB back rather than running at none
+//   350/351  347.7/349.0  #576  The boot panel reads the calendar's view off the address, so a
+//                           deep-linked Week loads in the 352px panel it opens in rather than
+//                           the full-width one. `lib/shape/calendar-view` is the leaf split
+//                           off for it, holding the view parameter and no luxon; +0.4 KiB on
+//                           the 0.3 `main` had spare, so each budget takes about a KiB back
+//                           rather than running at none. `standalone` grew by #577 rather than
+//                           by this branch, which had left it the same 0.3
 //   349/350  346.5/347.9  #556  xstate 5, +11.6/+11.8 KiB: the challenge machine reaches
 //                           both shells through the app-wide report form, and page
 //                           ownership the embed's through `Widget.tsx`; the locate and
@@ -145,7 +146,7 @@ import { annotate, report } from './_ci-output.mjs'
 // glyphs cost less than the hand-drawn path data they replaced. A swap that
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
-  standalone: 349,
+  standalone: 350,
   loader: 3.6,
   embed: 351,
 }
