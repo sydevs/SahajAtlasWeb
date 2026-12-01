@@ -87,11 +87,8 @@ type Branch<Node> = Node extends { properties: infer Props }
  * with lint, typecheck and the lane green. `config/translations.test.ts` pins the flag and the
  * shape against each other for the same reason.
  *
- * ⚠ **A `reader` node and everything under it is left out**, so SahajCloud's email templates and
- * landing-page copy never reach a public bundle, and a `t()` for one fails the spec's
- * referenced-key sweep rather than rendering empty. That omission is also what keeps those 101
- * keys out of the dead-key direction: unreachable copy cannot accumulate here, because the widget
- * never claims it.
+ * ⚠ **A `reader` node and everything under it is left out**, so copy SahajCloud reads for itself
+ * never reaches a public bundle.
  */
 export function englishDefaults(declaration: SchemaNode): TranslationTree {
   const tree: TranslationTree = {}
