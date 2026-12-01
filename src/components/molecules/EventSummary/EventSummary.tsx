@@ -60,7 +60,7 @@ export function EventSummary({
       <div className={slots.title()}>
         {event.title}
         {strings.display.online && (
-          <Chip className={slots.online()}>{t('event.display.online')}</Chip>
+          <Chip className={slots.online()}>{t('common.format.online')}</Chip>
         )}
       </div>
       <EventFacts

@@ -49,6 +49,20 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A few sentences read the same wherever they appear, and say "class".** ([#566]) The widget's
+  copy held several near-duplicate sentences, one per screen; each pair is now one sentence, so a
+  form's email error, its security-check messages and the "see other classes nearby" link read
+  alike on the report form and the registration form. Visible changes: "Show distant events"
+  becomes "Show distant classes"; a class that cannot be joined says "This class can't be joined
+  right now"; the filters' own footer says "No classes match your filters"; the link out of a
+  class that is full or over reads "See other classes nearby"; a registration form asks you to
+  "Choose your first class"; and the line under a disabled Register button no longer repeats the
+  message already shown above it.
+  Two notes on timing, since the copy itself is served from our CMS rather than compiled in: a
+  reworded sentence reaches English as the CMS takes the change, and **the other nine languages
+  keep their current wording for those sentences until a translator updates them** — the meaning
+  is unchanged in each case. Nothing changes about the snippet, the parameters, the origins the
+  widget contacts, or your CSP.
 - **Touch-sized controls appear only where the tap areas do.** ([#560]) Buttons, fields and
   toggles draw at their 44px touch size only on a touch-only screen,
   `(hover: none) and (pointer: coarse)`, the same screens that get the invisible tap areas. A
@@ -1524,6 +1538,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
   (`//evil.com`) and non-allowlisted-scheme hrefs. Defense in depth — no live hole was
   found. ([#111], [#136])
 
+[#566]: https://github.com/sydevs/SahajAtlasWeb/pull/566
 [#560]: https://github.com/sydevs/SahajAtlasWeb/pull/560
 [#556]: https://github.com/sydevs/SahajAtlasWeb/pull/556
 [#555]: https://github.com/sydevs/SahajAtlasWeb/pull/555

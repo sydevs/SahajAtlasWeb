@@ -263,7 +263,7 @@ export function useEventDisplay(event: DisplayableEvent): EventDisplayStrings {
     // differently — `hasApproximatePlace` owns what counts as inactive.
     const townOnly = hasApproximatePlace(event)
     const whereLine = display.online
-      ? `${t('event.display.online')} • ${t('event.display.hosted_from', { city: originCity })}`
+      ? `${t('common.format.online')} • ${t('event.display.hosted_from', { city: originCity })}`
       : townOnly
         ? town
         : streetAndCity(event.address?.street, event.address?.city) || town

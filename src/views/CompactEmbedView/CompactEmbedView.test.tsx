@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { CompactEmbedView } from './CompactEmbedView'
 
-import snapshot from '@/config/translations.en.json'
+import { DECLARED_ENGLISH as snapshot } from '@/config/translations'
 
 // Node-only SSR assertions (`docs/testing.md`). What matters here is what a visitor reads off
 // it. The one control must name the TASK, not the product. That is because it is the

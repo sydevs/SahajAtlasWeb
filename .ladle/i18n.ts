@@ -5,10 +5,9 @@ import { bootResources, i18nSharedOptions } from '@/config/i18n-options'
 
 // A self-contained i18next instance for Ladle.
 //
-// Stories read the committed English snapshot, `src/config/translations.en.json`, which is what
-// `pnpm sync:translations --write` pulls out of SahajCloud. Ladle talks to no API, and since #198
-// the app's own strings come from one — so this file is the one place a story's copy can come
-// from, and it is the same text the widget boots with.
+// Stories read the key declaration's own English (`src/config/translations/`). Ladle talks to no
+// API, and since #198 the app's own strings come from one — so this file is the one place a
+// story's copy can come from, and it is the same text the widget boots with.
 //
 // It offers English only, on purpose. The language picker's rows come from
 // `sy-atlas-config.availableLocales` at runtime (`hooks/use-available-locales.ts`), so in a Ladle story

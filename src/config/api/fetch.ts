@@ -880,16 +880,16 @@ const getClient = async () => {
 
 // ── UI copy and the language set (issue #198) ────────────────────────────────────
 
-// These are the translation groups the widget renders. `emails` and `event.title` are
-// deliberately absent: both hold live production data SahajCloud itself reads, and neither has
-// a widget surface, so asking for them would ship a registrant email template into a public
-// bundle for nothing.
+// These are the translation groups the widget renders — the top-level groups of the key
+// declaration, `config/translations/schema.json`. `emails`, `event.title` and `seo` are
+// deliberately absent: each holds copy SahajCloud's own server reads, with no widget surface, so
+// asking for them would ship a registrant email template into a public bundle for nothing.
 //
-// ⚠ **Spelled out, not built from `WIDGET_TRANSLATION_TABS`, and exported so a spec can hold
-// the two together.** The SDK type-checks a `select` against the generated CMS types, which
-// needs these `true` literals — an object composed at runtime widens to `Record<string,
-// unknown>` and the check is gone. So the list stays duplicated here and
-// `src/config/translations.test.ts` pins it against the constant instead.
+// ⚠ **Spelled out, not derived from the declaration, and exported so a spec can hold the two
+// together.** The SDK type-checks a `select` against the generated CMS types, which needs these
+// `true` literals — an object composed at runtime widens to `Record<string, unknown>` and the
+// check is gone. So the list stays duplicated here and `src/config/translations.test.ts` pins it
+// against the declaration instead, `event`'s sub-groups included.
 export const TRANSLATION_SELECT = {
   common: true,
   countries: true,
