@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { fetchPreview, PREVIEW_URL, skipWithoutPreview } from './_helpers/preview'
+import { fetchPreviewSettled, PREVIEW_URL, skipWithoutPreview } from './_helpers/preview'
 
 // Smoke test: does the deploy fetch from itself, or from a developer machine?
 //
@@ -96,7 +96,7 @@ let graph: Promise<{ path: string; body: string }[]> | undefined
 
 function fetchGraph() {
   graph ??= (async () => {
-    const index = await fetchPreview('/')
+    const index = await fetchPreviewSettled('/')
 
     expect(index.status).toBe(200)
 
@@ -109,9 +109,9 @@ function fetchGraph() {
 
     return Promise.all(
       paths.map(async (path) => {
-        const res = await fetchPreview(path)
+        const res = await fetchPreviewSettled(path)
 
-        expect(res.status).toBe(200)
+        expect(res.status, `${path} did not serve`).toBe(200)
 
         return { path, body: await res.text() }
       }),

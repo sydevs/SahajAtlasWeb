@@ -1,5 +1,5 @@
-import en from '../../src/config/translations.en.json' with { type: 'json' }
 import a11y from '../../src/config/a11y/en.json' with { type: 'json' }
+import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 
 import { MAPBOX_CHUNK, expect, hostPage, rendered, test, widget } from './fixtures'
 
@@ -97,9 +97,7 @@ test('a sized slot opens inline, grows to its content, and expands the map on re
 
   // The panel inside is a dialog too, named for the page, which reads the same; the expanded map
   // holds it, so it comes first.
-  const expanded = atlas
-    .getByRole('dialog', { name: en.common.chrome.widget_label, exact: true })
-    .first()
+  const expanded = atlas.getByRole('dialog', { name: en.countries.title, exact: true }).first()
 
   await expect(expanded).toBeVisible()
   await expanded.getByRole('button', { name: en.common.map.close, exact: true }).click()
@@ -130,9 +128,7 @@ test('a box too small for the atlas shows its heading and "Expand map" alone', a
 
   // The panel inside is a dialog too, named for the page, which reads the same; the expanded map
   // holds it, so it comes first.
-  const expanded = atlas
-    .getByRole('dialog', { name: en.common.chrome.widget_label, exact: true })
-    .first()
+  const expanded = atlas.getByRole('dialog', { name: en.countries.title, exact: true }).first()
 
   await expect(expanded).toBeVisible()
   await expect(expanded.getByRole('link', { name: UNITED_KINGDOM })).toBeVisible()

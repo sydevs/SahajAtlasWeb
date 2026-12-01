@@ -50,10 +50,10 @@ vi.mock('react-i18next', () => ({
     t: (key: string) =>
       ({
         'common.report.sent': 'THANKYOU',
-        'common.report_errors.send_failed': 'SEND_FAILED',
-        'common.report_errors.captcha': 'CAPTCHA_FAILED',
+        'common.form_errors.send_failed': 'SEND_FAILED',
+        'common.form_errors.captcha': 'CAPTCHA_FAILED',
         'common.report.submit': 'Send report',
-        'common.report.blocked': 'CAPTCHA_BLOCKED',
+        'common.form_errors.captcha_blocked': 'CAPTCHA_BLOCKED',
       })[key] ?? key,
     i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en' },
   }),
@@ -267,9 +267,9 @@ describe('ReportIssueForm submit', () => {
   // The same keys `RegistrationForm.submit.test.tsx` expects for these codes: both forms read
   // `INPUT_REFUSAL_KEYS`, so a visitor turned away by either one reads the same sentence (#259).
   it.each([
-    ['invalid_email', 'common.report_errors.email'],
-    ['disposable_email', 'common.report_errors.disposable_email'],
-    ['urls_not_allowed', 'common.report_errors.urls_not_allowed'],
+    ['invalid_email', 'common.form_errors.email'],
+    ['disposable_email', 'common.form_errors.disposable_email'],
+    ['urls_not_allowed', 'common.form_errors.urls_not_allowed'],
   ])('words %s exactly as the registration form does', async (code, key) => {
     sdk.request.mockRejectedValue(
       Object.assign(new Error('Refused.'), {

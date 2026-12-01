@@ -2,7 +2,13 @@ import type { CountryTreeNode, RegionedFeature } from './country'
 
 import { describe, it, expect } from 'vitest'
 
-import { countryHasPrograms, isoCountryCode, searchCountryScope } from './country'
+import {
+  countryHasPrograms,
+  isoCountryCode,
+  placeName,
+  searchCountryScope,
+  slugPlaceName,
+} from './country'
 
 // Country slugs are lowercase ISO codes (SahajCloud#556); Iceland is deliberately
 // absent — the "no programs" country the offer exists for. `as` is a two-letter slug
@@ -116,5 +122,88 @@ describe('searchCountryScope', () => {
 
   it('stays worldwide where there is no country to stay in', () => {
     expect(searchCountryScope(undefined, 'Hampstead', undefined)).toBeUndefined()
+  })
+})
+
+describe('placeName', () => {
+  const countryName = (code: string) => ({ GB: 'United Kingdom' })[code]
+
+  it("names a country in the visitor's language, whatever case its code arrives in", () => {
+    expect(placeName({ countryCode: 'gb', name: 'UK' }, countryName)).toBe('United Kingdom')
+  })
+
+  it('names every other place by its own name', () => {
+    expect(placeName({ name: 'Brighton' }, countryName)).toBe('Brighton')
+    expect(placeName({ countryCode: 'east-sussex', name: 'East Sussex' }, countryName)).toBe(
+      'East Sussex',
+    )
+  })
+
+  it('falls through to the name when the lookup cannot place the code', () => {
+    // A cold `Intl.DisplayNames`, or a code it does not know: the page still has a name to draw.
+    expect(placeName({ countryCode: 'ZZ', name: 'Elsewhere' }, countryName)).toBe('Elsewhere')
+    expect(placeName({ countryCode: 'GB', name: 'UK' }, undefined)).toBe('UK')
+  })
+
+  it('names nothing rather than something empty', () => {
+    expect(placeName(undefined, countryName)).toBeUndefined()
+    expect(placeName({ name: '' }, countryName)).toBeUndefined()
+  })
+})
+
+describe('slugPlaceName', () => {
+  // A real ICU lookup in miniature: `AS` is American Samoa, which is what makes the namesake
+  // case below bite.
+  const countryName = (code: string) =>
+    ({ GB: 'United Kingdom', AS: 'American Samoa' })[code as 'GB' | 'AS']
+
+  const country = (name?: string | null) => ({ level: 'country', name })
+  const city = (name?: string | null) => ({ level: 'city', name })
+
+  it("prefers the visitor's own name for a country over the tree's", () => {
+    // The drift this family exists to stop: four surfaces showed SahajCloud's own name while
+    // the region page showed the visitor's.
+    expect(slugPlaceName('gb', country('Great Britain'), countryName)).toBe('United Kingdom')
+  })
+
+  it('names every other place by its own data', () => {
+    expect(slugPlaceName('cambridge', city('Cambridge'), countryName)).toBe('Cambridge')
+  })
+
+  // Slugs are unique across the whole tree, not per level, so a two-letter slug below country
+  // level is a namesake. Reading it as a country code renamed the place after the country.
+  it('leaves a namesake two-letter slug its own name', () => {
+    expect(slugPlaceName('as', city('Åsa'), countryName)).toBe('Åsa')
+    expect(slugPlaceName('as', { level: 'venue', name: 'Åsa Hall' }, countryName)).toBe('Åsa Hall')
+  })
+
+  it("falls back to the tree where the lookup declines the country's code", () => {
+    // The loading chrome of a dead link passes no lookup at all, and `CountriesView` relies on
+    // this arm too.
+    expect(slugPlaceName('zz', country('Elbonia'), countryName)).toBe('Elbonia')
+    expect(slugPlaceName('gb', country('Great Britain'), undefined)).toBe('Great Britain')
+  })
+
+  it('reads a two-letter slug the tree does not name at all as its code', () => {
+    // "GB", never "gb": a raw slug is a machine string.
+    expect(slugPlaceName('gb', undefined, undefined)).toBe('GB')
+    expect(slugPlaceName('gb', country(null), () => undefined)).toBe('GB')
+  })
+
+  it('makes any other unnamed slug readable', () => {
+    expect(slugPlaceName('united-kingdom', undefined, countryName)).toBe('United Kingdom')
+    expect(slugPlaceName('nova-lima', city(null), countryName)).toBe('Nova Lima')
+  })
+
+  it('reads an unnamed namesake slug as a place, not as a country code', () => {
+    // `RegionNodeSchema` makes `name` nullish, so the namesake case survives the tree naming
+    // nothing: the code rung has to answer the level too, or a city `as` reads "AS".
+    expect(slugPlaceName('as', city(null), countryName)).toBe('As')
+    expect(slugPlaceName('as', { level: 'venue', name: null }, countryName)).toBe('As')
+  })
+
+  it('never falls through to the raw slug', () => {
+    for (const slug of ['gb', 'cambridge', 'nova-lima', 'x'])
+      expect(slugPlaceName(slug, undefined, undefined)).not.toBe(slug)
   })
 })

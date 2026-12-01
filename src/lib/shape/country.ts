@@ -26,6 +26,67 @@ export const isoCountryCode = (value: string | null | undefined): string | undef
   typeof value === 'string' && /^[A-Za-z]{2}$/.test(value) ? value.toUpperCase() : undefined
 
 /**
+ * What a place is CALLED on screen: a country by its name in the visitor's language, every
+ * other place by the name its own data gives it. A page, the chrome standing in for it while it
+ * loads, the Back button and the country list each resolved this for themselves, so one could
+ * read "United Kingdom" where another read "GB".
+ *
+ * `countryName` is the lookup, passed in, because this module stays free of `Intl` and of React.
+ * A malformed code never reaches it: `isoCountryCode` guards the shape.
+ */
+export const placeName = (
+  place: { countryCode?: string | null; name?: string | null } | undefined,
+  countryName: ((code: string) => string | undefined) | undefined,
+): string | undefined => {
+  const code = isoCountryCode(place?.countryCode)
+
+  return (code ? countryName?.(code) : undefined) || place?.name || undefined
+}
+
+// A slug no cache names, made readable, so a person never reads a raw slug: "united-kingdom"
+// reads "United Kingdom".
+const readableSlug = (slug: string): string =>
+  slug
+    .split('-')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toLocaleUpperCase() + word.slice(1))
+    .join(' ')
+
+/**
+ * What the place behind a region SLUG is called, for a surface holding a slug where another
+ * holds the place itself: `placeName`'s answer, then the slug read as a country code, then the
+ * slug made readable.
+ *
+ * `place` is what the region tree says about that slug, passed in because the tree is fetched.
+ * Four surfaces named a slug for themselves and each stopped a rung short — the chips and the
+ * scope pill fell through to the raw slug, the Where button and the calendar's title to nothing,
+ * and none of the four reached the visitor's own language for a country (#572).
+ *
+ * ⚠ **Only a COUNTRY's slug is a country code**, which is why the level decides and not the
+ * slug's shape, on the code rung as well as the name one. Slugs are unique across the whole
+ * tree rather than per level, so a two-letter slug further down is a namesake: a city `as` is
+ * not American Samoa, and `name` is nullish, so a tree that names nothing would otherwise still
+ * title it "AS". `countryHasPrograms` guards the same hazard with the same test.
+ */
+export const slugPlaceName = (
+  slug: string,
+  place: { level?: string | null; name?: string | null } | undefined,
+  countryName: ((code: string) => string | undefined) | undefined,
+): string => {
+  // An unloaded slug carries no level, and "GB" is still the better stand-in there.
+  const mayBeCountry = !place?.level || place.level === 'country'
+
+  return (
+    placeName(
+      { countryCode: place?.level === 'country' ? slug : undefined, name: place?.name },
+      countryName,
+    ) ??
+    (mayBeCountry ? isoCountryCode(slug) : undefined) ??
+    readableSlug(slug)
+  )
+}
+
+/**
  * The query whose search inside `country` came back empty, so the place search dropped the
  * country and repeated itself worldwide.
  */

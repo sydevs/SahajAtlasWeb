@@ -238,6 +238,18 @@ from the atlas you want shown.
 language applies to every page you embed on and then must stay in step with a site that may not
 be monolingual. `<html lang>` already says it per page, and your CMS already sets it.
 
+**A country is named in that language wherever it appears** — a place page's heading, the
+calendar's title, the Where button, an applied filter's chip, the place scope pill, the country
+list, and the recovery offer on a dead link. Every other place is named by the name its own CMS
+record carries, in whatever language that was written in.
+
+**Where the widget is working from a link's own region slug** — the calendar's title, the Where
+button, an applied filter's chip, the place scope pill, the Back button and the recovery offer —
+a place it cannot name reads as its ISO code ("GB") for a country it has not loaded yet, and
+otherwise as its slug made readable ("Nova Lima"). A place page's heading and the country list
+are named from the record instead, so a region your CMS leaves unnamed is titled by its raw slug
+on those two.
+
 **Page translators leave the widget alone.** Its subtree carries `translate="no"`, so Google
 Translate, GTranslate and the browser's own page translation skip it rather than rewriting text
 the widget is still managing — which used to crash it onto its error screen. A visitor who

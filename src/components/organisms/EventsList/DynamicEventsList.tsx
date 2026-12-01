@@ -13,6 +13,7 @@ import {
   DEFAULT_REVEAL,
   hasActiveFilters,
   hiddenInPerson,
+  placeName,
   revealKey,
   revealRows,
   searchedPlaceName,
@@ -219,14 +220,15 @@ export function DynamicEventsList({
 // `hasSearchChrome` appears throughout, because SearchView's header already
 // IS a geocoder. A second one under the sentence would look odd on the screen.
 function EmptyResults({ nearbyKm }: { nearbyKm?: number }) {
-  const { regionNames } = useLocale()
+  const { countryName } = useLocale()
   const filters = useEventFilters()
   const countrySite = useCountrySite()
 
   if (countrySite) {
-    // `countryCode` is always canonical uppercase alpha-2 (`isoCountryCode`), so `of`
-    // resolves or returns the code — it can't throw here.
-    const country = regionNames.of(countrySite.countryCode) ?? countrySite.countryCode
+    // The code is all this offer holds of the country, so `placeName` has no name to fall back
+    // on and the raw code stands in for one it cannot resolve.
+    const country =
+      placeName({ countryCode: countrySite.countryCode }, countryName) ?? countrySite.countryCode
 
     return (
       <FallbackPanel

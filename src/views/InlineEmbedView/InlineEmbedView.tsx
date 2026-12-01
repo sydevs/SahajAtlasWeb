@@ -75,7 +75,7 @@ import {
  * page's main heading only where the host's page has none of its own.
  */
 export function PlaceHeading() {
-  const { t, regionNames, locale } = useLocale()
+  const { t, countryName, locale } = useLocale()
   const { pathname } = useLocation()
   const { data: tree } = useQuery(regionsQuery())
   const classId = resolveStack(pathname)
@@ -88,8 +88,8 @@ export function PlaceHeading() {
   const [Heading] = useState<'h1' | 'h2'>(() => (pageHasHeading(hostElement()) ? 'h2' : 'h1'))
 
   const place = useMemo(
-    () => headingPlace(pathname, tree, (code) => regionNames.of(code)),
-    [pathname, tree, regionNames],
+    () => headingPlace(pathname, tree, countryName),
+    [pathname, tree, countryName],
   )
 
   return (

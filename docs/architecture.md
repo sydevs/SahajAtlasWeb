@@ -56,18 +56,18 @@ Host page  →  <script src="…/auto.js?key=…&locale=…&map=true|false">
 
 ## Layers
 
-| Layer         | Where                                                                           | Responsibility                                                                                                                           |
-| ------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Web component | `src/Widget.tsx`                                                                | Host-page embedding, no attributes (#149) — the loader script URL reaches the app through `config/embed.ts`                              |
-| Navigation    | `src/views/DrawerStack/`, `src/lib/shape/path.ts`                               | `resolveStack(pathname)` → open drawers — no drawer-stack store                                                                          |
-| Views         | `src/views/`                                                                    | CountriesView (the base) + Search/Calendar/Region/Online/Event/Registration/Filter                                                       |
-| Map seam      | `src/hooks/use-map-controller.tsx`                                              | `MapController` (real + no-op) — the only place that knows `map` vs map-less                                                             |
-| Map           | `src/components/organisms/Mapbox/`                                              | ReactMapGL, layers, clustering, search                                                                                                   |
-| UI            | `src/components/`                                                               | Atomic components (atoms/molecules/organisms), Radix + Tailwind                                                                          |
-| Data          | `src/config/api/`                                                               | shared `PayloadSDK` client, zod-validated fetchers, mutations                                                                            |
-| State         | `src/config/store.ts`                                                           | zustand: view / camera-history / calendar-position / results-reveal / report-modal / registration-draft (filters + sort live in the URL) |
-| i18n          | `src/config/i18n.ts`, `src/config/locale.ts`, `src/config/translations.en.json` | i18next, one namespace, served by SahajCloud                                                                                             |
-| Types         | `src/types/`                                                                    | zod schemas + inferred entity types                                                                                                      |
+| Layer         | Where                                                                    | Responsibility                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Web component | `src/Widget.tsx`                                                         | Host-page embedding, no attributes (#149) — the loader script URL reaches the app through `config/embed.ts`                              |
+| Navigation    | `src/views/DrawerStack/`, `src/lib/shape/path.ts`                        | `resolveStack(pathname)` → open drawers — no drawer-stack store                                                                          |
+| Views         | `src/views/`                                                             | CountriesView (the base) + Search/Calendar/Region/Online/Event/Registration/Filter                                                       |
+| Map seam      | `src/hooks/use-map-controller.tsx`                                       | `MapController` (real + no-op) — the only place that knows `map` vs map-less                                                             |
+| Map           | `src/components/organisms/Mapbox/`                                       | ReactMapGL, layers, clustering, search                                                                                                   |
+| UI            | `src/components/`                                                        | Atomic components (atoms/molecules/organisms), Radix + Tailwind                                                                          |
+| Data          | `src/config/api/`                                                        | shared `PayloadSDK` client, zod-validated fetchers, mutations                                                                            |
+| State         | `src/config/store.ts`                                                    | zustand: view / camera-history / calendar-position / results-reveal / report-modal / registration-draft (filters + sort live in the URL) |
+| i18n          | `src/config/i18n.ts`, `src/config/locale.ts`, `src/config/translations/` | i18next, one namespace; keys declared here, copy served by SahajCloud                                                                    |
+| Types         | `src/types/`                                                             | zod schemas + inferred entity types                                                                                                      |
 
 ## Data flow
 
@@ -119,9 +119,10 @@ Host page  →  <script src="…/auto.js?key=…&locale=…&map=true|false">
   still deletes it. See `docs/rules/deployment.md` (#280, #283). The widget
   build routes off a query parameter on the host's page, so it needs no
   fallback of its own.
-- **Translations**: SahajCloud owns every string since #198, and no locale
-  JSON ships under `public/`. `pnpm sync:translations --write` regenerates
-  the committed English snapshot, `src/config/translations.en.json`. The two
+- **Translations**: SahajCloud serves every string since #198, and no locale
+  JSON ships under `public/`. The KEYS are declared here since #559, in
+  `src/config/translations/schema.json`, which also carries the English the
+  widget boots with; a bot copies the file to SahajCloud on merge. The two
   **Accent** translation-sync workflows were removed in #99 (see
   `docs/rules/deployment.md` → "Retired: the Accent translation workflows").
 

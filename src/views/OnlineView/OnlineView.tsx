@@ -11,6 +11,7 @@ import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { childRoute, hasActiveFilters } from '@/lib/shape'
 import { NavHeader } from '@/views/nav'
+import { pageHeader } from '@/views/nav-names'
 import { EmptyEventList, useFrameOnTop, useFrameableRegion } from '@/views/shared'
 
 // The online-classes drawer, at route `<region-path>/online`. It lists the placeless online
@@ -21,7 +22,7 @@ import { EmptyEventList, useFrameOnTop, useFrameableRegion } from '@/views/share
 // it, and dismissing an event returns here.
 export function OnlineView({ regionSlug, path }: { regionSlug: string; path: string }) {
   const { t } = useTranslation()
-  const { regionNames, locale } = useLocale()
+  const { countryName, locale } = useLocale()
   const { frameRegion } = useMapController()
 
   const filters = useEventFilters()
@@ -41,7 +42,12 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
     [framed, frameRegion],
   )
 
-  const regionName = (region.countryCode && regionNames.of(region.countryCode)) || region.name
+  // The roll-up's title over the region it rolls up, from the rule its loading chrome reads too.
+  const { title, subtitle } = pageHeader('online', {
+    t,
+    place: region,
+    countryName,
+  })
 
   // Stable card identities. A fresh spread per render would defeat the per-card
   // useEventDisplay memo, because each card would re-run the resolver every render.
@@ -52,12 +58,9 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
 
   return (
     <>
-      {/* The region name is the subtitle. "All classes are free" only fills in when
-          a region has none — no Free chips on the cards (issue #52). */}
-      <NavHeader
-        subtitle={regionName || t('common.chrome.all_classes_free')}
-        title={t('online.title')}
-      />
+      {/* The region name, falling back to "All classes are free" — the line that states it once
+          per list, since no Free chip repeats on the cards (issue #52). */}
+      <NavHeader subtitle={subtitle} title={title} />
       <DrawerBody>
         <ActiveFilterChips />
         {events.length === 0 && hasActiveFilters(filters) ? (

@@ -32,9 +32,11 @@ vi.mock('react-router', async (original) => ({
   ...(await original<object>()),
   useSearchParams: () => [new URLSearchParams(state.search)],
 }))
+// The tree names the country one way and the visitor's language another, so the Where button's
+// own case below reads the naming layer rather than the raw node (#572).
 vi.mock('@tanstack/react-query', async (original) => ({
   ...(await original<object>()),
-  useQuery: () => ({ data: [{ slug: 'gb', name: 'United Kingdom' }] }),
+  useQuery: () => ({ data: [{ slug: 'gb', level: 'country', name: 'Great Britain' }] }),
 }))
 vi.mock('@/config/api', () => ({ regionsQuery: () => ({ queryKey: ['regions'] }) }))
 vi.mock('@/components/organisms/WhereFilter', () => ({ WhereFilter: () => null }))
@@ -45,6 +47,7 @@ vi.mock('@/hooks/use-locale', () => ({
     locale: 'en',
     formatLocale: 'en-US',
     languageLabel: (code: string) => code,
+    countryName: (code: string) => (code === 'GB' ? 'United Kingdom' : undefined),
   }),
 }))
 vi.mock('@/hooks/use-filter-counts', () => ({
@@ -90,7 +93,7 @@ describe('FilterMenus — Tuesday evening, online', () => {
 
   it('fills each answered button and names its answer', () => {
     expect(filled(whereButton)).toBe(true)
-    expect(whereButton).toContain('filters.format.online')
+    expect(whereButton).toContain('common.format.online')
     expect(filled(when)).toBe(true)
     expect(when).toContain('Tue · filters.time.evening')
   })
@@ -101,10 +104,13 @@ describe('FilterMenus — Tuesday evening, online', () => {
 })
 
 describe('FilterMenus — Where', () => {
+  // "United Kingdom" is the visitor's own name for GB, which only the naming layer reaches; the
+  // tree calls it "Great Britain".
   it('names a place page without filling', () => {
     const [whereButton] = buttons(render({ region: 'gb' }))
 
     expect(whereButton).toContain('United Kingdom')
+    expect(whereButton).not.toContain('Great Britain')
     expect(filled(whereButton)).toBe(false)
   })
 

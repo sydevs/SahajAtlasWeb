@@ -372,7 +372,7 @@ function Atlas({ prefix }: { prefix?: string }) {
       // to a screen-reader user than omitting a name that is redundant on the
       // tenant's own site anyway. It must never resolve empty: WebKit drops the role
       // entirely when it does.
-      aria-label={t('common.chrome.widget_label')}
+      aria-label={t('countries.title')}
       className={`${WIDGET_SCOPE_CLASS} ${getInitialTheme()}`}
       dir={i18n.dir(activeLocale)}
       lang={activeLocale}

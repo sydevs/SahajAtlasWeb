@@ -21,7 +21,7 @@ const render = (filters = DEFAULT_FILTERS) =>
 // appearing cannot move the form. The invariant is the COUNT, whatever the styling.
 describe('SearchFilters — the per-group Clear reserves its space', () => {
   const clearButtons = (html: string) =>
-    html.match(/<button[^>]*>filters\.chrome\.clear_one<\/button>/g) ?? []
+    html.match(/<button[^>]*>filters\.chrome\.clear_question<\/button>/g) ?? []
 
   it('renders the same number of Clear buttons with nothing selected as with a selection', () => {
     const idle = clearButtons(render())
@@ -77,22 +77,19 @@ describe('SearchFilters — the questions this scope can answer', () => {
   it('asks no question that cannot narrow the results, but still names the language', () => {
     const html = withFacets()
 
-    expect(html).not.toContain('filters.format.question')
+    expect(html).not.toContain('filters.format.label')
     expect(html).not.toContain('filters.time.label')
-    expect(html).toContain('filters.days.short_label')
+    expect(html).toContain('filters.days.label')
     expect(html).toMatch(/cs<\/span><span[^>]*>3<\/span>/)
   })
 
   it('keeps an answered question, and disables an option that leaves nothing unless chosen', () => {
     const html = withFacets({ ...DEFAULT_FILTERS, format: 'online' })
 
-    expect(html).toContain('filters.format.question')
-    expect(disabledOption(html, 'filters.format.online')).toBe(false)
+    expect(html).toContain('filters.format.label')
+    expect(disabledOption(html, 'common.format.online')).toBe(false)
     expect(
-      disabledOption(
-        withFacets({ ...DEFAULT_FILTERS, format: 'offline' }),
-        'filters.format.online',
-      ),
+      disabledOption(withFacets({ ...DEFAULT_FILTERS, format: 'offline' }), 'common.format.online'),
     ).toBe(true)
     expect(disabledOption(withFacets(), 'Tue')).toBe(true)
     expect(disabledOption(withFacets(), 'Mon')).toBe(false)

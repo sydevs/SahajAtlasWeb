@@ -6,6 +6,8 @@
 // JOB is what makes a missing preview loud, not the spec. Guard each spec with
 // `test.skipIf(skipWithoutPreview)`, and call fetchPreview only inside the guard.
 
+import { setTimeout as wait } from 'node:timers/promises'
+
 /** The base URL of the preview to test. The build removes any trailing slash. */
 export const PREVIEW_URL = process.env.PREVIEW_URL?.replace(/\/$/, '')
 
@@ -13,12 +15,90 @@ export const PREVIEW_URL = process.env.PREVIEW_URL?.replace(/\/$/, '')
 export const skipWithoutPreview = !PREVIEW_URL
 
 /**
+ * How long this lane waits out a 5xx before it reports the status.
+ *
+ * A 5xx is never how a MISSING file answers: `assets.not_found_handling` serves the SPA
+ * shell with 200 `text/html`, which each spec's own body or content-type check reports with
+ * no waiting at all. What a 5xx does mean is a version uploaded seconds ago that has not
+ * finished serving its own assets — measured on PR #466, where four chunks answered 500 for
+ * about 25 seconds and 200 after. The lane's own `retry: 2` cannot buy that time, because
+ * each retry reads from scratch and so races the same window again.
+ *
+ * ⚠ Keep `SETTLE_BUDGET_MS` above that window. Under it the lane is back to depending on
+ * the retry, which is the defect this replaced. It is the whole headroom over the measured
+ * 25s, because `settling()` spends it once rather than per read.
+ */
+export const SETTLE_BUDGET_MS = 45_000
+
+/** How long a settling read waits before it re-reads. */
+const SETTLE_WAIT_MS = 3_000
+
+/**
+ * The budget is wall clock from this module's load, not a per-read count, because what is
+ * being waited out belongs to the deploy's age rather than to any one path.
+ *
+ * ⚠ Per read it was unbounded in aggregate: 23 cases × `retry: 2` each starting a fresh
+ * budget took 12 minutes to red a wholly-5xx host, past `production-smoke.yml`'s
+ * `timeout-minutes: 10`. A cancelled job is neither failure nor success, so its alert step
+ * files no `production-red` issue at all — a slow red that reports nothing, where the lane
+ * used to red in a second. Each spec file gets its own module instance, so this bounds the
+ * settling at one budget per file, retries included, and the files run in parallel.
+ *
+ * ⚠ That per-file bound is vitest's `isolate` default. Turn isolation off and the whole
+ * lane shares this one deadline, leaving a late spec none of it — the defect above, back
+ * silently.
+ */
+const SETTLE_UNTIL = Date.now() + SETTLE_BUDGET_MS
+
+/** Whether the lane's settle budget still has time in it. */
+function settling() {
+  return Date.now() < SETTLE_UNTIL
+}
+
+/**
  * Fetches a path on the preview. Call this only when a preview URL is present.
  *
  * `init` takes the usual fetch options. Pass `{ method: 'HEAD' }` for an existence
  * check. A HEAD request skips the body, so it does not move real megabytes just to
  * read a status code.
+ *
+ * The raw read, for a spec that is about the first answer. Everything else wants
+ * `fetchPreviewSettled`.
  */
 export function fetchPreview(path: string, init?: RequestInit): Promise<Response> {
   return fetch(`${PREVIEW_URL}${path}`, init)
+}
+
+/**
+ * Fetches a path on the preview, re-reading a 5xx or a thrown fetch while the budget above
+ * holds. A dropped connection waits with the 5xx: one of #466's twelve later reads was
+ * exactly that, not a 500.
+ *
+ * On a spent budget it hands back the 5xx it got, so the spec fails on its own assertion
+ * rather than on a wait. Several callers assert a content type instead of a status, which
+ * would then name neither the status nor the budget, so that answer is logged.
+ * A thrown fetch has no answer to hand back and rethrows.
+ */
+export async function fetchPreviewSettled(path: string, init?: RequestInit): Promise<Response> {
+  for (;;) {
+    try {
+      const res = await fetchPreview(path, init)
+
+      if (res.status < 500) return res
+
+      if (!settling()) {
+        console.error(`preview still ${res.status} after the settle budget: ${path}`)
+
+        return res
+      }
+
+      // undici holds the connection until the body is read or cancelled, and a 5xx body is
+      // about to be dropped.
+      await res.body?.cancel().catch(() => {})
+    } catch (err) {
+      if (!settling()) throw err
+    }
+
+    await wait(SETTLE_WAIT_MS)
+  }
 }

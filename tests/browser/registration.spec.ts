@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
 import { SAHAJCLOUD_EVENT, sahajCloud } from '../../src/mocks/sahajcloud'
-import en from '../../src/config/translations.en.json' with { type: 'json' }
+import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 
 import { LANE_API_ORIGIN } from './lane.mjs'
 import { expect, hostPage, test, widget } from './fixtures'
@@ -21,7 +21,7 @@ async function register(page: Page) {
   const submit = atlas.getByRole('button', { name: en.registration.form.submit, exact: true })
 
   await atlas.getByRole('textbox', { name: en.registration.form.name }).fill('Ada Lovelace')
-  await atlas.getByRole('textbox', { name: en.registration.form.email }).fill('ada@example.org')
+  await atlas.getByRole('textbox', { name: en.common.form.your_email }).fill('ada@example.org')
   // Disabled until the challenge frame posts a token, which is the handshake under test.
   await expect(submit).toBeEnabled()
 
@@ -61,7 +61,7 @@ test('a registration SahajCloud fails shows the failure, not the confirmation', 
 
   const alert = widget(page).getByRole('alert')
 
-  await expect(alert).toContainText(en.registration.form.error_title)
-  await expect(alert).toContainText(en.registration.form.captcha_retry)
+  await expect(alert).toContainText(en.common.errors.generic)
+  await expect(alert).toContainText(en.common.form_errors.captcha)
   await expect(widget(page).getByText(CONFIRMED)).toHaveCount(0)
 })

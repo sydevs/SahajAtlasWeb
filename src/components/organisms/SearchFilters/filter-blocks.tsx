@@ -136,7 +136,7 @@ function Question({ name, label, active, onClear, children }: QuestionProps) {
   return (
     <FormField
       as="fieldset"
-      clear={{ label: t('filters.chrome.clear_one'), active, onClear }}
+      clear={{ label: t('filters.chrome.clear_question'), active, onClear }}
       label={label}
       name={name}
     >
@@ -362,7 +362,7 @@ export function FormatFilter({ value, patch, facets }: FilterBlockProps) {
   return (
     <Question
       active={format !== 'any'}
-      label={t('filters.format.question')}
+      label={t('filters.format.label')}
       name="filter-format"
       onClear={() => patch({ format: 'any' })}
     >
@@ -373,7 +373,7 @@ export function FormatFilter({ value, patch, facets }: FilterBlockProps) {
           itemClassName="gap-1.5"
           options={FORMAT_OPTIONS.map((option) => ({
             value: option,
-            label: t(`filters.format.${option}`),
+            label: t(`common.format.${option}`),
             count: facets?.counts.format[option],
           }))}
           type="single"
@@ -404,7 +404,7 @@ export function DayFilter({ value, patch, facets }: FilterBlockProps) {
   return (
     <Question
       active={daysOfWeek.length > 0}
-      label={t('filters.days.short_label')}
+      label={t('filters.days.label')}
       name="filter-days"
       onClear={() => patch({ daysOfWeek: [] })}
     >

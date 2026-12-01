@@ -202,15 +202,32 @@ that mechanism.
 `robots.smoke.test.ts` pins the #91 CORS headers against displacement by the #106 `/*` rule — a
 claim about platform behaviour, asserted rather than left as a comment.
 
-### A fresh version can 5xx for its own assets, and the chunk crawl waits that out
+### A fresh version can 5xx for its own assets, and every read in the lane waits that out
 
-The specs read a version uploaded seconds earlier, and on **PR #466** four of its chunks answered
-**500** while the rest of the deploy served normally. So `embed.smoke.test.ts` re-checks a 5xx for
-`SETTLE_ROUNDS` rounds before it calls a chunk broken, rather than leaning on the lane's
-`retry: 2` — each retry re-crawls from scratch, so all three race the same window again.
+The specs read a version uploaded seconds earlier, and that version can 5xx for files it holds
+perfectly. On **PR #466** four of its chunks answered **500** while the rest of the deploy served
+normally, and the set differed between the lane's own retries. Run #470 read `/loader.js` as 500
+on all three attempts of a commit whose every other required check was green — and 11 of 12 later
+reads of that same pinned preview answered 200. So this is a read of the deploy going wrong, never
+the commit, and it reds a required check in the merge queue as well as on a pull request.
 
-⚠ **This costs the defect the spec exists to catch nothing**, and the reason is the second
-invariant above: a chunk the deploy does not hold answers the SPA shell with **200 `text/html`**,
+So a read waits a 5xx out before it reports the status, rather than leaning on the lane's
+`retry: 2` — each retry reads from scratch, so all three race the same window again.
+`fetchPreviewSettled` (`tests/smoke/_helpers/preview.ts`) is that read, and every read in the lane
+goes through it, `embed.smoke.test.ts`'s chunk crawl included. A thrown fetch waits with the 5xx,
+since one of #466's later reads was a dropped connection. `fetchPreview` beside it stays the raw
+read, for a spec about the first answer.
+
+⚠ **The budget is wall clock for the whole lane, not a count per read**, because the window
+belongs to the deploy's age rather than to any one path. `settling()` owns it, each spec file
+spends it at most once, retries included, and `vitest.smoke.config.ts` derives `testTimeout` from
+it rather than restating a number. Per read the lane had no aggregate bound at all, and a slow red
+reports nothing: the helper's ⚠ holds what that cost and against which job timeout. Read it
+before tuning `SETTLE_BUDGET_MS`, which is now the lane's whole headroom over the measured
+window.
+
+⚠ **This costs the defect the specs exist to catch nothing**, and the reason is the second
+invariant above: a path the deploy does not hold answers the SPA shell with **200 `text/html`**,
 never a 5xx. Do not widen the wait to a non-5xx status: that is the half that must stay instant.
 
 ### A deployed file is not a working one — check the origins the bundle will REQUEST
@@ -335,9 +352,13 @@ Every spec reads both hosts alike. Count the lane rather than trusting a figure,
 makes its cases and its declarations differ. Measured 2026-10-06 against the 16 it
 was then: all 16 passed against `sahajatlas.com`. Re-measured 2026-10-13 against the playground
 on its Worker (`PREVIEW_URL=https://design.sahajatlas.com pnpm test:smoke`, #279): **10 of the 17
-failed**, so the lane is not vacuously green. The ten are every spec that reads the app's own
+failed**, so the lane is not vacuously green. The ten were every spec that reads the app's own
 files — `boot-origins`, both entry-file `cache-headers`, both `embed`, the three `robots` cases,
 `root` and `spa-fallback`.
+
+**Re-measured 2026-11-29 at 23 cases: all 23 pass against `sahajatlas.com`, and 21 fail against
+the playground**, in 2.4s and none of them by waiting — which is the check that the settle budget
+above left the instant half alone.
 
 **On 2026-10-03 the custom domain was 14 of 16, and that split was the lane's first find.** The
 two cache-header specs failed on the unhashed loader files while `sahajatlas.pages.dev` passed all
@@ -439,22 +460,23 @@ job's `--no-shell`.
 refuses a pin that is not an exact version: a step output is repository text, and a newline inside
 one forges further outputs on a fork's pull request.
 
-| scenario (`tests/browser/`)                                       | host page              | watched failing against                                              |
-| ----------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------- |
-| the map embed boots, lists, draws its map                         | `full-map.html`        | no Mapbox token passed to the map                                    |
-| expanded: browse in, then Back retraces it                        | `full-map.html`        | Back climbing to the parent instead of going back                    |
-| a deep link opens inline; Back climbs past places holding only it | `full-map.html?atlas=` | Back going `navigate(-1)` at depth 0 (#89)                           |
-| a place holding one class opens it, and Back does not re-enter it | `full-map.html?atlas=` | a climb landing back in the class it left                            |
-| `map=false` lists and draws no map                                | `sidebar-mapless.html` | the map rendered whatever `hasMap` said                              |
-| a sized slot opens inline, grows, and expands                     | `sidebar-map.html`     | the compact card the inline embed replaced                           |
-| a box too small shows the heading alone                           | `too-narrow.html`      | the full inline atlas rendered in a 220px column                     |
-| the expanded map and the panel inside it are named apart          | `sidebar-map.html`     | the map's dialog taking the widget's own name, as the panel does     |
-| host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped |
-| registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)     |
-| a place's calendar, its Week by name, and List back to the place  | `full-map.html?atlas=` | the List switch stacking the place again instead of stepping back    |
-| Escape collapses the phone sheet, and Show more reopens it        | `full-map.html`        | the sheet machine's toggle leaving the sheet at its peek             |
-| Escape back from a country leaves the first screen open           | `full-map.html`        | vaul's post-close reset taken as a stop, collapsing the landed view  |
-| a contained map bounds both cog submenus by the frame             | `contained-map.html`   | a submenu's collision boundary missing, or resolved to `null` (#491) |
+| scenario (`tests/browser/`)                                       | host page              | watched failing against                                                           |
+| ----------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------- |
+| the map embed boots, lists, draws its map                         | `full-map.html`        | no Mapbox token passed to the map                                                 |
+| expanded: browse in, then Back retraces it                        | `full-map.html`        | Back climbing to the parent instead of going back                                 |
+| a deep link opens inline; Back climbs past places holding only it | `full-map.html?atlas=` | Back going `navigate(-1)` at depth 0 (#89)                                        |
+| a place holding one class opens it, and Back does not re-enter it | `full-map.html?atlas=` | a climb landing back in the class it left                                         |
+| `map=false` lists and draws no map                                | `sidebar-mapless.html` | the map rendered whatever `hasMap` said                                           |
+| a sized slot opens inline, grows, and expands                     | `sidebar-map.html`     | the compact card the inline embed replaced                                        |
+| a box too small shows the heading alone                           | `too-narrow.html`      | the full inline atlas rendered in a 220px column                                  |
+| the expanded map and the panel inside it are named apart          | `sidebar-map.html`     | the map's dialog taking the widget's own name, as the panel does                  |
+| host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped              |
+| registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)                  |
+| a place's calendar, its Week by name, and List back to the place  | `full-map.html?atlas=` | the List switch stacking the place again instead of stepping back                 |
+| Escape collapses the phone sheet, and Show more reopens it        | `full-map.html`        | the sheet machine's toggle leaving the sheet at its peek                          |
+| Escape back from a country leaves the first screen open           | `full-map.html`        | vaul's post-close reset taken as a stop, collapsing the landed view               |
+| a contained map bounds both cog submenus by the frame             | `contained-map.html`   | a submenu's collision boundary missing, or resolved to `null` (#491)              |
+| a place's own subtitle holds its band while its classes arrive    | `full-map.html?atlas=` | the loading chrome drawing no subtitle, leaving the header band 20px short (#494) |
 
 ### Why hermetic: it answers the missing-backend problem
 
@@ -843,8 +865,9 @@ still right. It just is not enough on its own when the pure part encodes a forei
 
 ### A spec that inventories `src/` walks it through `src/test-support/` (issue #286)
 
-Eleven specs assert that some list of call sites is CLOSED — the JSX anchors, the viewport reads,
-the Radix poppers, the frame boxes, the SahajCloud reads, the form fields' 16px zoom floor. Nine of
+Twelve specs assert that some list of call sites is CLOSED — the JSX anchors, the viewport reads,
+the Radix poppers, the frame boxes, the SahajCloud reads, the form fields' 16px zoom floor, the
+surfaces that may name a place. Nine of
 them rolled their own `readdirSync`, in three shapes that were not interchangeable, so the next
 would inherit whichever one its author copied.
 `sourceFiles()` (`src/test-support/source-tree.ts`) is the one walk now, with
@@ -897,10 +920,10 @@ nothing. ⚠ **The walker mark itself costs no selection**: since #293 `selectFr
 the walkers to every edit, but it still selects one that names the edited module, so a walker runs
 per edit like any other spec. `lane.walkers` is a register, read only by the closed-list pin.
 
-⚠ **The scopes did not merge, and must not** — the eleven cover seven different file sets, and
+⚠ **The scopes did not merge, and must not** — the twelve cover seven different file sets, and
 `source-tree.ts`'s own docblock owns that rule. Each spec passes its own `sourceFiles({…})`
 options beside the assertions they serve, and `source-tree.test.ts` pins every option as biting
-in both directions, because a scope that silently stopped matching would make all eleven closed
+in both directions, because a scope that silently stopped matching would make all twelve closed
 lists pass by vacuum.
 
 **This is one walk implementation, not fewer walks.** Vitest gives each spec file its own module
@@ -992,8 +1015,9 @@ their merge 25, and `src/hooks/use-locale.ts` passed `repo-source.ts` as the wid
 `BrandTheme.palette.test.tsx` from 18 to 19, `theme-color.test.ts` from 19 to 20, and
 `assert-classic-bridge.test.ts` from 21 to 22, `gutter.test.tsx` from 22 to 23, and
 `typecheck-coverage.test.ts` from 23 to 24 (measured 2.0–2.9s against `i18n.ts`'s 2.6s,
-2026-11-26, 11 cores), and the #556/#555 merge from 24 to 25 (measured 8.8s against `i18n.ts`'s
-8.8s, 2026-11-28, 4 cores). ⚠ Width is not time, and which of
+2026-11-26, 11 cores), the #556/#555 merge from 24 to 25 (measured 8.8s against `i18n.ts`'s
+8.8s, 2026-11-28, 4 cores), and #572's `place-naming.test.ts` from 25 to 26 (measured 9.0s
+against `i18n.ts`'s 9.1s, medians of three, 2026-12-01, 4 cores). ⚠ Width is not time, and which of
 the pair is slower has flipped across machines — `i18n.ts` selects 12, four of them jsdom, and
 measured 6.0s against the widest's 4.4s at twenty-three (2026-11-24, 4 cores), 6.2s against 5.5s
 at nineteen, having been the faster

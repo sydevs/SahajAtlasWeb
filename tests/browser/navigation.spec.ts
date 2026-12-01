@@ -1,5 +1,5 @@
 import { SAHAJCLOUD_EVENT } from '../../src/mocks/sahajcloud'
-import en from '../../src/config/translations.en.json' with { type: 'json' }
+import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 
 import { atlasRoute, copy, expect, hostPage, test, widget } from './fixtures'
 
@@ -47,7 +47,7 @@ test('browsing the expanded map moves the URL and the drawers, and Back retraces
   await widget(page).getByRole('button', { name: en.common.map.expand, exact: true }).click()
 
   const atlas = widget(page).getByRole('dialog', {
-    name: en.common.chrome.widget_label,
+    name: en.countries.title,
     exact: true,
   })
   const heading = (title: string) => atlas.getByRole('heading', { name: title, exact: true })

@@ -54,7 +54,7 @@ experience, with a country → region → area → venue → event hierarchy.
 | Concern  | Choice                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Routing  | `react-router` v8 over a hand-written history (`src/router.tsx`, `src/lib/shape/routing.ts`). The route is the `?atlas=` query parameter on the host's page URL — indexable, shareable, and it never touches `#anchor`. `routing=path` puts it in the pathname instead, under a prefix from the client record's `canonical.embed`, so path mode waits for that record before it routes. It uses in-memory routing only where the document refuses `replaceState` (#154).                                                                       |
-| i18n     | `i18next` plus `react-i18next`. One namespace, served per locale by SahajCloud's `sy-atlas-translations` global; `src/config/translations.en.json` is the committed English snapshot i18next boots from (#198).                                                                                                                                                                                                                                                                                                                                |
+| i18n     | `i18next` plus `react-i18next`. One namespace, served per locale by SahajCloud's `sy-atlas-translations` global (#198); the keys themselves are declared here, in `src/config/translations/schema.json`, and i18next boots from the English those declarations carry (#559).                                                                                                                                                                                                                                                                   |
 | Calendar | **Our own React views**, no third-party grid: CalendarView's Month (a table of day boxes on a computer, a dot grid and the chosen day's list on a phone) and its Week list, with List in the same switch leading back to the place's own page. The view rides in the URL as `?view=week` (Month is the default and writes nothing), with the Week's first day as `week` when it is not today (`calendarWindow`, `lib/shape/calendar.ts`). `dates` stays an ordinary filter in both views, so the arrows never touch a range the visitor chose. |
 | Deploy   | **Cloudflare Workers** static assets — see `docs/rules/deployment.md` (#266, #279, #280, #283). Deep-link fallback via `assets.not_found_handling`, headers via `public/_headers`, indexing policy in `public/robots.txt`.                                                                                                                                                                                                                                                                                                                     |
 
@@ -113,19 +113,24 @@ pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
   map view and the registration draft. Search filters and the list sort order live in the
   URL query instead (`use-filters.ts`, `use-sort.ts`). Read stores with `useShallow`
   selectors in hot paths, such as the map. See `docs/rules/i18n-and-state.md`.
-- **i18n**: **visible copy is CMS-owned; screen-reader copy is ours.** A string only a screen
+- **i18n**: **the keys are ours; the live wording is the CMS's.** Every key the widget reads is
+  declared in `src/config/translations/schema.json` (#559), with its English and its translator
+  note — added, renamed or removed in the same PR as the `t()` that reads it, and copied to
+  SahajCloud on merge by sydevs/claude-workflow#335. A rename that keeps its translations carries
+  `renamedFrom`. The boot English is built from those `default`s, which also type every `t()`
+  key; there is no committed snapshot and no `pnpm sync:translations` any more. **Do not hand-edit
+  copy for a live widget here** — wording in every language, English included, is edited in
+  SahajCloud's admin, and a `default` is only where a key starts. `emails`, `event.title` and
+  `seo` stay SahajCloud's, since its own server reads them.
+  A string only a screen
   reader speaks — an `aria-label`, an `sr-only` span, a live-region announcement — lives in
-  `src/config/a11y/` and is read as `t('<group>.a11y.<key>')`: add it to `en.json`, describe it in
-  `context.json`, and machine-translate it into every other locale's file in the same PR
-  (`a11y.test.ts` refuses a gap). SahajCloud declares no `a11y` key. Every other string lives in
-  SahajCloud's `sy-atlas-translations` global — do not hand-edit copy here, and never hand-edit
-  `src/config/translations.en.json`, which `pnpm sync:translations --write` generates. To add,
-  rename or remove a key, open an issue on `sydevs/SahajCloud` (search the open ones first), and
-  once the CMS ships it, sync and wire the `t()`. The offered languages come from
-  `sy-atlas-config.availableLocales` at runtime (`src/hooks/use-available-locales.ts`), not from a list
-  in this repo. `src/config/translations.test.ts` pins the snapshot against every call site, in
-  both directions. Key shape and the single-writer rule live in
-  `docs/rules/i18n-and-state.md`.
+  `src/config/a11y/` instead and is read as `t('<group>.a11y.<key>')`: add it to `en.json`, describe
+  it in `context.json`, and machine-translate it into every other locale's file in the same PR
+  (`a11y.test.ts` refuses a gap). SahajCloud declares no `a11y` key. The offered languages come
+  from `sy-atlas-config.availableLocales` at runtime (`src/hooks/use-available-locales.ts`), not from a
+  list in this repo. `src/config/translations.test.ts` pins the declaration against every call
+  site, in both directions and with no exemption list. Key shape and the single-writer rule live
+  in `docs/rules/i18n-and-state.md`.
 - **Navigation**: the UI is a URL-driven drawer stack (`src/views/`) — the pathname decides
   which drawers are open, and there is no drawer-stack store. Dismissal is history-aware: it
   goes chronologically back when in-widget history exists, and climbs only for a fresh deep

@@ -183,6 +183,7 @@ describe('the calendar’s dates', () => {
     expect(formatWeekday(day, 'en-GB', 'short')).toBe('Thu')
     expect(formatWeekday(day, 'de')).toBe('Donnerstag')
     expect(formatMonth(day, 'en-GB')).toBe('November 2026')
+    expect(formatMonth(day, 'en-GB', 'short')).toBe('Nov 2026')
   })
 
   it('heads a day compactly, with its weekday in full', () => {
