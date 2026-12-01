@@ -60,10 +60,6 @@ const TREE_LOOKUPS = [
 
 // `Intl.DisplayNames({ type: 'region' })`, under either name the app gives it.
 const REGION_NAMES = /\b(?:regionNames|countryNames)\.of\(/g
-// The one shape any caller may write: an arrow whose whole body is the lookup, so the module
-// hands the lookup on and never reads a label out of it. The annotated form `useCallback` needs
-// and the hook's own wrapped line both match; a bound result does not.
-const HANDED_ON = /=>\s*(?:regionNames|countryNames)\.of\(/g
 // Both spellings of a slug lookup against the tree. `.slug ===` is what a surface copies from
 // its neighbour; `bySlug.get` is what `lib/` reaches for, and a list blind to it would miss the
 // more idiomatic of the two.
@@ -88,25 +84,24 @@ describe('a slug surface reads the naming layer', () => {
   })
 })
 
-describe('a region name lookup is passed to a rule, never read for a label', () => {
-  // `use-locale.ts` owns the instances and its own guarded `languageLabel`, which is a language
-  // rather than a place.
-  const callers = sources.filter(
-    (path) =>
-      path !== 'hooks/use-locale.ts' && count(REGION_NAMES, readSourceWithoutComments(path)) > 0,
-  )
+describe('the region-name lookup has one owner', () => {
+  // Eight surfaces each wrapped the raw lookup in an arrow of their own to hand it to a rule.
+  // `use-locale.ts` already owned the guarded `languageLabel`, so it owns `countryName` too, and
+  // nothing else touches the instance — which refuses the arrows and the older defect behind
+  // them, a module reading a region LABEL out of the lookup instead of handing the function on.
+  const owner = 'hooks/use-locale.ts'
 
-  // A vacuous pass would be the quietest way for this to stop holding.
-  it('finds the call sites it is about', () => {
-    expect(callers.length).toBeGreaterThan(5)
+  // A detector that stopped matching would make the sweep below pass by vacuum.
+  it('matches the owner it excludes', () => {
+    expect(count(REGION_NAMES, readSourceWithoutComments(owner))).toBeGreaterThan(0)
   })
 
-  it.each(callers)('%s only ever hands the lookup on', (path) => {
-    const source = readSourceWithoutComments(path)
-    const calls = count(REGION_NAMES, source)
-    const handedOn = count(HANDED_ON, source)
+  it('is read in no other module', () => {
+    const callers = sources.filter(
+      (path) => path !== owner && count(REGION_NAMES, readSourceWithoutComments(path)) > 0,
+    )
 
-    expect({ path, calls, handedOn }).toEqual({ path, calls, handedOn: calls })
+    expect(callers).toEqual([])
   })
 })
 

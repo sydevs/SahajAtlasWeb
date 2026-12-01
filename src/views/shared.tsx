@@ -553,7 +553,7 @@ function LocationLine({ near, onRefused }: { near: SearchNear; onRefused: () => 
   const { t } = useTranslation()
   const navigate = useAtlasNavigate()
   const [searchParams] = useSearchParams()
-  const { regionNames } = useLocale()
+  const { countryName } = useLocale()
   const { hasMap } = useWidgetMode()
   const guess = useApproxLocation((s) => (s.dismissed ? undefined : s.location?.place))
   const countryCode = useApproxLocation((s) => s.location?.countryCode)
@@ -594,7 +594,7 @@ function LocationLine({ near, onRefused }: { near: SearchNear; onRefused: () => 
     navigate(
       placeSearchPath(
         searchParams,
-        guessedPlace(offer, countryCode, (code) => regionNames.of(code)),
+        guessedPlace(offer, countryCode, countryName),
       ),
     )
   }

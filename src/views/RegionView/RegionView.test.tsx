@@ -25,7 +25,7 @@ vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({
     locale: 'en',
     formatLocale: 'en-US',
-    regionNames: { of: (code: string) => code },
+    countryName: (code: string) => code,
   }),
 }))
 vi.mock('@/hooks/use-prefetch-event', () => ({ usePrefetchEvents: () => {} }))

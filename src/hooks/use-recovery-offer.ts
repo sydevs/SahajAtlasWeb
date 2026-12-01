@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router'
 
@@ -75,8 +75,7 @@ export const useRecoveryOffer = (): RecoveryOffer => {
   const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
   const { data: client } = useQuery({ ...clientQuery(atlasAuth.apiKey), enabled: false })
   const guess = useApproxLocation((s) => s.location?.place)
-  const { regionNames } = useLocale()
-  const countryName = useCallback((code: string) => regionNames.of(code), [regionNames])
+  const { countryName } = useLocale()
 
   return useMemo(() => {
     const countries: RecoveryOffer = { kind: 'countries', path: '/' }

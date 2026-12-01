@@ -18,16 +18,12 @@ import { slugPlaceName } from '@/lib/shape'
  * hook could not serve them whatever it read.
  */
 export function usePlaceName(slug: string | null | undefined): string | undefined {
-  const { regionNames } = useLocale()
+  const { countryName } = useLocale()
   const { data: regions } = useQuery(regionsQuery())
 
   return useMemo(() => {
     if (!slug) return undefined
 
-    return slugPlaceName(
-      slug,
-      regions?.find((node) => node.slug === slug),
-      (code) => regionNames.of(code),
-    )
-  }, [slug, regions, regionNames])
+    return slugPlaceName(slug, regions?.find((node) => node.slug === slug), countryName)
+  }, [slug, regions, countryName])
 }

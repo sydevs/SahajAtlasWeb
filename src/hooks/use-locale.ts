@@ -95,6 +95,21 @@ export function useLocale() {
     [languageNames],
   )
 
+  // This is the guarded country-name lookup every place-naming rule takes as a parameter.
+  // Eight surfaces wrapped the raw lookup in an arrow of their own, which is a derivation the
+  // owner can hold once. `Intl.DisplayNames.of` throws on a malformed code, so this declines
+  // rather than throwing inside a pure rule.
+  const countryName = useCallback(
+    (code: string) => {
+      try {
+        return regionNames.of(code)
+      } catch {
+        return undefined
+      }
+    },
+    [regionNames],
+  )
+
   // This is the viewer's own pick, from the settings menu.
   // It goes through `applyLocale`, the single writer (`config/locale.ts`), which fetches the
   // locale's bundle from SahajCloud before it switches — so a language is never made active with
@@ -114,6 +129,7 @@ export function useLocale() {
     languageNames,
     languageLabel,
     regionNames,
+    countryName,
     setLocale,
   }
 }

@@ -47,7 +47,7 @@ vi.mock('@/hooks/use-locale', () => ({
     locale: 'en',
     formatLocale: 'en-US',
     languageLabel: (code: string) => code,
-    regionNames: { of: (code: string) => (code === 'GB' ? 'United Kingdom' : undefined) },
+    countryName: (code: string) => (code === 'GB' ? 'United Kingdom' : undefined),
   }),
 }))
 vi.mock('@/hooks/use-filter-counts', () => ({
