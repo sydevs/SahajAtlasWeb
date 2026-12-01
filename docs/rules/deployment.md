@@ -196,7 +196,10 @@ vulnerability on a `claude/fix-deps-` branch instead.
 ⚠ A `cloudflare/wrangler-action` bump also moves the commit the guard step's comment in `ci.yml`
 read the action's outputs at: re-read them before merging it. **The red `Smoke` check used to force
 that re-read and no longer does** — this job is the only place the repo runs that action, so such a
-bump now merges with the publish and guard path never exercised.
+bump now merges with the publish and guard path never exercised. Two readings of that commit are
+load-bearing now, not one: which output carries the alias URL, and that a failed command sets no
+output at all, which is why the report step classifies a Cloudflare outage off wrangler's own
+output file instead (`docs/testing.md` § "Why a red Smoke check says which kind of red").
 
 ## Rolling production back
 

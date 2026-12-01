@@ -5,7 +5,9 @@
 // from, or wait on a check run nobody posts again. Silence is the thing issue #244 exists to
 // end.
 
-import { readdirSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -56,6 +58,28 @@ const jobIn = (workflow: string, name: string) => {
 
 /** A job's steps, one per `- ` at step indentation. */
 const steps = (job: string) => job.split(/^ {6}- /m).slice(1)
+
+/**
+ * One step's `run:` block, dedented so a spec can execute the shell CI executes. The block ends
+ * at the first line left of its own indentation, so no following step can be appended to it.
+ */
+const runScript = (step: string) => {
+  const marker = 'run: |\n'
+  const at = step.indexOf(marker)
+
+  if (at < 0) throw new Error('the step carries no `run: |` block — the assertions would vacuum')
+
+  const lines = step.slice(at + marker.length).split('\n')
+  const indent = match(lines[0], /^( +)\S/).length
+  const body: string[] = []
+
+  for (const line of lines) {
+    if (line.trim() !== '' && line.search(/\S/) < indent) break
+    body.push(line.slice(indent))
+  }
+
+  return body.join('\n')
+}
 
 /**
  * The one `if:` a gated step may carry: the light lane's (`ci.yml`, "Docs-only changes take the
@@ -648,5 +672,111 @@ describe('ci.yml light lane', () => {
     expect(smoke).toMatch(/^ {4}needs: scope$/m)
     expect(smoke).toMatch(/^ {4}if: \$\{\{ needs\.scope\.outputs\.full == 'true' \}\}$/m)
     expect(ciWorkflow).not.toMatch(/^\s+paths(-ignore)?:/m)
+  })
+})
+
+// The report step decides which KIND of red a skipped smoke run is, and the loop acts on that
+// decision: `infrastructure-failure` in the annotation's title makes the dispatcher re-run the
+// job itself, while an untitled red spends a `fix-ci` session. Both halves fail silently, and a
+// live Cloudflare outage is the only other thing that exercises the branch — so these run the
+// step's own shell rather than reading it. `docs/testing.md` § "Why a red Smoke check says which
+// kind of red" holds the table they pin.
+describe("ci.yml's smoke report step", () => {
+  const step = steps(jobIn(readRepoSource('.github/workflows/ci.yml'), 'smoke')).find((it) =>
+    it.startsWith('name: Report a smoke run that read nothing'),
+  )
+
+  if (!step) throw new Error('no report step — every assertion below would vacuum')
+
+  const script = runScript(step)
+
+  /**
+   * The `command-failed` entry wrangler writes with `appendFileSync` when Cloudflare's edge
+   * answers a non-JSON body — recorded from wrangler 4.150.0 driven against a 503 stub, so the
+   * message is the real one and not a guess. The surrounding shapes are the pinned action's:
+   * `wranglerArtifacts-<uuid>` under `os.tmpdir()` is where it points wrangler, and
+   * `wrangler-output-<stamp>-<hex>.json` is the filename its own reader matches.
+   */
+  const OUTAGE = `{"type":"command-failed","version":1,"message":"Received a malformed response from the API","timestamp":"2026-11-30T23:20:00.000Z"}`
+
+  /** A publish failure this repo caused: the API answered, in well-formed JSON, that it refused. */
+  const REFUSED = `{"type":"command-failed","version":1,"message":"A request to the Cloudflare API (/accounts/x/workers/scripts/sahajatlas-web/versions) failed.","timestamp":"2026-11-30T23:20:00.000Z"}`
+
+  /** Runs the step as the default shell runs it, over an artifacts directory holding `entry`. */
+  const report = (entry: string | null, guard = 'skipped') => {
+    const tmp = mkdtempSync(join(tmpdir(), 'smoke-report-'))
+
+    if (entry !== null) {
+      const dir = join(tmp, 'wranglerArtifacts-7f1c3e2a')
+
+      mkdirSync(dir)
+      writeFileSync(join(dir, 'wrangler-output-2026-11-30_23-20-00_000-2ecebd.json'), `${entry}\n`)
+    }
+
+    const run = spawnSync('bash', ['-e', '-c', script], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        TMPDIR: tmp,
+        REASON: 'publish',
+        PUBLISH_OUTCOME: 'failure',
+        GUARD_OUTCOME: guard,
+        GITHUB_STEP_SUMMARY: join(tmp, 'summary.md'),
+      },
+    })
+
+    return { annotation: run.stdout.trim(), status: run.status }
+  }
+
+  // ⚠ The title is the loop's own value, `ci.infraLabel` in sydevs/claude-workflow's
+  // `loop-config.json`, which nothing here can read. A one-sided rename leaves this repo
+  // emitting a title the dispatcher no longer classifies on, and the red looks ordinary.
+  it('titles a Cloudflare outage as infrastructure, and still fails the job', () => {
+    const { annotation, status } = report(OUTAGE)
+
+    expect(annotation).toMatch(/^::error title=infrastructure-failure::/)
+    expect(status).toBe(1)
+  })
+
+  // The converse of the ⚠ this table's row has always carried: a re-run IS the repair here, and
+  // the untitled branch's wording would send the reader away from the one thing that works.
+  it('tells the reader a re-run repairs an outage, never that it fails identically', () => {
+    const { annotation } = report(OUTAGE)
+
+    expect(annotation).not.toContain('fails identically')
+    expect(annotation).toContain('re-run IS the repair')
+  })
+
+  // A bad credential, a wrong `--config` or a rejected asset must keep firing `fix-ci`. The
+  // absent-artifacts case is the same requirement: an unreadable cause is this repo's until
+  // something proves otherwise.
+  it.each([
+    ['a refusal the API answered in JSON', REFUSED],
+    ['no artifacts to read at all', null],
+  ])('leaves a publish failure from this repo untitled (%s)', (_what, entry) => {
+    const { annotation, status } = report(entry)
+
+    expect(annotation).toMatch(/^::error::The preview publish produced no address/)
+    expect(annotation).toContain('fails identically')
+    expect(status).toBe(1)
+  })
+
+  // A refused address is a third cause, and it is read off the guard's outcome rather than off
+  // any artifact — so it must stay untitled even while an outage's signature is on disk.
+  it('leaves a refused address untitled, whatever the artifacts say', () => {
+    const { annotation, status } = report(OUTAGE, 'failure')
+
+    expect(annotation).toMatch(/^::error::The published address was refused/)
+    expect(status).toBe(1)
+  })
+
+  // The fixture above is wrangler's own output, and nothing in its own text says which wrangler
+  // wrote it. A bump moves both the message the grep reads and the file it reads it from, and
+  // the degradation is silent — outages would go back to firing `fix-ci`.
+  it('reds a wrangler bump, so the outage fixture is re-recorded against it', () => {
+    expect(
+      readPackage().devDependencies.wrangler.replace(/^[^\d]*/, ''),
+      'wrangler moved: re-record the outage fixture against it, then move this pin',
+    ).toBe('4.150.0')
   })
 })

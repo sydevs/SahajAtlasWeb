@@ -524,6 +524,20 @@ jobs:
       # `failed` described somebody else's build; our own publish either succeeded or failed,
       # and a failure is already a red step with its own log. An unrecognised reason still takes
       # the loud branch, so a future one cannot inherit the softer advice.
+      #
+      # ⚠ The outage signature comes from wrangler's structured output file, NOT from this
+      # step's own outputs: `wranglerCommands` rethrows before its `setOutput` calls, so a
+      # FAILED publish sets neither `command-stderr` nor `command-output` — the guard above
+      # reads the latter safely only because its `if:` is implicitly `success()`. The debug log
+      # the publish step names appends asynchronously and ends before the error. The action
+      # points wrangler at `join(os.tmpdir(), "wranglerArtifacts-<uuid>")`, hence the glob.
+      # ⚠ Never name that file with `WRANGLER_OUTPUT_FILE_PATH` instead: it takes precedence,
+      # and the action reads `deployment-url` out of the directory it chose, so the guard would
+      # refuse an empty address on every HEALTHY publish.
+      #
+      # The entry carries the message alone, so the match is the malformed-response text — what
+      # an edge 5xx produces and no credential, config path or rejected asset can.
+      # `docs/testing.md` § "Why a red Smoke check says which kind of red" holds the measurements.
       - name: Report a smoke run that read nothing
         if: ${{ always() && steps.smoke.outcome == 'skipped' }}
         env:
@@ -532,6 +546,7 @@ jobs:
           GUARD_OUTCOME: ${{ steps.guard.outcome }}
         run: |
           FATAL=true
+          TITLE=
           case "$REASON" in
             fork)
               FATAL=false
@@ -553,11 +568,19 @@ jobs:
               HINT="Expected: .github/dependabot.yml updates github-actions only, so this pull request cannot change the deployed bundle and a preview read would cover nothing. Entering the five as Dependabot secrets stays an option, and docs/rules/deployment.md, 'Deploy-side CI gates', says what that hands a bumped action."
               ;;
             publish)
-              # Two causes reach here, and sending the reader to the wrong step is how #132's
-              # "just re-run it" habit started. The guard's own outcome says which.
+              # Three causes reach here, and sending the reader to the wrong step is how #132's
+              # "just re-run it" habit started. The guard's own outcome separates a refused
+              # address. For the other two, only the title differs in consequence: the loop reads
+              # `infrastructure-failure` off the annotation and re-runs the job itself, so a
+              # Cloudflare outage costs no session, while an untitled red fires `fix-ci`.
               if [ "$GUARD_OUTCOME" = "failure" ]; then
                 MSG="The published address was refused as not the app Worker's — NO smoke specs ran."
                 HINT="Read the 'Refuse an address that is not the app Worker's' step: the publish named a host that is no preview of the Worker wrangler.jsonc names. A wrong --config is the usual cause."
+              elif grep -qs '"type":"command-failed".*malformed response from the API' \
+                "${TMPDIR:-/tmp}"/wranglerArtifacts-*/wrangler-output-*.json; then
+                TITLE=infrastructure-failure
+                MSG="Cloudflare's API did not answer as the API during the preview upload — NO smoke specs ran."
+                HINT="A 5xx from Cloudflare's edge, not this diff: wrangler was handed a body that was no API response at all, which no credential, --config or asset can cause. Re-run the job — for this one publish failure a re-run IS the repair. The 'Publish the preview' step carries the status and the Cloudflare Ray ID."
               else
                 MSG="The preview publish produced no address ($PUBLISH_OUTCOME) — NO smoke specs ran."
                 HINT="Read the 'Publish the preview' step: it is the upload's own log. Re-running repeats the upload, so a bad credential, config path or rejected asset fails identically."
@@ -574,7 +597,7 @@ jobs:
             echo "⚠️ $MSG"
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$FATAL" = "true" ]; then
-            echo "::error::$MSG $HINT"
+            echo "::error${TITLE:+ title=$TITLE}::$MSG $HINT"
             exit 1
           fi
           echo "::warning::$MSG $HINT"

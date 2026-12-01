@@ -124,15 +124,16 @@ Read the figures off a run, never off a doc.
 The first invariant says what GREEN means. It says nothing about whose fault RED is, and "no
 preview" is not one thing. The job's last step names the cause:
 
-| cause                                                                         | what it tells the reader                                                                                                                                                                              |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a forked pull request (no credential)                                         | expected — annotated, exit 0                                                                                                                                                                          |
-| a `merge_group` entry (no PR number)                                          | expected — annotated, exit 0, so the queue completes                                                                                                                                                  |
-| a run Dependabot triggered, with a secret missing from the **Dependabot** set | expected — annotated, exit 0; such a run never reads the Actions secrets, and its **version** updates change no bundle (`docs/rules/deployment.md` § "Deploy-side CI gates" holds what this gives up) |
-| a missing Actions secret on a same-repo PR                                    | **enter all five** — the plan step gates on every one, so a half-entered set cannot reach a build whose output a spec then blames                                                                     |
-| the publish produced no address                                               | **read the publish step** — it is the upload's own log                                                                                                                                                |
-| the address was refused                                                       | **read the guard step** — a wrong `--config` is the usual cause                                                                                                                                       |
-| anything else                                                                 | **investigate** — the plan step emitted a reason it does not know                                                                                                                                     |
+| cause                                                                          | what it tells the reader                                                                                                                                                                              |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a forked pull request (no credential)                                          | expected — annotated, exit 0                                                                                                                                                                          |
+| a `merge_group` entry (no PR number)                                           | expected — annotated, exit 0, so the queue completes                                                                                                                                                  |
+| a run Dependabot triggered, with a secret missing from the **Dependabot** set  | expected — annotated, exit 0; such a run never reads the Actions secrets, and its **version** updates change no bundle (`docs/rules/deployment.md` § "Deploy-side CI gates" holds what this gives up) |
+| a missing Actions secret on a same-repo PR                                     | **enter all five** — the plan step gates on every one, so a half-entered set cannot reach a build whose output a spec then blames                                                                     |
+| the publish produced no address, and Cloudflare's edge answered a non-API body | **re-run the job** — annotated `infrastructure-failure`, exit 1; the loop re-runs it without spending a session                                                                                       |
+| the publish produced no address for any other reason                           | **read the publish step** — it is the upload's own log                                                                                                                                                |
+| the address was refused                                                        | **read the guard step** — a wrong `--config` is the usual cause                                                                                                                                       |
+| anything else                                                                  | **investigate** — the plan step emitted a reason it does not know                                                                                                                                     |
 
 Only the first three exit 0, and each is **stated**. An **unrecognised** reason takes the loud
 branch, on purpose, so a future one cannot inherit the softer advice.
@@ -144,6 +145,38 @@ the upload's log — so a row for "a deploy exists but we stopped waiting" would
 nothing. ⚠ What the collapse must not lose is the lesson under `failed`: never send a reader to
 re-run a job that will fail identically. Each row above points at the one step that can answer
 it.
+
+**That lesson has a converse, and the two publish rows above are the two halves of it.** A
+Cloudflare outage during the upload is the one publish failure a re-run _does_ repair, and until
+#573 the report told the reader the opposite — on 2026-11-30 the upload died with
+`GET /accounts/…/workers/services/sahajatlas-web -> 503 Service Unavailable`, the report said a
+re-run "fails identically", and the loop spent a `fix-ci` session on an outage no commit caused.
+So that row's annotation is **titled** `infrastructure-failure`: the dispatcher in
+`sydevs/claude-workflow` classifies a red check off that title (`ci.infraLabel`) and re-runs the
+job itself, up to `ceilings.ciInfraReruns` per head, before handing it to a person. ⚠ **The title
+is a cross-repo spelling, and a one-sided rename is silent** — this repo would keep emitting a
+title nobody classifies on, and the red would look ordinary.
+
+⚠ **The signature is read from wrangler's own output file, and the two sources you would reach
+for first do not carry it.** Both were read off the pins the job holds.
+`cloudflare/wrangler-action` declares a `command-stderr` output, but `wranglerCommands` rethrows
+the exec error before its two `setOutput` calls, so a **failed** publish sets neither it nor
+`command-output` — the guard step reads `command-output` safely only because its `if:` is
+implicitly `success()`. And wrangler's debug log, which the publish step's own last line names,
+appends asynchronously: driving wrangler 4.150.0 against a 503 stub reproduced the outage
+message on stderr both times and left it out of the log file both times. What survives is
+`{"type":"command-failed"}` in the structured output file, written with `appendFileSync`. ⚠ Do
+not tidy the directory glob away by setting `WRANGLER_OUTPUT_FILE_PATH` on the publish step: it
+takes precedence over the directory the action chose, the action reads `deployment-url` out of
+that directory, and the guard would then refuse an empty address on every **healthy** publish.
+
+What the entry carries is the message alone, never the status — so the match is wrangler's
+malformed-response text, which is what an edge 5xx produces and what no credential, `--config`
+or rejected asset can produce, since those answer in well-formed JSON. ⚠ **A 5xx that arrives
+AS well-formed JSON renders no status either, and stays untitled**, so this classifies the
+observed shape rather than every conceivable 5xx. An unreadable cause is treated as this repo's.
+`scripts/ci-workflows.test.ts` runs the step's own shell over a recorded artifact to pin all
+three branches, because a live outage is the only other thing that exercises them.
 
 Four findings from the subsystem this replaced, worth keeping so nobody re-derives them:
 
