@@ -266,8 +266,9 @@ function ListItemRow({ children }: { children: ReactNode }) {
 function PlaceRows() {
   return (
     <List>
-      {['w-2/5', 'w-1/2', 'w-1/3', 'w-2/5', 'w-1/4', 'w-1/3'].map((width) => (
-        <ListItemRow key={width}>
+      {/* Two widths repeat, so the row's own index keys it. */}
+      {['w-2/5', 'w-1/2', 'w-1/3', 'w-2/5', 'w-1/4', 'w-1/3'].map((width, row) => (
+        <ListItemRow key={row}>
           <SkeletonLine className="flex-grow text-lg" width={width} />
           <SkeletonLine className="me-1 text-sm" width="w-5" />
         </ListItemRow>
