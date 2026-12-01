@@ -22,7 +22,7 @@ import { EmptyEventList, useFrameOnTop, useFrameableRegion } from '@/views/share
 // it, and dismissing an event returns here.
 export function OnlineView({ regionSlug, path }: { regionSlug: string; path: string }) {
   const { t } = useTranslation()
-  const { regionNames, locale } = useLocale()
+  const { countryName, locale } = useLocale()
   const { frameRegion } = useMapController()
 
   const filters = useEventFilters()
@@ -46,7 +46,7 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
   const { title, subtitle } = pageHeader('online', {
     t,
     place: region,
-    countryName: (code) => regionNames.of(code),
+    countryName,
   })
 
   // Stable card identities. A fresh spread per render would defeat the per-card

@@ -11,6 +11,7 @@ import {
   isInactive,
   isOnline,
   isSoon,
+  localityName,
   nextOccurrence,
   resolveEventDisplay,
   streetAndCity,
@@ -524,6 +525,34 @@ describe('isSoon', () => {
   it('is false for a date in the past', () => {
     expect(isSoon(DateTime.now().minus({ minutes: 30 }), true)).toBe(false)
     expect(isSoon(DateTime.now().minus({ days: 1 }), false)).toBe(false)
+  })
+})
+
+describe('localityName', () => {
+  it('names the town from the address', () => {
+    expect(localityName('London', 'Greater London')).toBe('London')
+  })
+
+  it("falls back to the region's name where the address names no town", () => {
+    expect(localityName(null, 'Greater London')).toBe('Greater London')
+    expect(localityName(undefined, 'Greater London')).toBe('Greater London')
+  })
+
+  // The calendar entry trimmed and the where line did not, so one surface could show a blank
+  // town where the other showed the region.
+  it('treats a blank town as no town at all', () => {
+    expect(localityName('   ', 'Greater London')).toBe('Greater London')
+    expect(localityName('', 'Greater London')).toBe('Greater London')
+  })
+
+  it('trims what it does return', () => {
+    expect(localityName('  London  ', null)).toBe('London')
+    expect(localityName(null, '  Greater London  ')).toBe('Greater London')
+  })
+
+  it('is undefined where neither names a place', () => {
+    expect(localityName(null, null)).toBeUndefined()
+    expect(localityName('  ', '  ')).toBeUndefined()
   })
 })
 

@@ -1,5 +1,5 @@
 import { SAHAJCLOUD_EVENT } from '../../src/mocks/sahajcloud'
-import en from '../../src/config/translations.en.json' with { type: 'json' }
+import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 
 import { atlasRoute, copy, expect, hostPage, test, widget } from './fixtures'
 

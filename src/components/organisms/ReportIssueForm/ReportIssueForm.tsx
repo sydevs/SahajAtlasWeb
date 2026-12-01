@@ -64,9 +64,9 @@ import { userSubmissionValueMax } from '@/config/api/mutate'
 const REFUSAL_MESSAGE_KEYS: Record<UserSubmissionErrorCode, TranslationKey> = {
   // The address and link refusals, in the words the registration form also uses (#259).
   ...INPUT_REFUSAL_KEYS,
-  captcha_failed: 'common.report_errors.captcha',
-  captcha_unavailable: 'common.report_errors.send_failed',
-  content_unscannable: 'common.report_errors.send_failed',
+  captcha_failed: 'common.form_errors.captcha',
+  captcha_unavailable: 'common.form_errors.send_failed',
+  content_unscannable: 'common.form_errors.send_failed',
 }
 
 export type ReportIssueFormProps = {
@@ -114,7 +114,7 @@ type FieldCopy = { label: TranslationKey; placeholder: TranslationKey; help?: Tr
 
 const FIELD_COPY: Partial<Record<ReportFormField['blockType'], FieldCopy>> = {
   email: {
-    label: 'common.report.email_label',
+    label: 'common.form.email',
     placeholder: 'common.report.email_placeholder',
     help: 'common.report.email_help',
   },
@@ -140,12 +140,12 @@ const ownCopy = (field: ReportFormField) =>
 const errorCopy = (field: ReportFormField, error: FieldError | undefined, t: TFunction) => {
   if (!error) return undefined
 
-  if (field.blockType === 'email') return t('common.report_errors.email')
+  if (field.blockType === 'email') return t('common.form_errors.email')
 
   if (field.blockType === 'textarea')
     return error.type === 'too_big'
-      ? t('common.report_errors.message_max', { max: userSubmissionValueMax(field.name) })
-      : t('common.report_errors.message', { min: REPORT_MESSAGE_MIN })
+      ? t('common.report.message_max', { max: userSubmissionValueMax(field.name) })
+      : t('common.report.message_min', { min: REPORT_MESSAGE_MIN })
 
   return undefined
 }
@@ -391,7 +391,7 @@ export function ReportIssueForm({
   // reaches the screen. It is developer text, and it travels in the
   // report.
   const failureMessage = t(
-    refusalCopyKey(mutation.error, REFUSAL_MESSAGE_KEYS, 'common.report_errors.send_failed'),
+    refusalCopyKey(mutation.error, REFUSAL_MESSAGE_KEYS, 'common.form_errors.send_failed'),
   )
 
   const failed = mutation.isError
@@ -445,7 +445,7 @@ export function ReportIssueForm({
             <Alert
               align="start"
               color="secondary"
-              description={t('common.report.blocked')}
+              description={t('common.form_errors.captcha_blocked')}
               role="alert"
             />
           )}

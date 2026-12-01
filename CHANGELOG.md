@@ -49,6 +49,20 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A few sentences read the same wherever they appear, and say "class".** ([#566]) The widget's
+  copy held several near-duplicate sentences, one per screen; each pair is now one sentence, so a
+  form's email error, its security-check messages and the "see other classes nearby" link read
+  alike on the report form and the registration form. Visible changes: "Show distant events"
+  becomes "Show distant classes"; a class that cannot be joined says "This class can't be joined
+  right now"; the filters' own footer says "No classes match your filters"; the link out of a
+  class that is full or over reads "See other classes nearby"; a registration form asks you to
+  "Choose your first class"; and the line under a disabled Register button no longer repeats the
+  message already shown above it.
+  Two notes on timing, since the copy itself is served from our CMS rather than compiled in: a
+  reworded sentence reaches English as the CMS takes the change, and **the other nine languages
+  keep their current wording for those sentences until a translator updates them** — the meaning
+  is unchanged in each case. Nothing changes about the snippet, the parameters, the origins the
+  widget contacts, or your CSP.
 - **Touch-sized controls appear only where the tap areas do.** ([#560]) Buttons, fields and
   toggles draw at their 44px touch size only on a touch-only screen,
   `(hover: none) and (pointer: coarse)`, the same screens that get the invisible tap areas. A
@@ -858,6 +872,19 @@ no-referrer`.
 
 ### Fixed
 
+- **A country is named in your visitor's language everywhere, not only on its own page.** ([#572])
+  The calendar's title, the Where button, the applied-filter chip, the place scope pill and the
+  dead-link recovery offer each named a place for themselves. A Czech visitor browsing the UK read
+  "Spojené království" on the country's page and "United Kingdom" in the calendar above it; two of
+  the five showed the raw slug, "gb", before the region list arrived, and two showed nothing at
+  all. All five now read the same name as the page. No parameter, origin or CSP change.
+
+- **An event's structured data no longer publishes a region slug as the venue's name.** ([#572])
+  Where a class's region and street both named nothing, `schema.org/Place` fell back to the
+  region's URL slug, so a search engine was told a venue was called "r-do-catete-311". Such a
+  place now carries no `name` at all, which is better structured data than a false one — the same
+  rule `organizer` already follows. The town was and remains `addressLocality`, unaffected.
+
 - **A place page's search box no longer jumps down when the page finishes loading.** ([#565]) The
   loading screen draws the city's own subtitle under its name, as the loaded page does, so the
   search box and everything under it stay where they were. A place with no subtitle of its own,
@@ -1521,6 +1548,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
   (`//evil.com`) and non-allowlisted-scheme hrefs. Defense in depth — no live hole was
   found. ([#111], [#136])
 
+[#566]: https://github.com/sydevs/SahajAtlasWeb/pull/566
 [#560]: https://github.com/sydevs/SahajAtlasWeb/pull/560
 [#556]: https://github.com/sydevs/SahajAtlasWeb/pull/556
 [#555]: https://github.com/sydevs/SahajAtlasWeb/pull/555
@@ -1655,3 +1683,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#529]: https://github.com/sydevs/SahajAtlasWeb/pull/529
 [#542]: https://github.com/sydevs/SahajAtlasWeb/pull/542
 [#565]: https://github.com/sydevs/SahajAtlasWeb/pull/565
+[#572]: https://github.com/sydevs/SahajAtlasWeb/issues/572

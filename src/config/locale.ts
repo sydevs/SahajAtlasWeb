@@ -63,10 +63,10 @@ export function bootLocale(search: string, defaultLocale?: string | null): strin
  * that came back slow would pin the widget to English under a French `<html lang>`, which is
  * #168's failure reached through one function instead of three.
  *
- * ⚠ **English goes through this path too.** The snapshot in `translations.en.json` is the boot
- * resource and the last-resort fallback, not the final word — the CMS is. Routing `en` through
- * the same fetch-and-add is what lets an English copy edit in SahajCloud reach a live widget
- * without a deploy of this repo.
+ * ⚠ **English goes through this path too.** The declaration's own English
+ * (`config/translations/`) is the boot resource and the last-resort fallback, not the final word
+ * — the CMS is. Routing `en` through the same fetch-and-add is what lets an English copy edit in
+ * SahajCloud reach a live widget without a deploy of this repo.
  */
 let generation = 0
 

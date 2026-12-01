@@ -81,7 +81,10 @@ export function EventMetadata({ event }: EventMetadataProps) {
   } else if (event.address) {
     schema.location = {
       '@type': 'Place',
-      name: event.region?.name || event.address.street || event.region?.slug || undefined,
+      // A venue is not a locality, so this is its own rule rather than the display layer's
+      // `localityName` (#572): `addressLocality` below already carries the town. A slug was the
+      // third rung and is gone — no venue is called "r-do-catete-311".
+      name: event.region?.name || event.address.street || undefined,
       address: {
         '@type': 'PostalAddress',
         streetAddress: event.address.street || undefined,

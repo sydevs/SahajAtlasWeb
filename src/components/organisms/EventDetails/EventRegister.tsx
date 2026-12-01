@@ -37,7 +37,7 @@ function SeeNearbyLink({ event, basePath }: { event: Event; basePath: string }) 
       variant="flat"
       onClick={() => navigate(nearbyPath(event, basePath))}
     >
-      {t('event.display.see_nearby')}
+      {t('common.chrome.see_nearby')}
     </Button>
   )
 }

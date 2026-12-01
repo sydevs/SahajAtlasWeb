@@ -170,7 +170,7 @@ export function ReviewBar({
           <Alert
             className="w-full"
             color="secondary"
-            description={t('common.report.blocked')}
+            description={t('common.form_errors.captcha_blocked')}
             role="alert"
             size="sm"
           />

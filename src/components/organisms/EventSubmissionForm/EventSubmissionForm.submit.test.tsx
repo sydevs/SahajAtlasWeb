@@ -451,7 +451,7 @@ describe('EventSubmissionForm steps', () => {
     if (!frame) throw new Error('no challenge frame')
     await act(async () => sendFromFrame(frame, { type: 'error' }))
 
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe('common.report.blocked')
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe('common.form_errors.captcha_blocked')
     expect(
       [...container.querySelectorAll('button')].some(
         (button) => button.textContent === 'common.errors.retry',
