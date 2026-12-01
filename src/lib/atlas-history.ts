@@ -163,7 +163,10 @@ export function createQueryHistory({
   let action: NavigationType = 'POP' as NavigationType
 
   function navigate(to: To, state: unknown, replace: boolean) {
-    const route = typeof to === 'string' ? to : createPath(to)
+    // Canonicalized here as well as in `toLocation`, so the URL this writes and the tree it tells
+    // carry the same route. Built from the raw one, the address bar would keep `?view=week` under
+    // a widget already showing `/calendar/week`.
+    const route = canonicalCalendarRoute(typeof to === 'string' ? to : createPath(to))
     const url = shape.href(win, route)
 
     // ⚠ Never write an identical URL. React-router will happily push a duplicate entry, and the

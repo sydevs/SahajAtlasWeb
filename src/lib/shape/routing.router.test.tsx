@@ -20,6 +20,7 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createQueryHistory } from '@/lib/atlas-history'
+import { routeFromParam } from '@/lib/shape/routing'
 import AtlasRouter from '@/router'
 
 /** jsdom's own origin — the assertions below are about SHAPE, not about a particular host. */
@@ -32,6 +33,11 @@ let root: ReturnType<typeof createRoot>
 /** Put jsdom on a host-shaped URL with a foreign parameter already present. */
 function visit(href: string) {
   window.history.replaceState(null, '', href.replace(ORIGIN, ''))
+}
+
+/** The route the address bar now carries, read back the way the widget writes it. */
+function routeInUrl() {
+  return routeFromParam(window.location.search)
 }
 
 beforeEach(() => {
@@ -307,6 +313,9 @@ describe("the history's own mechanics, on jsdom's session history", () => {
     history.push('/calendar?view=week')
 
     expect(history.location.pathname).toBe('/calendar/week')
+    // The URL this wrote and the tree it told must carry the same route: built from the raw one,
+    // the address bar would keep `?view=week` under a widget already showing `/calendar/week`.
+    expect(routeInUrl()).toBe('/calendar/week')
   })
 
   it('never writes an identical URL on a replace, and still tells the tree', () => {

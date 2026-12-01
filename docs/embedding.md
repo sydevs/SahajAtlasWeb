@@ -682,8 +682,9 @@ search engine can index. Every event and every city is a distinct URL on **your*
   on your origin.
 - **The calendar's two views are two routes.** The month is `/calendar` and the week is
   `/calendar/week`, each with its own indexable URL. The older `/calendar?view=week` spelling
-  still works and redirects to `/calendar/week` on load, so a saved link or an `atlas` attribute
-  carrying it opens the week as before — update either one when convenient. Which week is still a
+  still works: a saved link, a shared URL, or an `atlas` attribute carrying it opens the week
+  exactly as before, and the widget rewrites it to `/calendar/week` in your page's URL the first
+  time the visitor navigates inside it. Update yours when convenient. Which week is still a
   parameter (`?week=2026-12-29`); the segment names the view, not the date.
 - **Place slugs keep their native letters, and arrive percent-encoded.** A place's slug is
   lowercase letters in any script, so a Bulgarian city is `/bg/софия` and a German university is
