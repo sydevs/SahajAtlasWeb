@@ -12,6 +12,7 @@ import {
   eventsUnder,
   indexRegions,
   listsPlaces,
+  ownSubtitle,
   partitionUnder,
 } from './hierarchy'
 
@@ -56,6 +57,23 @@ describe('listsPlaces', () => {
   it('is false for a city and a venue, which list their own classes', () => {
     expect(listsPlaces('city')).toBe(false)
     expect(listsPlaces('venue')).toBe(false)
+  })
+})
+
+describe('ownSubtitle', () => {
+  it("is a city's own subtitle, which its page shows under its name", () => {
+    expect(ownSubtitle({ level: 'city', subtitle: 'Cambridgeshire' })).toBe('Cambridgeshire')
+  })
+
+  it('is nothing for the levels whose pages never show one', () => {
+    expect(ownSubtitle({ level: 'country', subtitle: 'Europe' })).toBeUndefined()
+    expect(ownSubtitle({ level: 'region', subtitle: 'The South East' })).toBeUndefined()
+    expect(ownSubtitle({ level: 'venue', subtitle: 'Upstairs' })).toBeUndefined()
+  })
+
+  it('is nothing for a city with none, and for a place not in the tree', () => {
+    expect(ownSubtitle({ level: 'city', subtitle: null })).toBeUndefined()
+    expect(ownSubtitle(undefined)).toBeUndefined()
   })
 })
 

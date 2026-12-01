@@ -15,7 +15,7 @@ import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { useWidgetMode } from '@/config/mode'
 import { useApproxLocation } from '@/config/store'
-import { filtersKey, filtersToParams, hasActiveFilters } from '@/lib/shape'
+import { filtersKey, filtersToParams, hasActiveFilters, placeName } from '@/lib/shape'
 import { FLAG_CDN_URL } from '@/lib/flag-cdn'
 import { validateWebUrl } from '@/lib/url'
 import {
@@ -150,7 +150,7 @@ export function CountriesView() {
                     />
                   ) : undefined
                 }
-                label={(country.countryCode && regionNames.of(country.countryCode)) || country.name}
+                label={placeName(country, (code) => regionNames.of(code)) ?? country.name}
               />
             ))}
           </List>
