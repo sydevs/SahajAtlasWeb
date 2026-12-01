@@ -265,7 +265,14 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   the filters' own view, a class and its sign-up the buttons give way to find-me, which reads the
   map's request off `useFindMe`. A map-less embed has no toolbar, so its settings sit beside the
   page heading. With the buttons there, the root view's header would hold nothing, so it draws
-  none (`useRootHeader`).
+  none (`useRootHeader`). Under `@lg` the row gives way to one Filters button opening every
+  question in a `Modal` (`<FilterMenus collapse>`), since a phone's wrapped row outgrew the map
+  strip under it.
+- **The inline map is a still picture** (`MapLayer onTap`): every gesture handler off, no pin
+  hover, no tab stop, a `zoom-in` cursor, and a tap anywhere does what "Expand map" does, on every
+  device. Its camera moves at twice the tuned pace (`useMapbox(2)`), since it only follows the page. ⚠ Through
+  react-map-gl's reconciled handler props, never `interactive={false}`, which is
+  construction-only: `reuseMaps` hands the same instance to the expanded map.
 - **Whatever a view leads with starts level with the map.** The grid's row gap is the toolbar's
   gap above the map, and the inline Drawer bands drop their top padding when first
   (`drawer-style.ts`), so the first band's top is the map's top however the heading or the

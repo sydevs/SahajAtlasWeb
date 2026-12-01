@@ -316,7 +316,9 @@ cover everything a host would notice since the widget was first deployed.
   included. A class's Register and actions sit under the map; on a narrow widget, Register sticks to the
   bottom of the screen while the class is in view, and its actions follow its details. Above
   the map, Where, When and Language buttons filter the classes, beside the settings menu, so the
-  map itself carries only its credits. On every page the way back sits above the heading.
+  map itself carries only its credits; under 512px wide, one Filters button opens every filter
+  in a modal instead. The inline map does not pan or zoom, and a tap anywhere on it opens the
+  expanded map. On every page the way back sits above the heading.
   A class's page is headed by the class's own name in its town, with larger, labelled facts beside the map; under its Register, a row of
   share targets and a link to report incorrect class details. A narrow widget stacks a short map strip above the classes; `map=false` shows
   the classes alone. "Expand map" opens the full map, with its panel, in a modal covering the
@@ -326,6 +328,8 @@ cover everything a host would notice since the widget was first deployed.
     and `overflow: visible` onto `<sahaj-atlas>` as inline `!important` styles, so a height you
     set for the old full-screen or contained map gives way and the page grows to fit. Where your
     element cannot grow, the widget scrolls inside it.
+  - **`gestures=cooperative` is ignored.** The inline map takes no gestures, so your page always
+    scrolls past it; you can drop the parameter.
   - **The full-screen map, the contained map and the compact card are gone.** A deep link opens
     inline on its route instead of opening an overlay.
   - **A box too small to browse in shows the heading and "Expand map" alone**: under 280px wide,
