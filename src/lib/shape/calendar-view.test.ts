@@ -1,52 +1,56 @@
 import { describe, it, expect } from 'vitest'
 
 import {
-  calendarViewFromParams,
-  calendarViewFromSearch,
-  calendarViewToParams,
-  isCalendarFullWidth,
+  CALENDAR_PATH,
+  CALENDAR_WEEK_PATH,
+  calendarViewPath,
+  canonicalCalendarRoute,
+  isFullWidthCalendarView,
 } from './calendar-view'
 
-describe('the view in the address', () => {
-  it('reads the Week by name, and anything else as the Month', () => {
-    expect(calendarViewFromParams(new URLSearchParams('view=week'))).toBe('week')
-    expect(calendarViewFromParams(new URLSearchParams('view=list'))).toBe('month')
-    expect(calendarViewFromParams(new URLSearchParams(''))).toBe('month')
-  })
-
-  it('reads the same answer off a raw query, leading `?` or not', () => {
-    expect(calendarViewFromSearch('?region=gb&view=week')).toBe('week')
-    expect(calendarViewFromSearch('view=week')).toBe('week')
-    expect(calendarViewFromSearch('')).toBe('month')
-  })
-
-  it('writes the view and its week into the address, and leaves the dates filter alone', () => {
-    const params = 'region=gb&dates=2026-12-01%2C2026-12-31'
-
-    expect(calendarViewToParams('week', '2026-12-04', new URLSearchParams(params)).toString()).toBe(
-      `${params}&view=week&week=2026-12-04`,
-    )
-    expect(
-      calendarViewToParams('week', null, new URLSearchParams('week=2026-12-04')).toString(),
-    ).toBe('view=week')
-    expect(
-      calendarViewToParams(
-        'month',
-        null,
-        new URLSearchParams(`${params}&view=week&week=2026-12-04`),
-      ).toString(),
-    ).toBe(params)
+describe('the view in the route', () => {
+  it('opens each view at its own address', () => {
+    expect(calendarViewPath('month')).toBe('/calendar')
+    expect(calendarViewPath('week')).toBe('/calendar/week')
   })
 })
 
-describe('isCalendarFullWidth', () => {
-  it('is the calendar on top, wide, in its Month', () => {
-    expect(isCalendarFullWidth('calendar', true, 'month')).toBe(true)
+describe('canonicalCalendarRoute', () => {
+  it('rewrites the legacy parameter to the Week’s route, keeping every other parameter', () => {
+    expect(canonicalCalendarRoute('/calendar?view=week')).toBe('/calendar/week')
+    expect(canonicalCalendarRoute('/calendar?region=gb&view=week&week=2026-12-29')).toBe(
+      '/calendar/week?region=gb&week=2026-12-29',
+    )
   })
 
-  it('keeps the Week, a narrow widget and every other view at the panel width', () => {
-    expect(isCalendarFullWidth('calendar', true, 'week')).toBe(false)
-    expect(isCalendarFullWidth('calendar', false, 'month')).toBe(false)
-    expect(isCalendarFullWidth('region', true, 'month')).toBe(false)
+  it('leaves every route that does not carry it alone', () => {
+    expect(canonicalCalendarRoute('/calendar')).toBe('/calendar')
+    expect(canonicalCalendarRoute(CALENDAR_WEEK_PATH)).toBe(CALENDAR_WEEK_PATH)
+    expect(canonicalCalendarRoute('/calendar?view=list')).toBe('/calendar?view=list')
+    expect(canonicalCalendarRoute('/calendar?region=gb')).toBe('/calendar?region=gb')
+    expect(canonicalCalendarRoute('/gb/london')).toBe('/gb/london')
+    expect(canonicalCalendarRoute('/')).toBe('/')
+  })
+
+  // The parameter names the calendar's own view, so it means nothing on another route — a region
+  // called `view` is not reachable, but a filter spelled the same way on `/search` would be.
+  it('reads the parameter on the calendar’s route alone', () => {
+    expect(canonicalCalendarRoute('/search?view=week')).toBe('/search?view=week')
+    expect(canonicalCalendarRoute('/calendar/filters?view=week')).toBe(
+      '/calendar/filters?view=week',
+    )
+  })
+
+  it('keeps a hash where the host page put one, and never invents a query', () => {
+    expect(canonicalCalendarRoute('/calendar?view=week#top')).toBe('/calendar/week#top')
+    expect(canonicalCalendarRoute(`${CALENDAR_PATH}?view=week&`)).toBe(CALENDAR_WEEK_PATH)
+  })
+})
+
+describe('isFullWidthCalendarView', () => {
+  it('is the Month on a wide widget, and nothing else', () => {
+    expect(isFullWidthCalendarView(true, 'month')).toBe(true)
+    expect(isFullWidthCalendarView(true, 'week')).toBe(false)
+    expect(isFullWidthCalendarView(false, 'month')).toBe(false)
   })
 })

@@ -17,12 +17,7 @@ import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { classifyError, errorMessage } from '@/lib/report'
-import {
-  baseStackEntry,
-  calendarViewFromSearch,
-  nearestKnownRegion,
-  resolveStack,
-} from '@/lib/shape'
+import { baseStackEntry, nearestKnownRegion, resolveStack } from '@/lib/shape'
 import {
   LOADING_BODY_CLIP,
   SkeletonBody,
@@ -205,7 +200,7 @@ export function DrawerChrome({
   if (loading && entry.kind === 'calendar') {
     return (
       <DrawerHeader className={CALENDAR_HEADER}>
-        <SkeletonCalendarControls view={calendarViewFromSearch(location.search)} />
+        <SkeletonCalendarControls view={entry.view} />
       </DrawerHeader>
     )
   }
@@ -277,11 +272,7 @@ export function DrawerLoading() {
   const location = useLocation()
   const entry = baseStackEntry(resolveStack(location.pathname), hasMap)
   const region = useCachedRegion(entry?.kind === 'region' ? entry.slug : undefined)
-  const shape = skeletonShape({
-    entry,
-    level: region.node?.level,
-    view: calendarViewFromSearch(location.search),
-  })
+  const shape = skeletonShape({ entry, level: region.node?.level })
 
   return (
     <>

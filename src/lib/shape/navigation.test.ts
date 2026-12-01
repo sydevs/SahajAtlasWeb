@@ -318,7 +318,10 @@ describe('cameFrom', () => {
     const from = (state: unknown) => ({ state })
 
     expect(
-      cameFrom(from({ depth: 1, from: '/calendar?region=gb&view=week' }), '/calendar?region=gb'),
+      cameFrom(
+        from({ depth: 1, from: '/calendar?region=gb&week=2026-12-04' }),
+        '/calendar?region=gb',
+      ),
     ).toBe(true)
     expect(cameFrom(from({ depth: 1, from: '/gb' }), '/calendar')).toBe(false)
     // A fresh deep link has no step to go back to, and a host's own state is not ours.

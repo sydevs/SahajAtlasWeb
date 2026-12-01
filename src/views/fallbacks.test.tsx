@@ -154,18 +154,18 @@ describe("a place page's loading and error chrome", () => {
 })
 
 describe("the calendar's loading chrome", () => {
-  // The calendar's view rides in a parameter, not the path, so the chrome reads it off the
-  // address. Drawing the Month's controls and grid for the Week steps everything below them by
-  // 40px and again by 36px (#576).
+  // The calendar's view is its route, so the chrome draws it from the entry it already holds.
+  // Drawing the Month's controls and grid for the Week steps everything below them by 40px and
+  // again by 36px (#576).
   it.each([
-    ['/calendar?view=week', true],
+    ['/calendar/week', true],
     ['/calendar', false],
   ])('draws %s with that view’s controls', (path, week) => {
     expect(at(path, <DrawerLoading />)).toContain(calendarControls({ week }))
   })
 
   it('lists the Week’s days where the Month draws its grid of them', () => {
-    expect(at('/calendar?view=week', <DrawerLoading />)).not.toContain('grid-cols-7')
+    expect(at('/calendar/week', <DrawerLoading />)).not.toContain('grid-cols-7')
     expect(at('/calendar', <DrawerLoading />)).toContain('grid-cols-7')
   })
 })

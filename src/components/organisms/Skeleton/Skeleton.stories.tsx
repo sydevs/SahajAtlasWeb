@@ -64,13 +64,13 @@ const PANELS: { title: string; description: string; props: SkeletonProps }[] = [
     title: 'Calendar',
     description:
       'The calendar’s controls — Back, the view switch, the date and Filters — over a weekday row and the month grid.',
-    props: { entry: { kind: 'calendar', path: '/calendar' } },
+    props: { entry: { kind: 'calendar', path: '/calendar', view: 'month' } },
   },
   {
     title: 'Calendar — the week',
     description:
       'The same controls, with the week’s dates on their own line, over each day’s classes under its date.',
-    props: { entry: { kind: 'calendar', path: '/calendar' }, view: 'week' },
+    props: { entry: { kind: 'calendar', path: '/calendar/week', view: 'week' } },
   },
 ]
 

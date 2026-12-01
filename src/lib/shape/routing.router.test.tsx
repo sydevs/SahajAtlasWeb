@@ -293,6 +293,22 @@ describe("the history's own mechanics, on jsdom's session history", () => {
     vi.restoreAllMocks()
   })
 
+  // The legacy `?view=week` is a redirect, not a second way to name the view (#576): the
+  // rewrite sits on the one funnel every route enters by, so the boot read, a push and a pop
+  // all land on `/calendar/week` and no reader ever sees the parameter.
+  it('rewrites the legacy calendar parameter on the boot read and on a push', () => {
+    visit(`${ORIGIN}/classes?atlas=/calendar%3Fview=week%26region=gb`)
+
+    const history = createQueryHistory({ initialPath: '/fallback' })
+
+    expect(history.location.pathname).toBe('/calendar/week')
+    expect(history.location.search).toBe('?region=gb')
+
+    history.push('/calendar?view=week')
+
+    expect(history.location.pathname).toBe('/calendar/week')
+  })
+
   it('never writes an identical URL on a replace, and still tells the tree', () => {
     visit(`${ORIGIN}/classes?atlas=/gb`)
 

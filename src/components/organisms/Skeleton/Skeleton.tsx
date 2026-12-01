@@ -395,8 +395,8 @@ export interface SkeletonProps extends SkeletonRoute {
  * a panel that has nothing real on screen yet (the boot panel). A view loading inside the drawer
  * keeps its real header and draws only `SkeletonBody`.
  */
-export function Skeleton({ entry, level, view, cta, direction = 'left' }: SkeletonProps) {
-  const { header, body } = skeletonShape({ entry, level, view })
+export function Skeleton({ entry, level, cta, direction = 'left' }: SkeletonProps) {
+  const { header, body } = skeletonShape({ entry, level })
   const panel = drawer({ direction, mode: 'anchored' })
 
   return (

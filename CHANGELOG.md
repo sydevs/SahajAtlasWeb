@@ -49,6 +49,17 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The calendar's week has its own URL: `/calendar/week`.** ([#579]) The month stays `/calendar`.
+  Each view is now a distinct, indexable address instead of one route with a `?view=week`
+  parameter on it, so a search engine can list the week and a visitor can link straight to it.
+  **The old spelling keeps working**: `/calendar?view=week` redirects to `/calendar/week` as the
+  widget loads, so a saved link, a shared URL, or an `atlas` attribute carrying it still opens the
+  week — update yours when convenient. Which week is still a parameter (`?week=2026-12-29`): the
+  segment names the view, the parameter names the date. If you rewrite, match or log widget paths
+  in `routing=path` mode, `week` joins the reserved segments that never name a place, so
+  `/calendar/week` is the calendar and not a region called "week". No parameter, origin or CSP
+  change.
+
 - **A few sentences read the same wherever they appear, and say "class".** ([#566]) The widget's
   copy held several near-duplicate sentences, one per screen; each pair is now one sentence, so a
   form's email error, its security-check messages and the "see other classes nearby" link read

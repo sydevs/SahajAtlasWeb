@@ -24,13 +24,11 @@ describe('skeletonShape', () => {
     expect(shapeAt(path)).toEqual(shape)
   })
 
-  // The view rides in a parameter, not the path, so the route alone cannot say which body is on
-  // its way: the Week lists classes where the Month draws a grid.
+  // The route says which view is on its way, so the panel draws the body that arrives: the Week
+  // lists classes under a date band each, where the Month draws a grid.
   it('loads the calendar’s Week as a list and its Month as a grid', () => {
-    const entry = resolveStack('/calendar').at(-1)
-
-    expect(skeletonShape({ entry, view: 'week' }).body).toBe('week')
-    expect(skeletonShape({ entry }).body).toBe('month')
+    expect(skeletonShape({ entry: resolveStack('/calendar/week').at(-1) }).body).toBe('week')
+    expect(skeletonShape({ entry: resolveStack('/calendar').at(-1) }).body).toBe('month')
   })
 
   it('trusts the region tree over the route once it has the level', () => {

@@ -157,13 +157,13 @@ const ROUTES = [
   { name: 'the calendar', route: '/calendar', exactRows: false },
   {
     name: "the calendar's week",
-    route: '/calendar?view=week',
+    route: '/calendar/week',
     exactRows: false,
     loaded: onTheWeek,
   },
   {
     name: "the calendar's week, dated",
-    route: `/calendar?view=week&week=${DATED_WEEK}`,
+    route: `/calendar/week?week=${DATED_WEEK}`,
     exactRows: false,
     loaded: onTheWeek,
   },

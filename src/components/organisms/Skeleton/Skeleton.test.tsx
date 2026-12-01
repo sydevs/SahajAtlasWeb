@@ -46,9 +46,9 @@ describe('BootFallback', () => {
 
   // The two views lay their controls out differently, and the chrome drawing the other one's is
   // a 40px step under everything below it (#576). The browser lane measures the step; this holds
-  // which layout each view's address asks for.
+  // which layout each view's route asks for.
   it.each([
-    ['/calendar?view=week', true],
+    ['/calendar/week', true],
     ['/calendar', false],
   ])('draws %s with the controls that view lays out', (path, week) => {
     expect(boot(path)).toContain(calendarControls({ week }))

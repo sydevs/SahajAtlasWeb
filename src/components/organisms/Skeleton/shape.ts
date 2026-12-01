@@ -1,4 +1,3 @@
-import type { CalendarViewName } from '@/lib/shape/calendar-view'
 import type { StackEntry } from '@/lib/shape/path'
 import type { RegionLevel } from '@/types'
 
@@ -30,21 +29,20 @@ export type SkeletonBodyKind =
 export type SkeletonShape = { header: SkeletonHeaderKind; body: SkeletonBodyKind }
 
 /**
- * Where a loading panel stands: the route's own entry, plus the two things the path cannot say.
- * `level` is the place's, once the region tree has it. `view` is the calendar's, which the route
- * carries as a parameter (`calendarViewFromSearch`).
+ * Where a loading panel stands: the route's own entry, plus the one thing the path cannot say —
+ * `level`, the place's, once the region tree has it. The calendar's view is the entry's own, since
+ * the Week is a route (#576).
  */
 export type SkeletonRoute = {
   entry?: StackEntry
   level?: RegionLevel
-  view?: CalendarViewName
 }
 
 /**
- * The shape of the view a route opens, so it loads under the outline of what arrives. `view` names
- * the body it draws, so nothing converts it on the way.
+ * The shape of the view a route opens, so it loads under the outline of what arrives. A calendar
+ * entry's view names the body it draws, so nothing converts it on the way.
  */
-export function skeletonShape({ entry, level, view = 'month' }: SkeletonRoute): SkeletonShape {
+export function skeletonShape({ entry, level }: SkeletonRoute): SkeletonShape {
   switch (entry?.kind) {
     case undefined:
       return { header: 'home', body: 'places' }
@@ -64,6 +62,6 @@ export function skeletonShape({ entry, level, view = 'month' }: SkeletonRoute): 
     case 'filters':
       return { header: 'closable', body: 'filters' }
     case 'calendar':
-      return { header: 'calendar', body: view }
+      return { header: 'calendar', body: entry.view }
   }
 }
