@@ -24,9 +24,9 @@ vi.mock('react-i18next', () => ({
     i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en' },
   }),
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ locale: 'en', formatLocale: 'en-GB', regionNames: { of: () => undefined } }),
-}))
+// Only `locale` — the component reads no region-name lookup, which is half of what the cases
+// below are about.
+vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ locale: 'en' }) }))
 
 /**
  * The `schema.org/Event` graph this component publishes to a search engine. Under

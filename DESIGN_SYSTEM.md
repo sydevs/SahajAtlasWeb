@@ -272,34 +272,48 @@ The shape, in three parts:
    needs as parameters, which is what keeps it node-lane testable and lets both an entity and a
    view-model reach it.
 2. **One layer owns the impure reads** — the `t()` calls, the `Intl` instances, the cached
-   queries. There is exactly one per family.
-3. **Every surface reads the layer**, never the raw fields.
+   queries — and there is exactly one per family. **A family whose derivation needs no impure
+   read needs no layer**: `localityName`'s callers read the rule directly, and manufacturing a
+   hook for it would add a layer that pays no rent.
+3. **Every surface reads the rule, through that layer where one exists**, never the raw fields.
+   A surface already holding the entity may call the rule itself — what it must not do is
+   re-derive.
 
 **Build a rule when two surfaces need the derivation, not before.** A single-surface derivation
 stays where it is and carries a comment saying why it is its own — `EventMetadata`'s
 `schema.org/Place` name is the worked example: it reads the same fields as the visible place
 line, in the opposite order, because a venue is not a locality.
 
-| family                                                          | pure rule (`src/lib/`)                                                 | layer                                        | surfaces                                                                                                                                                      |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A class's display state** — type, status, when, register copy | `resolveEventDisplay` (`shape/event.ts`)                               | `useEventDisplay` (`hooks/`)                 | the panel, the card, the form, share headers                                                                                                                  |
-| **What a place is called**                                      | `placeName` (`shape/country.ts`), `ownSubtitle` (`shape/hierarchy.ts`) | `pageHeader` (`views/nav-names.ts`)          | RegionView, OnlineView, CountriesView, the loading chrome, `backLabel`                                                                                        |
-| **What the place behind a SLUG is called**                      | `slugPlaceName` (`shape/country.ts`)                                   | `usePlaceName` (`hooks/`)                    | the filter chips, the Where button, the scope pill, the calendar's title; the two failure screens call the rule directly, with their own cache-only tree read |
-| **The town a class is in**                                      | `localityName` (`shape/event.ts`)                                      | `useEventDisplay`, `eventsToCalendarEntries` | the where line, the hosted-from line, a calendar entry                                                                                                        |
-| **A searched place's short name**                               | `searchedPlaceName` (`shape/path.ts`)                                  | — pure, read directly                        | the scope pill, the Where button, the results list, `backLabel`                                                                                               |
-| **Filter answers as copy**                                      | `shape/filters.ts` predicates                                          | `useFilterLabels` (`hooks/`)                 | the chips, the Where/When buttons, the filter-recovery line                                                                                                   |
-| **Failure and empty-state copy**                                | `FallbackKind` (`lib/report.ts`)                                       | `ERROR_POLICY` (`molecules/Fallbacks`)       | every boundary and empty list                                                                                                                                 |
-| **Dates, times, distances**                                     | `lib/time`, `formatDistance` (`lib/distance.ts`)                       | — pure, given `formatLocale`                 | everything that shows one                                                                                                                                     |
-| **A language's name**                                           | —                                                                      | `languageLabel` (`hooks/use-locale.ts`)      | the language filter, the applied chips, an event's chips, `useFilterLabels`                                                                                   |
+| family                                                                           | pure rule (`src/lib/`)                                                 | layer                                        | surfaces                                                                                                                                          |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A class's display state** — type, status, when, register copy                  | `resolveEventDisplay` (`shape/event.ts`)                               | `useEventDisplay` (`hooks/`)                 | the panel, the card, the form, share headers                                                                                                      |
+| **What a place is called**, where the surface holds the place                    | `placeName` (`shape/country.ts`), `ownSubtitle` (`shape/hierarchy.ts`) | `pageHeader` (`views/nav-names.ts`)          | RegionView, OnlineView, CountriesView, the loading chrome                                                                                         |
+| **What the place behind a SLUG is called**, where a name may be invented from it | `slugPlaceName` (`shape/country.ts`)                                   | `usePlaceName` (`hooks/`)                    | the filter chips, the Where button, the scope pill, the calendar's title, `backLabel`; a surface already holding the node calls the rule directly |
+| **The town a class is in**                                                       | `localityName` (`shape/event.ts`)                                      | `useEventDisplay`, `eventsToCalendarEntries` | the where line, the hosted-from line, a calendar entry                                                                                            |
+| **A searched place's short name**                                                | `searchedPlaceName` (`shape/path.ts`)                                  | — pure, read directly                        | the scope pill, the Where button, the results list, `backLabel`                                                                                   |
+| **Filter answers as copy**                                                       | `shape/filters.ts` predicates                                          | `useFilterLabels` (`hooks/`)                 | the chips, the Where/When buttons, the filter-recovery line                                                                                       |
+| **Failure and empty-state copy**                                                 | `FallbackKind` (`lib/report.ts`)                                       | `ERROR_POLICY` (`molecules/Fallbacks`)       | every boundary and empty list                                                                                                                     |
+| **Dates, times, distances**                                                      | `lib/time`, `formatDistance` (`lib/distance.ts`)                       | — pure, given `formatLocale`                 | everything that shows one                                                                                                                         |
+| **A language's name**                                                            | —                                                                      | `languageLabel` (`hooks/use-locale.ts`)      | the language filter, the applied chips, an event's chips, `useFilterLabels`                                                                       |
 
 Single-surface, deliberately — each stays where it is: `EventMetadata`'s `schema.org/Place`
 name, `RegionView`'s "All classes are free" (it holds only where that page lists classes of its
 own, which the region tree never says), `tidyPlaceCase` (a calendar entry's shouting town), and
 `nativeLanguageLabel` (a language in its own language, for the settings menu).
 
-⚠ **`src/lib/shape/place-naming.test.ts` closes the place-naming lists** — which surfaces read
-the layer, that a region-name lookup is only ever handed on as a function, and which modules may
-resolve a slug against the region tree. A tenth surface growing its own derivation reds the unit
+⚠ **One residue sits BELOW the family, where none of these lists can see it.** `config/api/fetch.ts`
+builds every region view-model with `name: node.name ?? node.slug`, so a region the CMS leaves
+unnamed carries a raw slug as its `name` — the very thing `slugPlaceName`'s last rung exists to
+avoid, already decided before any surface reads it. That is why `CountriesView` still ends its
+`placeName` call with `?? country.name`. Fixing it means changing a derived name at the data
+boundary (`nova-lima` would become "Nova Lima"), so it is a change of its own, not part of this
+convention.
+
+⚠ **`src/lib/shape/place-naming.test.ts` is the authority on the place-naming lists, not this
+table** — which surfaces read the layer, that a region-name lookup is only ever handed on as a
+function, and which modules may resolve a slug against the region tree. Read it rather than
+trusting the rows above, which nothing holds in step with it. A tenth surface growing its own
+derivation reds the unit
 lane instead of shipping.
 
 ### Styling & `tailwind-variants`

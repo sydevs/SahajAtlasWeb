@@ -69,14 +69,9 @@ function useSetCalendarView() {
 // its own list, which is a different question from what it is called.
 function usePlace(slug: string | null) {
   const { data: regions } = useQuery(regionsQuery())
-  const name = usePlaceName(slug)
-  const path = useMemo(() => {
-    const node = slug ? regions?.find((region) => region.slug === slug) : undefined
+  const node = slug ? regions?.find((region) => region.slug === slug) : undefined
 
-    return node ? regionRoute(node) : '/'
-  }, [regions, slug])
-
-  return { name, path }
+  return { name: usePlaceName(slug), path: node ? regionRoute(node) : '/' }
 }
 
 function CalendarHeader({
