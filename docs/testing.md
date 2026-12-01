@@ -146,7 +146,7 @@ nothing. ⚠ What the collapse must not lose is the lesson under `failed`: never
 re-run a job that will fail identically. Each row above points at the one step that can answer
 it.
 
-**That lesson has a converse, and the two publish rows above are the two halves of it.** A
+**That lesson has a converse.** A
 Cloudflare outage during the upload is the one publish failure a re-run _does_ repair, and until
 #573 the report told the reader the opposite — on 2026-11-30 the upload died with
 `GET /accounts/…/workers/services/sahajatlas-web -> 503 Service Unavailable`, the report said a
@@ -158,7 +158,7 @@ is a cross-repo spelling, and a one-sided rename is silent** — this repo would
 title nobody classifies on, and the red would look ordinary.
 
 ⚠ **The signature is read from wrangler's own output file, and the two sources you would reach
-for first do not carry it.** Both were read off the pins the job holds.
+for first do not carry it.**
 `cloudflare/wrangler-action` declares a `command-stderr` output, but `wranglerCommands` rethrows
 the exec error before its two `setOutput` calls, so a **failed** publish sets neither it nor
 `command-output` — the guard step reads `command-output` safely only because its `if:` is
@@ -173,8 +173,8 @@ that directory, and the guard would then refuse an empty address on every **heal
 What the entry carries is the message alone, never the status — so the match is wrangler's
 malformed-response text, which is what an edge 5xx produces and what no credential, `--config`
 or rejected asset can produce, since those answer in well-formed JSON. ⚠ **A 5xx that arrives
-AS well-formed JSON renders no status either, and stays untitled**, so this classifies the
-observed shape rather than every conceivable 5xx. An unreadable cause is treated as this repo's.
+AS well-formed JSON renders no status either, and stays untitled** — only the observed shape is
+classified. An unreadable cause is treated as this repo's.
 `scripts/ci-workflows.test.ts` runs the step's own shell over a recorded artifact to pin all
 three branches, because a live outage is the only other thing that exercises them.
 
