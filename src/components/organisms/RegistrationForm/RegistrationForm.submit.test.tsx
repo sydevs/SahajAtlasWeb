@@ -127,8 +127,8 @@ describe('RegistrationForm refusals', () => {
   // registration as much as a report. Before #259 these reached the visitor as
   // "Something went wrong" over the guard's English sentence.
   it.each([
-    ['invalid_email', 'common.report_errors.email'],
-    ['disposable_email', 'common.report_errors.disposable_email'],
+    ['invalid_email', 'common.form_errors.email'],
+    ['disposable_email', 'common.form_errors.disposable_email'],
   ])('puts %s on the email field, in the report form’s words', async (code, key) => {
     sdk.request.mockRejectedValue(refusal(code, 400, 'senderEmail'))
 
@@ -144,7 +144,7 @@ describe('RegistrationForm refusals', () => {
     expect(document.activeElement).toBe(email)
     // Said once, on the field: the form-level alert would repeat the same sentence.
     expect(container.querySelectorAll('[role="alert"]')).toHaveLength(1)
-    expect(container.textContent).not.toContain('registration.form.error_title')
+    expect(container.textContent).not.toContain('common.errors.generic')
     expect(container.textContent).not.toContain('English server prose')
 
     await act(async () => root.unmount())
@@ -160,7 +160,7 @@ describe('RegistrationForm refusals', () => {
     const answer = container.querySelector('#questions\\.questions')
 
     expect(container.querySelector('[id="questions.questions-error"]')?.textContent).toBe(
-      'common.report_errors.urls_not_allowed',
+      'common.form_errors.urls_not_allowed',
     )
     expect(answer?.getAttribute('aria-invalid')).toBe('true')
     expect(document.activeElement).toBe(answer)
@@ -178,7 +178,7 @@ describe('RegistrationForm refusals', () => {
     await submitFilled()
 
     expect(container.querySelector('#name-error')?.textContent).toBe(
-      'common.report_errors.urls_not_allowed',
+      'common.form_errors.urls_not_allowed',
     )
     expect(document.activeElement).toBe(container.querySelector('#name'))
 
@@ -222,13 +222,13 @@ describe('RegistrationForm refusals', () => {
   })
 
   it.each([
-    ['captcha_failed', 403, 'registration.form.captcha_retry'],
-    ['captcha_unavailable', 500, 'registration.form.captcha_retry'],
-    ['content_unscannable', 400, 'registration.form.captcha_retry'],
+    ['captcha_failed', 403, 'common.form_errors.captcha'],
+    ['captcha_unavailable', 500, 'common.form_errors.captcha'],
+    ['content_unscannable', 400, 'common.form_errors.captcha'],
     ['event_not_found', 404, 'common.errors.unavailable'],
     ['event_full', 409, 'event.display.class_full'],
     // A link refusal naming no field this form renders still gets its sentence.
-    ['urls_not_allowed', 400, 'common.report_errors.urls_not_allowed'],
+    ['urls_not_allowed', 400, 'common.form_errors.urls_not_allowed'],
   ])('says %s in its own sentence, not the generic one', async (code, status, key) => {
     sdk.request.mockRejectedValue(refusal(code, status))
 
@@ -238,7 +238,7 @@ describe('RegistrationForm refusals', () => {
 
     expect(alertText()).toBe(key)
     expect(alertClass()).not.toContain('danger')
-    expect(container.textContent).not.toContain('registration.form.error_title')
+    expect(container.textContent).not.toContain('common.errors.generic')
     expect(container.textContent).not.toContain('English server prose')
 
     await act(async () => root.unmount())
@@ -257,8 +257,8 @@ describe('RegistrationForm refusals', () => {
 
     await submitFilled()
 
-    expect(alertText()).toContain('registration.form.error_title')
-    expect(alertText()).toContain('registration.form.captcha_retry')
+    expect(alertText()).toContain('common.errors.generic')
+    expect(alertText()).toContain('common.form_errors.captcha')
     expect(alertText()).not.toContain('Something went wrong.')
     expect(alertClass()).toContain('danger')
     expect(challenge.resetCount()).toBe(1)
@@ -283,9 +283,9 @@ describe('RegistrationForm refusals', () => {
 
       await submitFilled()
 
-      expect(alertText()).toContain('registration.form.error_title')
+      expect(alertText()).toContain('common.errors.generic')
       expect(alertText()).toContain(key)
-      expect(alertText()).not.toContain('registration.form.captcha_retry')
+      expect(alertText()).not.toContain('common.form_errors.captcha')
       expect(alertClass()).toContain('danger')
       expect(challenge.resetCount()).toBe(1)
 
@@ -316,7 +316,7 @@ describe('RegistrationForm, submitted while the browser is offline', () => {
     await submitFilled()
 
     expect(sdk.request).toHaveBeenCalledTimes(1)
-    expect(alertText()).toContain('registration.form.error_title')
+    expect(alertText()).toContain('common.errors.generic')
     expect(alertText()).toContain('common.errors.offline')
     expect(challenge.resetCount()).toBe(1)
 

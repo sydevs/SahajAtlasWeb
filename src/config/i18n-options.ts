@@ -17,7 +17,7 @@
 // have to deploy before a language an operator had already published could be chosen.
 // `supportedLngs` went with it, for the same reason — `preferredLocale` below does the
 // narrowing that option used to, against the set the CMS actually answered.
-import snapshot from './translations.en.json'
+import { DECLARED_ENGLISH } from './translations'
 import { EN_A11Y, withA11y } from './a11y/a11y'
 
 import { LOCALE_PARAM } from '@/lib/shape/locale-param'
@@ -72,11 +72,12 @@ export const i18nDetectionOptions = {
 }
 
 /**
- * What an instance boots with, before SahajCloud answers: the committed English snapshot, with the
- * English screen-reader strings riding in its place (`config/a11y/`). Every other locale's arrive
- * inside its SahajCloud bundle (`translationsQuery`).
+ * What an instance boots with, before SahajCloud answers: the English the declaration's `default`s
+ * describe (`config/translations/`), with the English screen-reader strings riding in its place
+ * (`config/a11y/`). Every other locale's arrive inside its SahajCloud bundle
+ * (`translationsQuery`).
  */
-export const bootResources = { en: { translation: withA11y(snapshot, EN_A11Y) } }
+export const bootResources = { en: { translation: withA11y(DECLARED_ENGLISH, EN_A11Y) } }
 
 export const i18nSharedOptions = {
   fallbackLng: 'en',

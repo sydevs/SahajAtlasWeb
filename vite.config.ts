@@ -13,6 +13,7 @@ import { sentryVitePlugin } from '@sentry/vite-plugin'
 
 import circleFlags from './scripts/circle-flags.mjs'
 import flattenEntryImports from './scripts/flatten-entry-imports.mjs'
+import bundleTranslationDefaults from './scripts/bundle-translation-defaults.mjs'
 import { GEO_PATH, approxLocation, geoModule } from './worker/geo.mjs'
 
 /**
@@ -315,6 +316,9 @@ export default defineConfig(({ command }) => ({
     // discovers its graph from that dynamic import, not from a
     // `<script>` tag parsed up front.
     flattenEntryImports('loader'),
+    bundleTranslationDefaults(
+      resolve(import.meta.dirname, 'src/config/translations/schema.json'),
+    ) as PluginOption,
     stripDsStore(),
     devApproxLocation(),
     circleFlags(),
