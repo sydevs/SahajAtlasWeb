@@ -20,7 +20,7 @@ export type { DynamicEventsListProps } from './EventsList'
 export { SearchFilters } from './SearchFilters'
 export type { SearchFiltersProps } from './SearchFilters'
 
-// FilterMenus — the filters on a computer: Where, When and Language as buttons over the map, or
+// FilterMenus — the filters on a computer: Online, When and Language as buttons over the map, or
 // in the calendar's header, each opening a menu of the same blocks. They read and write the URL.
 // FilterSidePanel asks the same questions all at once, open on the inline map (`filters=side`).
 export { FilterMenus, FilterSidePanel } from './FilterMenus'

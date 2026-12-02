@@ -45,7 +45,7 @@ import {
 } from '@/views/FullInterface'
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
 import { headingPlace, namesPagePlace } from '@/views/InlineEmbedView/heading-place'
-import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
+import { FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
 import { MapToolbar } from '@/components/organisms/MapToolbar'
 import {
   InlineAboveProvider,
@@ -487,7 +487,7 @@ export function InlineColumns({
               className={clsx(sidePanel && '@min-sy-panel:hidden')}
             >
               <MapToolbar
-                filterMenus={filtering && <FilterMenus collapse />}
+                filters={filtering}
                 // A class's own page has nothing to look for near the visitor.
                 findMe={!classPage}
                 leading={<div ref={setTools} className="flex shrink-0 empty:hidden" />}

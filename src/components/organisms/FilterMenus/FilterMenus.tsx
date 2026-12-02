@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useId, useLayoutEffect, useState } from 'react'
+import { type ReactNode, type Ref, useId, useState } from 'react'
 import { ChevronDown, Funnel, PanelRightClose, X } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -56,10 +56,10 @@ export type FilterMenusProps = {
    */
   variant?: Variant
   /**
-   * Inline only: the row on one line, or, where it would wrap, one Filters button in its place,
-   * opening every question at once in a modal. A wrapped row grows the toolbar into a block.
+   * `false` keeps the row on one line, for a toolbar that measures whether it fits and shows
+   * `FilterPanelButton` where it would not (`MapToolbar`).
    */
-  collapse?: boolean
+  wrap?: boolean
 }
 
 /**
@@ -148,20 +148,13 @@ function FilterMenu({
 }
 
 /**
- * The Filters button a narrow toolbar shows instead of the row, and the modal it opens: the
+ * The Filters button a toolbar shows where the row would not fit, and the modal it opens: the
  * filter drawer's questions and footer, writing the URL on every tap as the row does. Closing
  * leaves the visitor on the list the answers already narrowed.
  */
-function FilterPanelButton({
-  value,
-  onChange,
-  onClear,
-}: {
-  value: EventFilters
-  onChange: (next: EventFilters) => void
-  onClear: () => void
-}) {
+export function FilterPanelButton() {
   const { t } = useLocale()
+  const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
   const [open, setOpen] = useState(false)
   const { count, label } = useFiltersLabel()
 
@@ -377,7 +370,7 @@ export function FilterSideButton({
  * (`useFilterEditor`), and every tap applies at once. A button with an answer is filled and names
  * it ("Tue · Evening").
  */
-export function FilterMenus({ variant = 'inline', collapse = false }: FilterMenusProps) {
+export function FilterMenus({ variant = 'inline', wrap = true }: FilterMenusProps) {
   const { t } = useLocale()
   const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
   const scope = useFilterScope(value)
@@ -417,7 +410,7 @@ export function FilterMenus({ variant = 'inline', collapse = false }: FilterMenu
     </HoverLabel>
   )
 
-  const row = (
+  return (
     <div
       aria-label={t('filters.chrome.title')}
       // On the map the row is part of Mapbox's control corner (`MapToolbar`), which places it.
@@ -426,7 +419,7 @@ export function FilterMenus({ variant = 'inline', collapse = false }: FilterMenu
       // wraps rather than running under the panel. `font-sans` undoes the map's own Helvetica.
       className={clsx(
         'flex items-center justify-end gap-2',
-        collapse ? 'flex-nowrap' : 'flex-wrap',
+        wrap ? 'flex-wrap' : 'flex-nowrap',
         variant === 'floating' && 'max-w-[calc(100cqw-var(--sy-drawer-w,384px)-96px)] font-sans',
       )}
       role="group"
@@ -459,61 +452,6 @@ export function FilterMenus({ variant = 'inline', collapse = false }: FilterMenu
           <MenuBody {...menu} menu="language" />
         </FilterMenu>
       )}
-    </div>
-  )
-
-  if (variant !== 'inline' || !collapse) return row
-
-  return (
-    <FitOrCollapse
-      collapsed={<FilterPanelButton value={value} onChange={onChange} onClear={onClear} />}
-      row={row}
-    />
-  )
-}
-
-/**
- * The row where it fits its box on one line, and the one Filters button where it would not. What
- * fits is a question of the row's own width, which its answers change ("Tue, Wed · Evening"), so
- * no container breakpoint can ask it: a hidden copy of the row, at its natural width, is measured
- * against the box, and says when there is room again once the button has taken the row's place.
- * Measured in a layout effect, so no frame shows the wrong one. The box takes the alignment its
- * toolbar gives it.
- */
-function FitOrCollapse({ row, collapsed }: { row: ReactNode; collapsed: ReactNode }) {
-  const [box, setBox] = useState<HTMLDivElement | null>(null)
-  const [probe, setProbe] = useState<HTMLDivElement | null>(null)
-  const [fits, setFits] = useState(true)
-
-  useLayoutEffect(() => {
-    if (!box || !probe) return
-    const read = () => setFits(probe.offsetWidth <= box.clientWidth)
-
-    read()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(read)
-
-    observer.observe(box)
-    observer.observe(probe)
-
-    return () => observer.disconnect()
-  }, [box, probe])
-
-  return (
-    // ⚠ Inline-size containment, so the box's width is only what its parent leaves it: sized by
-    // its content, the one-line row would be the toolbar's narrowest width, and the page would
-    // widen to hold it. Not `contain: layout`, which would re-parent the fixed layer.
-    <div
-      ref={setBox}
-      className="relative flex min-w-0 flex-1 [justify-content:inherit] [contain:inline-size]"
-    >
-      {/* Clipped to the box, so a copy wider than the page cannot widen it. */}
-      <div aria-hidden inert className="invisible absolute inset-0 overflow-hidden">
-        <div ref={setProbe} className="w-max">
-          {row}
-        </div>
-      </div>
-      {fits ? row : collapsed}
     </div>
   )
 }

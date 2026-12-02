@@ -11,7 +11,6 @@ import { NoopMapControllerProvider } from '@/hooks/use-map-controller'
 import { MapboxControllerProvider } from '@/hooks/use-map-controller-mapbox'
 import { useTurnstileGuard } from '@/hooks/use-turnstile-guard'
 import { DrawerStack } from '@/views'
-import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { MapToolbar } from '@/components/organisms/MapToolbar'
 import api from '@/config/api'
 
@@ -169,7 +168,7 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
 export function MapLayer({
   onTap,
   cooperative,
-  controls = <MapToolbar filterMenus={<FilterMenus variant="floating" />} variant="floating" />,
+  controls = <MapToolbar filters variant="floating" />,
   action,
 }: {
   onTap?: () => void

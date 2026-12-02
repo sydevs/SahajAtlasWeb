@@ -6,7 +6,7 @@ import clsx from 'clsx'
 
 import { StoryAddress, StorySection, StoryWrapper } from '../../ladle'
 
-import { FilterMenus, type FilterMenusProps } from './FilterMenus'
+import { FilterMenus, type FilterMenusProps, FilterPanelButton } from './FilterMenus'
 
 export default { title: 'Organisms' } satisfies StoryDefault
 
@@ -56,21 +56,17 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="Where the row would wrap, as on a phone above the inline map: one Filters button, counting the answers, opens every question in a modal. 360px holds the row; 240px does not."
-        title="Collapsing"
+        description="What a toolbar shows where the row would wrap (MapToolbar measures it): one Filters button, counting the answers, opening every question in a modal."
+        title="The Filters button"
       >
         <div className="flex flex-col gap-4">
-          {['/search', '/search?days=2&time=evening&langs=en'].map((path) =>
-            [360, 240].map((width) => (
-              <StoryAddress key={`${path}-${width}`} path={path}>
-                <div className="max-w-full" style={{ width }}>
-                  <Row>
-                    <FilterMenus collapse />
-                  </Row>
-                </div>
-              </StoryAddress>
-            )),
-          )}
+          {['/search', '/search?days=2&time=evening&langs=en'].map((path) => (
+            <StoryAddress key={path} path={path}>
+              <Row>
+                <FilterPanelButton />
+              </Row>
+            </StoryAddress>
+          ))}
         </div>
       </StorySection>
 

@@ -9,7 +9,6 @@ import { StorySection, StoryWrapper } from '../../ladle'
 import { MapToolbar } from './MapToolbar'
 
 import { Button } from '@/components/atoms/Button'
-import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { useFindMe } from '@/components/organisms/Mapbox/find-me'
 import { LocatorProvider, useLocator } from '@/hooks/use-locator'
 
@@ -84,20 +83,16 @@ export const Default: Story<{ findMe: LocatePhase }> = ({ findMe }) => {
           title="Inline"
         >
           <div className="@container">
-            <MapToolbar filterMenus={<FilterMenus />} leading={<Calendar />} variant="inline" />
+            <MapToolbar filters leading={<Calendar />} variant="inline" />
           </div>
         </StorySection>
 
         <StorySection
-          description="On a phone, over a map strip as wide as the page: one Filters button, and everything but settings at the left edge."
+          description="On a phone, over a map strip as wide as the page: the buttons would wrap, so one Filters button stands in, and everything but settings sits at the left edge."
           title="Inline, on a phone"
         >
           <div className="@container w-[360px] max-w-full">
-            <MapToolbar
-              filterMenus={<FilterMenus collapse />}
-              leading={<Calendar />}
-              variant="inline"
-            />
+            <MapToolbar filters leading={<Calendar />} variant="inline" />
           </div>
         </StorySection>
 

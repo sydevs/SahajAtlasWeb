@@ -267,9 +267,10 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   map's request off `useFindMe`. A map-less embed has no toolbar, so its settings sit beside the
   page heading. With the buttons there, the root view's header would hold nothing, so it draws
   none (`useRootHeader`). The toolbar never wraps: where the filter row would, it gives way to one
-  Filters button opening every question in a `Modal` (`<FilterMenus collapse>`). That is measured,
+  Filters button opening every question in a `Modal` (`FilterPanelButton`). That is measured,
   not a breakpoint, since the row's width follows its answers: a hidden copy of the row at its
-  natural width is held against the room the toolbar leaves it (`FitOrCollapse`). Stacked (under `@min-sy-cols:`), the row starts at the left edge, settings
+  natural width is held against the room the toolbar leaves it (`FitOrCollapse` in `MapToolbar`,
+  which renders the row itself from its `filters` flag). Stacked (under `@min-sy-cols:`), the row starts at the left edge, settings
   apart at the end; beside a list, the buttons sit over the map's right.
 - **A list's Calendar leads the inline toolbar, and the calendar's List takes its place.** The
   view renders the control, since it needs the drawer's `dismiss`, and `InlineTools` portals it
