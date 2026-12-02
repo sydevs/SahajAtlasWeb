@@ -16,12 +16,18 @@ type Theme = typeof ThemeProps.light | typeof ThemeProps.dark
 export type ThemeSetting = Theme | typeof ThemeProps.auto
 
 /**
- * How the widget reads `theme`, off the loader script's URL or the frame's: exactly `light` or
- * `dark` forces one, and anything else — absent, `auto`, a typo — follows the visitor's
- * operating system, so a typo lands on the default rather than on a theme nobody asked for.
+ * How the widget reads `theme`, off the loader script's URL or the frame's: `light` or `dark`
+ * forces one, and anything else — absent, `auto`, a typo — follows the visitor's operating system.
+ *
+ * ⚠ **Matched case-insensitively, like `locale` on the same URL.** This parameter is the only way
+ * off the operating system's answer, so a host writing `theme=Light` to guard a light page would
+ * otherwise get the dark atlas it was guarding against, with nothing to say so.
  */
-export const themeSetting = (value?: string | null): ThemeSetting =>
-  value === ThemeProps.light || value === ThemeProps.dark ? value : ThemeProps.auto
+export const themeSetting = (value?: string | null): ThemeSetting => {
+  const asked = value?.toLowerCase()
+
+  return asked === ThemeProps.light || asked === ThemeProps.dark ? asked : ThemeProps.auto
+}
 
 // The theme root's class is the single source of truth.
 // Tailwind, through `darkMode: 'class'`, the semantic tokens, and the Mapbox basemap, through `MAP_STYLES[theme]`, all key off it.

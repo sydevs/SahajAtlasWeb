@@ -205,9 +205,19 @@ describe('themeSetting', () => {
     expect(themeSetting(value)).toBe(value)
   })
 
-  // Anything else follows the system: a typo or a different case lands on the default rather
-  // than forcing a theme nobody asked for.
-  it.each([null, undefined, '', 'auto', 'Dark', 'LIGHT', 'night', 'system'])(
+  // A host writing the one opt-out in another case means the theme it spelled, not the system.
+  it.each([
+    ['Light', 'light'],
+    ['LIGHT', 'light'],
+    ['Dark', 'dark'],
+    ['dArK', 'dark'],
+  ] as const)('forces %s, whatever the case', (value, expected) => {
+    expect(themeSetting(value)).toBe(expected)
+  })
+
+  // Anything else follows the system, so a typo lands on the default rather than on a theme
+  // nobody asked for.
+  it.each([null, undefined, '', 'auto', 'night', 'system', 'lightt', 'li ght'])(
     'follows the system for %j',
     (value) => {
       expect(themeSetting(value)).toBe('auto')

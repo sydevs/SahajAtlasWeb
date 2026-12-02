@@ -726,11 +726,11 @@ no-referrer`.
 
 ### Added
 
-- **`theme` on the script URL.** ([#588]) `theme=light` or `theme=dark` forces the colour scheme; `auto`,
-  the default, follows the visitor's system setting. ⚠ **Visible change: until now every visitor
-  saw the light theme unless they chose otherwise, and a visitor whose system is set to dark now
-  gets a dark atlas.** On a light page, add `theme=light` to keep it light. The frame URL takes
-  `theme` too.
+- **`theme` on the script URL.** ([#588]) `theme=light` or `theme=dark` forces the colour scheme, in
+  any case; `auto`, the default, follows the visitor's system setting. ⚠ **Visible change: until now
+  every visitor saw the light theme unless they chose otherwise, and a visitor whose system is set
+  to dark now gets a dark atlas.** On a light page, add `theme=light` to keep it light. The frame URL
+  takes `theme` too.
 
 - **Share offers a QR code for posters.** ([#492]) A closed "QR code for posters" row under the
   share buttons opens a black-on-white code of the class's shared link and a "Download for
