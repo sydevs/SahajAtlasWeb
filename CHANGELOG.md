@@ -23,16 +23,16 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Removed
 
-- **The settings button is gone, and the atlas picks its language and colours itself.** The cog
+- **The settings button is gone, and the atlas picks its language and colours itself.** ([#588]) The cog
   over the map, and the strip under a map-less embed that held it, are removed — a map-less embed
   gains that 48px of list. The language follows your page's `<html lang>`, as it already did by
   default, and a visitor can no longer switch it. The colour scheme follows the visitor's
   operating-system setting, live (see `theme` under Added). "Report an issue" is still offered on
   error screens.
-- **The widget no longer writes `?locale=` to your page's URL.** It still reads it, ahead of the
+- **The widget no longer writes `?locale=` to your page's URL.** ([#588]) It still reads it, ahead of the
   script's `locale`, so a link naming a language keeps working. `atlas` is now the only parameter
   the widget writes.
-- **The widget no longer stores `atlas.theme` in `localStorage`**, nor reads the legacy `theme`
+- **The widget no longer stores `atlas.theme` in `localStorage`** ([#588]), nor reads the legacy `theme`
   key, so it stores nothing of its own under your origin but a session flag. A visitor's old
   `atlas.theme` entry stays until their browser clears it, unread.
 - **The widget no longer contacts `ipwho.is`.** ([#525]) The visitor's approximate town and
@@ -726,7 +726,7 @@ no-referrer`.
 
 ### Added
 
-- **`theme` on the script URL.** `theme=light` or `theme=dark` forces the colour scheme; `auto`,
+- **`theme` on the script URL.** ([#588]) `theme=light` or `theme=dark` forces the colour scheme; `auto`,
   the default, follows the visitor's system setting. ⚠ **Visible change: until now every visitor
   saw the light theme unless they chose otherwise, and a visitor whose system is set to dark now
   gets a dark atlas.** On a light page, add `theme=light` to keep it light. The frame URL takes
@@ -1703,3 +1703,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#542]: https://github.com/sydevs/SahajAtlasWeb/pull/542
 [#565]: https://github.com/sydevs/SahajAtlasWeb/pull/565
 [#572]: https://github.com/sydevs/SahajAtlasWeb/issues/572
+[#588]: https://github.com/sydevs/SahajAtlasWeb/pull/588
