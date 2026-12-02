@@ -137,8 +137,7 @@ const watchSystem = (enabled: boolean) => {
   }
 }
 
-// This fully disengages the system-theme watcher.
-// The widget calls this on teardown, in `BrandTheme`'s unmount.
+// `bindThemeRoot` calls this where the wrapper's callback ref releases the theme root.
 // So a torn-down embed leaves no `matchMedia` listener firing against a detached wrapper or the host page's `<html>` element.
 export const stopSystemWatch = () => watchSystem(false)
 
