@@ -1,11 +1,7 @@
 import type { Story, StoryDefault } from '@ladle/react'
 
-import { useEffect } from 'react'
-
 import App from '@/App'
-import { NO_BRAND_PALETTE, useBrandPalette } from '@/config/theme/brand-palette'
-import { applyPalette } from '@/config/theme/palette'
-import { getThemeRoot } from '@/hooks/use-theme'
+import { useBrandPalette } from '@/config/theme/brand-palette'
 import { SAHAJCLOUD_API_KEY } from '@/mocks/sahajcloud'
 
 export default { title: 'Interactive' } satisfies StoryDefault
@@ -19,13 +15,10 @@ export default { title: 'Interactive' } satisfies StoryDefault
 export const Default: Story<{ map: boolean }> = ({ map }) => {
   // Map-less without a token, as the view stories are: a canvas with no tiles previews nothing.
   const hasMap = map && Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
-  // Ladle's Brand palette preset goes in as an embed's colour props do: App's own `BrandTheme`
-  // shadows the decorator's palette, for both the paint and the map's markers.
-  const brand = useBrandPalette()
-
-  // With no `Widget` around it, App paints `<html>` and leaves it painted on unmount, where the
-  // next story's portals would inherit this preset.
-  useEffect(() => () => applyPalette(getThemeRoot(), NO_BRAND_PALETTE, 'light'), [])
+  // App's own `BrandTheme` shadows the decorator's palette, so the preset goes in as SahajCloud's
+  // live preview sends one: every role, `null` where unset, so the fixture client's teal never
+  // shows through.
+  const brand = { primary: null, secondary: null, contrast: null, ...useBrandPalette() }
 
   // The page around the widget is a stand-in for the host's, raw markup on purpose, and its copy
   // is what a contained map scrolls past.

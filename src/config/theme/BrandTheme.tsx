@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { clientQuery } from '@/config/api'
-import { BrandPaletteContext } from '@/config/theme/brand-palette'
+import { BrandPaletteContext, NO_BRAND_PALETTE } from '@/config/theme/brand-palette'
 import { applyPalette, type PaletteRoles } from '@/config/theme/palette'
 import { getThemeRoot, stopSystemWatch, useTheme } from '@/hooks/use-theme'
 
@@ -52,7 +52,14 @@ export function BrandTheme({ apiKey, palette, children }: BrandThemeProps) {
   useLayoutEffect(() => {
     if (typeof document === 'undefined') return
 
-    applyPalette(getThemeRoot(), resolved, theme)
+    // ⚠ The root is read once, here: by an embed's unmount its wrapper is already released, and
+    // reading it again would unpaint the host page's `<html>` instead.
+    const root = getThemeRoot()
+
+    applyPalette(root, resolved, theme)
+
+    // Standalone, the root is `<html>`, which outlives this component.
+    return () => applyPalette(root, NO_BRAND_PALETTE, theme)
   }, [resolved, theme])
 
   // This stops the system-theme watcher when this widget unmounts, so no `matchMedia` listener fires after teardown.
