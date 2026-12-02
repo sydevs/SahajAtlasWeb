@@ -41,6 +41,12 @@ import { safeLoaderPath } from './literals'
 
 export type RoutingMode = 'query' | 'path'
 
+/**
+ * How the inline embed asks its filter questions on a wide box: `buttons`, a row of Where, When
+ * and Language over the map, or `side`, every question open at once in a panel on the map's right.
+ */
+export type FilterLayout = 'buttons' | 'side'
+
 /** The query parameter the widget's route rides on, and the name of the boot-route setting. */
 export const ROUTE_PARAM = 'atlas'
 
@@ -74,6 +80,16 @@ export type LoaderConfig = {
    * the host's default view, so the widget stays lazy.
    */
   routeFromPage: boolean
+  /**
+   * `filters=side`. A page's own layout, not the tenant's identity, so it is per embed: a site
+   * whose visitors know a filter sidebar can ask for one on the page that shows them.
+   */
+  filters: FilterLayout
+  /**
+   * `heading=false` hides the place's heading ("Free meditation classes in Karnataka"), for a page
+   * that titles the place itself. A class keeps its title, which nothing else on the page names.
+   */
+  heading: boolean
 }
 
 /**
@@ -101,6 +117,9 @@ const enabled = (value: string | null): boolean => value !== 'false' && value !=
  * the client record.
  */
 const routingMode = (value: string | null): RoutingMode => (value === 'path' ? 'path' : 'query')
+
+/** `side` only when asked for by name, like `routing=path`; anything else keeps the buttons. */
+const filterLayout = (value: string | null): FilterLayout => (value === 'side' ? 'side' : 'buttons')
 
 /** Absent and empty are the same answer — an empty `locale=` is not a language. */
 const text = (value: string | null): string | undefined => value || undefined
@@ -171,5 +190,7 @@ export function parseConfig(
     routing: routingMode(params.get('routing')),
     route,
     routeFromPage: fromPage,
+    filters: filterLayout(params.get('filters')),
+    heading: enabled(params.get('heading')),
   }
 }

@@ -42,8 +42,8 @@ function PlayPhase({ phase }: { phase: LocatePhase }) {
 }
 
 /**
- * MapControls — the map's controls: the filter buttons where they show, "Find my location" where
- * they do not (their Where menu's Near me asks the same question), and the settings menu.
+ * MapControls — the map's controls: the filter buttons where they show, "Find my location", and
+ * the settings menu.
  *
  * **Floating** sits in the full map's top-right corner, over the credits (`MapCorner`); its
  * filter buttons show only while the panel sits beside a map (`useFilterButtonsShown`), which a
@@ -51,8 +51,8 @@ function PlayPhase({ phase }: { phase: LocatePhase }) {
  * the inline embed's map.
  *
  * Find-me calls the map's request as `find-me.ts` publishes it, and draws the phase the locator
- * shares with the filters' Near me; the Find me control here plays each phase. With no map, it
- * does not render.
+ * shares with the place search's "Classes near me"; the Find me control here plays each phase.
+ * With no map, it does not render.
  */
 export const Default: Story<{ findMe: LocatePhase }> = ({ findMe }) => {
   return (

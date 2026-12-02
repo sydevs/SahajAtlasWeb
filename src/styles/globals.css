@@ -142,6 +142,10 @@
      drawer's shape (`config/responsive.ts`). Named here so its call sites in one component
      cannot drift apart. */
   --container-sy-cols: 720px;
+  /* Where a page asks for the filters on the side (`filters=side`), the width from which the
+     inline map is wide enough to hold them open on its right: about 550px of map at the crossing,
+     260px of it left in view. A 1020px content column, a common theme's, clears it. */
+  --container-sy-panel: 960px;
 
   /* v3 declared `fontSize` twice; the second block won outright, so this scale stops at
      `2xl` on purpose. `text-3xl` generated nothing under v3 and still generates nothing. */
@@ -516,6 +520,15 @@ html.sy-atlas {
   @apply h-10 pointer-coarse:h-11;
 }
 
+/* The inline column's place search, held at the top of the screen while its list scrolls under
+   it, level with the map beside it; the strip above it hides the rows passing over its top. The
+   band is the one `RESULTS_BAND` (`drawer-style.ts`) marks, holding the search landmark. */
+@utility sticky-search {
+  & .sy-results-band:has([role='search']) {
+    @apply sticky top-[calc(var(--sy-inline-top,0px)+16px)] z-10 bg-background before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-background;
+  }
+}
+
 /* A count in parentheses, such as "Filters (2)". Rethink Sans ships a standard ligature that
    draws "(1)" to "(20)" as a circled digit ("①"), so a counter turns its common ligatures off. */
 @utility literal-count {
@@ -579,10 +592,11 @@ html.sy-atlas {
 
 /* Keeps Mapbox's right-hand controls clear of the notch or Dynamic Island when a phone is held
    sideways, with the cut-out on that side. `viewport-fit=cover` runs the map under it. Zero
-   everywhere else. */
+   everywhere else. `--sy-map-end` moves them in beside the inline map's side filters, which
+   would otherwise cover the credits and the wordmark Mapbox's terms require. */
 .mapboxgl-ctrl-top-right,
 .mapboxgl-ctrl-bottom-right {
-  right: env(safe-area-inset-right, 0px);
+  right: calc(env(safe-area-inset-right, 0px) + var(--sy-map-end, 0px));
 }
 
 /* Mapbox's controls stay sharp and usable above the blur that covers the map until the camera

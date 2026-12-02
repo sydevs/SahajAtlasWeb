@@ -35,7 +35,7 @@ const publishButton = (button: HTMLButtonElement | null) => useFindMe.setState({
 function FindMe({ floating }: { floating: boolean }) {
   const { t } = useTranslation()
   const locate = useFindMe((s) => s.locate)
-  // The shared request's phase, from either control: a Near me fix lights this button too.
+  // The shared request's phase, from either control: a "Classes near me" fix lights this too.
   const { phase } = useLocateState()
   const label = t('common.map.find_my_location')
 
@@ -74,10 +74,9 @@ function FindMe({ floating }: { floating: boolean }) {
 }
 
 /**
- * The map's controls: the filter buttons where they show, "Find my location" where they do not
- * (their Where menu's Near me asks the same question), and the settings menu. Floating in the
- * full map's corner, or a row in the toolbar above the inline embed's map. The credits are not
- * here: they belong to the map itself (`MapCorner`).
+ * The map's controls: the filter buttons where they show, "Find my location", and the settings
+ * menu. Floating in the full map's corner, or a row in the toolbar above the inline embed's map.
+ * The credits are not here: they belong to the map itself (`MapCorner`).
  */
 export const MapControls = memo(function MapControls({
   variant = 'floating',
@@ -95,7 +94,7 @@ export const MapControls = memo(function MapControls({
     return (
       <div className="flex items-start gap-1">
         <div className="flex min-w-0 flex-1 justify-end">{menus}</div>
-        {findMe && !menus && <FindMe floating={false} />}
+        {findMe && <FindMe floating={false} />}
         <SettingsMenu align="end" className="-me-1.5 pointer-coarse:-me-3" variant="ghost" />
       </div>
     )
@@ -105,7 +104,7 @@ export const MapControls = memo(function MapControls({
     <div className="flex items-start gap-2">
       {menus}
       <div className={short ? 'flex flex-row gap-2' : 'flex flex-col gap-2'}>
-        {findMe && !menus && <FindMe floating />}
+        {findMe && <FindMe floating />}
         <SettingsMenu labelled align="end" />
       </div>
     </div>

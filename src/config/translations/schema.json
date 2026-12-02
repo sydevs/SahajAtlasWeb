@@ -572,28 +572,6 @@
           },
           "additionalProperties": false
         },
-        "where": {
-          "type": "object",
-          "description": "The Where question at the top of the filters: finding classes near the visitor, and the place in scope.",
-          "properties": {
-            "label": {
-              "type": "string",
-              "default": "Where",
-              "description": "Section label of the Where question, above Near me and the tag naming the place in scope."
-            },
-            "near_me": {
-              "type": "string",
-              "default": "Near me",
-              "description": "Button in the Where question that lists the classes around the visitor’s location."
-            },
-            "scope": {
-              "type": "string",
-              "default": "%{near} within %{distance}, plus %{online} online",
-              "description": "Line under a searched place or Near me in the Where question, saying what the results hold. `%{near}` = in-person classes nearby; `%{distance}` = the radius, already formatted (“16 mi”, “25 km”); `%{online}` = online classes."
-            }
-          },
-          "additionalProperties": false
-        },
         "when": {
           "type": "object",
           "description": "The When question: the days, times of day, frequency and dates.",
@@ -623,7 +601,7 @@
               "type": "string",
               "renamedFrom": "filters.format.question",
               "default": "Online or in person",
-              "description": "Section label of the format question in the filter drawer, above its Online and In person options."
+              "description": "Section label of the format question in the filter drawer, above its Online and In person options, and the name of its button above the map on a computer."
             }
           },
           "additionalProperties": false
@@ -670,6 +648,11 @@
               "renamedFrom": "filters.days.short_label",
               "default": "Day",
               "description": "Section label of the day-of-week question in the filter drawer, above the seven day buttons."
+            },
+            "any": {
+              "type": "string",
+              "default": "Any day",
+              "description": "The day field's text while no day is chosen, in the narrow filter panel where the days are a dropdown rather than seven buttons."
             }
           },
           "additionalProperties": false

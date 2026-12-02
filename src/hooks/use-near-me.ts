@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { geojsonQuery } from '@/config/api'
-import { useNearMeState } from '@/config/store'
 import { useLocale } from '@/hooks/use-locale'
 import { useLocateState, useLocator } from '@/hooks/use-locator'
 import { locatedPlace } from '@/lib/geolocation'
@@ -14,15 +13,8 @@ const NAME_WAIT_MS = 1500
 
 export type NearMeStatus = 'idle' | 'locating' | 'failed'
 
-/** Whether the URL's searched point is the one Near me last searched from. */
-export function useNearVisitor(center: [number, number] | undefined): boolean {
-  const near = useNearMeState((s) => s.center)
-
-  return Boolean(center && near && center[0] === near[0] && center[1] === near[1])
-}
-
 /**
- * The Near me choice: asks for a position only when pressed, through the locator the map's
+ * The "Classes near me" line's request: asks for a position only when pressed, through the locator the map's
  * find-me shares (`useLocator`), and answers with a place in the same terms as a typed
  * search (`locatedPlace`), waiting briefly for the place's name.
  *
@@ -39,7 +31,6 @@ export function useNearMe({
   onRefused?: () => void
 }) {
   const { locale } = useLocale()
-  const setCenter = useNearMeState((s) => s.setCenter)
   const { data: geojson } = useQuery(geojsonQuery())
   const locator = useLocator()
   const { phase, requestId } = useLocateState()
@@ -74,7 +65,6 @@ export function useNearMe({
 
         if (id !== request.current) return
 
-        setCenter(place.center)
         setPress(null)
         // The fix can take seconds, so the place goes to the caller as it is NOW, not as it was
         // when Near me was pressed: an answer tapped meanwhile must not be lost.
@@ -87,7 +77,7 @@ export function useNearMe({
         latest.current.onRefused?.()
       },
     )
-  }, [geojson, locale, locator, naming, setCenter])
+  }, [geojson, locale, locator, naming])
 
   const status: NearMeStatus =
     phase === 'locating' || press?.busy

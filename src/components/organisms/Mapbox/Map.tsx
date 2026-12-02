@@ -1,5 +1,5 @@
 import type { FeatureCollection, Geometry } from 'geojson'
-import type { GeoJSONSource } from 'mapbox-gl'
+import type { GeoJSONSource, Map as MapboxMap } from 'mapbox-gl'
 import type { Geojson } from '@/types'
 import type { DisplayableEvent } from '@/hooks/use-event-display'
 
@@ -252,17 +252,40 @@ const STILL = {
 } as const
 
 /**
+ * Leave the wheel and one-finger drags to the page, or take them back. ⚠ Mapbox's own setter only
+ * flips a flag, and its "Use ⌘ + scroll to zoom" notices are built when the wheel and drag handlers
+ * are switched on: flipped alone, the next Ctrl + wheel throws on the missing notice. So each
+ * handler that is on goes off and on around it; one a still map has off stays off.
+ */
+function setCooperative(map: MapboxMap, on: boolean) {
+  if (Boolean(map.getCooperativeGestures()) === on) return
+  const live = [map.scrollZoom, map.dragPan].filter((handler) => handler.isEnabled())
+
+  live.forEach((handler) => handler.disable())
+  map.setCooperativeGestures(on)
+  live.forEach((handler) => handler.enable())
+}
+
+/**
  * @param onTap Makes the map a still picture whose every tap or click calls this (the inline map's
  *   expand): no pan, zoom or pin, and no tab stop, since the map's action is the keyboard's way in.
+ * @param cooperative Leaves the wheel to the page, zooming only on Ctrl/⌘ + wheel: the inline map
+ *   with a mouse, which sits partway down a page the visitor scrolls.
  * @param controls What sits in the map's top-right corner above the credits (`MapControls`). The
  *   inline map has none: its controls sit in the toolbar above it.
  * @param action The map's one action, bottom left: the inline map's "Expand map".
  */
 export function Mapbox({
   onTap,
+  cooperative = false,
   controls,
   action,
-}: { onTap?: () => void; controls?: ReactNode; action?: ReactNode } = {}) {
+}: {
+  onTap?: () => void
+  cooperative?: boolean
+  controls?: ReactNode
+  action?: ReactNode
+} = {}) {
   let navigate = useAtlasNavigate()
   const { mapbox, padding, moveMap } = useMapbox()
   // ⚠ Not `zoom`, `latitude` or `longitude`: the map is uncontrolled, so nothing here draws from
@@ -404,6 +427,12 @@ export function Mapbox({
     canvas.style.cursor = still ? 'zoom-in' : ''
     canvas.tabIndex = still ? -1 : 0
   }, [mapbox, still])
+
+  // ⚠ Not the `cooperativeGestures` prop: react-map-gl reads it only at construction, so it would
+  // follow the reused instance into the expanded map.
+  useEffect(() => {
+    if (mapbox) setCooperative(mapbox.getMap(), cooperative)
+  }, [mapbox, cooperative])
 
   // This filters the feed before it reaches the clustering source, so
   // cluster counts reflect the filters — a layer-level `filter` would leave

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
-import { FilterMenus } from './FilterMenus'
+import { FilterMenus, FilterSidePanel } from './FilterMenus'
 
 import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 
@@ -9,38 +9,17 @@ import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 // row and its buttons render, which is what these cases are about. The URL (through the filter
 // editor and the search params), copy and the scope are mocked at the boundary; with no scope,
 // the Language button has nothing to offer.
+// One online and one in-person class: a scope the online-or-in-person question can narrow.
+const MIXED = [{ eventType: 'online' }, { eventType: 'offline' }]
+
 const state = vi.hoisted(() => ({
   filters: {} as EventFilters,
-  search: '',
-  searchable: true,
+  scope: undefined as unknown,
 }))
 
 vi.mock('@/hooks/use-filter-editor', () => ({
-  useFilterEditor: () => ({
-    filters: state.filters,
-    write() {},
-    clear() {},
-    where: {
-      region: state.filters.region,
-      searchable: state.searchable,
-      onPlace() {},
-      onClear() {},
-    },
-  }),
+  useFilterEditor: () => ({ filters: state.filters, write() {}, clear() {} }),
 }))
-vi.mock('react-router', async (original) => ({
-  ...(await original<object>()),
-  useSearchParams: () => [new URLSearchParams(state.search)],
-}))
-// The tree names the country one way and the visitor's language another, so the Where button's
-// own case below reads the naming layer rather than the raw node (#572).
-vi.mock('@tanstack/react-query', async (original) => ({
-  ...(await original<object>()),
-  useQuery: () => ({ data: [{ slug: 'gb', level: 'country', name: 'Great Britain' }] }),
-}))
-vi.mock('@/config/api', () => ({ regionsQuery: () => ({ queryKey: ['regions'] }) }))
-vi.mock('@/components/organisms/WhereFilter', () => ({ WhereFilter: () => null }))
-vi.mock('@/hooks/use-near-me', () => ({ useNearVisitor: () => false }))
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({
     t: (key: string) => key,
@@ -52,15 +31,15 @@ vi.mock('@/hooks/use-locale', () => ({
 }))
 vi.mock('@/hooks/use-filter-counts', () => ({
   useFilterCounts: () => undefined,
-  useFilterScope: () => undefined,
+  useFilterScope: () => state.scope,
 }))
 
 const render = (
   value: Partial<EventFilters> = {},
-  { search = '', searchable = true } = {},
+  { scope = MIXED as unknown } = {},
   variant: 'inline' | 'floating' = 'floating',
 ) => {
-  Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, search, searchable })
+  Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope })
 
   return renderToStaticMarkup(<FilterMenus variant={variant} />)
 }
@@ -71,11 +50,12 @@ const filled = (button?: string) => Boolean(button?.includes('bg-primary-12'))
 describe('FilterMenus — nothing chosen', () => {
   const html = render()
 
-  it('shows Where and When as questions, none filled, and no Clear', () => {
+  // Where is the place search's question, so no button asks it.
+  it('shows online or in person and When as questions, none filled, and no Clear', () => {
     const shown = buttons(html)
 
     expect(shown.map((button) => button.replace(/<[^>]+>/g, ''))).toEqual([
-      'filters.where.label',
+      'filters.format.label',
       'filters.when.label',
     ])
     expect(shown.some(filled)).toBe(false)
@@ -83,7 +63,7 @@ describe('FilterMenus — nothing chosen', () => {
 })
 
 describe('FilterMenus — Tuesday evening, online', () => {
-  const [clear, whereButton, when] = buttons(
+  const [clear, format, when] = buttons(
     render({ daysOfWeek: [2], timeOfDay: ['evening'], format: 'online' }),
   )
 
@@ -92,8 +72,8 @@ describe('FilterMenus — Tuesday evening, online', () => {
   })
 
   it('fills each answered button and names its answer', () => {
-    expect(filled(whereButton)).toBe(true)
-    expect(whereButton).toContain('common.format.online')
+    expect(filled(format)).toBe(true)
+    expect(format).toContain('common.format.online')
     expect(filled(when)).toBe(true)
     expect(when).toContain('Tue · filters.time.evening')
   })
@@ -103,26 +83,17 @@ describe('FilterMenus — Tuesday evening, online', () => {
   })
 })
 
-describe('FilterMenus — Where', () => {
-  // "United Kingdom" is the visitor's own name for GB, which only the naming layer reaches; the
-  // tree calls it "Great Britain".
-  it('names a place page without filling', () => {
-    const [whereButton] = buttons(render({ region: 'gb' }))
+describe('FilterMenus — online or in person', () => {
+  it('leaves the question out where every class here is in person', () => {
+    const shown = buttons(render({}, { scope: [{ eventType: 'offline' }] }))
 
-    expect(whereButton).toContain('United Kingdom')
-    expect(whereButton).not.toContain('Great Britain')
-    expect(filled(whereButton)).toBe(false)
+    expect(shown.map((button) => button.replace(/<[^>]+>/g, ''))).toEqual(['filters.when.label'])
   })
 
-  it('fills for a searched place, named by its first part', () => {
-    const [whereButton] = buttons(render({}, { search: '?q=London,+UK&center=-0.1,51.5' }))
+  it('keeps it while answered, so the answer can be undone', () => {
+    const [, format] = buttons(render({ format: 'online' }, { scope: [] }))
 
-    expect(whereButton).toContain('London')
-    expect(filled(whereButton)).toBe(true)
-  })
-
-  it('leaves Where out where it has nothing to ask', () => {
-    expect(buttons(render({}, { searchable: false }))).toHaveLength(1)
+    expect(format).toContain('common.format.online')
   })
 })
 
@@ -152,5 +123,32 @@ describe('FilterMenus — in a toolbar', () => {
     const shown = buttons(render({ daysOfWeek: [2] }, {}, 'inline'))
 
     expect(shown[0]).toContain('aria-label="filters.chrome.clear"')
+  })
+})
+
+describe('FilterSidePanel — open beside the list', () => {
+  const side = (value: Partial<EventFilters> = {}) => {
+    Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope: MIXED })
+
+    return renderToStaticMarkup(<FilterSidePanel />)
+  }
+
+  it('asks every question at once, under its name, with no foot while nothing is chosen', () => {
+    const html = side()
+
+    expect(html).toContain('<aside aria-labelledby=')
+    expect(html).toContain('filters.chrome.title')
+    expect(html).toContain('filters.days.label')
+    expect(html).not.toContain('>filters.chrome.clear<')
+    expect(html).not.toContain('border-t border-gray-4')
+  })
+
+  // The list it narrows is beside it, so nothing offers to close onto the classes.
+  it('offers Clear for an answer, and no Show or Close', () => {
+    const html = side({ daysOfWeek: [2] })
+
+    expect(html).toContain('>filters.chrome.clear<')
+    expect(html).not.toContain('filters.chrome.show_classes')
+    expect(html).not.toContain('common.chrome.close')
   })
 })

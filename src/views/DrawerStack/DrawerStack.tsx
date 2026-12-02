@@ -53,7 +53,6 @@ import {
   passablePlaces,
   placePathsOf,
   resolveStack,
-  viewLayerKey,
 } from '@/lib/shape'
 import { wakesSheetLoop } from '@/views/DrawerStack/sheet-wake'
 import { ViewLayer } from '@/views/DrawerStack/ViewLayer'
@@ -652,7 +651,7 @@ export function DrawerStack({
         {/* `initial={false}`: the first view takes over from the loading shapes already on
             screen, so it arrives without fading in from nothing. Later views still cross-fade. */}
         <AnimatePresence initial={false}>
-          <ViewLayer key={viewLayerKey(top)}>{topView}</ViewLayer>
+          <ViewLayer key={top?.path ?? '/'}>{topView}</ViewLayer>
         </AnimatePresence>
       </div>
     </DrawerContent>

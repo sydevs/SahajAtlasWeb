@@ -330,6 +330,12 @@ cover everything a host would notice since the widget was first deployed.
     element cannot grow, the widget scrolls inside it.
   - **`gestures=cooperative` is ignored.** The inline map takes no gestures, so your page always
     scrolls past it; you can drop the parameter.
+  - **A new, optional parameter, `filters=side`**, shows every filter question at once, open on
+    the right of the map, instead of the Where, When and Language buttons above it. The list
+    narrows to 30% of the widget's width (288–400px) to give the map room, and the heading runs
+    across the top of both columns. It takes a widget
+    960px wide or more; a narrower one keeps the buttons. Mapbox's credits and wordmark move in
+    beside the filters. **No origin, CSP, storage or Permissions-Policy change.**
   - **The full-screen map, the contained map and the compact card are gone.** A deep link opens
     inline on its route instead of opening an overlay.
   - **A box too small to browse in shows the heading and "Expand map" alone**: under 280px wide,

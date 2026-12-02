@@ -11,7 +11,9 @@ const at = (query: string, pageSearch = '') =>
 
 describe('parseConfig', () => {
   it('reads every documented parameter off the script URL', () => {
-    const config = at('?key=abc123&map=false&locale=fr&routing=path&atlas=/gb/london')
+    const config = at(
+      '?key=abc123&map=false&locale=fr&routing=path&atlas=/gb/london&filters=side&heading=false',
+    )
 
     expect(config).toEqual({
       key: 'abc123',
@@ -20,6 +22,8 @@ describe('parseConfig', () => {
       routing: 'path',
       route: '/gb/london',
       routeFromPage: false,
+      filters: 'side',
+      heading: false,
     })
   })
 
@@ -30,6 +34,8 @@ describe('parseConfig', () => {
       map: true,
       routing: 'query',
       routeFromPage: false,
+      filters: 'buttons',
+      heading: true,
     })
     expect(config.locale).toBeUndefined()
     expect(config.route).toBeUndefined()
@@ -65,7 +71,27 @@ describe('parseConfig', () => {
       routing: 'query',
       route: undefined,
       routeFromPage: false,
+      filters: 'buttons',
+      heading: true,
     })
+  })
+
+  // Only the one value asks for the panel: a misspelt or empty one keeps the buttons a host had.
+  it.each(['Side', 'sidebar', 'panel', 'buttons', '', 'true'])(
+    'keeps the filter buttons for filters=%s',
+    (value) => {
+      expect(at(`?filters=${value}`).filters).toBe('buttons')
+    },
+  )
+
+  // Booleans share `map`'s spelling rule: only `false` and `0` switch the heading off.
+  it.each([
+    ['false', false],
+    ['0', false],
+    ['no', true],
+    ['', true],
+  ])('reads heading=%s as %s', (value, expected) => {
+    expect(at(`?heading=${value}`).heading).toBe(expected)
   })
 
   // The rule that exists so a typo can never silently switch off a flow the host relies on.

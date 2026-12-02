@@ -153,7 +153,7 @@ export const parseBounds = (value: string | null): [number, number, number, numb
  * everything except `?q`.
  *
  * SearchView's results boundary resets on this (issue #89). The place name is not part
- * of the query, so a change to it alone (Near me naming the place it found, just after
+ * of the query, so a change to it alone ("Classes near me" naming the place it found, just after
  * navigating) must not retry a failing one. And it cannot reset on the
  * pathname, which the drawer boundary already keys on — every re-search and filter
  * change moves only the query string, so without a reset a single failure would pin
@@ -246,14 +246,6 @@ export const withQuery = (pathname: string, params: URLSearchParams | string): s
 
   return query ? `${pathname}?${query}` : pathname
 }
-
-/** The same place search, with the filter drawer still open over it. */
-export const placeFiltersPath = (params: URLSearchParams, place: PlaceSearch): string =>
-  placeSearchPath(params, place).replace('/search?', '/search/filters?')
-
-/** The current query with the searched place dropped, keeping the filters and sort. */
-export const noPlaceSearch = (params: URLSearchParams): string =>
-  preserveSearchState(params).toString()
 
 /**
  * The searched place as a short name — the leading part of `?q`, so "Prague, Czechia" reads
@@ -499,11 +491,3 @@ export const baseStackEntry = (entries: StackEntry[], hasMap = true): StackEntry
  */
 export const topViewKey = (pathname: string, hasMap = true): string =>
   baseStackEntry(resolveStack(pathname), hasMap)?.path ?? '/'
-
-/**
- * The identity of the view layer on screen, which the drawer cross-fades on. The filter drawer
- * keeps one identity across its routes: Near me moves it from `/filters` to `/search/filters`
- * under an open form, and that must not fade the form out and back in.
- */
-export const viewLayerKey = (top: StackEntry | null | undefined): string =>
-  top?.kind === 'filters' ? 'filters' : (top?.path ?? '/')

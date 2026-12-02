@@ -268,6 +268,15 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   none (`useRootHeader`). Under `@lg` the row gives way to one Filters button opening every
   question in a `Modal` (`<FilterMenus collapse>`), since a phone's wrapped row outgrew the map
   strip under it.
+- **`filters=side` puts every filter question open on the inline map's right**
+  (`FilterSidePanel`, through `SideFilters` in `InlineColumns`), from `@min-sy-panel:` (960px of
+  widget), where the toolbar's buttons step aside in CSS and the list column narrows to
+  `clamp(288px,30%,400px)` (the calendar keeps its share). The heading then runs across both
+  columns (`col-span-full`), and `useSpansRow` drops the toolbar's lift to match. It shares the narrow toolbar's modal
+  form (`FilterPanel`) with no "Show N classes", since the list it narrows is beside it. While it
+  shows, it adds its 304px to the camera's right padding, which the inline controller leaves at
+  the store default, and `--sy-map-end` moves Mapbox's right-hand corners in beside it, so the
+  credits and the wordmark stay in view. Read from `embed.config.filters`, set once by the loader.
 - **The inline map is a still picture** (`MapLayer onTap`): every gesture handler off, no pin
   hover, no tab stop, a `zoom-in` cursor, and a tap anywhere does what "Expand map" does, on every
   device. ⚠ Through

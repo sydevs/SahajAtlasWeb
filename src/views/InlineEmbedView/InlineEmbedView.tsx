@@ -21,8 +21,10 @@ import { SettingsMenu } from '@/components/molecules'
 import { eventQuery, regionsQuery } from '@/config/api'
 import embed from '@/config/embed'
 import { useWidgetMode } from '@/config/mode'
+import { useHasRealPointer } from '@/config/responsive'
 import { useReportModal } from '@/config/store'
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
+import { usePaddingState } from '@/hooks/use-mapbox'
 import { useLocale } from '@/hooks/use-locale'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { usePublishedNode } from '@/hooks/use-published-node'
@@ -41,7 +43,7 @@ import {
 } from '@/views/FullInterface'
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
 import { headingPlace } from '@/views/InlineEmbedView/heading-place'
-import { FilterMenus } from '@/components/organisms/FilterMenus'
+import { FilterMenus, FilterSidePanel } from '@/components/organisms/FilterMenus'
 import { MapControls } from '@/components/organisms/MapControls'
 import { InlineAboveProvider, InlineAsideProvider } from '@/hooks/use-inline-aside'
 import {
@@ -72,7 +74,8 @@ import {
  * "Free meditation classes in London": the place the route is in (`headingPlace`), or the
  * world's own title. On a class and its sign-up, the class's own name in its town instead
  * ("Friday Morning Meditation in Cambridge"), so the page has one title for it; a venue keeps its own name as the panel's smaller heading below. It is the
- * page's main heading only where the host's page has none of its own.
+ * page's main heading only where the host's page has none of its own. `heading=false` drops it
+ * where it names a place, which a page that titles itself already does, but never a class's.
  */
 export function PlaceHeading() {
   const { t, countryName, locale } = useLocale()
@@ -91,6 +94,8 @@ export function PlaceHeading() {
     () => headingPlace(pathname, tree, countryName),
     [pathname, tree, countryName],
   )
+
+  if (!embed.config.heading && !classId) return null
 
   return (
     <Heading className="min-w-0 text-2xl font-semibold">
@@ -260,18 +265,28 @@ export function ExpandButton({ className }: { className?: string }) {
 }
 
 /**
- * The inline map: a still picture of the place, since a map partway down a page fights the page
- * for every scroll. A tap anywhere on it does what "Expand map" does, on every device: a map that
- * looks clickable and does nothing reads as broken. The button stays as the keyboard's way in.
+ * The inline map. With a mouse it is a map like any other, pins and all, except that the wheel
+ * scrolls the page unless Ctrl or ⌘ is held. On a touch screen a finger on a map partway down a
+ * page fights the page for every scroll, so there it is a still picture, and a tap anywhere does
+ * what "Expand map" does: a map that looks tappable and does nothing reads as broken. The button
+ * stays on both, and is the keyboard's way in to the still one.
  */
 function InlineMap() {
   const action = useExpandMap()
+  const pointer = useHasRealPointer()
   const onTap = () => {
     if ('href' in action) window.open(action.href, '_blank', 'noopener')
     else action.expand()
   }
 
-  return <MapLayer action={<ExpandButton />} controls={false} onTap={onTap} />
+  return (
+    <MapLayer
+      action={<ExpandButton />}
+      controls={false}
+      cooperative={pointer}
+      onTap={pointer ? undefined : onTap}
+    />
+  )
 }
 
 /**
@@ -281,7 +296,9 @@ function InlineMap() {
  * map sticks below.
  *
  * Side by side, a list gives the map 60% and a class takes 60% itself. Neither column goes under
- * 352px, so at the crossing (two of them and the gap) both start out even.
+ * 352px, so at the crossing (two of them and the gap) both start out even. With the filters open
+ * on the map (`SideFilters`), a list takes 30%, from 288px to 400px, to give the map their room,
+ * and the heading runs across both columns above them.
  *
  * The map's controls sit in a toolbar above it, not on it: the filter buttons, in their inline
  * look (one Filters button on a phone), and settings. Over the filters' own view, which asks the same questions, find-me stands
@@ -295,6 +312,45 @@ const CLASS_VIEWS = new Set<string>(['event', 'register'] satisfies StackEntry['
 const NO_FILTER_MENUS = new Set<string>(['filters', ...CLASS_VIEWS])
 // The toolbar's distance above the map, `mt-3`, which is also the rows' gap.
 const TOOLBAR_GAP = 12
+
+// The side panel's 240px and its 16px inset from the map's edge (`w-[240px] end-4` below), which
+// the camera's padding and the map's corners keep clear of.
+const SIDE_PANEL_SPACE_PX = 256
+
+/**
+ * The filters open on the inline map's right side, where a page asks for them there
+ * (`filters=side`) and the map is wide enough to spare them (`@min-sy-panel:`); narrower, the
+ * toolbar's buttons stand in. The width is decided in CSS, so there is no first frame of the
+ * wrong one, and read back off the panel's own box only to say whether it is on screen.
+ *
+ * The inline map's controller writes no padding, since the store's margin-only default is its
+ * padding, so this adds the panel's share while it shows and gives the default back. It mounts
+ * and unmounts with the inline map, so the expanded map's own padding is never overwritten.
+ */
+function SideFilters() {
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null)
+  const shown = useHeight(panel) > 0
+
+  useEffect(() => {
+    if (!shown) return
+    const base = usePaddingState.getInitialState().padding
+    const { setPadding } = usePaddingState.getState()
+
+    setPadding({ ...base, right: (base.right ?? 0) + SIDE_PANEL_SPACE_PX })
+
+    return () => setPadding(base)
+  }, [shown])
+
+  return (
+    <div
+      ref={setPanel}
+      // Above the curtain that frosts the canvas until the camera arrives, as Mapbox's corners are.
+      className="absolute end-4 top-4 z-20 hidden max-h-[calc(100%-32px)] w-[240px] flex-col @min-sy-panel:flex"
+    >
+      <FilterSidePanel className="min-h-0" />
+    </div>
+  )
+}
 
 export function InlineColumns({
   heading,
@@ -312,7 +368,10 @@ export function InlineColumns({
   // A class's own sign-up keeps its split, so opening it moves no column.
   const topKind = resolveStack(pathname).at(-1)?.kind
   const classPage = CLASS_VIEWS.has(topKind ?? '')
+  const filtering = !NO_FILTER_MENUS.has(topKind ?? '')
+  const sidePanel = filtering && embed.config.filters === 'side'
   const [grid, setGrid] = useState<HTMLDivElement | null>(null)
+  const [headingCell, setHeadingCell] = useState<HTMLDivElement | null>(null)
   const [headingBox, setHeadingBox] = useState<HTMLDivElement | null>(null)
   const [above, setAbove] = useState<HTMLDivElement | null>(null)
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null)
@@ -320,14 +379,15 @@ export function InlineColumns({
   const headingHeight = useHeight(headingBox)
   const toolbarHeight = useHeight(toolbar)
   // What sits beside the square in the sticky column, which the square gives way to: the toolbar
-  // and its gap, and the aside.
-  const besideHeight = toolbarHeight + TOOLBAR_GAP + useHeight(aside)
+  // and its gap where it shows, and the aside.
+  const besideHeight = (toolbarHeight > 0 ? toolbarHeight + TOOLBAR_GAP : 0) + useHeight(aside)
   // Under the map only beside it: a narrow page stacks the map above the content, where a
   // class's Register pins to the screen's bottom and its actions follow its details instead.
   const sideBySide = useTwoColumns(grid)
+  const headingAcross = useSpansRow(headingCell)
   // Side by side, the toolbar sits across from the heading, their bottoms level: whichever is
-  // shorter starts lower by the difference.
-  const lift = sideBySide ? headingHeight - toolbarHeight : 0
+  // shorter starts lower by the difference. A heading across both columns has nothing beside it.
+  const lift = sideBySide && !headingAcross ? headingHeight - toolbarHeight : 0
 
   return (
     <div
@@ -343,10 +403,21 @@ export function InlineColumns({
           (classPage
             ? '@min-sy-cols:grid-cols-[3fr_minmax(352px,2fr)]'
             : '@min-sy-cols:grid-cols-[minmax(352px,2fr)_3fr]'),
+        // With the filters on the map, the list gives the map room to hold them: 30% of the
+        // widget, between 288px and 400px. The calendar keeps its share for the month's grid.
+        sidePanel &&
+          topKind !== 'calendar' &&
+          '@min-sy-panel:grid-cols-[clamp(288px,30%,400px)_1fr]',
       )}
+      style={{ '--sy-inline-top': `${top}px` } as CSSProperties}
     >
       <div
-        className="min-w-0 @min-sy-cols:col-start-1 @min-sy-cols:row-start-1"
+        ref={setHeadingCell}
+        className={clsx(
+          'min-w-0 @min-sy-cols:col-start-1 @min-sy-cols:row-start-1',
+          // Over the narrowed list, a place's name would wrap to three lines.
+          sidePanel && '@min-sy-panel:col-span-full',
+        )}
         style={{ paddingTop: Math.max(0, -lift) }}
       >
         <div ref={setHeadingBox}>
@@ -356,25 +427,32 @@ export function InlineColumns({
       </div>
       {hasMap && (
         <div
-          className="px-gutter @min-sy-cols:col-start-2 @min-sy-cols:row-span-2 @min-sy-cols:row-start-1 @min-sy-cols:ps-0"
+          className={clsx(
+            'px-gutter @min-sy-cols:col-start-2 @min-sy-cols:row-span-2 @min-sy-cols:row-start-1 @min-sy-cols:ps-0',
+            sidePanel && '@min-sy-panel:row-[2]',
+          )}
           style={{ paddingTop: Math.max(0, lift) }}
         >
           <div
             // The toolbar, the map and what the view puts under it stick together. The square is
-            // capped to what fits below the header beside them, so all of it stays in view.
-            className="@min-sy-cols:sticky @min-sy-cols:top-[calc(var(--sy-inline-top,0px)+16px)] @min-sy-cols:ms-auto @min-sy-cols:max-w-[calc(100vh-var(--sy-inline-top,0px)-32px-var(--sy-beside-h,0px))]"
-            style={
-              {
-                '--sy-inline-top': `${top}px`,
-                '--sy-beside-h': `${besideHeight}px`,
-              } as CSSProperties
-            }
+            // capped to what fits below the header beside them, so all of it stays in view. With
+            // the filters on it, the map keeps its column's width instead and only its height is
+            // capped: a narrower square would open a gap beside the list.
+            className={clsx(
+              '@min-sy-cols:sticky @min-sy-cols:top-[calc(var(--sy-inline-top,0px)+16px)] @min-sy-cols:ms-auto @min-sy-cols:max-w-[calc(100vh-var(--sy-inline-top,0px)-32px-var(--sy-beside-h,0px))]',
+              sidePanel && '@min-sy-panel:max-w-none',
+            )}
+            style={{ '--sy-beside-h': `${besideHeight}px` } as CSSProperties}
           >
-            <div ref={setToolbar}>
+            <div
+              ref={setToolbar}
+              // Where the side panel shows, it asks the filter questions itself, and the host
+              // page's language and the visitor's own light or dark setting stand in for the
+              // settings menu, so the row has nothing left to hold.
+              className={clsx(sidePanel && '@min-sy-panel:hidden')}
+            >
               <MapControls
-                filterMenus={
-                  NO_FILTER_MENUS.has(topKind ?? '') ? undefined : <FilterMenus collapse />
-                }
+                filterMenus={filtering && <FilterMenus collapse />}
                 // A class's own page has nothing to look for near the visitor.
                 findMe={!classPage}
                 variant="inline"
@@ -383,16 +461,31 @@ export function InlineColumns({
             <div
               // ⚠ `contain: layout` makes this box the containing block for the canvas, which is
               // fixed. `transform-gpu` gives WebKit's compositor the same box to clip it to (#424).
-              className="relative mt-3 h-[clamp(180px,33vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto"
+              className={clsx(
+                'relative mt-3 h-[clamp(180px,33vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto',
+                // Mapbox's right-hand corners, the credits and the wordmark, move in beside it.
+                sidePanel &&
+                  // ⚠ `w-full`: with an auto width, the square carries the height cap over to the
+                  // width and the map shrinks back into a smaller square.
+                  '@min-sy-panel:mt-0 @min-sy-panel:max-h-[calc(100vh-var(--sy-inline-top,0px)-32px-var(--sy-beside-h,0px))] @min-sy-panel:w-full @min-sy-panel:[--sy-map-end:256px]',
+              )}
             >
               {map}
+              {map && sidePanel && <SideFilters />}
             </div>
             <div ref={setAside} className="flex flex-col gap-4 pt-4 empty:hidden" />
           </div>
         </div>
       )}
       {/* The page heading sets the width here, so the bands' own cap is lifted. */}
-      <div className="flex min-w-0 flex-col pt-2 [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2 @min-sy-cols:pt-0">
+      <div
+        className={clsx(
+          'flex min-w-0 flex-col pt-2 [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2 @min-sy-cols:pt-0',
+          // Beside the side filters, the place search is where a visitor says where, so it stays
+          // in view while the list scrolls.
+          sidePanel && '@min-sy-panel:sticky-search',
+        )}
+      >
         <InlineAboveProvider value={above}>
           <InlineAsideProvider value={sideBySide ? aside : null}>{children}</InlineAsideProvider>
         </InlineAboveProvider>
@@ -423,6 +516,30 @@ function useTwoColumns(grid: HTMLElement | null) {
   }, [grid])
 
   return two
+}
+
+/**
+ * Whether a grid item runs across every column (`col-span-full`), read off its computed style
+ * like `useTwoColumns`. The item's own box is observed, not the grid's: a route that adds or drops
+ * the span changes the item's width while the grid's stays put.
+ */
+function useSpansRow(item: HTMLElement | null) {
+  const [spans, setSpans] = useState(false)
+
+  useLayoutEffect(() => {
+    if (!item) return
+    const read = () => setSpans(getComputedStyle(item).gridColumnEnd === '-1')
+
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(read)
+
+    observer.observe(item)
+
+    return () => observer.disconnect()
+  }, [item])
+
+  return spans
 }
 
 /** An element's height, kept current; 0 while it is absent or hidden. */

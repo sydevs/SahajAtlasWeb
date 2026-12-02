@@ -23,7 +23,7 @@ import {
   regionsQuery,
   searchedRegionRoute,
 } from '@/config/api'
-import { useApproxLocation, useCameraHistory, useSearchFocus } from '@/config/store'
+import { useApproxLocation, useCameraHistory } from '@/config/store'
 import { useWidgetMode } from '@/config/mode'
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useEventFilters } from '@/hooks/use-filters'
@@ -287,41 +287,6 @@ export function SearchField({
 } = {}) {
   const { t } = useTranslation()
   const box = useRef<HTMLDivElement>(null)
-
-  // Takes focus when asked to (`useSearchFocus`), on mount or while already on screen beside the
-  // filter buttons. The geocoder renders its input a moment after mounting, so this watches for it
-  // rather than waiting a set time, as `Modal`'s first-field focus does. The request is cleared only
-  // once the input has the focus, so the field's own re-render cannot drop it first.
-  useEffect(() => {
-    const host = box.current
-
-    if (!host) return
-
-    let watch: MutationObserver | undefined
-    const focusInput = () => {
-      const input = host.querySelector('input')
-
-      if (!input) return false
-      input.focus({ preventScroll: true })
-      useSearchFocus.getState().consume()
-
-      return true
-    }
-    const take = () => {
-      if (!useSearchFocus.getState().requested || focusInput()) return
-      watch?.disconnect()
-      watch = new MutationObserver(() => focusInput() && watch?.disconnect())
-      watch.observe(host, { childList: true, subtree: true })
-    }
-
-    take()
-    const unsubscribe = useSearchFocus.subscribe(take)
-
-    return () => {
-      unsubscribe()
-      watch?.disconnect()
-    }
-  }, [])
   const navigate = useAtlasNavigate()
   const queryClient = useQueryClient()
   const { pathname } = useLocation()
@@ -562,7 +527,7 @@ export function EmptyEventList() {
  * The location line under the place search: one obvious way to classes near the visitor. With a
  * guessed town it offers it ("Classes near Prague ›"), and its × removes a wrong guess for the
  * visit. On the first screen a line with no guess asks for the visitor's position instead
- * ("Classes near me ›"), through the filters' Near me; a refusal takes the line away.
+ * ("Classes near me ›"), through the locator find-me shares; a refusal takes the line away.
  *
  * Shown only where it helps: the first screen, and another country's page. Never a region, a
  * city or the visitor's own country, never during a place search, nor where nothing is within
@@ -581,8 +546,7 @@ function LocationLine({ near, onRefused }: { near: SearchNear; onRefused: () => 
   const home = near === 'home'
   const regionCenter = home ? undefined : near.center
   const shown = locationLineHere(near, countryCode)
-  // The filters' Near me, here as a line: a map-less embed promises no Mapbox calls, so there it
-  // searches the coordinates unnamed.
+  // A map-less embed promises no Mapbox calls, so there it searches the coordinates unnamed.
   // A refusal takes the line away, so the cursor goes to the search.
   const { status, locate } = useNearMe({
     naming: hasMap,

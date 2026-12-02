@@ -19,8 +19,8 @@ export type PositionSource = (answer: PositionAnswer) => void
 
 /**
  * The visitor's position, for every control that asks: the map's "find my location" and the
- * filters' Near me. While the map is mounted its GeolocateControl is the source, so every
- * request draws the blue dot; without a map the browser is asked directly.
+ * place search's "Classes near me". While the map is mounted its GeolocateControl is the source,
+ * so every request draws the blue dot; without a map the browser is asked directly.
  *
  * The request's phase is shared (`lib/locate-machine.ts`), so every control shows the same
  * one; each control still ACTS only on the requests it made.

@@ -167,10 +167,13 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
  */
 export function MapLayer({
   onTap,
+  cooperative,
   controls = true,
   action,
 }: {
   onTap?: () => void
+  /** Leave the wheel to the page (`Mapbox`'s `cooperative`). */
+  cooperative?: boolean
   controls?: boolean
   /** The map's one action, bottom left, placed by Mapbox (`MapAction`). */
   action?: ReactNode
@@ -184,6 +187,7 @@ export function MapLayer({
             <MapControls filterMenus={<FilterMenus variant="floating" />} variant="floating" />
           )
         }
+        cooperative={cooperative}
         onTap={onTap}
       />
       <MapCurtain />
@@ -202,7 +206,7 @@ export function MapProviders({
   children: ReactNode
   inline?: boolean
 }) {
-  // One locator for the map's find-me and the filters' Near me, gone with this map.
+  // One locator for the map's find-me and the place search's "Classes near me", gone with this map.
   return (
     <LocatorProvider>
       {useWidgetMode().hasMap ? (
