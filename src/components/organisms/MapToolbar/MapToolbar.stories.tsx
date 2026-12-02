@@ -2,16 +2,26 @@ import type { Story, StoryDefault } from '@ladle/react'
 import type { LocatePhase } from '@/lib/locate-machine'
 
 import { type ReactNode, useEffect } from 'react'
+import { CalendarDays } from 'lucide-react'
 
 import { StorySection, StoryWrapper } from '../../ladle'
 
-import { MapControls } from './MapControls'
+import { MapToolbar } from './MapToolbar'
 
+import { Button } from '@/components/atoms/Button'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { useFindMe } from '@/components/organisms/Mapbox/find-me'
 import { LocatorProvider, useLocator } from '@/hooks/use-locator'
 
 export default { title: 'Organisms' } satisfies StoryDefault
+
+/** What a list's view puts at the inline row's start (`CalendarButton`, which needs a drawer). */
+const Calendar = () => (
+  <Button className="shrink-0" color="primary" size="sm" variant="flat">
+    <CalendarDays aria-hidden size={18} />
+    Calendar
+  </Button>
+)
 
 /** A stand-in for the map behind the floating look. */
 const MapBackdrop = ({ children }: { children: ReactNode }) => (
@@ -42,7 +52,7 @@ function PlayPhase({ phase }: { phase: LocatePhase }) {
 }
 
 /**
- * MapControls — the map's controls: the filter buttons where they show, "Find my location", and
+ * MapToolbar — the map's toolbar: the filter buttons where they show, "Find my location", and
  * the settings menu.
  *
  * **Floating** sits in the full map's top-right corner, over the credits (`MapCorner`); its
@@ -65,22 +75,39 @@ export const Default: Story<{ findMe: LocatePhase }> = ({ findMe }) => {
           title="Floating"
         >
           <MapBackdrop>
-            <MapControls />
+            <MapToolbar />
           </MapBackdrop>
         </StorySection>
 
         <StorySection
-          description="The toolbar above the inline embed's map: the filter buttons, then settings."
+          description="The toolbar above the inline embed's map, beside a list: a list's Calendar at its start, the filter buttons over the map's right, then settings."
           title="Inline"
         >
-          <MapControls filterMenus={<FilterMenus />} variant="inline" />
+          <div className="@container">
+            <MapToolbar filterMenus={<FilterMenus />} leading={<Calendar />} variant="inline" />
+          </div>
+        </StorySection>
+
+        <StorySection
+          description="On a phone, over a map strip as wide as the page: one Filters button, and everything but settings at the left edge."
+          title="Inline, on a phone"
+        >
+          <div className="@container w-[360px] max-w-full">
+            <MapToolbar
+              filterMenus={<FilterMenus collapse />}
+              leading={<Calendar />}
+              variant="inline"
+            />
+          </div>
         </StorySection>
 
         <StorySection
           description="Over the filters' own view, which asks the same questions, find-me stands in for the buttons."
           title="Inline, without the filter buttons"
         >
-          <MapControls variant="inline" />
+          <div className="@container">
+            <MapToolbar variant="inline" />
+          </div>
         </StorySection>
 
         <div />
@@ -89,7 +116,7 @@ export const Default: Story<{ findMe: LocatePhase }> = ({ findMe }) => {
   )
 }
 
-Default.storyName = 'Map Controls'
+Default.storyName = 'Map Toolbar'
 Default.args = { findMe: 'idle' }
 Default.argTypes = {
   findMe: {

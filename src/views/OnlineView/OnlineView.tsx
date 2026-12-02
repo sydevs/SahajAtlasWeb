@@ -12,7 +12,13 @@ import { useMapController } from '@/hooks/use-map-controller'
 import { childRoute, hasActiveFilters } from '@/lib/shape'
 import { NavHeader } from '@/views/nav'
 import { pageHeader } from '@/views/nav-names'
-import { EmptyEventList, useFrameOnTop, useFrameableRegion } from '@/views/shared'
+import {
+  CalendarButton,
+  EmptyEventList,
+  useFrameOnTop,
+  useFrameableRegion,
+  useOnlineCalendarPath,
+} from '@/views/shared'
 
 // The online-classes drawer, at route `<region-path>/online`. It lists the placeless online
 // events rolled up under a region, on their own, so the region page's list stays a clean set
@@ -31,6 +37,7 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
   // moves nothing — exactly the region this drawer lists. The camera climbs to the nearest
   // ancestor it can frame; the list still renders `region`.
   const framed = useFrameableRegion(regionSlug)
+  const calendarPath = useOnlineCalendarPath(regionSlug)
 
   // Frame it only when this drawer is the session entry point, meaning a fresh deep link.
   // Opening it in-session leaves the camera where it is. Online events have no location of
@@ -60,7 +67,11 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
     <>
       {/* The region name, falling back to "All classes are free" — the line that states it once
           per list, since no Free chip repeats on the cards (issue #52). */}
-      <NavHeader subtitle={subtitle} title={title} />
+      <NavHeader
+        actions={<CalendarButton inlineOnly to={calendarPath} />}
+        subtitle={subtitle}
+        title={title}
+      />
       <DrawerBody>
         <ActiveFilterChips />
         {events.length === 0 && hasActiveFilters(filters) ? (

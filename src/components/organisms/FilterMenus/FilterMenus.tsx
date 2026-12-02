@@ -423,7 +423,7 @@ export function FilterMenus({ variant = 'inline', collapse = false }: FilterMenu
   const row = (
     <div
       aria-label={t('filters.chrome.title')}
-      // On the map the row is part of Mapbox's control corner (`MapControls`), which places it.
+      // On the map the row is part of Mapbox's control corner (`MapToolbar`), which places it.
       // ⚠ Its widest is the map (`100cqw`, the map is the size container) less the side panel
       // (`DRAWER_W_PX`, its 16px inset and a 16px gap) and the column of buttons beside it, so it
       // wraps rather than running under the panel. `font-sans` undoes the map's own Helvetica.

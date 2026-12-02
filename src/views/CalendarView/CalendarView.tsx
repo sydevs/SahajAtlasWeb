@@ -3,7 +3,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { DateTime } from 'luxon'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, List } from 'lucide-react'
 
 import { MonthView } from './MonthView'
 import { WeekList } from './WeekList'
@@ -18,6 +18,7 @@ import { regionRoute } from '@/config/api/fetch'
 import { useIsWideWidget } from '@/config/responsive'
 import { useCalendarPosition } from '@/config/store'
 import { useEventFilters } from '@/hooks/use-filters'
+import { InlineTools } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
 import {
   type CalendarViewName,
@@ -117,10 +118,12 @@ function CalendarHeader({
 
   const pick = (day: string) => (isWeek ? setView('week', weekFrom(day, today)) : setFocused(day))
 
-  // The place's own list. Opened from it, the calendar steps back to it, so flipping between the
-  // two never piles up entries behind Back.
+  // The list it was opened from — the place's own, the search results or the online classes —
+  // which it steps back to, so flipping between the two never piles up entries behind Back. Opened
+  // from anywhere else, the place's own list.
+  const lists = [place.path, '/search', `${place.path === '/' ? '' : place.path}/online`]
   const goToList = () =>
-    cameFrom(location, place.path)
+    lists.some((route) => cameFrom(location, route))
       ? dismiss()
       : navigate(place.path, { replace: true, state: location.state })
 
@@ -156,6 +159,14 @@ function CalendarHeader({
           </div>
         )}
       </div>
+      {/* Inline, the way back to the list also leads the toolbar above the map, where a list's
+          Calendar sits. */}
+      <InlineTools>
+        <Button className="shrink-0" color="primary" size="sm" variant="flat" onClick={goToList}>
+          <List aria-hidden size={18} />
+          {t('calendar.view_list')}
+        </Button>
+      </InlineTools>
       {/* Pulled down to the peek, the way to raise the sheet again, as every other header has. */}
       <ExpandSheetButton />
       <DrawerTitle title={place.name ?? t('calendar.title')} />

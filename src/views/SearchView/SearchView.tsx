@@ -8,7 +8,14 @@ import { useViewState } from '@/config/store'
 import { useMapController } from '@/hooks/use-map-controller'
 import { listResetKey, parseBounds, parseCenter } from '@/lib/shape'
 import { BackButton } from '@/views/nav'
-import { ExpandSheetButton, FilterButton, SearchField, useFrameOnTop } from '@/views/shared'
+import {
+  CalendarButton,
+  ExpandSheetButton,
+  FilterButton,
+  SearchField,
+  useFrameOnTop,
+  useSearchCalendarPath,
+} from '@/views/shared'
 import { ErrorPanel } from '@/views/fallbacks'
 
 // The search view, at route `/search`. It ranks events by distance from the geocoded place
@@ -38,6 +45,7 @@ export function SearchView() {
   // What the list boundary below resets on — see `listResetKey`: everything that changes
   // WHAT is queried, minus `?q`.
   const resetKey = useMemo(() => listResetKey(searchParams), [searchParams])
+  const calendarPath = useSearchCalendarPath()
 
   return (
     <>
@@ -52,6 +60,7 @@ export function SearchView() {
       <DrawerToolbar>
         <ListToolbar end={<SortMenu />}>
           <FilterButton />
+          <CalendarButton inlineOnly to={calendarPath} />
         </ListToolbar>
       </DrawerToolbar>
       <DrawerBody>

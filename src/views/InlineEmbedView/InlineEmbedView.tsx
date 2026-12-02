@@ -46,7 +46,7 @@ import {
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
 import { headingPlace, namesPagePlace } from '@/views/InlineEmbedView/heading-place'
 import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
-import { MapControls } from '@/components/organisms/MapControls'
+import { MapToolbar } from '@/components/organisms/MapToolbar'
 import {
   InlineAboveProvider,
   InlineAsideProvider,
@@ -434,6 +434,10 @@ export function InlineColumns({
   // Side by side, the toolbar sits across from the heading, their bottoms level: whichever is
   // shorter starts lower by the difference. A heading across both columns has nothing beside it.
   const lift = sideBySide && !headingAcross ? headingHeight - toolbarHeight : 0
+  // Not while the side filters take the toolbar's row away, nor with no map: a view's Calendar
+  // or List stays in its own row then.
+  const toolbarTarget = hasMap && !(sidePanel && headingAcross) ? tools : null
+  const inlineTools = useMemo(() => ({ toolbar: toolbarTarget }), [toolbarTarget])
 
   return (
     <div
@@ -502,7 +506,7 @@ export function InlineColumns({
               // settings menu, so the row has nothing left to hold.
               className={clsx(sidePanel && '@min-sy-panel:hidden')}
             >
-              <MapControls
+              <MapToolbar
                 filterMenus={filtering && <FilterMenus collapse />}
                 // A class's own page has nothing to look for near the visitor.
                 findMe={!classPage}
@@ -551,19 +555,13 @@ export function InlineColumns({
       )}
       {/* The page heading sets the width here, so the bands' own cap is lifted. */}
       <div
-        className={clsx(
-          'flex min-w-0 flex-col pt-2 [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2 @min-sy-cols:pt-0',
-          // Beside the side filters, the place search is where a visitor says where, so it stays
-          // in view while the list scrolls.
-          sidePanel && '@min-sy-panel:sticky-search',
-        )}
+        // The place search is where a visitor says where, so it stays in view while the list
+        // scrolls.
+        className="sticky-search flex min-w-0 flex-col pt-2 [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2 @min-sy-cols:pt-0"
       >
         <InlineAboveProvider value={above}>
           <InlineAsideProvider value={sideBySide ? aside : null}>
-            {/* Not while the side filters take the toolbar's row away, nor with no map. */}
-            <InlineToolsProvider value={hasMap && !(sidePanel && headingAcross) ? tools : null}>
-              {children}
-            </InlineToolsProvider>
+            <InlineToolsProvider value={inlineTools}>{children}</InlineToolsProvider>
           </InlineAsideProvider>
         </InlineAboveProvider>
       </div>

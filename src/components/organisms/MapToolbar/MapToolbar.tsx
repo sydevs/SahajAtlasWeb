@@ -11,7 +11,7 @@ import { useIsShortViewport } from '@/config/responsive'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useLocateState } from '@/hooks/use-locator'
 
-export type MapControlsProps = {
+export type MapToolbarProps = {
   /**
    * `floating` (default): lifted off the map, a column in its top-right corner (`Mapbox`'s
    * `controls`). `inline`: a row in the toolbar above the inline embed's map.
@@ -27,7 +27,7 @@ export type MapControlsProps = {
    * look for near the visitor, such as a class's own.
    */
   findMe?: boolean
-  /** Inline only: what the row leads with, at its start: a place's Calendar. */
+  /** Inline only: what the row leads with, at its start: a list's Calendar, or the calendar's List. */
   leading?: ReactNode
 }
 
@@ -76,17 +76,17 @@ function FindMe({ floating }: { floating: boolean }) {
 }
 
 /**
- * The map's controls: the filter buttons where they show, "Find my location" where they do not
+ * The map's toolbar: the filter buttons where they show, "Find my location" where they do not
  * (the place search offers it there), and the settings menu. Floating in the full map's corner, or
- * a row in the toolbar above the inline embed's map. The credits are not here: they belong to the
- * map itself (`MapCorner`).
+ * a row above the inline embed's map, led there by a list's Calendar or the calendar's List. The
+ * credits are not here: they belong to the map itself (`MapCorner`).
  */
-export const MapControls = memo(function MapControls({
+export const MapToolbar = memo(function MapToolbar({
   variant = 'floating',
   filterMenus,
   findMe = true,
   leading,
-}: MapControlsProps) {
+}: MapToolbarProps) {
   const claimed = useFilterButtonsShown()
   // A phone on its side is too short for a column, so the buttons run as a row there, clear of
   // the short window's sheet, which `DrawerStack` caps by the same signal.
@@ -98,8 +98,12 @@ export const MapControls = memo(function MapControls({
     return (
       <div className="flex items-start gap-1">
         {leading}
-        <div className="flex min-w-0 flex-1 justify-end">{menus}</div>
-        {findMe && !menus && <FindMe floating={false} />}
+        {/* Over a map strip as wide as the page, on a phone, the controls start at its left edge,
+            where the list below them starts; beside a list, they sit over the map's right. */}
+        <div className="flex min-w-0 flex-1 items-start gap-1 @min-sy-cols:justify-end">
+          {menus}
+          {findMe && !menus && <FindMe floating={false} />}
+        </div>
         <SettingsMenu align="end" className="-me-1.5 pointer-coarse:-me-3" variant="ghost" />
       </div>
     )

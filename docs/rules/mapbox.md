@@ -373,7 +373,7 @@ mount order with Mapbox's own margins, and lining them up with a control of ours
 exactly the stylesheet rules above. So `MapCorner` is a single `useControl` whose element lays
 out its own children: a slot the map's `controls` prop portals into, then the credits.
 
-- **The controls are the `MapControls` organism, which knows nothing of Mapbox.** The full and
+- **The controls are the `MapToolbar` organism, which knows nothing of Mapbox.** The full and
   expanded maps hand it to the corner, `floating`: the filter buttons beside a column of find-me
   and settings, each a floating `Button` drawing its name out of its end in a `HoverLabel`, the
   same pill shape as the credits button opened. The inline map hands the corner nothing: the same

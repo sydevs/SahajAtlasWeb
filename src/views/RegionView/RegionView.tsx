@@ -22,6 +22,7 @@ import { usePostEventFeedback } from '@/hooks/use-post-event-feedback'
 import { usePrefetchEvents } from '@/hooks/use-prefetch-event'
 import { useWidgetMode } from '@/config/mode'
 import {
+  calendarPath,
   childRoute,
   climbDestination,
   hasActiveFilters,
@@ -141,7 +142,7 @@ export function RegionView({ slug }: { slug: string }) {
       <NavHeader
         actions={
           <>
-            <CalendarButton regionSlug={region.slug} />
+            <CalendarButton to={calendarPath(region.slug)} />
             <FilterButton iconOnly />
           </>
         }

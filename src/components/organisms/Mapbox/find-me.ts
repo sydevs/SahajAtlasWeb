@@ -9,7 +9,7 @@ type FindMeState = {
 
 /**
  * "Find my location" as the map publishes it, so its button can render outside the map — in the
- * inline toolbar — as well as in the map's corner (`MapControls`). The map owns the request and its
+ * inline toolbar — as well as in the map's corner (`MapToolbar`). The map owns the request and its
  * failure dialog (`use-locate.ts`); the button only reads and calls. The phase it draws is not
  * here: every control reads that off the shared request (`hooks/use-locator.tsx`).
  */

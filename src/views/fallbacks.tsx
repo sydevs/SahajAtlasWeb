@@ -17,7 +17,7 @@ import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { classifyError, errorMessage } from '@/lib/report'
-import { baseStackEntry, nearestKnownRegion, resolveStack } from '@/lib/shape'
+import { baseStackEntry, calendarPath, nearestKnownRegion, resolveStack } from '@/lib/shape'
 import {
   CALENDAR_HEADER,
   LOADING_BODY_CLIP,
@@ -227,7 +227,7 @@ export function DrawerChrome({
       actions={
         entry.kind === 'region' && !notFound ? (
           <>
-            <CalendarButton regionSlug={entry.slug} />
+            <CalendarButton to={calendarPath(entry.slug)} />
             <FilterButton iconOnly />
           </>
         ) : entry.kind === 'calendar' ? (

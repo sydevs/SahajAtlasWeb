@@ -47,9 +47,9 @@ import {
   activeFilterCount,
   ancestorSlugs,
   atlasDepth,
-  calendarPath,
   cameFrom,
   filtersFromParams,
+  filtersToParams,
   isCanonicalPath,
   placeSearchPath,
   preserveSearchState,
@@ -155,18 +155,22 @@ export const HEADER_CONTROL = { variant: 'ghost', isIconOnly: true, size: 'sm' }
 export const HEADER_EDGE = 'last:-me-1.5 pointer-coarse:last:-me-3'
 
 /**
- * "Calendar" on a place page: the calendar scoped to that place. Where the page was opened
- * from that calendar, this steps back to it, so flipping between the two never piles up entries
- * behind Back.
+ * "Calendar" on a list: the calendar of what it lists (`to`). Where the list was opened from that
+ * calendar, this steps back to it, so flipping between the two never piles up entries behind Back.
+ *
+ * Inline, it leads the toolbar above the map, or stays in the view's row where that toolbar is not
+ * on screen. `inlineOnly` is for a list that offers it only in the inline embed: the search
+ * results and the online classes. A place page offers it everywhere.
  */
-export function CalendarButton({ regionSlug }: { regionSlug: string }) {
+export function CalendarButton({ to, inlineOnly = false }: { to: string; inlineOnly?: boolean }) {
   // Renders in the fallback chrome too, so it must not suspend (see `HEADER_CONTROL`).
   const { t } = useTranslation()
   const navigate = useAtlasNavigate()
   const location = useLocation()
   const { dismiss } = useDrawerControl()
-  const tools = useInlineTools() !== null
-  const to = calendarPath(regionSlug)
+  const inline = useInlineTools()
+
+  if (inlineOnly && !inline) return null
 
   const button = (
     <Button
@@ -181,8 +185,23 @@ export function CalendarButton({ regionSlug }: { regionSlug: string }) {
     </Button>
   )
 
-  // Inline, it leads the toolbar above the map, in the row with the filter buttons.
-  return tools ? <InlineTools>{button}</InlineTools> : button
+  return inline?.toolbar ? <InlineTools>{button}</InlineTools> : button
+}
+
+/**
+ * The calendar of the search results: their filters, place included. The searched point is not a
+ * place, so a calendar opened from it covers the filters' place, or the world without one.
+ */
+export function useSearchCalendarPath() {
+  return withQuery('/calendar', filtersToParams(useEventFilters()))
+}
+
+/** The calendar of a place's online classes: that place, online only, with the list's filters. */
+export function useOnlineCalendarPath(regionSlug: string) {
+  return withQuery(
+    '/calendar',
+    filtersToParams({ ...useEventFilters(), format: 'online', region: regionSlug || null }),
+  )
 }
 
 // A sheet pulled down to its peek says how to raise it again. The handle does this too, but a
