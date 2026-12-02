@@ -4,7 +4,7 @@ import livePreview from './protocol'
 
 import { SERVER_ORIGIN } from '@/components/live-preview/populate'
 import { paletteReport, type PaletteRoles, type ThemeMode } from '@/config/theme/palette'
-import { applyTheme } from '@/hooks/use-theme'
+import { initTheme } from '@/hooks/use-theme'
 
 /** What the CMS sends the atlas, and what the atlas sends back. */
 export const PREVIEW_MODE_MESSAGE = 'sahaj-atlas:preview-mode'
@@ -72,7 +72,9 @@ export function startClientsPreview(repaint: (brand: PaletteRoles) => void): () 
     }
 
     if (message?.type === PREVIEW_MODE_MESSAGE && isTheme(message.mode)) {
-      applyTheme(message.mode)
+      // `initTheme`, not `applyTheme`: it also stops the system watcher, which would otherwise
+      // repaint over the mode the manager picked the next time the OS flips.
+      initTheme(message.mode)
       paint()
     }
   }

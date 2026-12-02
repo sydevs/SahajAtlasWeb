@@ -581,8 +581,8 @@ html.sy-atlas {
   z-index: 20;
 }
 
-/* The map is the size container its control corner measures against: the filter menus beside the
-   column cap their width to what the side panel leaves (`FilterMenus`). */
+/* The map is the size container its control corner measures against: the filter menus in that
+   corner cap their width to what the side panel leaves (`FilterMenus`). */
 .mapboxgl-map {
   container-type: inline-size;
 }
@@ -597,9 +597,9 @@ html.sy-atlas {
   margin-top: 40px;
 }
 
-/* Mapbox's credits, which sit beside the map's control column (`Mapbox/MapControls`) in Mapbox's
-   own look. Inside our element, Mapbox's corner margins and float would push it off the column's
-   top edge, so they are reset; the column's own gap spaces it. On a touch screen it gets the 44px
+/* Mapbox's credits, which sit under the map's controls row (`Mapbox/MapControls`) in Mapbox's
+   own look. Inside our element, Mapbox's corner margins and float would push it off the row's
+   edge, so they are reset; the control's own gap spaces it. On a touch screen it gets the 44px
    tap area every other control has, without growing the 24px button.
    `attribution.test.ts` fails if a mapbox-gl upgrade renames the classes this targets. */
 /* Centred under the 40px buttons above it while closed; open, it grows leftward from there. */

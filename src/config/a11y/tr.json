@@ -7,7 +7,6 @@
   "common": {
     "loading": "Yükleniyor…",
     "finding_classes": "Dersler aranıyor…",
-    "settings": "Ayarlar",
     "expanded_map": "Harita"
   },
   "event": {

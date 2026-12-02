@@ -11,7 +11,7 @@ import { activateLivePreview, captureLivePreview } from './config/live-preview/b
 import { startClientsPreview } from './config/live-preview/clients'
 import { attributeEnabled } from './config/attributes'
 import { bootApproxLocation } from './config/store'
-import { initTheme } from './hooks/use-theme'
+import { initTheme, themeSetting } from './hooks/use-theme'
 import { reportIntegrationWarning } from './lib/report'
 import { FULL_SLOT, decideSlot, framed } from './lib/slot-decision'
 import { adoptStyles } from './styles/sheet'
@@ -27,6 +27,10 @@ const searchParams = new URLSearchParams(window.location.search)
 if (!atlasAuth.apiKey) {
   atlasAuth.apiKey = searchParams.get('key') || import.meta.env.VITE_SAHAJCLOUD_API_KEY
 }
+
+// The frame target takes `?theme=` as the loader does. Before the `/geo.js` wait below, which
+// would otherwise hold a dark-OS visitor on the light tokens for up to `GEO_WAIT_MS`.
+initTheme(themeSetting(searchParams.get('theme')))
 
 // Iframe-friendly content-only mode: `?map=0` (or `?map=false`) renders without
 // the Mapbox canvas. Default is the full map.
@@ -54,9 +58,6 @@ bootApproxLocation(
 // read first, off the original URL, so the scrub cannot drop them. No-op on every other
 // page load, which is all of them.
 const livePreviewPending = captureLivePreview()
-
-// Restore the persisted (or default) theme before first paint to avoid a flash.
-initTheme()
 
 /**
  * Is this the top document, or is it framed?

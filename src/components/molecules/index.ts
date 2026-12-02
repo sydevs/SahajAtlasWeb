@@ -10,8 +10,6 @@
 // bundler follows every re-export edge below, used or not, so one import
 // of this barrel from the shell puts all of it in the first download:
 // 30.9 KiB gz, measured. `src/Widget.standalone.test.ts` pins it.
-export { SettingsMenu } from './SettingsMenu'
-export type { SettingsMenuProps } from './SettingsMenu'
 
 // ActiveFilterChips — the applied filters as removable chips at the top
 // of the search results, rendered by the events list. It takes no props.
@@ -35,8 +33,7 @@ export type { SummaryListProps, SummaryListRow } from './SummaryList'
 export type { ListToolbarProps } from './ListToolbar'
 
 // SortMenu — the results-list sort selector (Recommended, Closest,
-// Soonest), persisted in `?sort=`. A Radix DropdownMenu radio group,
-// mirroring SettingsMenu.
+// Soonest), persisted in `?sort=`. A Radix DropdownMenu radio group.
 export { SortMenu } from './SortMenu'
 
 // Fallbacks — every state that leaves a viewer with no content, from

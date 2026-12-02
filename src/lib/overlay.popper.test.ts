@@ -51,19 +51,19 @@ const POPPER_PACKAGES =
 const MENUS: Record<string, string> = {
   'components/molecules/AddToCalendar/AddToCalendar.tsx': 'the add-to-calendar provider menu',
   'components/molecules/EventActions/EventActions.tsx': "an event's Directions and Contact menus",
-  'components/molecules/SettingsMenu/SettingsMenu.tsx': 'the cog, and its language submenu',
   'components/molecules/SortMenu/SortMenu.tsx': 'the results-list sort menu',
 }
 
 /** Why each one is here, so a removal is a decision rather than an accident. */
 const BOUNDED: Record<string, string> = {
-  'components/atoms/Menu/Menu.tsx': "the dropdown menus' surface and submenu surface",
+  'components/atoms/Menu/Menu.tsx': "the dropdown menus' surface",
   'components/atoms/Select/Select.tsx': 'the list picker',
 }
 
 /**
  * Every popper surface a module renders, as a JSX element — a popper package's `Content` or
- * `SubContent` part.
+ * `SubContent` part. Nothing renders a `SubContent` today; the pattern keeps one from slipping
+ * past if a submenu comes back.
  *
  * ⚠ It runs over `BOUNDED` alone, and must: the tag pattern matches any `X.Content`, so a menu's
  * own `<Menu.Content>` would read as a surface needing a boundary it cannot carry. A surface
@@ -106,7 +106,7 @@ describe('Radix poppers are bounded by the frame', () => {
   })
 
   it('names every component that imports one', () => {
-    // Two atoms, and nothing else. A menu composes Radix's Sub and RadioGroup through the parts
+    // Two atoms, and nothing else. A menu composes Radix's RadioGroup through the parts
     // `atoms/Menu` publishes, so reaching the package directly is now the anomaly this catches.
     const importers = SOURCE_FILES.filter((relative) => POPPER_PACKAGES.test(read(relative)))
 

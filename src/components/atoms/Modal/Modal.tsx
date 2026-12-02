@@ -12,8 +12,7 @@ import { overlayContainer } from '@/lib/overlay'
 // skin, which reuses the Drawer atom's tokens, so the two surfaces read as
 // one system. It portals into the themed widget root through
 // `overlayContainer()`, so an embedded modal inherits the brand variables
-// and the light/dark class. SettingsMenu and the Select listbox make the
-// same call.
+// and the light/dark class. The Menu and Select atoms make the same call.
 //
 // This is deliberately NOT part of the URL-driven drawer stack
 // (`src/views/`). A modal is ephemeral local state. It never appears in the

@@ -9,10 +9,9 @@ import { bootResources, i18nSharedOptions } from '@/config/i18n-options'
 // API, and since #198 the app's own strings come from one — so this file is the one place a
 // story's copy can come from, and it is the same text the widget boots with.
 //
-// It offers English only, on purpose. The language picker's rows come from
-// `sy-atlas-config.availableLocales` at runtime (`hooks/use-available-locales.ts`), so in a Ladle story
-// the menu shows the one language it can actually resolve, rather than ten rows that do nothing
-// when a reviewer clicks them.
+// It carries English only, on purpose. The offered languages come from
+// `sy-atlas-config.availableLocales` at runtime (`hooks/use-available-locales.ts`), and Ladle's
+// fixture offers English alone, so a story renders the one language it can actually resolve.
 //
 // Stories render this instance through <I18nextProvider> (see components.tsx). Both
 // `useTranslation()` and `useLocale()` read from it, so story text resolves offline.

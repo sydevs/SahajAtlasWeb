@@ -28,14 +28,14 @@ paths:
     unit of everything on this path: `?locale=`, the loader script's `locale=`,
     `availableLocales`, a query key, i18next's active language. Every symbol that
     handles one is named for it — `applyLocale`, `bootLocale`, `preferredLocale`,
-    `useAvailableLocales`, `currentLocales`.
+    `useAvailableLocales`.
     ⚠ `useLocale().formatLocale` is not one: it is the active locale written the way the
     visitor's browser region writes it (`en-CZ`, `en-GB-u-hc-h12`), for formatting dates and
     times only. Never fetch, store or key a query on it. ⚠ Its region is a date-order choice,
     not the visitor's, so a format reads `useLocale().formatRegion` instead — `src/AGENTS.md`
     § Dates and times owns that split, and loads for the files it constrains.
   - **Language** is a human language as CONTENT — an event's spoken language in a
-    filter, or a display name for one (`languageLabel`, `nativeLanguageLabel`), plus
+    filter, or a display name for one (`languageLabel`), plus
     `useLocale().languageCode`, the base subtag a font subset keys on.
   - **Translations** are the strings themselves: one bundle per locale
     (`TranslationTree`, `translationsQuery`, `config/translations/`).
@@ -67,10 +67,10 @@ paths:
     (sydevs/SahajCloud#1324): `emails` is its registrant mail, `seo` the atlas landing page's
     `<head>`, `event.auto_title` its auto-titles, and `common.chrome.widget_label` that page's
     fallback `<title>`. One file therefore answers who may name an atlas translation key.
-    ⚠ **That holds only once sydevs/SahajCloud#1324 drops SahajCloud's own fragment, and it has
-    not.** Both repos declare these four groups today, so whichever side merges first its composer
-    reports all 40 leaves as clashes and its own schema spec goes red. The fragment has to go in
-    the same window as this declaration.
+    ⚠ **SahajCloud's own fragment and the composer that merged it are gone**, so nothing there
+    can name an atlas key: the synced copy is the whole declaration, and a contract check in
+    SahajCloud's required CI refuses a hand edit to it. A key only that server reads — all 40 of
+    them — is added here, marked, and arrives on this repo's next merge.
     - **The mark is read, never a list of tab names**, by `englishDefaults`, the `DeclaredTranslations`
       type, `scripts/bundle-translation-defaults.mjs` and `TRANSLATION_SELECT` — so a marked key
       reaches no bundle and types no `t()` call. Dropping a mark ships email templates to every
@@ -109,8 +109,9 @@ paths:
   notes and bounds out of it, and the declaration whole does not fit `pnpm size`'s headroom. So a
   leaf may gain a note, a bound or a `renamedFrom` at no cost to a host page.
 - **`applyLocale` (`src/config/locale.ts`) is the ONE writer of the active
-  language.** Exactly two callers: `AppShell`'s layout effect and
-  `useLocale().setLocale`. Never call `i18n.changeLanguage` anywhere else — a
+  language.** Exactly one caller: `AppShell`'s layout effect. There is no
+  language picker; the language is detected, never chosen in the widget. Never call
+  `i18n.changeLanguage` anywhere else — a
   language change is a fetch, a resource write and a switch in that order, and PR
   #168 found that two owners of that sequence disagree within a frame, with the
   winner decided by effect ordering. `en` goes through the same path, which is what
@@ -128,9 +129,9 @@ paths:
   merges nothing and one of the two requests is read by nobody.
 - **The offered set is `sy-atlas-config.availableLocales`**, read at runtime through
   `useAvailableLocales()`. SahajCloud refuses to save a locale there until its translations
-  are published, so the picker may render it verbatim. Anything unusable — a failed
-  read, an empty array, a missing field — answers `['en']`: never offer a language
-  whose publication cannot be proven.
+  are published, so `preferredLocale` narrows against it verbatim. Anything unusable —
+  a failed read, an empty array, a missing field — answers `['en']`: never switch to a
+  language whose publication cannot be proven.
 - **`applyRequestContext` sets `?locale=` only when it is absent**
   (`src/config/api/client.ts`). The translations read names its own locale, and it is
   the one request whose locale is deliberately not the active language.
@@ -181,14 +182,14 @@ Eleven stores, each the single source of truth for its own slice:
   and the week it was sent from.
 - **`useReportModal`** — whether the report-issue modal is open, plus the thrown
   message when an error CTA opened it. A store, not local state, because its
-  three triggers (the settings cog, `ErrorFallback`, `DrawerErrorFallback`) sit
-  in unrelated subtrees, and the two error CTAs must reach a host mounted
+  two triggers (`ErrorFallback`, `DrawerErrorFallback`) sit
+  in unrelated subtrees, and both must reach a host mounted
   **outside** the ErrorBoundary rendering them. `ERROR_POLICY` decides whether
   either CTA renders at all — it suppresses `offline`, since connectivity is not
   ours to fix and the report POST needs the network that just failed (#89). It
   is **not** part of the drawer stack: it never appears in the URL, and
-  opening or closing it neither pushes nor pops history. The element that opened
-  it is kept beside the store (non-reactive) so focus can return there on close.
+  opening or closing it neither pushes nor pops history. Focus returns to the control that
+  opened it through the `Modal` atom's own `useOpenerRestore`, not through anything here.
 - **`useResultsReveal`** — how much of the search results list is showing: the
   row count, and whether the **distant** segment has been reached. Session-scoped
   (a reload starts at the first page — paging is a reading position, not a
@@ -221,9 +222,9 @@ Eleven stores, each the single source of truth for its own slice:
   provider renders `DrawerStack`, so a context would have to flow the wrong way, and
   the drawer must not import the map's hooks. It carries `null` wherever there is no
   bottom sheet, and the camera falls back to the open snap's height.
-- **`useMapControls`** — whether the map's control column (find-me, settings, the credits)
-  is hidden. `DrawerStack` sets it at the phone sheet's near-full stop, which covers all of the
-  column but a sliver of its top. A store for `useSheetCover`'s reason: whatever covers the map
+- **`useMapControls`** — whether the map's control column is hidden; `store.ts`'s own docblock
+  owns what the column holds. `DrawerStack` sets it at the phone sheet's near-full stop, which
+  covers all of the column but a sliver of its top. A store for `useSheetCover`'s reason: whatever covers the map
   decides, `Mapbox/MapControls` draws the column, and neither renders the other's context.
 - **`useBrowsedCountry`** — the ISO code of the last country page shown, which scopes
   the place search's suggestions. ⚠ **This is the one slice that looks like it belongs
