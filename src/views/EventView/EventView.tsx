@@ -1,8 +1,9 @@
 import { Suspense, lazy, useState } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { Check } from 'lucide-react'
+import { Check, Flag } from 'lucide-react'
 
 import { Alert } from '@/components/atoms/Alert'
+import { controlSurface } from '@/components/atoms/Button'
 import { DrawerBody, DrawerFooter, STICKY_FOOTER_CLEARANCE } from '@/components/atoms/Drawer'
 import { Link } from '@/components/atoms/Link'
 import { EventMetadata, ResetErrorBoundary } from '@/components/molecules'
@@ -50,6 +51,10 @@ const loadEventDetails = () =>
 // body. On the mobile map sheet, Register lives in a sticky bar pinned to the viewport edge,
 // via the live `--sy-sheet-top` mirror, so scrolling the description can never hide the KPI
 // (issue #52, WS4). Elsewhere it renders inline in the panel order.
+// The way into a correction is a route, so it is a `Link` drawn as #584's report link: a
+// link-variant Button, which renders a plain anchor that would leave the widget's routing.
+const reportSkin = controlSurface({ color: 'primary', variant: 'link' })
+
 export function EventView({ id, basePath }: { id: number; basePath: string }) {
   const { standalone, hasMap } = useWidgetMode()
   // `t` off `useLocale` rather than a second `useTranslation` — the hook already holds
@@ -87,6 +92,19 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
   const strings = useEventDisplay(event)
   const stickyRegister = hasMap && !isWide && hasRegisterSlot(event, strings.display)
   const onwardHref = parentOf(event.path)
+  // A published class takes corrections from anyone who knows it (#147). It renders under a
+  // preview too: a document session inerts every link it draws (`LivePreviewController`), and a
+  // translations session wants this one live, so the translator can reach the screen its string
+  // is on. Out here rather than in the lazy panel, so it renders whether or not the panel's chunk
+  // loads. A row under the poster code's, the same height, so the two read as one list.
+  const reportRow = (
+    <div className="mx-gutter mb-10 flex min-h-14 items-center border-t border-divider">
+      <Link className={reportSkin} href={correctionPath(basePath)}>
+        <Flag aria-hidden size={16} />
+        {t('event.display.report_details')}
+      </Link>
+    </div>
+  )
 
   return (
     <>
@@ -115,6 +133,7 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
               still until it has (`useFitSnap`). */}
           <Suspense fallback={<SkeletonBody body="class" cta={!stickyRegister} />}>
             <EventDetails
+              continued
               basePath={basePath}
               event={event}
               registerInline={!stickyRegister}
@@ -155,13 +174,7 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
             </EventDetails>
           </Suspense>
         </ResetErrorBoundary>
-        {/* A published class takes corrections from anyone who knows it (#147). It renders
-            under a preview too: a document session inerts every link it draws
-            (`LivePreviewController`), and a translations session wants this one live, so the
-            translator can reach the screen its string is on. */}
-        <Link appearance="footnote" href={correctionPath(basePath)}>
-          {t('submit.chrome.correct_entry')}
-        </Link>
+        {reportRow}
       </DrawerBody>
       {stickyRegister && (
         <DrawerFooter

@@ -245,3 +245,28 @@ describe('needed or optional: every field is needed unless it says otherwise', (
     )
   })
 })
+
+describe('FormField warnings', () => {
+  const field = (props: { error?: string; warning?: string }) =>
+    renderToStaticMarkup(
+      <FormField help="Help" htmlFor="room" label="Room" {...props}>
+        {(control) => <input {...control} />}
+      </FormField>,
+    )
+
+  it('takes the help’s place in the contrast colour, never the error’s', () => {
+    const html = field({ warning: 'Check the day' })
+
+    expect(html).toContain('Check the day')
+    expect(html).not.toContain('>Help<')
+    expect(html).toContain('text-contrast-11')
+    expect(html).not.toContain('text-danger-11')
+  })
+
+  it('stands beside an error, the error first, and both describe the control', () => {
+    const html = field({ error: 'Put the time in the Time step.', warning: 'Check the day' })
+
+    expect(html.indexOf('Put the time')).toBeLessThan(html.indexOf('Check the day'))
+    expect(html).toContain('aria-describedby="room-help room-error"')
+  })
+})

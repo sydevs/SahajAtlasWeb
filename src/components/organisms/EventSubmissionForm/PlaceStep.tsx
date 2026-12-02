@@ -1,12 +1,14 @@
 import type { ListingDraft } from '@/lib/event-submission'
+import type { ListingChecks } from '@/lib/listing-checks'
 import type { Event } from '@/types'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MapPin, Monitor } from 'lucide-react'
 
-import { type StepProps, CONTACT_MAX, ListingPreview, StepHeading, useRoomIssues } from './fields'
+import { type StepProps, CONTACT_MAX, ListingPreview, StepHeading } from './fields'
+import { useTextChecks } from './use-checks'
 
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
@@ -16,11 +18,11 @@ import { FormField } from '@/components/molecules/FormField'
 import { MapSearch, type MapSearchProps } from '@/components/organisms/Mapbox/MapSearch'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
-import { textIssues } from '@/lib/event-submission'
+import { placeReadBack } from '@/lib/event-submission'
 
 /**
  * Place: in person or online, then where. In person asks the address, the building's own name
- * and the room; online asks the join link and the city it is hosted from.
+ * and the room; online asks the city it is hosted from, then the join link.
  *
  * A correction's published address shows as a card with Change, so a room or a building can be
  * corrected without searching the address again. Under it the place reads back as the class
@@ -32,7 +34,7 @@ export function PlaceStep({
   keepsLink,
   listing,
   proximity,
-  showRoomIssues,
+  checks,
   onChange,
   onPick,
 }: StepProps & {
@@ -41,13 +43,14 @@ export function PlaceStep({
   /** The draft as it will publish, read back under the fields. */
   listing: Event
   proximity?: { lng: number; lat: number }
-  /** The room's issues show once Continue has been tried, as every other error does. */
-  showRoomIssues: boolean
+  /** The flow's checks, or null while they load. */
+  checks: ListingChecks | null
   onPick: (key: 'address' | 'city') => (feature: GeocodingFeature) => void
 }) {
   const { t } = useTranslation()
-  const roomIssues = useRoomIssues(showRoomIssues ? textIssues(draft.room) : [])
-  const strings = useEventDisplay(listing)
+  const venueChecks = useTextChecks(checks, 'venueName', draft)
+  const roomChecks = useTextChecks(checks, 'room', draft)
+  const strings = useEventDisplay(useMemo(() => placeReadBack(listing), [listing]))
   // An online line names its host city whatever is picked, so it waits for the pick, as an
   // address does.
   const placed = draft.eventType === 'online' ? draft.city : draft.address
@@ -90,18 +93,22 @@ export function PlaceStep({
             label={t('submit.where.venue_address_label')}
             name="submit-address"
           >
-            <PlaceField
-              key="address"
-              label={t('submit.where.address_placeholder')}
-              picked={draft.address?.label}
-              proximity={proximity}
-              types="address"
-              onClear={() => onChange({ address: null })}
-              onSelect={onPick('address')}
-            />
+            {(control) => (
+              <PlaceField
+                key="address"
+                isInvalid={control.isInvalid}
+                label={t('submit.where.address_placeholder')}
+                picked={draft.address?.label}
+                proximity={proximity}
+                types="address"
+                onClear={() => onChange({ address: null })}
+                onSelect={onPick('address')}
+              />
+            )}
           </FormField>
           <FormField
             optional
+            {...venueChecks}
             help={t('submit.where.venue_name_help')}
             htmlFor="submit-venue-name"
             label={t('submit.where.venue_name_label')}
@@ -118,8 +125,7 @@ export function PlaceStep({
           </FormField>
           <FormField
             optional
-            error={roomIssues}
-            help={t('submit.where.room_help')}
+            {...roomChecks}
             htmlFor="submit-room"
             label={t('submit.where.room_floor_label')}
           >
@@ -136,6 +142,26 @@ export function PlaceStep({
         </>
       ) : (
         <>
+          <FormField
+            as="fieldset"
+            error={errors.city && t('submit.errors.city_required')}
+            help={t('submit.where.city_help')}
+            label={t('submit.where.city_label')}
+            name="submit-city"
+          >
+            {(control) => (
+              <PlaceField
+                key="city"
+                isInvalid={control.isInvalid}
+                label={t('submit.where.city_placeholder')}
+                picked={draft.city?.label}
+                proximity={proximity}
+                types="place"
+                onClear={() => onChange({ city: null })}
+                onSelect={onPick('city')}
+              />
+            )}
+          </FormField>
           <FormField
             error={errors.onlineUrl && t('submit.errors.online_url')}
             help={t(keepsLink ? 'submit.where.online_url_keep' : 'submit.where.online_url_help')}
@@ -154,32 +180,11 @@ export function PlaceStep({
               />
             )}
           </FormField>
-          <FormField
-            as="fieldset"
-            error={errors.city && t('submit.errors.city_required')}
-            help={t('submit.where.city_admins_help')}
-            label={t('submit.where.city_label')}
-            name="submit-city"
-          >
-            <PlaceField
-              key="city"
-              label={t('submit.where.city_placeholder')}
-              picked={draft.city?.label}
-              proximity={proximity}
-              types="place"
-              onClear={() => onChange({ city: null })}
-              onSelect={onPick('city')}
-            />
-          </FormField>
         </>
       )}
 
       <ListingPreview>
-        {placed && strings.whereLine ? (
-          <EventFacts preview only="where" strings={strings} />
-        ) : (
-          <p className="text-sm text-gray-11">{t('submit.where.summary_empty')}</p>
-        )}
+        {placed && strings.whereLine && <EventFacts preview only="where" strings={strings} />}
       </ListingPreview>
     </div>
   )
@@ -199,7 +204,6 @@ function PlaceField({
 } & Omit<MapSearchProps, 'value' | 'onChange'>) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
-  const [searching, setSearching] = useState(false)
   const reduceMotion = usePrefersReducedMotion()
 
   if (picked) {
@@ -221,36 +225,26 @@ function PlaceField({
     )
   }
 
-  // The suggestion list opens under the field, inside the panel's scrolling body, so a field low
-  // in the panel had its list cut off. While the field has focus, room the size of the list is
-  // held under the step, and the body scrolls the field to its top so the list opens into it.
+  // The suggestions open in the page under the field (`inline`), so the body scrolls the field to
+  // its top as it takes focus: the list then opens into view rather than below the fold.
   return (
     <div
-      className={searching ? 'pb-64' : undefined}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setSearching(false)
-      }}
       onFocus={(event) => {
-        setSearching(true)
-
         const field = event.currentTarget
         const body = field.closest<HTMLElement>('[data-band="body"]')
 
-        // After the room is laid out, so there is somewhere to scroll to.
-        requestAnimationFrame(() => {
-          if (!body) return
-          body.scrollTo({
-            top:
-              body.scrollTop +
-              field.getBoundingClientRect().top -
-              body.getBoundingClientRect().top -
-              8,
-            behavior: reduceMotion ? 'auto' : 'smooth',
-          })
+        if (!body) return
+        body.scrollTo({
+          top:
+            body.scrollTop +
+            field.getBoundingClientRect().top -
+            body.getBoundingClientRect().top -
+            8,
+          behavior: reduceMotion ? 'auto' : 'smooth',
         })
       }}
     >
-      <MapSearch permanent value={text} onChange={setText} {...field} />
+      <MapSearch inline permanent value={text} onChange={setText} {...field} />
     </div>
   )
 }

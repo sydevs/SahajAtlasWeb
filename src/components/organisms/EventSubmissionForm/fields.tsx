@@ -1,8 +1,6 @@
-import type { ListingDraft, ListingErrors, TextIssue } from '@/lib/event-submission'
-import type { TranslationKey } from '@/types/i18next'
+import type { ListingDraft } from '@/lib/event-submission'
+import type { ListingErrors } from '@/lib/listing-checks'
 import type { ReactNode } from 'react'
-
-import { useTranslation } from 'react-i18next'
 
 /** The Events title's own bound. */
 export const TITLE_MAX = 100
@@ -36,26 +34,16 @@ export function GroupHeading({ title, help }: { title: string; help?: string }) 
 }
 
 /**
- * A step's part of the listing, read back as the class page will show it. Polite, so a screen
- * reader hears the line change as the fields above it do.
+ * A step's part of the listing, read back as the class page will show it, once the fields above
+ * hold enough to read back. Polite, so a screen reader hears the line change as the fields do; the
+ * region stays mounted while it is empty, so the first line is announced too.
  */
-export function ListingPreview({ children }: { children: ReactNode }) {
+export function ListingPreview({ children }: { children?: ReactNode }) {
   return (
-    <div aria-live="polite" className="flex flex-col gap-2 rounded-lg bg-gray-2 px-3 py-3">
-      {children}
+    <div aria-live="polite">
+      {children && (
+        <div className="flex flex-col gap-2 rounded-lg bg-gray-2 px-3 py-3">{children}</div>
+      )}
     </div>
   )
-}
-
-const ISSUE_KEYS = {
-  time: 'submit.errors.room_time',
-  link: 'submit.errors.room_link',
-  free: 'submit.errors.room_free',
-} as const satisfies Record<TextIssue, TranslationKey>
-
-/** One sentence per detail in a room that belongs elsewhere, saying where it goes. */
-export function useRoomIssues(issues: TextIssue[]): string | undefined {
-  const { t } = useTranslation()
-
-  return issues.length > 0 ? issues.map((issue) => t(ISSUE_KEYS[issue])).join(' ') : undefined
 }

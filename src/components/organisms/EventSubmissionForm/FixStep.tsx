@@ -1,4 +1,5 @@
-import type { FixIntent, ListingErrors, ListingReport, ReportIntent } from '@/lib/event-submission'
+import type { FixIntent, ListingReport, ReportIntent } from '@/lib/event-submission'
+import type { ListingErrors } from '@/lib/listing-checks'
 import type { TranslationKey } from '@/types/i18next'
 
 import { useTranslation } from 'react-i18next'
@@ -32,7 +33,10 @@ const ANSWERS: Record<FixIntent, { key: TranslationKey; icon: LucideIcon }> = {
   other: { key: 'submit.fix.other', icon: MessageSquare },
 }
 
-/** "What needs fixing?": each answer opens only the step that fixes it. */
+/**
+ * "What needs fixing?": each answer opens only the step that fixes it. The question is the
+ * panel's own title on this screen (`SubmitView`), so the step opens on its intro.
+ */
 export function FixStep({
   answers = FIX_INTENTS,
   onAnswer,
@@ -45,7 +49,7 @@ export function FixStep({
 
   return (
     <div className="flex flex-col gap-4">
-      <StepHeading intro={t('submit.fix.intro')} title={t('submit.fix.title')} />
+      <p className="text-sm text-gray-11">{t('submit.fix.intro')}</p>
       {/* Rows run to the panel's edges, as a place list's do, and carry their own gutter. */}
       <div className="-mx-gutter">
         <List>

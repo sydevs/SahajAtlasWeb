@@ -1,12 +1,13 @@
 import React, { Component, type ReactNode } from 'react'
 import { Geocoder } from '@mapbox/search-js-react'
+import clsx from 'clsx'
 import { type GeocodingResponse, GeocodingFeature, type LngLatLike } from '@mapbox/search-js-core'
 import { useLocation, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { repairGeocoderDom } from './geocoder-dom'
-import { controlTheme } from './themes'
+import { controlTheme, inlineControlTheme } from './themes'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
 import { clientQuery } from '@/config/api'
@@ -48,6 +49,13 @@ export interface MapSearchProps {
    * separately — so only a mount whose answer is submitted to SahajCloud sets it.
    */
   permanent?: boolean
+  /**
+   * The suggestions and the not-found line open in the page under the field, pushing what follows
+   * down, rather than floating over it: a form field, inside a panel's scrolling body.
+   */
+  inline?: boolean
+  /** Draws the field's border in the danger colour, as `fieldChrome` does an invalid input's. */
+  isInvalid?: boolean
 }
 
 // The geocoder is a custom element from @mapbox/search-js-web. It fails to
@@ -87,6 +95,13 @@ const LOCAL_BIAS_MIN_ZOOM = 3
 const searchBias = (zoom: number | undefined, center: LngLatLike | undefined) =>
   zoom !== undefined && zoom >= LOCAL_BIAS_MIN_ZOOM && center ? center : 'ip'
 
+// The geocoder draws its own border, so an invalid field takes `fieldChrome`'s danger border on
+// the field alone: the `border` variable would draw it round the suggestion list too.
+const fieldTheme = (theme: typeof controlTheme, isInvalid?: boolean) =>
+  isInvalid
+    ? { ...theme, cssText: `${theme.cssText} .Geocoder { border-color: var(--color-danger-7); }` }
+    : theme
+
 // Long enough to span a typing pause, short enough to answer a finished query promptly.
 const NOT_FOUND_SETTLE_MS = 300
 
@@ -103,6 +118,8 @@ export function MapSearch({
   types,
   proximity,
   permanent,
+  inline,
+  isInvalid,
 }: MapSearchProps) {
   const [searchParams] = useSearchParams()
   const { pathname } = useLocation()
@@ -130,6 +147,9 @@ export function MapSearch({
   // Declared only once typing has settled on that answer: each keystroke's response would
   // otherwise toggle it on and off under the field.
   const [settledNothing, setSettledNothing] = React.useState(false)
+  // Leaving the field or pressing Escape puts the not-found answer away, as Mapbox does its list.
+  // Focus or typing brings it back while the text still finds nothing.
+  const [dismissed, setDismissed] = React.useState(false)
   const field = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
@@ -146,6 +166,17 @@ export function MapSearch({
     if (!node) return undefined
 
     return repairGeocoderDom(node)
+  }, [])
+
+  // A native listener: the key lands on the geocoder's own input, and a handler on this wrapper
+  // would make it a static element with a key interaction.
+  React.useEffect(() => {
+    const node = field.current
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setDismissed(true)
+
+    node?.addEventListener('keydown', onKey)
+
+    return () => node?.removeEventListener('keydown', onKey)
   }, [])
 
   // The suggestion list opens under the field and runs to the end of the band hosting it, past
@@ -199,6 +230,10 @@ export function MapSearch({
     setFoundNothing(none)
   }
 
+  // ⚠ While it shows, `data-sy-search-open` tells the add-a-class panel that Escape is this
+  // field's first (`DrawerStack`), as `aria-expanded` does for Mapbox's own list.
+  const nothing = settledNothing && !dismissed && value.trim() !== ''
+
   return (
     // The Geocoder permanently reserves ~40px of right padding for its
     // "action" slot. The only thing that ever occupies it is the Clear (×)
@@ -223,6 +258,11 @@ export function MapSearch({
       // ⚠ Literal px, never a spacing step: the geocoder declares its own `--spacing` (0.75em),
       // which every step inside it multiplies, so `min-h-11` drew a 132px field on touch.
       className="relative [&_[class$='--ClearBtn']]:touch-target [&_[class$='--ClearBtn']]:relative [&_[class$='--ClearBtn']]:focus-ring [&_input]:field-size [&_input]:pointer-coarse:min-h-[44px] [&_input:placeholder-shown]:!pe-[12px]"
+      data-sy-search-open={nothing || undefined}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDismissed(true)
+      }}
+      onFocus={() => setDismissed(false)}
     >
       <GeocoderBoundary
         fallback={
@@ -253,10 +293,11 @@ export function MapSearch({
             types: types ?? PLACE_TYPES,
           }}
           placeholder={fieldLabel}
-          theme={controlTheme}
+          theme={fieldTheme(inline ? inlineControlTheme : controlTheme, isInvalid)}
           value={value}
           onChange={(text: string) => {
             onChange(text)
+            setDismissed(false)
             // Pending until this text's own answer arrives.
             setFoundNothing(false)
           }}
@@ -265,14 +306,20 @@ export function MapSearch({
         />
       </GeocoderBoundary>
       {/* Without this a place that doesn't exist left the list as it was, with no answer at all.
-          It takes the suggestion list's place and look (`.Results` in themes.ts, 10px below the
-          field), so it overlays rather than pushing the panel. The region stays mounted, so a
-          screen reader announces the text when it arrives. */}
+          It is drawn as the suggestion list is (`.Results` in themes.ts): its border, corner and
+          row padding, 1px inside the field and 9px under it, over the panel with the list's
+          shadow, or in the page under an inline field. The region stays mounted, so a screen
+          reader announces the text when it arrives. */}
       <p
-        className="absolute inset-x-0 top-[calc(100%+10px)] z-10 rounded-lg bg-background px-4 py-3 text-sm text-gray-11 shadow-[0_0_0_1px_hsl(var(--background)),0_8px_24px_rgb(0_0_0/0.16)] empty:hidden"
+        className={clsx(
+          'mx-px rounded-lg border border-gray-7 bg-background p-[14px] text-sm leading-[1.2] text-gray-12 empty:hidden',
+          inline
+            ? 'mt-[9px]'
+            : 'absolute inset-x-0 top-[calc(100%+9px)] z-10 shadow-[0_0_0_1px_hsl(var(--background)),0_8px_24px_rgb(0_0_0/0.16)]',
+        )}
         role="status"
       >
-        {settledNothing && value.trim() ? t('common.errors.not_found_region') : null}
+        {nothing ? t('common.errors.not_found_region') : null}
       </p>
     </div>
   )

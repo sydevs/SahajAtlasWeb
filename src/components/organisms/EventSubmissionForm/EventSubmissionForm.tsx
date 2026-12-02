@@ -5,7 +5,6 @@ import type {
   BuiltEventSubmission,
   FixIntent,
   ListingDraft,
-  ListingErrors,
   ListingReport,
   ListingSection,
   ListingSender,
@@ -13,6 +12,7 @@ import type {
   PickedPlace,
   ReportIntent,
 } from '@/lib/event-submission'
+import type { ListingChecks, ListingErrors } from '@/lib/listing-checks'
 import type { Event } from '@/types'
 import type { TranslationKey } from '@/types/i18next'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
@@ -25,6 +25,7 @@ import { Check } from 'lucide-react'
 
 import { CheckStep, revertRow } from './CheckStep'
 import { DetailsStep } from './DetailsStep'
+import { useChecksReady, useListingChecks } from './use-checks'
 import { FixStep, NoteStep } from './FixStep'
 import { PlaceStep } from './PlaceStep'
 import { StepProgress } from './StepProgress'
@@ -43,13 +44,9 @@ import {
   buildEventSubmission,
   draftPlace,
   featureToPlace,
-  firstInvalidStep,
   fixStep,
   hasReport,
-  isEmail,
   isReportIntent,
-  reportErrors,
-  stepErrors,
   todayIn,
 } from '@/lib/event-submission'
 import { formatDate, viewerTimeZone } from '@/lib/time'
@@ -135,9 +132,11 @@ export function EventSubmissionForm({
   // Errors show once a step has been attempted, never while it is first being filled in.
   const [attempted, setAttempted] = useState<ListingStep | null>(null)
   const base = correction?.baseDraft
+  const checks = useListingChecks()
+  const checksReady = useChecksReady()
   const index = LISTING_STEPS.indexOf(step as (typeof LISTING_STEPS)[number])
   const errors: ListingErrors =
-    attempted !== step ? {} : step === 'note' ? reportErrors(report) : stepErrors(step, draft, base)
+    (attempted === step && checks?.step(step, draft, base, report)) || {}
   // A correction's step, or a step reached once Check has been seen, returns to Check — never
   // through every step after it again.
   const onward: ListingStep =
@@ -152,8 +151,8 @@ export function EventSubmissionForm({
     onStep(next)
   }
 
-  const advance = () => {
-    const invalid = step === 'note' ? reportErrors(report) : stepErrors(step, draft, base)
+  const advance = async () => {
+    const invalid = (await checksReady()).step(step, draft, base, report)
 
     if (Object.keys(invalid).length > 0) return setAttempted(step)
     go(onward)
@@ -219,6 +218,7 @@ export function EventSubmissionForm({
   if (step === 'review') {
     return (
       <Review
+        checksReady={checksReady}
         context={context}
         correction={correction}
         draft={draft}
@@ -249,7 +249,7 @@ export function EventSubmissionForm({
       className="contents"
       onSubmit={(event) => {
         event.preventDefault()
-        if (step !== 'fix') advance()
+        if (step !== 'fix') void advance()
       }}
     >
       <DrawerBody className="flex flex-col gap-5 px-gutter pt-2 pb-6">
@@ -274,18 +274,19 @@ export function EventSubmissionForm({
         )}
         {step === 'where' && (
           <PlaceStep
+            checks={checks}
             draft={draft}
             errors={errors}
             keepsLink={base?.eventType === 'online'}
             listing={listing}
             proximity={proximity}
-            showRoomIssues={attempted === 'where'}
             onChange={onChange}
             onPick={pick}
           />
         )}
         {step === 'when' && (
           <TimeStep
+            checks={checks}
             correction={Boolean(correction)}
             draft={draft}
             errors={errors}
@@ -295,6 +296,7 @@ export function EventSubmissionForm({
         )}
         {step === 'details' && (
           <DetailsStep
+            checks={checks}
             correction={Boolean(correction)}
             draft={draft}
             errors={errors}
@@ -341,6 +343,8 @@ type ReviewProps = Pick<
   /** "Something else" with no words: the form opens it, flagged. */
   onInvalidReport: () => void
   onRemoveReport: (intent: ReportIntent) => void
+  /** The form's checks, so Send refuses what Continue would. */
+  checksReady: () => Promise<ListingChecks>
 }
 
 /**
@@ -348,6 +352,7 @@ type ReviewProps = Pick<
  * renders a fresh one, rather than holding a token that may expire behind the other steps.
  */
 function Review({
+  checksReady,
   correction,
   draft,
   listing,
@@ -402,12 +407,13 @@ function Review({
     onError: resetChallenge,
   })
 
-  const send = () => {
-    const invalid = firstInvalidStep(draft, base)
+  const send = async () => {
+    const checks = await checksReady()
+    const invalid = checks.firstInvalid(draft, base)
 
     if (invalid) return onInvalid(invalid)
-    if (correction && Object.keys(reportErrors(report)).length > 0) return onInvalidReport()
-    if (!isEmail(sender.email)) return setEmailError(true)
+    if (correction && Object.keys(checks.report(report)).length > 0) return onInvalidReport()
+    if (!checks.isEmail(sender.email)) return setEmailError(true)
     setEmailError(false)
 
     const built = buildEventSubmission(
@@ -468,7 +474,7 @@ function Review({
       className="contents"
       onSubmit={(event) => {
         event.preventDefault()
-        send()
+        void send()
       }}
     >
       <DrawerBody className="flex flex-col gap-5 px-gutter pt-2 pb-6">

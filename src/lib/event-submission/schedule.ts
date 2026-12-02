@@ -133,3 +133,31 @@ export const untilInstant = (date: string): string => `${date}T12:00:00.000Z`
 /** A stored end date, read back by its UTC day, as SahajCloud's `scheduleHooks.ts` reads it. */
 export const untilDay = (untilDate: Date): string =>
   DateTime.fromJSDate(untilDate, { zone: 'utc' }).toISODate() ?? ''
+
+/** How far ahead a weekly class's first date is offered, in weeks. */
+export const FIRST_DATE_WEEKS = 12
+
+/**
+ * The first dates a weekly class can start on: each of its days, from today, for
+ * `FIRST_DATE_WEEKS`, so no first date can fall on a day the class does not meet. A date already
+ * chosen further out stays offered.
+ */
+export const firstDateOptions = (
+  days: readonly Weekday[],
+  today: string,
+  current?: string,
+): string[] => {
+  const from = DateTime.fromISO(today)
+  const on = new Set(days.map(isoWeekday))
+  const dates = Array.from({ length: FIRST_DATE_WEEKS * 7 }, (_, i) => from.plus({ days: i }))
+    .filter((date) => on.has(date.weekday))
+    .map((date) => date.toISODate()!)
+
+  if (current && DATE.test(current) && !dates.includes(current)) {
+    const at = DateTime.fromISO(current)
+
+    if (on.has(at.weekday) && current > today) dates.push(current)
+  }
+
+  return dates
+}

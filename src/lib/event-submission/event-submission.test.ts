@@ -13,24 +13,23 @@ import {
   emptyDraft,
   eventToDraft,
   featureToPlace,
-  firstInvalidStep,
   nearestTimeZone,
   newListingPatch,
   openListing,
+  placeReadBack,
   previewEvent,
   previewSessions,
   searchProximity,
   endAfter,
   firstDateOnDays,
+  firstDateOptions,
   monthlyOptions,
   resolvedMonthlyBy,
   sessionMinutes,
-  stepChanged,
-  stepErrors,
-  textIssues,
 } from '.'
 
 import { EVENT_SUBMISSION_FIELDS } from '@/config/api/event-submission'
+import { hasApproximatePlace } from '@/lib/shape'
 
 // The two shapes Mapbox Geocoding v6 retrieves: an address, whose city, state and country sit
 // in `context`, and a city, which is its own `place` layer. Only the fields the flow reads.
@@ -120,118 +119,6 @@ describe('featureToPlace', () => {
       regionId: 'dXJuOm1ieHBsYzpCQ1I',
       countryId: 'dXJuOm1ieHBsYzpCRQ',
     })
-  })
-})
-
-describe('stepErrors', () => {
-  it('refuses to leave Where in person without an address', () => {
-    expect(stepErrors('where', inPerson({ address: null }))).toEqual({ address: true })
-    expect(stepErrors('where', inPerson())).toEqual({})
-  })
-
-  it('refuses an online class without a city, or without a web join link', () => {
-    expect(stepErrors('where', online({ city: null }))).toEqual({ city: true })
-    expect(stepErrors('where', online({ onlineUrl: 'meet.example' }))).toEqual({ onlineUrl: true })
-    expect(stepErrors('where', online())).toEqual({})
-  })
-
-  it('keeps the stored join link when correcting a class that is already online', () => {
-    const base = online({ onlineUrl: '' })
-
-    // The widget never reads a join link, so a blank one on an online correction keeps it.
-    expect(stepErrors('where', base, base)).toEqual({})
-    expect(firstInvalidStep(base, base)).toBeNull()
-    // A typed link is still checked, and a class becoming online must supply one.
-    expect(stepErrors('where', online({ onlineUrl: 'nope' }), base)).toEqual({ onlineUrl: true })
-    expect(stepErrors('where', online({ onlineUrl: '' }), inPerson())).toEqual({
-      onlineUrl: true,
-    })
-  })
-
-  it('needs the day, a first date and a start time, and nothing else on When', () => {
-    expect(stepErrors('when', inPerson({ firstDate: '', startTime: '7pm' }))).toEqual({
-      firstDate: true,
-      startTime: true,
-    })
-    expect(stepErrors('when', inPerson({ weekdays: [] }))).toEqual({ weekdays: true })
-    expect(stepErrors('when', inPerson({ repeats: 'once', weekdays: [] }))).toEqual({})
-    expect(stepErrors('when', inPerson({ endTime: '' }))).toEqual({})
-  })
-
-  it('leaves the length optional, but needs an end time once one is asked for', () => {
-    expect(stepErrors('when', inPerson({ customEnd: false, endTime: '' }))).toEqual({})
-    expect(stepErrors('when', inPerson({ customEnd: true, endTime: '' }))).toEqual({
-      endTime: true,
-    })
-    expect(stepErrors('when', inPerson({ customEnd: true, endTime: '21:00' }))).toEqual({})
-  })
-
-  it('needs a last date on or after the first once a repeating class ends on one', () => {
-    const ending = { endsOn: true, firstDate: '2026-11-03' }
-
-    expect(stepErrors('when', inPerson({ ...ending, endDate: '' }))).toEqual({ endDate: true })
-    expect(stepErrors('when', inPerson({ ...ending, endDate: '2026-10-01' }))).toEqual({
-      endDate: true,
-    })
-    expect(stepErrors('when', inPerson({ ...ending, endDate: '2026-11-03' }))).toEqual({})
-    expect(stepErrors('when', inPerson({ ...ending, repeats: 'once', endDate: '' }))).toEqual({})
-    expect(stepErrors('when', inPerson({ endDate: '2026-10-01' }))).toEqual({})
-  })
-
-  it('refuses a room that holds the time, a link or "free", and says which', () => {
-    expect(stepErrors('where', inPerson({ room: 'Upstairs 7.30pm' }))).toEqual({ room: true })
-    expect(textIssues('Upstairs 7.30pm')).toEqual(['time'])
-    expect(textIssues('Hall B, see www.example.org')).toEqual(['link'])
-    expect(textIssues('Free entry, 19:30')).toEqual(['time', 'free'])
-    // A floor or a room number is a room, never a time.
-    expect(textIssues('Room 7, 2nd floor')).toEqual([])
-    expect(stepErrors('where', inPerson({ room: 'Room 7, 2nd floor' }))).toEqual({})
-    // An online class has no room to check.
-    expect(stepErrors('where', online({ room: 'free' }))).toEqual({})
-  })
-
-  it('needs a language on Details, and refuses a website that is not a web address', () => {
-    expect(stepErrors('details', inPerson({ languages: [] }))).toEqual({ languages: true })
-    expect(stepErrors('details', inPerson({ website: 'oxford.example' }))).toEqual({
-      website: true,
-    })
-    expect(stepErrors('details', inPerson({ website: 'https://oxford.example' }))).toEqual({})
-    expect(stepErrors('details', inPerson({ website: '' }))).toEqual({})
-    expect(firstInvalidStep(inPerson({ website: 'oxford.example' }))).toBe('details')
-  })
-
-  it('needs a name and a phone for a contact shown on the listing, and an email that is one', () => {
-    const shown = { showContact: true, contactName: 'Ada', contactPhone: '020 7946 0000' }
-
-    expect(stepErrors('details', inPerson(shown))).toEqual({})
-    expect(
-      stepErrors('details', inPerson({ ...shown, contactName: ' ', contactPhone: '' })),
-    ).toEqual({ contactName: true, contactPhone: true })
-    expect(stepErrors('details', inPerson({ ...shown, contactEmail: 'ada@' }))).toEqual({
-      contactEmail: true,
-    })
-    // Hidden, nothing about a contact is asked.
-    expect(
-      stepErrors(
-        'details',
-        inPerson({ showContact: false, contactName: '', contactEmail: 'ada@' }),
-      ),
-    ).toEqual({})
-  })
-
-  it('names the first step a submit would be refused at', () => {
-    expect(firstInvalidStep(online({ city: null }))).toBe('where')
-    expect(firstInvalidStep(inPerson({ startTime: '' }))).toBe('when')
-    expect(firstInvalidStep(inPerson())).toBeNull()
-  })
-
-  it('holds a correction only to the steps it touched', () => {
-    // A published class with no schedule can still have its phone number fixed.
-    const base = inPerson({ firstDate: '', startTime: '' })
-
-    expect(firstInvalidStep({ ...base, contactPhone: '020 7946 0000' }, base)).toBeNull()
-    expect(stepChanged('details', { ...base, contactPhone: '1' }, base)).toBe(true)
-    expect(stepChanged('when', { ...base, contactPhone: '1' }, base)).toBe(false)
   })
 })
 
@@ -527,6 +414,21 @@ describe('the live listing', () => {
     expect(preview.path).toBe('/add')
   })
 
+  it('reads its place back in full before a time is given, as it will publish', () => {
+    const listing = previewEvent(inPerson({ startTime: '', venueName: 'Library' }), {
+      path: '/add',
+      title: '',
+    })
+
+    expect(hasApproximatePlace(listing)).toBe(true)
+    expect(hasApproximatePlace(placeReadBack(listing))).toBe(false)
+    expect(placeReadBack(placeReadBack(listing)).address?.venueName).toBe('Library')
+
+    const timed = previewEvent(inPerson(), { path: '/add', title: '' })
+
+    expect(placeReadBack(timed)).toBe(timed)
+  })
+
   it('has no schedule until a date and time are entered', () => {
     expect(
       previewEvent(inPerson({ startTime: '' }), { path: '/add', title: '' }).schedule,
@@ -761,5 +663,20 @@ describe('a correction to the contact', () => {
     )
 
     expect(proposed).not.toHaveProperty('contactEmail')
+  })
+})
+
+describe("a weekly class's first date", () => {
+  it('is offered only on the days it meets, from today', () => {
+    const dates = firstDateOptions(['TU', 'TH'], '2026-12-02')
+
+    expect(dates.slice(0, 3)).toEqual(['2026-12-03', '2026-12-08', '2026-12-10'])
+    expect(dates.every((date) => [2, 4].includes(DateTime.fromISO(date).weekday))).toBe(true)
+    expect(dates).toHaveLength(24)
+  })
+
+  it('keeps a later date already chosen on one of those days', () => {
+    expect(firstDateOptions(['TU'], '2026-12-02', '2027-06-01')).toContain('2027-06-01')
+    expect(firstDateOptions(['TU'], '2026-12-02', '2027-06-02')).not.toContain('2027-06-02')
   })
 })

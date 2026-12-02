@@ -15,7 +15,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { useFeedHints } from './use-feed-hints'
 
-import { type SubmitEntry, submitTitleKey } from '@/lib/shape'
+import { type SubmitEntry, submitPanelTitleKey } from '@/lib/shape'
 import { EventSubmissionForm } from '@/components/organisms/EventSubmissionForm'
 import { regionQuery } from '@/config/api'
 import { useListingDraft } from '@/config/store'
@@ -211,10 +211,14 @@ function Flow({ target }: { target: FlowTarget }) {
 /** The flow's panel: its title with the X that closes it back onto the page, then the steps. */
 export function SubmitView({ entry }: { entry: SubmitEntry }) {
   const { t } = useTranslation()
+  // A correction's session only: a stale add-a-class session never titles this panel.
+  const step = useListingDraft((state) =>
+    state.key?.startsWith('correct:') && !state.sent ? state.step : null,
+  )
 
   return (
     <>
-      <NavHeader close title={t(submitTitleKey(entry.kind))} />
+      <NavHeader close title={t(submitPanelTitleKey(entry.kind, step))} />
       {entry.kind === 'correct' ? (
         <CorrectionTarget entry={entry}>{(target) => <Flow target={target} />}</CorrectionTarget>
       ) : (

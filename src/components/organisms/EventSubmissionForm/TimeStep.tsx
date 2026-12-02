@@ -1,4 +1,5 @@
 import type { ListingRepeats, MonthlyBy } from '@/lib/event-submission'
+import type { ListingChecks, ScheduleWarnings } from '@/lib/listing-checks'
 import type { Event } from '@/types'
 import type { TranslationKey } from '@/types/i18next'
 
@@ -9,6 +10,7 @@ import { type StepProps, ListingPreview, StepHeading } from './fields'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Input } from '@/components/atoms/Input'
+import { Select, SelectItem } from '@/components/atoms/Select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
 import { EventFacts } from '@/components/molecules/EventFacts'
 import { FormField } from '@/components/molecules/FormField'
@@ -18,13 +20,14 @@ import {
   SESSION_LENGTHS,
   endAfter,
   firstDateOnDays,
+  firstDateOptions,
   monthlyOptions,
   resolvedMonthlyBy,
   sessionMinutes,
   todayIn,
   weekdayCode,
 } from '@/lib/event-submission'
-import { firstWeekday, weekdayNames, zoneCity } from '@/lib/time'
+import { firstWeekday, formatDate, weekdayNames, zoneCity } from '@/lib/time'
 import { WeekdaySchema, type Weekday } from '@/types/event'
 
 const REPEATS: { value: ListingRepeats; key: TranslationKey }[] = [
@@ -38,6 +41,16 @@ const LENGTH_KEYS = {
   90: 'submit.when.duration_90',
   120: 'submit.when.duration_120',
 } as const satisfies Record<(typeof SESSION_LENGTHS)[number], TranslationKey>
+
+const FIRST_DATE_WARNINGS = {
+  past: 'submit.when.first_past',
+  far: 'submit.when.first_far',
+} as const satisfies Record<NonNullable<ScheduleWarnings['firstDate']>, TranslationKey>
+
+const LENGTH_WARNINGS = {
+  none: 'submit.when.length_none',
+  long: 'submit.when.length_long',
+} as const satisfies Record<NonNullable<ScheduleWarnings['length']>, TranslationKey>
 
 const WEEK_KEYS = {
   '1': 'event.recurrence.monthly_1st',
@@ -56,11 +69,14 @@ export function TimeStep({
   onChange,
   listing,
   correction,
+  checks,
 }: StepProps & {
   /** The draft as it will publish, read back in the summary line. */
   listing: Event
   /** A correction keeps the week the class started in when its day changes. */
   correction: boolean
+  /** The flow's checks, or null while they load. */
+  checks: ListingChecks | null
 }) {
   const { t } = useTranslation()
   const { formatLocale, formatRegion } = useLocale()
@@ -73,6 +89,7 @@ export function TimeStep({
   // The locale's own week order: Monday first in most of Europe, Sunday in the US.
   const days = WeekdaySchema.options.map((_, i) => WeekdaySchema.options[(i + weekStart - 1) % 7])
   const minutes = sessionMinutes(draft.startTime, draft.endTime)
+  const warnings = checks?.schedule(draft, { today, isNew: !correction }) ?? {}
   const length = draft.customEnd
     ? 'custom'
     : SESSION_LENGTHS.find((option) => option === minutes)?.toString()
@@ -179,28 +196,45 @@ export function TimeStep({
         </FormField>
       )}
 
-      {/* A weekly class that already runs has a first date nobody needs to see again. */}
-      {!(correction && draft.repeats === 'weekly') && (
+      {/* A weekly class that already runs has a first date nobody needs to see again. A new one
+          picks it from the dates its days fall on, so it waits for a day, and the first class
+          cannot miss them. */}
+      {!(draft.repeats === 'weekly' && (correction || draft.weekdays.length === 0)) && (
         <FormField
           error={errors.firstDate && t('submit.errors.first_date')}
           help={draft.repeats === 'weekly' ? t('submit.when.first_help') : undefined}
           htmlFor="submit-first-date"
           label={t(repeating ? 'submit.when.first_class' : 'submit.when.date')}
+          warning={warnings.firstDate && t(FIRST_DATE_WARNINGS[warnings.firstDate])}
         >
-          {(control) => (
-            <Input
-              {...control}
-              min={correction ? undefined : today}
-              type="date"
-              value={draft.firstDate}
-              onChange={(event) =>
-                onChange({
-                  firstDate: event.target.value,
-                  monthlyBy: resolvedMonthlyBy(event.target.value, draft.monthlyBy),
-                })
-              }
-            />
-          )}
+          {(control) =>
+            draft.repeats === 'weekly' ? (
+              <Select
+                {...control}
+                value={draft.firstDate}
+                onValueChange={(firstDate) => onChange({ firstDate })}
+              >
+                {firstDateOptions(draft.weekdays, today, draft.firstDate).map((date) => (
+                  <SelectItem key={date} value={date}>
+                    {formatDate(DateTime.fromISO(date), formatLocale)}
+                  </SelectItem>
+                ))}
+              </Select>
+            ) : (
+              <Input
+                {...control}
+                min={correction ? undefined : today}
+                type="date"
+                value={draft.firstDate}
+                onChange={(event) =>
+                  onChange({
+                    firstDate: event.target.value,
+                    monthlyBy: resolvedMonthlyBy(event.target.value, draft.monthlyBy),
+                  })
+                }
+              />
+            )
+          }
         </FormField>
       )}
 
@@ -275,6 +309,7 @@ export function TimeStep({
           }
           htmlFor="submit-end-time"
           label={t('submit.when.end_time')}
+          warning={warnings.length && t(LENGTH_WARNINGS[warnings.length])}
         >
           {(control) => (
             <Input
@@ -317,15 +352,15 @@ export function TimeStep({
       )}
 
       <ListingPreview>
-        {listing.schedule ? (
-          <EventFacts preview only="when" strings={strings} />
-        ) : (
-          <p className="text-sm text-gray-11">{t('submit.when.summary_empty')}</p>
-        )}
-        {!namesZone && (
-          <p className="text-sm text-gray-11">
-            {t('submit.when.zone_note', { zone: zoneCity(draft.timeZone) })}
-          </p>
+        {listing.schedule && (
+          <>
+            <EventFacts preview only="when" strings={strings} />
+            {!namesZone && (
+              <p className="text-sm text-gray-11">
+                {t('submit.when.zone_note', { zone: zoneCity(draft.timeZone) })}
+              </p>
+            )}
+          </>
         )}
       </ListingPreview>
     </div>

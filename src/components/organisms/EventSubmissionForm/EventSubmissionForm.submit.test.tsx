@@ -29,6 +29,17 @@ vi.mock('@payloadcms/sdk', () => ({
   },
 }))
 vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
+// The checks resolve at once, by pattern alone: their chunk and libraries are `listing-checks`'s
+// own specs' subject, and a load that outlived `act` would leave Continue and Send unanswered.
+vi.mock('@/lib/listing-checks', async (original) => {
+  const { createListingChecks } = await import('@/lib/listing-checks/checks')
+  const checks = createListingChecks({ locale: 'en', freeWords: [] })
+
+  return {
+    ...(await original<typeof import('@/lib/listing-checks')>()),
+    loadListingChecks: () => Promise.resolve(checks),
+  }
+})
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
@@ -332,7 +343,7 @@ describe('a new listing', () => {
 
     await submit()
     expect(container.textContent).toContain('submit.where.title')
-    expect(container.textContent).toContain('submit.errors.room_time')
+    expect(container.textContent).toContain('submit.misplaced.time')
 
     await type('#submit-room', 'Upstairs')
     await submit()
@@ -341,7 +352,7 @@ describe('a new listing', () => {
     await act(async () => root.unmount())
   })
 
-  it('reads every line back with Edit, and an empty optional line with Add', async () => {
+  it('reads every line back with Edit, and the empty optional parts in one row with Add', async () => {
     const root = await mount({ initial: inPerson })
     const buttons = [...container.querySelectorAll('button')].map(
       (button) => button.getAttribute('aria-label') ?? '',
@@ -350,9 +361,11 @@ describe('a new listing', () => {
     // A new class is named by SahajCloud, so Check has no name line to edit.
     expect(buttons).not.toContain('submit.review.edit: submit.details.name_label')
     expect(buttons).toContain('submit.review.edit: submit.summary.where')
-    expect(buttons).toContain('submit.review.add: submit.contact.title')
-    expect(buttons).toContain('submit.review.add: submit.details.website_label')
-    expect(container.textContent).toContain('submit.review.not_added')
+    expect(buttons).toContain('submit.review.add: submit.review.not_added')
+    expect(buttons.filter((label) => label.startsWith('submit.review.add'))).toHaveLength(1)
+    expect(container.textContent).toContain(
+      'submit.summary.contact, submit.about.description_label, submit.details.website_label',
+    )
 
     await act(async () => root.unmount())
   })
@@ -360,7 +373,7 @@ describe('a new listing', () => {
   it('returns an Edit or Add straight to Check once Check has been seen', async () => {
     const root = await mount({ initial: inPerson })
     const add = container.querySelector<HTMLButtonElement>(
-      '[aria-label="submit.review.add: submit.details.website_label"]',
+      '[aria-label="submit.review.add: submit.review.not_added"]',
     )
 
     await act(async () => add?.click())
@@ -405,7 +418,7 @@ describe('a correction', () => {
   it('opens on "What needs fixing?", and an answer opens only its own step', async () => {
     const root = await mount({ initial: published(), correcting: true, startAt: 'fix' })
 
-    expect(container.textContent).toContain('submit.fix.title')
+    expect(container.textContent).toContain('submit.fix.intro')
     await press('submit.fix.details')
     expect(container.textContent).toContain('submit.details.title')
     expect(container.textContent).toContain('submit.details.title_keep')

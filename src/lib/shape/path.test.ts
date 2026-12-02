@@ -13,6 +13,7 @@ import {
   isSubmitEntry,
   isSubmitOverlay,
   placeInStack,
+  submitPanelTitleKey,
   submitTitleKey,
   isCanonicalPath,
   listResetKey,
@@ -546,6 +547,13 @@ describe('the add-a-class routes', () => {
   it('titles each flow by its kind', () => {
     expect(submitTitleKey('add')).toBe('submit.chrome.title_add')
     expect(submitTitleKey('correct')).toBe('submit.chrome.title_correct')
+  })
+
+  it("titles a correction's first screen with its question, and every other screen by the flow", () => {
+    expect(submitPanelTitleKey('correct', 'fix')).toBe('submit.fix.title')
+    expect(submitPanelTitleKey('correct', 'when')).toBe('submit.chrome.title_correct')
+    expect(submitPanelTitleKey('correct', null)).toBe('submit.chrome.title_correct')
+    expect(submitPanelTitleKey('add', 'fix')).toBe('submit.chrome.title_add')
   })
 })
 

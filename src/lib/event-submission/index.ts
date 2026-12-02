@@ -28,11 +28,18 @@ export {
   type ScheduleFields,
 } from './patch'
 export { featureToPlace, searchProximity, type PickedPlace } from './place'
-export { draftPreviewSchedule, previewEvent, previewSessions, type PreviewBase } from './preview'
+export {
+  draftPreviewSchedule,
+  placeReadBack,
+  previewEvent,
+  previewSessions,
+  type PreviewBase,
+} from './preview'
 export {
   SESSION_LENGTHS,
   endAfter,
   firstDateOnDays,
+  firstDateOptions,
   monthlyOptions,
   resolvedMonthlyBy,
   sessionMinutes,
@@ -40,14 +47,3 @@ export {
   weekdayCode,
 } from './schedule'
 export { nearestTimeZone, type ZonedPoint } from './timezone'
-export {
-  firstInvalidStep,
-  isEmail,
-  reportErrors,
-  stepChanged,
-  stepErrors,
-  textIssues,
-  type ListingErrors,
-  type ListingField,
-  type TextIssue,
-} from './validate'

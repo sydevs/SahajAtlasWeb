@@ -163,3 +163,12 @@ export const previewEvent = (
     path,
   }
 }
+
+/**
+ * The listing its Place step reads back: with no time given yet, the display rules would take a
+ * listing with no schedule for one that meets only on request (`isInactive`) and name only its
+ * town, hiding the street, building and room just picked. A stand-in first session today lets
+ * the place read as it will publish; the Place step reads nothing else of the schedule.
+ */
+export const placeReadBack = (listing: Event, now: Date = new Date()): Event =>
+  listing.schedule ? listing : { ...listing, schedule: { firstDate: now } }

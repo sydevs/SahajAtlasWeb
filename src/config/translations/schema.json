@@ -974,6 +974,11 @@
               "type": "string",
               "default": "Register Now",
               "description": "Label of the register button in the register slot."
+            },
+            "report_details": {
+              "type": "string",
+              "default": "Report incorrect class details",
+              "description": "Link under a class, for a visitor who found something wrong in the listing. Opens the correction panel on “What needs fixing?”."
             }
           },
           "additionalProperties": false
@@ -1342,11 +1347,6 @@
               "default": "Run one, or know of one? Our admins check it before it appears.",
               "description": "Line under the add-a-class row."
             },
-            "correct_entry": {
-              "type": "string",
-              "default": "Suggest a correction",
-              "description": "Link at the end of a class page. Opens the correction panel on “What needs fixing?”."
-            },
             "title_add": {
               "type": "string",
               "default": "Add a class",
@@ -1354,8 +1354,8 @@
             },
             "title_correct": {
               "type": "string",
-              "default": "Suggest a correction",
-              "description": "Panel heading while correcting a published class."
+              "default": "Report incorrect class details",
+              "description": "Panel heading while correcting a published class, after its first screen, which takes “What needs fixing?” instead. Matches the link that opens it, `event.display.report_details`."
             },
             "progress_label": {
               "type": "string",
@@ -1451,7 +1451,7 @@
             },
             "venue_name_help": {
               "type": "string",
-              "default": "What people will see on the door. If you leave the class name blank, this names the class.",
+              "default": "What people will see on the door.",
               "description": "Help under the building name field."
             },
             "room_floor_label": {
@@ -1463,11 +1463,6 @@
               "type": "string",
               "default": "For example: upstairs hall",
               "description": "Placeholder of the room field."
-            },
-            "room_help": {
-              "type": "string",
-              "default": "Only the room or floor. The address and time are already on the listing.",
-              "description": "Help under the room field."
             },
             "online_url_label": {
               "type": "string",
@@ -1494,15 +1489,10 @@
               "default": "Search for a city",
               "description": "Placeholder and accessible name of the city search."
             },
-            "city_admins_help": {
+            "city_help": {
               "type": "string",
-              "default": "The city the class is hosted from, so the right admins review it.",
+              "default": "The city the class is hosted from.",
               "description": "Help under the city search."
-            },
-            "summary_empty": {
-              "type": "string",
-              "default": "Choose a place to see how it will read.",
-              "description": "Placeholder for the place read-back under the Place step, before an address or a city is chosen."
             }
           },
           "additionalProperties": false
@@ -1551,6 +1541,16 @@
               "default": "Change this if the class starts later.",
               "description": "Help under a weekly class’s first date, which the day choice fills in."
             },
+            "first_past": {
+              "type": "string",
+              "default": "This date has passed. Check it is when the class starts.",
+              "description": "Warning under a new class’s first date when it is in the past. It never blocks."
+            },
+            "first_far": {
+              "type": "string",
+              "default": "This is more than a year away. Check the year.",
+              "description": "Warning under a new class’s first date when it is more than a year ahead. It never blocks."
+            },
             "date": {
               "type": "string",
               "default": "Date",
@@ -1596,6 +1596,16 @@
               "default": "Ends at",
               "description": "Label of the end time field."
             },
+            "length_none": {
+              "type": "string",
+              "default": "The class ends when it starts. Check the end time.",
+              "description": "Warning under the end time when it equals the start time. It never blocks."
+            },
+            "length_long": {
+              "type": "string",
+              "default": "That’s a session of over four hours. Check the times.",
+              "description": "Warning under the session length when it runs past four hours. It never blocks."
+            },
             "overnight": {
               "type": "string",
               "default": "Ends the next day.",
@@ -1610,11 +1620,6 @@
               "type": "string",
               "default": "Last class",
               "description": "Label of a course’s last date. Also the row label on a correction’s Check."
-            },
-            "summary_empty": {
-              "type": "string",
-              "default": "Choose a day and a start time to see how it will read.",
-              "description": "Line where the schedule reads back, before there is one."
             },
             "zone_note": {
               "type": "string",
@@ -1647,26 +1652,6 @@
               "type": "string",
               "default": "Leave blank to keep the name it has now.",
               "description": "Help under the class name field in a correction."
-            },
-            "name_warning": {
-              "type": "string",
-              "default": "Best left out here: %{parts}.",
-              "description": "Hint when the name holds a time, a link or “free”. It never blocks. `%{parts}` = a list of `issue_*` words."
-            },
-            "issue_link": {
-              "type": "string",
-              "default": "a link",
-              "description": "Part of `name_warning`."
-            },
-            "issue_time": {
-              "type": "string",
-              "default": "the time",
-              "description": "Part of `name_warning`."
-            },
-            "issue_free": {
-              "type": "string",
-              "default": "the word “free”",
-              "description": "Part of `name_warning`."
             },
             "languages_label": {
               "type": "string",
@@ -1759,6 +1744,11 @@
               "default": "Where",
               "description": "Row label on Check: the place."
             },
+            "contact": {
+              "type": "string",
+              "default": "Contact",
+              "description": "Row label on Check for the contact shown on the listing, and its name in the “Not added” row."
+            },
             "zone": {
               "type": "string",
               "default": "Time zone",
@@ -1804,7 +1794,7 @@
             "not_added": {
               "type": "string",
               "default": "Not added",
-              "description": "An empty optional row on Check."
+              "description": "Label of the last row on Check, which names the optional parts left empty (contact, description, website), with Add."
             },
             "online_line": {
               "type": "string",
@@ -1851,12 +1841,12 @@
             "title": {
               "type": "string",
               "default": "What needs fixing?",
-              "description": "Heading of the correction’s first screen."
+              "description": "Panel heading on the correction’s first screen, above its six answers."
             },
             "intro": {
               "type": "string",
               "default": "Anyone who knows the class can suggest a correction. Our admins check it before anything changes.",
-              "description": "Line under the heading."
+              "description": "Line at the top of the correction’s first screen, under the panel heading."
             },
             "when": {
               "type": "string",
@@ -2080,6 +2070,78 @@
           },
           "additionalProperties": false
         },
+        "misplaced": {
+          "type": "object",
+          "description": "What a one-line field (class name, building, room, contact name) holds that belongs elsewhere on the listing, and what the description repeats of it. Each message names where the detail goes.",
+          "properties": {
+            "link": {
+              "type": "string",
+              "default": "Put links in the Website field, under Details.",
+              "description": "A link in a field that is not the website."
+            },
+            "email": {
+              "type": "string",
+              "default": "Put an email address in the contact’s Email field, under Details.",
+              "description": "An email address in a field that is not the contact’s email."
+            },
+            "time": {
+              "type": "string",
+              "default": "Put the time in the Time step.",
+              "description": "A time of day in a name, building or room."
+            },
+            "day": {
+              "type": "string",
+              "default": "Put the day in the Time step.",
+              "description": "A weekday or a date in a name, building or room. It never blocks: a hall may be named after a day."
+            },
+            "phone": {
+              "type": "string",
+              "default": "Put a phone number in the contact’s Phone field, under Details.",
+              "description": "A phone number in a field that is not the contact’s phone."
+            },
+            "free": {
+              "type": "string",
+              "default": "Every class here is free, so there’s no need to say so.",
+              "description": "The word for “free of charge” in a name, building or room. It never blocks."
+            },
+            "address": {
+              "type": "string",
+              "default": "The address is already on the listing.",
+              "description": "The picked street or postcode repeated in a name, building or room."
+            },
+            "free_words": {
+              "type": "string",
+              "default": "free",
+              "description": "Words for “free of charge” in this language, separated by commas, which a name, building or room is warned about. Include common forms, such as “gratis, kostenlos”. Never shown to visitors."
+            },
+            "repeats": {
+              "type": "string",
+              "default": "The listing already shows %{parts}, and a copy here can go out of date.",
+              "description": "Hint under the description when it repeats details the listing shows elsewhere. It never blocks. `%{parts}` = a list of `issue_*` words, joined with commas."
+            },
+            "issue_time": {
+              "type": "string",
+              "default": "the time",
+              "description": "Part of `repeats`."
+            },
+            "issue_address": {
+              "type": "string",
+              "default": "the address",
+              "description": "Part of `repeats`."
+            },
+            "issue_link": {
+              "type": "string",
+              "default": "the link",
+              "description": "Part of `repeats`."
+            },
+            "issue_phone": {
+              "type": "string",
+              "default": "the phone number",
+              "description": "Part of `repeats`."
+            }
+          },
+          "additionalProperties": false
+        },
         "errors": {
           "type": "object",
           "description": "Validation errors in the add-a-class and correction panel.",
@@ -2104,20 +2166,10 @@
               "default": "Enter a web address starting with https://",
               "description": "Details: a website that is not a web address."
             },
-            "room_time": {
+            "join_link": {
               "type": "string",
-              "default": "Put the time in the Time step, not here.",
-              "description": "Place: the room holds a time. Blocks Continue."
-            },
-            "room_link": {
-              "type": "string",
-              "default": "Put links under Website, in Details.",
-              "description": "Place: the room holds a link. Blocks Continue."
-            },
-            "room_free": {
-              "type": "string",
-              "default": "Every class here is free, so there’s no need to say so.",
-              "description": "Place: the room says “free”. Blocks Continue."
+              "default": "This looks like the link to join, and the website is shown to everyone. Put it under “Link to join” in the Place step, which is shared only with people who sign up.",
+              "description": "Error under the website field when it holds a Zoom, Meet or Teams link, or the class’s own joining link, which the listing keeps private."
             },
             "weekday": {
               "type": "string",

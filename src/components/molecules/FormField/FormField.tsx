@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react'
 import clsx from 'clsx'
 import { useTranslation } from 'react-i18next'
+import { TriangleAlert } from 'lucide-react'
 
 /**
  * The `aria-describedby` target for a field's error text. The id
@@ -65,6 +66,11 @@ export type FormFieldProps = FieldTarget &
     label: ReactNode
     /** Supporting copy under the control. The error replaces it while one is showing. */
     help?: ReactNode
+    /**
+     * A caution that never blocks — a detail that looks misplaced, a date that looks unlikely. It
+     * takes the help's place, in the warning colour, and an error takes its place in turn.
+     */
+    warning?: ReactNode
     error?: ReactNode
     /**
      * Whether the error announces itself when it appears (`role="alert"`).
@@ -114,6 +120,7 @@ export function FormField({
   optional,
   filter,
   help,
+  warning,
   error,
   htmlFor,
   as,
@@ -125,7 +132,10 @@ export function FormField({
   const { t } = useTranslation()
   const group = as === 'fieldset'
   const key = htmlFor ?? name
-  const showHelp = Boolean(help) && !error
+  // A warning stands beside an error, which only replaces the help: each says something the other
+  // does not.
+  const note = warning ?? (error ? null : help)
+  const showHelp = Boolean(note)
   const control: FieldControlProps = {
     id: group ? undefined : htmlFor,
     'aria-labelledby': group ? fieldLabelId(key) : undefined,
@@ -209,11 +219,6 @@ export function FormField({
           </label>
         ))}
       {typeof children === 'function' ? children(control) : children}
-      {showHelp && (
-        <span className="text-xs text-gray-11" id={fieldHelpId(key)}>
-          {help}
-        </span>
-      )}
       {/* Two jobs sit here, and they are not the same one (issue #102).
 
           `id` is the aria-describedby target. So the error announces WITH the
@@ -243,6 +248,19 @@ export function FormField({
           role={announceError ? 'alert' : undefined}
         >
           {error}
+        </span>
+      )}
+      {/* Polite, so a warning that appears as the visitor types is heard once they pause. A
+          warning takes the contrast colour and a mark, never the error's red: it never stops the
+          form. */}
+      {showHelp && (
+        <span
+          aria-live="polite"
+          className={clsx('text-xs', warning ? 'flex gap-1 text-contrast-11' : 'text-gray-11')}
+          id={fieldHelpId(key)}
+        >
+          {warning && <TriangleAlert aria-hidden className="mt-px shrink-0" size={13} />}
+          {note}
         </span>
       )}
     </Root>

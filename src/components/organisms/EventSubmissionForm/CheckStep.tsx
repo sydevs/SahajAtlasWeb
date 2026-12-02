@@ -61,7 +61,7 @@ const CHANGE_ROWS: ChangeRow[] = [
   { id: 'languages', label: 'submit.details.languages_label', fields: ['languages'] },
   {
     id: 'contact',
-    label: 'submit.contact.title',
+    label: 'submit.summary.contact',
     fields: ['showContact', 'contactName', 'contactPhone', 'contactEmail'],
   },
   { id: 'description', label: 'submit.about.description_label', fields: ['description'] },
@@ -99,8 +99,8 @@ export type CheckStepProps = {
 
 /**
  * Check: the listing read back line by line before it is sent, then the sender's own address.
- * A new listing shows every line with Edit, and an optional part left empty as "Not added" with
- * Add. A correction shows only what changes, as Was and Now with Undo, and its report.
+ * A new listing shows every line with Edit, and the optional parts left empty in one "Not added"
+ * row with Add. A correction shows only what changes, as Was and Now with Undo, and its report.
  */
 export function CheckStep({
   draft,
@@ -239,7 +239,8 @@ function useLines() {
 }
 
 /**
- * A new listing, every line with Edit, and an optional part left empty with Add. When and where
+ * A new listing, every line with Edit, and the optional parts left empty named together in one
+ * last row with Add. When and where
  * read as the class page's own facts; the join link, which the page never shows, follows the where
  * fact.
  */
@@ -275,19 +276,20 @@ function Listing({
     label: TranslationKey,
     section: ListingSection,
     value: string,
-    optional = false,
   ): SummaryListRow => {
     const name = t(label)
-    const empty = !value
 
-    return {
-      id,
-      label: name,
-      value: empty && optional ? t('submit.review.not_added') : value,
-      muted: empty && optional,
-      action: action(name, section, empty && optional),
-    }
+    return { id, label: name, value, action: action(name, section) }
   }
+  // The optional parts, each a row once filled in. Those left out share one last row, so a short
+  // listing does not read as a column of gaps.
+  const optional = [
+    row('contact', 'submit.summary.contact', 'details', lines.contact),
+    row('description', 'submit.about.description_label', 'details', lines.description),
+    row('website', 'submit.details.website_label', 'details', lines.website),
+  ]
+  const missing = optional.filter((part) => !part.value)
+  const notAdded = t('submit.review.not_added')
 
   return (
     <SummaryList
@@ -315,9 +317,18 @@ function Listing({
           ),
         },
         row('languages', 'submit.details.languages_label', 'details', lines.languages),
-        row('contact', 'submit.contact.title', 'details', lines.contact, true),
-        row('description', 'submit.about.description_label', 'details', lines.description, true),
-        row('website', 'submit.details.website_label', 'details', lines.website, true),
+        ...optional.filter((part) => part.value),
+        ...(missing.length > 0
+          ? [
+              {
+                id: 'not-added',
+                label: notAdded,
+                value: missing.map((part) => part.label).join(', '),
+                muted: true,
+                action: action(notAdded, 'details', true),
+              },
+            ]
+          : []),
       ]}
     />
   )

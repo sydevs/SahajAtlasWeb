@@ -13,14 +13,8 @@ import { PlaceStep } from './PlaceStep'
 import { TimeStep } from './TimeStep'
 
 import { EMPTY_SENDER } from '@/config/store'
-import {
-  EMPTY_REPORT,
-  emptyDraft,
-  isEmail,
-  previewEvent,
-  reportErrors,
-  stepErrors,
-} from '@/lib/event-submission'
+import { EMPTY_REPORT, emptyDraft, previewEvent } from '@/lib/event-submission'
+import { createListingChecks } from '@/lib/listing-checks/checks'
 
 vi.mock('@mapbox/search-js-react', () => ({ Geocoder: () => null }))
 vi.mock('react-map-gl/mapbox', () => ({ useMap: () => ({}) }))
@@ -76,10 +70,15 @@ const blank = (patch: Partial<ListingDraft> = {}): ListingDraft => ({
 })
 const listingOf = (draft: ListingDraft) => previewEvent(draft, { path: '/add', title: '' })
 const noop = () => {}
+const checks = createListingChecks({ locale: 'en', freeWords: [] })
+const stepErrors = (step: 'where' | 'when' | 'details', draft: ListingDraft, base?: ListingDraft) =>
+  checks.step(step, draft, base)
+const { isEmail } = checks
+const reportErrors = checks.report
 
 const place = (draft: ListingDraft, base?: ListingDraft) => (
   <PlaceStep
-    showRoomIssues
+    checks={checks}
     draft={draft}
     errors={stepErrors('where', draft, base)}
     keepsLink={base?.eventType === 'online'}
@@ -117,6 +116,7 @@ describe('needed or optional, and the validation agrees — Place', () => {
 describe('needed or optional, and the validation agrees — Time', () => {
   const time = (draft: ListingDraft) => (
     <TimeStep
+      checks={checks}
       correction={false}
       draft={draft}
       errors={stepErrors('when', draft)}
@@ -126,9 +126,11 @@ describe('needed or optional, and the validation agrees — Time', () => {
   )
   const blankTimes = { firstDate: '', startTime: '', endTime: '', endDate: '', weekdays: [] }
 
-  it('weekly: the day, the first date and the start are needed; the length is not', () => {
+  // A weekly first date waits for a day, as it is picked from the dates that day falls on; the
+  // monthly case below holds it as needed.
+  it('weekly: the day and the start are needed; the length is not', () => {
     expectParity(time(blank({ ...blankTimes, repeats: 'weekly' })), {
-      required: ['submit-weekdays', 'submit-first-date', 'submit-start-time'],
+      required: ['submit-weekdays', 'submit-start-time'],
       optional: ['submit-length'],
     })
   })
@@ -147,6 +149,7 @@ describe('needed or optional, and the validation agrees — Time', () => {
 describe('needed or optional, and the validation agrees — Details', () => {
   const details = (draft: ListingDraft, correction: boolean) => (
     <DetailsStep
+      checks={checks}
       correction={correction}
       draft={draft}
       errors={stepErrors('details', draft)}

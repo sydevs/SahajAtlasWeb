@@ -351,6 +351,14 @@ export const submitTitleKey = (kind: SubmitEntry['kind']) =>
   kind === 'correct' ? 'submit.chrome.title_correct' : 'submit.chrome.title_add'
 
 /**
+ * The panel's own heading, which on a correction's first screen is that screen's question, so
+ * the six answers fit without a heading of their own above them. `step` is the open session's,
+ * or null where none is open.
+ */
+export const submitPanelTitleKey = (kind: SubmitEntry['kind'], step: string | null) =>
+  kind === 'correct' && step === 'fix' ? 'submit.fix.title' : submitTitleKey(kind)
+
+/**
  * Where "add a class" opens: under a region, so the address search starts near it, or at the
  * root with no place in context.
  */

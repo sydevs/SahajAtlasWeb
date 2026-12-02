@@ -695,11 +695,16 @@ export function DrawerStack() {
           className={sheetChrome.className}
           handle={false}
           onEscapeKeyDown={(event) => {
-            // An open address list takes the first Escape: it closes itself. Read off the
-            // composed path, since the shadow root retargets the event to the host.
+            // An open address list, or its not-found line, takes the first Escape: it closes
+            // itself. Read off the composed path, since the shadow root retargets the event to
+            // the host.
             const origin = event.composedPath()[0]
 
-            if (origin instanceof Element && origin.getAttribute('aria-expanded') === 'true') {
+            if (
+              origin instanceof Element &&
+              (origin.getAttribute('aria-expanded') === 'true' ||
+                origin.closest('[data-sy-search-open]'))
+            ) {
               return event.preventDefault()
             }
             control.dismiss()

@@ -2,6 +2,7 @@ import type { EventDisplayStrings } from '@/hooks/use-event-display'
 
 import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import clsx from 'clsx'
 
 import { EventRegisterBar } from './EventRegister'
 import { sanitizeDescription } from './sanitize'
@@ -62,6 +63,11 @@ export type EventDetailsProps = EventSurfaceProps & {
    * which would point at a page that does not exist yet.
    */
   actions?: ReactNode
+  /**
+   * A row follows the panel, flush under the poster code's as one list (the class page's report
+   * row), so the panel keeps no room of its own at its foot.
+   */
+  continued?: boolean
 }
 
 /** A section of the panel a caller can put something at the end of. */
@@ -81,6 +87,7 @@ export function EventDetails({
   children,
   sectionTrailing,
   actions,
+  continued,
 }: EventDetailsProps) {
   const { t } = useTranslation()
 
@@ -96,7 +103,7 @@ export function EventDetails({
   const shareUrl = useShareUrl(event.webUrl, event.path)
 
   return (
-    <div className="flex flex-col gap-4 px-gutter pt-2 pb-10">
+    <div className={clsx('flex flex-col gap-4 px-gutter pt-2', !continued && 'pb-10')}>
       {/* The triage chips open the body. They do not sit under the title in the
           pinned header. */}
       {detailsTrailing ? (

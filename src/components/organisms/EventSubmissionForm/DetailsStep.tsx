@@ -1,10 +1,10 @@
-import type { TextIssue } from '@/lib/event-submission'
-import type { TranslationKey } from '@/types/i18next'
+import type { ListingChecks } from '@/lib/listing-checks'
 
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { type StepProps, CONTACT_MAX, GroupHeading, StepHeading, TITLE_MAX } from './fields'
+import { useTextChecks } from './use-checks'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Dropdown } from '@/components/atoms/Dropdown'
@@ -16,31 +16,28 @@ import { FormField } from '@/components/molecules/FormField'
 import { USER_SUBMISSION_VALUE_MAX, userSubmissionValueMax } from '@/config/api/mutate'
 import { useLanguageOptions } from '@/hooks/use-language-options'
 import { useLocale } from '@/hooks/use-locale'
-import { textIssues } from '@/lib/event-submission'
-
-const ISSUE_WORDS = {
-  link: 'submit.details.issue_link',
-  time: 'submit.details.issue_time',
-  free: 'submit.details.issue_free',
-} as const satisfies Record<TextIssue, TranslationKey>
 
 /**
  * Details: what to expect, its languages, its website and who to contact. The languages are
- * needed, and a contact shown on the listing needs a name and a phone. A new class is named by SahajCloud from its building and time of day, so only a
- * correction asks for a name, where a time, a link or "free" in it brings a hint that never
- * blocks: a class called "Free Spirit Hall" must still be sendable.
+ * needed, and a contact shown on the listing needs a name and a phone. A new class is named by
+ * SahajCloud from its building and time of day, so only a correction asks for a name. The name and
+ * the contact's name are checked for details that belong elsewhere (`fieldIssues`), and the
+ * description only for what it repeats of the listing, which never blocks.
  */
 export function DetailsStep({
   draft,
   errors = {},
   languageOptions,
   correction,
+  checks,
   onChange,
 }: StepProps & {
   /** Languages the classes nearby are held in, offered beside the ones already chosen. */
   languageOptions: string[]
   /** A correction can rename the class, and a blank name keeps the published one. */
   correction: boolean
+  /** The flow's checks, or null while they load. */
+  checks: ListingChecks | null
 }) {
   const { t } = useTranslation()
   const { languageLabel } = useLocale()
@@ -49,18 +46,20 @@ export function DetailsStep({
     [draft.languages, languageOptions],
   )
   const options = useLanguageOptions(codes)
-  const issues = textIssues(draft.title)
-  const titleHelp = issues.length
-    ? t('submit.details.name_warning', {
-        parts: issues.map((issue) => t(ISSUE_WORDS[issue])).join(', '),
-      })
-    : t('submit.details.title_keep')
+  const titleChecks = useTextChecks(checks, 'title', draft)
+  const descriptionChecks = useTextChecks(checks, 'description', draft)
+  const contactNameChecks = useTextChecks(checks, 'contactName', draft)
 
   return (
     <div className="flex flex-col gap-5">
       <StepHeading intro={t('submit.details.intro')} title={t('submit.details.title')} />
 
-      <FormField optional htmlFor="submit-description" label={t('submit.about.description_label')}>
+      <FormField
+        optional
+        htmlFor="submit-description"
+        {...descriptionChecks}
+        label={t('submit.about.description_label')}
+      >
         {(control) => (
           <Textarea
             {...control}
@@ -76,7 +75,8 @@ export function DetailsStep({
       {correction && (
         <FormField
           optional
-          help={<span aria-live="polite">{titleHelp}</span>}
+          {...titleChecks}
+          help={t('submit.details.title_keep')}
           htmlFor="submit-title"
           label={t('submit.details.name_label')}
         >
@@ -102,7 +102,11 @@ export function DetailsStep({
           fullWidth
           aria-label={t('submit.details.languages_label')}
           role="dialog"
-          trigger={<FieldTrigger>{draft.languages.map(languageLabel).join(', ')}</FieldTrigger>}
+          trigger={
+            <FieldTrigger isInvalid={Boolean(errors.languages)}>
+              {draft.languages.map(languageLabel).join(', ')}
+            </FieldTrigger>
+          }
         >
           <div className="max-h-56 overflow-y-auto p-1">
             <CheckboxGroup
@@ -118,7 +122,10 @@ export function DetailsStep({
 
       <FormField
         optional
-        error={errors.website && t('submit.errors.website')}
+        error={
+          (errors.website && t('submit.errors.website')) ||
+          (errors.joinLink && t('submit.errors.join_link'))
+        }
         htmlFor="submit-website"
         label={t('submit.details.website_label')}
       >
@@ -146,7 +153,12 @@ export function DetailsStep({
         {draft.showContact && (
           <>
             <FormField
-              error={errors.contactName && t('submit.errors.contact_name')}
+              {...contactNameChecks}
+              error={
+                errors.contactName && !draft.contactName.trim()
+                  ? t('submit.errors.contact_name')
+                  : contactNameChecks.error
+              }
               htmlFor="submit-contact-name"
               label={t('submit.contact.name_label')}
             >

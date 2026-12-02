@@ -1,9 +1,18 @@
-import type { ListingDraft, ListingReport, ListingSection, ListingStep } from './draft'
+import type { TextField, TextVerdict } from './detect'
+import type {
+  ListingDraft,
+  ListingReport,
+  ListingSection,
+  ListingStep,
+} from '@/lib/event-submission'
 
+import { DateTime } from 'luxon'
 import z from 'zod'
 
-import { DATE, HHMM } from './shared'
+import { isJoinLink } from './detect'
 
+import { sessionMinutes } from '@/lib/event-submission'
+import { DATE, HHMM } from '@/lib/event-submission/shared'
 import { isWebUrl } from '@/lib/url'
 
 /** What a step refuses to move on from, and which step a submit would be refused at. */
@@ -12,6 +21,7 @@ export type ListingField =
   | 'address'
   | 'city'
   | 'onlineUrl'
+  | 'venueName'
   | 'room'
   | 'weekdays'
   | 'firstDate'
@@ -20,10 +30,13 @@ export type ListingField =
   | 'endDate'
   | 'languages'
   | 'website'
+  | 'joinLink'
+  | 'title'
   | 'contactName'
   | 'contactPhone'
   | 'contactEmail'
   | 'details'
+  | 'description'
 
 export type ListingErrors = Partial<Record<ListingField, true>>
 
@@ -32,21 +45,6 @@ const EMAIL = z.string().trim().email()
 
 export const isEmail = (value: string): boolean => EMAIL.safeParse(value).success
 
-/** What a host tends to put in a room or a name that the listing already says elsewhere. */
-export type TextIssue = 'link' | 'time' | 'free'
-
-const TEXT_ISSUES: [TextIssue, RegExp][] = [
-  ['link', /https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|org|net|uk|co|io|info)\b/i],
-  // "7pm", "7.30 pm", "19:30". A bare number is a floor or a room ("Room 7"), never a time.
-  ['time', /\b\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b|\b\d{1,2}[:.]\d{2}\b/i],
-  // English only: every class is free, so the word says nothing in any language.
-  ['free', /\bfree\b/i],
-]
-
-/** The details in `value` that belong elsewhere on the listing. */
-export const textIssues = (value: string): TextIssue[] =>
-  TEXT_ISSUES.filter(([, pattern]) => pattern.test(value)).map(([issue]) => issue)
-
 /**
  * What stops a step from moving on. A field a form shows without "(optional)" is refused blank
  * here, and an optional one may be left blank but not filled wrongly.
@@ -54,21 +52,26 @@ export const textIssues = (value: string): TextIssue[] =>
  * `base` is the published class a correction opened as. The widget never reads a class's join
  * link, so correcting a class that is already online leaves the link blank and keeps the stored
  * one; only a class becoming online must supply it.
+ *
+ * A free-text field holding what belongs elsewhere stops the step on its verdict's errors; its
+ * warnings never do.
  */
 export const stepErrors = (
   step: ListingStep,
   draft: ListingDraft,
-  base?: ListingDraft | null,
+  base: ListingDraft | null | undefined,
+  verdict: (field: TextField) => TextVerdict,
 ): ListingErrors => {
+  const blocks = (field: TextField) => verdict(field).errors.length > 0
+
   const errors: ListingErrors = {}
 
   if (step === 'where') {
     const linkKept = base?.eventType === 'online' && !draft.onlineUrl.trim()
 
     if (draft.eventType === 'offline' && !draft.address) errors.address = true
-    // The room names a floor or a door; a time, a link or "free" belongs elsewhere, and the
-    // listing would show it twice.
-    if (draft.eventType === 'offline' && textIssues(draft.room).length > 0) errors.room = true
+    if (draft.eventType === 'offline' && blocks('venueName')) errors.venueName = true
+    if (draft.eventType === 'offline' && blocks('room')) errors.room = true
     if (draft.eventType === 'online' && !linkKept && !isWebUrl(draft.onlineUrl)) {
       errors.onlineUrl = true
     }
@@ -96,8 +99,14 @@ export const stepErrors = (
     if (draft.languages.length === 0) errors.languages = true
     // Refused here rather than dropped by the patch, where it would silently clear a stored one.
     if (draft.website.trim() && !isWebUrl(draft.website)) errors.website = true
+    // The website is public, and the join link is not.
+    else if (isJoinLink(draft.website, draft)) errors.joinLink = true
+    if (blocks('title')) errors.title = true
+    if (blocks('description')) errors.description = true
     // A contact on the listing is someone to ask for: a name and a number to call them on.
-    if (draft.showContact && !draft.contactName.trim()) errors.contactName = true
+    if (draft.showContact && (!draft.contactName.trim() || blocks('contactName'))) {
+      errors.contactName = true
+    }
     if (draft.showContact && !draft.contactPhone.trim()) errors.contactPhone = true
     if (draft.showContact && draft.contactEmail.trim() && !isEmail(draft.contactEmail)) {
       errors.contactEmail = true
@@ -153,10 +162,45 @@ export const stepChanged = (
  */
 export const firstInvalidStep = (
   draft: ListingDraft,
+  verdict: (field: TextField, draft: ListingDraft) => TextVerdict,
   base?: ListingDraft | null,
 ): ListingSection | null =>
   (['where', 'when', 'details'] as const).find(
     (step) =>
       (!base || stepChanged(step, draft, base)) &&
-      Object.keys(stepErrors(step, draft, base)).length > 0,
+      Object.keys(stepErrors(step, draft, base, (field) => verdict(field, draft))).length > 0,
   ) ?? null
+
+/** A schedule that is allowed but rarely meant. Each only warns. */
+export type ScheduleWarnings = { firstDate?: 'past' | 'far'; length?: 'long' | 'none' }
+
+/** How far ahead a first date reads as meant, in days. */
+const FAR_DAYS = 365
+/** A session longer than this, in minutes, reads as a slip. A retreat day can be meant. */
+const LONG_MINUTES = 4 * 60
+
+/**
+ * What in a schedule is allowed but rarely meant: a new class starting in the past or more than a
+ * year ahead, and a session that ends when it starts or runs past four hours. A correction's first
+ * date is the class's real one, however long ago, so only a new listing's is checked.
+ */
+export const scheduleWarnings = (
+  draft: Pick<ListingDraft, 'firstDate' | 'startTime' | 'endTime' | 'customEnd'>,
+  { today, isNew }: { today: string; isNew: boolean },
+): ScheduleWarnings => {
+  const warnings: ScheduleWarnings = {}
+  const minutes = sessionMinutes(draft.startTime, draft.endTime)
+
+  if (isNew && DATE.test(draft.firstDate)) {
+    if (draft.firstDate < today) warnings.firstDate = 'past'
+    else if (
+      DateTime.fromISO(draft.firstDate).diff(DateTime.fromISO(today), 'days').days > FAR_DAYS
+    ) {
+      warnings.firstDate = 'far'
+    }
+  }
+  if (draft.customEnd && minutes === 0) warnings.length = 'none'
+  else if (minutes !== null && minutes > LONG_MINUTES) warnings.length = 'long'
+
+  return warnings
+}

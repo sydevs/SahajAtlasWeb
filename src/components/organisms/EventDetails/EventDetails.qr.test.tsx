@@ -50,3 +50,16 @@ describe('EventDetails — the poster QR code', () => {
     expect(markup).not.toContain('qr-slot')
   })
 })
+
+describe('EventDetails — a row after the panel', () => {
+  it('keeps its foot room only when nothing follows it in the same list', () => {
+    const props = {
+      basePath: '/gb/london/1',
+      event: mockEvent,
+      strings: {} as EventDetailsProps['strings'],
+    }
+
+    expect(renderToStaticMarkup(<EventDetails {...props} />)).toContain('pb-10')
+    expect(renderToStaticMarkup(<EventDetails continued {...props} />)).not.toContain('pb-10')
+  })
+})
