@@ -36,7 +36,11 @@ const fieldsOf = (html: string) =>
     ),
   ].map(([, key, caption]) => ({ key, optional: caption.includes('(optional)') }))
 
-const expectParity = (ui: ReactElement, expected: { required: string[]; optional: string[] }) => {
+const expectParity = (
+  ui: ReactElement,
+  // `answered`: needed fields the case fills in, so another field can show — skipped below.
+  expected: { required: string[]; optional: string[]; answered?: string[] },
+) => {
   const html = renderToStaticMarkup(
     <MemoryRouter>
       <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>
@@ -46,13 +50,13 @@ const expectParity = (ui: ReactElement, expected: { required: string[]; optional
 
   // The cases below must reach every field they name, or the parity is checked on nothing.
   expect(fields.map(({ key }) => key).sort()).toEqual(
-    [...expected.required, ...expected.optional, ...ALWAYS_ANSWERED]
+    [...expected.required, ...expected.optional, ...(expected.answered ?? []), ...ALWAYS_ANSWERED]
       .filter((key) => html.includes(`"${key}`))
       .sort(),
   )
 
   for (const { key, optional } of fields) {
-    if (ALWAYS_ANSWERED.has(key)) continue
+    if (ALWAYS_ANSWERED.has(key) || expected.answered?.includes(key)) continue
     const refused = html.includes(`id="${key}-error"`)
 
     expect({ key, optional, refused }).toEqual({
@@ -131,16 +135,26 @@ describe('needed or optional, and the validation agrees — Time', () => {
   it('weekly: the day and the start are needed; the length is not', () => {
     expectParity(time(blank({ ...blankTimes, repeats: 'weekly' })), {
       required: ['submit-weekdays', 'submit-start-time'],
-      optional: ['submit-length'],
+      optional: [],
     })
   })
 
   it('an end time asked for, and a last date switched on, are needed', () => {
     expectParity(
-      time(blank({ ...blankTimes, repeats: 'monthly', customEnd: true, endsOn: true })),
+      // The length and the end wait for a start to measure from.
+      time(
+        blank({
+          ...blankTimes,
+          startTime: '19:00',
+          repeats: 'monthly',
+          customEnd: true,
+          endsOn: true,
+        }),
+      ),
       {
-        required: ['submit-first-date', 'submit-start-time', 'submit-end-time', 'submit-end-date'],
+        required: ['submit-first-date', 'submit-end-time', 'submit-end-date'],
         optional: ['submit-length'],
+        answered: ['submit-start-time'],
       },
     )
   })

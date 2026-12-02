@@ -85,7 +85,10 @@ export const stepErrors = (
     if (!DATE.test(draft.firstDate)) errors.firstDate = true
     if (!HHMM.test(draft.startTime)) errors.startTime = true
     // The length is optional, but an end time asked for is not.
-    if (draft.customEnd && !HHMM.test(draft.endTime)) errors.endTime = true
+    // Asked only once there is a start to measure from (TimeStep).
+    if (draft.customEnd && HHMM.test(draft.startTime) && !HHMM.test(draft.endTime)) {
+      errors.endTime = true
+    }
 
     const ending = draft.repeats !== 'once' && draft.endsOn
 

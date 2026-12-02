@@ -272,52 +272,57 @@ export function TimeStep({
         )}
       </FormField>
 
-      <FormField optional as="fieldset" label={t('submit.when.duration')} name="submit-length">
-        {(control) => (
-          <ToggleGroup
-            {...control}
-            className="grid grid-cols-2 gap-2"
-            size="md"
-            type="single"
-            value={length ?? ''}
-            onValueChange={(value) => {
-              // Pressing the chosen length again takes it back: the class then shows a start only.
-              if (!value) return onChange({ customEnd: false, endTime: '' })
-              if (value === 'custom') return onChange({ customEnd: true })
-              onChange({ customEnd: false, endTime: endAfter(draft.startTime, Number(value)) })
-            }}
-          >
-            {SESSION_LENGTHS.map((option) => (
-              <ToggleGroupItem key={option} value={String(option)}>
-                {t(LENGTH_KEYS[option])}
-              </ToggleGroupItem>
-            ))}
-            <ToggleGroupItem value="custom">{t('submit.when.duration_custom')}</ToggleGroupItem>
-          </ToggleGroup>
-        )}
-      </FormField>
+      {/* How long it runs is measured from the start, so it waits for one. */}
+      {draft.startTime && (
+        <>
+          <FormField optional as="fieldset" label={t('submit.when.duration')} name="submit-length">
+            {(control) => (
+              <ToggleGroup
+                {...control}
+                className="grid grid-cols-2 gap-2"
+                size="md"
+                type="single"
+                value={length ?? ''}
+                onValueChange={(value) => {
+                  // Pressing the chosen length again takes it back: the class then shows a start only.
+                  if (!value) return onChange({ customEnd: false, endTime: '' })
+                  if (value === 'custom') return onChange({ customEnd: true })
+                  onChange({ customEnd: false, endTime: endAfter(draft.startTime, Number(value)) })
+                }}
+              >
+                {SESSION_LENGTHS.map((option) => (
+                  <ToggleGroupItem key={option} value={String(option)}>
+                    {t(LENGTH_KEYS[option])}
+                  </ToggleGroupItem>
+                ))}
+                <ToggleGroupItem value="custom">{t('submit.when.duration_custom')}</ToggleGroupItem>
+              </ToggleGroup>
+            )}
+          </FormField>
 
-      {draft.customEnd && (
-        <FormField
-          error={errors.endTime && t('submit.errors.end_time')}
-          help={
-            minutes !== null && draft.endTime < draft.startTime
-              ? t('submit.when.overnight')
-              : undefined
-          }
-          htmlFor="submit-end-time"
-          label={t('submit.when.end_time')}
-          warning={warnings.length && t(LENGTH_WARNINGS[warnings.length])}
-        >
-          {(control) => (
-            <Input
-              {...control}
-              type="time"
-              value={draft.endTime}
-              onChange={(event) => onChange({ endTime: event.target.value })}
-            />
+          {draft.customEnd && (
+            <FormField
+              error={errors.endTime && t('submit.errors.end_time')}
+              help={
+                minutes !== null && draft.endTime < draft.startTime
+                  ? t('submit.when.overnight')
+                  : undefined
+              }
+              htmlFor="submit-end-time"
+              label={t('submit.when.end_time')}
+              warning={warnings.length && t(LENGTH_WARNINGS[warnings.length])}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  type="time"
+                  value={draft.endTime}
+                  onChange={(event) => onChange({ endTime: event.target.value })}
+                />
+              )}
+            </FormField>
           )}
-        </FormField>
+        </>
       )}
 
       {repeating && (
