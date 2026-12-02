@@ -69,11 +69,29 @@ describe('clearFeedback', () => {
     expect(replaceState.mock.calls[0][0]).toBe(state)
   })
 
+  // The fragment is the host's, and the path is theirs too: only the one pair may move.
+  it('keeps the path and the fragment the page URL named', () => {
+    const { win, replaceState } = fakeWindow(
+      'https://host.example/map/gb/london/1204?feedback=confirmed#reviews',
+    )
+
+    clearFeedback(win)
+
+    expect(replaceState.mock.calls[0][2]).toBe('https://host.example/map/gb/london/1204#reviews')
+  })
+
   it('writes nothing when the page carries no answer', () => {
     const { win, replaceState } = fakeWindow('https://host.example/p?atlas=/gb/london')
 
     clearFeedback(win)
 
+    expect(replaceState).not.toHaveBeenCalled()
+  })
+
+  it('writes nothing where the page URL will not parse', () => {
+    const { win, replaceState } = fakeWindow('not a url')
+
+    expect(() => clearFeedback(win)).not.toThrow()
     expect(replaceState).not.toHaveBeenCalled()
   })
 

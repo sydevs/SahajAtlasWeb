@@ -449,13 +449,10 @@ export function hrefFor(href: string, route: string): string {
   try {
     const url = new URL(href)
 
-    // ⚠ Uses `searchWith` (the string editor), never an href wrapper, and the
-    // difference is load-bearing. An href wrapper returns `''` when nothing changes.
-    // That is right for `clearFeedback`, which means "leave the URL alone" by it,
-    // but it is catastrophic here. This function feeds
-    // `createHref` for every `<Link>`, and a link to the route already on screen is
-    // the commonest case in the app. So `''` would blank the href of every self-link
-    // on the page.
+    // ⚠ This must answer a URL even where the route it writes is already the one on
+    // screen, which is the commonest case in the app: it feeds `createHref` for every
+    // `<Link>`, so an empty answer there would blank the href of every self-link on
+    // the page. Pinned in `routing.test.ts`.
     url.search = searchWith(url.search, ROUTE_PARAM, route)
 
     return url.toString()

@@ -25,7 +25,7 @@
  * This module only says which name it claims and what the two answers mean.
  */
 
-import { hrefWithout } from './query'
+import { searchWithout } from './query'
 
 /**
  * The parameter name, defined once.
@@ -89,15 +89,19 @@ export function feedbackAnswer(search: string | null | undefined): FeedbackAnswe
  *    is untouched, and that is the only parameter the history re-reads.
  */
 export function clearFeedback(win: Window = window): void {
-  const href = hrefWithout(win.location.href, FEEDBACK_PARAM)
-
-  if (!href || href === win.location.href) return
-
   try {
-    win.history.replaceState(win.history.state, '', href)
+    const url = new URL(win.location.href)
+    const search = searchWithout(url.search, FEEDBACK_PARAM)
+
+    if (search === url.search) return
+
+    url.search = search
+
+    win.history.replaceState(win.history.state, '', url.toString())
   } catch {
-    // A document that refuses replaceState keeps the parameter for this session and simply does
-    // not clean it up — the same posture the atlas history takes on a refused write. The banner
-    // has already rendered, which is the part that matters to the reader.
+    // A page URL that will not parse, or a document that refuses replaceState, keeps the
+    // parameter for this session and simply does not clean it up — the same posture the atlas
+    // history takes on a refused write. The banner has already rendered, which is the part that
+    // matters to the reader.
   }
 }
