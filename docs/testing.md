@@ -473,9 +473,10 @@ one forges further outputs on a fork's pull request.
 | host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped              |
 | registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)                  |
 | a place's calendar, its Week by name, and List back to the place  | `full-map.html?atlas=` | the List switch stacking the place again instead of stepping back                 |
-| Escape collapses the phone sheet, and Show more reopens it        | `full-map.html`        | the sheet machine's toggle leaving the sheet at its peek                          |
-| Escape back from a country leaves the first screen open           | `full-map.html`        | vaul's post-close reset taken as a stop, collapsing the landed view               |
-| a contained map bounds both cog submenus by the frame             | `contained-map.html`   | a submenu's collision boundary missing, or resolved to `null` (#491)              |
+| Escape collapses the phone sheet, and Show more reopens it        | the standalone page    | the sheet machine's toggle leaving the sheet at its peek                          |
+| Escape back from a country leaves the first screen open           | the standalone page    | vaul's post-close reset taken as a stop, collapsing the landed view               |
+| the expanded map bounds both cog submenus by its frame            | `contained-map.html`   | a submenu's collision boundary missing, or resolved to `null` (#491)              |
+| Escape closes the expanded map rather than going back             | `full-map.html`        | the Escape ladder dismissing the stack before closing the map                     |
 | a place's own subtitle holds its band while its classes arrive    | `full-map.html?atlas=` | the loading chrome drawing no subtitle, leaving the header band 20px short (#494) |
 
 ### Why hermetic: it answers the missing-backend problem
