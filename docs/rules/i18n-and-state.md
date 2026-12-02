@@ -63,8 +63,25 @@ paths:
     `default` here is where a key STARTS: what the widget boots with, and what SahajCloud writes
     for a key nobody has translated. Rewording one does not retranslate anything, and never
     overwrites an edit an editor made.
-  - **`emails`, `event.title` and `seo` stay SahajCloud's**, since its own server reads them and
-    no widget surface does.
+  - **A key SahajCloud's own server reads is declared here too, carrying `reader`**
+    (sydevs/SahajCloud#1324): `emails` is its registrant mail, `seo` the atlas landing page's
+    `<head>`, `event.auto_title` its auto-titles, `common.chrome.widget_label` that page's fallback
+    `<title>`, and `submit` the flow #318 will render. One file therefore answers who may name an
+    atlas translation key.
+    ⚠ **That holds only once sydevs/SahajCloud#1324 drops SahajCloud's own fragment, and it has
+    not.** Both repos declare these five groups today, so whichever side merges first its composer
+    reports all 101 leaves as clashes and its own schema spec goes red. The fragment has to go in
+    the same window as this declaration.
+    - **The mark is read, never a list of tab names**, by `englishDefaults`, the `DeclaredTranslations`
+      type, `scripts/bundle-translation-defaults.mjs` and `TRANSLATION_SELECT` — so a marked key
+      reaches no bundle and types no `t()` call. Dropping a mark ships email templates to every
+      host page; `translations.test.ts` pins the set and the one reader name.
+      ⚠ **Only a marked TAB is left out of the select.** `TRANSLATION_SELECT` asks for `common`
+      whole (`src/config/api/fetch.ts`), so `common.chrome.widget_label` comes back with it and
+      reaches i18next on every host page. A mark nested inside a selected tab keeps a key out of
+      the bundle and the `t()` type, not off the wire.
+    - **It still needs an English `default` and a translator note**, like every other leaf: that
+      English is the floor SahajCloud writes for a locale nobody has translated.
   - `src/config/translations.test.ts` holds the declaration and the call sites against each other
     in both directions, exactly: a key read and not declared, or declared and read by nothing,
     reddens the lane.
