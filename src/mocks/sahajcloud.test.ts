@@ -177,6 +177,12 @@ describe('the demo atlas, read through the fetchers', () => {
     expect((await api.getRegion('cambridge')).events.length).toBeGreaterThanOrEqual(12)
   })
 
+  it("sets no brand colours on its client, so Ladle's Brand palette preset alone themes the widget", async () => {
+    const { color1, color2, color3 } = await api.getClient()
+
+    expect([color1, color2, color3]).toEqual([null, null, null])
+  })
+
   it('keeps every slug unique, since a region is looked up by its slug', () => {
     const slugs = (demo.regions as { docs: { slug: string }[] }).docs.map(({ slug }) => slug)
 
