@@ -12,13 +12,14 @@ const at = (query: string, pageSearch = '') =>
 describe('parseConfig', () => {
   it('reads every documented parameter off the script URL', () => {
     const config = at(
-      '?key=abc123&map=false&locale=fr&routing=path&atlas=/gb/london&gestures=cooperative',
+      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&atlas=/gb/london&gestures=cooperative',
     )
 
     expect(config).toEqual({
       key: 'abc123',
       map: false,
       locale: 'fr',
+      theme: 'dark',
       routing: 'path',
       route: '/gb/london',
       routeFromPage: false,
@@ -36,6 +37,7 @@ describe('parseConfig', () => {
       cooperative: false,
     })
     expect(config.locale).toBeUndefined()
+    expect(config.theme).toBeUndefined()
     expect(config.route).toBeUndefined()
   })
 
@@ -64,6 +66,7 @@ describe('parseConfig', () => {
       key: 'abc123',
       map: true,
       locale: undefined,
+      theme: undefined,
       routing: 'query',
       route: undefined,
       routeFromPage: false,

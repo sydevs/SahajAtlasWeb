@@ -3,7 +3,6 @@ import type { Feature } from 'geojson'
 
 import { create } from 'zustand'
 
-import { deepActiveElement } from '@/lib/active-element'
 import {
   markGeolocationDismissed,
   parseApproxLocation,
@@ -231,8 +230,8 @@ export const useResultsReveal = create<ResultsRevealState>((set) => ({
 // This modal is deliberately NOT part of the URL-driven drawer stack.
 // The modal is ephemeral. It never appears in the URL. `resolveStack` never sees it.
 // Opening or closing it must neither push nor pop history.
-// This is a store, not local state, because its three triggers live in unrelated subtrees.
-// Those triggers are the settings cog, the app-level `ErrorFallback`, and the in-drawer `DrawerErrorFallback`.
+// This is a store, not local state, because its two triggers live in unrelated subtrees:
+// the app-level `ErrorFallback` and the in-drawer `DrawerErrorFallback`.
 // The two error CTAs must reach a modal host mounted OUTSIDE the ErrorBoundary that is currently rendering them.
 type ReportModalState = {
   open: boolean
@@ -242,31 +241,12 @@ type ReportModalState = {
   closeReport: () => void
 }
 
-// This holds the control that opened the modal, so focus can return to it.
-// This value stays outside the store's reactive state.
-// It is a DOM node, read once on close, and writing it must not trigger a render.
-let reportOpener: HTMLElement | null = null
-
-/** This returns the element that opened the report modal, if it is still in the document. */
-export const reportReturnFocus = (): HTMLElement | null =>
-  reportOpener?.isConnected ? reportOpener : null
-
 export const useReportModal = create<ReportModalState>((set) => ({
   open: false,
   error: null,
-  openReport: (error) => {
-    // This captures the element at CLICK time, not at open time.
-    // The settings menu unmounts its item before the dialog mounts.
-    // So by the time Radix records a "previously focused element," that element would be `<body>`.
-    // Closing the modal would then drop a keyboard user at the top of the host page.
-    const active = deepActiveElement()
-
-    reportOpener = active instanceof HTMLElement ? active : null
-
-    set(() => ({ open: true, error: error ?? null }))
-  },
+  openReport: (error) => set(() => ({ open: true, error: error ?? null })),
   // This also clears the error.
-  // So a later open from the settings menu cannot inherit the error context of an earlier, unrelated report.
+  // So a later open cannot inherit the error context of an earlier, unrelated report.
   closeReport: () => set(() => ({ open: false, error: null })),
 }))
 
@@ -385,7 +365,7 @@ type MapControlsState = {
 }
 
 /**
- * Hides the map's whole control column (`Mapbox/MapControls`): find-me, settings and the credits.
+ * Hides the map's whole control column (`Mapbox/MapControls`): find-me or the filter buttons, and the credits.
  * Whatever covers the map decides, and the column draws itself; like `useSheetCover`, neither side
  * renders the other's context.
  */

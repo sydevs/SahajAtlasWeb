@@ -58,6 +58,27 @@ describe('defaultsOnly', () => {
     ).toEqual({ properties: { description: { default: 'Tell us what went wrong.' } } })
   })
 
+  it('drops a `reader` subtree whole', () => {
+    // SahajCloud reads those keys and no widget surface renders them (sydevs/SahajCloud#1324), so
+    // shipping their English costs a host page bytes nothing can read. The node goes rather than
+    // its `default`, or an empty group would reach the bundle as a key with no value.
+    expect(
+      defaultsOnly({
+        properties: {
+          widget: { type: 'string', default: 'Back', description: 'A.' },
+          emails: {
+            type: 'object',
+            reader: 'sahajcloud',
+            description: 'Registrant mail.',
+            properties: {
+              subject: { type: 'string', default: "You're registered", description: 'B.' },
+            },
+          },
+        },
+      }),
+    ).toEqual({ properties: { widget: { default: 'Back' } } })
+  })
+
   it('keeps a plural leaf whole, flag included', () => {
     // The flag is what `englishDefaults` reads to spread the forms, so dropping it rendered every
     // plural key blank — caught by the last assertion in this file, not by any gate above it.

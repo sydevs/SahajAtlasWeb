@@ -7,7 +7,6 @@
   "common": {
     "loading": "Loading…",
     "finding_classes": "Finding classes…",
-    "settings": "Settings",
     "expanded_map": "Map"
   },
   "event": {

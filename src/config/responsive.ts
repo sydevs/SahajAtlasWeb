@@ -132,9 +132,7 @@ export const capStop = <T extends number | string | null>(
 
 /**
  * Whether the window is a phone on its side, or as short. It reads the viewport on purpose: the
- * frameless phone sheet asks, and that sheet is measured against the window too; and the map's
- * control column turns into a row on the same answer, so the row and that sheet's capped top
- * cannot disagree.
+ * frameless phone sheet asks, and that sheet is measured against the window too.
  */
 export function useIsShortViewport(): boolean {
   return useMediaQuery({ query: '(max-height: 480px)' })

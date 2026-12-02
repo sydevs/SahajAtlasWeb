@@ -82,7 +82,7 @@ function ContainedFrame({ children }: { children: ReactNode }) {
    * `auto`, because percentage heights resolve against the parent's computed `height`, not its
    * used one. The frame then computes to 0px, and since it carries `contain: layout`, the whole
    * fixed layer resolves against a zero-height containing block. The map, the drawers, and the
-   * cog all vanish, while the readiness marker still attests a healthy embed.
+   * map's controls all vanish, while the readiness marker still attests a healthy embed.
    *
    * That is also a REGRESSION if left unhandled, which is what makes reporting insufficient on
    * its own. Before #169, the very same page rendered the compact card — a working button and

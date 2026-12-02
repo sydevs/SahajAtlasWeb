@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest'
 
 import { useFilterLabels } from './use-filter-labels'
 
+import '@/config/i18n'
+
 import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 
-// Node-only SSR, on the English snapshot the widget boots from.
+// Node-only SSR, on the English snapshot the widget boots from — the i18n import above is what
+// boots it.
 
 const labelsOf = (filters: Partial<EventFilters>, width?: 'long' | 'short') => {
   let labels: ReturnType<typeof useFilterLabels> | undefined

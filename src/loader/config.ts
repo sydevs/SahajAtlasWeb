@@ -51,11 +51,16 @@ export type LoaderConfig = {
   map: boolean
   /**
    * Ask for a UI language. A page `?locale=` naming a locale the operator PUBLISHED outranks
-   * this — the widget writes that parameter itself when a viewer picks a language, so honouring
-   * this instead would discard the pick. One naming anything else is not a choice and falls
-   * through to here (`pageLocaleOverride`). Below this: `<html lang>`, the browser, English.
+   * this — it is a link someone shared or a host wrote, naming the language to open in. One naming
+   * anything else is not a choice and falls through to here (`pageLocaleOverride`). Below this:
+   * `<html lang>`, the browser, English.
    */
   locale?: string
+  /**
+   * The host's `theme`, verbatim. The widget reads it with `themeSetting` (`hooks/use-theme.ts`),
+   * so the rule lives once, outside the bytes every host page loads.
+   */
+  theme?: string
   /** Where the widget's route lives. */
   routing: RoutingMode
   /**
@@ -117,7 +122,7 @@ const routingMode = (value: string | null): RoutingMode => (value === 'path' ? '
  */
 const cooperativeGestures = (value: string | null): boolean => value === 'cooperative'
 
-/** Absent and empty are the same answer — an empty `locale=` is not a language. */
+/** Absent and empty are the same answer — an empty `locale=` is not a language, nor `theme=` a theme. */
 const text = (value: string | null): string | undefined => value || undefined
 
 /**
@@ -183,6 +188,7 @@ export function parseConfig(
     key: params.get('key') || null,
     map: enabled(params.get('map')),
     locale: text(params.get('locale')),
+    theme: text(params.get('theme')),
     routing: routingMode(params.get('routing')),
     route,
     routeFromPage: fromPage,
