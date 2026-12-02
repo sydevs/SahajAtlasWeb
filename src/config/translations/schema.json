@@ -968,7 +968,7 @@
             "report_details": {
               "type": "string",
               "default": "Report incorrect class details",
-              "description": "Link under a class that opens the report form, for a visitor who found something wrong in the listing."
+              "description": "Link under a class, for a visitor who found something wrong in the listing. Opens the correction panel on “What needs fixing?”."
             }
           },
           "additionalProperties": false
