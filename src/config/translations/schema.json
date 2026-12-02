@@ -1382,15 +1382,10 @@
           "type": "object",
           "description": "Place: in person or online, and where.",
           "properties": {
-            "title": {
-              "type": "string",
-              "default": "Where does the class take place?",
-              "description": "Heading of the Place step."
-            },
             "type_label": {
               "type": "string",
-              "default": "Is it in person or online?",
-              "description": "Label of the in-person or online choice."
+              "default": "Where does the class take place?",
+              "description": "Label of the in-person or online choice, which opens the Place step."
             },
             "offline_hint": {
               "type": "string",
@@ -1479,15 +1474,10 @@
           "type": "object",
           "description": "Time: how often, the day, the start and the length.",
           "properties": {
-            "title": {
-              "type": "string",
-              "default": "When does the class meet?",
-              "description": "Heading of the Time step."
-            },
             "how_often": {
               "type": "string",
-              "default": "How often?",
-              "description": "Label of the weekly, monthly or once choice."
+              "default": "When does the class meet?",
+              "description": "Label of the weekly, monthly or once choice, which opens the Time step."
             },
             "weekly": {
               "type": "string",
@@ -1611,15 +1601,10 @@
           "type": "object",
           "description": "Details: the name, languages, website, contact and description.",
           "properties": {
-            "title": {
-              "type": "string",
-              "default": "A few more details",
-              "description": "Heading of the Details step."
-            },
             "intro": {
               "type": "string",
               "default": "These details help people decide to come.",
-              "description": "Line under the Details heading."
+              "description": "Line at the top of the Details step."
             },
             "name_label": {
               "type": "string",

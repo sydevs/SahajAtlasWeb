@@ -3,7 +3,7 @@ import type { ListingChecks } from '@/lib/listing-checks'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { type StepProps, CONTACT_MAX, GroupHeading, StepHeading, TITLE_MAX } from './fields'
+import { type StepProps, CONTACT_MAX, GroupHeading, TITLE_MAX } from './fields'
 import { useTextChecks } from './use-checks'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
@@ -52,7 +52,7 @@ export function DetailsStep({
 
   return (
     <div className="flex flex-col gap-5">
-      <StepHeading intro={t('submit.details.intro')} title={t('submit.details.title')} />
+      <p className="text-sm text-gray-11">{t('submit.details.intro')}</p>
 
       <FormField
         optional

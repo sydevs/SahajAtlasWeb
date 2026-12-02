@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MapPin, Monitor } from 'lucide-react'
 
-import { type StepProps, CONTACT_MAX, ListingPreview, StepHeading } from './fields'
+import { type StepProps, CONTACT_MAX, ListingPreview } from './fields'
 import { useTextChecks } from './use-checks'
 
 import { Button } from '@/components/atoms/Button'
@@ -57,8 +57,6 @@ export function PlaceStep({
 
   return (
     <div className="flex flex-col gap-5">
-      <StepHeading title={t('submit.where.title')} />
-
       <FormField as="fieldset" label={t('submit.where.type_label')} name="submit-type">
         {(control) => (
           <RadioGroup

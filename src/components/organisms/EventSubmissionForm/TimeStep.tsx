@@ -6,7 +6,7 @@ import type { TranslationKey } from '@/types/i18next'
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 
-import { type StepProps, ListingPreview, StepHeading } from './fields'
+import { type StepProps, ListingPreview } from './fields'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Input } from '@/components/atoms/Input'
@@ -135,8 +135,6 @@ export function TimeStep({
 
   return (
     <div className="flex flex-col gap-5">
-      <StepHeading title={t('submit.when.title')} />
-
       <FormField as="fieldset" label={t('submit.when.how_often')} name="submit-repeats">
         {(control) => (
           <ToggleGroup

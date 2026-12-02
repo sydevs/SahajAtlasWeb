@@ -24,7 +24,8 @@ test.describe('on a computer', () => {
 
     const panel = atlas.getByRole('dialog', { name: en.submit.chrome.title_add })
 
-    await expect(panel.getByRole('heading', { name: en.submit.where.title })).toBeVisible()
+    // The Place step opens on its first question; the panel's own title is the step's heading.
+    await expect(panel.getByText(en.submit.where.type_label, { exact: true })).toBeVisible()
     // The page it opened over is still the base sheet's.
     await expect(atlas.getByRole('heading', { name: COUNTRY, exact: true })).toBeVisible()
     await expect(button).toHaveCount(0)
@@ -52,7 +53,7 @@ test.describe('on a phone', () => {
     await expect(
       atlas
         .getByRole('dialog', { name: en.submit.chrome.title_add })
-        .getByRole('heading', { name: en.submit.where.title }),
+        .getByText(en.submit.where.type_label, { exact: true }),
     ).toBeVisible()
   })
 })

@@ -301,7 +301,7 @@ describe('a new listing', () => {
     await submit()
 
     expect(sdk.request).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('submit.where.title')
+    expect(container.textContent).toContain('submit.where.type_label')
     expect(container.textContent).toContain('submit.errors.city_required')
 
     await act(async () => root.unmount())
@@ -310,7 +310,11 @@ describe('a new listing', () => {
   it('walks through Place, Time and Details to Check the first time', async () => {
     const root = await mount({ initial: inPerson, startAt: 'where' })
 
-    for (const heading of ['submit.when.title', 'submit.details.title', 'submit.review.title']) {
+    for (const heading of [
+      'submit.when.how_often',
+      'submit.details.intro',
+      'submit.review.title',
+    ]) {
       await submit()
       expect(container.textContent).toContain(heading)
     }
@@ -330,7 +334,7 @@ describe('a new listing', () => {
     expect(chosen()).toEqual([])
     // Nothing on Time is refused for it: the length is optional.
     await submit()
-    expect(container.textContent).toContain('submit.details.title')
+    expect(container.textContent).toContain('submit.details.intro')
 
     await act(async () => root.unmount())
   })
@@ -342,12 +346,12 @@ describe('a new listing', () => {
     })
 
     await submit()
-    expect(container.textContent).toContain('submit.where.title')
+    expect(container.textContent).toContain('submit.where.type_label')
     expect(container.textContent).toContain('submit.misplaced.time')
 
     await type('#submit-room', 'Upstairs')
     await submit()
-    expect(container.textContent).toContain('submit.when.title')
+    expect(container.textContent).toContain('submit.when.how_often')
 
     await act(async () => root.unmount())
   })
@@ -377,7 +381,7 @@ describe('a new listing', () => {
     )
 
     await act(async () => add?.click())
-    expect(container.textContent).toContain('submit.details.title')
+    expect(container.textContent).toContain('submit.details.intro')
 
     await submit()
     expect(container.textContent).toContain('submit.review.title')
@@ -420,7 +424,7 @@ describe('a correction', () => {
 
     expect(container.textContent).toContain('submit.fix.intro')
     await press('submit.fix.details')
-    expect(container.textContent).toContain('submit.details.title')
+    expect(container.textContent).toContain('submit.details.intro')
     expect(container.textContent).toContain('submit.details.title_keep')
     await submit()
     expect(container.textContent).toContain('submit.changes.title')
