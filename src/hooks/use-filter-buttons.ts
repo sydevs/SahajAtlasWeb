@@ -11,9 +11,16 @@ import {
   resolveStack,
 } from '@/lib/shape'
 
-// The views the buttons step aside on: the filters' own drawer, which asks the same questions,
-// and a class and its sign-up, which filter nothing.
-const NO_BUTTONS = new Set<string>(['filters', 'event', 'register'] satisfies StackEntry['kind'][])
+/**
+ * The views the filter buttons step aside on: the filters' own drawer, which asks the same
+ * questions, and a class and its sign-up, which filter nothing. The inline embed's toolbar, which
+ * holds them, is not drawn on them either (`InlineColumns`).
+ */
+export const NO_BUTTONS = new Set<string>([
+  'filters',
+  'event',
+  'register',
+] satisfies StackEntry['kind'][])
 
 /**
  * Whether the filter buttons show beside the map, the one rule every surface reads: wherever the
@@ -23,7 +30,7 @@ const NO_BUTTONS = new Set<string>(['filters', 'event', 'register'] satisfies St
  * the list's filter tags step aside, so each answer shows once.
  *
  * ⚠ The inline toolbar sits outside the drawer's slots, so it cannot read `inline` here; it
- * decides by the same views itself (`InlineColumns`).
+ * decides by `NO_BUTTONS` itself (`InlineColumns`).
  */
 export const useFilterButtonsShown = (): boolean => {
   const isWide = useIsWideWidget()

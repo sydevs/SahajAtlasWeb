@@ -49,7 +49,6 @@ import {
   atlasDepth,
   cameFrom,
   filtersFromParams,
-  filtersToParams,
   isCanonicalPath,
   placeSearchPath,
   preserveSearchState,
@@ -170,7 +169,8 @@ export function CalendarButton({ to, inlineOnly = false }: { to: string; inlineO
   const navigate = useAtlasNavigate()
   const location = useLocation()
   const { dismiss } = useDrawerControl()
-  const inline = useInlineTools()
+  const toolbar = useInlineTools() !== null
+  const inline = useDrawerMode() === 'inline'
 
   if (inlineOnly && !inline) return null
 
@@ -187,23 +187,7 @@ export function CalendarButton({ to, inlineOnly = false }: { to: string; inlineO
     </Button>
   )
 
-  return inline?.toolbar ? <InlineTools>{button}</InlineTools> : button
-}
-
-/**
- * The calendar of the search results: their filters, place included. The searched point is not a
- * place, so a calendar opened from it covers the filters' place, or the world without one.
- */
-export function useSearchCalendarPath() {
-  return withQuery('/calendar', filtersToParams(useEventFilters()))
-}
-
-/** The calendar of a place's online classes: that place, online only, with the list's filters. */
-export function useOnlineCalendarPath(regionSlug: string) {
-  return withQuery(
-    '/calendar',
-    filtersToParams({ ...useEventFilters(), format: 'online', region: regionSlug || null }),
-  )
+  return toolbar ? <InlineTools>{button}</InlineTools> : button
 }
 
 // A sheet pulled down to its peek says how to raise it again. The handle does this too, but a

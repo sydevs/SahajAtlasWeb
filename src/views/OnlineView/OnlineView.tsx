@@ -9,16 +9,10 @@ import { regionQuery } from '@/config/api'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
-import { childRoute, hasActiveFilters } from '@/lib/shape'
+import { childRoute, filteredCalendarPath, hasActiveFilters } from '@/lib/shape'
 import { NavHeader } from '@/views/nav'
 import { pageHeader } from '@/views/nav-names'
-import {
-  CalendarButton,
-  EmptyEventList,
-  useFrameOnTop,
-  useFrameableRegion,
-  useOnlineCalendarPath,
-} from '@/views/shared'
+import { CalendarButton, EmptyEventList, useFrameOnTop, useFrameableRegion } from '@/views/shared'
 
 // The online-classes drawer, at route `<region-path>/online`. It lists the placeless online
 // events rolled up under a region, on their own, so the region page's list stays a clean set
@@ -37,7 +31,11 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
   // moves nothing — exactly the region this drawer lists. The camera climbs to the nearest
   // ancestor it can frame; the list still renders `region`.
   const framed = useFrameableRegion(regionSlug)
-  const calendarPath = useOnlineCalendarPath(regionSlug)
+  const calendarPath = filteredCalendarPath({
+    ...filters,
+    format: 'online',
+    region: regionSlug || null,
+  })
 
   // Frame it only when this drawer is the session entry point, meaning a fresh deep link.
   // Opening it in-session leaves the camera where it is. Online events have no location of

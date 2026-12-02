@@ -78,7 +78,7 @@ describe('the place the inline heading names', () => {
 
 describe("whether the heading names the host page's own place (heading=false)", () => {
   const names = (pathname: string, pageRoute?: string) =>
-    namesPagePlace(pathname, pageRoute, REGIONS, countryName)
+    namesPagePlace(pathname, pageRoute, REGIONS)
 
   it('holds on the place the script opens on, and on its views', () => {
     expect(names('/gb', '/gb')).toBe(true)
@@ -98,5 +98,12 @@ describe("whether the heading names the host page's own place (heading=false)", 
   it('takes the world for a page whose script names no place', () => {
     expect(names('/', undefined)).toBe(true)
     expect(names('/gb', undefined)).toBe(false)
+  })
+
+  // Compared by region, not by the name shown: before the tree arrives a city's name is unknown,
+  // and an unknown name is not the world's.
+  it('keeps the heading on a place whose name is still loading', () => {
+    expect(namesPagePlace('/gb/south-east/london', undefined, undefined)).toBe(false)
+    expect(namesPagePlace('/gb/south-east/london', '/gb/south-east/london', undefined)).toBe(true)
   })
 })

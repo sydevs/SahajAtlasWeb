@@ -23,7 +23,7 @@ const triggerClass =
  * Dropdown — a portaled popover shell with viewport-aware placement (flip and
  * shift), built on Floating UI. It frames arbitrary content and takes its
  * ARIA role from `role`. Menus with radio groups use
- * `@radix-ui/react-dropdown-menu` instead (see SortMenu). Panel chrome
+ * `@radix-ui/react-dropdown-menu` instead (the `Menu` atom). Panel chrome
  * uses the Radix semantic tokens, so it follows light and dark mode and the
  * accent theme.
  */

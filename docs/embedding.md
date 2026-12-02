@@ -200,7 +200,7 @@ characters as usual (`atlas=%2Fgb%2Flondon` and `atlas=/gb/london` are equivalen
 | `map`     | `true`                        | `map=false` renders the atlas as lists and event pages with **no map canvas at all**. No Mapbox, no map token, and none of the Mapbox origins or storage below. One column, with no map to expand (see [Sizing](#sizing-the-element)).                                                                                                                                               |
 | `routing` | `query`                       | Where the widget's route lives. `path` also needs your server to serve one page for everything under the atlas prefix — a prefix set on your client record, not here.                                                                                                                                                                                                                |
 | `atlas`   | —                             | The route to open when the page's own URL does not already name one, e.g. `/gb/london`. Must be site-relative.                                                                                                                                                                                                                                                                       |
-| `filters` | `buttons`                     | `filters=side` shows every filter question at once, open on the right of the map, where your visitors may expect a filter sidebar. It needs a widget 960px wide or more; narrower, the Where, When and Language buttons stand in. Any other value keeps the buttons.                                                                                                                 |
+| `filters` | `buttons`                     | `filters=side` shows every filter question at once, open on the right of the map, where your visitors may expect a filter sidebar. `filters=column` shows the same questions in a column of their own, after the map. Either needs a widget 960px wide or more; narrower, the Online, When and Language buttons stand in. Any other value keeps the buttons.                         |
 | `heading` | `true`                        | `heading=false` leaves out the widget's own heading ("Free meditation classes in London") on the place the page opens on — your `atlas=`, or the world without one — for a page that titles that place itself. It comes back once a visitor moves elsewhere, and a class keeps its title.                                                                                            |
 
 **`gestures` is no longer read.** The inline map is a still picture that a tap opens, so there
@@ -244,12 +244,12 @@ language applies to every page you embed on and then must stay in step with a si
 be monolingual. `<html lang>` already says it per page, and your CMS already sets it.
 
 **A country is named in that language wherever it appears** — a place page's heading, the
-calendar's title, the Where button, an applied filter's chip, the place scope pill, the country
+calendar's title, an applied filter's chip, the place scope pill, the country
 list, and the recovery offer on a dead link. Every other place is named by the name its own CMS
 record carries, in whatever language that was written in.
 
-**Where the widget is working from a link's own region slug** — the calendar's title, the Where
-button, an applied filter's chip, the place scope pill, the Back button and the recovery offer —
+**Where the widget is working from a link's own region slug** — the calendar's title, an
+applied filter's chip, the place scope pill, the Back button and the recovery offer —
 a place it cannot name reads as its ISO code ("GB") for a country it has not loaded yet, and
 otherwise as its slug made readable ("Nova Lima"). A place page's heading and the country list
 are named from the record instead, so a region your CMS leaves unnamed is titled by its raw slug

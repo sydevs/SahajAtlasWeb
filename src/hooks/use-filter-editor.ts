@@ -43,9 +43,9 @@ export function useFilterEditor(surface: FilterSurface) {
   // map agree with what is chosen.
   const stays = surface === 'drawer' || listsFilteredClasses(location.pathname)
 
-  const write = (next: EventFilters, base = params()) => {
+  const write = (next: EventFilters) => {
     if (!stays) {
-      push({ pathname: '/search', search: filtersToParams(next, base).toString() })
+      push({ pathname: '/search', search: filtersToParams(next, params()).toString() })
 
       return
     }
@@ -54,7 +54,7 @@ export function useFilterEditor(surface: FilterSurface) {
 
     replace({
       pathname: location.pathname,
-      search: filtersToParams({ ...next, region }, base).toString(),
+      search: filtersToParams({ ...next, region }, params()).toString(),
     })
   }
 

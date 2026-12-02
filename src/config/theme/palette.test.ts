@@ -2,6 +2,7 @@ import { colord } from 'colord'
 import { describe, it, expect } from 'vitest'
 
 import {
+  readsOn,
   buildPalette,
   buildScale,
   applyPalette,
@@ -383,5 +384,14 @@ describe('paletteReport', () => {
 
     expect(report.primary).toBeDefined()
     expect(report.secondary).toBeUndefined()
+  })
+})
+
+describe('readsOn', () => {
+  // The inline embed's test of a host's page: WCAG AA for body copy, and nothing looser.
+  it('reads black on white, and dark text on the teal a host might paint, which falls short', () => {
+    expect(readsOn('rgb(0 0 0)', 'rgb(255 255 255)')).toBe(true)
+    expect(readsOn('rgb(31 31 31)', 'rgb(30 108 113)')).toBe(false)
+    expect(readsOn('rgb(31 31 31)', 'rgb(244 242 238)')).toBe(true)
   })
 })

@@ -141,7 +141,7 @@ describe("the map control as the place search's source", () => {
     expect(onLocated).toHaveBeenCalledWith(FIX)
   })
 
-  it('drops an answer that arrives after Near me has gone', async () => {
+  it('drops an answer that arrives after the place search has gone', async () => {
     const { seen, onPlace, render } = mount()
 
     act(() => seen.nearMe!.locate())

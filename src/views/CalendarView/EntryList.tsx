@@ -11,17 +11,17 @@ import { List, ListItem } from '@/components/molecules'
 import { formatTimeRange } from '@/lib/time'
 
 /**
- * One day of classes, as both the Week and the phone Month list it: the date in a band held at
- * the top while its classes scroll, then each class in the widget's own list rows, its name and
- * then its time and town. An online class carries the same Online chip a class card does, since its
- * time is the visitor's own and would otherwise look wrong.
- */
-/**
  * Where a day's heading sticks: the body's own top in a drawer, and inline the bottom of the
  * calendar's controls, which stick there too (`CalendarView`).
  */
 export const DayHeadingTop = createContext<string | undefined>(undefined)
 
+/**
+ * One day of classes, as both the Week and the phone Month list it: the date in a band held at
+ * the top while its classes scroll, then each class in the widget's own list rows, its name and
+ * then its time and town. An online class carries the same Online chip a class card does, since its
+ * time is the visitor's own and would otherwise look wrong.
+ */
 export function DayClasses({
   day,
   entries,

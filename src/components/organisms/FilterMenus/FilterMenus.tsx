@@ -36,7 +36,8 @@ type Menu = 'when' | 'language'
 type Variant = 'inline' | 'floating'
 
 // Floating over the map, a button is lifted off it; inline in a toolbar it sits with the toolbar's
-// own controls, smaller and unlifted. Filled, it takes the primary fill either way.
+// own controls, smaller and unlifted, its border a step darker while unfilled. Filled, it takes
+// the primary fill either way.
 const buttonLook = (variant: Variant, filled: boolean) =>
   variant === 'floating'
     ? ({ variant: 'floating', size: 'md', color: filled ? 'primary' : 'neutral' } as const)
@@ -44,6 +45,7 @@ const buttonLook = (variant: Variant, filled: boolean) =>
         variant: filled ? 'solid' : 'bordered',
         size: 'sm',
         color: filled ? 'primary' : 'neutral',
+        className: filled ? undefined : 'border-gray-6',
       } as const)
 
 // How many answers a button names before it counts them instead.
@@ -56,9 +58,9 @@ export type FilterMenusProps = {
    */
   variant?: Variant
   /**
-   * Inline only: the row on one line where it fits its box, and one Filters button opening every
-   * question in a modal where it would wrap. Laid out for the inline embed's toolbar: at the
-   * start where the embed stacks (a phone), at the end beside a list. The inline toolbar's row (`InlineColumns`).
+   * Inline only, the inline embed's toolbar row (`InlineColumns`): on one line where it fits its
+   * box, and one Filters button opening every question in a modal where it would wrap. At the
+   * start where the embed stacks (a phone), at the end beside a list.
    */
   fit?: boolean
 }
@@ -124,7 +126,7 @@ function FilterMenu({
         <Button
           {...props}
           {...buttonLook(variant, filled)}
-          className={clsx('max-w-56', variant === 'inline' && !filled && 'border-gray-6')}
+          className={clsx('max-w-56', buttonLook(variant, filled).className)}
           radius="full"
         >
           <span className="min-w-0 truncate">
@@ -161,12 +163,7 @@ function FilterPanelButton() {
 
   return (
     <>
-      <Button
-        {...buttonLook('inline', count > 0)}
-        className={clsx(count === 0 && 'border-gray-6')}
-        radius="full"
-        onClick={() => setOpen(true)}
-      >
+      <Button {...buttonLook('inline', count > 0)} radius="full" onClick={() => setOpen(true)}>
         <Funnel aria-hidden size={16} />
         <span className="literal-count">{label}</span>
       </Button>
@@ -210,7 +207,8 @@ function FilterPanel({
   const removal = useFilterRecovery(value, count === 0 ? facets?.recovery : undefined, onChange)
   // Nothing matches, and removing any one answer still finds nothing: Clear is the way out.
   const clearLeads = count === 0 && !removal
-  const done = !removal && !clearLeads && onDone
+  // A removal or Clear is the way out of nothing matching; otherwise Done closes onto the classes.
+  const done = count !== 0 && onDone
 
   return (
     <>
@@ -218,7 +216,7 @@ function FilterPanel({
         <SearchFilters compact={compact} facets={facets} value={value} onChange={onChange} />
       </ModalBody>
       {/* Beside the list, with nothing chosen and classes to show, the foot has nothing to say. */}
-      {(count === 0 || answered || removal || done) && (
+      {(count === 0 || answered || done) && (
         <ModalFooter className="flex-wrap items-center">
           {count === 0 && (
             <p className="w-full text-sm text-foreground" role="status">
@@ -281,12 +279,10 @@ function useFiltersLabel() {
  */
 export function FilterSidePanel({
   bare,
-  className,
   onHide,
   hideRef,
 }: {
   bare?: boolean
-  className?: string
   onHide?: () => void
   hideRef?: Ref<HTMLButtonElement>
 }) {
@@ -299,11 +295,11 @@ export function FilterSidePanel({
     <aside
       aria-labelledby={titleId}
       className={clsx(
-        'flex flex-col text-foreground',
+        // `min-h-0`, so its questions scroll inside whatever caps its height.
+        'flex min-h-0 flex-col text-foreground',
         // Bare, the questions keep the inset their scroll box needs to show a focus ring, and
         // bleed it back out so their text lines up with the column's edges.
         bare ? '-mx-4' : 'rounded-2xl border border-divider bg-background shadow-lg',
-        className,
       )}
     >
       <div
@@ -404,7 +400,6 @@ export function FilterMenus({ variant = 'inline', fit = false }: FilterMenusProp
           isIconOnly
           {...buttonLook(variant, false)}
           aria-label={t('filters.chrome.clear')}
-          className={clsx(variant === 'inline' && 'border-gray-6')}
           radius="full"
           onClick={onClear}
         >
@@ -433,7 +428,6 @@ export function FilterMenus({ variant = 'inline', fit = false }: FilterMenusProp
         <Button
           {...buttonLook(variant, online)}
           aria-pressed={online}
-          className={clsx(variant === 'inline' && !online && 'border-gray-6')}
           radius="full"
           onClick={() => onChange({ ...value, format: online ? 'any' : 'online' })}
         >

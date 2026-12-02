@@ -98,8 +98,7 @@ export function CountriesView() {
         </Helmet>
       )}
       {/* The country list is a browse index, not a filterable results list. So its filter
-          access lives as an icon control in the header, not a list toolbar. Sorting a country
-          index is meaningless, so there is no sort menu here. */}
+          access lives as an icon control in the header, not a list toolbar. */}
       {rootHeader && (
         <DrawerHeader className="justify-between">
           {/* A place's title, so inline it gives way to the page heading, which reads the same. */}

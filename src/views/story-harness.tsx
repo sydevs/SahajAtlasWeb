@@ -6,7 +6,6 @@ import { useLocation, useNavigate } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useLadleContext } from '@ladle/react'
 import { ErrorBoundary } from 'react-error-boundary'
-import clsx from 'clsx'
 
 import { DrawerSlotsProvider } from '@/components/atoms/Drawer'
 import { DrawerControlContext, NO_DRAWER_CONTROL } from '@/views/shared'
@@ -18,7 +17,6 @@ import { WidgetWidthContext, useIsWide } from '@/config/responsive'
 import { useApproxLocation } from '@/config/store'
 import { setFrame } from '@/lib/overlay'
 import { usePublishedNode } from '@/hooks/use-published-node'
-import { useTheme } from '@/hooks/use-theme'
 import { mockErrors, mockNotFound } from '@/mocks/errors'
 import { parentOf } from '@/lib/shape'
 import { mockApproxLocation, mockGeojson, mockRegionNodes } from '@/mocks/regions'
@@ -27,9 +25,8 @@ import {
   ExpandButton,
   InlineColumns,
   PlaceHeading,
-  surfaceProps,
+  useInlineBox,
 } from '@/views/InlineEmbedView/InlineEmbedView'
-import { useHostSurface } from '@/views/InlineEmbedView/host-page'
 import { HOST_BACKGROUNDS, type HostBackground, VIEW_CONTROLS } from '@/views/story-controls'
 import { DrawerStack } from '@/views/DrawerStack/DrawerStack'
 
@@ -354,21 +351,12 @@ function InlineForm({ host, children }: { host: HostBackground; children: ReactN
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
   const isWide = useIsWide(column)
   const [box, setBox] = useState<HTMLDivElement | null>(null)
-  const { theme } = useTheme()
-  const surface = surfaceProps(useHostSurface(box, theme))
+  const inlineBox = useInlineBox(box)
 
   return (
-    // The host's page, padding its own content, around a widget that draws no padding and, where
-    // its text reads on the page, no background of its own: the box `InlineLayout` draws.
+    // The host's page, padding its own content, around the box `InlineLayout` draws.
     <div className="min-h-screen w-full p-6" style={HOST_BACKGROUNDS[host]}>
-      <div
-        ref={setBox}
-        className={clsx(
-          '@container isolate text-foreground [--spacing-gutter:0px]',
-          surface.className,
-        )}
-        style={surface.style}
-      >
+      <div ref={setBox} className={inlineBox.className} style={inlineBox.style}>
         <InlineColumns
           heading={
             <div className="px-gutter">

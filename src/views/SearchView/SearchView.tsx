@@ -5,8 +5,9 @@ import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Draw
 import { ListToolbar, ResetErrorBoundary } from '@/components/molecules'
 import { DynamicEventsList } from '@/components/organisms'
 import { useViewState } from '@/config/store'
+import { useEventFilters } from '@/hooks/use-filters'
 import { useMapController } from '@/hooks/use-map-controller'
-import { listResetKey, parseBounds, parseCenter } from '@/lib/shape'
+import { filteredCalendarPath, listResetKey, parseBounds, parseCenter } from '@/lib/shape'
 import { BackButton } from '@/views/nav'
 import {
   CalendarButton,
@@ -14,7 +15,6 @@ import {
   FilterButton,
   SearchField,
   useFrameOnTop,
-  useSearchCalendarPath,
 } from '@/views/shared'
 import { ErrorPanel } from '@/views/fallbacks'
 
@@ -45,7 +45,8 @@ export function SearchView() {
   // What the list boundary below resets on — see `listResetKey`: everything that changes
   // WHAT is queried, minus `?q`.
   const resetKey = useMemo(() => listResetKey(searchParams), [searchParams])
-  const calendarPath = useSearchCalendarPath()
+  // The searched point is not a place: its calendar covers the filters' place, or the world.
+  const calendarPath = filteredCalendarPath(useEventFilters())
 
   return (
     <>

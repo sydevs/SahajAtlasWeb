@@ -86,7 +86,7 @@ export const Default: Story = () => {
       >
         <div className="flex flex-wrap items-start gap-6">
           <figure className="flex flex-col gap-2">
-            <figcaption className="text-xs text-gray-11">menuChrome() — the sort menu</figcaption>
+            <figcaption className="text-xs text-gray-11">menuChrome() — a radio group</figcaption>
             <div className={inline.surface()}>
               <div className={inline.row()}>
                 <span className="flex w-4 shrink-0 justify-center">

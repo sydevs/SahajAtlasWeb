@@ -547,10 +547,10 @@ html.sy-atlas {
 @utility sticky-search {
   /* Where a view brought back to its top lands: under the host's header, as the bands stick. */
   & > * {
-    scroll-margin-top: calc(var(--sy-inline-top, 0px) + 16px);
+    scroll-margin-top: var(--sy-stick-top, 16px);
   }
   & .sy-results-band:has([role='search'], [data-sy-sticky]) {
-    @apply sticky top-[calc(var(--sy-inline-top,0px)+16px)] z-[2] bg-(--sy-surface,var(--color-background)) before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-(--sy-surface,var(--color-background));
+    @apply sticky top-[var(--sy-stick-top,16px)] z-[2] bg-(--sy-surface,var(--color-background)) before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-(--sy-surface,var(--color-background));
   }
   & [data-band='header']:has(> :not(:empty, [data-sy-place])) + [data-sy-field] {
     @apply top-[var(--sy-inline-top,0px)] pt-4 before:hidden;
@@ -558,8 +558,8 @@ html.sy-atlas {
 }
 
 /* The place search's "Find my location" offer opens over the guessed town's line under the field
-   (`LocationLine`): hidden, not removed, so nothing under it moves. */
-.sy-atlas:has([data-near-offer]) [data-location-line] {
+   (`LocationLine`, the field band's next sibling): hidden, not removed, so nothing under it moves. */
+[data-sy-field]:has([data-near-offer]) + [data-location-line] {
   visibility: hidden;
 }
 

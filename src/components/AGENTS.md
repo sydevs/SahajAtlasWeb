@@ -274,8 +274,8 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
 - **A list's Calendar leads the inline toolbar, and the calendar's List takes its place.** The
   view renders the control, since it needs the drawer's `dismiss`, and `InlineTools` portals it
   into the toolbar's start (`hooks/use-inline-aside.tsx`). Where that row is not on screen — the
-  side filters at full width, a map-less embed — the control stays in the view's own row, and on
-  the calendar its Month | Week | List switch already offers the way back. A place page, the
+  side filters at full width, a map-less embed — Calendar stays in the view's own row, and the
+  calendar's way back is Back, its switch holding Month and Week alone. A place page, the
   search results and the online classes offer Calendar inline (`CalendarButton inlineOnly` for the
   last two); outside the inline embed only a place page does, in its header. List steps back to
   the list the calendar was opened from, or else replaces it with the place's own page.
@@ -303,10 +303,11 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
 - **`filters=side` puts every filter question open on the inline map's right**
   (`FilterSidePanel`, through `SideFilters` in `InlineColumns`), from `@min-sy-panel:` (960px of
   widget), where the toolbar's buttons step aside in CSS and the list column narrows to
-  `clamp(288px,30%,400px)` (the calendar keeps its share). Whether the toolbar's row is on
-  screen is read off its own box (`useDisplayed`). It shares the collapsed toolbar's modal
+  `clamp(288px,30%,400px)` (the calendar keeps its share). The panel is mounted only where the
+  toolbar's row has gone (its measured height is 0), so its live counts are never taken off
+  screen. It shares the collapsed toolbar's modal
   form (`FilterPanel`) with no "Show N classes", since the list it narrows is beside it. While it
-  shows, it adds its 304px to the camera's right padding, which the inline controller leaves at
+  shows, it adds its 256px to the camera's right padding, which the inline controller leaves at
   the store default, and `--sy-map-end` moves Mapbox's right-hand corners in beside it, so the
   credits and the wordmark stay in view. Read from `embed.config.filters`, set once by the loader.
 - **The inline map is a still picture** (`MapLayer onTap`): every gesture handler off, no pin

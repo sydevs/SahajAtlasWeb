@@ -343,11 +343,13 @@ cover everything a host would notice since the widget was first deployed.
   - **`gestures=cooperative` is ignored.** The inline map takes no gestures, so your page always
     scrolls past it; you can drop the parameter.
   - **A new, optional parameter, `filters=side`**, shows every filter question at once, open on
-    the right of the map, instead of the Where, When and Language buttons above it. The list
-    narrows to 30% of the widget's width (288–400px) to give the map room, and the heading runs
-    across the top of both columns. It takes a widget
+    the right of the map, instead of the Online, When and Language buttons above it;
+    `filters=column` puts the same questions in a column of their own after the map. The list
+    narrows to 30% of the widget's width (288–400px) to give the map room. Either takes a widget
     960px wide or more; a narrower one keeps the buttons. Mapbox's credits and wordmark move in
-    beside the filters. **No origin, CSP, storage or Permissions-Policy change.**
+    beside the side panel. **No origin, CSP, storage or Permissions-Policy change.**
+  - **A new, optional parameter, `heading=false`**, leaves out the widget's own heading on the
+    place the page opens on, for a page that titles that place itself.
   - **Inline, the widget draws no padding at its edges and, by default, no background**: your
     page's own background shows through, and its text lines up with yours, so pad the element's
     container as you would your own content. Where the widget's text would not read on your

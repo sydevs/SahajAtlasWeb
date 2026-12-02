@@ -211,8 +211,8 @@ export type Reveal<T> = {
  * next.
  *
  * The order of operations is filter, then sort, then **segment, then slice**. The
- * caller sorts the full matching set (so `?sort=soonest` means soonest of the matches,
- * not of an arbitrary nearest-N). This function then splits the result into the
+ * caller sorts the full matching set (so its order ranks all the matches, not an
+ * arbitrary nearest-N). This function then splits the result into the
  * nearby segment and the far one, preserving that order within each. Paging is
  * clamped at the segment boundary, so a press can never roll silently past "nearby"
  * into events a thousand km away.

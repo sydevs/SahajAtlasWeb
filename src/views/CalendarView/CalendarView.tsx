@@ -18,6 +18,7 @@ import api, { regionsQuery } from '@/config/api'
 import { regionRoute } from '@/config/api/fetch'
 import { useIsWideWidget } from '@/config/responsive'
 import { useCalendarPosition } from '@/config/store'
+import { useElementHeight } from '@/hooks/use-element-height'
 import { useEventFilters } from '@/hooks/use-filters'
 import { InlineTools } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
@@ -256,19 +257,20 @@ export function CalendarView() {
   const isWide = useIsWideWidget()
   const fullWidth = !inline && isCalendarFullWidth('calendar', isWide, view)
   // Inline the controls' band sticks under the host's header (`sticky-search`), so the day
-  // headings stick under the band (`DayHeadingTop`): its own top, 16px under that header, plus
-  // its height.
+  // headings stick under the band (`DayHeadingTop`): its own top (`--sy-stick-top`), plus its
+  // height.
   const [band, setBand] = useState<HTMLElement | null>(null)
   const adoptControls = useCallback(
     (node: HTMLDivElement | null) => setBand(node?.closest<HTMLElement>('[data-band]') ?? null),
     [],
   )
-  const bandHeight = useBoxHeight(band)
-  const dayTop = inline ? `calc(var(--sy-inline-top,0px) + ${16 + bandHeight}px)` : undefined
+  const bandHeight = useElementHeight(band)
+  const dayTop = inline ? `calc(var(--sy-stick-top, 16px) + ${bandHeight}px)` : undefined
   // What the list shows: a new one, picked with the controls stuck over a list scrolled away
   // under them, starts from its own top rather than somewhere in its middle.
   const month = useFocusedDate().slice(0, 7)
-  const listing = `${view}|${week.start}|${month}|${filtersKey(filters)}`
+  const shown = filtersKey(filters)
+  const listing = `${view}|${week.start}|${month}|${shown}`
 
   useScrollToTopOnChange(inline ? band : null, listing)
 
@@ -283,7 +285,7 @@ export function CalendarView() {
           above it rather than escalating to the drawer boundary (#89). `resetKeys` moves it on
           when the filters do (`listResetKey`, lib/shape/path.ts). */}
       <DayHeadingTop value={dayTop}>
-        <ResetErrorBoundary FallbackComponent={DrawerErrorBody} resetKeys={[filtersKey(filters)]}>
+        <ResetErrorBoundary FallbackComponent={DrawerErrorBody} resetKeys={[shown]}>
           {/* Below the header, so the body's placeholder alone: the drawer's own fallback draws
               the same month, so the two hand over without a change. */}
           <Suspense
@@ -369,24 +371,6 @@ function CalendarBody({
       </DrawerBody>
     </>
   )
-}
-
-/** An element's height, kept current; 0 while it is absent. */
-function useBoxHeight(element: HTMLElement | null) {
-  const [height, setHeight] = useState(0)
-
-  useEffect(() => {
-    if (!element || typeof ResizeObserver === 'undefined') return setHeight(0)
-    const observer = new ResizeObserver(() =>
-      setHeight(Math.round(element.getBoundingClientRect().height)),
-    )
-
-    observer.observe(element)
-
-    return () => observer.disconnect()
-  }, [element])
-
-  return height
 }
 
 /**

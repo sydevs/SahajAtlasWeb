@@ -269,7 +269,7 @@ function setCooperative(map: MapboxMap, on: boolean) {
  * @param cooperative Leaves the wheel to the page, zooming only on Ctrl/⌘ + wheel: the inline map
  *   with a mouse, which sits partway down a page the visitor scrolls.
  * @param controls What sits in the map's top-right corner above the credits: the full map's
- *   floating filter buttons. The inline map has none: its controls sit in the toolbar above it.
+ *   floating filter buttons, or on the inline map the folded side filters' Filters button.
  * @param action The map's one action, bottom left: the inline map's "Expand map".
  */
 export function Mapbox({

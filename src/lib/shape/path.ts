@@ -7,7 +7,7 @@
  */
 import type { BBox } from 'geojson'
 
-import { filtersFromParams, filtersToParams } from './filters'
+import { type EventFilters, filtersFromParams, filtersToParams } from './filters'
 
 /**
  * Decodes a pathname — or a single segment — to the raw Unicode a `webPath` carries, segment
@@ -258,6 +258,10 @@ export const searchedPlaceName = (q: string | null): string => (q ?? '').split('
  */
 export const calendarPath = (regionSlug?: string): string =>
   regionSlug ? `/calendar?region=${encodeURIComponent(regionSlug)}` : '/calendar'
+
+/** The calendar of what a filtered list shows: its filters, the region among them. */
+export const filteredCalendarPath = (filters: EventFilters): string =>
+  withQuery('/calendar', filtersToParams(filters))
 
 /** What an incoming pathname resolves to, keyed off its terminal segment. */
 export type ResolvedPath = { kind: 'region'; slug: string } | { kind: 'event'; id: number } | null

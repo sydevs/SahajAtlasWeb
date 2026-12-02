@@ -67,7 +67,7 @@ export function useNearMe({
 
         setPress(null)
         // The fix can take seconds, so the place goes to the caller as it is NOW, not as it was
-        // when Near me was pressed: an answer tapped meanwhile must not be lost.
+        // when "Find my location" was pressed: an answer tapped meanwhile must not be lost.
         latest.current.onPlace({ ...place, ...name })
       },
       () => {
