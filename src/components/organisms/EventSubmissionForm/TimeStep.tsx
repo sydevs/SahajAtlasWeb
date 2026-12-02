@@ -368,6 +368,14 @@ export function TimeStep({
         {listing.schedule && (
           <>
             <EventFacts preview only="when" strings={strings} />
+            {/* The when fact names the first session only, so the last one follows, as on Check. */}
+            {draft.endsOn && DATE.test(draft.endDate) && (
+              <p className="text-sm text-gray-11">
+                {t(repeating ? 'submit.summary.last_line' : 'submit.summary.last_day_line', {
+                  date: formatDate(DateTime.fromISO(draft.endDate), formatLocale),
+                })}
+              </p>
+            )}
             {!namesZone && (
               <p className="text-sm text-gray-11">
                 {t('submit.when.zone_note', { zone: zoneCity(draft.timeZone) })}

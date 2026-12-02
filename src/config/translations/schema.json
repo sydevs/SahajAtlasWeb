@@ -1730,12 +1730,12 @@
             "last_line": {
               "type": "string",
               "default": "Last class %{date}",
-              "description": "Line under a course’s schedule on Check. `%{date}` = its last date."
+              "description": "Line under a course’s schedule, on the Time step’s summary and on Check. `%{date}` = its last date."
             },
             "last_day_line": {
               "type": "string",
               "default": "Last day %{date}",
-              "description": "Line under a one-off’s time on Check when it runs over several days. `%{date}` = its last day."
+              "description": "Line under a one-off’s time, on the Time step’s summary and on Check, when it runs over several days. `%{date}` = its last day."
             },
             "no_end": {
               "type": "string",
