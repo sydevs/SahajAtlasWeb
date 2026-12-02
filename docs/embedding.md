@@ -189,16 +189,17 @@ Nothing below is needed to get a working embed. Reach for it when you want more:
 
 ## Parameters
 
-Five parameters exist on the script URL, all optional except `key`. Percent-encode reserved
+Six parameters exist on the script URL, all optional except `key`. Percent-encode reserved
 characters as usual (`atlas=%2Fgb%2Flondon` and `atlas=/gb/london` are equivalent).
 
-| Parameter | Default                       | What it does                                                                                                                                                                                                                                                                                                                                                                                     |
-| --------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `key`     | —                             | **Required.** Your published SahajCloud client key. An invalid key shows the widget's configuration-error message in place of the classes, under its heading and beside the map — and the loader logs an error naming the problem.                                                                                                                                                               |
-| `locale`  | **your page's `<html lang>`** | Force a UI language, e.g. `fr`. A language we do not offer falls back to English — the set is managed in SahajCloud, not by this parameter. Precedence: **`?locale=` on the page URL** → this parameter → **your page's `<html lang>`** → the browser's language → English. ⚠ A `?locale=` the atlas ships **outranks** this parameter, because the widget writes that parameter itself (below). |
-| `map`     | `true`                        | `map=false` renders the atlas as lists and event pages with **no map canvas at all**. No Mapbox, no map token, and none of the Mapbox origins or storage below. One column, with no map to expand (see [Sizing](#sizing-the-element)).                                                                                                                                                           |
-| `routing` | `query`                       | Where the widget's route lives. `path` also needs your server to serve one page for everything under the atlas prefix — a prefix set on your client record, not here.                                                                                                                                                                                                                            |
-| `atlas`   | —                             | The route to open when the page's own URL does not already name one, e.g. `/gb/london`. Must be site-relative.                                                                                                                                                                                                                                                                                   |
+| Parameter | Default                       | What it does                                                                                                                                                                                                                                                                                                                                                                         |
+| --------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `key`     | —                             | **Required.** Your published SahajCloud client key. An invalid key shows the widget's configuration-error message in place of the classes, under its heading and beside the map — and the loader logs an error naming the problem.                                                                                                                                                   |
+| `locale`  | **your page's `<html lang>`** | Force a UI language, e.g. `fr`. A language we do not offer falls back to English — the set is managed in SahajCloud, not by this parameter. Precedence: **`?locale=` on the page URL** → this parameter → **your page's `<html lang>`** → the browser's language → English. ⚠ A `?locale=` on the page **outranks** this parameter, so a link naming a language opens in it (below). |
+| `theme`   | `auto`                        | `light` or `dark` forces the colour scheme, in any case (`theme=Light` works). `auto`, or anything else, follows the visitor's operating-system setting, and changes with it live. There is no picker in the atlas, so this is the only override: set `theme=light` on a light page where a visitor's dark system setting would otherwise draw a dark atlas on it.                   |
+| `map`     | `true`                        | `map=false` renders the atlas as lists and event pages with **no map canvas at all**. No Mapbox, no map token, and none of the Mapbox origins or storage below. One column, with no map to expand (see [Sizing](#sizing-the-element)).                                                                                                                                               |
+| `routing` | `query`                       | Where the widget's route lives. `path` also needs your server to serve one page for everything under the atlas prefix — a prefix set on your client record, not here.                                                                                                                                                                                                                |
+| `atlas`   | —                             | The route to open when the page's own URL does not already name one, e.g. `/gb/london`. Must be site-relative.                                                                                                                                                                                                                                                                       |
 
 **`gestures` is no longer read.** The inline map is a still picture that a tap opens, so there
 is no gesture left to share with your page; a leftover `gestures=cooperative` is ignored.
@@ -255,26 +256,19 @@ on those two.
 **Page translators leave the widget alone.** Its subtree carries `translate="no"`, so Google
 Translate, GTranslate and the browser's own page translation skip it rather than rewriting text
 the widget is still managing — which used to crash it onto its error screen. A visitor who
-translates your page keeps the atlas in the language it chose, and can switch it from the atlas's
-settings menu. A plugin that translates in the browser and ignores the attribute (check Weglot's
+translates your page keeps the atlas in the language it resolved. A plugin that translates in the
+browser and ignores the attribute (check Weglot's
 JavaScript integration) needs `sahaj-atlas` on its list of excluded elements.
 
-#### The widget writes `?locale=` to your page's URL
+#### `?locale=` on your page's URL
 
-When a visitor picks a language from the atlas's settings menu, the widget adds
-**`?locale=<code>`** to your page's address with `history.replaceState`. It is the second and
-last parameter the widget ever _writes_ to your URL, beside `atlas`. (It also _reads and removes_
-a third, `feedback` — see [below](#feedback-on-a-page-the-atlas-links-to).)
-
-- **Your own query parameters are preserved byte for byte**, and no history entry is added, so
-  the Back button behaves as before. The widget edits only the one pair it writes, so a parameter
-  carrying `%20`, `/` or `,` comes back exactly as your page had it, not re-encoded.
-- **The choice survives a reload and travels in a copied link** — why it outranks the script-URL
-  `locale` above. Pin `locale=fr`, and if a visitor switches to Dutch, the link they share opens
-  in Dutch.
-- **Nothing is stored on your origin.** The widget writes no cookie and no `localStorage` entry
-  for language (see [Privacy](#privacy-storage-and-third-party-requests)). The URL is the whole
-  mechanism, so the choice lasts exactly as long as the address that carries it.
+**There is no language picker in the atlas.** The visitor's say is their browser's language, below
+your page's. A link can still name one: **`?locale=<code>`** on your page's address opens the
+atlas in that language, ahead of the script-URL `locale` — so a page pinned to `locale=fr` can
+still be linked to in Dutch, and the SEO endpoint's `hreflang` alternates use it. The widget reads
+this parameter and never writes it; `atlas` is the only parameter it writes to your URL. (It also
+_reads and removes_ `feedback` — see [below](#feedback-on-a-page-the-atlas-links-to).) Nothing is
+stored on your origin for language (see [Privacy](#privacy-storage-and-third-party-requests)).
 
 An unrecognised `?locale=` is ignored rather than honoured — it falls through the precedence
 chain instead of forcing English. **Case does not matter**: `?locale=PT-br` and `?locale=pt-BR`
@@ -454,12 +448,12 @@ to read it.
 
 **You do not size it. Every embed opens inline, as part of your page, as tall as what it shows.**
 
-| The widget is…                                             | What a visitor sees                                                                                                                                                                                                                                                                                                                                                                                            |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 720px wide or more                                         | A heading, then two columns: the classes on the left, and a square map on the right that stays in view below your header while the visitor scrolls the list. A list takes 40% of the width and a class 60%, the map the rest; neither column goes under 352px. A class's Register and actions sit under the map. Above the map, Where, When and Language buttons filter the classes, beside the settings menu. |
-| Narrower                                                   | A heading, the filter buttons and settings, a short map strip, then the classes. On a class, Register sticks to the bottom of the screen while the class is in view.                                                                                                                                                                                                                                           |
-| Loaded with `map=false`                                    | A heading and the classes, in one column. No map, and no way to open one.                                                                                                                                                                                                                                                                                                                                      |
-| Under 280px wide, or under 360px tall where it cannot grow | The heading and "Expand map" alone, which opens the map over your page — in a new tab from a frame, or with `map=false`. See below.                                                                                                                                                                                                                                                                            |
+| The widget is…                                             | What a visitor sees                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 720px wide or more                                         | A heading, then two columns: the classes on the left, and a square map on the right that stays in view below your header while the visitor scrolls the list. A list takes 40% of the width and a class 60%, the map the rest; neither column goes under 352px. A class's Register and actions sit under the map. Above the map, Where, When and Language buttons filter the classes. |
+| Narrower                                                   | A heading, the filter buttons, a short map strip, then the classes. On a class, Register sticks to the bottom of the screen while the class is in view.                                                                                                                                                                                                                              |
+| Loaded with `map=false`                                    | A heading and the classes, in one column. No map, and no way to open one.                                                                                                                                                                                                                                                                                                            |
+| Under 280px wide, or under 360px tall where it cannot grow | The heading and "Expand map" alone, which opens the map over your page — in a new tab from a frame, or with `map=false`. See below.                                                                                                                                                                                                                                                  |
 
 The width is **the widget's own**, not the browser window's (issue #107): a 320px column on a large
 desktop screen gets the narrow layout.
@@ -593,11 +587,14 @@ Five things about that snippet are load-bearing:
   handler regardless. Include **`allow-downloads`** too, for the
   **last** row alone: it builds an `.ics` file in the browser and hands it over as a download,
   which a sandbox without that flag refuses — the row does nothing a visitor can see. Add
-  **`allow-same-origin`** as well if you want the widget to keep its own settings between visits,
-  since a sandbox gives the frame an opaque origin, which makes storage throw. (A sandbox does
+  **`allow-same-origin`** as well if you want the widget to remember, for the session, that a
+  visitor dismissed its guessed town, since a sandbox gives the frame an opaque origin, which
+  makes storage throw. (A sandbox does
   _not_ stop the widget writing its own URL, contrary to what this guide used to say — measured
   in Chrome 151.)
-- **`map=false` is usually what you want in a frame**, unless the frame is large.
+- **`map=false` is usually what you want in a frame**, unless the frame is large. `theme` and
+  `locale` work on the frame's URL as on the script's. A frame cannot read your page's
+  `<html lang>`, so pass `locale` there if your page's language should win over the browser's.
 - **Give it a real height.** A frame cannot grow to fit what the widget shows, so the widget opens
   inline inside it and scrolls within the frame.
 
@@ -1127,11 +1124,10 @@ Nine honest exceptions, none of them styling your content:
   element the widget leaves on your page for good; removing it does not unload the loader.
 - Opening a modal panel inside the widget sets `overflow: hidden` on your `<body>` while open —
   standard scroll-lock, reverted on close.
-- It writes to your page's query string, to exactly two parameters: **`atlas`**, carrying the
-  widget's route (see [The URL](#the-url)), and **`locale`**, written once when a visitor picks a
-  language from the settings menu. Both go through `history.replaceState` or `pushState`. Your
-  own parameters, path, and fragment are preserved, and the widget never reads or writes your
-  `#anchor`.
+- It writes to your page's query string, to exactly one parameter: **`atlas`**, carrying the
+  widget's route (see [The URL](#the-url)), through `history.replaceState` or `pushState`. It reads
+  `locale` and reads-then-removes `feedback`, and writes neither. Your own parameters, path, and
+  fragment are preserved, and the widget never reads or writes your `#anchor`.
 - It sets one attribute, `data-sahaj-atlas-ready`, on your `<html>` element once mounted, and
   removes it again on unmount. See [the readiness marker](#the-readiness-marker) for what it is
   for. No styling, no classes, nothing else of yours is touched.
@@ -1267,8 +1263,8 @@ button off the icon. Nothing here changes your CSP or your Permissions Policy.
 cover them.** The canvas's keyboard behaviour is theirs rather than ours, and so is the
 attribution's information button, drawn at 24 × 24 CSS px: the one control we may not resize,
 since Mapbox's attribution guide sanctions exactly one collapsed form of it. On a touch screen it
-answers to 44 × 44 through an invisible tap area. "Find my location" and the settings button
-beside it are our own buttons, 40px on a desktop and 44px on a touch screen. Mapbox's own blue
+answers to 44 × 44 through an invisible tap area. "Find my location" beside it is our own
+button, 40px on a desktop and 44px on a touch screen. Mapbox's own blue
 focus halo is replaced: the canvas, the logo and the attribution show the widget's focus
 outline, and only for the keyboard.
 
@@ -1284,24 +1280,24 @@ notice, not ours, is the one that has to describe it. This is the summary. The
 [README's privacy section](../README.md#privacy-storage-and-third-party-requests) carries the
 full detail on each flow, including exactly what an error report does and does not contain.
 
-**It sets no cookies.** It stores four keys under your origin — two of its own, written inside a
+**It sets no cookies.** It stores three keys under your origin — one of its own, written inside a
 `try`/`catch` so a sandboxed iframe degrades the setting rather than breaking the widget, and two
 written by Mapbox GL:
 
 | Key                                | Store            | Holds                                                      | Lifetime            |
 | ---------------------------------- | ---------------- | ---------------------------------------------------------- | ------------------- |
-| `atlas.theme`                      | `localStorage`   | the viewer's light/dark/auto choice                        | until cleared       |
 | `atlas.geolocationPromptDismissed` | `sessionStorage` | that they removed the guessed town from "classes near you" | the browser session |
 | `mapbox.eventData:<token>`         | `localStorage`   | Mapbox GL's own telemetry bookkeeping                      | until cleared       |
 | `mapbox.eventData.uuid:<token>`    | `localStorage`   | a persistent anonymous id Mapbox generates                 | until cleared       |
 
-**The `theme` key used to be un-namespaced** — the bare string `theme` — so a page storing its
-own light/dark preference under that name had it read and overwritten. That is fixed: our key is
-now `atlas.theme`, and the old one is read once, never written, so nobody loses a choice they
-already made. The two `mapbox.*` keys appear only when the map renders, so `map=false` removes
+**The colour scheme is no longer stored.** It follows the visitor's system setting, or your
+`theme` parameter, so the widget neither reads nor writes `atlas.theme` any more, nor the bare
+`theme` key an earlier version used. A visitor who chose a theme under the old settings menu keeps
+an inert `atlas.theme` entry until their browser clears it. The two `mapbox.*` keys appear only when
+the map renders, so `map=false` removes
 them.
 
-The language picker persists **nothing** — i18next's detector would cache `i18nextLng` on your
+Language detection persists **nothing** — i18next's detector would cache `i18nextLng` on your
 origin by default, and that write is switched off.
 
 Two third-party flows leave the browser. **Neither has a script-URL opt-out** — each is designed
@@ -1432,7 +1428,7 @@ Three things to check when you migrate:
 | **Console: "no `key` parameter on the embed script URL"**                    | The query string is missing or was stripped. Some page builders drop everything after `?` from a script URL — if so, that platform cannot host the widget this way. Talk to the maintainers. The snippet having left the page reads the same way, since the settings go with it — see the row above.                                                                                                                                                                                                                                                                                                                                            |
 | **The widget only appears when you scroll to it**                            | Intended. The loader defers fetching the widget until it nears the viewport. A below-the-fold widget therefore costs visitors nothing until they reach it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
-If none of these fit, the widget's own **Report an issue** form (behind the settings
-control, and offered on most error screens) reaches the maintainers with the failure
+If none of these fit, the widget's own **Report an issue** form (offered on most error
+screens) reaches the maintainers with the failure
 already attached. The form is managed in the CMS, so where the maintainers have not set
 one up it is absent everywhere — write to them directly instead.

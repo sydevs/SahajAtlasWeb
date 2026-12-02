@@ -16,7 +16,6 @@ import {
   Funnel,
   Globe,
   Info,
-  Languages,
   Link,
   LoaderCircle,
   LocateFixed,
@@ -29,7 +28,6 @@ import {
   Phone,
   PhoneOutgoing,
   Search,
-  Settings,
   Share,
   Sun,
   Sunrise,
@@ -75,7 +73,6 @@ const ICONS = [
   { name: 'Funnel', Icon: Funnel },
   { name: 'Globe', Icon: Globe },
   { name: 'Info', Icon: Info },
-  { name: 'Languages', Icon: Languages },
   { name: 'Link', Icon: Link },
   { name: 'LoaderCircle', Icon: LoaderCircle },
   { name: 'LocateFixed', Icon: LocateFixed },
@@ -88,7 +85,6 @@ const ICONS = [
   { name: 'Phone', Icon: Phone },
   { name: 'PhoneOutgoing', Icon: PhoneOutgoing },
   { name: 'Search', Icon: Search },
-  { name: 'Settings', Icon: Settings },
   { name: 'Share', Icon: Share },
   { name: 'Sun', Icon: Sun },
   { name: 'Sunrise', Icon: Sunrise },
@@ -166,7 +162,7 @@ export const Default: Story = () => (
           <span key={name} className={`flex items-center gap-2 ${className}`}>
             <CalendarDays size={18} />
             <MapPin size={18} />
-            <Languages size={18} />
+            <Globe size={18} />
             <span className="text-sm font-medium">{name}</span>
           </span>
         ))}

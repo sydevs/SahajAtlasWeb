@@ -17,7 +17,6 @@ import { Expand } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
-import { SettingsMenu } from '@/components/molecules'
 import { eventQuery, regionsQuery } from '@/config/api'
 import embed from '@/config/embed'
 import { useWidgetMode } from '@/config/mode'
@@ -119,7 +118,7 @@ const contentClass = `fixed inset-x-0 bottom-0 ${aboveHost} overflow-clip bg-bac
  * The map-first interface, over the host's page below its header.
  *
  * ⚠ **`contain: layout` is load-bearing, not an optimisation.** Everything rendered inside —
- * the map canvas, every drawer, the cog, "Close map" — is `position: fixed`, and without it
+ * the map canvas, every drawer, its controls, "Close map" — is `position: fixed`, and without it
  * they would resolve against the viewport and paint over the host's header.
  *
  * ⚠ That is the exact property `src/components/AGENTS.md` forbids on the SCOPE ROOT, for the
@@ -284,8 +283,8 @@ function InlineMap() {
  * 352px, so at the crossing (two of them and the gap) both start out even.
  *
  * The map's controls sit in a toolbar above it, not on it: the filter buttons, in their inline
- * look (one Filters button on a phone), and settings. Over the filters' own view, which asks the same questions, find-me stands
- * in for the buttons.
+ * look (one Filters button on a phone). Over the filters' own view, which asks the same questions,
+ * find-me stands in for the buttons; a class's page leaves the toolbar empty.
  *
  * The view stories render one view in it, which is why it takes its content as children.
  */
@@ -520,19 +519,10 @@ function InlineLayout() {
                 heading={
                   <div
                     ref={heading}
-                    className="flex items-center gap-3 px-gutter"
+                    className="flex items-center px-gutter"
                     style={{ scrollMarginTop: top + 16 }}
                   >
                     <PlaceHeading />
-                    {/* With a map, settings sit in the toolbar above it. Without one, here. The
-                        negative end margin puts the 20px glyph, not its 32px (44px on touch) box,
-                        on the gutter. */}
-                    {!hasMap && (
-                      <SettingsMenu
-                        className="ms-auto -me-1.5 pointer-coarse:-me-3"
-                        variant="ghost"
-                      />
-                    )}
                   </div>
                 }
                 // The expanded dialog runs its own map, and two maps would fight over the one

@@ -5,9 +5,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { applyLocale } from '@/config/locale'
-import { currentLocales } from '@/hooks/use-available-locales'
-import { regionalLocale } from '@/lib/time'
+import { browserRegion, regionalLocale } from '@/lib/time'
 
 // This holds one `Intl.DisplayNames` per locale and type, for the widget's lifetime.
 // This is keyed here, not held in a component memo, because every list card calls `useLocale`.
@@ -28,40 +26,15 @@ const displayNames = (locale: string, type: 'language' | 'region'): Intl.Display
   return created
 }
 
-/**
- * This returns a language's name IN ITSELF: "English," "français," "русский," for the picker that offers it.
- *
- * The whole point of the language menu is to be usable by someone who cannot read the language currently on screen.
- * A list rendered through the ACTIVE locale defeats exactly that.
- * A French visitor looking for English was offered "anglais," and a Russian visitor "английский."
- * The name has to be in the language it names, so the row is legible to the person who wants it.
- *
- * This builds the name with the code as BOTH arguments, the display locale and the subject. That is what makes the label an endonym.
- * This goes through the same module cache as everything else here.
- * So offering ten languages costs ten `Intl.DisplayNames` instances for the widget's lifetime, not ten per render of the menu.
- *
- * ⚠ This does not replace `languageLabel` below.
- * That function names an EVENT's language inside a filter, where the reader is reading the current UI language, and "Russian" is the right word.
- * This function names a language to someone about to switch to it.
- */
-export const nativeLanguageLabel = (code: string): string => {
-  try {
-    return displayNames(code, 'language').of(code) ?? code
-  } catch {
-    // `Intl.DisplayNames` throws on a malformed code. Both its constructor and its `.of` method can throw.
-    return code
-  }
-}
-
 export function useLocale() {
   // This hands back `t` alongside the locale, because this hook already holds it.
   // A caller that needs both would otherwise call `useTranslation` a second time on the same component.
   // That would double the i18next subscription, and its per-render `getFixedT`, for a value the first call could have returned.
   const { t, i18n } = useTranslation()
 
-  // This subscribes to i18next's `languageChanged` event, so every consumer re-reads the active language at once.
-  // The old local `useState` only updated for the instance whose own `setLocale` ran.
-  // That left other consumers, such as `CountriesView`'s `regionNames`, on a stale locale until they remounted, since their `Intl.DisplayNames` never rebuilt.
+  // This subscribes to i18next's `languageChanged` event, so every consumer re-reads the active language at once
+  // when the detected locale's bundle lands. A per-instance copy left consumers such as `CountriesView`'s `regionNames`
+  // on a stale locale until they remounted, since their `Intl.DisplayNames` never rebuilt.
   const subscribe = useCallback(
     (onChange: () => void) => {
       i18n.on('languageChanged', onChange)
@@ -111,26 +84,17 @@ export function useLocale() {
     [regionNames],
   )
 
-  // This is the viewer's own pick, from the settings menu.
-  // It goes through `applyLocale`, the single writer (`config/locale.ts`), which fetches the
-  // locale's bundle from SahajCloud before it switches — so a language is never made active with
-  // nothing behind it but the English snapshot.
-  // The subscription above re-snapshots every consumer, so there is no local state to keep in sync.
-  const setLocale = useCallback((next: string) => {
-    void applyLocale(next, currentLocales())
-  }, [])
-
   return {
     t,
     locale,
     // The locale every date, time and distance is written in: the page's language, formatted the
     // way the visitor's browser region writes it (`regionalLocale`).
     formatLocale: regionalLocale(locale),
+    formatRegion: browserRegion(),
     languageCode: locale.split('-')[0],
     languageNames,
     languageLabel,
     regionNames,
     countryName,
-    setLocale,
   }
 }

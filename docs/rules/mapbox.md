@@ -374,16 +374,16 @@ exactly the stylesheet rules above. So `MapCorner` is a single `useControl` whos
 out its own children: a slot the map's `controls` prop portals into, then the credits.
 
 - **The controls are the `MapControls` organism, which knows nothing of Mapbox.** The full and
-  expanded maps hand it to the corner, `floating`: the filter buttons beside a column of find-me
-  and settings, each a floating `Button` drawing its name out of its end in a `HoverLabel`, the
-  same pill shape as the credits button opened. The inline map hands the corner nothing: the same
+  expanded maps hand it to the corner, `floating`: the filter buttons, or find-me in their place,
+  a floating `Button` drawing its name out of its end in a `HoverLabel`, the same pill shape as
+  the credits button opened. The inline map hands the corner nothing: the same
   organism, `inline`, is the toolbar above that map, and its corner holds the credits alone.
 - **The filter buttons show in the corner while `useFilterButtonsShown` holds** (the rule the
   Filters button and the list's filter tags read too): the panel sits beside the map, and
   neither the full-width calendar, the filters' own drawer, nor a class or its sign-up is on top.
   They cap their width against the map, which `globals.css` makes the size container, so they
-  wrap rather than run under the side panel. Being in the same control, the column's hover labels
-  draw over them. Find-me steps aside wherever they show (#542): their Where menu's Near me asks
+  wrap rather than run under the side panel, and the credits move down under them as they do.
+  Find-me steps aside wherever they show (#542): their Where menu's Near me asks
   the same question through the same control.
 - **The whole corner hides on `useMapControls().hidden`.** Today only the phone sheet's near-full
   stop sets it, since there the sheet covers all of the corner but a sliver of its top; a drawer
@@ -420,7 +420,7 @@ required outright; the text attribution is required for any map using Mapbox
 styles or data, which ours do. Mapbox's attribution guide sanctions exactly one
 collapsed form — its own information button, which `compact` renders — and says
 any other placement must be reviewed and approved by Mapbox, so the credits
-cannot move into the settings menu, and cannot be redrawn as one of our Buttons.
+cannot move into a menu of ours, and cannot be redrawn as one of our Buttons.
 
 ⚠ The top-right corner is `MapCorner`'s, so nothing else of ours may sit there. The inline
 map's "Expand map" is the map's one action, bottom LEFT, and Mapbox places it too: `MapAction`

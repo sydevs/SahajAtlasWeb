@@ -323,15 +323,12 @@ function AppShell({
   // where a record-level setting says it once for every page a client embeds on, and
   // then becomes a second thing to keep in step with the site around it. So the chain
   // runs: `?locale=` on the page, then this parameter, then the host's `<html lang>`,
-  // then the browser, then English — with the viewer's own pick from the settings menu
-  // overriding all of it for the session. `config/i18n-options.ts` owns the last
-  // three.
+  // then the browser, then English. There is no picker: the visitor's say is their
+  // browser's language. `config/i18n-options.ts` owns the last three.
   //
-  // **`?locale=` outranks this parameter, and that ordering is the point of writing
-  // it.** The settings menu publishes a viewer's pick to the page URL, so the link
-  // they then copy or reload has to open in the language they chose. Deferring to the
-  // script's `locale=` here would revert them on the very next load, on exactly the
-  // hosts that pin one, and the shared link would carry a language it does not honour.
+  // **`?locale=` outranks this parameter.** It is a link naming the language to open in —
+  // shared by someone, or written by a host linking to one of its other languages — and
+  // deferring to the script's `locale=` would carry a language the link does not honour.
   //
   // `pageLocaleOverride` insists the parameter names a language the operator
   // published, rather than merely being present: a junk `?locale=zz` resolves to English
@@ -339,8 +336,7 @@ function AppShell({
   // worse answer than either party asked for. It reads `window.location` directly,
   // because this is the HOST's URL, which no router of ours describes.
   //
-  // ⚠ **This is one of exactly two callers of `applyLocale`** (`config/locale.ts`), the
-  // other being `useLocale().setLocale`. A language change is a fetch, a resource write and a
+  // ⚠ **This is the one caller of `applyLocale`** (`config/locale.ts`). A language change is a fetch, a resource write and a
   // `changeLanguage` in that order, and #168 found what happens when more than one place owns
   // that sequence: two of them disagree within a frame, and which one wins is whichever effect
   // React happened to run last.
@@ -350,9 +346,8 @@ function AppShell({
   // changes — but a cached one (the warm-up above, on this same mount) applies with no paint in
   // between.
   //
-  // `defaultLocale` is read through a ref and the effect runs once. The parameter describes the
-  // page this widget booted on; re-running on a later change would yank the language back from
-  // under a viewer who has since chosen one in the settings menu.
+  // `defaultLocale` is read through a ref and the effect runs once: the parameter describes the
+  // page this widget booted on.
   const initialLocale = useRef(defaultLocale)
   const locales = useAvailableLocales()
 
@@ -403,8 +398,8 @@ function AppShell({
               region view would fall back to `index.html`'s English placeholder. */}
           <title>{t('countries.title')}</title>
           <meta content={locale} property="og:locale" />
-          {/* The browser's own chrome (iOS's status bar, Android's toolbar) follows the theme
-              picked in the settings menu, not the device's. */}
+          {/* The browser's own chrome (iOS's status bar, Android's toolbar) follows the theme the
+              widget resolved, which a `?theme=` can force away from the device's. */}
           <meta content={THEME_COLOR[theme]} name="theme-color" />
         </Helmet>
       )}

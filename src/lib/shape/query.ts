@@ -1,9 +1,9 @@
 /**
  * Editing ONE parameter on a host page's query string, leaving every other pair byte-identical.
  *
- * The widget writes onto URLs it does not own — a host's page carries their parameters, and beside
- * them the one or two the widget claims (`atlas`, `locale`). So every edit here answers the same
- * question: how do you change one pair without touching the rest?
+ * The widget edits URLs it does not own — a host's page carries their parameters, and beside
+ * them the one the widget writes (`atlas`) and the one it removes (`feedback`). So every edit here
+ * answers the same question: how do you change one pair without touching the rest?
  *
  * ⚠ **`URLSearchParams.set()` / `.delete()` are the obvious answer and they are wrong**, because
  * they re-serialize the WHOLE query rather than editing one pair. Measured, on a URL carrying a
@@ -32,19 +32,13 @@
  * recovered a host's `%20`, which `set` had already turned into `+`. `routeToParam` is the
  * route-shaped name for {@link encodeParamValue} and delegates to it, so there is one encoder.
  *
- * ⚠ **`hrefFor` calls `searchWith`, not `hrefWith`, and that is not interchangeable.** The href
- * wrappers answer `''` when the value is already present, because their callers — `publishLocale`
- * and `clearFeedback` — both mean "leave the URL alone" by it. `hrefFor` feeds `createHref` for
- * every `<Link>`, where a link to the route already on screen is the commonest case in the app, so
- * `''` there would blank the href of every self-link. Pinned in `routing.test.ts`.
- *
  * ⚠ **`src/loader/` must NOT import this.** Its one `searchParams.set` stays hand-rolled: a value
  * import across that seam makes a module reachable from both entries, and `pnpm size` fails the
  * build for it (see `src/loader/literals.ts`). The loader writes a probe parameter onto a URL it
  * throws away, so it has nothing to protect anyway.
  *
- * This module is pure — no `window`, no `history`. The callers that touch the address bar are
- * `clearFeedback` (`feedback-param.ts`) and `publishLocale` (`locale-param.ts`).
+ * This module is pure — no `window`, no `history`. The caller that touches the address bar is
+ * `clearFeedback` (`feedback-param.ts`).
  */
 
 /**
@@ -108,8 +102,8 @@ export function searchWithout(search: string, ...names: string[]): string {
 /**
  * `search` with `name` set to `value`, and **every other pair left byte-identical**.
  *
- * Replaces the parameter **in place** where it already exists, so a repeated write (a viewer
- * switching language twice) does not shuffle the host's URL. A repeat of the same name collapses to
+ * Replaces the parameter **in place** where it already exists, so a repeated write (the route
+ * changing twice) does not shuffle the host's URL. A repeat of the same name collapses to
  * the one we wrote, as `URLSearchParams.set` would. Appends at the end where it is new.
  */
 export function searchWith(search: string, name: string, value: string): string {
@@ -124,36 +118,4 @@ export function searchWith(search: string, name: string, value: string): string 
       .map((pair, index) => (index === at ? written : pair))
       .filter((pair, index) => index === at || pairName(pair) !== name),
   )
-}
-
-/**
- * `href` rewritten by `edit`, or `''` when there is nothing to do.
- *
- * `''` covers both "the edit changed nothing" and "the href will not parse" deliberately: a
- * caller's response to each is the same — leave the URL alone — and collapsing them keeps the one
- * branch at the call site honest rather than inviting a distinction nothing acts on.
- */
-function hrefWithSearch(href: string, edit: (search: string) => string): string {
-  try {
-    const url = new URL(href)
-    const next = edit(url.search)
-
-    if (next === url.search) return ''
-
-    url.search = next
-
-    return url.toString()
-  } catch {
-    return ''
-  }
-}
-
-/** `href` with every parameter named in `names` removed, or `''` when there is nothing to do. */
-export function hrefWithout(href: string, ...names: string[]): string {
-  return hrefWithSearch(href, (search) => searchWithout(search, ...names))
-}
-
-/** `href` with `name` set to `value`, or `''` when there is nothing to do. */
-export function hrefWith(href: string, name: string, value: string): string {
-  return hrefWithSearch(href, (search) => searchWith(search, name, value))
 }

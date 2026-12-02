@@ -65,24 +65,18 @@ describe('a menu opened from the parts', () => {
 
   it('carries the root’s variants to every part, so no caller repeats one', () => {
     const root = open(
-      <Menu defaultOpen submenus rows="stacked">
+      <Menu defaultOpen rows="stacked">
         <Menu.Trigger>Open</Menu.Trigger>
         <Menu.Content>
-          <Menu.Sub>
-            <Menu.SubTrigger>Language</Menu.SubTrigger>
-          </Menu.Sub>
           <Menu.Label>Priya</Menu.Label>
           <Menu.Separator />
           <Menu.Item>Download .ics</Menu.Item>
         </Menu.Content>
       </Menu>,
     )
-    const subTrigger = root.querySelector<HTMLElement>('[data-radix-menu-content] [aria-haspopup]')
 
     expect(surface(root)?.className).toContain('min-w-56')
     expect(rows(root)[0]?.className).toContain('flex-col items-start px-3')
-    // `submenus` is the SubTrigger's own tint, and it is why the variant is on the root.
-    expect(subTrigger?.className).toContain('data-[state=open]:bg-primary-3')
     expect(root.querySelector('[role="separator"]')?.className).toContain('h-px bg-divider')
     expect(root.textContent).toContain('Priya')
   })
@@ -112,5 +106,30 @@ describe('a menu opened from the parts', () => {
     expect(radios[0]?.querySelector('svg')).toBeTruthy()
     expect(radios[1]?.querySelector('svg')).toBeNull()
     expect(radios.map((row) => row.lang)).toEqual(['nl', 'fr'])
+  })
+})
+
+// Every menu opens inside a vaul drawer, where a modal menu's body pointer-events trap fights the
+// sheet's own drag. So the atom defaults to non-modal, and a caller asks for Radix's modal by name.
+describe('modal', () => {
+  const opened = (modal?: boolean) => {
+    open(
+      <Menu defaultOpen modal={modal}>
+        <Menu.Trigger>Open</Menu.Trigger>
+        <Menu.Content>
+          <Menu.Item>Closest</Menu.Item>
+        </Menu.Content>
+      </Menu>,
+    )
+
+    return document.body.style.pointerEvents
+  }
+
+  it('leaves the page under the menu usable by default', () => {
+    expect(opened()).not.toBe('none')
+  })
+
+  it('traps the page only when a caller asks for it', () => {
+    expect(opened(true)).toBe('none')
   })
 })

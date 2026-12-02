@@ -4,6 +4,7 @@ import type { Story, StoryDefault } from '@ladle/react'
 import clsx from 'clsx'
 
 import App from '@/App'
+import { useBrandPalette } from '@/config/theme/brand-palette'
 import { SAHAJCLOUD_API_KEY } from '@/mocks/sahajcloud'
 
 export default { title: 'Interactive' } satisfies StoryDefault
@@ -40,10 +41,14 @@ function HostPage({ white, children }: { white: boolean; children: ReactNode }) 
 export const Default: Story<{ map: boolean; white: boolean }> = ({ map, white }) => {
   // Map-less without a token, as the view stories are: a canvas with no tiles previews nothing.
   const hasMap = map && Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
+  // App's own `BrandTheme` shadows the decorator's palette, so the preset goes in as SahajCloud's
+  // live preview sends one: every role, `null` where unset, so the fixture client's teal never
+  // shows through.
+  const brand = { primary: null, secondary: null, contrast: null, ...useBrandPalette() }
 
   return (
     <HostPage white={white}>
-      <App key={String(hasMap)} inline apiKey={SAHAJCLOUD_API_KEY} hasMap={hasMap} />
+      <App key={String(hasMap)} inline apiKey={SAHAJCLOUD_API_KEY} brand={brand} hasMap={hasMap} />
     </HostPage>
   )
 }

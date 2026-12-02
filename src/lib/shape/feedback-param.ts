@@ -25,13 +25,13 @@
  * This module only says which name it claims and what the two answers mean.
  */
 
-import { hrefWithout } from './query'
+import { searchWithout } from './query'
 
 /**
  * The parameter name, defined once.
  *
- * ⚠ **The widget does not own this name the way it owns `atlas` and `locale`.** Those two it
- * writes. This one it only ever reads and then removes. It is spelled here so the reader and the
+ * ⚠ **The widget does not own this name the way it owns `atlas`.** That one it writes. This one
+ * it only ever reads and then removes. It is spelled here so the reader and the
  * remover cannot drift — the failure mode of a drift is silent in both directions: a banner that
  * never shows, or a parameter that rides along in every link the visitor copies afterwards.
  */
@@ -77,7 +77,7 @@ export function feedbackAnswer(search: string | null | undefined): FeedbackAnswe
  * acknowledgement, and — since these pages are indexed — offer a crawler a second URL for a page
  * that already has a canonical one.
  *
- * Written the same way `publishLocale` writes the language, and for the same three reasons:
+ * Three things about how this is written matter:
  *
  *  - **`replaceState`, not push.** Consuming a parameter is not a navigation. A pushed entry would
  *    put the answer back on Back.
@@ -89,15 +89,19 @@ export function feedbackAnswer(search: string | null | undefined): FeedbackAnswe
  *    is untouched, and that is the only parameter the history re-reads.
  */
 export function clearFeedback(win: Window = window): void {
-  const href = hrefWithout(win.location.href, FEEDBACK_PARAM)
-
-  if (!href || href === win.location.href) return
-
   try {
-    win.history.replaceState(win.history.state, '', href)
+    const url = new URL(win.location.href)
+    const search = searchWithout(url.search, FEEDBACK_PARAM)
+
+    if (search === url.search) return
+
+    url.search = search
+
+    win.history.replaceState(win.history.state, '', url.toString())
   } catch {
-    // A document that refuses replaceState keeps the parameter for this session and simply does
-    // not clean it up — the same posture the atlas history and `publishLocale` take on a refused
-    // write. The banner has already rendered, which is the part that matters to the reader.
+    // A page URL that will not parse, or a document that refuses replaceState, keeps the
+    // parameter for this session and simply does not clean it up — the same posture the atlas
+    // history takes on a refused write. The banner has already rendered, which is the part that
+    // matters to the reader.
   }
 }

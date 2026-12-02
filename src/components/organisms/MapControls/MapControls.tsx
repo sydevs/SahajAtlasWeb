@@ -5,21 +5,19 @@ import { LocateFixed } from 'lucide-react'
 import { Button } from '@/components/atoms/Button'
 import { HoverLabel } from '@/components/atoms/HoverLabel'
 import { Spinner } from '@/components/atoms/Spinner'
-import { SettingsMenu } from '@/components/molecules/SettingsMenu'
 import { useFindMe } from '@/components/organisms/Mapbox/find-me'
-import { useIsShortViewport } from '@/config/responsive'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useLocateState } from '@/hooks/use-locator'
 
 export type MapControlsProps = {
   /**
-   * `floating` (default): lifted off the map, a column in its top-right corner (`Mapbox`'s
+   * `floating` (default): lifted off the map, in its top-right corner (`Mapbox`'s
    * `controls`). `inline`: a row in the toolbar above the inline embed's map.
    */
   variant?: 'floating' | 'inline'
   /**
-   * The filter buttons (`FilterMenus`), in the same variant. Floating, they show beside the column
-   * while `useFilterButtonsShown` holds; inline, whenever given.
+   * The filter buttons (`FilterMenus`), in the same variant. Floating, they show in find-me's
+   * place while `useFilterButtonsShown` holds; inline, whenever given.
    */
   filterMenus?: ReactNode
   /**
@@ -75,9 +73,9 @@ function FindMe({ floating }: { floating: boolean }) {
 
 /**
  * The map's controls: the filter buttons where they show, "Find my location" where they do not
- * (their Where menu's Near me asks the same question), and the settings menu. Floating in the
- * full map's corner, or a row in the toolbar above the inline embed's map. The credits are not
- * here: they belong to the map itself (`MapCorner`).
+ * (their Where menu's Near me asks the same question). Floating in the full map's corner, or a
+ * row in the toolbar above the inline embed's map. The credits are not here: they belong to the
+ * map itself (`MapCorner`).
  */
 export const MapControls = memo(function MapControls({
   variant = 'floating',
@@ -85,9 +83,6 @@ export const MapControls = memo(function MapControls({
   findMe = true,
 }: MapControlsProps) {
   const claimed = useFilterButtonsShown()
-  // A phone on its side is too short for a column, so the buttons run as a row there, clear of
-  // the short window's sheet, which `DrawerStack` caps by the same signal.
-  const short = useIsShortViewport()
   const floating = variant === 'floating'
   const menus = filterMenus && (!floating || claimed) ? filterMenus : null
 
@@ -96,18 +91,9 @@ export const MapControls = memo(function MapControls({
       <div className="flex items-start gap-1">
         <div className="flex min-w-0 flex-1 justify-end">{menus}</div>
         {findMe && !menus && <FindMe floating={false} />}
-        <SettingsMenu align="end" className="-me-1.5 pointer-coarse:-me-3" variant="ghost" />
       </div>
     )
   }
 
-  return (
-    <div className="flex items-start gap-2">
-      {menus}
-      <div className={short ? 'flex flex-row gap-2' : 'flex flex-col gap-2'}>
-        {findMe && !menus && <FindMe floating />}
-        <SettingsMenu labelled align="end" />
-      </div>
-    </div>
-  )
+  return menus ?? (findMe ? <FindMe floating /> : null)
 })

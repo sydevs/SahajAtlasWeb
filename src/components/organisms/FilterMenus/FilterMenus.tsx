@@ -60,7 +60,7 @@ const MAX_NAMED = 2
 export type FilterMenusProps = {
   /**
    * `inline` (default): smaller bordered buttons in a view's toolbar, such as the calendar's.
-   * `floating`: buttons lifted off the map, beside its own controls in Mapbox's control corner.
+   * `floating`: buttons lifted off the map, in find-me's place in Mapbox's control corner.
    */
   variant?: Variant
   /**
@@ -370,11 +370,11 @@ export function FilterMenus({ variant = 'inline', collapse = false }: FilterMenu
       aria-label={t('filters.chrome.title')}
       // On the map the row is part of Mapbox's control corner (`MapControls`), which places it.
       // ⚠ Its widest is the map (`100cqw`, the map is the size container) less the side panel
-      // (`DRAWER_W_PX`, its 16px inset and a 16px gap) and the column of buttons beside it, so it
-      // wraps rather than running under the panel. `font-sans` undoes the map's own Helvetica.
+      // (`DRAWER_W_PX`, its 16px inset and a 16px gap) and the control corner's own 16px margin,
+      // so it wraps rather than running under the panel. `font-sans` undoes the map's own Helvetica.
       className={clsx(
         'flex flex-wrap items-center justify-end gap-2',
-        variant === 'floating' && 'max-w-[calc(100cqw-var(--sy-drawer-w,384px)-96px)] font-sans',
+        variant === 'floating' && 'max-w-[calc(100cqw-var(--sy-drawer-w,384px)-48px)] font-sans',
       )}
       role="group"
     >

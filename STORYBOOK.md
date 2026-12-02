@@ -149,7 +149,8 @@ atlas of real places on top (`src/mocks/sahajcloud-demo.ts`) so every list scrol
 A fixture the widget newly needs goes in `src/mocks/sahajcloud.ts`, where the browser
 lane reads it too. **Map** off is a `map=false` embed; **White background**
 paints the host page in the widget's own background, so the inline form
-blends in.
+blends in. **Brand palette** themes the widget as a tenant's embed is themed, markers
+included. Its default preset shows the built-in colours, not the fixture client's.
 
 ### StoryGrid (matrices)
 

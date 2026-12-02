@@ -54,7 +54,7 @@ function EventListItemImpl({ event, searchedPlace, showDistance = true }: EventL
   const { t } = useTranslation()
   // One resolve per card, shared by its facts and chips (#505).
   const strings = useEventDisplay(event)
-  const { formatLocale } = useLocale()
+  const { formatLocale, formatRegion } = useLocale()
   const { highlightEvent } = useMapController()
   const prefetch = useHoverPrefetch()
 
@@ -81,7 +81,7 @@ function EventListItemImpl({ event, searchedPlace, showDistance = true }: EventL
   // reference point stays in the accessible label either way.
   const distance =
     showDistance && !online && event.distance !== undefined && event.distance >= MIN_DISTANCE_KM
-      ? formatDistance(event.distance, formatLocale)
+      ? formatDistance(event.distance, formatLocale, formatRegion)
       : null
   const distanceText = distance
     ? searchedPlace

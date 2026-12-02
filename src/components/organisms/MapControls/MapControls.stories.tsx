@@ -43,7 +43,7 @@ function PlayPhase({ phase }: { phase: LocatePhase }) {
 
 /**
  * MapControls — the map's controls: the filter buttons where they show, "Find my location" where
- * they do not (their Where menu's Near me asks the same question), and the settings menu.
+ * they do not (their Where menu's Near me asks the same question).
  *
  * **Floating** sits in the full map's top-right corner, over the credits (`MapCorner`); its
  * filter buttons show only while the panel sits beside a map (`useFilterButtonsShown`), which a
@@ -61,7 +61,7 @@ export const Default: Story<{ findMe: LocatePhase }> = ({ findMe }) => {
       <LocatorProvider>
         <PlayPhase phase={findMe} />
         <StorySection
-          description="In the full map's corner: find-me and settings in a column, each naming itself on hover."
+          description="In the full map's corner: find-me, naming itself on hover."
           title="Floating"
         >
           <MapBackdrop>
@@ -70,7 +70,7 @@ export const Default: Story<{ findMe: LocatePhase }> = ({ findMe }) => {
         </StorySection>
 
         <StorySection
-          description="The toolbar above the inline embed's map: the filter buttons, then settings."
+          description="The toolbar above the inline embed's map: the filter buttons."
           title="Inline"
         >
           <MapControls filterMenus={<FilterMenus />} variant="inline" />

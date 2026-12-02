@@ -18,7 +18,7 @@ import { bootLocale } from './config/locale'
 import { bootApproxLocation } from './config/store'
 import { useLocale } from './hooks/use-locale'
 import { usePublishedNode } from './hooks/use-published-node'
-import { getInitialTheme, setThemeRoot } from './hooks/use-theme'
+import { bindThemeRoot, resolveTheme, themeSetting } from './hooks/use-theme'
 import { ELEMENT_NAME } from './lib/element'
 import { releaseAnnouncement } from './lib/embed-announce'
 import { createOwnershipMachine } from './lib/ownership'
@@ -195,7 +195,10 @@ function PathBoot({ apiKey }: { apiKey: string }) {
  */
 function BootShell({ children }: { children: ReactNode }) {
   return (
-    <div className={`${WIDGET_SCOPE_CLASS} ${getInitialTheme()}`} translate="no">
+    <div
+      className={`${WIDGET_SCOPE_CLASS} ${resolveTheme(themeSetting(embed.config.theme))}`}
+      translate="no"
+    >
       {children}
     </div>
   )
@@ -259,6 +262,11 @@ function PathPrefix({
   return null
 }
 
+/** A stable module function, as `usePublishedNode` requires: the root and its watcher, bound. */
+function publishThemeRoot(element: HTMLDivElement | null) {
+  bindThemeRoot(element, themeSetting(embed.config.theme))
+}
+
 function Atlas({ prefix }: { prefix?: string }) {
   // Reads once per render from the boot singleton (`config/embed.ts`), rather than
   // from props. Configuration arrives on the loader's script URL, so it is known
@@ -269,7 +277,7 @@ function Atlas({ prefix }: { prefix?: string }) {
   // NB: the initial locale is applied by App's AppShell effect (from `defaultLocale`
   // below), which runs once on mount and again only if the host changes it. Do not
   // call i18n.changeLanguage here in the render body — it re-fired on every render
-  // before, and clobbered a language the user had picked from the settings menu.
+  // before, racing the effect's own switch.
 
   // Where the widget boots, and whether its route reaches the URL — decided ONCE, on
   // the first render. Guarded to a ref, because the widget re-renders reactively (a
@@ -335,7 +343,8 @@ function Atlas({ prefix }: { prefix?: string }) {
   // ⚠ Published from the callback ref, and `App` waits for it — `usePublishedNode`
   // says why. Anything later, and a portal read in `App`'s first render lands on the
   // host's `<body>`, outside the scoped stylesheet.
-  const { node: themeRoot, adopt: adoptThemeRoot } = usePublishedNode<HTMLDivElement>(setThemeRoot)
+  const { node: themeRoot, adopt: adoptThemeRoot } =
+    usePublishedNode<HTMLDivElement>(publishThemeRoot)
   const { locale: activeLocale, t } = useLocale()
 
   // The URL shape the router ACTUALLY uses, handed down for the readiness marker to
@@ -373,7 +382,7 @@ function Atlas({ prefix }: { prefix?: string }) {
       // tenant's own site anyway. It must never resolve empty: WebKit drops the role
       // entirely when it does.
       aria-label={t('countries.title')}
-      className={`${WIDGET_SCOPE_CLASS} ${getInitialTheme()}`}
+      className={`${WIDGET_SCOPE_CLASS} ${resolveTheme(themeSetting(config.theme))}`}
       dir={i18n.dir(activeLocale)}
       lang={activeLocale}
       role="region"

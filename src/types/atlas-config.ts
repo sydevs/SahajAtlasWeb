@@ -9,7 +9,7 @@ import { z } from 'zod'
  * `availableLocales` is the set of languages an operator has switched on,
  * each of which SahajCloud has proven is PUBLISHED before it would let the field be saved
  * (sydevs/SahajCloud#705). So this list is a statement about translations that exist, not a
- * wish list — which is why the picker may offer it verbatim.
+ * wish list — which is why detection may narrow against it verbatim.
  *
  * `reportIssueForm` names the `contact` form behind "Report an issue" (issue #216). It is read at
  * `depth: 0`, so it is the bare id, and an unset one hides the report path everywhere — the CMS

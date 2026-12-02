@@ -33,6 +33,13 @@
  * OUTSIDE a `properties` map, and inside one it is a translation key: `common.report` declares a
  * leaf called `description`, which an earlier version of this plugin dropped by name while every
  * gate stayed green.
+ *
+ * ⚠ **A `reader` subtree is dropped whole, and that is a payload rule rather than a tidy-up.**
+ * Those 101 keys are SahajCloud's registrant emails and landing-page copy
+ * (sydevs/SahajCloud#1324); `englishDefaults` skips them at runtime, so shipped they would be
+ * bytes nothing can ever read — on a graph this gate leaves about 1 KiB spare. Dropping the node
+ * rather than its `default` is what keeps the reduced tree a tree: an empty group would survive
+ * as a key with no value.
  */
 export function defaultsOnly(node) {
   const kept = {}
@@ -42,7 +49,9 @@ export function defaultsOnly(node) {
 
   if (node.properties) {
     kept.properties = Object.fromEntries(
-      Object.entries(node.properties).map(([key, child]) => [key, defaultsOnly(child)]),
+      Object.entries(node.properties)
+        .filter(([, child]) => !child.reader)
+        .map(([key, child]) => [key, defaultsOnly(child)]),
     )
   }
 
