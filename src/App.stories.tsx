@@ -1,7 +1,11 @@
 import type { Story, StoryDefault } from '@ladle/react'
 
+import { useEffect } from 'react'
+
 import App from '@/App'
-import { useBrandPalette } from '@/config/theme/brand-palette'
+import { NO_BRAND_PALETTE, useBrandPalette } from '@/config/theme/brand-palette'
+import { applyPalette } from '@/config/theme/palette'
+import { getThemeRoot } from '@/hooks/use-theme'
 import { SAHAJCLOUD_API_KEY } from '@/mocks/sahajcloud'
 
 export default { title: 'Interactive' } satisfies StoryDefault
@@ -18,6 +22,10 @@ export const Default: Story<{ map: boolean }> = ({ map }) => {
   // Ladle's Brand palette preset goes in as an embed's colour props do: App's own `BrandTheme`
   // shadows the decorator's palette, for both the paint and the map's markers.
   const brand = useBrandPalette()
+
+  // With no `Widget` around it, App paints `<html>` and leaves it painted on unmount, where the
+  // next story's portals would inherit this preset.
+  useEffect(() => () => applyPalette(getThemeRoot(), NO_BRAND_PALETTE, 'light'), [])
 
   // The page around the widget is a stand-in for the host's, raw markup on purpose, and its copy
   // is what a contained map scrolls past.
