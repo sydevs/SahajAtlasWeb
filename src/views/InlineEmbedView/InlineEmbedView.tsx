@@ -640,6 +640,18 @@ const tooSmallMessage = ({ width, height }: Box) =>
   'its heading and "Expand map". Give the element more room to show the classes — see ' +
   '"Sizing the element" in the embedding guide.'
 
+/**
+ * The inline box's surface: none of its own where the host's background shows through, with that
+ * background named for what must cover scrolling rows (`--sy-surface`); the theme's own, rounded
+ * and padded apart from the page, where the widget's text would not read on the host's.
+ */
+export function surfaceProps({ shows, surface }: { shows: boolean; surface?: string }) {
+  return {
+    className: shows ? undefined : 'rounded-2xl bg-background p-6',
+    style: { '--sy-surface': surface } as CSSProperties,
+  }
+}
+
 function InlineLayout() {
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
@@ -702,12 +714,10 @@ function InlineLayout() {
           // band, a pressed toggle — can paint over the host page's own sticky header. No gutter:
           // the host's page pads its own content, and the widget's text lines up with the host's.
           '@container isolate w-full text-foreground [--spacing-gutter:0px]',
-          // The host's own background shows through wherever the widget's text reads on it.
-          // Where it would not, the widget takes its own, and the padding to sit apart on it.
-          !surface.shows && 'rounded-2xl bg-background p-6',
+          surfaceProps(surface).className,
           boxed && 'h-full overflow-y-auto',
         )}
-        style={{ '--sy-surface': surface.surface } as CSSProperties}
+        style={surfaceProps(surface).style}
       >
         {small ? (
           // Too small to browse in: the place, and the way to an atlas that fits.

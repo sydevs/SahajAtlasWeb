@@ -7,6 +7,7 @@ import embed from '@/config/embed'
 import { RoutingContext } from '@/config/routing'
 import { useBrandPalette } from '@/config/theme/brand-palette'
 import { hrefFor } from '@/lib/shape/routing'
+import { HOST_BACKGROUNDS, type HostBackground } from '@/views/story-controls'
 import { SAHAJCLOUD_API_KEY } from '@/mocks/sahajcloud'
 
 export default { title: 'Interactive' } satisfies StoryDefault
@@ -15,16 +16,6 @@ export default { title: 'Interactive' } satisfies StoryDefault
 const HOST_PAGE = 'https://host.example/meditate'
 
 const hrefOnHostPage = (route: string) => hrefFor(HOST_PAGE, route)
-
-/** Host pages the widget may sit on: their background, and the text they set on it. */
-const HOST_BACKGROUNDS = {
-  'Warm grey': { background: '#f4f2ee', color: '#1f1f1f' },
-  White: { background: '#ffffff', color: '#1f1f1f' },
-  Dark: { background: '#16181d', color: '#ececec' },
-  Teal: { background: '#1e6c71', color: '#ffffff' },
-} as const
-
-type HostBackground = keyof typeof HOST_BACKGROUNDS
 
 /**
  * A stand-in for the page an embed sits in. Raw markup and the host's own colors on purpose: this

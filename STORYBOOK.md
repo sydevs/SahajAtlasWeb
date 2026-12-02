@@ -109,7 +109,7 @@ controls panel alphabetically by arg key, ignoring declaration order —
 first on every story. Only Ladle's global "Brand palette" control sorts
 higher.
 
-**Every view also has two global controls**, `Form` and `Map`. The decorator
+**Every view also has three global controls**, `Form`, `Map` and `Host background`. The decorator
 adds them to every `views--` story (`.ladle/components.tsx`) and `ViewHarness`
 reads them, so a view story writes nothing for them, a new one gets them for
 free, and their values hold as you move between views.
@@ -125,8 +125,12 @@ free, and their values hold as you move between views.
   frames it as it does in the app. Off is a `map=false` embed, which is always
   inline whatever **Form** says, since there is no map to expand. It needs
   `VITE_MAPBOX_ACCESSTOKEN`, and without one every view renders map-less.
+- **Host background**, inline only: the host page's own colours, `White` by default
+  (`HOST_BACKGROUNDS`, `src/views/story-controls.ts`, which the Full widget story shares).
+  The widget shows the page through where its text reads on it, and takes its own background
+  and padding where it would not, as `InlineLayout` does (`surfaceProps`).
 
-Both read from the address too, so a link opens in its form:
+All three read from the address too, so a link opens in its form:
 `?story=views--event&arg-form=Expanded`.
 
 A view sets no viewport of its own, so it fills Ladle's main area, with

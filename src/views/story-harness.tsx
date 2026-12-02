@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useLadleContext } from '@ladle/react'
 import { ErrorBoundary } from 'react-error-boundary'
+import clsx from 'clsx'
 
 import { DrawerSlotsProvider } from '@/components/atoms/Drawer'
 import { DrawerControlContext, NO_DRAWER_CONTROL } from '@/views/shared'
@@ -17,12 +18,19 @@ import { WidgetWidthContext, useIsWide } from '@/config/responsive'
 import { useApproxLocation } from '@/config/store'
 import { setFrame } from '@/lib/overlay'
 import { usePublishedNode } from '@/hooks/use-published-node'
+import { useTheme } from '@/hooks/use-theme'
 import { mockErrors, mockNotFound } from '@/mocks/errors'
 import { parentOf } from '@/lib/shape'
 import { mockApproxLocation, mockGeojson, mockRegionNodes } from '@/mocks/regions'
 import { MapLayer, MapProviders } from '@/views/FullInterface'
-import { ExpandButton, InlineColumns, PlaceHeading } from '@/views/InlineEmbedView/InlineEmbedView'
-import { VIEW_CONTROLS } from '@/views/story-controls'
+import {
+  ExpandButton,
+  InlineColumns,
+  PlaceHeading,
+  surfaceProps,
+} from '@/views/InlineEmbedView/InlineEmbedView'
+import { useHostSurface } from '@/views/InlineEmbedView/host-page'
+import { HOST_BACKGROUNDS, type HostBackground, VIEW_CONTROLS } from '@/views/story-controls'
 import { DrawerStack } from '@/views/DrawerStack/DrawerStack'
 
 // The comprehensive event-variant list, re-exported here so the event-list view
@@ -267,6 +275,7 @@ function useViewControls() {
   return {
     inline: (control.form?.value ?? VIEW_CONTROLS.form.defaultValue) === 'Inline',
     map: (control.map?.value ?? VIEW_CONTROLS.map.defaultValue) === true,
+    host: (control.host?.value ?? VIEW_CONTROLS.host.defaultValue) as HostBackground,
   }
 }
 
@@ -322,7 +331,7 @@ export function ViewHarness({ seedKey, seed, mode, path, children }: ViewHarness
           <MapProviders inline={inline}>
             <SeedPath path={path ?? '/'}>
               {inline ? (
-                <InlineForm>{view}</InlineForm>
+                <InlineForm host={controls.host}>{view}</InlineForm>
               ) : (
                 <ExpandedForm path={path ?? '/'}>{view}</ExpandedForm>
               )}
@@ -341,14 +350,25 @@ export function ViewHarness({ seedKey, seed, mode, path, children }: ViewHarness
  * title gives way to the heading where it names a place. "Expand map" is inert here: the Form
  * control is the way to the expanded form.
  */
-function InlineForm({ children }: { children: ReactNode }) {
+function InlineForm({ host, children }: { host: HostBackground; children: ReactNode }) {
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
   const isWide = useIsWide(column)
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const { theme } = useTheme()
+  const surface = surfaceProps(useHostSurface(box, theme))
 
   return (
-    // The host page's padding around a widget that draws none of its own, as `InlineLayout` does.
-    <div className="min-h-screen w-full bg-background p-6 text-foreground">
-      <div className="@container isolate [--spacing-gutter:0px]">
+    // The host's page, padding its own content, around a widget that draws no padding and, where
+    // its text reads on the page, no background of its own: the box `InlineLayout` draws.
+    <div className="min-h-screen w-full p-6" style={HOST_BACKGROUNDS[host]}>
+      <div
+        ref={setBox}
+        className={clsx(
+          '@container isolate text-foreground [--spacing-gutter:0px]',
+          surface.className,
+        )}
+        style={surface.style}
+      >
         <InlineColumns
           heading={
             <div className="px-gutter">
