@@ -9,7 +9,7 @@ import { useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar, useDrawerMode } from '@/components/atoms/Drawer'
-import { FallbackPanel, ListToolbar, SortMenu } from '@/components/molecules'
+import { FallbackPanel, ListToolbar } from '@/components/molecules'
 import { EventHeader } from '@/components/organisms/EventDetails/EventHeader'
 import { eventTitlesQuery, regionQuery, regionsQuery } from '@/config/api'
 import { useWidgetMode } from '@/config/mode'
@@ -187,7 +187,7 @@ export function DrawerChrome({
           <ExpandSheetButton />
         </DrawerHeader>
         <DrawerToolbar>
-          <ListToolbar end={<SortMenu />}>
+          <ListToolbar>
             <FilterButton />
           </ListToolbar>
         </DrawerToolbar>

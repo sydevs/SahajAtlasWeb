@@ -8,7 +8,6 @@
 import type { BBox } from 'geojson'
 
 import { filtersFromParams, filtersToParams } from './filters'
-import { sortFromParams, sortToParams } from './sort'
 
 /**
  * Decodes a pathname — or a single segment — to the raw Unicode a `webPath` carries, segment
@@ -185,10 +184,10 @@ export const listResetKey = (params: URLSearchParams): string => {
 export const SEARCH_COUNTRY_PARAM = 'cc'
 
 /**
- * The URL-only state that survives a new place search: the applied filters and the
- * list sort, both presentation rather than location.
+ * The URL-only state that survives a new place search: the applied filters, which are
+ * presentation rather than location.
  *
- * Re-encoding through the two codecs from an EMPTY base drops the searched location
+ * Re-encoding through the filter codec from an EMPTY base drops the searched location
  * (`q`/`center`/`bbox`/`cc`) by construction. The caller then sets the new one. That
  * is what keeps the previous country's `?cc` out of the next search, where it would
  * offer the wrong country's website. A filter edit runs the other direction and
@@ -203,10 +202,7 @@ export const SEARCH_COUNTRY_PARAM = 'cc'
  * `revealKey`, so paging resets on its own (see `use-reveal`).
  */
 export const preserveSearchState = (params: URLSearchParams): URLSearchParams =>
-  sortToParams(
-    sortFromParams(params),
-    filtersToParams({ ...filtersFromParams(params), region: null }),
-  )
+  filtersToParams({ ...filtersFromParams(params), region: null })
 
 /** A searched place, in the terms the URL records it. */
 export type PlaceSearch = {
@@ -220,8 +216,7 @@ export type PlaceSearch = {
 }
 
 /**
- * The distance-ranked search route for a place, carrying the current filters and
- * sort across.
+ * The distance-ranked search route for a place, carrying the current filters across.
  *
  * This is one builder for the three things that can name a searched place — picking
  * one from the geocoder, accepting the IP suggestion, and pressing "find my

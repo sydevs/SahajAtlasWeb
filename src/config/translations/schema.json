@@ -453,33 +453,6 @@
           },
           "additionalProperties": false
         },
-        "sort": {
-          "type": "object",
-          "description": "The result sort menu. Each option key is looked up dynamically by its sort id.",
-          "properties": {
-            "label": {
-              "type": "string",
-              "default": "Sort",
-              "description": "Label of the sort menu."
-            },
-            "recommended": {
-              "type": "string",
-              "default": "Recommended",
-              "description": "Sort option: the default blend of distance and imminence."
-            },
-            "closest": {
-              "type": "string",
-              "default": "Closest",
-              "description": "Sort option: nearest first."
-            },
-            "soonest": {
-              "type": "string",
-              "default": "Soonest",
-              "description": "Sort option: next to start first."
-            }
-          },
-          "additionalProperties": false
-        },
         "country_site": {
           "type": "object",
           "description": "Shown when a search lands in a country the atlas does not list, and that country runs its own website (ERROR_POLICY['country-site']).",

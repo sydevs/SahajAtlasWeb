@@ -110,8 +110,8 @@ pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
 - **API layer**: every fetcher in `src/config/api/fetch.ts` parses the response through a
   zod schema from `src/types/`. Keep that contract. See `docs/rules/data-layer.md`.
 - **State**: zustand stores (`src/config/store.ts`) are the single source of truth for the
-  map view and the registration draft. Search filters and the list sort order live in the
-  URL query instead (`use-filters.ts`, `use-sort.ts`). Read stores with `useShallow`
+  map view and the registration draft. Search filters live in the
+  URL query instead (`use-filters.ts`). Read stores with `useShallow`
   selectors in hot paths, such as the map. See `docs/rules/i18n-and-state.md`.
 - **i18n**: **the keys are ours; the live wording is the CMS's.** Every key the widget reads is
   declared in `src/config/translations/schema.json` (#559), with its English and its translator

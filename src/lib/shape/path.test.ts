@@ -347,13 +347,10 @@ describe('placeSearchPath', () => {
     expect(params.get('center')).toBe('4.9,52.37')
   })
 
-  it('carries the active filters and sort across the re-search', () => {
-    const params = query(
-      placeSearchPath(new URLSearchParams('format=online&sort=soonest'), { center: CENTRE }),
-    )
+  it('carries the active filters across the re-search', () => {
+    const params = query(placeSearchPath(new URLSearchParams('format=online'), { center: CENTRE }))
 
     expect(params.get('format')).toBe('online')
-    expect(params.get('sort')).toBe('soonest')
   })
 
   // This goes through `preserveSearchState`, instead of copying the

@@ -383,8 +383,8 @@ request query mode already makes. Query mode draws the map and a placeholder pan
 request is in flight; path mode cannot route until it answers, so it waits before drawing anything.
 
 **Your other query parameters are still safe, and there is still only one of ours.** In path mode
-the route's _path_ is the pathname and `?atlas=` carries whatever is left — the searched place,
-filters, sort order. The rule is the same in both modes: **we set and read exactly one parameter,
+the route's _path_ is the pathname and `?atlas=` carries whatever is left — the searched place
+and the filters. The rule is the same in both modes: **we set and read exactly one parameter,
 and leave every other one on your URL alone.**
 
 ⚠ **Existing `?atlas=` links do not survive the switch.** A URL you have already shared or

@@ -52,7 +52,6 @@ const MENUS: Record<string, string> = {
   'components/molecules/AddToCalendar/AddToCalendar.tsx': 'the add-to-calendar provider menu',
   'components/molecules/EventActions/EventActions.tsx': "an event's Directions and Contact menus",
   'components/molecules/SettingsMenu/SettingsMenu.tsx': 'the cog, and its language submenu',
-  'components/molecules/SortMenu/SortMenu.tsx': 'the results-list sort menu',
 }
 
 /** Why each one is here, so a removal is a decision rather than an accident. */

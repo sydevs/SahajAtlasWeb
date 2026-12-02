@@ -348,6 +348,7 @@ export function DrawerToolbar({
         className: `${field ? `${RESULTS_BAND} px-gutter pb-2` : ''} ${className ?? ''}`,
       })}
       data-band="toolbar"
+      data-sy-field={field || undefined}
     >
       {children}
     </div>

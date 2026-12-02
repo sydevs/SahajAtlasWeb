@@ -7,7 +7,6 @@ paths:
   - 'src/hooks/use-filters.ts'
   - 'src/hooks/use-locale.ts'
   - 'src/hooks/use-reveal.ts'
-  - 'src/hooks/use-sort.ts'
   - 'src/config/translations/**'
   - 'src/config/a11y/**'
   - 'src/config/locale.ts'
@@ -171,10 +170,9 @@ Ten stores, each the single source of truth for its own slice:
   destination). A store rather than component state because the drawer stack
   remounts views, and opening an event then coming back would otherwise drop the
   reader at the top of a list they had paged deep into. Read and advanced through
-  `useReveal`, keyed by **`revealKey`** (built from the events query key plus the
-  sort, which that key omits) — reading under a different key simply _is_ the
-  first page, so a new search, a filter edit, or a re-sort resets the reveal **by
-  construction**. The reveal advances inside a `useTransition` (`aria-busy`, not
+  `useReveal`, keyed by **`revealKey`** (built from the events query key) — reading under a
+  different key simply _is_ the first page, so a new search or a filter edit resets
+  the reveal **by construction**. The reveal advances inside a `useTransition` (`aria-busy`, not
   `disable`, since a disabled control unfocuses under keyboard use).
   `revealRows` splits the sorted set at the distance boundary and clamps at
   `MAX_REVEAL` — a DOM-size bound for a widget on someone else's page, not a
@@ -251,14 +249,12 @@ source of truth, so all three stay linkable and shareable:
   so the markers behind it and its count move at once. The drawer and the filter
   buttons on a computer both edit through `useFilterEditor`; the buttons' first
   answer over a place page pushes that place's results.
-- **List sort order** — read with `useSortOrder`, mutate with `useSetSortOrder`.
-  Serialized under `?sort=` (default `recommended`, omitted). Kept **separate**
-  from filters because it is presentation, not a predicate: it only re-orders
-  already-fetched results (never a refetch, absent from `filtersKey`) and never
-  lights the filter badge.
+- **The list's order** is not state: the search results always take the recommended order
+  (`sortEvents`, `lib/shape/sort.ts`), applied client-side to the fetched list. There is no
+  `?sort=`; one left in an old link is ignored.
 - **The searched location** — `?q` / `?center` / `?bbox`, plus **`?cc`** (the
   searched country's ISO code). Read with a local parse helper, not a codec:
-  unlike filters or sort, these are _replaced_ by a new search, not merged —
+  unlike filters, these are _replaced_ by a new search, not merged —
   `preserveSearchState` re-encodes from an **empty** base, so a previous country
   can never leak into the next search. The region filter (`?region=`) is a Where
   too and goes with the old place: a new place search keeps the other filters,

@@ -260,14 +260,16 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   is its padding, and the expanded map's provider gives that default back when it unmounts.
 - **The inline map's controls sit in a toolbar above it**, not on it: `InlineColumns` renders
   the `MapToolbar` organism `inline`, with the filter buttons in their inline look and the
-  settings menu, so the map's own corner (`MapCorner`) holds the credits alone. Side by side the
-  toolbar sits across from the page heading, the two bottoms level, and sticks with the map. Over
+  settings menu, so the map's own corner (`MapCorner`) holds the credits alone. The page heading
+  runs across the top; side by side, the toolbar starts level with the content under it, and
+  sticks with the map. Over
   the filters' own view, a class and its sign-up the buttons give way to find-me, which reads the
   map's request off `useFindMe`. A map-less embed has no toolbar, so its settings sit beside the
   page heading. With the buttons there, the root view's header would hold nothing, so it draws
-  none (`useRootHeader`). Under `@lg` the row gives way to one Filters button opening every
-  question in a `Modal` (`<FilterMenus collapse>`), since a phone's wrapped row outgrew the map
-  strip under it. Stacked (under `@min-sy-cols:`), the row starts at the left edge, settings
+  none (`useRootHeader`). The toolbar never wraps: where the filter row would, it gives way to one
+  Filters button opening every question in a `Modal` (`<FilterMenus collapse>`). That is measured,
+  not a breakpoint, since the row's width follows its answers: a hidden copy of the row at its
+  natural width is held against the room the toolbar leaves it (`FitOrCollapse`). Stacked (under `@min-sy-cols:`), the row starts at the left edge, settings
   apart at the end; beside a list, the buttons sit over the map's right.
 - **A list's Calendar leads the inline toolbar, and the calendar's List takes its place.** The
   view renders the control, since it needs the drawer's `dismiss`, and `InlineTools` portals it
@@ -278,12 +280,14 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   last two); outside the inline embed only a place page does, in its header. List steps back to
   the list the calendar was opened from, or else replaces it with the place's own page.
 - **The place search sticks inline** (`sticky-search`, `globals.css`): on every list, the band
-  holding it stays at the top of the screen, below the host's header, while the list scrolls.
+  holding the field stays at the top of the screen, below the host's header, while the list
+  scrolls. Only the field: the guessed town's line under it (`LocationLine`) is a band of its own
+  that scrolls away with the list.
 - **`filters=side` puts every filter question open on the inline map's right**
   (`FilterSidePanel`, through `SideFilters` in `InlineColumns`), from `@min-sy-panel:` (960px of
   widget), where the toolbar's buttons step aside in CSS and the list column narrows to
-  `clamp(288px,30%,400px)` (the calendar keeps its share). The heading then runs across both
-  columns (`col-span-full`), and `useSpansRow` drops the toolbar's lift to match. It shares the narrow toolbar's modal
+  `clamp(288px,30%,400px)` (the calendar keeps its share). Whether the toolbar's row is on
+  screen is read off its own box (`useDisplayed`). It shares the collapsed toolbar's modal
   form (`FilterPanel`) with no "Show N classes", since the list it narrows is beside it. While it
   shows, it adds its 304px to the camera's right padding, which the inline controller leaves at
   the store default, and `--sy-map-end` moves Mapbox's right-hand corners in beside it, so the
@@ -293,10 +297,10 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   device. ⚠ Through
   react-map-gl's reconciled handler props, never `interactive={false}`, which is
   construction-only: `reuseMaps` hands the same instance to the expanded map.
-- **Whatever a view leads with starts level with the map.** The grid's row gap is the toolbar's
-  gap above the map, and the inline Drawer bands drop their top padding when first
-  (`drawer-style.ts`), so the first band's top is the map's top however the heading or the
-  toolbar wraps. No gap between the columns: the content's own gutter spaces it from the map.
+- **Whatever a view leads with starts level with the toolbar.** The heading spans the grid's
+  first row, and the inline Drawer bands drop their top padding when first (`drawer-style.ts`),
+  so the first band's top is the toolbar's top. No gap between the columns: the content's own
+  gutter spaces it from the map.
 - **Back sits above the page heading on every inline view**, labelled in full: `BackButton`
   renders into `InlineAbove` (`hooks/use-inline-aside.tsx`) wherever a view puts it, and
   `NavRow` keeps only the view's own controls. A class's page is headed by the class in its

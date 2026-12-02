@@ -56,19 +56,21 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="Collapsed, in a box narrower than 512px, as on a phone above the inline map: one Filters button, counting the answers, opens every question in a modal."
-        title="Collapsed"
+        description="Where the row would wrap, as on a phone above the inline map: one Filters button, counting the answers, opens every question in a modal. 360px holds the row; 240px does not."
+        title="Collapsing"
       >
         <div className="flex flex-col gap-4">
-          {['/search', '/search?days=2&time=evening&langs=en'].map((path) => (
-            <StoryAddress key={path} path={path}>
-              <div className="@container w-[360px] max-w-full">
-                <Row>
-                  <FilterMenus collapse />
-                </Row>
-              </div>
-            </StoryAddress>
-          ))}
+          {['/search', '/search?days=2&time=evening&langs=en'].map((path) =>
+            [360, 240].map((width) => (
+              <StoryAddress key={`${path}-${width}`} path={path}>
+                <div className="max-w-full" style={{ width }}>
+                  <Row>
+                    <FilterMenus collapse />
+                  </Row>
+                </div>
+              </StoryAddress>
+            )),
+          )}
         </div>
       </StorySection>
 

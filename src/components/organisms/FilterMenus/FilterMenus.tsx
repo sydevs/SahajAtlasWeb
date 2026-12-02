@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useId, useState } from 'react'
+import { type ReactNode, type Ref, useId, useLayoutEffect, useState } from 'react'
 import { ChevronDown, Funnel, PanelRightClose, X } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -56,9 +56,8 @@ export type FilterMenusProps = {
    */
   variant?: Variant
   /**
-   * Inline only: in a box narrower than `@lg`, one Filters button in place of the row, opening
-   * every question at once in a modal. A phone's row wraps into a block taller than the map strip
-   * under it.
+   * Inline only: the row on one line, or, where it would wrap, one Filters button in its place,
+   * opening every question at once in a modal. A wrapped row grows the toolbar into a block.
    */
   collapse?: boolean
 }
@@ -157,12 +156,10 @@ function FilterPanelButton({
   value,
   onChange,
   onClear,
-  className,
 }: {
   value: EventFilters
   onChange: (next: EventFilters) => void
   onClear: () => void
-  className?: string
 }) {
   const { t } = useLocale()
   const [open, setOpen] = useState(false)
@@ -172,7 +169,7 @@ function FilterPanelButton({
     <>
       <Button
         {...buttonLook('inline', count > 0)}
-        className={clsx(className, count === 0 && 'border-gray-6')}
+        className={clsx(count === 0 && 'border-gray-6')}
         radius="full"
         onClick={() => setOpen(true)}
       >
@@ -428,7 +425,8 @@ export function FilterMenus({ variant = 'inline', collapse = false }: FilterMenu
       // (`DRAWER_W_PX`, its 16px inset and a 16px gap) and the column of buttons beside it, so it
       // wraps rather than running under the panel. `font-sans` undoes the map's own Helvetica.
       className={clsx(
-        'flex flex-wrap items-center justify-end gap-2',
+        'flex items-center justify-end gap-2',
+        collapse ? 'flex-nowrap' : 'flex-wrap',
         variant === 'floating' && 'max-w-[calc(100cqw-var(--sy-drawer-w,384px)-96px)] font-sans',
       )}
       role="group"
@@ -466,17 +464,56 @@ export function FilterMenus({ variant = 'inline', collapse = false }: FilterMenu
 
   if (variant !== 'inline' || !collapse) return row
 
-  // Both drawn, and the box's width picks one in CSS (#107): no measuring, and no first frame
-  // of the wrong one.
   return (
-    <>
-      <div className="hidden @lg:contents">{row}</div>
-      <FilterPanelButton
-        className="@lg:hidden"
-        value={value}
-        onChange={onChange}
-        onClear={onClear}
-      />
-    </>
+    <FitOrCollapse
+      collapsed={<FilterPanelButton value={value} onChange={onChange} onClear={onClear} />}
+      row={row}
+    />
+  )
+}
+
+/**
+ * The row where it fits its box on one line, and the one Filters button where it would not. What
+ * fits is a question of the row's own width, which its answers change ("Tue, Wed · Evening"), so
+ * no container breakpoint can ask it: a hidden copy of the row, at its natural width, is measured
+ * against the box, and says when there is room again once the button has taken the row's place.
+ * Measured in a layout effect, so no frame shows the wrong one. The box takes the alignment its
+ * toolbar gives it.
+ */
+function FitOrCollapse({ row, collapsed }: { row: ReactNode; collapsed: ReactNode }) {
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const [probe, setProbe] = useState<HTMLDivElement | null>(null)
+  const [fits, setFits] = useState(true)
+
+  useLayoutEffect(() => {
+    if (!box || !probe) return
+    const read = () => setFits(probe.offsetWidth <= box.clientWidth)
+
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(read)
+
+    observer.observe(box)
+    observer.observe(probe)
+
+    return () => observer.disconnect()
+  }, [box, probe])
+
+  return (
+    // ⚠ Inline-size containment, so the box's width is only what its parent leaves it: sized by
+    // its content, the one-line row would be the toolbar's narrowest width, and the page would
+    // widen to hold it. Not `contain: layout`, which would re-parent the fixed layer.
+    <div
+      ref={setBox}
+      className="relative flex min-w-0 flex-1 [justify-content:inherit] [contain:inline-size]"
+    >
+      {/* Clipped to the box, so a copy wider than the page cannot widen it. */}
+      <div aria-hidden inert className="invisible absolute inset-0 overflow-hidden">
+        <div ref={setProbe} className="w-max">
+          {row}
+        </div>
+      </div>
+      {fits ? row : collapsed}
+    </div>
   )
 }

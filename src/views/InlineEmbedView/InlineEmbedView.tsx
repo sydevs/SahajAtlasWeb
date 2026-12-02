@@ -303,7 +303,8 @@ function InlineMap() {
 }
 
 /**
- * The inline embed's body: the content column, and the square map box beside it from
+ * The inline embed's body: the page heading across the top, then the content column, and the
+ * square map box beside it from
  * `--container-sy-cols` wide, measured on the widget rather than the window (#107). A narrower one
  * stacks a short map strip above the content, and it does not stick. `top` is the host header the
  * map sticks below.
@@ -311,7 +312,7 @@ function InlineMap() {
  * Side by side, a list gives the map 60% and a class takes 60% itself. Neither column goes under
  * 352px, so at the crossing (two of them and the gap) both start out even. With the filters open
  * beside the list, on the map (`SideFilters`) or in a column of their own after it, a list takes
- * 30%, from 288px to 400px, to give the map their room, and the heading runs across every column.
+ * 30%, from 288px to 400px, to give the map their room.
  *
  * The map's controls sit in a toolbar above it, not on it: the filter buttons, in their inline
  * look (one Filters button on a phone), and settings. Over the filters' own view, which asks the same questions, find-me stands
@@ -416,13 +417,10 @@ export function InlineColumns({
     node.focus()
   }, [])
   const [grid, setGrid] = useState<HTMLDivElement | null>(null)
-  const [headingCell, setHeadingCell] = useState<HTMLDivElement | null>(null)
-  const [headingBox, setHeadingBox] = useState<HTMLDivElement | null>(null)
   const [above, setAbove] = useState<HTMLDivElement | null>(null)
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null)
   const [aside, setAside] = useState<HTMLDivElement | null>(null)
   const [tools, setTools] = useState<HTMLDivElement | null>(null)
-  const headingHeight = useHeight(headingBox)
   const toolbarHeight = useHeight(toolbar)
   // What sits beside the square in the sticky column, which the square gives way to: the toolbar
   // and its gap where it shows, and the aside.
@@ -430,21 +428,19 @@ export function InlineColumns({
   // Under the map only beside it: a narrow page stacks the map above the content, where a
   // class's Register pins to the screen's bottom and its actions follow its details instead.
   const sideBySide = useTwoColumns(grid)
-  const headingAcross = useSpansRow(headingCell)
-  // Side by side, the toolbar sits across from the heading, their bottoms level: whichever is
-  // shorter starts lower by the difference. A heading across both columns has nothing beside it.
-  const lift = sideBySide && !headingAcross ? headingHeight - toolbarHeight : 0
-  // Not while the side filters take the toolbar's row away, nor with no map: a view's Calendar
-  // or List stays in its own row then.
-  const toolbarTarget = hasMap && !(sidePanel && headingAcross) ? tools : null
+  // The toolbar's row is on screen: a map, and no side filters wide enough to take its place
+  // (`@min-sy-panel:hidden` below). Where it is not, a view's Calendar or List stays in its own
+  // row, and the folded side filters leave their button on the map.
+  const toolbarShown = useDisplayed(toolbar)
+  const toolbarTarget = toolbarShown ? tools : null
   const inlineTools = useMemo(() => ({ toolbar: toolbarTarget }), [toolbarTarget])
 
   return (
     <div
       ref={setGrid}
       className={clsx(
-        // No gap between the columns: the content's own gutter spaces it from the map. The rows'
-        // gap is the toolbar's above the map, so row 2 starts level with the map's top.
+        // No gap between the columns: the content's own gutter spaces it from the map. The heading
+        // runs across the top, and the content and the toolbar start level under it.
         'grid gap-y-3',
         // The heading's row hugs it: a map column taller than the content would otherwise share
         // its spare height into that row, opening a gap under the heading.
@@ -466,28 +462,12 @@ export function InlineColumns({
       )}
       style={{ '--sy-inline-top': `${top}px` } as CSSProperties}
     >
-      <div
-        ref={setHeadingCell}
-        className={clsx(
-          'min-w-0 @min-sy-cols:col-start-1 @min-sy-cols:row-start-1',
-          // Over the narrowed list, a place's name would wrap to three lines.
-          sidePanel && '@min-sy-panel:col-span-full',
-        )}
-        style={{ paddingTop: Math.max(0, -lift) }}
-      >
-        <div ref={setHeadingBox}>
-          <div ref={setAbove} className="px-gutter empty:hidden" />
-          {heading}
-        </div>
+      <div className="col-span-full min-w-0">
+        <div ref={setAbove} className="px-gutter empty:hidden" />
+        {heading}
       </div>
       {hasMap && (
-        <div
-          className={clsx(
-            'px-gutter @min-sy-cols:col-start-2 @min-sy-cols:row-span-2 @min-sy-cols:row-start-1 @min-sy-cols:ps-0',
-            sidePanel && '@min-sy-panel:row-[2]',
-          )}
-          style={{ paddingTop: Math.max(0, lift) }}
-        >
+        <div className="px-gutter @min-sy-cols:col-start-2 @min-sy-cols:row-start-2 @min-sy-cols:ps-0">
           <div
             // The toolbar, the map and what the view puts under it stick together. The square is
             // capped to what fits below the header beside them, so all of it stays in view. With
@@ -528,11 +508,11 @@ export function InlineColumns({
               )}
             >
               <InlineMapCorner
-                // The heading runs across both columns exactly where the panel would show.
+                // The toolbar's row leaves exactly where the panel would show.
                 value={
                   sideOnMap &&
                   folded &&
-                  headingAcross && <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
+                  !toolbarShown && <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
                 }
               >
                 {map}
@@ -594,27 +574,26 @@ function useTwoColumns(grid: HTMLElement | null) {
 }
 
 /**
- * Whether a grid item runs across every column (`col-span-full`), read off its computed style
- * like `useTwoColumns`. The item's own box is observed, not the grid's: a route that adds or drops
- * the span changes the item's width while the grid's stays put.
+ * Whether an element is laid out at all, read in a layout effect so the first paint has the answer.
+ * The toolbar's row leaves in CSS (`display: none`), which resizes it, so its own box is observed.
  */
-function useSpansRow(item: HTMLElement | null) {
-  const [spans, setSpans] = useState(false)
+function useDisplayed(element: HTMLElement | null) {
+  const [shown, setShown] = useState(false)
 
   useLayoutEffect(() => {
-    if (!item) return
-    const read = () => setSpans(getComputedStyle(item).gridColumnEnd === '-1')
+    if (!element) return setShown(false)
+    const read = () => setShown(element.getClientRects().length > 0)
 
     read()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(read)
 
-    observer.observe(item)
+    observer.observe(element)
 
     return () => observer.disconnect()
-  }, [item])
+  }, [element])
 
-  return spans
+  return shown
 }
 
 /** An element's height, kept current; 0 while it is absent or hidden. */

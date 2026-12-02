@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
-import { ListToolbar, ResetErrorBoundary, SortMenu } from '@/components/molecules'
+import { ListToolbar, ResetErrorBoundary } from '@/components/molecules'
 import { DynamicEventsList } from '@/components/organisms'
 import { useViewState } from '@/config/store'
 import { useMapController } from '@/hooks/use-map-controller'
@@ -58,7 +58,7 @@ export function SearchView() {
           carrying them away — the list pages as you scroll, so the one moment Filters
           and Sort matter most is the moment a body-mounted toolbar would be gone. */}
       <DrawerToolbar>
-        <ListToolbar end={<SortMenu />}>
+        <ListToolbar>
           <FilterButton />
           <CalendarButton inlineOnly to={calendarPath} />
         </ListToolbar>

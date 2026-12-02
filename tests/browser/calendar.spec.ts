@@ -24,6 +24,10 @@ test('a place opens its calendar, the Week lists its classes by name, and List g
   await expect(sheet.getByRole('link', { name: new RegExp(SAHAJCLOUD_EVENT.title) })).toBeVisible()
 
   // List leads back to the place the calendar was opened from, rather than stacking it again.
-  await sheet.getByRole('radio', { name: en.calendar.view_list, exact: true }).click()
+  // Inline it is the toolbar's button above the map, so the switch holds no List of its own.
+  await expect(sheet.getByRole('radio', { name: en.calendar.view_list, exact: true })).toHaveCount(
+    0,
+  )
+  await sheet.getByRole('button', { name: en.calendar.view_list, exact: true }).click()
   await expect.poll(() => atlasRoute(page)).toBe('/gb')
 })

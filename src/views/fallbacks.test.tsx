@@ -58,7 +58,6 @@ vi.mock('@/components/molecules', () => ({
     <i>{hasSearchChrome ? 'panel' : 'panel-with-search-field'}</i>
   ),
   ListToolbar: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  SortMenu: () => <i>sort-menu</i>,
 }))
 vi.mock('@/views/nav', () => ({
   BackButton: () => <i>back</i>,

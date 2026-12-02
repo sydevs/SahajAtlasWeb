@@ -18,7 +18,7 @@ import { regionRoute } from '@/config/api/fetch'
 import { useIsWideWidget } from '@/config/responsive'
 import { useCalendarPosition } from '@/config/store'
 import { useEventFilters } from '@/hooks/use-filters'
-import { InlineTools } from '@/hooks/use-inline-aside'
+import { InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
 import {
   type CalendarViewName,
@@ -99,6 +99,8 @@ function CalendarHeader({
   const focused = useFocusedDate()
   const place = usePlace(filters.region)
   const dateInputRef = useRef<HTMLInputElement>(null)
+  // The toolbar above the inline map leads with List, so the switch leaves it out there.
+  const listInToolbar = Boolean(useInlineTools()?.toolbar)
   const today = todayISO()
   const isWeek = view === 'week'
   const month = DateTime.fromISO(focused).startOf('month')
@@ -182,7 +184,9 @@ function CalendarHeader({
           <ToggleGroupItem value="month">{t('calendar.view_month')}</ToggleGroupItem>
           <ToggleGroupItem value="week">{t('calendar.view_week')}</ToggleGroupItem>
           {/* The place's own list, so a visitor moves between the two from the one switch. */}
-          <ToggleGroupItem value="list">{t('calendar.view_list')}</ToggleGroupItem>
+          {!listInToolbar && (
+            <ToggleGroupItem value="list">{t('calendar.view_list')}</ToggleGroupItem>
+          )}
         </ToggleGroup>
 
         <div className="flex items-center gap-0.5">

@@ -19,8 +19,8 @@ export type { SettingsMenuProps } from './SettingsMenu'
 export { ActiveFilterChips } from './ActiveFilterChips'
 
 // ListToolbar — the controls row above a results list: a Filters
-// button, plus a SortMenu on the search results. It is a thin
-// justify-between layout. The views supply the controls.
+// button, and on the search results an inline Calendar. A thin
+// layout row: the views supply the controls.
 export { ListToolbar } from './ListToolbar'
 
 // CheckboxGroup — a list of checkboxes with counts; a long one is searchable and keeps its checked
@@ -28,11 +28,6 @@ export { ListToolbar } from './ListToolbar'
 export { CheckboxGroup } from './CheckboxGroup'
 export type { CheckboxGroupOption, CheckboxGroupProps } from './CheckboxGroup'
 export type { ListToolbarProps } from './ListToolbar'
-
-// SortMenu — the results-list sort selector (Recommended, Closest,
-// Soonest), persisted in `?sort=`. A Radix DropdownMenu radio group,
-// mirroring SettingsMenu.
-export { SortMenu } from './SortMenu'
 
 // Fallbacks — every state that leaves a viewer with no content, from
 // one policy table (issue #89). `FallbackPanel` is the shared body. A

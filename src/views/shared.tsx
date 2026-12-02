@@ -298,17 +298,11 @@ export function FilterButton({
 // behaviour that used to live in the removed SearchBar.
 /**
  * Where the place search stands, for the location line under it: the first screen (`'home'`),
- * or a place page's region. Left out, the field stands alone.
+ * or a place page's region.
  */
 export type SearchNear = 'home' | Pick<Region, 'level' | 'countryCode' | 'center'>
 
-export function SearchField({
-  label,
-  near,
-}: Pick<MapSearchProps, 'label'> & {
-  /** Hang the location line under the field, for this page (`LocationLine` decides if it shows). */
-  near?: SearchNear
-} = {}) {
+export function SearchField({ label }: Pick<MapSearchProps, 'label'> = {}) {
   const { t } = useTranslation()
   const navigate = useAtlasNavigate()
   const queryClient = useQueryClient()
@@ -342,7 +336,7 @@ export function SearchField({
       if (region && region.id === ids[0]) return
 
       navigate(
-        // `placeSearchPath` carries the active filters and sort across and
+        // `placeSearchPath` carries the active filters across and
         // resets the searched location — one builder shared with the IP
         // suggestion and the geolocate control, so none of the three can
         // forget half of it.
@@ -399,8 +393,7 @@ export function SearchField({
   // Filters dialog beside it (#432). The name is the field's, not the view's: `SearchView` is
   // itself a dialog called Search.
   return (
-    // The offer covers the guessed town's line; hidden, not removed, so nothing under it moves.
-    <div className="min-w-0 flex-1 [&:has([data-near-offer])_[data-location-line]]:invisible">
+    <div className="min-w-0 flex-1">
       <div aria-label={t('search.chrome.title')} role="search">
         <MapSearch label={label} whenEmpty={nearMeOffer} onSelect={handleSelect} />
       </div>
@@ -413,11 +406,6 @@ export function SearchField({
           size="sm"
           onClose={() => setFailureClosed(true)}
         />
-      )}
-      {near && (
-        <div data-location-line>
-          <LocationLine near={near} />
-        </div>
       )}
     </div>
   )
@@ -583,14 +571,16 @@ export function EmptyEventList() {
 
 /**
  * The guessed town under the place search ("Classes near Prague ›"), for a visitor who has not
- * searched yet. Its × removes a wrong guess for the visit. Framed as a guess, never "your
+ * searched yet. A band of its own after the field's, so only the field sticks inline
+ * (`sticky-search`) and this scrolls away with the list. The field's "Find my location" offer
+ * covers it while open (`globals.css`). Its × removes a wrong guess for the visit. Framed as a guess, never "your
  * location", and asks the browser for nothing: the field's own button does that.
  *
  * Shown only where it helps: the first screen, and another country's page. Never a region, a
  * city or the visitor's own country, never during a place search, nor where nothing is within
  * reach of the guess (`shouldShowGeolocationPrompt`).
  */
-function LocationLine({ near }: { near: SearchNear }) {
+export function LocationLine({ near }: { near: SearchNear }) {
   const { t } = useTranslation()
   const navigate = useAtlasNavigate()
   const [searchParams] = useSearchParams()
@@ -624,25 +614,31 @@ function LocationLine({ near }: { near: SearchNear }) {
     navigate(placeSearchPath(searchParams, guessedPlace(offer, countryCode, countryName)))
 
   return (
-    // Polite, since nobody asked for it.
-    <Alert
-      className="mt-1.5 gap-2.5 ps-3 pe-1"
-      closeLabel={t('search.a11y.dismiss_nearby_prompt')}
-      color="secondary"
-      icon={<MapPin size={18} />}
-      size="sm"
-      title={
-        <button
-          data-vaul-no-drag
-          className="touch-target relative flex w-full items-center gap-1 text-start focus-ring hover:underline"
-          type="button"
-          onClick={accept}
-        >
-          <span className="truncate">{t('countries.near_city', { city: offer.city })}</span>
-          <ChevronRight aria-hidden className="shrink-0 rtl:-scale-x-100" size={16} />
-        </button>
-      }
-      onClose={dismiss}
-    />
+    // The field's band's width and gutter (`DrawerToolbar field`).
+    <div
+      data-location-line
+      className="mx-auto w-full max-w-[var(--sy-content-max,512px)] shrink-0 px-gutter pb-2"
+    >
+      {/* Polite, since nobody asked for it. */}
+      <Alert
+        className="gap-2.5 ps-3 pe-1"
+        closeLabel={t('search.a11y.dismiss_nearby_prompt')}
+        color="secondary"
+        icon={<MapPin size={18} />}
+        size="sm"
+        title={
+          <button
+            data-vaul-no-drag
+            className="touch-target relative flex w-full items-center gap-1 text-start focus-ring hover:underline"
+            type="button"
+            onClick={accept}
+          >
+            <span className="truncate">{t('countries.near_city', { city: offer.city })}</span>
+            <ChevronRight aria-hidden className="shrink-0 rtl:-scale-x-100" size={16} />
+          </button>
+        }
+        onClose={dismiss}
+      />
+    </div>
   )
 }

@@ -22,6 +22,7 @@ import {
   DrawerTitle,
   ExpandSheetButton,
   FilterButton,
+  LocationLine,
   SearchField,
   useDrawerControl,
   useRootHeader,
@@ -111,8 +112,9 @@ export function CountriesView() {
         </DrawerHeader>
       )}
       <DrawerToolbar field>
-        <SearchField near="home" />
+        <SearchField />
       </DrawerToolbar>
+      <LocationLine near="home" />
       <DrawerBody>
         <ActiveFilterChips />
         {/* Online classes belong to no country — a leading entry into the online-filtered search

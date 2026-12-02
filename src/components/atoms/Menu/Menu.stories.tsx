@@ -28,7 +28,7 @@ const THEMES = [
 ]
 
 /**
- * Menu — the dropdown menu every menu in the app renders (SortMenu, SettingsMenu, AddToCalendar
+ * Menu — the dropdown menu every menu in the app renders (SettingsMenu, AddToCalendar
  * and an event's action menus). Open each one: the surface portals into the theme root, so it
  * draws outside this section's box.
  *

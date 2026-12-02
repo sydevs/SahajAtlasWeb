@@ -6,7 +6,7 @@ import { DECLARED_ENGLISH, englishDefaults } from './translations'
 import declaration from './translations/schema.json'
 
 import { REGISTRATION_QUESTION_NAMES } from '@/types'
-import { EVENT_CADENCES, SORT_ORDERS, TIME_PERIODS } from '@/lib/shape'
+import { EVENT_CADENCES, TIME_PERIODS } from '@/lib/shape'
 import { readSource, sourceFiles } from '@/test-support/source-tree'
 
 /**
@@ -30,7 +30,7 @@ import { readSource, sourceFiles } from '@/test-support/source-tree'
  * literal, so a referenced-key sweep that only reads `t('…')` would call every one of them dead
  * and delete perfectly live copy. Each family below reads the OPTIONS out of the constant that
  * generates them, either by import or out of the source of the module that holds them, so
- * adding a filter format, a sort order or a registration question keeps the two sides in step
+ * adding a filter format or a registration question keeps the two sides in step
  * with no edit here.
  *
  * ⚠ **The fixed chrome each group also owns — its `label`, and the `any` that clears it — used to
@@ -102,8 +102,8 @@ const arrayLiterals = (source: string, name: string): string[] => {
 
 // `FORMAT_OPTIONS` is module-local to the component that renders it — exporting a list only a
 // spec reads would be the wrong trade — so it is read out of its source, the way `WEEK_NUMBERS`
-// reads `use-event-display.ts`. `EVENT_CADENCES`, `TIME_PERIODS` and `SORT_ORDERS` are already
-// exported from `lib/shape`, so those import.
+// reads `use-event-display.ts`. `EVENT_CADENCES` and `TIME_PERIODS` are already exported from
+// `lib/shape`, so those import.
 const filtersSource = readSource('components/organisms/SearchFilters/filter-blocks.tsx')
 
 const FORMATS = arrayLiterals(filtersSource, 'const FORMAT_OPTIONS[^=]*=')
@@ -116,8 +116,6 @@ const FILTER_OPTIONS = [
   ...CADENCES.map((o) => `filters.cadence.${o}`),
   ...TIME_PERIODS.map((o) => `filters.time.${o}`),
 ]
-
-const SORT_KEYS = SORT_ORDERS.map((o) => `search.sort.${o}`)
 
 const QUESTIONS = REGISTRATION_QUESTION_NAMES.map((name) => `registration.questions.${name}`)
 
@@ -143,7 +141,6 @@ const REFUSAL_KEYS = [
 
 const DYNAMIC_KEYS = [
   ...FILTER_OPTIONS,
-  ...SORT_KEYS,
   ...QUESTIONS,
   ...WEEK_NUMBERS,
   ...POLICY_KEYS,

@@ -36,6 +36,7 @@ import { pageHeader } from '@/views/nav-names'
 import {
   CalendarButton,
   FilterButton,
+  LocationLine,
   SearchField,
   useFrameOnTop,
   useFrameableRegion,
@@ -153,10 +154,11 @@ export function RegionView({ slug }: { slug: string }) {
       {/* A field, not an icon, so a visitor who landed in the wrong place can search again from
           here. */}
       <DrawerToolbar field>
-        {/* A place page's own search, with the location line its region allows. Not while
-            the acknowledgement is up: two prompts are more than the screen can carry. */}
-        <SearchField near={feedback ? undefined : region} />
+        <SearchField />
       </DrawerToolbar>
+      {/* The location line this region allows. Not while the acknowledgement is up: two prompts
+          are more than the screen can carry. */}
+      {!feedback && <LocationLine near={region} />}
       <DrawerBody>
         <ActiveFilterChips />
         {/* Above the region's own content, which IS the "other classes near them" the
