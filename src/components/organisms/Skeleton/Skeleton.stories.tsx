@@ -1,5 +1,5 @@
 import type { Story, StoryDefault } from '@ladle/react'
-import type { SkeletonShape } from './Skeleton'
+import type { SkeletonProps } from './Skeleton'
 
 import { StoryWrapper, StorySection } from '../../ladle'
 
@@ -9,52 +9,68 @@ export default { title: 'Organisms' } satisfies StoryDefault
 
 const TEXT = ['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-xl'] as const
 
-const PANELS: { title: string; description: string; shape: SkeletonShape; cta?: boolean }[] = [
+// Each panel is named by the route that opens it, not by a shape written out here: the panel
+// derives its own, so a story cannot show a combination no address produces.
+const PANELS: { title: string; description: string; props: SkeletonProps }[] = [
   {
     title: 'First screen',
     description: 'The search field and Filters, over place rows.',
-    shape: { header: 'home', body: 'places' },
+    props: {},
   },
   {
     title: 'Search results',
     description: 'The search field over Filters and Sort, then class cards.',
-    shape: { header: 'search', body: 'classes' },
+    props: { entry: { kind: 'search', path: '/search' } },
   },
   {
     title: 'A country or region',
     description: 'Back, the title, the search box under it, then its places.',
-    shape: { header: 'titled-field', body: 'places' },
+    props: { entry: { kind: 'region', slug: 'gb', path: '/gb' } },
   },
   {
     title: 'A city, or online classes',
     description:
       'Back and the title (with the search box on a city), then class cards. Before the region tree arrives, the route guesses rows or cards by its depth.',
-    shape: { header: 'titled-field', body: 'classes' },
+    props: {
+      entry: { kind: 'region', slug: 'london', path: '/gb/south-east/london' },
+      level: 'city',
+    },
   },
   {
     title: 'A class',
     description:
       'Back and the title, in the class page’s own header, then its chips, when and where, Register and its words. On the phone sheet Register pins to the foot, so the placeholder leaves it out.',
-    shape: { header: 'class', body: 'class' },
-    cta: true,
+    props: { cta: true, entry: { kind: 'event', id: 1817, path: '/gb/south-east/london/1817' } },
   },
   {
     title: 'Registering for a class',
     description:
       'Back, the title and its reassurance line, then the class’s summary card over a labelled field each. Register pins to the foot, so the placeholder leaves it out.',
-    shape: { header: 'titled-subtitle', body: 'form' },
+    props: {
+      entry: {
+        kind: 'register',
+        eventPath: '/gb/south-east/london/1817',
+        path: '/gb/south-east/london/1817/register',
+      },
+    },
   },
   {
     title: 'Filters',
     description:
       'The title beside its close button, then the questions in their order: where, format, days, and the times of day.',
-    shape: { header: 'closable', body: 'filters' },
+    props: { entry: { kind: 'filters', path: '/filters' } },
   },
   {
     title: 'Calendar',
     description:
-      'The calendar’s controls — Back, the view switch, the date and Filters, wrapping where the drawer is narrow — over a weekday row and the month grid.',
-    shape: { header: 'calendar', body: 'calendar' },
+      'The calendar’s controls — Back, the view switch, the date and Filters — over a weekday row and the month grid.',
+    props: { entry: { kind: 'calendar', path: '/calendar', view: 'month' } },
+  },
+  {
+    title: 'Calendar — the week',
+    description:
+      'The same controls, with the week’s dates on their own line, over each day’s classes under its date.',
+    props: { entry: { kind: 'calendar', path: '/calendar/week', view: 'week' } },
   },
 ]
 
@@ -66,10 +82,10 @@ const PANELS: { title: string; description: string; shape: SkeletonShape; cta?: 
  */
 export const SkeletonStory: Story = () => (
   <StoryWrapper>
-    {PANELS.map(({ title, description, shape, cta }) => (
+    {PANELS.map(({ title, description, props }) => (
       <StorySection key={title} description={description} title={title}>
         <div className="flex h-[560px] w-[352px] flex-col overflow-clip rounded-2xl border border-divider bg-background">
-          <Skeleton cta={cta} shape={shape} />
+          <Skeleton {...props} />
         </div>
       </StorySection>
     ))}

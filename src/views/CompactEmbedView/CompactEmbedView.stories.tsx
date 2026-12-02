@@ -57,7 +57,7 @@ function Interface({ view }: { view: InterfaceKey }) {
     case 'Event':
       return <EventView basePath={mockEvent.path} id={mockEvent.id} />
     case 'Calendar':
-      return <CalendarView />
+      return <CalendarView view="month" />
     default:
       return <CountriesView />
   }

@@ -7,10 +7,10 @@ import { ChevronRight } from 'lucide-react'
 
 import { MonthView } from './MonthView'
 import { WeekList } from './WeekList'
+import { CALENDAR_HEADER, calendarControls } from './calendar-chrome'
 
 import { Button } from '@/components/atoms/Button'
 import { DrawerBody, DrawerHeader } from '@/components/atoms/Drawer'
-import { CALENDAR_HEADER } from '@/components/organisms/Skeleton/Skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
 import { ActiveFilterChips, ResetErrorBoundary } from '@/components/molecules'
 import api, { regionsQuery } from '@/config/api'
@@ -24,9 +24,9 @@ import {
   type CalendarWindow,
   type EventFilters,
   DEFAULT_FILTERS,
-  calendarViewFromParams,
-  isCalendarFullWidth,
-  calendarViewToParams,
+  calendarViewPath,
+  isFullWidthCalendarView,
+  WEEK_PARAM,
   calendarWindow,
   cameFrom,
   entryDay,
@@ -54,15 +54,26 @@ const chosen = (filters: EventFilters): EventFilters => ({ ...filters, region: n
 
 /** Switches the view in place, the Week opening on `week`, or on today without one. */
 function useSetCalendarView() {
-  const [, setSearchParams] = useSearchParams()
+  const [params] = useSearchParams()
   const location = useLocation()
+  const navigate = useNavigate()
 
-  return (view: CalendarViewName, week: string | null = null) =>
-    setSearchParams((prev) => calendarViewToParams(view, week, new URLSearchParams(prev)), {
+  return (view: CalendarViewName, week: string | null = null) => {
+    const next = new URLSearchParams(params)
+
+    // Which week is still a parameter — the segment names the view, not the date. The Month
+    // carries no week, so leaving one would reopen the Week on a stale day.
+    if (view === 'week' && week) next.set(WEEK_PARAM, week)
+    else next.delete(WEEK_PARAM)
+
+    const query = next.toString()
+
+    navigate(`${calendarViewPath(view)}${query ? `?${query}` : ''}`, {
       // `state` carries the entry's depth, which a replace without it would strip.
       replace: true,
       state: location.state,
     })
+  }
 }
 
 // The place the calendar is scoped to: its name from the one naming rule, and the route to its
@@ -101,10 +112,9 @@ function CalendarHeader({
   const today = todayISO()
   const isWeek = view === 'week'
   const month = DateTime.fromISO(focused).startOf('month')
-  // The switch and the date share one row, and a long month name decides whether they still fit:
-  // measured at 390px, "November 2026" cleared the row by 0.4px and "December 2026" wrapped it,
-  // growing the header 40px between two months and leaving the loading chrome standing for a
-  // shape it cannot predict. The short name clears it by about 34px in every month.
+  // The short month name is what keeps the Month's one row (`calendarControls`) independent of
+  // which month it is: measured at 390px, "December 2026" wrapped the row where "November 2026"
+  // cleared it by 0.4px, and the short name clears it by about 34px in all twelve (#574).
   // shortcut: a box narrower than 390px wraps the row again — pass the width signal into the
   // chrome (`SkeletonCalendarControls`) once one is needed there.
   const label = !isWeek
@@ -158,7 +168,7 @@ function CalendarHeader({
       <ExpandSheetButton />
       <DrawerTitle title={place.name ?? t('calendar.title')} />
 
-      <div className="flex w-full flex-wrap items-center gap-2">
+      <div className={calendarControls({ week: isWeek })}>
         <ToggleGroup
           joined
           aria-label={t('calendar.title')}
@@ -225,17 +235,16 @@ function CalendarHeader({
 
 /**
  * The calendar, at `/calendar`, optionally scoped with `?region=<slug>`: a Month, or the Week
- * (`?view=week`) of a place's next seven days. The entries are the filtered feed
+ * (`/calendar/week`) of a place's next seven days. The entries are the filtered feed
  * (`getCalendarEvents`) expanded into one per upcoming occurrence, each at its own wall clock.
  * This view is placeless, so it never frames the map. The Filter button opens FilterView as an
  * overlay over this still-mounted view (DrawerStack).
  */
-export function CalendarView() {
+export function CalendarView({ view }: { view: CalendarViewName }) {
   const filters = useEventFilters()
   const [params] = useSearchParams()
-  const view = calendarViewFromParams(params)
   const week = calendarWindow(params, todayISO())
-  const fullWidth = isCalendarFullWidth('calendar', useIsWideWidget(), view)
+  const fullWidth = isFullWidthCalendarView(useIsWideWidget(), view)
 
   return (
     <>
@@ -250,7 +259,7 @@ export function CalendarView() {
       <ResetErrorBoundary FallbackComponent={DrawerErrorBody} resetKeys={[filtersKey(filters)]}>
         {/* Below the header, so the body's placeholder alone: the drawer's own fallback draws
             the same month, so the two hand over without a change. */}
-        <Suspense fallback={<DrawerLoadingBody body={view === 'week' ? 'classes' : 'calendar'} />}>
+        <Suspense fallback={<DrawerLoadingBody body={view} />}>
           <CalendarBody filters={filters} view={view} week={week} />
         </Suspense>
       </ResetErrorBoundary>

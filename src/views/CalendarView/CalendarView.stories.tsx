@@ -155,7 +155,7 @@ export const Default: Story<{ example: (typeof EXAMPLES)[number]; state: StoryFa
       state={state}
     >
       <SeedSearchParams params={activeParams}>
-        <CalendarView />
+        <CalendarView view="month" />
       </SeedSearchParams>
     </ViewStory>
   )

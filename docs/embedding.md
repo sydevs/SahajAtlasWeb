@@ -677,6 +677,12 @@ search engine can index. Every event and every city is a distinct URL on **your*
 - **In-widget links are real links.** Middle-click, "copy link address," and open-in-new-tab all
   give somebody a working URL on your site, because every href the widget renders is absolute and
   on your origin.
+- **The calendar's two views are two routes.** The month is `/calendar` and the week is
+  `/calendar/week`, each with its own indexable URL. The older `/calendar?view=week` spelling
+  still works: a saved link, a shared URL, or an `atlas` attribute carrying it opens the week
+  exactly as before, and the widget rewrites it to `/calendar/week` in your page's URL the first
+  time the visitor navigates inside it. Update yours when convenient. Which week is still a
+  parameter (`?week=2026-12-29`); the segment names the view, not the date.
 - **Place slugs keep their native letters, and arrive percent-encoded.** A place's slug is
   lowercase letters in any script, so a Bulgarian city is `/bg/софия` and a German university is
   `/de/trier/universität-trier/1998`. Your server sees the percent-encoded form
@@ -826,8 +832,8 @@ in the CMS yet — in any language, so `locale=de` returns that same English str
 real title here once the copy lands, and do not hard-code this one.
 
 **A bare view route** — `?route=/search&locale=en` returns that same root document, byte for byte,
-with `route` normalized back to `/`. So does `/calendar`, `/filters`, `/online`, `/share`, and
-`/events/areas`.
+with `route` normalized back to `/`. So does `/calendar`, `/calendar/week`, `/filters`, `/online`,
+`/share`, and `/events/areas`.
 
 ### Which routes answer as the root
 
@@ -835,12 +841,12 @@ with `route` normalized back to `/`. So does `/calendar`, `/filters`, `/online`,
 segments are dropped.** That is the rule; the list below is what it is made of, not a list of
 five special cases.
 
-| Segments dropped wherever they appear                                     | Why                                            |
-| ------------------------------------------------------------------------- | ---------------------------------------------- |
-| `search`, `calendar`, `filters`, `register`, `share`, `online`, `preview` | the widget's own views — a view _of_ something |
-| `events`, `areas`, `regions`, `venues`                                    | legacy Atlas URL prefixes, carrying no view    |
+| Segments dropped wherever they appear                                             | Why                                            |
+| --------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `search`, `calendar`, `week`, `filters`, `register`, `share`, `online`, `preview` | the widget's own views — a view _of_ something |
+| `events`, `areas`, `regions`, `venues`                                            | legacy Atlas URL prefixes, carrying no view    |
 
-Eleven in all, matched case-insensitively. Dropping them is what makes `/gb/london/1204/register`
+Twelve in all, matched case-insensitively. Dropping them is what makes `/gb/london/1204/register`
 describe event 1204 rather than 404, and what makes `/events/areas` — every segment reserved —
 reduce to the root. **A region slug can never collide with one of these**; the same list is
 reserved on our side.

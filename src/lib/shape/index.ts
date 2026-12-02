@@ -1,4 +1,5 @@
 export * from './calendar'
+export * from './calendar-view'
 export * from './country'
 export * from './event'
 export * from './facets'
