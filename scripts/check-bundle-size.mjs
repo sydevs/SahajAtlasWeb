@@ -92,13 +92,13 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
-//   350/351  347.8/349.2  #576  The boot panel reads the calendar's view off the address, so a
+//   350/352  348.0/349.4  #576  The boot panel reads the calendar's view off the address, so a
 //                           deep-linked Week loads in the 352px panel it opens in rather than
 //                           the full-width one. `lib/shape/calendar-view` is the leaf split
-//                           off for it, holding the view parameter and no luxon; +0.4 KiB,
-//                           which the budget the two rows below had just set absorbs, so
-//                           neither figure moves here. `embed` ships 0.1 KiB spare on it, so
-//                           the next eager-graph change of any size needs a raise
+//                           off for it, holding the view parameter and no luxon; +0.4 KiB on
+//                           both graphs, over `main` at 1e9c63a measured at 347.6/349.0.
+//                           `embed` had 0.3 KiB spare there, so the split overruns it by 0.1
+//                           and `embed` takes 352; `standalone` keeps 350, on 0.4 spare
 //   350/351  347.5/348.9  #568  the Sentry gap re-measured at the 11 chunks both graphs
 //                           emit, +0.4/+0.5 on their shipped figures. `standalone` was
 //                           already 0.1 over at the true gap and rises with it; `embed`
@@ -155,7 +155,7 @@ import { annotate, report } from './_ci-output.mjs'
 export const BUDGET_KIB = {
   standalone: 350,
   loader: 3.6,
-  embed: 351,
+  embed: 352,
 }
 
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph,
