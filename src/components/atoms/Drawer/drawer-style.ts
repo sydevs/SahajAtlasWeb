@@ -9,10 +9,9 @@ import { tv } from '@/styles/tv'
 export const RESULTS_BAND = 'sy-results-band'
 
 // The scroll padding a body needs beside a `sticky` footer, so focus never parks a field behind
-// the bar: the footer's published height, plus the sheet's live top, since the body's bottom
-// edge sits that far below the viewport where the bar paints (#326).
-export const STICKY_FOOTER_CLEARANCE =
-  'scroll-pb-[calc(var(--sy-footer-h,0px)_+_var(--sy-sheet-top,0px))]'
+// the bar: the footer's published height (#326). The sheet's own padding already ends the body
+// where the visible sheet ends, at every stop.
+export const STICKY_FOOTER_CLEARANCE = 'scroll-pb-[var(--sy-footer-h,0px)]'
 
 export const drawer = tv({
   slots: {
@@ -107,12 +106,16 @@ export const drawer = tv({
       },
       // Snap-point sheets must use the full viewport height. Vaul computes
       // its snap translate from the window height, so a content-sized sheet
-      // would get pushed off-screen. The 3dvh bottom padding keeps the
-      // footer above the fold at the 0.97 top snap, since the last 3% stays
-      // hidden. `full` cancels this map-less.
+      // would get pushed off-screen. So the bottom padding is the part vaul
+      // translates out of sight: the sheet's live top (`--sy-sheet-top`,
+      // DrawerStack), and at least the 3% the 0.97 top snap hides. The body
+      // then ends where the visible sheet does, at every stop. A shorter pad
+      // left a list's last rows below the frame at the open stop, scrolled
+      // to its end with nothing more to show (measured at 390×844 in a 633px
+      // frame: 242px out of sight). `full` cancels this map-less.
       bottom: {
         content:
-          'inset-x-0 bottom-0 h-[var(--sy-frame-h)] rounded-t-2xl border-t border-divider pb-[calc(var(--sy-frame-h)*0.03)]',
+          'inset-x-0 bottom-0 h-[var(--sy-frame-h)] rounded-t-2xl border-t border-divider pb-[max(calc(var(--sy-frame-h)*0.03),var(--sy-sheet-top,0px))]',
       },
       top: {
         content: 'inset-x-0 top-0 h-[var(--sy-frame-h)] rounded-b-2xl border-b border-divider',

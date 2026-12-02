@@ -399,10 +399,9 @@ export function DrawerFooter({
    * and that is the sheet itself, whatever DrawerStack nests in between.
    *
    * ⚠ That slot clears the CONTENT, and nothing more. Keeping FOCUS off the bar
-   * takes the body's own `scroll-padding-bottom`, carrying `--sy-sheet-top` on
-   * top of the published height: the body's bottom edge sits that far below the
-   * viewport at any snap but the top one, and the bar paints at the viewport
-   * (#326).
+   * takes the body's own `scroll-padding-bottom` at the published height
+   * (`STICKY_FOOTER_CLEARANCE`, #326). The sheet pads its bottom by
+   * `--sy-sheet-top`, so the body already ends where the bar paints.
    */
   sticky?: boolean
 }) {
