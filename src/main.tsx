@@ -9,7 +9,7 @@ import atlasAuth from './config/api/auth'
 import livePreview from './config/live-preview/protocol'
 import { activateLivePreview, captureLivePreview } from './config/live-preview/boot'
 import { startClientsPreview } from './config/live-preview/clients'
-import { attributeEnabled } from './config/attributes'
+import { attributeEnabled, themeSetting } from './config/attributes'
 import { bootApproxLocation } from './config/store'
 import { initTheme } from './hooks/use-theme'
 import { reportIntegrationWarning } from './lib/report'
@@ -55,8 +55,8 @@ bootApproxLocation(
 // page load, which is all of them.
 const livePreviewPending = captureLivePreview()
 
-// Restore the persisted (or default) theme before first paint to avoid a flash.
-initTheme()
+// Before first paint, to avoid a flash. The frame target takes `?theme=` as the loader does.
+initTheme(themeSetting(searchParams.get('theme')))
 
 /**
  * Is this the top document, or is it framed?

@@ -41,6 +41,8 @@ import { safeLoaderPath } from './literals'
 
 export type RoutingMode = 'query' | 'path'
 
+export type ThemeSetting = 'light' | 'dark' | 'auto'
+
 /** The query parameter the widget's route rides on, and the name of the boot-route setting. */
 export const ROUTE_PARAM = 'atlas'
 
@@ -51,11 +53,16 @@ export type LoaderConfig = {
   map: boolean
   /**
    * Ask for a UI language. A page `?locale=` naming a locale the operator PUBLISHED outranks
-   * this — the widget writes that parameter itself when a viewer picks a language, so honouring
-   * this instead would discard the pick. One naming anything else is not a choice and falls
-   * through to here (`pageLocaleOverride`). Below this: `<html lang>`, the browser, English.
+   * this — it is a link someone shared or a host wrote, naming the language to open in. One naming
+   * anything else is not a choice and falls through to here (`pageLocaleOverride`). Below this:
+   * `<html lang>`, the browser, English.
    */
   locale?: string
+  /**
+   * `light` or `dark` forces the theme. Anything else follows the visitor's operating system,
+   * which is the default: there is no picker, so the host is the only one who can override it.
+   */
+  theme: ThemeSetting
   /** Where the widget's route lives. */
   routing: RoutingMode
   /**
@@ -116,6 +123,10 @@ const routingMode = (value: string | null): RoutingMode => (value === 'path' ? '
  * every gesture, which is right for the full-page embeds that existed before this parameter.
  */
 const cooperativeGestures = (value: string | null): boolean => value === 'cooperative'
+
+/** A duplicate of `themeSetting` (`src/config/attributes.ts`), pinned by `literals.test.ts`. */
+const themeSetting = (value: string | null): ThemeSetting =>
+  value === 'light' || value === 'dark' ? value : 'auto'
 
 /** Absent and empty are the same answer — an empty `locale=` is not a language. */
 const text = (value: string | null): string | undefined => value || undefined
@@ -183,6 +194,7 @@ export function parseConfig(
     key: params.get('key') || null,
     map: enabled(params.get('map')),
     locale: text(params.get('locale')),
+    theme: themeSetting(params.get('theme')),
     routing: routingMode(params.get('routing')),
     route,
     routeFromPage: fromPage,

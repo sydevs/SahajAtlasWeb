@@ -15,7 +15,7 @@ import { SORT_ORDERS } from '@/lib/shape'
  * reads and writes `?sort=`. This is presentation only, so picking an
  * order re-sorts the visible list without refetching (see `EventsList`).
  * This is a Radix dropdown menu through the `Menu` atom's parts, rather than the Dropdown or
- * Select atoms, which do not model a checked selection. SettingsMenu makes the same choice.
+ * Select atoms, which do not model a checked selection.
  */
 export function SortMenu() {
   const { t } = useTranslation()

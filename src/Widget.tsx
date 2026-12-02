@@ -3,7 +3,7 @@ import type { LoaderConfig } from './loader/config'
 import type { MountDecision } from './lib/shape'
 
 import r2wc from '@r2wc/react-to-web-component'
-import { type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
+import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { QueryClientProvider, useSuspenseQuery } from '@tanstack/react-query'
 import { createActor } from 'xstate'
 
@@ -18,7 +18,7 @@ import { bootLocale } from './config/locale'
 import { bootApproxLocation } from './config/store'
 import { useLocale } from './hooks/use-locale'
 import { usePublishedNode } from './hooks/use-published-node'
-import { getInitialTheme, setThemeRoot } from './hooks/use-theme'
+import { getInitialTheme, initTheme, setThemeRoot } from './hooks/use-theme'
 import { ELEMENT_NAME } from './lib/element'
 import { releaseAnnouncement } from './lib/embed-announce'
 import { createOwnershipMachine } from './lib/ownership'
@@ -196,7 +196,7 @@ function PathBoot({ apiKey }: { apiKey: string }) {
  */
 function BootShell({ children }: { children: ReactNode }) {
   return (
-    <div className={`${WIDGET_SCOPE_CLASS} ${getInitialTheme()}`} translate="no">
+    <div className={`${WIDGET_SCOPE_CLASS} ${getInitialTheme(embed.config.theme)}`} translate="no">
       {children}
     </div>
   )
@@ -270,7 +270,7 @@ function Atlas({ prefix }: { prefix?: string }) {
   // NB: the initial locale is applied by App's AppShell effect (from `defaultLocale`
   // below), which runs once on mount and again only if the host changes it. Do not
   // call i18n.changeLanguage here in the render body — it re-fired on every render
-  // before, and clobbered a language the user had picked from the settings menu.
+  // before, racing the effect's own switch.
 
   // Where the widget boots, and whether its route reaches the URL — decided ONCE, on
   // the first render. Guarded to a ref, because the widget re-renders reactively (a
@@ -337,6 +337,13 @@ function Atlas({ prefix }: { prefix?: string }) {
   // says why. Anything later, and a portal read in `App`'s first render lands on the
   // host's `<body>`, outside the scoped stylesheet.
   const { node: themeRoot, adopt: adoptThemeRoot } = usePublishedNode<HTMLDivElement>(setThemeRoot)
+
+  // The class above is first paint; this engages the system watcher an `auto` theme needs, once
+  // the root is published so the watcher writes to the wrapper and never the host's `<html>`.
+  // `BrandTheme` stops it on teardown.
+  useLayoutEffect(() => {
+    if (themeRoot) initTheme(config.theme)
+  }, [themeRoot, config.theme])
   const { locale: activeLocale, t } = useLocale()
 
   // The URL shape the router ACTUALLY uses, handed down for the readiness marker to
@@ -419,7 +426,7 @@ function Atlas({ prefix }: { prefix?: string }) {
       // tenant's own site anyway. It must never resolve empty: WebKit drops the role
       // entirely when it does.
       aria-label={t('countries.title')}
-      className={`${WIDGET_SCOPE_CLASS} ${getInitialTheme()}`}
+      className={`${WIDGET_SCOPE_CLASS} ${getInitialTheme(config.theme)}`}
       dir={i18n.dir(activeLocale)}
       lang={activeLocale}
       role="region"

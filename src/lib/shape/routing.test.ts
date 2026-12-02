@@ -391,11 +391,10 @@ describe('routeFromPathname', () => {
 describe('hrefFor and pathHrefFor on the shared query editor', () => {
   /**
    * ⚠ This is the trap the move had to avoid, and the reason `hrefFor` calls
-   * `searchWith` (the string editor), instead of `hrefWith` (the URL wrapper).
+   * `searchWith` (the string editor), never an href wrapper (`hrefWithout`).
    *
-   * `hrefWith` answers `''` when the value is already there. Its two callers,
-   * `publishLocale` and `clearFeedback`, both mean "leave the URL alone" by
-   * it. `hrefFor` feeds `createHref` for every `<Link>`, and a link to the
+   * An href wrapper answers `''` when nothing changes, and its caller,
+   * `clearFeedback`, means "leave the URL alone" by it. `hrefFor` feeds `createHref` for every `<Link>`, and a link to the
    * route already on screen is the commonest case in the whole app. So `''`
    * there blanks the href of every self-link on the page.
    */

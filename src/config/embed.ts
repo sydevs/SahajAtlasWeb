@@ -27,6 +27,7 @@ import type { EmbedFingerprint } from '@/loader/detect'
 export const DEFAULT_EMBED_CONFIG: LoaderConfig = {
   key: null,
   map: true,
+  theme: 'auto',
   routing: 'query',
   routeFromPage: false,
   cooperative: false,

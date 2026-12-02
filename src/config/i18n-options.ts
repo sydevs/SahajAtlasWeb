@@ -32,7 +32,6 @@ import { WIDGET_SCOPE_CLASS } from '@/lib/scope'
 // Nothing is lost.
 // The host sets the widget's language per page load, through `<html lang>` or the loader script's `locale=` parameter.
 // SahajCloud's client record still carries a `locale` field, and the widget deliberately does not read it — see the ⚠ in `types/client.ts`.
-// A viewer's pick from the settings menu lasts the session either way.
 //
 // This spreads into `init`, instead of passing by reference.
 // The detector writes its own defaults back into the object it is handed.

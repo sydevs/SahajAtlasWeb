@@ -35,7 +35,7 @@ paths:
     not the visitor's, so a format reads `useLocale().formatRegion` instead — `src/AGENTS.md`
     § Dates and times owns that split, and loads for the files it constrains.
   - **Language** is a human language as CONTENT — an event's spoken language in a
-    filter, or a display name for one (`languageLabel`, `nativeLanguageLabel`), plus
+    filter, or a display name for one (`languageLabel`), plus
     `useLocale().languageCode`, the base subtag a font subset keys on.
   - **Translations** are the strings themselves: one bundle per locale
     (`TranslationTree`, `translationsQuery`, `config/translations/`).
@@ -110,8 +110,8 @@ paths:
   notes and bounds out of it, and the declaration whole does not fit `pnpm size`'s headroom. So a
   leaf may gain a note, a bound or a `renamedFrom` at no cost to a host page.
 - **`applyLocale` (`src/config/locale.ts`) is the ONE writer of the active
-  language.** Exactly two callers: `AppShell`'s layout effect and
-  `useLocale().setLocale`. Never call `i18n.changeLanguage` anywhere else — a
+  language.** Exactly one caller: `AppShell`'s layout effect. There is no
+  language picker; the language is detected, never chosen in the widget. Never call `i18n.changeLanguage` anywhere else — a
   language change is a fetch, a resource write and a switch in that order, and PR
   #168 found that two owners of that sequence disagree within a frame, with the
   winner decided by effect ordering. `en` goes through the same path, which is what
@@ -176,8 +176,8 @@ Ten stores, each the single source of truth for its own slice:
   and the week it was sent from.
 - **`useReportModal`** — whether the report-issue modal is open, plus the thrown
   message when an error CTA opened it. A store, not local state, because its
-  three triggers (the settings cog, `ErrorFallback`, `DrawerErrorFallback`) sit
-  in unrelated subtrees, and the two error CTAs must reach a host mounted
+  two triggers (`ErrorFallback`, `DrawerErrorFallback`) sit
+  in unrelated subtrees, and both must reach a host mounted
   **outside** the ErrorBoundary rendering them. `ERROR_POLICY` decides whether
   either CTA renders at all — it suppresses `offline`, since connectivity is not
   ours to fix and the report POST needs the network that just failed (#89). It
@@ -216,7 +216,7 @@ Ten stores, each the single source of truth for its own slice:
   provider renders `DrawerStack`, so a context would have to flow the wrong way, and
   the drawer must not import the map's hooks. It carries `null` wherever there is no
   bottom sheet, and the camera falls back to the open snap's height.
-- **`useMapControls`** — whether the map's control column (find-me, settings, the credits)
+- **`useMapControls`** — whether the map's control column (find-me, the credits)
   is hidden. `DrawerStack` sets it at the phone sheet's near-full stop, which covers all of the
   column but a sliver of its top. A store for `useSheetCover`'s reason: whatever covers the map
   decides, `Mapbox/MapControls` draws the column, and neither renders the other's context.

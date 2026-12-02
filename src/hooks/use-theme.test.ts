@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { applyTheme, initTheme, getInitialTheme, setThemeRoot } from './use-theme'
+import { applyTheme, getInitialTheme, initTheme, setThemeRoot, stopSystemWatch } from './use-theme'
 
 // The unit lane is node-only, with no jsdom. See `docs/testing.md`.
-// So this stubs the minimal classList surface and `localStorage` that the theme helpers touch.
+// So this stubs the minimal classList surface and `matchMedia` that the theme helpers touch.
 // It then asserts their DOM-light contracts directly.
 function fakeElement() {
   const classes = new Set<string>()
@@ -71,59 +71,98 @@ describe('setThemeRoot', () => {
   })
 })
 
+// The operating system's answer, as `matchMedia` gives it.
+function stubSystem(dark: boolean) {
+  const listeners = new Set<() => void>()
+  const media = {
+    matches: dark,
+    addEventListener: (_: string, cb: () => void) => listeners.add(cb),
+    removeEventListener: (_: string, cb: () => void) => listeners.delete(cb),
+  }
+
+  vi.stubGlobal('window', { matchMedia: () => media })
+
+  return {
+    listeners,
+    flip: (next: boolean) => {
+      media.matches = next
+      listeners.forEach((cb) => cb())
+    },
+  }
+}
+
 describe('initTheme', () => {
+  afterEach(() => stopSystemWatch())
+
   it('is a no-op outside the browser (no document)', () => {
     expect(() => initTheme()).not.toThrow()
   })
 
-  it('restores the persisted theme', () => {
+  it('follows the system by default', () => {
     const classes = stubDocument()
 
-    vi.stubGlobal('localStorage', { getItem: () => 'dark', setItem: () => {} })
-
+    stubSystem(true)
     initTheme()
     expect(classes.has('dark')).toBe(true)
   })
 
-  it('falls back to the default theme when nothing is stored', () => {
+  it('tracks the system while auto', () => {
     const classes = stubDocument()
+    const system = stubSystem(false)
 
-    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} })
+    initTheme('auto')
+    expect(classes.has('light')).toBe(true)
 
-    initTheme('dark')
+    system.flip(true)
     expect(classes.has('dark')).toBe(true)
   })
 
-  it('falls back to the default when localStorage throws (sandboxed iframe)', () => {
+  it('holds a forced theme, and stops watching the system', () => {
     const classes = stubDocument()
+    const system = stubSystem(true)
 
-    vi.stubGlobal('localStorage', {
-      getItem: () => {
-        throw new Error('SecurityError')
-      },
-      setItem: () => {
-        throw new Error('SecurityError')
-      },
-    })
-
-    expect(() => initTheme()).not.toThrow()
+    initTheme('auto')
+    initTheme('light')
     expect(classes.has('light')).toBe(true)
+    expect(system.listeners.size).toBe(0)
+
+    system.flip(false)
+    system.flip(true)
+    expect(classes.has('light')).toBe(true)
+  })
+
+  it('writes nothing to storage', () => {
+    stubDocument()
+    stubSystem(false)
+    const setItem = vi.fn()
+
+    vi.stubGlobal('localStorage', { getItem: () => 'dark', setItem })
+
+    initTheme()
+    expect(setItem).not.toHaveBeenCalled()
   })
 })
 
 describe('getInitialTheme', () => {
-  it('returns the persisted theme', () => {
-    vi.stubGlobal('localStorage', { getItem: () => 'dark', setItem: () => {} })
+  it('resolves auto from the system', () => {
+    stubSystem(true)
     expect(getInitialTheme()).toBe('dark')
+    expect(getInitialTheme('auto')).toBe('dark')
   })
 
-  it('falls back to the default when nothing is stored', () => {
-    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} })
-    expect(getInitialTheme('dark')).toBe('dark')
+  it('returns a forced theme whatever the system says', () => {
+    stubSystem(true)
+    expect(getInitialTheme('light')).toBe('light')
   })
 
-  it('ignores a garbage stored value', () => {
-    vi.stubGlobal('localStorage', { getItem: () => 'chartreuse', setItem: () => {} })
+  it('falls back to light where there is no matchMedia', () => {
+    vi.stubGlobal('window', {})
+    expect(getInitialTheme()).toBe('light')
+  })
+
+  it('ignores a value a visitor stored under the old picker', () => {
+    stubSystem(false)
+    vi.stubGlobal('localStorage', { getItem: () => 'dark', setItem: () => {} })
     expect(getInitialTheme()).toBe('light')
   })
 })

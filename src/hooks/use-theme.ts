@@ -2,23 +2,9 @@
 // This version reworks it to observe a configurable root class.
 // So a single theme signal drives Tailwind, the Radix tokens, and the Mapbox basemap.
 
-import { useEffect, useSyncExternalStore } from 'react'
-
-/**
- * ⚠ This key is namespaced. That change is a **bug fix**, not branding. See #156.
- *
- * The key used to be the bare string `theme`, written into the HOST page's `localStorage`.
- * A site that stored its own light/dark preference under that name had it read and silently overwritten by an embedded widget.
- * `docs/embedding.md` has admitted this in a table for months.
- *
- * `LEGACY_THEME_KEY` is read once, when the namespaced key is absent, so nobody loses a setting they already chose.
- * This code never writes that legacy key.
- * So the old key stops being touched from the first load after this ships, and a host's own value is left alone from then on.
- */
-const LEGACY_THEME_KEY = 'theme'
+import { useSyncExternalStore } from 'react'
 
 const ThemeProps = {
-  key: 'atlas.theme',
   light: 'light',
   dark: 'dark',
   auto: 'auto',
@@ -26,7 +12,7 @@ const ThemeProps = {
 
 // This is the resolved theme, written to the root class. Tailwind, the tokens, and Mapbox all read it.
 type Theme = typeof ThemeProps.light | typeof ThemeProps.dark
-// This is the user's preference: a resolved theme, or `'auto'` to follow the system.
+// What a host asks for: a resolved theme, or `'auto'` to follow the system.
 export type ThemePreference = Theme | typeof ThemeProps.auto
 
 // The theme root's class is the single source of truth.
@@ -55,7 +41,7 @@ export const setThemeRoot = (el: HTMLElement | null) => {
 }
 
 // `useTheme` observes the root's class.
-// So every consumer reacts to a change made anywhere, such as the settings menu or the Ladle theme toggle.
+// So every consumer reacts to a change made anywhere, such as the system watcher or the Ladle theme toggle.
 // The observer follows the active root.
 // If `setThemeRoot` swaps that root, each subscription re-attaches.
 const subscribe = (onChange: () => void) => {
@@ -88,7 +74,7 @@ const getSnapshot = (): Theme =>
 const getServerSnapshot = (): Theme => ThemeProps.light
 
 // This is the single seam for writing the theme to the root class.
-// The preference machinery, `initTheme`, and the Ladle decorator all use it, so the mechanism never drifts.
+// `initTheme`, the system watcher, live preview and the Ladle decorator all use it, so the mechanism never drifts.
 export const applyTheme = (theme: Theme) => {
   const root = getThemeRoot()
 
@@ -141,78 +127,25 @@ const watchSystem = (enabled: boolean) => {
 // So a torn-down embed leaves no `matchMedia` listener firing against a detached wrapper or the host page's `<html>` element.
 export const stopSystemWatch = () => watchSystem(false)
 
-// ── Preference storage + signal ──────────────────────────────────────────────────
+// ── Startup (used by main / Widget) ──────────────────────────────────────────────
 
-// `localStorage` can throw, not only be absent, in sandboxed iframes with a `sandbox` attribute and no `allow-same-origin`, and in some privacy modes.
-// This matters because this code ships as an embeddable widget.
-// This wraps every read and write, so the theme class still updates even when storage fails.
-// The choice simply is not persisted in that case.
-const isPreference = (value: string | null): value is ThemePreference =>
-  value === ThemeProps.dark || value === ThemeProps.light || value === ThemeProps.auto
+// There is no stored preference and no picker: the host decides, through `theme=` on the loader
+// script or the frame URL, and `auto` (the operating system's setting) is the default. The widget
+// therefore writes nothing to the host page's storage.
 
-const readStoredPreference = (): ThemePreference | null => {
-  try {
-    const stored = localStorage.getItem(ThemeProps.key)
+/** The theme to render on first paint, resolved without touching the DOM. */
+export const getInitialTheme = (pref: ThemePreference = ThemeProps.auto): Theme =>
+  resolvePreference(pref)
 
-    if (isPreference(stored)) return stored
-
-    // This is a one-time migration off the un-namespaced key.
-    // This code reads that key, but never writes it.
-    // So from the first load after this ships, the app stops touching a key that was never ours.
-    // A viewer who had already chosen a theme keeps that choice.
-    // A host's own unrelated `theme` value simply fails `isPreference`.
-    const legacy = localStorage.getItem(LEGACY_THEME_KEY)
-
-    return isPreference(legacy) ? legacy : null
-  } catch {
-    return null
-  }
-}
-
-const persistPreference = (pref: ThemePreference) => {
-  try {
-    localStorage.setItem(ThemeProps.key, pref)
-  } catch {
-    // Storage is unavailable. This ignores the error. The root class still reflects the choice.
-  }
-}
-
-// This holds the current preference, mirrored to `useThemePreference` subscribers.
-// This seeds lazily from storage on first read.
-// So the widget, which sets its class through `getInitialTheme` rather than `initTheme`, still reports the right value.
-let preference: ThemePreference | null = null
-const prefListeners = new Set<() => void>()
-
-const getPreference = (): ThemePreference => {
-  if (preference === null) preference = readStoredPreference() ?? ThemeProps.light
-
-  return preference
-}
-
-// This applies a preference to the root class, and engages or disengages the system watcher.
-// This does not persist the preference.
-// Startup applies without writing. `setPreference` persists first instead.
-const applyPreference = (pref: ThemePreference) => {
-  preference = pref
-  applyTheme(resolvePreference(pref))
-  watchSystem(pref === ThemeProps.auto)
-}
-
-// ── Startup helpers (used by main / Widget) ──────────────────────────────────────
-
-// This resolves the theme to render on first paint: the persisted preference, or the default.
-// This never touches the DOM.
-// The widget uses it to set its wrapper's initial class.
-export const getInitialTheme = (defaultTheme: Theme = ThemeProps.light): Theme =>
-  resolvePreference(readStoredPreference() ?? defaultTheme)
-
-// This applies the persisted preference, or the default, to the root class once at startup.
-// It starts watching the system when the preference is `'auto'`.
-// This is guarded to be a no-op outside the browser.
-export const initTheme = (defaultTheme: Theme = ThemeProps.light) => {
+/**
+ * Applies a preference to the root class, and watches the system while it is `auto`.
+ * A no-op outside the browser.
+ */
+export const initTheme = (pref: ThemePreference = ThemeProps.auto) => {
   if (typeof document === 'undefined') return
 
-  applyPreference(readStoredPreference() ?? defaultTheme)
+  applyTheme(resolvePreference(pref))
+  watchSystem(pref === ThemeProps.auto)
 }
 
 // ── Hooks ────────────────────────────────────────────────────────────────────────
@@ -222,32 +155,4 @@ export const useTheme = () => {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 
   return { theme }
-}
-
-// This returns the user's preference, light, dark, or auto, plus a setter. It drives the settings menu.
-// The resolved class still comes from `useTheme`.
-// Setting the preference persists it, applies the resolved theme, and engages or disengages the system watcher.
-// This also keeps the watcher engaged for an `'auto'` preference restored on load.
-export const useThemePreference = () => {
-  const value = useSyncExternalStore(
-    (cb) => {
-      prefListeners.add(cb)
-
-      return () => prefListeners.delete(cb)
-    },
-    getPreference,
-    () => ThemeProps.light as ThemePreference,
-  )
-
-  useEffect(() => {
-    watchSystem(value === ThemeProps.auto)
-  }, [value])
-
-  const setPreference = (pref: ThemePreference) => {
-    persistPreference(pref)
-    applyPreference(pref)
-    prefListeners.forEach((n) => n())
-  }
-
-  return { preference: value, setPreference }
 }

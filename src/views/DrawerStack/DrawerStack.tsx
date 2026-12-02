@@ -23,7 +23,7 @@ import { useActorSelector } from '@/hooks/use-actor-selector'
 import { useExpansion } from '@/hooks/use-expansion'
 import { useLocale } from '@/hooks/use-locale'
 import { Drawer, DrawerContent } from '@/components/atoms/Drawer'
-import { ResetErrorBoundary, SettingsMenu } from '@/components/molecules'
+import { ResetErrorBoundary } from '@/components/molecules'
 import { ClientGate } from '@/config/client-gate'
 import {
   MIN_MAP_STRIP_PX,
@@ -672,37 +672,25 @@ export function DrawerStack() {
               measured overflowing here, since the sheet takes no snap ladder map-less — the
               invariant stated, not a defect repaired. */}
           <div
-            className="flex w-full flex-col overflow-clip bg-background"
+            ref={setContainer}
+            className="relative w-full overflow-clip bg-background"
             style={{ height: standalone ? '100dvh' : '100%' }}
           >
-            <div ref={setContainer} className="relative min-h-0 w-full flex-1 overflow-clip">
-              <Drawer
-                key={direction}
-                enterInPlace
-                open
-                container={container}
-                direction={direction}
-                dismissible={step !== undefined}
-                // Same as the map drawer: the left panel (≥md) has no handle, so
-                // handle-only drag would make it undraggable — dismiss stays Back only.
-                handleOnly={direction === 'left'}
-                mode="filled"
-                onOpenChange={(o) => !o && control.dismiss()}
-              >
-                {sheet}
-              </Drawer>
-            </div>
-            {/* Map-less, the drawer fills its box and its header owns the top, so the cog
-                gets its own strip below the views. Floating over them, it sat on list rows and
-                form fields, and the narrower the box the more it covered. side="top" opens
-                the menu upward from there. */}
-            <div className="flex h-12 shrink-0 items-center border-t border-divider px-gutter">
-              {/* ⚠ The negative start margin pulls the control back so its 20px GLYPH, not its
-                  box, sits on the strip's gutter — lining the cog up with the drawer content
-                  above it. The box is 32px on a fine pointer and 44px on a coarse one, so the
-                  pull is half of each difference. */}
-              <SettingsMenu className="-ms-1.5 pointer-coarse:-ms-3" side="top" variant="ghost" />
-            </div>
+            <Drawer
+              key={direction}
+              enterInPlace
+              open
+              container={container}
+              direction={direction}
+              dismissible={step !== undefined}
+              // Same as the map drawer: the left panel (≥md) has no handle, so
+              // handle-only drag would make it undraggable — dismiss stays Back only.
+              handleOnly={direction === 'left'}
+              mode="filled"
+              onOpenChange={(o) => !o && control.dismiss()}
+            >
+              {sheet}
+            </Drawer>
           </div>
         </DrawerControlContext.Provider>
       </WidgetWidthContext.Provider>

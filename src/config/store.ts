@@ -231,8 +231,8 @@ export const useResultsReveal = create<ResultsRevealState>((set) => ({
 // This modal is deliberately NOT part of the URL-driven drawer stack.
 // The modal is ephemeral. It never appears in the URL. `resolveStack` never sees it.
 // Opening or closing it must neither push nor pop history.
-// This is a store, not local state, because its three triggers live in unrelated subtrees.
-// Those triggers are the settings cog, the app-level `ErrorFallback`, and the in-drawer `DrawerErrorFallback`.
+// This is a store, not local state, because its two triggers live in unrelated subtrees:
+// the app-level `ErrorFallback` and the in-drawer `DrawerErrorFallback`.
 // The two error CTAs must reach a modal host mounted OUTSIDE the ErrorBoundary that is currently rendering them.
 type ReportModalState = {
   open: boolean
@@ -256,8 +256,8 @@ export const useReportModal = create<ReportModalState>((set) => ({
   error: null,
   openReport: (error) => {
     // This captures the element at CLICK time, not at open time.
-    // The settings menu unmounts its item before the dialog mounts.
-    // So by the time Radix records a "previously focused element," that element would be `<body>`.
+    // A trigger that unmounts before the dialog mounts (a menu item did, once) would otherwise
+    // leave Radix recording `<body>` as the "previously focused element".
     // Closing the modal would then drop a keyboard user at the top of the host page.
     const active = deepActiveElement()
 
@@ -266,7 +266,7 @@ export const useReportModal = create<ReportModalState>((set) => ({
     set(() => ({ open: true, error: error ?? null }))
   },
   // This also clears the error.
-  // So a later open from the settings menu cannot inherit the error context of an earlier, unrelated report.
+  // So a later open cannot inherit the error context of an earlier, unrelated report.
   closeReport: () => set(() => ({ open: false, error: null })),
 }))
 

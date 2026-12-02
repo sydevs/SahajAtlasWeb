@@ -77,7 +77,7 @@ export function feedbackAnswer(search: string | null | undefined): FeedbackAnswe
  * acknowledgement, and — since these pages are indexed — offer a crawler a second URL for a page
  * that already has a canonical one.
  *
- * Written the same way `publishLocale` writes the language, and for the same three reasons:
+ * Three things about how this is written matter:
  *
  *  - **`replaceState`, not push.** Consuming a parameter is not a navigation. A pushed entry would
  *    put the answer back on Back.
@@ -97,7 +97,7 @@ export function clearFeedback(win: Window = window): void {
     win.history.replaceState(win.history.state, '', href)
   } catch {
     // A document that refuses replaceState keeps the parameter for this session and simply does
-    // not clean it up — the same posture the atlas history and `publishLocale` take on a refused
-    // write. The banner has already rendered, which is the part that matters to the reader.
+    // not clean it up — the same posture the atlas history takes on a refused write. The banner
+    // has already rendered, which is the part that matters to the reader.
   }
 }

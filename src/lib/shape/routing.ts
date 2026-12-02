@@ -450,10 +450,10 @@ export function hrefFor(href: string, route: string): string {
   try {
     const url = new URL(href)
 
-    // ⚠ Uses `searchWith` (the string editor), not `hrefWith` (the URL wrapper), and
-    // the difference is load-bearing. `hrefWith` returns `''` when the value is
-    // already there. That is right for `publishLocale`/`clearFeedback`, since both
-    // mean "leave the URL alone", but it is catastrophic here. This function feeds
+    // ⚠ Uses `searchWith` (the string editor), never an href wrapper, and the
+    // difference is load-bearing. An href wrapper returns `''` when nothing changes.
+    // That is right for `clearFeedback`, which means "leave the URL alone" by it,
+    // but it is catastrophic here. This function feeds
     // `createHref` for every `<Link>`, and a link to the route already on screen is
     // the commonest case in the app. So `''` would blank the href of every self-link
     // on the page.

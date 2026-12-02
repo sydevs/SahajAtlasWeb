@@ -32,19 +32,19 @@
  * recovered a host's `%20`, which `set` had already turned into `+`. `routeToParam` is the
  * route-shaped name for {@link encodeParamValue} and delegates to it, so there is one encoder.
  *
- * ⚠ **`hrefFor` calls `searchWith`, not `hrefWith`, and that is not interchangeable.** The href
- * wrappers answer `''` when the value is already present, because their callers — `publishLocale`
- * and `clearFeedback` — both mean "leave the URL alone" by it. `hrefFor` feeds `createHref` for
- * every `<Link>`, where a link to the route already on screen is the commonest case in the app, so
- * `''` there would blank the href of every self-link. Pinned in `routing.test.ts`.
+ * ⚠ **`hrefFor` calls `searchWith`, never an href wrapper, and that is not interchangeable.** The
+ * href wrappers answer `''` when nothing changes, because their caller — `clearFeedback` — means
+ * "leave the URL alone" by it. `hrefFor` feeds `createHref` for every `<Link>`, where a link to the
+ * route already on screen is the commonest case in the app, so `''` there would blank the href of
+ * every self-link. Pinned in `routing.test.ts`.
  *
  * ⚠ **`src/loader/` must NOT import this.** Its one `searchParams.set` stays hand-rolled: a value
  * import across that seam makes a module reachable from both entries, and `pnpm size` fails the
  * build for it (see `src/loader/literals.ts`). The loader writes a probe parameter onto a URL it
  * throws away, so it has nothing to protect anyway.
  *
- * This module is pure — no `window`, no `history`. The callers that touch the address bar are
- * `clearFeedback` (`feedback-param.ts`) and `publishLocale` (`locale-param.ts`).
+ * This module is pure — no `window`, no `history`. The caller that touches the address bar is
+ * `clearFeedback` (`feedback-param.ts`).
  */
 
 /**
@@ -151,9 +151,4 @@ function hrefWithSearch(href: string, edit: (search: string) => string): string 
 /** `href` with every parameter named in `names` removed, or `''` when there is nothing to do. */
 export function hrefWithout(href: string, ...names: string[]): string {
   return hrefWithSearch(href, (search) => searchWithout(search, ...names))
-}
-
-/** `href` with `name` set to `value`, or `''` when there is nothing to do. */
-export function hrefWith(href: string, name: string, value: string): string {
-  return hrefWithSearch(href, (search) => searchWith(search, name, value))
 }

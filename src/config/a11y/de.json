@@ -7,7 +7,6 @@
   "common": {
     "loading": "Wird geladen …",
     "finding_classes": "Kurse werden gesucht …",
-    "settings": "Einstellungen",
     "expanded_map": "Karte"
   },
   "event": {

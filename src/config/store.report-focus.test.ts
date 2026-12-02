@@ -20,7 +20,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-/** The settings item that opens the report, inside the widget's own root. */
+/** A control that opens the report, inside the widget's own root. */
 function mountOpener() {
   const host = document.createElement('sahaj-atlas')
 

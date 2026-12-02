@@ -367,20 +367,20 @@ A corner that follows the layout therefore costs a measured width in React, a
 custom property, and a CSS rule that moves mapbox's container — which is the shape
 #330 shipped first and its review replaced.
 
-**The top right holds ONE control: find-me and settings in a column, with the credits under
-them, and on a computer the filter menus beside them.** Mapbox's corner containers float and `clear: both`, so separate controls there
+**The top right holds ONE control: a row with find-me, or on a computer the filter menus in its
+place, and the credits under that row, right-aligned.** Mapbox's corner containers float and `clear: both`, so separate controls there
 stack in mount order with Mapbox's own margins, and lining them up with a control of ours would
 take exactly the stylesheet rules above. So `MapControls` is a single `useControl` whose element
 lays out its own children:
 
-- **Find-me and settings are floating `Button`s**, so they take the theme in every state, and
-  each draws its name out of its end in a `HoverLabel` on hover and keyboard focus, the same pill
+- **Find-me is a floating `Button`**, so it takes the theme in every state, and draws its name
+  out of its end in a `HoverLabel` on hover and keyboard focus, the same pill
   shape as the credits button opened.
-- **The filter buttons render in the same control, beside the column.** `FullInterface` hands
+- **The filter buttons render in the same control, in find-me's row.** `FullInterface` hands
   them to the map as a prop, and `MapControls` shows them while `useFilterButtonsShown` holds (the
   rule the Filters button and the list's filter tags read too), so Mapbox places them with the buttons and no stylesheet rule positions them. They cap their width against the map, which `globals.css` makes the size
-  container, so they wrap rather than run under the side panel. Being in the same control, the
-  column's hover labels draw over them.
+  container, so they wrap rather than run under the side panel, and the credits move down under
+  them as they do.
 - **The whole column hides on `useMapControls`.** Today only the phone sheet's near-full stop sets
   it, since there the sheet covers all of the column but a sliver of its top; a drawer elsewhere
   leaves it clear or covers it whole. Anything else that covers the map, or takes these controls
@@ -413,7 +413,7 @@ required outright; the text attribution is required for any map using Mapbox
 styles or data, which ours do. Mapbox's attribution guide sanctions exactly one
 collapsed form — its own information button, which `compact` renders — and says
 any other placement must be reviewed and approved by Mapbox, so the credits
-cannot move into the settings menu, and cannot be redrawn as one of our Buttons.
+cannot move into a menu of ours, and cannot be redrawn as one of our Buttons.
 
 ⚠ `[data-sy-expanded]` nudges the top-right corner down 40px to clear the expanded
 surface's collapse control, and `.mapboxgl-ctrl-top-right` takes the right-hand safe
