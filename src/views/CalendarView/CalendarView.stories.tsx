@@ -120,7 +120,8 @@ const EXAMPLES = ['Calendar', 'Grid failure'] as const
 const POISONED = { notAnArray: true }
 
 /**
- * CalendarView — the full-width month, week, or list surface. Events are the mocked filtered
+ * CalendarView — a place's calendar, as a Month or a Week; Back, and inline the toolbar's List,
+ * lead back to the list. Events are the mocked filtered
  * feed, expanded into per-occurrence entries and labelled by city. This project's own header
  * drives the views and navigation, with the active-filter pills below it. It is themed to this
  * project's tokens, and follows light and dark mode.
