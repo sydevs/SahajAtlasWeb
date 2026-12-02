@@ -394,20 +394,24 @@ export function FilterMenus({ variant = 'inline', wrap = true }: FilterMenusProp
 
   // Clear leads a row that ends on the right, in either variant, so its arrival moves nothing
   // already there (a button whose menu is open must not slide out from under the pointer), and in
-  // a toolbar it is not read as the view's own close button in the corner.
+  // a toolbar it is not read as the view's own close button in the corner. A toolbar's one-line
+  // row starts on the left where it is stacked (`MapToolbar`), so there Clear ends it instead,
+  // for the same reason.
   const clear = hasActiveFilters({ ...value, region: null }) && (
-    <HoverLabel text={t('filters.chrome.clear')}>
-      <Button
-        isIconOnly
-        {...buttonLook(variant, false)}
-        aria-label={t('filters.chrome.clear')}
-        className={clsx(variant === 'inline' && 'border-gray-6')}
-        radius="full"
-        onClick={onClear}
-      >
-        <X aria-hidden size={variant === 'floating' ? 18 : 16} />
-      </Button>
-    </HoverLabel>
+    <span className={clsx('flex', !wrap && '@max-sy-cols:order-last')}>
+      <HoverLabel text={t('filters.chrome.clear')}>
+        <Button
+          isIconOnly
+          {...buttonLook(variant, false)}
+          aria-label={t('filters.chrome.clear')}
+          className={clsx(variant === 'inline' && 'border-gray-6')}
+          radius="full"
+          onClick={onClear}
+        >
+          <X aria-hidden size={variant === 'floating' ? 18 : 16} />
+        </Button>
+      </HoverLabel>
+    </span>
   )
 
   return (

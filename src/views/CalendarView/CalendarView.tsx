@@ -19,7 +19,7 @@ import { regionRoute } from '@/config/api/fetch'
 import { useIsWideWidget } from '@/config/responsive'
 import { useCalendarPosition } from '@/config/store'
 import { useEventFilters } from '@/hooks/use-filters'
-import { InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
+import { InlineTools } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
 import {
   type CalendarViewName,
@@ -103,8 +103,6 @@ function CalendarHeader({
   const focused = useFocusedDate()
   const place = usePlace(filters.region)
   const dateInputRef = useRef<HTMLInputElement>(null)
-  // The toolbar above the inline map leads with List, so the switch leaves it out there.
-  const listInToolbar = Boolean(useInlineTools()?.toolbar)
   const today = todayISO()
   const isWeek = view === 'week'
   const month = DateTime.fromISO(focused).startOf('month')
@@ -143,7 +141,6 @@ function CalendarHeader({
   }
 
   const switchTo = (next: string) => {
-    if (next === 'list') return goToList()
     if (next !== 'month' && next !== 'week') return
     // The Month opens on the Week's first day.
     if (next === 'month' && isWeek) setFocused(week.start)
@@ -189,10 +186,6 @@ function CalendarHeader({
         >
           <ToggleGroupItem value="month">{t('calendar.view_month')}</ToggleGroupItem>
           <ToggleGroupItem value="week">{t('calendar.view_week')}</ToggleGroupItem>
-          {/* The place's own list, so a visitor moves between the two from the one switch. */}
-          {!listInToolbar && (
-            <ToggleGroupItem value="list">{t('calendar.view_list')}</ToggleGroupItem>
-          )}
         </ToggleGroup>
 
         <div className="flex items-center gap-0.5">
@@ -272,6 +265,12 @@ export function CalendarView() {
   )
   const bandHeight = useBoxHeight(band)
   const dayTop = inline ? `calc(var(--sy-inline-top,0px) + ${16 + bandHeight}px)` : undefined
+  // What the list shows: a new one, picked with the controls stuck over a list scrolled away
+  // under them, starts from its own top rather than somewhere in its middle.
+  const month = useFocusedDate().slice(0, 7)
+  const listing = `${view}|${week.start}|${month}|${filtersKey(filters)}`
+
+  useScrollToTopOnChange(inline ? band : null, listing)
 
   return (
     <>
@@ -387,4 +386,27 @@ function useBoxHeight(element: HTMLElement | null) {
   }, [element])
 
   return height
+}
+
+/**
+ * Brings a stuck band's column back to its top when `key` changes. Only while the band is stuck:
+ * a visitor who has not scrolled past it is already at the top. The column carries the scroll
+ * margin that leaves it under the host's header (`sticky-search`), so whichever box scrolls the
+ * page, the host's or a framed one, lands it the same way.
+ */
+function useScrollToTopOnChange(band: HTMLElement | null, key: string) {
+  const last = useRef(key)
+
+  useEffect(() => {
+    if (key === last.current) return
+    last.current = key
+    if (!band) return
+
+    const column = band.closest<HTMLElement>('.sticky-search > *')
+    const stickTop = parseFloat(getComputedStyle(band).top)
+
+    if (column && column.getBoundingClientRect().top < stickTop) {
+      column.scrollIntoView({ block: 'start' })
+    }
+  }, [band, key])
 }

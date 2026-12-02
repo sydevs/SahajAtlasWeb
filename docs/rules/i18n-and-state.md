@@ -328,12 +328,12 @@ A store holds a value. A lifecycle — states that may only follow one another, 
 moves between them, an intent the next event spends — is an **XState 5 machine** instead, so
 the legal states are one type and a transition table can be tested without React. Four exist:
 
-| Machine                              | Owns                                                               | Driven by                             |
-| ------------------------------------ | ------------------------------------------------------------------ | ------------------------------------- |
-| `lib/ownership.ts`                   | which `<sahaj-atlas>` owns the page, and the teardown grace window | `Widget.tsx`'s element callbacks      |
-| `lib/locate-machine.ts`              | the one position request the map's find-me and Near me share       | the locator (`hooks/use-locator.tsx`) |
-| `lib/challenge-machine.ts`           | one Turnstile frame's token, click prompt and blocked state        | `hooks/use-turnstile.ts`              |
-| `views/DrawerStack/sheet-machine.ts` | the phone sheet's stop and the intents a dismissal leaves          | `DrawerStack`                         |
+| Machine                              | Owns                                                                 | Driven by                             |
+| ------------------------------------ | -------------------------------------------------------------------- | ------------------------------------- |
+| `lib/ownership.ts`                   | which `<sahaj-atlas>` owns the page, and the teardown grace window   | `Widget.tsx`'s element callbacks      |
+| `lib/locate-machine.ts`              | the one position request the place search's "Find my location" makes | the locator (`hooks/use-locator.tsx`) |
+| `lib/challenge-machine.ts`           | one Turnstile frame's token, click prompt and blocked state          | `hooks/use-turnstile.ts`              |
+| `views/DrawerStack/sheet-machine.ts` | the phone sheet's stop and the intents a dismissal leaves            | `DrawerStack`                         |
 
 - **The machine module is pure**: no React, no DOM. Side effects are named actions the caller
   supplies with `.provide()`, and each module has a node-lane table spec.

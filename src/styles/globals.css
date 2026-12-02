@@ -533,7 +533,8 @@ html.sy-atlas {
 /* The inline column's place search, held at the top of the screen while its list scrolls under
    it, level with the map where one sits beside it, and likewise the calendar's switch and dates
    (`data-sy-sticky`). The band is the one `RESULTS_BAND` (`drawer-style.ts`) marks, holding the
-   search landmark or the calendar's controls.
+   search landmark or the calendar's controls. It paints in `--sy-surface`, the host's own
+   background where the widget shows through to it (`useHostSurface`).
    ⚠ What hides the rows passing over its top depends on what sits above it. Leading the column,
    a strip above the band does, over the gap between the grid's rows. Under a header band with
    something showing (a city's own subtitle), that strip would paint over it at rest, so the
@@ -544,8 +545,12 @@ html.sy-atlas {
    (`z-[1]`, EntryList) and nothing more, inside the widget's own stacking context (`isolate`,
    InlineEmbedView), so no band paints over the host's own sticky header. */
 @utility sticky-search {
+  /* Where a view brought back to its top lands: under the host's header, as the bands stick. */
+  & > * {
+    scroll-margin-top: calc(var(--sy-inline-top, 0px) + 16px);
+  }
   & .sy-results-band:has([role='search'], [data-sy-sticky]) {
-    @apply sticky top-[calc(var(--sy-inline-top,0px)+16px)] z-[2] bg-background before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-background;
+    @apply sticky top-[calc(var(--sy-inline-top,0px)+16px)] z-[2] bg-(--sy-surface,var(--color-background)) before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-(--sy-surface,var(--color-background));
   }
   & [data-band='header']:has(> :not(:empty, [data-sy-place])) + [data-sy-field] {
     @apply top-[var(--sy-inline-top,0px)] pt-4 before:hidden;

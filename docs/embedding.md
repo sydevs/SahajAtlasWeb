@@ -1029,11 +1029,11 @@ Alongside the origins in the CSP table above, the widget needs three browser **c
 Each is denied to a cross-origin iframe by default, and each can also be denied to a script embed
 by a `Permissions-Policy` header on your own page.
 
-| Feature           | What uses it                                                                                                                                                            | What breaks without it                                                                                                  |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `geolocation`     | The map's "find my location" control, the filters' Near me and the first screen's "Classes near me" (map-less embeds too), each opening the classes nearest the visitor | Each says it could not get a location                                                                                   |
-| `clipboard-write` | Copy link in the Share popover and on the registration confirmation, Copy number in a class's Contact menu, and tapping a class's address                               | Copy link says it could not copy and selects the link to copy by hand; a number or a tapped address is selected instead |
-| `web-share`       | The Share button, which opens the device's own share sheet                                                                                                              | Share opens a popover of the region's share networks instead                                                            |
+| Feature           | What uses it                                                                                                                              | What breaks without it                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `geolocation`     | The place search's "Find my location" (map-less embeds too), opening the classes nearest the visitor                                      | Each says it could not get a location                                                                                   |
+| `clipboard-write` | Copy link in the Share popover and on the registration confirmation, Copy number in a class's Contact menu, and tapping a class's address | Copy link says it could not copy and selects the link to copy by hand; a number or a tapped address is selected instead |
+| `web-share`       | The Share button, which opens the device's own share sheet                                                                                | Share opens a popover of the region's share networks instead                                                            |
 
 **None of the three errors**, so nothing in your console will tell you. If
 you send a `Permissions-Policy` header, allow these three for your own origin. If you embed in
@@ -1268,8 +1268,8 @@ button off the icon. Nothing here changes your CSP or your Permissions Policy.
 cover them.** The canvas's keyboard behaviour is theirs rather than ours, and so is the
 attribution's information button, drawn at 24 × 24 CSS px: the one control we may not resize,
 since Mapbox's attribution guide sanctions exactly one collapsed form of it. On a touch screen it
-answers to 44 × 44 through an invisible tap area. "Find my location" and the settings button
-beside it are our own buttons, 40px on a desktop and 44px on a touch screen. Mapbox's own blue
+answers to 44 × 44 through an invisible tap area. The settings button beside it is our own,
+40px on a desktop and 44px on a touch screen. Mapbox's own blue
 focus halo is replaced: the canvas, the logo and the attribution show the widget's focus
 outline, and only for the keyboard.
 

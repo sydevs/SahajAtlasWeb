@@ -30,6 +30,7 @@ import { usePaddingState } from '@/hooks/use-mapbox'
 import { useLocale } from '@/hooks/use-locale'
 import { usePlaceName } from '@/hooks/use-place-name'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
+import { useTheme } from '@/hooks/use-theme'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
 import { publishFit } from '@/lib/readiness'
@@ -58,6 +59,7 @@ import {
   pageHasHeading,
   useGrowHost,
   useHeaderOffset,
+  useHostSurface,
   useTooSmall,
 } from '@/views/InlineEmbedView/host-page'
 
@@ -449,9 +451,10 @@ export function InlineColumns({
     <div
       ref={setGrid}
       className={clsx(
-        // No gap between the columns: the content's own gutter spaces it from the map. The heading
-        // runs across the top, and the content and the toolbar start level under it.
-        'grid gap-y-3',
+        // The heading runs across the top, and the content and the toolbar start level under it.
+        // ⚠ The rows' gap is the sticky search's own strip (`sticky-search`), which covers it and
+        // nothing more: a taller strip painted over the heading's descenders.
+        'grid gap-y-4 @min-sy-cols:gap-x-6',
         // The heading's row hugs it: a map column taller than the content would otherwise share
         // its spare height into that row, opening a gap under the heading.
         hasMap && '@min-sy-cols:grid-rows-[auto_1fr]',
@@ -502,8 +505,6 @@ export function InlineColumns({
             >
               <MapToolbar
                 filters={filtering}
-                // A class's own page has nothing to look for near the visitor.
-                findMe={!classPage}
                 leading={<div ref={setTools} className="flex shrink-0 empty:hidden" />}
                 variant="inline"
               />
@@ -645,6 +646,8 @@ function InlineLayout() {
   const boxed = useGrowHost(host, content)
   const [box, setBox] = useState<HTMLDivElement | null>(null)
   const small = useTooSmall(box, boxed)
+  const { theme } = useTheme()
+  const surface = useHostSurface(box, theme)
   const heading = useRef<HTMLDivElement>(null)
   const lastPath = useRef(pathname)
   // Whether a navigation since the heading was last placed opened a view. A replace — the home
@@ -689,19 +692,24 @@ function InlineLayout() {
         ref={setBox}
         className={clsx(
           // ⚠ `isolate`: the widget's own stacking context, so no z-index inside it — a sticky
-          // band, a pressed toggle — can paint over the host page's own sticky header.
-          '@container isolate w-full bg-background text-foreground',
+          // band, a pressed toggle — can paint over the host page's own sticky header. No gutter:
+          // the host's page pads its own content, and the widget's text lines up with the host's.
+          '@container isolate w-full text-foreground [--spacing-gutter:0px]',
+          // The host's own background shows through wherever the widget's text reads on it.
+          // Where it would not, the widget takes its own, and the padding to sit apart on it.
+          !surface.shows && 'rounded-2xl bg-background p-6',
           boxed && 'h-full overflow-y-auto',
         )}
+        style={{ '--sy-surface': surface.surface } as CSSProperties}
       >
         {small ? (
           // Too small to browse in: the place, and the way to an atlas that fits.
-          <div ref={setContent} className="flex flex-col items-start gap-3 p-4">
+          <div ref={setContent} className="flex flex-col items-start gap-3">
             <PlaceHeading />
             <ExpandButton />
           </div>
         ) : (
-          <div ref={setContent} className="py-4" style={{ minHeight: pinnedHeight }}>
+          <div ref={setContent} style={{ minHeight: pinnedHeight }}>
             <MapProviders inline>
               <InlineColumns
                 heading={

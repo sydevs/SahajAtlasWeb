@@ -19,8 +19,8 @@ const NO_BUTTONS = new Set<string>(['filters', 'event', 'register'] satisfies St
  * Whether the filter buttons show beside the map, the one rule every surface reads: wherever the
  * panel sits beside a map, wrapping where the map is narrow, and always in the inline embed,
  * whose toolbar above its map carries them. Not under the full-width calendar, which carries them
- * in its own header, nor on the views `NO_BUTTONS` names. While they show, find-me, the Filters
- * button and the list's filter tags step aside, so each answer shows once.
+ * in its own header, nor on the views `NO_BUTTONS` names. While they show, the Filters button and
+ * the list's filter tags step aside, so each answer shows once.
  *
  * ⚠ The inline toolbar sits outside the drawer's slots, so it cannot read `inline` here; it
  * decides by the same views itself (`InlineColumns`).

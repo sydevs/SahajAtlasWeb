@@ -31,7 +31,6 @@ import {
   LAYER_IDS,
   type SymbolLayerProps,
 } from './layers'
-import { useFindMe } from './find-me'
 import { MapAction, MapCorner } from './MapCorner'
 import { mapWorldview, syncMapLanguage } from './map-language'
 import { loadMapLib } from './map-lib'
@@ -39,8 +38,6 @@ import { markerColors, registerMarkerImages } from './markers'
 import { useLocate } from './use-locate'
 import { pinPopoverPlacement, type PopoverAnchor } from './pin-popover'
 
-import { Button } from '@/components/atoms/Button'
-import { Modal, ModalClose, ModalContent, ModalFooter } from '@/components/atoms/Modal'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { useCameraSettled, useCameraTarget, useViewState, type MapPoint } from '@/config/store'
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
@@ -298,10 +295,7 @@ export function Mapbox({
       setViewState: s.setViewState,
     })),
   )
-  // `t` comes from `useLocale`. It already holds one for the default (`common`)
-  // namespace. A second `useTranslation` here would double the i18next
-  // subscription on the app's hottest render path.
-  const { t, locale, languageCode } = useLocale()
+  const { locale, languageCode } = useLocale()
   const { theme } = useTheme()
 
   // The labels follow the widget's locale through a switch, not only at construction.
@@ -320,19 +314,13 @@ export function Mapbox({
 
   const { data } = useQuery(geojsonQuery())
 
-  // "Find my location" opens the results centered on the visitor, rather
-  // than just moving the camera. See the hook, and the `followUserLocation`
-  // note on the control below. This component gives the hook the feed,
-  // since the feed is already available here. The hook frames around the
-  // nearest classes in it.
+  // The map's control answers the place search's "Find my location" while it is mounted
+  // (`use-locate.ts`). A fix that arrives after its request gave up opens the results centered on
+  // the visitor, rather than just moving the camera. See the hook, and the `followUserLocation`
+  // note on the control below. This component gives the hook the feed, since the feed is already
+  // available here. The hook frames around the nearest classes in it.
   const geolocateToSearch = useGeolocateToSearch(data)
   const locate = useLocate(geolocateToSearch)
-
-  // Published, so the find-me button can render outside the map, in the inline toolbar.
-  useEffect(() => {
-    useFindMe.setState({ locate: locate.locate })
-  }, [locate.locate])
-  useEffect(() => () => useFindMe.setState({ locate: null }), [])
 
   // The tenant's resolved palette, as `BrandTheme` painted the UI from it.
   //
@@ -673,26 +661,6 @@ export function Mapbox({
         <MapCorner>{controls}</MapCorner>
         {action && <MapAction>{action}</MapAction>}
       </ReactMapGL>
-      <Modal open={locate.dialogOpen} onOpenChange={locate.setDialogOpen}>
-        <ModalContent
-          closeLabel={t('common.chrome.close')}
-          description={t('common.map.location_failed')}
-          title={t('common.map.location_not_available')}
-          onCloseAutoFocus={(event) => {
-            // Radix returns focus to a `Dialog.Trigger`, and the locate control is not one.
-            event.preventDefault()
-            useFindMe.getState().button?.focus()
-          }}
-        >
-          <ModalFooter>
-            <ModalClose>
-              <Button color="primary" variant="flat">
-                {t('common.chrome.close')}
-              </Button>
-            </ModalClose>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
     </>
   )
 }

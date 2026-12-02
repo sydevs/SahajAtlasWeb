@@ -222,7 +222,7 @@ export function SkeletonCalendarControls({
         </SkeletonGroup>
       )}
       <SkeletonGroup className="flex w-full flex-wrap items-center gap-2">
-        <SkeletonBlock className="h-8 w-36 pointer-coarse:h-11" />
+        <SkeletonBlock className="h-8 w-28 pointer-coarse:h-11" />
         <SkeletonBlock className="h-8 w-44 pointer-coarse:h-11" />
       </SkeletonGroup>
     </>

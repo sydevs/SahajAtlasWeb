@@ -1,27 +1,22 @@
 import type { GeolocateControl } from 'mapbox-gl'
 import type { PositionAnswer, PositionSource } from '@/hooks/use-locator'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { useLocator } from '@/hooks/use-locator'
 
 /**
- * "Find my location", driven from our own button through Mapbox's `GeolocateControl`, rendered
- * with `showButton={false}`. Mapbox keeps the blue dot, the accuracy circle and the permission
- * flow; this keeps what its one-shot mode does not: the failure dialog Mapbox never shows (#321).
+ * Mapbox's `GeolocateControl`, rendered with `showButton={false}`, as the locator's source while
+ * the map is mounted (`hooks/use-locator.tsx`): the place search's "Find my location" asks through
+ * it, so Mapbox keeps the blue dot, the accuracy circle and the permission flow. The search field
+ * reports a failure in place.
  *
- * While the map is mounted its control is the locator's source (`hooks/use-locator.tsx`), so the
- * place search's "Find my location" asks through it too, draws the same blue dot, and lights
- * find-me. The button reads the shared phase itself, wherever it sits, so a phase change
- * re-renders only it.
- *
- * @param onLocated what a fix does — `useGeolocateToSearch`, which opens the results around it.
+ * @param onLocated what a fix that arrives unasked does — `useGeolocateToSearch`, which opens the
+ *   results around it.
  */
 export function useLocate(onLocated: (position: GeolocationPosition) => void) {
   const locator = useLocator()
   const geolocateRef = useRef<GeolocateControl>(null)
-  // Only this button's own failure opens the dialog; the place search's option reports its own.
-  const [dialogOpen, setDialogOpen] = useState(false)
   // The request Mapbox is answering now, from either control.
   const answer = useRef<PositionAnswer | null>(null)
 
@@ -69,7 +64,6 @@ export function useLocate(onLocated: (position: GeolocationPosition) => void) {
     // An answer that arrives after a reported failure wins: the map and list are right, and an
     // error on top of them would be false.
     locator.fix(position)
-    setDialogOpen(false)
     onLocated(position)
   }
 
@@ -78,15 +72,5 @@ export function useLocate(onLocated: (position: GeolocationPosition) => void) {
     answer.current = null
   }
 
-  const locate = useCallback(() => {
-    // A second tap while a request is out — this button's or the place search's — would navigate twice.
-    if (locator.getPhase() === 'locating') return
-
-    setDialogOpen(false)
-    // An unmount rejects the request this map was answering (the source's cleanup above), so
-    // neither callback can act for a map that has gone.
-    locator.request().then(onLocated, () => setDialogOpen(true))
-  }, [locator, onLocated])
-
-  return { geolocateRef, locate, onError, onGeolocate, dialogOpen, setDialogOpen }
+  return { geolocateRef, onError, onGeolocate }
 }

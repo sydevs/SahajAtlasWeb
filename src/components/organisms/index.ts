@@ -26,7 +26,7 @@ export type { SearchFiltersProps } from './SearchFilters'
 export { FilterMenus, FilterSidePanel } from './FilterMenus'
 export type { FilterMenusProps } from './FilterMenus'
 
-// MapToolbar — the map's controls: the filter buttons, find-me and settings. Floating in the
+// MapToolbar — the map's controls: the filter buttons and settings. Floating in the
 // full map's corner, or a row in the toolbar above the inline embed's map.
 export { MapToolbar } from './MapToolbar'
 export type { MapToolbarProps } from './MapToolbar'

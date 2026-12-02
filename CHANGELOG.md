@@ -336,6 +336,12 @@ cover everything a host would notice since the widget was first deployed.
     across the top of both columns. It takes a widget
     960px wide or more; a narrower one keeps the buttons. Mapbox's credits and wordmark move in
     beside the filters. **No origin, CSP, storage or Permissions-Policy change.**
+  - **Inline, the widget draws no padding at its edges and, by default, no background**: your
+    page's own background shows through, and its text lines up with yours, so pad the element's
+    container as you would your own content. Where the widget's text would not read on your
+    background (under 4.5:1), it takes its own white or black background, rounded, with padding.
+  - **The map's "Find my location" button is gone.** The place search offers it when its field is
+    focused, with the same `geolocation` permission.
   - **The widget is its own stacking context** (`isolation: isolate` on its inline box), so
     nothing inside it — its sticky search or calendar controls — can paint over your page's own
     sticky header, whatever its `z-index`. Menus and dialogs still open above your page.

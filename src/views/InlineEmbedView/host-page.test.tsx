@@ -10,7 +10,14 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { headerOffset, pageHasHeading, useGrowHost, useTooSmall } from './host-page'
+import {
+  SURFACE_CONTRAST,
+  contrastRatio,
+  headerOffset,
+  pageHasHeading,
+  useGrowHost,
+  useTooSmall,
+} from './host-page'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -205,5 +212,22 @@ describe('whether the atlas fits its box', () => {
     act(() => resize())
     expect(seen.at(-1)).toBeNull()
     act(() => root.unmount())
+  })
+})
+
+describe('contrastRatio', () => {
+  // The two ends of WCAG's scale, and the floor the widget's text must clear on a host's page.
+  it('reads black on white as 21:1 and a color on itself as 1:1', () => {
+    expect(contrastRatio([0, 0, 0, 1], [255, 255, 255, 1])).toBeCloseTo(21, 5)
+    expect(contrastRatio([30, 108, 113, 1], [30, 108, 113, 1])).toBe(1)
+  })
+
+  it('is the same whichever color comes first', () => {
+    const text: [number, number, number, number] = [31, 31, 31, 1]
+    const page: [number, number, number, number] = [30, 108, 113, 1]
+
+    expect(contrastRatio(text, page)).toBe(contrastRatio(page, text))
+    // Dark text on the teal page falls short, which is when the widget takes its own background.
+    expect(contrastRatio(text, page)).toBeLessThan(SURFACE_CONTRAST)
   })
 })

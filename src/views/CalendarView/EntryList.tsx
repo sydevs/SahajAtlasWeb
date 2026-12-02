@@ -6,6 +6,7 @@ import { dayHeadingParts } from './day-heading'
 
 import { type CalendarEntry, entryTime } from '@/lib/shape'
 import { Chip } from '@/components/atoms/Chip'
+import { useDrawerMode } from '@/components/atoms/Drawer'
 import { List, ListItem } from '@/components/molecules'
 import { formatTimeRange } from '@/lib/time'
 
@@ -38,6 +39,9 @@ export function DayClasses({
 }) {
   const { t } = useTranslation()
   const top = useContext(DayHeadingTop)
+  // Inline the calendar's own title gives way to the page heading (an `h2`, or the page's `h1`),
+  // so a day's heading takes the level the title held, and no level is skipped.
+  const Heading = useDrawerMode() === 'inline' ? 'h2' : 'h3'
   const { heading, note } = dayHeadingParts(DateTime.fromISO(day), {
     count: counted ? entries.length : 0,
     locale,
@@ -46,15 +50,15 @@ export function DayClasses({
 
   return (
     <section aria-labelledby={`day-${day}`}>
-      <h3
+      <Heading
         aria-live={live ? 'polite' : undefined}
-        className="sticky top-0 z-[1] flex items-baseline gap-2 bg-gray-3 px-gutter py-2 text-sm font-semibold text-gray-12"
+        className="sticky top-0 z-[1] flex items-baseline gap-2 bg-gray-3 px-[max(var(--spacing-gutter),12px)] py-2 text-sm font-semibold text-gray-12"
         id={`day-${day}`}
         style={top ? { top } : undefined}
       >
         {heading}
         {note && <span className="font-normal text-gray-11">{note}</span>}
-      </h3>
+      </Heading>
       {entries.length ? (
         <List>
           {entries.map((entry) => (

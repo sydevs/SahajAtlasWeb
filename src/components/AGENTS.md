@@ -263,8 +263,8 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   settings menu, so the map's own corner (`MapCorner`) holds the credits alone. The page heading
   runs across the top; side by side, the toolbar starts level with the content under it, and
   sticks with the map. Over
-  the filters' own view, a class and its sign-up the buttons give way to find-me, which reads the
-  map's request off `useFindMe`. A map-less embed has no toolbar, so its settings sit beside the
+  the filters' own view, a class and its sign-up the buttons step aside and settings stands alone.
+  "Find my location" is the place search's, offered when its field is focused. A map-less embed has no toolbar, so its settings sit beside the
   page heading. With the buttons there, the root view's header would hold nothing, so it draws
   none (`useRootHeader`). The toolbar never wraps: where the filter row would, it gives way to one
   Filters button opening every question in a `Modal` (`FilterPanelButton`). That is measured,
@@ -287,6 +287,13 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   that scrolls away with the list. The calendar's switch and dates stick the same way
   (`data-sy-sticky`), and its day headings stick under them (`DayHeadingTop`, measured off the
   band by `CalendarView`).
+- **Inline, the widget has no padding and, by default, no background.** The host pads its own
+  content, so `--spacing-gutter` is 0 inside the inline box and the text lines up with the
+  host's; the columns keep their own gap. The host's background shows through wherever the
+  widget's text clears 4.5:1 on it (`useHostSurface`, `host-page.ts`, reading every ancestor's
+  background out through the shadow root); what must cover scrolling rows, the sticky bands and
+  footer, paints in that color (`--sy-surface`). Where the text would not clear it, the box takes
+  the theme's own background, rounded, with 24px of padding to sit apart from the page.
 - **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
   z-index inside it — a sticky band, a pressed toggle — paints over the host's sticky header.
   Keep in-flow z-indexes to the few levels they need (`z-[1]`, `z-[2]`); overlays portal to the
@@ -321,7 +328,7 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   fact under a small label, and a Cost row (every class is free). Under Register there,
   `EventShareAndReport` shows the share targets themselves (`ShareRow`, so Share leaves the
   action row) and "Report incorrect class details", which opens the report form; the page path
-  names the class. The inline map's toolbar offers neither filters nor find-me on a class.
+  names the class. The inline map's toolbar offers no filters on a class.
 - **Beside the inline map, a class's Register and actions sit under it**, in `InlineColumns`'
   aside: `EventDetails` portals them there through `InlineAside` (`hooks/use-inline-aside.tsx`),
   and the map's square shrinks by the aside's height, so both stay in view while they stick.

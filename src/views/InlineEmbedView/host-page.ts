@@ -313,3 +313,110 @@ export function useTooSmall(box: HTMLElement | null, boxed: boolean): Box | null
 
   return small
 }
+
+/** WCAG's floor for body text, which the widget's own text must clear on the host's background. */
+export const SURFACE_CONTRAST = 4.5
+
+type Rgba = [number, number, number, number]
+
+/** Any CSS color the browser resolves, as sRGB channels (0–255) and an alpha (0–1). */
+function toRgba(color: string, paint: CanvasRenderingContext2D): Rgba | null {
+  paint.clearRect(0, 0, 1, 1)
+  paint.fillStyle = '#000'
+  paint.fillStyle = color
+  paint.fillRect(0, 0, 1, 1)
+  const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data
+
+  return [r, g, b, a / 255]
+}
+
+const luminance = ([r, g, b]: Rgba) => {
+  const linear = (channel: number) => {
+    const c = channel / 255
+
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+}
+
+/** The WCAG contrast ratio of two opaque colors. */
+export function contrastRatio(a: Rgba, b: Rgba): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+
+  return (light + 0.05) / (dark + 0.05)
+}
+
+/** `top` laid over `bottom`, as the page paints a translucent background over what is behind it. */
+const over = (top: Rgba, bottom: Rgba): Rgba => {
+  const mix = (i: number) => Math.round(top[i] * top[3] + bottom[i] * (1 - top[3]))
+
+  return [mix(0), mix(1), mix(2), 1]
+}
+
+/** The element's parent, stepping out of a shadow root to its host. */
+const parentAcross = (element: Element): Element | null => {
+  if (element.parentElement) return element.parentElement
+  const root = element.getRootNode()
+
+  return root instanceof ShadowRoot ? root.host : null
+}
+
+/**
+ * The color the page shows behind `element`: every ancestor's background, out through the shadow
+ * root to the host's page, laid over the next, down to the first opaque one, or over white, a
+ * canvas's default. `null` where it cannot be read, and the caller keeps a surface of its own.
+ */
+export function backgroundBehind(element: Element, paint: CanvasRenderingContext2D): Rgba | null {
+  try {
+    const layers: Rgba[] = []
+
+    for (let at = parentAcross(element); at; at = parentAcross(at)) {
+      const layer = toRgba(getComputedStyle(at).backgroundColor, paint)
+
+      if (!layer) return null
+      if (layer[3] === 0) continue
+      layers.push(layer)
+      if (layer[3] === 1) break
+    }
+
+    return layers.reduceRight<Rgba>((under, layer) => over(layer, under), [255, 255, 255, 1])
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Whether the widget can show through to the host's page: its own text clears
+ * `SURFACE_CONTRAST` on the background behind it. If so, `surface` is that background, for what
+ * has to cover the rows scrolling under it (a sticky band) to paint in. If not, or where the host
+ * cannot be read, the widget takes its own background (`surface` undefined).
+ *
+ * Read again when the theme changes, since that changes the widget's text color.
+ */
+export function useHostSurface(
+  box: HTMLElement | null,
+  theme: string,
+): { shows: boolean; surface?: string } {
+  const [answer, setAnswer] = useState<{ shows: boolean; surface?: string }>({ shows: false })
+
+  useLayoutEffect(() => {
+    if (!box) return setAnswer({ shows: false })
+
+    try {
+      const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+      const behind = paint && backgroundBehind(box, paint)
+      const text = paint && toRgba(getComputedStyle(box).color, paint)
+
+      if (!behind || !text) return setAnswer({ shows: false })
+
+      const shows = contrastRatio(over(text, behind), behind) >= SURFACE_CONTRAST
+
+      setAnswer(shows ? { shows, surface: `rgb(${behind.slice(0, 3).join(' ')})` } : { shows })
+    } catch {
+      setAnswer({ shows: false })
+    }
+  }, [box, theme])
+
+  return answer
+}

@@ -15,7 +15,7 @@ export type NearMeStatus = 'idle' | 'locating' | 'failed'
 
 /**
  * The place search's "Find my location": asks for a position only when pressed, through the
- * locator the map's find-me shares (`useLocator`), and answers with a place in the same terms as a
+ * locator the map's control answers (`useLocator`), and answers with a place in the same terms as a
  * typed search (`locatedPlace`), waiting briefly for the place's name.
  *
  * `status` is busy while either control's request is out, and `'failed'` only after this

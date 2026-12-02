@@ -318,11 +318,6 @@
               "default": "We couldn’t get your location. Search for a place instead.",
               "description": "Shown when the browser does not supply the visitor’s location: under the place search after its “Find my location”, and under the heading of the dialog the map’s locate button opens. A full sentence, not a control label."
             },
-            "location_not_available": {
-              "type": "string",
-              "default": "Location not available",
-              "description": "Label of the geolocate control once the browser has refused or failed to supply a location, and the heading of the dialog that reports that failure."
-            },
             "expand": {
               "type": "string",
               "default": "Expand map",
@@ -1115,7 +1110,7 @@
         "view_list": {
           "type": "string",
           "default": "List",
-          "description": "View switch: the agenda list."
+          "description": "The inline toolbar's button from a calendar back to the list it was opened from."
         },
         "times_note": {
           "type": "string",
