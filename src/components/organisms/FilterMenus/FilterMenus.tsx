@@ -58,7 +58,7 @@ export type FilterMenusProps = {
   /**
    * Inline only: the row on one line where it fits its box, and one Filters button opening every
    * question in a modal where it would wrap. Laid out for the inline embed's toolbar: at the
-   * start where the embed stacks (a phone), at the end beside a list. `MapToolbar`'s row.
+   * start where the embed stacks (a phone), at the end beside a list. The inline toolbar's row (`InlineColumns`).
    */
   fit?: boolean
 }

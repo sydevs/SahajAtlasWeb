@@ -75,7 +75,7 @@ describe('the Mapbox wordmark and attribution corners', () => {
 
       expect(theirs, `mapbox-gl's own .${name}`).toMatch(selector)
       expect(ours, `globals.css targets .${name}`).toMatch(
-        new RegExp(`\\.sy-map-controls [^{]*\\.${name}(?![\\w-])`),
+        new RegExp(`\\.sy-map-corner [^{]*\\.${name}(?![\\w-])`),
       )
     }
   })

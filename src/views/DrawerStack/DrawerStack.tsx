@@ -39,7 +39,7 @@ import {
   useIsShortViewport,
   useIsWide,
 } from '@/config/responsive'
-import { useBrowsedCountry, useMapControls, useSheetCover } from '@/config/store'
+import { useBrowsedCountry, useMapCorner, useSheetCover } from '@/config/store'
 import { frameElement, overlayContainer } from '@/lib/overlay'
 import {
   type StackEntry,
@@ -363,20 +363,20 @@ export function DrawerStack({
     return () => setSheetCover(null)
   }, [sheetCover, setSheetCover])
 
-  // The sheet's near-full stop covers the map's control column all but its top edge, which would
-  // show as a row of slivers above the sheet. Everywhere else a drawer either leaves the column
-  // clear or covers it whole. The inline column is no sheet, so it never hides the inline map's.
-  // Any sheet that tall cuts through the column, so it goes; the filters, a form over the page, also
-  // dim what is left of the map above them.
+  // The sheet's near-full stop covers the map's corner all but its top edge, which would show as
+  // a row of slivers above the sheet. Everywhere else a drawer either leaves the corner clear or
+  // covers it whole. The inline column is no sheet, so it never hides the inline map's.
+  // Any sheet that tall cuts through the corner, so it goes; the filters, a form over the page,
+  // also dim what is left of the map above them.
   const dimmed = canCollapse && sheetTall && top?.kind === 'filters'
-  const controlsHidden = canCollapse && sheetTall
-  const setControlsHidden = useMapControls((s) => s.setHidden)
+  const cornerHidden = canCollapse && sheetTall
+  const setCornerHidden = useMapCorner((s) => s.setHidden)
 
   useEffect(() => {
-    setControlsHidden(controlsHidden)
+    setCornerHidden(cornerHidden)
 
-    return () => setControlsHidden(false)
-  }, [controlsHidden, setControlsHidden])
+    return () => setCornerHidden(false)
+  }, [cornerHidden, setCornerHidden])
 
   // Mirrors the active sheet's live top onto the sheet itself, every frame, so what reads it
   // tracks a drag without waiting for the snap to settle (map plus mobile only). It is what

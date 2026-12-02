@@ -257,7 +257,7 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   flag, and remounts on collapse, re-framing as its controller arrives. They share the padding
   store: `MapboxControllerProvider inline` writes nothing, since the store's margin-only default
   is its padding, and the expanded map's provider gives that default back when it unmounts.
-- **The inline map's controls sit in a toolbar above it** (`MapToolbar`), not on it, so the
+- **The inline map's controls sit in a toolbar above it** (`InlineColumns`), not on it, so the
   map's own corner (`MapCorner`) holds the credits alone: a list's Calendar or the calendar's List,
   then the filter buttons in their inline look. Only on the views whose results it filters — a
   class, its sign-up and the filters' own view have none, and their map starts level with the

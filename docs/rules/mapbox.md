@@ -375,14 +375,14 @@ out its own children: a slot the map's `controls` prop portals into, then the cr
 
 - **The controls are the floating filter buttons (`FilterMenus variant="floating"`), and
   nothing else.** The full and expanded maps hand them to the corner (`CornerFilters`,
-  `FullInterface`). The inline map hands the corner nothing: its toolbar (`MapToolbar`) sits above
+  `FullInterface`). The inline map hands the corner nothing: its toolbar (`InlineColumns`) sits above
   that map, and its corner holds the credits alone.
 - **The filter buttons show in the corner while `useFilterButtonsShown` holds** (the rule the
   Filters button and the list's filter tags read too): the panel sits beside the map, and
   neither the full-width calendar, the filters' own drawer, nor a class or its sign-up is on top.
   They cap their width against the map, which `globals.css` makes the size container, so they
   wrap rather than run under the side panel, and the credits move down under them as they do.
-- **The whole corner hides on `useMapControls().hidden`.** Today only the phone sheet's near-full
+- **The whole corner hides on `useMapCorner().hidden`.** Today only the phone sheet's near-full
   stop sets it, since there the sheet covers all of the corner but a sliver of its top; a drawer
   elsewhere leaves it clear or covers it whole. Anything else that covers the map, or takes these
   controls over itself, sets the same switch.

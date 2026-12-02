@@ -215,7 +215,7 @@ Ten stores, each the single source of truth for its own slice:
   provider renders `DrawerStack`, so a context would have to flow the wrong way, and
   the drawer must not import the map's hooks. It carries `null` wherever there is no
   bottom sheet, and the camera falls back to the open snap's height.
-- **`useMapControls`** — whether the map's top-right corner (its filter buttons, and the
+- **`useMapCorner`** — whether the map's top-right corner (its filter buttons, and the
   credits) is hidden; `store.ts`'s own docblock owns what the corner holds. `DrawerStack` sets it
   at the phone sheet's near-full stop, which covers all of the corner but a sliver of its top. A
   store for `useSheetCover`'s reason: whatever covers the map decides, `Mapbox/MapCorner` draws

@@ -318,7 +318,7 @@ export const useSheetCover = create<SheetCoverState>((set) => ({
   setBottom: (bottom) => set(() => ({ bottom })),
 }))
 
-type MapControlsState = {
+type MapCornerState = {
   /** True where something over the map leaves its corner no clean place to show. */
   hidden: boolean
   setHidden: (hidden: boolean) => void
@@ -329,7 +329,7 @@ type MapControlsState = {
  * the credits. Whatever covers the map decides, and the corner draws itself; like
  * `useSheetCover`, neither side renders the other's context.
  */
-export const useMapControls = create<MapControlsState>((set) => ({
+export const useMapCorner = create<MapCornerState>((set) => ({
   hidden: false,
   setHidden: (hidden) => set(() => ({ hidden })),
 }))

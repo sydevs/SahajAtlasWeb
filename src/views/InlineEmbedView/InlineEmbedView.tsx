@@ -46,8 +46,7 @@ import {
 } from '@/views/FullInterface'
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
 import { headingPlace, namesPagePlace } from '@/views/InlineEmbedView/heading-place'
-import { FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
-import { MapToolbar } from '@/components/organisms/MapToolbar'
+import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
 import {
   InlineAboveProvider,
   InlineAsideProvider,
@@ -326,7 +325,7 @@ function InlineMap() {
  * 30%, from 288px to 400px, to give the map their room.
  *
  * The map's controls sit in a toolbar above it, not on it (under it, stacked): a list's Calendar
- * and the filter buttons, in their inline look (`MapToolbar`). A class, its sign-up and the
+ * and the filter buttons, in their inline look (`FilterMenus fit`). A class, its sign-up and the
  * filters' own view have none.
  *
  * The view stories render one view in it, which is why it takes its content as children.
@@ -504,9 +503,13 @@ export function InlineColumns({
                   sidePanel && '@min-sy-panel:hidden',
                 )}
               >
-                <MapToolbar
-                  leading={<div ref={setTools} className="flex shrink-0 empty:hidden" />}
-                />
+                {/* A view's own control leads it (`InlineTools`: a list's Calendar, the calendar's
+                    List), then the filter buttons, on one line where they fit. One gap between
+                    every control. */}
+                <div className="flex items-start gap-2">
+                  <div ref={setTools} className="flex shrink-0 empty:hidden" />
+                  <FilterMenus fit />
+                </div>
               </div>
             )}
             <div

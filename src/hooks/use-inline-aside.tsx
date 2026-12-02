@@ -39,7 +39,7 @@ export function InlineAbove({ children }: { children: ReactNode }) {
 }
 
 /**
- * `toolbar` is the start of the `MapToolbar` above the inline embed's map, for a view's own
+ * `toolbar` is the start of the toolbar above the inline embed's map, for a view's own
  * control that belongs beside the filter buttons: a list's Calendar, or the calendar's List. It is
  * `null` where that row is not on screen (a map-less embed, the side filters at full width), and
  * the view keeps the control in its own row. The whole value is `null` outside the inline embed.

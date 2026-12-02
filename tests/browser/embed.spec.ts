@@ -150,8 +150,8 @@ test('a narrow inline calendar leaves the map its credits', async ({ page }) => 
     },
   )
   // The corner, not the credits button: the lane's fixture style credits nobody, so Mapbox draws
-  // none. What a tall stop would do is hide the whole corner (`useMapControls().hidden`).
-  await expect(atlas.locator('.sy-map-controls')).toHaveCSS('visibility', 'visible')
+  // none. What a tall stop would do is hide the whole corner (`useMapCorner().hidden`).
+  await expect(atlas.locator('.sy-map-corner')).toHaveCSS('visibility', 'visible')
 })
 
 // WeMeditate's own atlas page never scrolls: its shell clips whatever grows past it. So the widget

@@ -653,29 +653,29 @@ html.sy-atlas {
    `attribution.test.ts` fails if a mapbox-gl upgrade renames the classes this targets. */
 /* Under the filter buttons' rounded end while closed; open, it grows leftward from there. With
    nothing above it, as on the inline map, it sits on the corner's own inset. */
-.sy-map-controls .mapboxgl-ctrl-attrib.mapboxgl-compact {
+.sy-map-corner .mapboxgl-ctrl-attrib.mapboxgl-compact {
   margin: 0;
   float: none;
 }
 
-.sy-map-controls:has(> div:first-child:not(:empty)) .mapboxgl-ctrl-attrib.mapboxgl-compact {
+.sy-map-corner:has(> div:first-child:not(:empty)) .mapboxgl-ctrl-attrib.mapboxgl-compact {
   margin-right: 8px;
 }
 
 /* No `relative` beside the utility: Mapbox already makes this button `position: absolute`, which
    anchors the tap area as well, and `relative` would unpin it. */
-.sy-map-controls .mapboxgl-ctrl-attrib-button {
+.sy-map-corner .mapboxgl-ctrl-attrib-button {
   @apply touch-target;
 }
 
 /* Mapbox draws its own blue halo on its credits button, even for a mouse click. It and the rest of
    Mapbox's focusable parts take the widget's outline instead. */
-.sy-map-controls .mapboxgl-ctrl-attrib-button:focus {
+.sy-map-corner .mapboxgl-ctrl-attrib-button:focus {
   box-shadow: none;
 }
 
-.sy-map-controls .mapboxgl-ctrl-attrib-button:focus-visible,
-.sy-map-controls .mapboxgl-ctrl-attrib a:focus-visible,
+.sy-map-corner .mapboxgl-ctrl-attrib-button:focus-visible,
+.sy-map-corner .mapboxgl-ctrl-attrib a:focus-visible,
 .mapboxgl-canvas:focus-visible,
 .mapboxgl-ctrl-logo:focus-visible {
   @apply focus-outline;
