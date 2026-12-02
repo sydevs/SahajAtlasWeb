@@ -65,7 +65,7 @@ paths:
     overwrites an edit an editor made.
   - **A key SahajCloud's own server reads is declared here too, carrying `reader`**
     (sydevs/SahajCloud#1324): `emails` is its registrant mail, `seo` the atlas landing page's
-    `<head>`, `event.title` its auto-titles, `common.chrome.widget_label` that page's fallback
+    `<head>`, `event.auto_title` its auto-titles, `common.chrome.widget_label` that page's fallback
     `<title>`, and `submit` the flow #318 will render. One file therefore answers who may name an
     atlas translation key.
     ⚠ **That holds only once sydevs/SahajCloud#1324 drops SahajCloud's own fragment, and it has

@@ -121,7 +121,7 @@ pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
   key; there is no committed snapshot and no `pnpm sync:translations` any more. **Do not hand-edit
   copy for a live widget here** — wording in every language, English included, is edited in
   SahajCloud's admin, and a `default` is only where a key starts. **This file declares the keys
-  SahajCloud's own server reads too** — `emails`, `seo`, `event.title`,
+  SahajCloud's own server reads too** — `emails`, `seo`, `event.auto_title`,
   `common.chrome.widget_label` and `submit` — each marked `reader`, which keeps it out of the boot
   English, the `t()` key type and the bundle, and a marked TAB out of the widget's `select`
   (sydevs/SahajCloud#1324).

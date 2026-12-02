@@ -277,7 +277,7 @@ describe('the declaration', () => {
   it('marks every node SahajCloud reads for itself, and names the one reader', () => {
     // These keys are declared here and rendered by nothing in this repo (sydevs/SahajCloud#1324):
     // `emails` is the registrant mail SahajCloud sends, `seo` the atlas landing page's `<head>`,
-    // `event.title` its auto-titles, `common.chrome.widget_label` that page's fallback `<title>`,
+    // `event.auto_title` its auto-titles, `common.chrome.widget_label` that page's fallback `<title>`,
     // and `submit` the flow #318 will render. The mark is what keeps them out of the boot
     // English, the `t()` key type and the widget's `select` — so a mark that goes missing ships
     // email copy to every visitor, and one whose value is misspelled excuses a key from BOTH
@@ -287,7 +287,7 @@ describe('the declaration', () => {
     expect(
       marked.map(([key]) => key),
       'a node SahajCloud reads, and only those',
-    ).toEqual(['common.chrome.widget_label', 'event.title', 'submit', 'seo', 'emails'])
+    ).toEqual(['common.chrome.widget_label', 'event.auto_title', 'submit', 'seo', 'emails'])
 
     expect(
       [...new Set(marked.map(([, node]) => node.reader))],
