@@ -390,14 +390,13 @@ describe('routeFromPathname', () => {
 // green for each, so neither property was covered before.
 describe('hrefFor and pathHrefFor on the shared query editor', () => {
   /**
-   * ⚠ This is the trap the move had to avoid, and the reason `hrefFor` calls
-   * `searchWith` (the string editor), instead of `hrefWith` (the URL wrapper).
+   * ⚠ This is the trap the move had to avoid: an editor that answers `''` when nothing
+   * changes, which reads as "leave the URL alone" and is right for a caller clearing a
+   * parameter it may not find.
    *
-   * `hrefWith` answers `''` when the value is already there. Its two callers,
-   * `publishLocale` and `clearFeedback`, both mean "leave the URL alone" by
-   * it. `hrefFor` feeds `createHref` for every `<Link>`, and a link to the
-   * route already on screen is the commonest case in the whole app. So `''`
-   * there blanks the href of every self-link on the page.
+   * `hrefFor` feeds `createHref` for every `<Link>`, and a link to the route already on
+   * screen is the commonest case in the whole app. So `''` there blanks the href of every
+   * self-link on the page.
    */
   it('still returns a URL when the route is already the current one', () => {
     const href = 'https://host.example/p?atlas=/gb/london'

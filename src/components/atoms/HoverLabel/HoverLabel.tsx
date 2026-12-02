@@ -29,8 +29,6 @@ const label = tv({
 export type HoverLabelProps = {
   /** The visible label. It is the control's accessible name, so the two never disagree. */
   text: string
-  /** Hides the label while something else owns the control, such as its open menu. */
-  suppressed?: boolean
   /** The control: one element whose root is a `<button>`, drawn on top of the pill. */
   children: ReactElement
 }
@@ -62,16 +60,16 @@ function trackInput() {
  * grows leftward, for the map's right-hand column, and rightward where the frame (or the window)
  * leaves it no room on the left.
  *
- * ⚠ A focus opens it only when the last input was a key. A menu that closes hands focus back to
- * its trigger, and Chrome calls that returned focus `:focus-visible` even after a mouse click, so
- * the settings cog otherwise lit its own label every time its menu closed.
+ * ⚠ A focus opens it only when the last input was a key. A menu or dialog that closes hands focus
+ * back to its trigger, and Chrome calls that returned focus `:focus-visible` even after a mouse
+ * click, so a labelled trigger would otherwise light its label every time it closed something.
  */
-export function HoverLabel({ text, suppressed = false, children }: HoverLabelProps) {
+export function HoverLabel({ text, children }: HoverLabelProps) {
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [side, setSide] = useState<'left' | 'right'>('left')
   const pillRef = useRef<HTMLSpanElement>(null)
-  const open = (hovered || focused) && !suppressed
+  const open = hovered || focused
   const { root, pill } = label({ open, side })
 
   // Measured as it opens, never on render: the pill is in the DOM at zero opacity, so its width is

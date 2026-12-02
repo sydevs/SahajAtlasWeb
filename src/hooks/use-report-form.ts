@@ -20,12 +20,11 @@ const formIdFrom = (config: AtlasConfig | undefined): number | null =>
 /**
  * Whether this atlas offers the report path at all.
  *
- * It gates every entry point — the settings row directly, and the error fallbacks through
- * `visibleActions`' `canReport` limit — and answers off the CONFIG alone, a round trip ahead of
- * the form itself.
+ * It gates every entry point — the error fallbacks, through `visibleActions`' `canReport` limit —
+ * and answers off the CONFIG alone, a round trip ahead of the form itself.
  *
- * ⚠ **The read stays deliberately non-suspending, in both queries.** Two of the three callers are
- * error fallbacks: a gate that suspended would blank the screen a viewer reached BECAUSE
+ * ⚠ **The read stays deliberately non-suspending, in both queries.** Its callers are error
+ * fallbacks: a gate that suspended would blank the screen a viewer reached BECAUSE
  * something already failed, and one that threw would take that screen down with it. The form read
  * is mounted here rather than awaited, so it happens while the page is still healthy — the report
  * path is mostly reached FROM a failure, often the network, and a read fired at that moment would

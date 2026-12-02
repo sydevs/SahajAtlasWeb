@@ -59,9 +59,9 @@ describe('the Mapbox wordmark and attribution corners', () => {
     expect(cornerIn(map, 'logoPosition')).toBe('bottom-right')
   })
 
-  it('seats the credits beside the column through class names mapbox-gl still renders', () => {
+  it('seats the credits under the controls through class names mapbox-gl still renders', () => {
     // A mapbox-gl upgrade that renamed these would bring back Mapbox's corner margin and float
-    // inside the column, and drop the touch tap area, without a sound. Mapbox's own sheet is what
+    // inside the control, and drop the touch tap area, without a sound. Mapbox's own sheet is what
     // says whether a name is still rendered, so each must be in both.
     const ours = read(STYLES)
     const theirs = read(MAPBOX_STYLES)

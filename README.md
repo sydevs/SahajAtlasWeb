@@ -48,25 +48,21 @@ origin. So your privacy notice, not ours, has to describe it. This section
 lists every request the widget makes to a party other than you and
 SahajCloud, and every key it stores.
 
-**It sets no cookies.** It stores four keys under your origin. Two are its
+**It sets no cookies.** It stores three keys under your origin. One is its
 own, written inside a `try`/`catch` so a sandboxed iframe, or a privacy mode
 that refuses storage, degrades gracefully. Two are written by Mapbox GL:
 
 | Key                                | Store            | Holds                                                      | Lifetime            |
 | ---------------------------------- | ---------------- | ---------------------------------------------------------- | ------------------- |
-| `atlas.theme`                      | `localStorage`   | the viewer's light/dark/auto choice                        | until cleared       |
 | `atlas.geolocationPromptDismissed` | `sessionStorage` | that they removed the guessed town from "classes near you" | the browser session |
 | `mapbox.eventData:<token>`         | `localStorage`   | Mapbox GL's own telemetry bookkeeping                      | until cleared       |
 | `mapbox.eventData.uuid:<token>`    | `localStorage`   | a persistent anonymous id Mapbox generates                 | until cleared       |
 
-Two notes. **`theme` used to carry no namespace** — the bare string `theme`
-— so a page storing its own light/dark preference under that name had it
-read and overwritten. That is fixed: the key is now `atlas.theme`, and the
-widget reads the old bare key once and never writes it, so nobody loses an
-existing choice. The two `mapbox.*` keys appear only when the map renders,
+The colour scheme is not stored: it follows the visitor's system setting, or
+the host's `theme` parameter. The two `mapbox.*` keys appear only when the map renders,
 so `map=false` removes them.
 
-The language picker persists **nothing** — i18next's detector would cache
+Language detection persists **nothing** — i18next's detector would cache
 `i18nextLng` on your origin by default, and that write is off. The language
 comes from a `?locale=` on your page's URL, then the loader script's `locale=`,
 then your page's `<html lang>`, then the browser, per page load.

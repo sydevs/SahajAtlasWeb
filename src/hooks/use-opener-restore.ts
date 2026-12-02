@@ -16,8 +16,8 @@ import { widgetOverlayContainer } from '@/lib/overlay'
  * ⚠ **`Dialog.Trigger asChild` is the platform's answer, and no opener here can take it.** A
  * trigger renders inside `Dialog.Root`, and none of the three does: `Map.tsx`'s failure dialog
  * is opened by mapbox-gl's own locate button, from an async `onError`; `ReportIssueModal`'s
- * opener is a settings-menu item that has unmounted by the time the dialog closes, leaving the
- * ref null; and the compact embed is expanded through the `useExpansion` seam, from a control
+ * openers are error fallbacks in other subtrees, which `openReport` reaches through a store;
+ * and the compact embed is expanded through the `useExpansion` seam, from a control
  * in another subtree. Radix's `FocusScope` does hold the right node — the #236 patch resolves
  * that read through the shadow boundary — but `DialogContent` composes
  * `event.preventDefault(); triggerRef.current?.focus()` after the caller's handler, so without
@@ -44,11 +44,11 @@ import { widgetOverlayContainer } from '@/lib/overlay'
  * legitimately empty on two real paths: a dialog open on its first render, where the recorder
  * never ran, and the Safari/Firefox click above.
  *
- * ⚠ **A caller may have a better answer, and one does.** `ReportIssueModal` captures its
- * opener at CLICK time (`reportReturnFocus`, `config/store.ts`), which survives a
- * settings-menu item unmounting before the dialog mounts — a case the recorder here cannot
- * see. `ModalContent` runs the caller's handler first and this one only if that handler left
- * the default alone, so the two are a chain rather than a duplicate.
+ * ⚠ **A caller with a better answer takes `onCloseAutoFocus` instead.** `ModalContent` runs the
+ * caller's handler first and this one only if that handler left the default alone, so the two are
+ * a chain rather than a duplicate. ⚠ **An opener that unmounts before the dialog mounts is the one
+ * case the recorder cannot see**, and nothing in the app has one: every opener stays mounted
+ * behind the dialog it opened.
  *
  * @param open Whether the dialog is open. The recorder runs only while it is not.
  */

@@ -9,8 +9,6 @@ import { LocateFixed } from 'lucide-react'
 import { Button } from '@/components/atoms/Button'
 import { Spinner } from '@/components/atoms/Spinner'
 import { HoverLabel } from '@/components/atoms/HoverLabel'
-import { SettingsMenu } from '@/components/molecules/SettingsMenu'
-import { useIsShortViewport } from '@/config/responsive'
 import { useMapControls } from '@/config/store'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useLocateState } from '@/hooks/use-locator'
@@ -24,28 +22,22 @@ import { useLocateState } from '@/hooks/use-locator'
  * it keeps Mapbox's own look.
  */
 class ControlColumn implements IControl {
+  /** Find-me, or on a computer the filter buttons in its place: the two never show together. */
   readonly slot = document.createElement('div')
-  /** The filter buttons beside the column, on a computer. */
-  readonly menuSlot = document.createElement('div')
   private readonly root = document.createElement('div')
-  private readonly column = document.createElement('div')
 
   constructor(private readonly attribution: AttributionControl) {
     // The top inset clears a phone's status bar where `viewport-fit=cover` runs the map beneath
-    // it.
+    // it. ⚠ The 10px gap is the credits' 44px tap area overhanging its 24px button on a touch
+    // screen: any less and the control above it takes the shared pixels.
     this.root.className =
-      'sy-map-controls pointer-events-auto mt-[calc(16px+env(safe-area-inset-top,0px))] mr-4 flex items-start gap-2'
-    // ⚠ The 10px gap is the credits' 44px tap area overhanging its 24px button on a touch screen:
-    // any less and the button above it takes the shared pixels.
-    this.column.className = 'flex flex-col items-end gap-2.5'
-    this.column.append(this.slot)
-    this.root.append(this.menuSlot, this.column)
+      'sy-map-controls pointer-events-auto mt-[calc(16px+env(safe-area-inset-top,0px))] mr-4 flex flex-col items-end gap-2.5'
+    this.root.append(this.slot)
   }
 
-  // The credits sit under the buttons, so nothing beside the column has to clear them, and open
-  // leftward from there.
+  // The credits sit under the slot, right-aligned, and open leftward from there.
   onAdd(map: MapboxMap) {
-    this.column.append(this.attribution.onAdd(map))
+    this.root.append(this.attribution.onAdd(map))
 
     return this.root
   }
@@ -65,12 +57,11 @@ type MapControlsProps = {
   onLocate: () => void
   /** The find-me button, so the location dialog can hand focus back to it. */
   locateRef: Ref<HTMLButtonElement>
-  /** The filter buttons, shown beside the column while `useFilterButtonsShown` holds. */
+  /** The filter buttons, shown in find-me's place while `useFilterButtonsShown` holds. */
   filterMenus?: ReactNode
 }
 
-// Memoised: the map re-renders on every hover and camera write, and the settings menu under this
-// is the heaviest thing it would otherwise redraw each time.
+// Memoised: the map re-renders on every hover and camera write, and nothing here changes with it.
 export const MapControls = memo(function MapControls({
   onLocate,
   locateRef,
@@ -81,9 +72,6 @@ export const MapControls = memo(function MapControls({
   const { phase: locate } = useLocateState()
   const hidden = useMapControls((s) => s.hidden)
   const menusShown = useFilterButtonsShown()
-  // A phone on its side is too short for a column, so the buttons run as a row there, clear of
-  // the short window's sheet, which `DrawerStack` caps by the same signal.
-  const short = useIsShortViewport()
   // `compact` keeps the credits a round button until opened, not a strip of text across the map.
   // Its toggle's name stays in Mapbox's English: it labels legally required credits, not a
   // feature (sydevs/SahajCloud#1032).
@@ -98,40 +86,38 @@ export const MapControls = memo(function MapControls({
 
   return (
     <>
-      {menusShown && createPortal(filterMenus, column.menuSlot)}
       {createPortal(
-        <div className={short ? 'flex flex-row gap-2' : 'flex flex-col gap-2'}>
-          {/* The filter buttons' Near me asks the same question, through the same control. */}
-          {!menusShown && (
-            <HoverLabel text={locateLabel}>
-              <Button
-                ref={locateRef}
-                isIconOnly
-                aria-busy={locate === 'locating' || undefined}
-                aria-label={locateLabel}
-                radius="full"
-                variant="floating"
-                onClick={onLocate}
-              >
-                {locate === 'locating' ? (
-                  <Spinner decorative color="current" size="sm" />
-                ) : (
-                  <LocateFixed
-                    className={
-                      locate === 'found'
-                        ? 'text-primary-11'
-                        : locate === 'failed'
-                          ? 'text-danger-11'
-                          : undefined
-                    }
-                    size={20}
-                  />
-                )}
-              </Button>
-            </HoverLabel>
-          )}
-          <SettingsMenu labelled align="end" />
-        </div>,
+        menusShown ? (
+          filterMenus
+        ) : (
+          // The filter buttons' Near me asks the same question, through the same control.
+          <HoverLabel text={locateLabel}>
+            <Button
+              ref={locateRef}
+              isIconOnly
+              aria-busy={locate === 'locating' || undefined}
+              aria-label={locateLabel}
+              radius="full"
+              variant="floating"
+              onClick={onLocate}
+            >
+              {locate === 'locating' ? (
+                <Spinner decorative color="current" size="sm" />
+              ) : (
+                <LocateFixed
+                  className={
+                    locate === 'found'
+                      ? 'text-primary-11'
+                      : locate === 'failed'
+                        ? 'text-danger-11'
+                        : undefined
+                  }
+                  size={20}
+                />
+              )}
+            </Button>
+          </HoverLabel>
+        ),
         column.slot,
       )}
     </>

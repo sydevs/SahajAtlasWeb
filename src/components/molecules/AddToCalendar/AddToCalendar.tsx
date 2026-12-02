@@ -81,9 +81,8 @@ function downloadEventIcs(event: IcsEventInput) {
 export function AddToCalendar({ event }: AddToCalendarProps) {
   const { t } = useTranslation()
 
-  // `modal={false}`: this opens inside a vaul drawer (`Menu`'s docblock).
   return (
-    <Menu modal={false} rows="stacked">
+    <Menu rows="stacked">
       <Menu.Trigger asChild>
         <Button className="w-full" color="secondary" variant="flat">
           <CalendarPlus size={16} />
