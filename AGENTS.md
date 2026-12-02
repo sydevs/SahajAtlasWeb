@@ -49,22 +49,6 @@ experience, with a country → region → area → venue → event hierarchy.
   release, and did. Take both lines from the session's own attribution, or read them off
   `git log` when unsure.
 
-Offer the filters open beside the inline map as an embed choice, `filters=side`, for sites such as ShriMataji.org whose visitors know a filter sidebar. Keep Devindra's buttons the default. Show the panel from a 1020px content column, and narrow the list to fit the embed's width.
-Keep that panel compact, 240px wide: In person and Online in a column (asked only where the place
-has online classes), Day and Language as dropdowns, Time of day inside More filters. Beside the
-panel the city or postcode search stays at the top of the screen while the list scrolls. With the
-panel showing, drop the settings cog and its row, and let the map fill its column. Offer
-`heading=false` for a page that titles the place itself, as ShriMataji.org's do; a class keeps its
-title. A page's starting place is the existing `atlas=` parameter.
-
-No filter surface asks Where (the buttons, the phone's Filters, the side panel, the filters
-drawer): the city or postcode search asks it. Online or in person is its own button where the
-buttons show, and find-me stays beside them.
-
-On a computer with a mouse, the inline map works as a map: drag, pins, hover, keyboard, and
-Ctrl/⌘ + scroll to zoom, while a plain scroll moves the page. On touch it stays a still picture
-that a tap expands. "Expand map" stays on both.
-
 ## Project overview
 
 | Concern  | Choice                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
