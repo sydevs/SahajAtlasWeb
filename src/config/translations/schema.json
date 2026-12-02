@@ -1322,7 +1322,7 @@
             },
             "add_hint": {
               "type": "string",
-              "default": "Run one, or know of one? Our admins check it before it appears.",
+              "default": "Run one, or know of one? Our team checks it before it appears.",
               "description": "Line under the add-a-class row."
             },
             "title_add": {
@@ -1389,7 +1389,7 @@
             },
             "type_label": {
               "type": "string",
-              "default": "How does it meet?",
+              "default": "Is it in person or online?",
               "description": "Label of the in-person or online choice."
             },
             "offline_hint": {
@@ -1449,7 +1449,7 @@
             },
             "online_url_help": {
               "type": "string",
-              "default": "The link people use to join. It’s shared with people who sign up.",
+              "default": "The link people use to join. It’s shared with people who register.",
               "description": "Help under the join link field."
             },
             "online_url_keep": {
@@ -1481,7 +1481,7 @@
           "properties": {
             "title": {
               "type": "string",
-              "default": "When does it meet?",
+              "default": "When does the class meet?",
               "description": "Heading of the Time step."
             },
             "how_often": {
@@ -1591,7 +1591,7 @@
             },
             "ends_toggle": {
               "type": "string",
-              "default": "It ends on a set date",
+              "default": "It has an end date",
               "description": "Checkbox for a repeating class with a last date, such as a course."
             },
             "last_class": {
@@ -1648,7 +1648,7 @@
             },
             "contact_help": {
               "type": "string",
-              "default": "Shown on the listing so newcomers can ask before they come. Adding a class for someone else? Use their details, not yours.",
+              "default": "Shown on the class page so newcomers can ask before they come. Adding a class for someone else? Use their details, not yours.",
               "description": "Help under the contact heading."
             }
           },
@@ -1665,7 +1665,7 @@
             },
             "toggle": {
               "type": "string",
-              "default": "Show a contact on the listing",
+              "default": "Show a contact on the class page",
               "description": "Switch over the contact fields on Details. Off, the listing shows no contact, and a correction clears the one it has."
             },
             "name_label": {
@@ -1751,12 +1751,12 @@
           "properties": {
             "title": {
               "type": "string",
-              "default": "Check your listing",
+              "default": "Check your class",
               "description": "Heading of Check for a new class."
             },
             "intro": {
               "type": "string",
-              "default": "Make sure everything is right, then add your email and send. Our admins check it before it goes on the map.",
+              "default": "Make sure everything is right, then add your email and send. Our team checks it before it goes on the map.",
               "description": "Line under the Check heading."
             },
             "edit": {
@@ -1791,12 +1791,12 @@
             },
             "sender_email_help": {
               "type": "string",
-              "default": "Only our admins see it, in case they have a question.",
+              "default": "Only our team sees it, in case we have a question.",
               "description": "Help under the About you heading."
             },
             "admin_note_label": {
               "type": "string",
-              "default": "Note for our admins",
+              "default": "Anything else we should know?",
               "description": "Label of the sender’s optional note."
             },
             "checking": {
@@ -1823,7 +1823,7 @@
             },
             "intro": {
               "type": "string",
-              "default": "Anyone who knows the class can suggest a correction. Our admins check it before anything changes.",
+              "default": "Anyone who knows the class can suggest a correction. Our team checks it before anything changes.",
               "description": "Line at the top of the correction’s first screen, under the panel heading."
             },
             "when": {
@@ -1838,7 +1838,7 @@
             },
             "details": {
               "type": "string",
-              "default": "Contact or other details are wrong",
+              "default": "The contact or other details are wrong",
               "description": "Answer: opens Details."
             },
             "nobody": {
@@ -1870,7 +1870,7 @@
             },
             "stopped_intro": {
               "type": "string",
-              "default": "Thanks for letting us know. Our admins will check it before anything changes.",
+              "default": "Thanks for letting us know. Our team will check it before anything changes.",
               "description": "Line under the stopped heading."
             },
             "stopped_placeholder": {
@@ -1910,7 +1910,7 @@
             },
             "nobody_intro": {
               "type": "string",
-              "default": "Sorry about the wasted trip. This goes to our admins, who can check with the host.",
+              "default": "Sorry about the wasted trip. This goes to our team, who can check with the host.",
               "description": "Line under the nobody-there heading."
             },
             "nobody_date": {
@@ -1935,7 +1935,7 @@
             },
             "details_label": {
               "type": "string",
-              "default": "What do you know?",
+              "default": "Anything else you can tell us?",
               "description": "Label of a report’s optional details."
             },
             "other_title": {
@@ -1945,7 +1945,7 @@
             },
             "other_label": {
               "type": "string",
-              "default": "Tell our admins",
+              "default": "Tell our team",
               "description": "Label of the something-else box. Required."
             },
             "other_placeholder": {
@@ -1972,7 +1972,7 @@
             },
             "intro": {
               "type": "string",
-              "default": "Only these changes are sent. Nothing changes until our admins approve it.",
+              "default": "Only these changes are sent. Nothing changes until our team approves it.",
               "description": "Line under the heading."
             },
             "was": {
@@ -2017,7 +2017,7 @@
             },
             "other": {
               "type": "string",
-              "default": "Information for our admins",
+              "default": "Your note",
               "description": "Row label of a something-else report."
             },
             "nobody_on": {
@@ -2084,7 +2084,7 @@
             },
             "address": {
               "type": "string",
-              "default": "The address is already on the listing.",
+              "default": "The address is already on the class page.",
               "description": "The picked street or postcode repeated in a name, building or room."
             },
             "free_words": {
@@ -2094,7 +2094,7 @@
             },
             "repeats": {
               "type": "string",
-              "default": "The listing already shows %{parts}, and a copy here can go out of date.",
+              "default": "The class page already shows %{parts}, and a copy here can go out of date.",
               "description": "Hint under the description when it repeats details the listing shows elsewhere. It never blocks. `%{parts}` = a list of `issue_*` words, joined with commas."
             },
             "issue_time": {
@@ -2146,7 +2146,7 @@
             },
             "join_link": {
               "type": "string",
-              "default": "This looks like the link to join, and the website is shown to everyone. Put it under “Link to join” in the Place step, which is shared only with people who sign up.",
+              "default": "This looks like the link to join, and the website is shown to everyone. Put it under “Link to join” in the Place step, which is shared only with people who register.",
               "description": "Error under the website field when it holds a Zoom, Meet or Teams link, or the class’s own joining link, which the listing keeps private."
             },
             "weekday": {
@@ -2208,38 +2208,38 @@
             },
             "body_check": {
               "type": "string",
-              "default": "The admins who look after classes in %{city} will check it before it appears on the map.",
+              "default": "The team that looks after classes in %{city} will check it before it appears on the map.",
               "description": "New class. `%{city}` = its city."
             },
             "body_check_no_city": {
               "type": "string",
-              "default": "Our admins will check it before it appears on the map.",
+              "default": "Our team will check it before it appears on the map.",
               "description": "New class with no city."
             },
             "body_correct": {
               "type": "string",
-              "default": "The admins who look after classes in %{city} will check it before anything changes on the listing.",
+              "default": "The team that looks after classes in %{city} will check it before anything changes on the class page.",
               "description": "Correction. `%{city}` = its city."
             },
             "body_correct_no_city": {
               "type": "string",
-              "default": "Our admins will check it before anything changes on the listing.",
+              "default": "Our team will check it before anything changes on the class page.",
               "description": "Correction with no city."
             },
             "body_report": {
               "type": "string",
-              "default": "The admins who look after classes in %{city} will read your report. It doesn’t change the listing.",
+              "default": "The team that looks after classes in %{city} will read your report. It doesn’t change the class page.",
               "description": "Report. `%{city}` = its city."
             },
             "body_report_no_city": {
               "type": "string",
-              "default": "Our admins will read your report. It doesn’t change the listing.",
+              "default": "Our team will read your report. It doesn’t change the class page.",
               "description": "Report with no city."
             },
             "back": {
               "type": "string",
-              "default": "Back to the map",
-              "description": "Receipt button that closes the panel."
+              "default": "Done",
+              "description": "Button that closes the receipt, back to whatever the flow was opened over."
             }
           },
           "additionalProperties": false
