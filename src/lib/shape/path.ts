@@ -22,9 +22,12 @@ import { filtersFromParams, filtersToParams } from './filters'
  * `%3F`, `%23`, `%25`, control characters) stays encoded, and a malformed escape is left as
  * it came — so `/a%2Fb` is one segment to every caller, not two.
  *
- * ⚠ NFC is ours alone: SahajCloud's `parseAtlasRoute` decodes without composing, so an NFD
- * address resolves here and 404s there, and the page's SEO canonical would then name a
- * different document than the page. `indexRegions` keys `bySlug` NFC to hold our half.
+ * ⚠ All three parsers must compose: this one, We Meditate's `canonicalAtlasRoute`, and
+ * SahajCloud's `parseAtlasRoute`. Where one does not, an NFD address resolves in some and not
+ * the others, and a page's SEO canonical then names a different document than the page.
+ * SahajCloud's half is sydevs/SahajCloud#1274's; until that lands it decodes without
+ * composing, so an NFD address resolves here and 404s there. `indexRegions` keys `bySlug` both
+ * ways besides, which covers a stored slug typed by hand in NFD.
  *
  * ⚠ Decode BEFORE `safePath`, never after: a route has to meet that guard as what it decodes
  * to. Segment by segment, so one malformed escape costs its own slug instead of the whole route.

@@ -31,6 +31,17 @@ describe('formatDistance', () => {
     expect(formatDistance(0.5, 'en-GB')).toBe('0.3 mi')
   })
 
+  // `regionalLocale` picks the tag's region for DATE ORDER, so a pt-BR visitor formats through
+  // `en-GB` and a zh-CN one through `en-US`. Their own region decides the unit instead.
+  it('takes the visitor region over the format locale when given one', () => {
+    expect(usesMiles('en-GB', 'BR')).toBe(false)
+    expect(usesMiles('en-US', 'CN')).toBe(false)
+    expect(usesMiles('en-CZ', 'GB')).toBe(true)
+
+    expect(formatDistance(3.6, 'en-GB', 'BR')).toBe('3.6 km')
+    expect(formatDistance(3.6, 'en-GB', 'GB')).toBe('2.2 mi')
+  })
+
   it('localizes the number and unit label', () => {
     // French: comma decimal separator + narrow no-break space (U+202F) before
     // the unit.

@@ -26,8 +26,8 @@ export const controlSurface = tv({
       /** No surface shows until hovered. Toolbar and header controls must recede. */
       ghost: 'bg-transparent',
       /**
-       * A control over the map or the page — "Expand map", "Close map", the floating cog: the
-       * app's own opaque surface, and a shadow lifting it off whatever moves behind it.
+       * A control over the map or the page — "Expand map", "Close map": the app's own opaque
+       * surface, and a shadow lifting it off whatever moves behind it.
        */
       floating: 'border bg-background shadow-lg',
       /** Text that reads as a link, in a line of copy or a short stack of ways out. */
@@ -146,8 +146,8 @@ export const controlSurface = tv({
       class: 'border-contrast-7 text-contrast-11 hover:bg-contrast-3',
     },
     // ⚠ The glyph rests at step 11 and darkens on hover, the same pair the `ghost` row below
-    // uses. The two are one set of neutral controls — the settings cog renders as either — so a
-    // step of their own here would rest the same cog at two different weights.
+    // uses. The two are one set of neutral controls, so a step of their own here would rest the
+    // same kind of control at two different weights.
     {
       color: 'neutral',
       variant: 'floating',

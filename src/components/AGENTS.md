@@ -213,7 +213,6 @@ shipping a narrow embed that quietly behaves like a desktop.
 | Filter buttons vs. the Filters button (`useFilterButtonsShown`)                                                                                                 | container (follows direction), or the inline mode                                      | The buttons show over the map wherever the panel sits beside it, wrapping where the map is narrow, and always in the inline embed's toolbar above its map. The full-width calendar carries them in its header instead (`isCalendarFullWidth`), except inline.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Sticky Register bar (`EventView`)                                                                                                                               | container                                                                              | A snap sheet can scroll the CTA out of sight. This is a property of the sheet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Map camera padding (`use-map-controller`)                                                                                                                       | container (the frame)                                                                  | Camera padding must agree with whatever picked the panel it pads around. Reads `frameElement()` — `null`, and so the viewport, wherever no frame exists.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Map controls: column vs row (`MapToolbar`)                                                                                                                      | viewport (via `useIsShortViewport`)                                                    | A phone on its side is too short for a column. The same answer caps the frameless phone sheet's stops (`DrawerStack`), so the row stays above that sheet's top.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Anchored-panel geometry — `lg:top-4`, the content-height cap, `lg:rounded-2xl` (Drawer atom)                                                                    | viewport (accepted residue)                                                            | #169 broke "viewport equals container". The expanded dialog is shorter than the window by the host's header. What survives is cosmetic float, rounding, and a panel as tall as its view.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Month's layout — day boxes or the dot grid (`MonthView`), and the drawer's width (`DrawerStack`: the Month takes the wide panel, the Week keeps the side panel) | container (via `useIsWideWidget`)                                                      | A fit question like the drawer's: a 7-column grid of named boxes needs the wide panel, and a 320px column gets the dot grid. A viewport read would draw boxes in a narrow embed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Modal box sizing                                                                                                                                                | container (the frame)                                                                  | Portals through `overlayContainer()`, so a frame contains and clips it on both axes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -248,7 +247,7 @@ once. The expanded map is `MapInterface`, the same interface without that boot.
 
 - **The content column is the same `DrawerStack`, `inline`.** It renders the top view inside
   `DrawerSlotsProvider mode="inline"` with no vaul root: the body does not scroll, a sticky
-  footer is static, there is no snap ladder, peek strip or cog, and no cross-fade — two layers
+  footer is static, there is no snap ladder or peek strip, and no cross-fade — two layers
   in flow would stack rather than overlap. `DrawerTitle`'s `isPlace` gives a region's title
   way to the page heading inline (`heading-place.ts` names the place, skipping venues).
 - **The map column is its own map**, in a box that takes the containing block with `contain:
@@ -258,21 +257,20 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   flag, and remounts on collapse, re-framing as its controller arrives. They share the padding
   store: `MapboxControllerProvider inline` writes nothing, since the store's margin-only default
   is its padding, and the expanded map's provider gives that default back when it unmounts.
-- **The inline map's controls sit in a toolbar above it**, not on it: `InlineColumns` renders
-  the `MapToolbar` organism `inline`, with the filter buttons in their inline look and the
-  settings menu, so the map's own corner (`MapCorner`) holds the credits alone. The page heading
-  runs across the top; side by side, the toolbar starts level with the content under it, and
-  sticks with the map. Over
-  the filters' own view, a class and its sign-up the buttons step aside and settings stands alone.
-  "Find my location" is the place search's, offered when its field is focused. A map-less embed has no toolbar, so its settings sit beside the
-  page heading. With the buttons there, the root view's header would hold nothing, so it draws
-  none (`useRootHeader`). The toolbar never wraps: where the filter row would, it gives way to one
-  Filters button opening every question in a `Modal` (`FilterPanelButton`). That is measured,
-  not a breakpoint, since the row's width follows its answers: a hidden copy of the row at its
-  natural width is held against the room the toolbar leaves it (`FitOrCollapse` in `MapToolbar`,
-  which renders the row itself from its `filters` flag). Stacked (under `@min-sy-cols:`), the row sits under the map strip, next to
-  the list it narrows, and starts at the left edge, settings apart at the end; beside a list, it
-  sits above the map, the buttons over the map's right.
+- **The inline map's controls sit in a toolbar above it** (`MapToolbar`), not on it, so the
+  map's own corner (`MapCorner`) holds the credits alone: a list's Calendar or the calendar's List,
+  then the filter buttons in their inline look. Only on the views whose results it filters — a
+  class, its sign-up and the filters' own view have none, and their map starts level with the
+  content. The page heading runs across the top; side by side, the toolbar starts level with the
+  content under it, and sticks with the map. "Find my location" is the place search's, offered
+  when its field is focused. A map-less embed has no toolbar. With the buttons there, the root
+  view's header would hold nothing, so it draws none (`useRootHeader`). The toolbar never wraps:
+  where the filter row would, it gives way to one Filters button opening every question in a
+  `Modal`. That is measured, not a breakpoint, since the row's width follows its answers: a hidden
+  copy of the row at its natural width is held against the room the toolbar leaves it
+  (`FilterMenus fit`, its story shows it). Stacked (under `@min-sy-cols:`), the toolbar sits under
+  the map strip, next to the list it narrows, and starts at the left edge, Clear ending the row;
+  beside a list, it sits above the map, the buttons over the map's right.
 - **A list's Calendar leads the inline toolbar, and the calendar's List takes its place.** The
   view renders the control, since it needs the drawer's `dismiss`, and `InlineTools` portals it
   into the toolbar's start (`hooks/use-inline-aside.tsx`). Where that row is not on screen — the
@@ -626,7 +624,7 @@ three things defeat it:
 
 ⚠ **Join the classes with `tv()`, never `clsx`, wherever a caller may pass its own position.**
 `relative` is later than `absolute` and `fixed` in Tailwind's own order, so a joined list wins
-the cascade and unpins the caller's control. `SettingsMenu`'s trigger carries that story.
+the cascade and unpins the caller's control (#432).
 
 **Keyboard focus is one outline: a control takes `focus-ring`, never its own `ring-*`.** A box
 whose focus lands on a hidden control inside it takes `focus-outline` behind its own state, as the
@@ -638,8 +636,8 @@ put on it.
 closing dropped the viewer on `<body>` (#432). `useOpenerRestore` (`src/hooks/`) is the one
 implementation for both — the `Modal` atom and `InlineEmbedView`'s expanded map — and its docblock
 owns the three measured properties that make it work. Read it before changing either dialog.
-`ReportIssueModal` adds a click-time capture in front of it; that is a chain, not a duplicate,
-and the comment there says why neither end is spare.
+⚠ It cannot see an opener that unmounts before the dialog mounts, and no dialog here has one, so
+a caller needs `onCloseAutoFocus` in front of it only once one does.
 
 **An accessible name must contain the control's own visible text** (WCAG 2.5.3): a speech-input
 viewer says what they can see. So a weekday pill reading `Mon` is named `Mon`, not `Monday`; a

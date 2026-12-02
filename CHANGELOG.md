@@ -23,6 +23,18 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Removed
 
+- **The settings button is gone, and the atlas picks its language and colours itself.** ([#588]) The cog
+  over the map, and the strip under a map-less embed that held it, are removed — a map-less embed
+  gains that 48px of list. The language follows your page's `<html lang>`, as it already did by
+  default, and a visitor can no longer switch it. The colour scheme follows the visitor's
+  operating-system setting, live (see `theme` under Added). "Report an issue" is still offered on
+  error screens.
+- **The widget no longer writes `?locale=` to your page's URL.** ([#588]) It still reads it, ahead of the
+  script's `locale`, so a link naming a language keeps working. `atlas` is now the only parameter
+  the widget writes.
+- **The widget no longer stores `atlas.theme` in `localStorage`** ([#588]), nor reads the legacy `theme`
+  key, so it stores nothing of its own under your origin but a session flag. A visitor's old
+  `atlas.theme` entry stays until their browser clears it, unread.
 - **The widget no longer contacts `ipwho.is`.** ([#525]) The visitor's approximate town and
   country now come from the widget's own origin: the loader imports
   `https://sahajatlas.com/geo.js`, which Cloudflare answers from the request itself, so no third
@@ -315,9 +327,9 @@ cover everything a host would notice since the widget was first deployed.
   40%; neither column goes under 352px. What the column shows fills its width, the registration form
   included. A class's Register and actions sit under the map; on a narrow widget, Register sticks to the
   bottom of the screen while the class is in view, and its actions follow its details. Above
-  the map, Where, When and Language buttons filter the classes, beside the settings menu, so the
-  map itself carries only its credits; under 512px wide, one Filters button opens every filter
-  in a modal instead. The inline map does not pan or zoom, and a tap anywhere on it opens the
+  the map, Online, When and Language buttons filter the classes, so the map itself carries only
+  its credits; where they would not fit on one line, one Filters button opens every filter in a
+  modal instead. The inline map does not pan or zoom, and a tap anywhere on it opens the
   expanded map. On every page the way back sits above the heading.
   A class's page is headed by the class's own name in its town, with larger, labelled facts beside the map; under its Register, a row of
   share targets and a link to report incorrect class details. A narrow widget stacks a short map strip above the classes; `map=false` shows
@@ -769,6 +781,12 @@ no-referrer`.
 
 ### Added
 
+- **`theme` on the script URL.** ([#588]) `theme=light` or `theme=dark` forces the colour scheme, in
+  any case; `auto`, the default, follows the visitor's system setting. ⚠ **Visible change: until now
+  every visitor saw the light theme unless they chose otherwise, and a visitor whose system is set
+  to dark now gets a dark atlas.** On a light page, add `theme=light` to keep it light. The frame URL
+  takes `theme` too.
+
 - **Share offers a QR code for posters.** ([#492]) A closed "QR code for posters" row under the
   share buttons opens a black-on-white code of the class's shared link and a "Download for
   printing" button (a PNG of about 1200 px). The code is drawn in the browser from a script
@@ -929,6 +947,17 @@ no-referrer`.
   region's URL slug, so a search engine was told a venue was called "r-do-catete-311". Such a
   place now carries no `name` at all, which is better structured data than a false one — the same
   rule `organizer` already follows. The town was and remains `addressLocality`, unaffected.
+
+- **A visitor whose region has no English data reads their own date order.** ([#568]) A browser
+  whose first language is pt-BR, ru-RU, tr-TR, es-MX, ar-EG or zh-CN kept its own clock but read
+  US month-first dates — "Fri, Nov 13" where it writes "Fri 13 Nov". Those visitors now read
+  their own order, their calendar's Month starts on their own first weekday, and their distances
+  stay in kilometres. A visitor whose region does have English data — the UK, the US, Germany,
+  Czechia, Australia, India — reads exactly as before. ⚠ A browser naming only `en`, with no
+  region at all, is now read as the US and shows miles; it showed kilometres before. The share
+  sheet's networks and the Directions menu's map apps are picked for that same region as soon as
+  the widget renders, instead of standing on the universal set until the approximate location
+  lands.
 
 - **A place page's search box no longer jumps down when the page finishes loading.** ([#565]) The
   loading screen draws the city's own subtitle under its name, as the loaded page does, so the
@@ -1593,6 +1622,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
   (`//evil.com`) and non-allowlisted-scheme hrefs. Defense in depth — no live hole was
   found. ([#111], [#136])
 
+[#568]: https://github.com/sydevs/SahajAtlasWeb/pull/568
 [#566]: https://github.com/sydevs/SahajAtlasWeb/pull/566
 [#560]: https://github.com/sydevs/SahajAtlasWeb/pull/560
 [#556]: https://github.com/sydevs/SahajAtlasWeb/pull/556
@@ -1729,3 +1759,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#542]: https://github.com/sydevs/SahajAtlasWeb/pull/542
 [#565]: https://github.com/sydevs/SahajAtlasWeb/pull/565
 [#572]: https://github.com/sydevs/SahajAtlasWeb/issues/572
+[#588]: https://github.com/sydevs/SahajAtlasWeb/pull/588

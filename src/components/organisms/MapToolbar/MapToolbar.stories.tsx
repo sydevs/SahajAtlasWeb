@@ -1,6 +1,5 @@
 import type { Story, StoryDefault } from '@ladle/react'
 
-import { type ReactNode } from 'react'
 import { CalendarDays } from 'lucide-react'
 
 import { StorySection, StoryWrapper } from '../../ladle'
@@ -19,55 +18,30 @@ const Calendar = () => (
   </Button>
 )
 
-/** A stand-in for the map behind the floating look. */
-const MapBackdrop = ({ children }: { children: ReactNode }) => (
-  <div className="flex h-56 justify-end rounded-lg bg-gray-4 p-4">{children}</div>
-)
-
 /**
- * MapToolbar — the map's toolbar: the filter buttons where they show, and the settings menu.
- *
- * **Floating** sits in the full map's top-right corner, over the credits (`MapCorner`); its
- * filter buttons show only while the panel sits beside a map (`useFilterButtonsShown`), which a
- * story alone has none of, so the Interactive story shows them. **Inline** is the toolbar above
- * the inline embed's map.
+ * MapToolbar — the toolbar above the inline embed's map, on the views whose results it filters: a
+ * view's own control at its start (a list's Calendar, the calendar's List), then the filter
+ * buttons fitted to one line (`FilterMenus fit`, whose own story shows the fitting). Inside a box
+ * standing in for the embed's width.
  */
 export const Default: Story = () => {
   return (
     <StoryWrapper>
       <StorySection
-        description="In the full map's corner: settings, naming itself on hover."
-        title="Floating"
-      >
-        <MapBackdrop>
-          <MapToolbar />
-        </MapBackdrop>
-      </StorySection>
-
-      <StorySection
-        description="The toolbar above the inline embed's map, beside a list: a list's Calendar at its start, the filter buttons over the map's right, then settings."
-        title="Inline"
+        description="Beside a list: the Calendar at the start, the filter buttons over the map's right."
+        title="Beside a list"
       >
         <div className="@container">
-          <MapToolbar filters leading={<Calendar />} variant="inline" />
+          <MapToolbar leading={<Calendar />} />
         </div>
       </StorySection>
 
       <StorySection
-        description="On a phone, over a map strip as wide as the page: the buttons would wrap, so one Filters button stands in, and everything but settings sits at the left edge."
-        title="Inline, on a phone"
+        description="On a phone, under a map strip as wide as the page: the buttons would wrap, so one Filters button stands in, beside the Calendar at the left edge."
+        title="On a phone"
       >
         <div className="@container w-[360px] max-w-full">
-          <MapToolbar filters leading={<Calendar />} variant="inline" />
-        </div>
-      </StorySection>
-
-      <StorySection
-        description="Over the filters' own view, which asks the same questions, and a class's page: settings alone."
-        title="Inline, without the filter buttons"
-      >
-        <div className="@container">
-          <MapToolbar variant="inline" />
+          <MapToolbar leading={<Calendar />} />
         </div>
       </StorySection>
 

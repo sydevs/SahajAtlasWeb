@@ -6,7 +6,7 @@ import clsx from 'clsx'
 
 import { StoryAddress, StorySection, StoryWrapper } from '../../ladle'
 
-import { FilterMenus, type FilterMenusProps, FilterPanelButton } from './FilterMenus'
+import { FilterMenus, type FilterMenusProps } from './FilterMenus'
 
 export default { title: 'Organisms' } satisfies StoryDefault
 
@@ -36,8 +36,8 @@ const Row = ({ variant, children }: { variant?: string; children: ReactNode }) =
  * FilterMenus — the filters on a computer: Online, pressed to show only online classes, then When
  * and Language, each opening a small menu with the same questions and live counts as the phone's
  * filters. Where is the place search's question, so no button asks it. They read and write the
- * URL, and every tap applies at once. The row is right-aligned, and Clear (an ×, named "Clear filters") leads it once
- * anything is chosen, so its arrival moves nothing already there.
+ * URL, and every tap applies at once. The row is right-aligned, and Clear (an ×, named "Clear
+ * filters") leads it once anything is chosen, so its arrival moves nothing already there.
  *
  * Each row below sits at its own address, so each is live. A set that matches nothing is not the
  * menus' to explain: the list of classes says so, with the way out (`FilterNotice`).
@@ -46,7 +46,7 @@ export const Default: Story = () => {
   return (
     <StoryWrapper>
       <StorySection
-        description="Inline (the default): smaller bordered buttons in a view's toolbar, as in the full-width calendar. Floating: buttons lifted off the map, beside its own controls."
+        description="Inline (the default): smaller bordered buttons in a view's toolbar, as in the full-width calendar. Floating: buttons lifted off the map, in its corner."
         title="Variants"
       >
         <div className="flex flex-col gap-4">
@@ -56,15 +56,24 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="What a toolbar shows where the row would wrap (MapToolbar measures it): one Filters button, counting the answers, opening every question in a modal."
-        title="The Filters button"
+        description="fit, for the inline embed's toolbar: one line where the row fits, one Filters button where it would wrap, opening every question in a modal. At the end beside a list (a box 720px or wider); at the start where the embed stacks, with Clear ending the row rather than leading it. The boxes stand in for the embed's own width."
+        title="Fitted to the toolbar"
       >
         <div className="flex flex-col gap-4">
-          {['/search', '/search?days=2&time=evening&langs=en'].map((path) => (
-            <StoryAddress key={path} path={path}>
-              <Row>
-                <FilterPanelButton />
-              </Row>
+          {[
+            { width: 800, label: 'Beside a list' },
+            { width: 560, label: 'Stacked' },
+            { width: 280, label: 'Too narrow for the row' },
+          ].map(({ width, label }) => (
+            <StoryAddress key={width} path="/search?format=online&days=2&time=evening">
+              <div className="@container max-w-full" style={{ width }}>
+                <p className="mb-1 text-xs text-gray-11">
+                  {label} · {width}px
+                </p>
+                <div className="flex rounded-lg border border-dashed border-divider p-2">
+                  <FilterMenus fit />
+                </div>
+              </div>
             </StoryAddress>
           ))}
         </div>

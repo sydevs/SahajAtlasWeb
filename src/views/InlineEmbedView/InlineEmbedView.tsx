@@ -19,7 +19,6 @@ import { Expand } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
-import { SettingsMenu } from '@/components/molecules'
 import { eventQuery, regionsQuery } from '@/config/api'
 import embed from '@/config/embed'
 import { useWidgetMode } from '@/config/mode'
@@ -148,7 +147,7 @@ const contentClass = `fixed inset-x-0 bottom-0 ${aboveHost} overflow-clip bg-bac
  * The map-first interface, over the host's page below its header.
  *
  * ⚠ **`contain: layout` is load-bearing, not an optimisation.** Everything rendered inside —
- * the map canvas, every drawer, the cog, "Close map" — is `position: fixed`, and without it
+ * the map canvas, every drawer, "Close map" — is `position: fixed`, and without it
  * they would resolve against the viewport and paint over the host's header.
  *
  * ⚠ That is the exact property `src/components/AGENTS.md` forbids on the SCOPE ROOT, for the
@@ -326,17 +325,17 @@ function InlineMap() {
  * beside the list, on the map (`SideFilters`) or in a column of their own after it, a list takes
  * 30%, from 288px to 400px, to give the map their room.
  *
- * The map's controls sit in a toolbar above it, not on it: the filter buttons, in their inline
- * look (one Filters button on a phone), and settings. Over the filters' own view, which asks the same questions, find-me stands
- * in for the buttons.
+ * The map's controls sit in a toolbar above it, not on it (under it, stacked): a list's Calendar
+ * and the filter buttons, in their inline look (`MapToolbar`). A class, its sign-up and the
+ * filters' own view have none.
  *
  * The view stories render one view in it, which is why it takes its content as children.
  */
 const CLASS_VIEWS = new Set<string>(['event', 'register'] satisfies StackEntry['kind'][])
-// The views the toolbar's filter buttons step aside on: the filters' own, which asks the same
-// questions, and a class and its sign-up, which filter nothing.
+// The views with no toolbar above the map: the filters' own, which asks the same questions, and
+// a class and its sign-up, which filter nothing.
 const NO_FILTER_MENUS = new Set<string>(['filters', ...CLASS_VIEWS])
-// The toolbar's distance above the map, `mt-3`, which is also the rows' gap.
+// The toolbar's distance above the map, `mt-3`.
 const TOOLBAR_GAP = 12
 
 // The side panel's 240px and its 16px inset from the map's edge (`w-[240px] end-4` below), which
@@ -493,27 +492,30 @@ export function InlineColumns({
             )}
             style={{ '--sy-beside-h': `${besideHeight}px` } as CSSProperties}
           >
-            <div
-              ref={setToolbar}
-              // Where the side panel shows, it asks the filter questions itself, and the host
-              // page's language and the visitor's own light or dark setting stand in for the
-              // settings menu, so the row has nothing left to hold.
-              className={clsx(
-                'order-last mt-3 @min-sy-cols:order-none @min-sy-cols:mt-0',
-                sidePanel && '@min-sy-panel:hidden',
-              )}
-            >
-              <MapToolbar
-                filters={filtering}
-                leading={<div ref={setTools} className="flex shrink-0 empty:hidden" />}
-                variant="inline"
-              />
-            </div>
+            {/* Only on the views whose results it filters: a class, its sign-up and the filters'
+                own view have nothing for it to hold. */}
+            {filtering && (
+              <div
+                ref={setToolbar}
+                // Where the side panel shows, it asks the filter questions itself, so the row has
+                // nothing left to hold.
+                className={clsx(
+                  'order-last mt-3 @min-sy-cols:order-none @min-sy-cols:mt-0',
+                  sidePanel && '@min-sy-panel:hidden',
+                )}
+              >
+                <MapToolbar
+                  leading={<div ref={setTools} className="flex shrink-0 empty:hidden" />}
+                />
+              </div>
+            )}
             <div
               // ⚠ `contain: layout` makes this box the containing block for the canvas, which is
               // fixed. `transform-gpu` gives WebKit's compositor the same box to clip it to (#424).
               className={clsx(
-                'relative h-[clamp(180px,33vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:mt-3 @min-sy-cols:aspect-square @min-sy-cols:h-auto',
+                'relative h-[clamp(180px,33vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto',
+                // Beside a list, under the toolbar's row where there is one.
+                filtering && '@min-sy-cols:mt-3',
                 // Mapbox's right-hand corners, the credits and the wordmark, move in beside it.
                 sidePanel &&
                   // ⚠ `w-full`: with an auto width, the square carries the height cap over to the
@@ -641,10 +643,12 @@ function InlineLayout() {
   const { hasMap } = useWidgetMode()
   const { expanded } = useExpansion()
   const host = useMemo(hostElement, [])
-  const stickTop = useHeaderOffset(host, 'stuck')
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  // Without a host element (the standalone page framed, a component library's story), the header
+  // is looked for outside the widget's own box.
+  const stickTop = useHeaderOffset(host ?? box, 'stuck')
   const [content, setContent] = useState<HTMLDivElement | null>(null)
   const boxed = useGrowHost(host, content)
-  const [box, setBox] = useState<HTMLDivElement | null>(null)
   const small = useTooSmall(box, boxed)
   const { theme } = useTheme()
   const surface = useHostSurface(box, theme)
@@ -713,21 +717,8 @@ function InlineLayout() {
             <MapProviders inline>
               <InlineColumns
                 heading={
-                  <div
-                    ref={heading}
-                    className="flex items-center gap-3 px-gutter"
-                    style={{ scrollMarginTop: top + 16 }}
-                  >
+                  <div ref={heading} className="px-gutter" style={{ scrollMarginTop: top + 16 }}>
                     <PlaceHeading />
-                    {/* With a map, settings sit in the toolbar above it. Without one, here. The
-                        negative end margin puts the 20px glyph, not its 32px (44px on touch) box,
-                        on the gutter. */}
-                    {!hasMap && (
-                      <SettingsMenu
-                        className="ms-auto -me-1.5 pointer-coarse:-me-3"
-                        variant="ghost"
-                      />
-                    )}
                   </div>
                 }
                 // The expanded dialog runs its own map, and two maps would fight over the one

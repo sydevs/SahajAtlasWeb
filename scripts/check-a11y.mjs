@@ -79,7 +79,7 @@ const AXE_PATH = '/__axe-core.js'
  * not turned on because it cannot answer the question here: it measures
  * `getBoundingClientRect`, which cannot see the absolutely-positioned `::after` the
  * `touch-target` utility draws, so it would fail every control the widget deliberately leaves
- * small — the 32px cog, the 16px slider thumb, the 12px chip close — while passing a 44px
+ * small — the 24px credits button, the 16px slider thumb, the 12px chip close — while passing a 44px
  * control an overlay covers. The hit-test probe below is what tells those two apart. Its
  * `target-offset` companion, the crowding rule, is the same story: the areas it would measure
  * are the drawn boxes, not the ones a finger reaches.

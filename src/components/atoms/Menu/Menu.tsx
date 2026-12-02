@@ -27,8 +27,6 @@ export const menuChrome = tv({
       /** A label over a sub-label, which needs the extra width and padding. */
       stacked: { surface: 'min-w-56', row: 'flex-col items-start px-3' },
     },
-    /** A SubTrigger row stays tinted while its submenu is open. */
-    submenus: { true: { row: 'data-[state=open]:bg-primary-3' } },
   },
   defaultVariants: { rows: 'inline' },
 })
@@ -37,30 +35,29 @@ type MenuRows = NonNullable<VariantProps<typeof menuChrome>['rows']>
 
 // The root publishes its variants and the parts read them, so no caller repeats a variant and no
 // part can be given one that disagrees with its siblings. `ToggleGroupContext` is the same seam.
-const MenuContext = createContext<{ rows: MenuRows; submenus: boolean }>({
-  rows: 'inline',
-  submenus: false,
-})
+const MenuContext = createContext<{ rows: MenuRows }>({ rows: 'inline' })
 
 const useMenuChrome = () => menuChrome(useContext(MenuContext))
 
 export type MenuProps = DropdownMenu.DropdownMenuProps & {
   rows?: MenuRows
-  submenus?: boolean
 }
 
 /**
  * A Radix dropdown menu. The root carries the skin for its parts and forwards everything else —
- * `modal`, `open`, `onOpenChange` — to Radix untouched.
+ * `open`, `onOpenChange` — to Radix untouched.
  *
- * ⚠ `modal` is deliberately not defaulted either way. A menu opening inside a vaul drawer passes
- * `modal={false}`, because Radix's scroll-lock and body pointer-events trap fight the sheet's own
- * drag and scroll; the settings cog is not in a sheet and keeps Radix's `true`.
+ * ⚠ `modal` defaults to `false`, against Radix's `true`, because every menu in the app opens
+ * inside a vaul drawer, where Radix's scroll-lock and body pointer-events trap fight the sheet's
+ * own drag and scroll. Only a browser shows that fight, so the default is the safe answer and a
+ * menu outside a sheet asks for `modal` by name.
  */
-function MenuRoot({ rows = 'inline', submenus = false, children, ...root }: MenuProps) {
+function MenuRoot({ rows = 'inline', modal = false, children, ...root }: MenuProps) {
   return (
-    <MenuContext.Provider value={{ rows, submenus }}>
-      <DropdownMenu.Root {...root}>{children}</DropdownMenu.Root>
+    <MenuContext.Provider value={{ rows }}>
+      <DropdownMenu.Root modal={modal} {...root}>
+        {children}
+      </DropdownMenu.Root>
     </MenuContext.Provider>
   )
 }
@@ -100,19 +97,6 @@ function MenuContent({ align, side, children }: MenuContentProps) {
   )
 }
 
-/** A submenu's surface, set closer to its trigger row than a root menu is to the control. */
-function MenuSubContent({ children }: { children: ReactNode }) {
-  const { surface } = useMenuChrome()
-
-  return (
-    <DropdownMenu.Portal container={overlayContainer()}>
-      <DropdownMenu.SubContent className={surface()} sideOffset={4} {...frameCollision()}>
-        {children}
-      </DropdownMenu.SubContent>
-    </DropdownMenu.Portal>
-  )
-}
-
 function MenuItem({ className, ...props }: DropdownMenu.DropdownMenuItemProps) {
   const { row } = useMenuChrome()
 
@@ -138,12 +122,6 @@ function MenuRadioItem({ className, children, ...props }: DropdownMenu.DropdownM
   )
 }
 
-function MenuSubTrigger({ className, ...props }: DropdownMenu.DropdownMenuSubTriggerProps) {
-  const { row } = useMenuChrome()
-
-  return <DropdownMenu.SubTrigger className={row({ className })} {...props} />
-}
-
 function MenuLabel({ className, ...props }: DropdownMenu.DropdownMenuLabelProps) {
   const { label } = useMenuChrome()
 
@@ -161,7 +139,7 @@ function MenuSeparator() {
 /**
  * The menu, as one compound: `Menu` plus every part it is built from.
  *
- * `Trigger`, `Sub` and `RadioGroup` are Radix's own, published here rather than wrapped — each
+ * `Trigger` and `RadioGroup` are Radix's own, published here rather than wrapped — each
  * is pure behaviour with no skin to carry, and a wrapper that only renamed its props would be
  * the pass-through `DESIGN_SYSTEM.md` refuses. Publishing them is what lets a menu compose Radix
  * freely while importing one name: a call site that reaches for the package directly is reaching
@@ -170,9 +148,6 @@ function MenuSeparator() {
 export const Menu = Object.assign(MenuRoot, {
   Trigger: DropdownMenu.Trigger,
   Content: MenuContent,
-  Sub: DropdownMenu.Sub,
-  SubTrigger: MenuSubTrigger,
-  SubContent: MenuSubContent,
   Item: MenuItem,
   RadioGroup: DropdownMenu.RadioGroup,
   RadioItem: MenuRadioItem,

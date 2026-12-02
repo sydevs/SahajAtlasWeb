@@ -81,9 +81,8 @@ export type MountDecision = {
  * makes it ambiguous at a glance whether a nested query belongs to the widget or to the
  * host. The two saved characters are not worth that.
  *
- * The encoding itself is `encodeParamValue` (`query.ts`), the same one every other
- * parameter the widget writes goes through. `?atlas=` cannot drift from the rest. This
- * function's name carries the route-shaped reasoning above. The implementation is
+ * The encoding itself is `encodeParamValue` (`query.ts`), the one encoder the query editor
+ * owns. This function's name carries the route-shaped reasoning above. The implementation is
  * shared.
  */
 export const routeToParam = (route: string): string => encodeParamValue(route)
@@ -432,13 +431,10 @@ export function hrefFor(href: string, route: string): string {
   try {
     const url = new URL(href)
 
-    // ⚠ Uses `searchWith` (the string editor), not `hrefWith` (the URL wrapper), and
-    // the difference is load-bearing. `hrefWith` returns `''` when the value is
-    // already there. That is right for `publishLocale`/`clearFeedback`, since both
-    // mean "leave the URL alone", but it is catastrophic here. This function feeds
-    // `createHref` for every `<Link>`, and a link to the route already on screen is
-    // the commonest case in the app. So `''` would blank the href of every self-link
-    // on the page.
+    // ⚠ This must answer a URL even where the route it writes is already the one on
+    // screen, which is the commonest case in the app: it feeds `createHref` for every
+    // `<Link>`, so an empty answer there would blank the href of every self-link on
+    // the page. Pinned in `routing.test.ts`.
     url.search = searchWith(url.search, ROUTE_PARAM, route)
 
     return url.toString()

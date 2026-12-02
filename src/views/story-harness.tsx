@@ -8,10 +8,9 @@ import { useLadleContext } from '@ladle/react'
 import { ErrorBoundary } from 'react-error-boundary'
 
 import { DrawerSlotsProvider } from '@/components/atoms/Drawer'
-import { SettingsMenu } from '@/components/molecules/SettingsMenu'
 import { DrawerControlContext, NO_DRAWER_CONTROL } from '@/views/shared'
 import { DrawerErrorFallback, DrawerLoading } from '@/views/fallbacks'
-import { WidgetModeContext, type WidgetMode, useWidgetMode } from '@/config/mode'
+import { WidgetModeContext, type WidgetMode } from '@/config/mode'
 import { clientQuery, geojsonQuery, regionsQuery } from '@/config/api'
 import atlasAuth from '@/config/api/auth'
 import { WidgetWidthContext, useIsWide } from '@/config/responsive'
@@ -345,27 +344,26 @@ export function ViewHarness({ seedKey, seed, mode, path, children }: ViewHarness
 function InlineForm({ children }: { children: ReactNode }) {
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
   const isWide = useIsWide(column)
-  const { hasMap } = useWidgetMode()
 
   return (
-    <div className="@container min-h-screen w-full bg-background py-4 text-foreground">
-      <InlineColumns
-        heading={
-          <div className="flex items-center gap-3 px-gutter">
-            <PlaceHeading />
-            {!hasMap && (
-              <SettingsMenu className="ms-auto -me-1.5 pointer-coarse:-me-3" variant="ghost" />
-            )}
-          </div>
-        }
-        map={<MapLayer action={<ExpandButton />} controls={false} />}
-      >
-        <WidgetWidthContext.Provider value={isWide}>
-          <div ref={setColumn} className="flex flex-col">
-            <DrawerSlotsProvider mode="inline">{children}</DrawerSlotsProvider>
-          </div>
-        </WidgetWidthContext.Provider>
-      </InlineColumns>
+    // The host page's padding around a widget that draws none of its own, as `InlineLayout` does.
+    <div className="min-h-screen w-full bg-background p-6 text-foreground">
+      <div className="@container isolate [--spacing-gutter:0px]">
+        <InlineColumns
+          heading={
+            <div className="px-gutter">
+              <PlaceHeading />
+            </div>
+          }
+          map={<MapLayer action={<ExpandButton />} controls={false} />}
+        >
+          <WidgetWidthContext.Provider value={isWide}>
+            <div ref={setColumn} className="flex flex-col">
+              <DrawerSlotsProvider mode="inline">{children}</DrawerSlotsProvider>
+            </div>
+          </WidgetWidthContext.Provider>
+        </InlineColumns>
+      </div>
     </div>
   )
 }

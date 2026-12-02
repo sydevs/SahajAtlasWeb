@@ -11,7 +11,8 @@ import { NoopMapControllerProvider } from '@/hooks/use-map-controller'
 import { MapboxControllerProvider } from '@/hooks/use-map-controller-mapbox'
 import { useTurnstileGuard } from '@/hooks/use-turnstile-guard'
 import { DrawerStack } from '@/views'
-import { MapToolbar } from '@/components/organisms/MapToolbar'
+import { FilterMenus } from '@/components/organisms/FilterMenus'
+import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import api from '@/config/api'
 
 /**
@@ -156,6 +157,14 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
 }
 
 /**
+ * The full map's corner: the filter buttons, lifted off the map, while `useFilterButtonsShown`
+ * holds — the panel beside the map, and no view on top that asks or needs no filters.
+ */
+function CornerFilters() {
+  return useFilterButtonsShown() ? <FilterMenus variant="floating" /> : null
+}
+
+/**
  * The canvas and its curtain, filling whichever box takes the fixed layer: the viewport, the
  * expanded dialog, or the inline embed's map box. Inline fixed/inset, so the map always fills
  * its box behind the drawers, independent of Tailwind viewport-unit utility generation.
@@ -168,7 +177,7 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
 export function MapLayer({
   onTap,
   cooperative,
-  controls = <MapToolbar filters variant="floating" />,
+  controls = <CornerFilters />,
   action,
 }: {
   onTap?: () => void

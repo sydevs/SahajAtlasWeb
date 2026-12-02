@@ -9,13 +9,14 @@
 const KM_PER_MILE = 1.609344
 
 /**
- * Whether the locale's own region drives in miles. Only a stated region counts, so a bare `en`
- * reads kilometres; `regionalLocale` supplies the visitor's region (`en-GB`, `de-GB`).
+ * Whether the visitor's region drives in miles. `region` is the visitor's own (`browserRegion`),
+ * never the format locale's. Every caller in the app passes one, so the locale fallback below is
+ * the spec-only path.
  */
-export const usesMiles = (locale: string): boolean => {
-  const { region } = new Intl.Locale(locale)
+export const usesMiles = (locale: string, region?: string): boolean => {
+  const where = region ?? new Intl.Locale(locale).region
 
-  return region === 'US' || region === 'GB'
+  return where === 'US' || where === 'GB'
 }
 
 // Intl.NumberFormat construction is the expensive part (~0.1 ms) and this runs
@@ -40,8 +41,8 @@ const format = (locale: string, value: number, unit: string, maximumFractionDigi
   return formatter.format(value)
 }
 
-export function formatDistance(km: number, locale: string): string {
-  if (usesMiles(locale)) {
+export function formatDistance(km: number, locale: string, region?: string): string {
+  if (usesMiles(locale, region)) {
     const miles = km / KM_PER_MILE
 
     return format(locale, miles, 'mile', miles < 10 ? 1 : 0)

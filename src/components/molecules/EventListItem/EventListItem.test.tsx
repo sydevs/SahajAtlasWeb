@@ -15,11 +15,16 @@ import { mockEventSlim } from '@/mocks/events'
 // controller. This test exercises the DOM nesting and the resolved class
 // list, not visuals. MemoryRouter supplies the router context (internal
 // Link and useSearchParams).
+// The stub keeps each value beside its key, so the distance the card formatted stays readable.
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string, vars?: Record<string, unknown>) =>
+      [key, ...Object.values(vars ?? {})].join(' '),
+  }),
 }))
+// A pt-BR visitor: `browserRegion` says BR, while the format tag reads `en-GB`.
 vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ locale: 'en', formatLocale: 'en-US' }),
+  useLocale: () => ({ locale: 'en', formatLocale: 'en-GB', formatRegion: 'BR' }),
 }))
 vi.mock('@/hooks/use-map-controller', () => ({
   useMapController: () => ({ highlightEvent: () => {} }),
@@ -55,6 +60,17 @@ describe('EventListItem', () => {
 
     expect(render()).toContain('event.display.distance_away')
     expect(render(false)).not.toContain('event.display.distance_away')
+  })
+
+  // The tag alone reads "7.5 mi".
+  it('measures in the visitor region, not the format locale', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <EventListItem event={{ ...mockEventSlim, distance: 12 }} />
+      </MemoryRouter>,
+    )
+
+    expect(html).toContain('12 km')
   })
 
   it('marks the anchor as the row, so the results list can focus a revealed card', () => {

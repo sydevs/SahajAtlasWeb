@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { getThemeRoot } from '@/hooks/use-theme'
 import { type Box, tooSmall } from '@/views/InlineEmbedView/fit'
@@ -11,6 +11,18 @@ import { type Box, tooSmall } from '@/views/InlineEmbedView/fit'
  * ⚠ Every read is guarded, like every host-DOM read in this app: hosts patch
  * `getBoundingClientRect` and friends, and a throw here would take the inline embed down with it.
  */
+
+/**
+ * The document and window the widget renders in: `at`'s own, else the theme root's, rather than
+ * this script's globals. They are one and the same on a host's page; a component library that
+ * renders a story into a frame from its own window (Ladle's widths) is where they part, and the
+ * page to read is the frame's.
+ */
+function widgetPage(at?: Element | null): { doc: Document; win: Window } {
+  const doc = (at ?? getThemeRoot()).ownerDocument
+
+  return { doc, win: doc.defaultView ?? window }
+}
 
 /** The `<sahaj-atlas>` element this widget renders in, or `null` standalone. */
 export function hostElement(): HTMLElement | null {
@@ -32,13 +44,16 @@ export function hostElement(): HTMLElement | null {
  *
  * ⚠ Not the WordPress plugin's `--sahaj-atlas-top`, which is where the atlas element starts in
  * the document — the header's bottom only while nothing else sits between them.
+ *
+ * `host` is the `<sahaj-atlas>` element, or, where the widget renders without one, its own
+ * outermost box: the header is looked for outside it, in its own document.
  */
 export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck'): number {
   try {
     // Pixels only. A `4rem` read as 4 would put the expanded map over the header it names, so
     // anything else falls through to looking for the header.
     const stated = /^(\d*\.?\d+)(px)?$/.exec(
-      getComputedStyle(host ?? document.documentElement)
+      getComputedStyle(host ?? widgetPage().doc.documentElement)
         .getPropertyValue('--sahaj-atlas-header')
         .trim(),
     )
@@ -54,48 +69,59 @@ export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck'): n
 }
 
 /**
- * `headerOffset`, while `active`, measured again — once a frame at most — when the window's width
- * changes: a header's height moves at the host's own breakpoints, never on a height-only resize
- * such as a phone's address bar collapsing.
+ * `headerOffset`, while `active`, measured again — once a frame at most — whenever the window
+ * resizes, re-rendering only when the answer moves: a header's height moves at the host's own
+ * breakpoints, and a window can start out degenerate, as a frame does before its page sizes it
+ * (a header taller than 40% of a window of no height is no bar), while a phone's collapsing
+ * address bar changes nothing it reads.
  *
  * Measured in render, so the expanded map's first frame already starts below the header, rather
  * than covering the point the search reads.
  *
- * shortcut: a header that changes height without a width change (hiding on scroll, a dismissed
- * promo bar) keeps its old offset; a host with one states `--sahaj-atlas-header`. Observe the
- * header found, if a host ever needs more.
+ * shortcut: a header that changes height without a resize (hiding on scroll, a dismissed promo
+ * bar) keeps its old offset; a host with one states `--sahaj-atlas-header`. Observe the header
+ * found, if a host ever needs more.
  */
 export function useHeaderOffset(
   host: HTMLElement | null,
   when: 'now' | 'stuck',
   active = true,
 ): number {
-  const [resized, setResized] = useState(0)
+  const [moved, setMoved] = useState(0)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `moved` re-runs the read once the answer has changed
+  const offset = useMemo(() => (active ? headerOffset(host, when) : 0), [host, when, active, moved])
+  const shown = useRef(offset)
+
+  useLayoutEffect(() => {
+    shown.current = offset
+  }, [offset])
 
   useEffect(() => {
     if (!active) return
 
-    let width = window.innerWidth
     let frame = 0
     const measure = () => {
-      if (frame || window.innerWidth === width) return
+      if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
-        width = window.innerWidth
-        setResized((count) => count + 1)
+        if (headerOffset(host, when) !== shown.current) setMoved((count) => count + 1)
       })
     }
 
-    window.addEventListener('resize', measure)
+    // Once after the first paint too: a header the page commits alongside the widget, or lays out
+    // after it, is not there yet when the render reads it.
+    measure()
+    const { win } = widgetPage(host)
+
+    win.addEventListener('resize', measure)
 
     return () => {
       cancelAnimationFrame(frame)
-      window.removeEventListener('resize', measure)
+      win.removeEventListener('resize', measure)
     }
-  }, [active])
+  }, [active, host, when])
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `resized` re-runs the read on a width change
-  return useMemo(() => (active ? headerOffset(host, when) : 0), [host, when, active, resized])
+  return offset
 }
 
 /**
@@ -104,15 +130,16 @@ export function useHeaderOffset(
  * wrapper. Never anything of the widget's own.
  */
 function headerCandidates(host: HTMLElement | null): Element[] {
+  const { doc, win } = widgetPage(host)
   const found = new Set<Element>()
   const climb = (start: Element | null) => {
-    for (let element = start; element && element !== document.body; element = element.parentElement)
+    for (let element = start; element && element !== doc.body; element = element.parentElement)
       found.add(element)
   }
 
   for (const fraction of [0.25, 0.5, 0.75])
-    climb(document.elementFromPoint(window.innerWidth * fraction, 1))
-  for (const landmark of document.querySelectorAll('header, [role="banner"]')) climb(landmark)
+    climb(doc.elementFromPoint(win.innerWidth * fraction, 1))
+  for (const landmark of doc.querySelectorAll('header, [role="banner"]')) climb(landmark)
 
   return [...found].filter(
     (element) => !host || (!host.contains(element) && !element.contains(host)),
@@ -120,8 +147,11 @@ function headerCandidates(host: HTMLElement | null): Element[] {
 }
 
 // A bar, not a takeover or a sidebar: most of the window's width, little of its height.
-const isBar = (rect: DOMRect) =>
-  rect.width >= window.innerWidth / 2 && rect.height < window.innerHeight * 0.4
+const isBar = (rect: DOMRect, element: Element) => {
+  const { win } = widgetPage(element)
+
+  return rect.width >= win.innerWidth / 2 && rect.height < win.innerHeight * 0.4
+}
 
 function coversNow(element: Element): number {
   const rect = element.getBoundingClientRect()
@@ -133,7 +163,7 @@ function coversNow(element: Element): number {
     (element.localName === 'header' && !element.closest('article, aside, main, nav, section')) ||
     element.getAttribute('role') === 'banner'
 
-  return header && isBar(rect) && rect.top <= 1 && rect.bottom > 0 ? rect.bottom : 0
+  return header && isBar(rect, element) && rect.top <= 1 && rect.bottom > 0 ? rect.bottom : 0
 }
 
 function coversStuck(element: Element): number {
@@ -146,7 +176,7 @@ function coversStuck(element: Element): number {
   const pinnedAt = top === 'auto' ? (position === 'fixed' ? rect.top : NaN) : parseFloat(top)
 
   // A header pinned partly above the window (one that retracts) covers only what shows of it.
-  return pinnedAt <= 1 && isBar(rect) ? Math.max(0, pinnedAt + rect.height) : 0
+  return pinnedAt <= 1 && isBar(rect, element) ? Math.max(0, pinnedAt + rect.height) : 0
 }
 
 /**
@@ -155,7 +185,7 @@ function coversStuck(element: Element): number {
  */
 export function pageHasHeading(host: HTMLElement | null): boolean {
   try {
-    return [...document.querySelectorAll('h1')].some((heading) => !host?.contains(heading))
+    return [...widgetPage().doc.querySelectorAll('h1')].some((heading) => !host?.contains(heading))
   } catch {
     return false
   }

@@ -147,9 +147,11 @@ browse, open a class and register, search, filter, expand the map and close it.
 Its data is the SahajCloud fixtures, through the app's real fetchers, with a bigger
 atlas of real places on top (`src/mocks/sahajcloud-demo.ts`) so every list scrolls.
 A fixture the widget newly needs goes in `src/mocks/sahajcloud.ts`, where the browser
-lane reads it too. **Map** off is a `map=false` embed; **White background**
-paints the host page in the widget's own background, so the inline form
-blends in.
+lane reads it too. **Map** off is a `map=false` embed. **Host background** paints the
+host page in its own colours, which the widget shows through, or sits apart from where
+its text would not read. **Brand palette** themes the widget as a tenant's embed is
+themed, markers included. Its default preset shows the built-in colours, not the fixture
+client's.
 
 ### StoryGrid (matrices)
 

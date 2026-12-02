@@ -5,6 +5,7 @@ import type { FilterLayout } from '@/loader/config'
 import App from '@/App'
 import embed from '@/config/embed'
 import { RoutingContext } from '@/config/routing'
+import { useBrandPalette } from '@/config/theme/brand-palette'
 import { hrefFor } from '@/lib/shape/routing'
 import { SAHAJCLOUD_API_KEY } from '@/mocks/sahajcloud'
 
@@ -69,6 +70,10 @@ export const Default: Story<{
 }> = ({ map, background, filters, heading }) => {
   // Map-less without a token, as the view stories are: a canvas with no tiles previews nothing.
   const hasMap = map && Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
+  // App's own `BrandTheme` shadows the decorator's palette, so the preset goes in as SahajCloud's
+  // live preview sends one: every role, `null` where unset, so the fixture client's teal never
+  // shows through.
+  const brand = { primary: null, secondary: null, contrast: null, ...useBrandPalette() }
 
   // What the loader would read off `filters=` and `heading=` on the script URL. Boot state, so
   // the App remounts.
@@ -84,6 +89,7 @@ export const Default: Story<{
           key={`${hasMap}-${filters}-${heading}`}
           inline
           apiKey={SAHAJCLOUD_API_KEY}
+          brand={brand}
           hasMap={hasMap}
         />
       </RoutingContext.Provider>

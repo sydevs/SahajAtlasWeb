@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useId, useState } from 'react'
+import { type ReactNode, type Ref, useId, useLayoutEffect, useState } from 'react'
 import { ChevronDown, Funnel, PanelRightClose, X } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -52,14 +52,15 @@ const MAX_NAMED = 2
 export type FilterMenusProps = {
   /**
    * `inline` (default): smaller bordered buttons in a view's toolbar, such as the calendar's.
-   * `floating`: buttons lifted off the map, beside its own controls in Mapbox's control corner.
+   * `floating`: buttons lifted off the map, in Mapbox's control corner (`MapCorner`).
    */
   variant?: Variant
   /**
-   * `false` keeps the row on one line, for a toolbar that measures whether it fits and shows
-   * `FilterPanelButton` where it would not (`MapToolbar`).
+   * Inline only: the row on one line where it fits its box, and one Filters button opening every
+   * question in a modal where it would wrap. Laid out for the inline embed's toolbar: at the
+   * start where the embed stacks (a phone), at the end beside a list. `MapToolbar`'s row.
    */
-  wrap?: boolean
+  fit?: boolean
 }
 
 /**
@@ -152,7 +153,7 @@ function FilterMenu({
  * filter drawer's questions and footer, writing the URL on every tap as the row does. Closing
  * leaves the visitor on the list the answers already narrowed.
  */
-export function FilterPanelButton() {
+function FilterPanelButton() {
   const { t } = useLocale()
   const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
   const [open, setOpen] = useState(false)
@@ -370,7 +371,7 @@ export function FilterSideButton({
  * (`useFilterEditor`), and every tap applies at once. A button with an answer is filled and names
  * it ("Tue · Evening").
  */
-export function FilterMenus({ variant = 'inline', wrap = true }: FilterMenusProps) {
+export function FilterMenus({ variant = 'inline', fit = false }: FilterMenusProps) {
   const { t } = useLocale()
   const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
   const scope = useFilterScope(value)
@@ -394,11 +395,10 @@ export function FilterMenus({ variant = 'inline', wrap = true }: FilterMenusProp
 
   // Clear leads a row that ends on the right, in either variant, so its arrival moves nothing
   // already there (a button whose menu is open must not slide out from under the pointer), and in
-  // a toolbar it is not read as the view's own close button in the corner. A toolbar's one-line
-  // row starts on the left where it is stacked (`MapToolbar`), so there Clear ends it instead,
-  // for the same reason.
+  // a toolbar it is not read as the view's own close button in the corner. A fitted row starts on
+  // the left where the embed stacks, so there Clear ends it instead, for the same reason.
   const clear = hasActiveFilters({ ...value, region: null }) && (
-    <span className={clsx('flex', !wrap && '@max-sy-cols:order-last')}>
+    <span className={clsx('flex', fit && '@max-sy-cols:order-last')}>
       <HoverLabel text={t('filters.chrome.clear')}>
         <Button
           isIconOnly
@@ -414,17 +414,17 @@ export function FilterMenus({ variant = 'inline', wrap = true }: FilterMenusProp
     </span>
   )
 
-  return (
+  const row = (
     <div
       aria-label={t('filters.chrome.title')}
-      // On the map the row is part of Mapbox's control corner (`MapToolbar`), which places it.
+      // On the map the row is part of Mapbox's control corner (`MapCorner`), which places it.
       // ⚠ Its widest is the map (`100cqw`, the map is the size container) less the side panel
-      // (`DRAWER_W_PX`, its 16px inset and a 16px gap) and the column of buttons beside it, so it
-      // wraps rather than running under the panel. `font-sans` undoes the map's own Helvetica.
+      // (`DRAWER_W_PX`, its 16px inset and a 16px gap) and the control corner's own 16px margin,
+      // so it wraps rather than running under the panel. `font-sans` undoes the map's own Helvetica.
       className={clsx(
         'flex items-center justify-end gap-2',
-        wrap ? 'flex-wrap' : 'flex-nowrap',
-        variant === 'floating' && 'max-w-[calc(100cqw-var(--sy-drawer-w,384px)-96px)] font-sans',
+        fit ? 'flex-nowrap' : 'flex-wrap',
+        variant === 'floating' && 'max-w-[calc(100cqw-var(--sy-drawer-w,384px)-48px)] font-sans',
       )}
       role="group"
     >
@@ -456,6 +456,55 @@ export function FilterMenus({ variant = 'inline', wrap = true }: FilterMenusProp
           <MenuBody {...menu} menu="language" />
         </FilterMenu>
       )}
+    </div>
+  )
+
+  return fit ? <FitOrCollapse collapsed={<FilterPanelButton />} row={row} /> : row
+}
+
+/**
+ * The row where it fits its box on one line, and the one Filters button where it would not, so
+ * the toolbar never wraps. What fits is a question of the row's own width, which its answers
+ * change ("Tue, Wed · Evening"), so no container breakpoint can ask it: a hidden copy of the row,
+ * at its natural width, is measured against the box, and says when there is room again once the
+ * button has taken the row's place. Measured in a layout effect, so no frame shows the wrong one.
+ */
+function FitOrCollapse({ row, collapsed }: { row: ReactNode; collapsed: ReactNode }) {
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const [probe, setProbe] = useState<HTMLDivElement | null>(null)
+  const [fits, setFits] = useState(true)
+
+  useLayoutEffect(() => {
+    if (!box || !probe) return
+    const read = () => setFits(probe.offsetWidth <= box.clientWidth)
+
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(read)
+
+    observer.observe(box)
+    observer.observe(probe)
+
+    return () => observer.disconnect()
+  }, [box, probe])
+
+  return (
+    // ⚠ Inline-size containment, so the box's width is only what its parent leaves it: sized by
+    // its content, the one-line row would be the toolbar's narrowest width, and the page would
+    // widen to hold it. Not `contain: layout`, which would re-parent the fixed layer. Over a map
+    // strip as wide as the page, on a phone, it starts at its left edge, where the list below
+    // starts; beside a list, it ends over the map's right.
+    <div
+      ref={setBox}
+      className="relative flex min-w-0 flex-1 justify-start [contain:inline-size] @min-sy-cols:justify-end"
+    >
+      {/* Clipped to the box, so a copy wider than the page cannot widen it. */}
+      <div aria-hidden inert className="invisible absolute inset-0 overflow-hidden">
+        <div ref={setProbe} className="w-max">
+          {row}
+        </div>
+      </div>
+      {fits ? row : collapsed}
     </div>
   )
 }

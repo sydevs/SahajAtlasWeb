@@ -92,6 +92,13 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
+//   350/351  347.5/348.9  #568  the Sentry gap re-measured at the 11 chunks both graphs
+//                           emit, +0.4/+0.5 on their shipped figures. `standalone` was
+//                           already 0.1 over at the true gap and rises with it; `embed`
+//                           the row below had just cleared
+//   349/351  347.5/348.9  #568  embed only. The dropped-region probe, `browserRegion`
+//                           and the region parameters it feeds are +0.1 KiB, on a graph
+//                           main left 0.1 spare — as #531 and #435 were
 //   349/350  346.5/347.9  #556  xstate 5, +11.6/+11.8 KiB: the challenge machine reaches
 //                           both shells through the app-wide report form, and page
 //                           ownership the embed's through `Widget.tsx`; the locate and
@@ -139,15 +146,15 @@ import { annotate, report } from './_ci-output.mjs'
 // glyphs cost less than the hand-drawn path data they replaced. A swap that
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
-  standalone: 349,
+  standalone: 350,
   loader: 3.6,
-  embed: 350,
+  embed: 351,
 }
 
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph,
 // in KiB, for a build with no token to trigger it. It scales with chunk count
-// rather than bytes, so it is per-graph: 0.5 KiB is 17% of the loader graph and
-// 1.2 KiB is 0.4% of the embed graph.
+// rather than bytes, so it is per-graph: 0.5 KiB is 16% of the loader graph and
+// 1.7 KiB is 0.5% of the embed graph.
 //
 // Measured with `@sentry/vite-plugin` 11.15.0, built both ways — `pnpm build`,
 // then again under `ci.yml`'s "Source-map upload chain (offline dry run)"
@@ -155,20 +162,21 @@ export const BUDGET_KIB = {
 // token (`docs/rules/deployment.md`). The chunk count each figure was taken at
 // is what dates it, and the plugin version, which writes the snippet:
 //
-//   standalone  332.224 → 333.385 KiB   8 chunks
-//   loader        2.840 →   3.305 KiB   3 chunks
-//   embed       333.305 → 334.503 KiB   8 chunks
+//   standalone  347.501 → 349.136 KiB  11 chunks
+//   loader        2.953 →   3.420 KiB   3 chunks
+//   embed       348.890 → 350.560 KiB  11 chunks
 //
 // ⚠ Measure a new graph before giving it an entry, and re-measure all three
 // when a graph's chunk count moves. Deriving a figure from a neighbour, or
 // leaving one at a count it was not taken at, is how it stops being a
-// measurement: `standalone` read 1.1 at ca3f207 and reads 1.2 here. Every
-// derived figure in the block above is the one these entries produce, so a
-// re-measure moves them too.
+// measurement: `standalone` read 1.1 at ca3f207, 1.2 at 8 chunks, and 1.6 at
+// the 11 it emits now — three chunks the figure never saw, each worth about
+// 0.15. Every derived figure in the block above is the one these entries
+// produce, so a re-measure moves them too.
 export const SENTRY_GAP_KIB = {
-  standalone: 1.2,
+  standalone: 1.6,
   loader: 0.5,
-  embed: 1.2,
+  embed: 1.7,
 }
 
 // `@sentry/vite-plugin` names the snippet it injects, so a build that already

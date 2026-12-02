@@ -25,8 +25,8 @@ import { reportInternalError } from '@/lib/report'
  * this cannot run `preferredLocale`'s narrowing, which takes the offered set. It narrows the
  * one way that needs no set:
  *
- * - **`?locale=` is warmed verbatim.** The widget writes that parameter itself, out of the
- *   offered set (`publishLocale`), so it already names a locale the CMS answers — and
+ * - **`?locale=` is warmed verbatim.** A link carrying it is built from the offered set — the
+ *   SEO endpoint's `hreflang` alternates are — so it already names a locale the CMS answers, and
  *   `preferredLocale` step 1 takes an exact match before any base tag.
  * - **Everything else is base-tagged.** The script's `locale=` and the browser's own preference
  *   are statements about a page or a visitor, not about what an operator published, and a
@@ -47,13 +47,13 @@ export function bootLocale(search: string, defaultLocale?: string | null): strin
  * This is the ONE writer of i18next's active language. Everything else asks it to switch.
  *
  * PR #168 found why that matters. With `changeLanguage` called from several places — a mount
- * effect, the settings menu, a query-parameter watcher — two of them can disagree within one
+ * effect, a language picker, a query-parameter watcher — two of them can disagree within one
  * frame, and the loser wins whichever way the effects happen to order. Worse, each call site
  * then owns its own answer to "has this locale's bundle arrived?", and the ones that forget
  * simply paint English under a French `<html lang>`.
  *
- * So there are exactly two callers: `AppShell`'s language effect, and `useLocale().setLocale`.
- * Both hand a REQUEST here and get a promise back; neither decides anything else.
+ * So there is one caller, `AppShell`'s language effect. It hands a REQUEST here and gets a
+ * promise back; it decides nothing else.
  *
  * ⚠ **One writer is not the same as one call at a time**, which is what `generation` below is
  * for. `AppShell`'s effect runs twice by design — once before `sy-atlas-config` lands, with

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { NO_BRAND_PALETTE, useBrandPalette } from '@/config/theme/brand-palette'
 import { BrandTheme } from '@/config/theme/BrandTheme'
 import { type PaletteRoles } from '@/config/theme/palette'
+import { setThemeRoot } from '@/hooks/use-theme'
 import { readRepoSource } from '@/test-support/repo-source'
 
 /**
@@ -65,6 +66,31 @@ describe('BrandTheme', () => {
     expect(seen.at(-1)).toMatchObject({ primary: '#64032e', contrast: '#1E6C71' })
     // The paint and the value come from one resolution, so this asserts both.
     expect(document.documentElement.style.getPropertyValue('--primary-9')).toBe('333 60% 20%')
+  })
+
+  it('unpaints its root when it unmounts', () => {
+    // Standalone and in Ladle the root is `<html>`, which outlives the widget: a palette left on
+    // it themed every later story's portals.
+    mount({ primary: '#64032e' })
+    cleanup?.()
+    cleanup = null
+
+    expect(document.documentElement.style.getPropertyValue('--primary-9')).toBe('')
+  })
+
+  it('unpaints the root it painted, even once that root is released', () => {
+    const wrapper = document.createElement('div')
+
+    setThemeRoot(wrapper)
+    mount({ primary: '#64032e' })
+    // An embed's wrapper releases the root before this cleanup runs.
+    act(() => setThemeRoot(null))
+    document.documentElement.style.setProperty('--primary-9', 'host')
+    cleanup?.()
+    cleanup = null
+
+    expect(wrapper.style.getPropertyValue('--primary-9')).toBe('')
+    expect(document.documentElement.style.getPropertyValue('--primary-9')).toBe('host')
   })
 
   it('substitutes no default for an unconfigured role', () => {

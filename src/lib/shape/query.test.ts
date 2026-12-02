@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { hrefWith, hrefWithout, searchWith, searchWithout } from './query'
-
-const HOST = 'https://host.example/p'
+import { searchWith, searchWithout } from './query'
 
 describe('searchWithout', () => {
   it('removes the parameter wherever it sits', () => {
@@ -82,49 +80,5 @@ describe('searchWith', () => {
     const value = '/nl/amsterdam?center=4.9,52.3&x=a b'
 
     expect(new URLSearchParams(searchWith('?keep=1', 'atlas', value)).get('atlas')).toBe(value)
-  })
-})
-
-describe('hrefWithout', () => {
-  it('rewrites only the query, keeping the path the URL named', () => {
-    expect(hrefWithout(`${HOST}/map/gb/london/1204?x=1`, 'x')).toBe(`${HOST}/map/gb/london/1204`)
-  })
-
-  it('keeps the widget route intact beside it', () => {
-    expect(hrefWithout(`${HOST}?atlas=/gb/london&x=1`, 'x')).toBe(`${HOST}?atlas=/gb/london`)
-  })
-
-  it('preserves the fragment, which belongs to the host', () => {
-    expect(hrefWithout(`${HOST}?x=1#section`, 'x')).toBe(`${HOST}#section`)
-  })
-
-  // '' means "leave the URL alone" for both reasons a caller has to do nothing.
-  it('returns empty when there is nothing to remove or nothing to parse', () => {
-    expect(hrefWithout(`${HOST}?atlas=/gb`, 'x')).toBe('')
-    expect(hrefWithout(HOST, 'x')).toBe('')
-    expect(hrefWithout('not a url', 'x')).toBe('')
-  })
-})
-
-describe('hrefWith', () => {
-  it('writes the parameter onto the page URL', () => {
-    expect(hrefWith(HOST, 'locale', 'nl')).toBe(`${HOST}?locale=nl`)
-  })
-
-  // The defect this fixed: `searchParams.set` + `toString()` re-encoded a readable `?atlas=`
-  // into `%2Fgb%2Flondon` and rewrote a host's `%20` to `+`, on every language switch.
-  it('leaves the route readable and the host’s own parameters untouched', () => {
-    expect(hrefWith(`${HOST}?p=123&atlas=/gb/london&keep=a%20b`, 'locale', 'fr')).toBe(
-      `${HOST}?p=123&atlas=/gb/london&keep=a%20b&locale=fr`,
-    )
-  })
-
-  it('keeps the path and the fragment, which are the host’s own', () => {
-    expect(hrefWith(`${HOST}/deep#section`, 'locale', 'de')).toBe(`${HOST}/deep?locale=de#section`)
-  })
-
-  it('returns empty when the value is already there or the href will not parse', () => {
-    expect(hrefWith(`${HOST}?locale=nl`, 'locale', 'nl')).toBe('')
-    expect(hrefWith('not a url', 'locale', 'de')).toBe('')
   })
 })
