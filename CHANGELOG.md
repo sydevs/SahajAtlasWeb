@@ -35,7 +35,6 @@ cover everything a host would notice since the widget was first deployed.
 - **The widget no longer stores `atlas.theme` in `localStorage`**, nor reads the legacy `theme`
   key, so it stores nothing of its own under your origin but a session flag. A visitor's old
   `atlas.theme` entry stays until their browser clears it, unread.
-
 - **The widget no longer contacts `ipwho.is`.** ([#525]) The visitor's approximate town and
   country now come from the widget's own origin: the loader imports
   `https://sahajatlas.com/geo.js`, which Cloudflare answers from the request itself, so no third

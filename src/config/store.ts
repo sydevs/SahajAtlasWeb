@@ -385,7 +385,7 @@ type MapControlsState = {
 }
 
 /**
- * Hides the map's whole control column (`Mapbox/MapControls`): find-me, settings and the credits.
+ * Hides the map's whole control column (`Mapbox/MapControls`): find-me or the filter buttons, and the credits.
  * Whatever covers the map decides, and the column draws itself; like `useSheetCover`, neither side
  * renders the other's context.
  */

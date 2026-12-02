@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { applyTheme, getInitialTheme, initTheme, setThemeRoot, stopSystemWatch } from './use-theme'
+import {
+  applyTheme,
+  bindThemeRoot,
+  getThemeRoot,
+  initTheme,
+  resolveTheme,
+  setThemeRoot,
+  stopSystemWatch,
+  themeSetting,
+} from './use-theme'
 
 // The unit lane is node-only, with no jsdom. See `docs/testing.md`.
 // So this stubs the minimal classList surface and `matchMedia` that the theme helpers touch.
@@ -95,15 +104,7 @@ describe('initTheme', () => {
   afterEach(() => stopSystemWatch())
 
   it('is a no-op outside the browser (no document)', () => {
-    expect(() => initTheme()).not.toThrow()
-  })
-
-  it('follows the system by default', () => {
-    const classes = stubDocument()
-
-    stubSystem(true)
-    initTheme()
-    expect(classes.has('dark')).toBe(true)
+    expect(() => initTheme('auto')).not.toThrow()
   })
 
   it('tracks the system while auto', () => {
@@ -138,31 +139,78 @@ describe('initTheme', () => {
 
     vi.stubGlobal('localStorage', { getItem: () => 'dark', setItem })
 
-    initTheme()
+    initTheme('auto')
     expect(setItem).not.toHaveBeenCalled()
   })
 })
 
-describe('getInitialTheme', () => {
+describe('bindThemeRoot', () => {
+  afterEach(() => stopSystemWatch())
+
+  it('paints the bound root and follows the system there', () => {
+    const html = stubDocument()
+    const { classes: widget, el } = fakeElement()
+    const system = stubSystem(false)
+
+    bindThemeRoot(el, 'auto')
+    system.flip(true)
+
+    expect(widget.has('dark')).toBe(true)
+    expect(html.size).toBe(0) // host page <html> untouched
+  })
+
+  // A watcher that outlived its root would write onto the host's <html>, where the root falls
+  // back to once released.
+  it('stops following the system when the root is released', () => {
+    const html = stubDocument()
+    const { el } = fakeElement()
+    const system = stubSystem(false)
+
+    bindThemeRoot(el, 'auto')
+    bindThemeRoot(null, 'auto')
+    system.flip(true)
+
+    expect(system.listeners.size).toBe(0)
+    expect(getThemeRoot()).not.toBe(el)
+    expect(html.size).toBe(0)
+  })
+})
+
+describe('resolveTheme', () => {
   it('resolves auto from the system', () => {
     stubSystem(true)
-    expect(getInitialTheme()).toBe('dark')
-    expect(getInitialTheme('auto')).toBe('dark')
+    expect(resolveTheme('auto')).toBe('dark')
   })
 
   it('returns a forced theme whatever the system says', () => {
     stubSystem(true)
-    expect(getInitialTheme('light')).toBe('light')
+    expect(resolveTheme('light')).toBe('light')
   })
 
   it('falls back to light where there is no matchMedia', () => {
     vi.stubGlobal('window', {})
-    expect(getInitialTheme()).toBe('light')
+    expect(resolveTheme('auto')).toBe('light')
   })
 
   it('ignores a value a visitor stored under the old picker', () => {
     stubSystem(false)
     vi.stubGlobal('localStorage', { getItem: () => 'dark', setItem: () => {} })
-    expect(getInitialTheme()).toBe('light')
+    expect(resolveTheme('auto')).toBe('light')
   })
+})
+
+// The one reading of `theme=` on the loader script and on the frame URL alike.
+describe('themeSetting', () => {
+  it.each(['light', 'dark'] as const)('forces %s by name', (value) => {
+    expect(themeSetting(value)).toBe(value)
+  })
+
+  // Anything else follows the system: a typo or a different case lands on the default rather
+  // than forcing a theme nobody asked for.
+  it.each([null, undefined, '', 'auto', 'Dark', 'LIGHT', 'night', 'system'])(
+    'follows the system for %j',
+    (value) => {
+      expect(themeSetting(value)).toBe('auto')
+    },
+  )
 })

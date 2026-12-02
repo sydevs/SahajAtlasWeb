@@ -94,7 +94,9 @@ describe('the wiring', () => {
   it('is what Widget.tsx does with its wrapper', () => {
     const source = readRepoSource('src/Widget.tsx')
 
-    expect(source).toContain('usePublishedNode<HTMLDivElement>(setThemeRoot)')
+    expect(source).toMatch(/usePublishedNode<HTMLDivElement>\(\s*publishThemeRoot\s*\)/)
+    // …which binds the root and the system watcher as one, so neither outlives the other.
+    expect(source).toMatch(/function publishThemeRoot[\s\S]{0,200}?bindThemeRoot\(element,/)
     expect(source).toContain('ref={adoptThemeRoot}')
     // `App` waits for the node, whatever the formatting.
     expect(source).toMatch(/\{themeRoot\s*&&[\s(]*<App\b/)

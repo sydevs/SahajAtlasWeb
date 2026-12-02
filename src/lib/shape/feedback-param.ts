@@ -30,8 +30,8 @@ import { hrefWithout } from './query'
 /**
  * The parameter name, defined once.
  *
- * ⚠ **The widget does not own this name the way it owns `atlas` and `locale`.** Those two it
- * writes. This one it only ever reads and then removes. It is spelled here so the reader and the
+ * ⚠ **The widget does not own this name the way it owns `atlas`.** That one it writes. This one
+ * it only ever reads and then removes. It is spelled here so the reader and the
  * remover cannot drift — the failure mode of a drift is silent in both directions: a banner that
  * never shows, or a parameter that rides along in every link the visitor copies afterwards.
  */

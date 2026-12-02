@@ -45,16 +45,19 @@ export type MenuProps = DropdownMenu.DropdownMenuProps & {
 
 /**
  * A Radix dropdown menu. The root carries the skin for its parts and forwards everything else —
- * `modal`, `open`, `onOpenChange` — to Radix untouched.
+ * `open`, `onOpenChange` — to Radix untouched.
  *
- * ⚠ `modal` is deliberately not defaulted either way. A menu opening inside a vaul drawer passes
- * `modal={false}`, because Radix's scroll-lock and body pointer-events trap fight the sheet's own
- * drag and scroll; a menu outside a sheet keeps Radix's `true`.
+ * ⚠ `modal` defaults to `false`, against Radix's `true`, because every menu in the app opens
+ * inside a vaul drawer, where Radix's scroll-lock and body pointer-events trap fight the sheet's
+ * own drag and scroll. Only a browser shows that fight, so the default is the safe answer and a
+ * menu outside a sheet asks for `modal` by name.
  */
-function MenuRoot({ rows = 'inline', children, ...root }: MenuProps) {
+function MenuRoot({ rows = 'inline', modal = false, children, ...root }: MenuProps) {
   return (
     <MenuContext.Provider value={{ rows }}>
-      <DropdownMenu.Root {...root}>{children}</DropdownMenu.Root>
+      <DropdownMenu.Root modal={modal} {...root}>
+        {children}
+      </DropdownMenu.Root>
     </MenuContext.Provider>
   )
 }

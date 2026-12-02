@@ -22,9 +22,8 @@ export function SortMenu() {
   const order = useSortOrder()
   const setOrder = useSetSortOrder()
 
-  // `modal={false}`: this menu opens inside a vaul drawer (`Menu`'s docblock).
   return (
-    <Menu modal={false}>
+    <Menu>
       <Menu.Trigger asChild>
         <Button size="sm" variant="ghost">
           <span>

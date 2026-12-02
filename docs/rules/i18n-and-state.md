@@ -28,7 +28,7 @@ paths:
     unit of everything on this path: `?locale=`, the loader script's `locale=`,
     `availableLocales`, a query key, i18next's active language. Every symbol that
     handles one is named for it — `applyLocale`, `bootLocale`, `preferredLocale`,
-    `useAvailableLocales`, `currentLocales`.
+    `useAvailableLocales`.
     ⚠ `useLocale().formatLocale` is not one: it is the active locale written the way the
     visitor's browser region writes it (`en-CZ`, `en-GB-u-hc-h12`), for formatting dates and
     times only. Never fetch, store or key a query on it. ⚠ Its region is a date-order choice,
@@ -111,7 +111,8 @@ paths:
   leaf may gain a note, a bound or a `renamedFrom` at no cost to a host page.
 - **`applyLocale` (`src/config/locale.ts`) is the ONE writer of the active
   language.** Exactly one caller: `AppShell`'s layout effect. There is no
-  language picker; the language is detected, never chosen in the widget. Never call `i18n.changeLanguage` anywhere else — a
+  language picker; the language is detected, never chosen in the widget. Never call
+  `i18n.changeLanguage` anywhere else — a
   language change is a fetch, a resource write and a switch in that order, and PR
   #168 found that two owners of that sequence disagree within a frame, with the
   winner decided by effect ordering. `en` goes through the same path, which is what
@@ -129,9 +130,9 @@ paths:
   merges nothing and one of the two requests is read by nobody.
 - **The offered set is `sy-atlas-config.availableLocales`**, read at runtime through
   `useAvailableLocales()`. SahajCloud refuses to save a locale there until its translations
-  are published, so the picker may render it verbatim. Anything unusable — a failed
-  read, an empty array, a missing field — answers `['en']`: never offer a language
-  whose publication cannot be proven.
+  are published, so `preferredLocale` narrows against it verbatim. Anything unusable —
+  a failed read, an empty array, a missing field — answers `['en']`: never switch to a
+  language whose publication cannot be proven.
 - **`applyRequestContext` sets `?locale=` only when it is absent**
   (`src/config/api/client.ts`). The translations read names its own locale, and it is
   the one request whose locale is deliberately not the active language.

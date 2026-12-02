@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest'
 import { ELEMENT_NAME as LOADER_ELEMENT_NAME, safeLoaderPath } from './literals'
 import { ROUTE_PARAM as LOADER_ROUTE_PARAM, parseConfig } from './config'
 
-import { attributeEnabled, themeSetting } from '@/config/attributes'
+import { attributeEnabled } from '@/config/attributes'
 import { ELEMENT_NAME as WIDGET_ELEMENT_NAME } from '@/lib/element'
 import { safePath } from '@/lib/shape'
 import { ROUTE_PARAM as WIDGET_ROUTE_PARAM } from '@/lib/shape/routing'
@@ -85,20 +85,6 @@ describe('the loader/widget duplication pins', () => {
       const viaLoader = parseConfig(`https://atlas.example/auto.js?map=${value}`).map
 
       expect(viaLoader).toBe(attributeEnabled(value))
-    })
-  })
-
-  describe('the theme rule matches themeSetting', () => {
-    const values = ['light', 'dark', 'auto', 'Dark', 'LIGHT', 'night', '', 'system']
-
-    it.each(values)('agrees on %j', (value) => {
-      const viaLoader = parseConfig(`https://atlas.example/auto.js?theme=${value}`).theme
-
-      expect(viaLoader).toBe(themeSetting(value))
-    })
-
-    it('follows the system when the parameter is absent', () => {
-      expect(parseConfig('https://atlas.example/auto.js?key=k').theme).toBe('auto')
     })
   })
 })

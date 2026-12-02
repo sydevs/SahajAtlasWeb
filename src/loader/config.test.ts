@@ -32,12 +32,12 @@ describe('parseConfig', () => {
 
     expect(config).toMatchObject({
       map: true,
-      theme: 'auto',
       routing: 'query',
       routeFromPage: false,
       cooperative: false,
     })
     expect(config.locale).toBeUndefined()
+    expect(config.theme).toBeUndefined()
     expect(config.route).toBeUndefined()
   })
 
@@ -66,7 +66,7 @@ describe('parseConfig', () => {
       key: 'abc123',
       map: true,
       locale: undefined,
-      theme: 'auto',
+      theme: undefined,
       routing: 'query',
       route: undefined,
       routeFromPage: false,

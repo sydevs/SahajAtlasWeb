@@ -257,7 +257,8 @@ on those two.
 **Page translators leave the widget alone.** Its subtree carries `translate="no"`, so Google
 Translate, GTranslate and the browser's own page translation skip it rather than rewriting text
 the widget is still managing — which used to crash it onto its error screen. A visitor who
-translates your page keeps the atlas in the language it resolved. A plugin that translates in the browser and ignores the attribute (check Weglot's
+translates your page keeps the atlas in the language it resolved. A plugin that translates in the
+browser and ignores the attribute (check Weglot's
 JavaScript integration) needs `sahaj-atlas` on its list of excluded elements.
 
 #### `?locale=` on your page's URL
@@ -1344,7 +1345,8 @@ written by Mapbox GL:
 **The colour scheme is no longer stored.** It follows the visitor's system setting, or your
 `theme` parameter, so the widget neither reads nor writes `atlas.theme` any more, nor the bare
 `theme` key an earlier version used. A visitor who chose a theme under the old settings menu keeps
-an inert `atlas.theme` entry until their browser clears it. The two `mapbox.*` keys appear only when the map renders, so `map=false` removes
+an inert `atlas.theme` entry until their browser clears it. The two `mapbox.*` keys appear only when
+the map renders, so `map=false` removes
 them.
 
 Language detection persists **nothing** — i18next's detector would cache `i18nextLng` on your

@@ -41,8 +41,6 @@ import { safeLoaderPath } from './literals'
 
 export type RoutingMode = 'query' | 'path'
 
-export type ThemeSetting = 'light' | 'dark' | 'auto'
-
 /** The query parameter the widget's route rides on, and the name of the boot-route setting. */
 export const ROUTE_PARAM = 'atlas'
 
@@ -59,10 +57,10 @@ export type LoaderConfig = {
    */
   locale?: string
   /**
-   * `light` or `dark` forces the theme. Anything else follows the visitor's operating system,
-   * which is the default: there is no picker, so the host is the only one who can override it.
+   * The host's `theme`, verbatim. The widget reads it with `themeSetting` (`hooks/use-theme.ts`),
+   * so the rule lives once, outside the bytes every host page loads.
    */
-  theme: ThemeSetting
+  theme?: string
   /** Where the widget's route lives. */
   routing: RoutingMode
   /**
@@ -124,11 +122,7 @@ const routingMode = (value: string | null): RoutingMode => (value === 'path' ? '
  */
 const cooperativeGestures = (value: string | null): boolean => value === 'cooperative'
 
-/** A duplicate of `themeSetting` (`src/config/attributes.ts`), pinned by `literals.test.ts`. */
-const themeSetting = (value: string | null): ThemeSetting =>
-  value === 'light' || value === 'dark' ? value : 'auto'
-
-/** Absent and empty are the same answer — an empty `locale=` is not a language. */
+/** Absent and empty are the same answer — an empty `locale=` is not a language, nor `theme=` a theme. */
 const text = (value: string | null): string | undefined => value || undefined
 
 /**
@@ -194,7 +188,7 @@ export function parseConfig(
     key: params.get('key') || null,
     map: enabled(params.get('map')),
     locale: text(params.get('locale')),
-    theme: themeSetting(params.get('theme')),
+    theme: text(params.get('theme')),
     routing: routingMode(params.get('routing')),
     route,
     routeFromPage: fromPage,

@@ -1,9 +1,9 @@
 /**
  * Editing ONE parameter on a host page's query string, leaving every other pair byte-identical.
  *
- * The widget writes onto URLs it does not own — a host's page carries their parameters, and beside
- * them the one or two the widget claims (`atlas`, `locale`). So every edit here answers the same
- * question: how do you change one pair without touching the rest?
+ * The widget edits URLs it does not own — a host's page carries their parameters, and beside
+ * them the one the widget writes (`atlas`) and the one it removes (`feedback`). So every edit here
+ * answers the same question: how do you change one pair without touching the rest?
  *
  * ⚠ **`URLSearchParams.set()` / `.delete()` are the obvious answer and they are wrong**, because
  * they re-serialize the WHOLE query rather than editing one pair. Measured, on a URL carrying a
@@ -108,8 +108,8 @@ export function searchWithout(search: string, ...names: string[]): string {
 /**
  * `search` with `name` set to `value`, and **every other pair left byte-identical**.
  *
- * Replaces the parameter **in place** where it already exists, so a repeated write (a viewer
- * switching language twice) does not shuffle the host's URL. A repeat of the same name collapses to
+ * Replaces the parameter **in place** where it already exists, so a repeated write (the route
+ * changing twice) does not shuffle the host's URL. A repeat of the same name collapses to
  * the one we wrote, as `URLSearchParams.set` would. Appends at the end where it is new.
  */
 export function searchWith(search: string, name: string, value: string): string {
@@ -127,16 +127,15 @@ export function searchWith(search: string, name: string, value: string): string 
 }
 
 /**
- * `href` rewritten by `edit`, or `''` when there is nothing to do.
+ * `href` with every parameter named in `names` removed, or `''` when there is nothing to do.
  *
- * `''` covers both "the edit changed nothing" and "the href will not parse" deliberately: a
- * caller's response to each is the same — leave the URL alone — and collapsing them keeps the one
- * branch at the call site honest rather than inviting a distinction nothing acts on.
+ * `''` covers both "nothing to remove" and "the href will not parse" deliberately: a caller's
+ * response to each is the same — leave the URL alone.
  */
-function hrefWithSearch(href: string, edit: (search: string) => string): string {
+export function hrefWithout(href: string, ...names: string[]): string {
   try {
     const url = new URL(href)
-    const next = edit(url.search)
+    const next = searchWithout(url.search, ...names)
 
     if (next === url.search) return ''
 
@@ -146,9 +145,4 @@ function hrefWithSearch(href: string, edit: (search: string) => string): string 
   } catch {
     return ''
   }
-}
-
-/** `href` with every parameter named in `names` removed, or `''` when there is nothing to do. */
-export function hrefWithout(href: string, ...names: string[]): string {
-  return hrefWithSearch(href, (search) => searchWithout(search, ...names))
 }

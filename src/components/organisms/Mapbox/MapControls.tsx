@@ -22,11 +22,9 @@ import { useLocateState } from '@/hooks/use-locator'
  * it keeps Mapbox's own look.
  */
 class ControlColumn implements IControl {
+  /** Find-me, or on a computer the filter buttons in its place: the two never show together. */
   readonly slot = document.createElement('div')
-  /** The filter buttons beside the column, on a computer. */
-  readonly menuSlot = document.createElement('div')
   private readonly root = document.createElement('div')
-  private readonly row = document.createElement('div')
 
   constructor(private readonly attribution: AttributionControl) {
     // The top inset clears a phone's status bar where `viewport-fit=cover` runs the map beneath
@@ -34,17 +32,10 @@ class ControlColumn implements IControl {
     // screen: any less and the control above it takes the shared pixels.
     this.root.className =
       'sy-map-controls pointer-events-auto mt-[calc(16px+env(safe-area-inset-top,0px))] mr-4 flex flex-col items-end gap-2.5'
-    // Find-me and the filter buttons are never shown together, so `empty:hidden` keeps the absent
-    // one from leaving a gap at the row's end.
-    this.slot.className = 'empty:hidden'
-    this.menuSlot.className = 'empty:hidden'
-    this.row.className = 'flex items-start gap-2'
-    this.row.append(this.menuSlot, this.slot)
-    this.root.append(this.row)
+    this.root.append(this.slot)
   }
 
-  // The credits sit under whatever the row shows — find-me, or the filter buttons on a computer —
-  // right-aligned, and open leftward from there.
+  // The credits sit under the slot, right-aligned, and open leftward from there.
   onAdd(map: MapboxMap) {
     this.root.append(this.attribution.onAdd(map))
 
@@ -66,7 +57,7 @@ type MapControlsProps = {
   onLocate: () => void
   /** The find-me button, so the location dialog can hand focus back to it. */
   locateRef: Ref<HTMLButtonElement>
-  /** The filter buttons, shown beside the column while `useFilterButtonsShown` holds. */
+  /** The filter buttons, shown in find-me's place while `useFilterButtonsShown` holds. */
   filterMenus?: ReactNode
 }
 
@@ -95,10 +86,11 @@ export const MapControls = memo(function MapControls({
 
   return (
     <>
-      {menusShown && createPortal(filterMenus, column.menuSlot)}
-      {/* The filter buttons' Near me asks the same question, through the same control. */}
-      {!menusShown &&
-        createPortal(
+      {createPortal(
+        menusShown ? (
+          filterMenus
+        ) : (
+          // The filter buttons' Near me asks the same question, through the same control.
           <HoverLabel text={locateLabel}>
             <Button
               ref={locateRef}
@@ -124,9 +116,10 @@ export const MapControls = memo(function MapControls({
                 />
               )}
             </Button>
-          </HoverLabel>,
-          column.slot,
-        )}
+          </HoverLabel>
+        ),
+        column.slot,
+      )}
     </>
   )
 })

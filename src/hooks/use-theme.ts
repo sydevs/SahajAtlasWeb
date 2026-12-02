@@ -13,7 +13,15 @@ const ThemeProps = {
 // This is the resolved theme, written to the root class. Tailwind, the tokens, and Mapbox all read it.
 type Theme = typeof ThemeProps.light | typeof ThemeProps.dark
 // What a host asks for: a resolved theme, or `'auto'` to follow the system.
-export type ThemePreference = Theme | typeof ThemeProps.auto
+export type ThemeSetting = Theme | typeof ThemeProps.auto
+
+/**
+ * How the widget reads `theme`, off the loader script's URL or the frame's: exactly `light` or
+ * `dark` forces one, and anything else — absent, `auto`, a typo — follows the visitor's
+ * operating system, so a typo lands on the default rather than on a theme nobody asked for.
+ */
+export const themeSetting = (value?: string | null): ThemeSetting =>
+  value === ThemeProps.light || value === ThemeProps.dark ? value : ThemeProps.auto
 
 // The theme root's class is the single source of truth.
 // Tailwind, through `darkMode: 'class'`, the semantic tokens, and the Mapbox basemap, through `MAP_STYLES[theme]`, all key off it.
@@ -101,8 +109,9 @@ const prefersDark = (): boolean => {
   }
 }
 
-const resolvePreference = (pref: ThemePreference): Theme =>
-  pref === ThemeProps.auto ? (prefersDark() ? ThemeProps.dark : ThemeProps.light) : pref
+/** The theme a setting paints right now, resolved without touching the DOM. */
+export const resolveTheme = (setting: ThemeSetting): Theme =>
+  setting === ThemeProps.auto ? (prefersDark() ? ThemeProps.dark : ThemeProps.light) : setting
 
 // While the preference is `'auto'`, this re-applies the resolved theme whenever the system flips.
 // This function is idempotent and guarded, so it is a no-op without a DOM.
@@ -113,7 +122,7 @@ const watchSystem = (enabled: boolean) => {
   if (typeof window === 'undefined' || !window.matchMedia) return
   if (enabled && !onSystemChange) {
     systemMedia = window.matchMedia('(prefers-color-scheme: dark)')
-    onSystemChange = () => applyTheme(resolvePreference(ThemeProps.auto))
+    onSystemChange = () => applyTheme(resolveTheme(ThemeProps.auto))
     systemMedia.addEventListener('change', onSystemChange)
   } else if (!enabled && onSystemChange) {
     systemMedia?.removeEventListener('change', onSystemChange)
@@ -133,19 +142,32 @@ export const stopSystemWatch = () => watchSystem(false)
 // script or the frame URL, and `auto` (the operating system's setting) is the default. The widget
 // therefore writes nothing to the host page's storage.
 
-/** The theme to render on first paint, resolved without touching the DOM. */
-export const getInitialTheme = (pref: ThemePreference = ThemeProps.auto): Theme =>
-  resolvePreference(pref)
-
 /**
- * Applies a preference to the root class, and watches the system while it is `auto`.
+ * Applies a setting to the root class, and watches the system while it is `auto`. The one way to
+ * pick a mode: a forced one stops the watcher, so it cannot repaint over the choice.
  * A no-op outside the browser.
  */
-export const initTheme = (pref: ThemePreference = ThemeProps.auto) => {
+export const initTheme = (setting: ThemeSetting) => {
   if (typeof document === 'undefined') return
 
-  applyTheme(resolvePreference(pref))
-  watchSystem(pref === ThemeProps.auto)
+  applyTheme(resolveTheme(setting))
+  watchSystem(setting === ThemeProps.auto)
+}
+
+/**
+ * The theme root's whole lifecycle, for the widget wrapper's callback ref: binding a root engages
+ * the system watcher an `auto` setting needs, and releasing it (`null`) stops the watcher first.
+ * So the two cannot outlive each other, and a stray listener can never write a theme class onto
+ * the host's `<html>`, which is where `getThemeRoot()` falls back once the root is released.
+ */
+export const bindThemeRoot = (element: HTMLElement | null, setting: ThemeSetting) => {
+  if (element) {
+    setThemeRoot(element)
+    initTheme(setting)
+  } else {
+    stopSystemWatch()
+    setThemeRoot(null)
+  }
 }
 
 // ── Hooks ────────────────────────────────────────────────────────────────────────

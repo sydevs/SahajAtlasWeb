@@ -108,3 +108,28 @@ describe('a menu opened from the parts', () => {
     expect(radios.map((row) => row.lang)).toEqual(['nl', 'fr'])
   })
 })
+
+// Every menu opens inside a vaul drawer, where a modal menu's body pointer-events trap fights the
+// sheet's own drag. So the atom defaults to non-modal, and a caller asks for Radix's modal by name.
+describe('modal', () => {
+  const opened = (modal?: boolean) => {
+    open(
+      <Menu defaultOpen modal={modal}>
+        <Menu.Trigger>Open</Menu.Trigger>
+        <Menu.Content>
+          <Menu.Item>Closest</Menu.Item>
+        </Menu.Content>
+      </Menu>,
+    )
+
+    return document.body.style.pointerEvents
+  }
+
+  it('leaves the page under the menu usable by default', () => {
+    expect(opened()).not.toBe('none')
+  })
+
+  it('traps the page only when a caller asks for it', () => {
+    expect(opened(true)).toBe('none')
+  })
+})

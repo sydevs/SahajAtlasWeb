@@ -32,8 +32,9 @@ export function useLocale() {
   // That would double the i18next subscription, and its per-render `getFixedT`, for a value the first call could have returned.
   const { t, i18n } = useTranslation()
 
-  // This subscribes to i18next's `languageChanged` event, so every consumer re-reads the active language at once.
-  // That left other consumers, such as `CountriesView`'s `regionNames`, on a stale locale until they remounted, since their `Intl.DisplayNames` never rebuilt.
+  // This subscribes to i18next's `languageChanged` event, so every consumer re-reads the active language at once
+  // when the detected locale's bundle lands. A per-instance copy left consumers such as `CountriesView`'s `regionNames`
+  // on a stale locale until they remounted, since their `Intl.DisplayNames` never rebuilt.
   const subscribe = useCallback(
     (onChange: () => void) => {
       i18n.on('languageChanged', onChange)

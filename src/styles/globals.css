@@ -581,8 +581,8 @@ html.sy-atlas {
   z-index: 20;
 }
 
-/* The map is the size container its control corner measures against: the filter menus beside the
-   column cap their width to what the side panel leaves (`FilterMenus`). */
+/* The map is the size container its control corner measures against: the filter menus in that
+   corner cap their width to what the side panel leaves (`FilterMenus`). */
 .mapboxgl-map {
   container-type: inline-size;
 }

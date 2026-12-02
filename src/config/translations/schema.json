@@ -241,7 +241,7 @@
             "title": {
               "type": "string",
               "default": "Report an issue",
-              "description": "Settings row, error-fallback action, and the report modal’s heading."
+              "description": "Error-fallback action, and the report modal’s heading."
             },
             "description": {
               "type": "string",

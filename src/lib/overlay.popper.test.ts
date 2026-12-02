@@ -62,7 +62,8 @@ const BOUNDED: Record<string, string> = {
 
 /**
  * Every popper surface a module renders, as a JSX element — a popper package's `Content` or
- * `SubContent` part.
+ * `SubContent` part. Nothing renders a `SubContent` today; the pattern keeps one from slipping
+ * past if a submenu comes back.
  *
  * ⚠ It runs over `BOUNDED` alone, and must: the tag pattern matches any `X.Content`, so a menu's
  * own `<Menu.Content>` would read as a surface needing a boundary it cannot carry. A surface
@@ -105,7 +106,7 @@ describe('Radix poppers are bounded by the frame', () => {
   })
 
   it('names every component that imports one', () => {
-    // Two atoms, and nothing else. A menu composes Radix's Sub and RadioGroup through the parts
+    // Two atoms, and nothing else. A menu composes Radix's RadioGroup through the parts
     // `atoms/Menu` publishes, so reaching the package directly is now the anomaly this catches.
     const importers = SOURCE_FILES.filter((relative) => POPPER_PACKAGES.test(read(relative)))
 

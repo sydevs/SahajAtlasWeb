@@ -93,9 +93,8 @@ export type MountDecision = {
  * makes it ambiguous at a glance whether a nested query belongs to the widget or to the
  * host. The two saved characters are not worth that.
  *
- * The encoding itself is `encodeParamValue` (`query.ts`), the same one every other
- * parameter the widget writes goes through. `?atlas=` cannot drift from the rest. This
- * function's name carries the route-shaped reasoning above. The implementation is
+ * The encoding itself is `encodeParamValue` (`query.ts`), the one encoder the query editor
+ * owns. This function's name carries the route-shaped reasoning above. The implementation is
  * shared.
  */
 export const routeToParam = (route: string): string => encodeParamValue(route)

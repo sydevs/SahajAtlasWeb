@@ -3,7 +3,7 @@ import type { LoaderConfig } from './loader/config'
 import type { MountDecision } from './lib/shape'
 
 import r2wc from '@r2wc/react-to-web-component'
-import { type ReactNode, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
 import { QueryClientProvider, useSuspenseQuery } from '@tanstack/react-query'
 import { createActor } from 'xstate'
 
@@ -18,7 +18,7 @@ import { bootLocale } from './config/locale'
 import { bootApproxLocation } from './config/store'
 import { useLocale } from './hooks/use-locale'
 import { usePublishedNode } from './hooks/use-published-node'
-import { getInitialTheme, initTheme, setThemeRoot } from './hooks/use-theme'
+import { bindThemeRoot, resolveTheme, themeSetting } from './hooks/use-theme'
 import { ELEMENT_NAME } from './lib/element'
 import { releaseAnnouncement } from './lib/embed-announce'
 import { createOwnershipMachine } from './lib/ownership'
@@ -196,7 +196,10 @@ function PathBoot({ apiKey }: { apiKey: string }) {
  */
 function BootShell({ children }: { children: ReactNode }) {
   return (
-    <div className={`${WIDGET_SCOPE_CLASS} ${getInitialTheme(embed.config.theme)}`} translate="no">
+    <div
+      className={`${WIDGET_SCOPE_CLASS} ${resolveTheme(themeSetting(embed.config.theme))}`}
+      translate="no"
+    >
       {children}
     </div>
   )
@@ -258,6 +261,11 @@ function PathPrefix({
   }, [value, onResolved])
 
   return null
+}
+
+/** A stable module function, as `usePublishedNode` requires: the root and its watcher, bound. */
+function publishThemeRoot(element: HTMLDivElement | null) {
+  bindThemeRoot(element, themeSetting(embed.config.theme))
 }
 
 function Atlas({ prefix }: { prefix?: string }) {
@@ -336,14 +344,8 @@ function Atlas({ prefix }: { prefix?: string }) {
   // ⚠ Published from the callback ref, and `App` waits for it — `usePublishedNode`
   // says why. Anything later, and a portal read in `App`'s first render lands on the
   // host's `<body>`, outside the scoped stylesheet.
-  const { node: themeRoot, adopt: adoptThemeRoot } = usePublishedNode<HTMLDivElement>(setThemeRoot)
-
-  // The class above is first paint; this engages the system watcher an `auto` theme needs, once
-  // the root is published so the watcher writes to the wrapper and never the host's `<html>`.
-  // `BrandTheme` stops it on teardown.
-  useLayoutEffect(() => {
-    if (themeRoot) initTheme(config.theme)
-  }, [themeRoot, config.theme])
+  const { node: themeRoot, adopt: adoptThemeRoot } =
+    usePublishedNode<HTMLDivElement>(publishThemeRoot)
   const { locale: activeLocale, t } = useLocale()
 
   // The URL shape the router ACTUALLY uses, handed down for the readiness marker to
@@ -426,7 +428,7 @@ function Atlas({ prefix }: { prefix?: string }) {
       // tenant's own site anyway. It must never resolve empty: WebKit drops the role
       // entirely when it does.
       aria-label={t('countries.title')}
-      className={`${WIDGET_SCOPE_CLASS} ${getInitialTheme(config.theme)}`}
+      className={`${WIDGET_SCOPE_CLASS} ${resolveTheme(themeSetting(config.theme))}`}
       dir={i18n.dir(activeLocale)}
       lang={activeLocale}
       role="region"

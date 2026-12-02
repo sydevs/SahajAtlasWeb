@@ -17,13 +17,3 @@
  */
 export const attributeEnabled = (value?: string | null): boolean =>
   value !== 'false' && value !== '0'
-
-/**
- * How the widget reads `theme`: exactly `light` or `dark` forces one, and anything else — absent,
- * `auto`, a typo — follows the visitor's operating system. A typo therefore lands on the
- * default rather than forcing a theme nobody asked for.
- *
- * The loader carries its own copy (`src/loader/config.ts`); `src/loader/literals.test.ts` pins the two.
- */
-export const themeSetting = (value?: string | null): 'light' | 'dark' | 'auto' =>
-  value === 'light' || value === 'dark' ? value : 'auto'

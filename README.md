@@ -62,7 +62,7 @@ The colour scheme is not stored: it follows the visitor's system setting, or
 the host's `theme` parameter. The two `mapbox.*` keys appear only when the map renders,
 so `map=false` removes them.
 
-The language picker persists **nothing** — i18next's detector would cache
+Language detection persists **nothing** — i18next's detector would cache
 `i18nextLng` on your origin by default, and that write is off. The language
 comes from a `?locale=` on your page's URL, then the loader script's `locale=`,
 then your page's `<html lang>`, then the browser, per page load.

@@ -40,7 +40,7 @@ export const Default: Story = () => {
         title="Menu"
       >
         <div className="flex flex-wrap items-start gap-3">
-          <Menu modal={false}>
+          <Menu>
             <Menu.Trigger asChild>
               <Button color="secondary" variant="flat">
                 Sort
@@ -58,7 +58,7 @@ export const Default: Story = () => {
             </Menu.Content>
           </Menu>
 
-          <Menu modal={false} rows="stacked">
+          <Menu rows="stacked">
             <Menu.Trigger asChild>
               <Button color="secondary" variant="flat">
                 Add to calendar

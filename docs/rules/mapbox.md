@@ -368,7 +368,8 @@ custom property, and a CSS rule that moves mapbox's container — which is the s
 #330 shipped first and its review replaced.
 
 **The top right holds ONE control: a row with find-me, or on a computer the filter menus in its
-place, and the credits under that row, right-aligned.** Mapbox's corner containers float and `clear: both`, so separate controls there
+place, and the credits under that row, right-aligned.** Mapbox's corner containers float and `clear:
+both`, so separate controls there
 stack in mount order with Mapbox's own margins, and lining them up with a control of ours would
 take exactly the stylesheet rules above. So `MapControls` is a single `useControl` whose element
 lays out its own children:
