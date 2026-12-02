@@ -116,7 +116,9 @@ open a class and register, search, filter. Its data is the SahajCloud
 fixtures, through the app's real fetchers, with a bigger atlas of real places
 on top (`src/mocks/sahajcloud-demo.ts`) so every list scrolls. A fixture the
 widget newly needs goes in `src/mocks/sahajcloud.ts`, where the browser lane
-reads it too. **Map** off is a `map=false` embed.
+reads it too. **Map** off is a `map=false` embed. **Brand palette** reaches
+the widget as an embed's colour props do, markers included, and the demo's
+client sets no brand colours, so the default preset shows the built-in ones.
 
 ### StoryGrid (matrices)
 
