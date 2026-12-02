@@ -211,7 +211,7 @@ function useLines() {
       title: from.title.trim(),
       when: from.startTime ? [primary, time].filter(Boolean).join(' · ') : '',
       last:
-        from.repeats !== 'once' && from.endsOn && from.endDate
+        from.endsOn && from.endDate
           ? formatDate(DateTime.fromISO(from.endDate), formatLocale)
           : t('submit.summary.no_end'),
       zone: zoneCity(from.timeZone),
@@ -299,9 +299,14 @@ function Listing({
           value: (
             <div className="flex flex-col gap-1">
               <EventFacts preview only="when" strings={strings} />
-              {draft.repeats !== 'once' && draft.endsOn && (
+              {draft.endsOn && (
                 <p className="text-gray-11">
-                  {t('submit.summary.last_line', { date: lines.last })}
+                  {t(
+                    draft.repeats === 'once'
+                      ? 'submit.summary.last_day_line'
+                      : 'submit.summary.last_line',
+                    { date: lines.last },
+                  )}
                 </p>
               )}
             </div>

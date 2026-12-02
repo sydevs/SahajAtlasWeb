@@ -72,7 +72,10 @@ export type ListingDraft = {
   monthlyBy: MonthlyBy
   /** "It ends on a set date": a repeating class with a last date. */
   endsOn: boolean
-  /** `YYYY-MM-DD`; only meaningful while `endsOn`. */
+  /**
+   * `YYYY-MM-DD`; only meaningful while `endsOn`: a repeating class's last class, or a one-off's
+   * last day, when it runs over several.
+   */
   endDate: string
   /** IANA zone the date and times are read in. */
   timeZone: string

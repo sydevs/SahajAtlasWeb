@@ -125,7 +125,10 @@ describe('stepErrors', () => {
       endDate: true,
     })
     expect(stepErrors('when', inPerson({ ...ending, endDate: '2026-11-03' }))).toEqual({})
-    expect(stepErrors('when', inPerson({ ...ending, repeats: 'once', endDate: '' }))).toEqual({})
+    // A one-off's last day is the same switch, so it is asked too (below).
+    expect(stepErrors('when', inPerson({ ...ending, repeats: 'once', endDate: '' }))).toEqual({
+      endDate: true,
+    })
     expect(stepErrors('when', inPerson({ endDate: '2026-10-01' }))).toEqual({})
   })
 
@@ -198,7 +201,14 @@ describe('stepErrors', () => {
 })
 
 describe('a schedule that is allowed but rarely meant', () => {
-  const at = { firstDate: '2026-12-08', startTime: '19:00', endTime: '20:00', customEnd: false }
+  const at = {
+    firstDate: '2026-12-08',
+    startTime: '19:00',
+    endTime: '20:00',
+    customEnd: false,
+    repeats: 'weekly' as const,
+    endsOn: false,
+  }
   const today = '2026-12-02'
 
   it("warns of a new class's first date in the past or over a year ahead", () => {
@@ -221,5 +231,28 @@ describe('a schedule that is allowed but rarely meant', () => {
       length: 'long',
     })
     expect(scheduleWarnings(at, { today, isNew: true })).toEqual({})
+    // A day of a retreat runs long on purpose.
+    expect(
+      scheduleWarnings(
+        { ...at, endTime: '17:00', startTime: '10:00', repeats: 'once', endsOn: true },
+        { today, isNew: true },
+      ),
+    ).toEqual({})
+  })
+})
+
+describe("a one-off's last day", () => {
+  const once = (endDate: string) =>
+    inPerson({ repeats: 'once', weekdays: [], firstDate: '2027-01-08', endsOn: true, endDate })
+
+  it('comes after its first, where a repeating class may end the day it starts', () => {
+    expect(stepErrors('when', once('2027-01-08'))).toEqual({ endDate: true })
+    expect(stepErrors('when', once('2027-01-09'))).toEqual({})
+    expect(
+      stepErrors(
+        'when',
+        inPerson({ firstDate: '2027-01-08', endsOn: true, endDate: '2027-01-08' }),
+      ),
+    ).toEqual({})
   })
 })

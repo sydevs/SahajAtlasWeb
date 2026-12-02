@@ -189,13 +189,10 @@ describe('a new listing', () => {
     )
   })
 
-  it('ends a repeating class on its end date, and ignores one for a one-off', () => {
+  it('ends a repeating class on its end date, and only when it is switched on', () => {
     expect(
       newListingPatch(inPerson({ endsOn: true, endDate: '2027-06-30' })).schedule,
     ).toMatchObject({ endingType: 'until' })
-    expect(
-      newListingPatch(inPerson({ repeats: 'once', endsOn: true, endDate: '2027-06-30' })).schedule,
-    ).not.toHaveProperty('endingType')
     expect(newListingPatch(inPerson({ endDate: '2027-06-30' })).schedule).not.toHaveProperty(
       'endingType',
     )
@@ -678,5 +675,40 @@ describe("a weekly class's first date", () => {
   it('keeps a later date already chosen on one of those days', () => {
     expect(firstDateOptions(['TU'], '2026-12-02', '2027-06-01')).toContain('2027-06-01')
     expect(firstDateOptions(['TU'], '2026-12-02', '2027-06-02')).not.toContain('2027-06-02')
+  })
+})
+
+describe('a one-off over several days', () => {
+  const retreat = inPerson({
+    repeats: 'once',
+    weekdays: [],
+    firstDate: '2027-01-08',
+    endsOn: true,
+    endDate: '2027-01-10',
+  })
+
+  it('is sent as a daily schedule to its last day, the same hours each day', () => {
+    expect(newListingPatch(retreat).schedule).toMatchObject({
+      recurrenceType: 'DAILY',
+      interval: 1,
+      endingType: 'until',
+    })
+    expect(newListingPatch({ ...retreat, endsOn: false }).schedule).not.toHaveProperty(
+      'recurrenceType',
+    )
+  })
+
+  it('previews one session a day, and opens back as a one-off with its last day', () => {
+    expect(previewSessions(retreat, DateTime.fromISO('2027-01-01'))).toHaveLength(3)
+
+    const event = publishedEvent({
+      schedule: previewEvent(retreat, { path: '/x', title: '' }).schedule,
+    })
+
+    expect(eventToDraft(event)).toMatchObject({
+      repeats: 'once',
+      endsOn: true,
+      endDate: '2027-01-10',
+    })
   })
 })

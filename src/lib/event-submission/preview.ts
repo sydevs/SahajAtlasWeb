@@ -17,6 +17,9 @@ const PREVIEW_SESSIONS = 8
 const meetsOn = (draft: ScheduleFields, start: DateTime, day: DateTime): boolean => {
   const interval = Math.max(1, draft.interval)
 
+  // A one-off over several days meets every day to its last.
+  if (draft.repeats === 'once') return true
+
   if (draft.repeats === 'weekly') {
     const weeks = Math.floor(day.startOf('week').diff(start.startOf('week'), 'weeks').weeks)
     const days = draft.weekdays.length > 0 ? draft.weekdays.map(isoWeekday) : [start.weekday]
@@ -44,7 +47,7 @@ export const previewSessions = (draft: ScheduleFields, now: DateTime = DateTime.
   const start = draftStart(draft)
 
   if (!start) return []
-  if (draft.repeats === 'once') return [start.toJSDate()]
+  if (draft.repeats === 'once' && !draft.endsOn) return [start.toJSDate()]
 
   const until =
     draft.endsOn && DATE.test(draft.endDate)

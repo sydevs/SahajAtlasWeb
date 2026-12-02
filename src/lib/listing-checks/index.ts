@@ -36,7 +36,10 @@ export type ListingChecks = {
   isEmail: (value: string) => boolean
   /** What in a schedule is allowed but rarely meant. It never stops a step. */
   schedule: (
-    draft: Pick<ListingDraft, 'firstDate' | 'startTime' | 'endTime' | 'customEnd'>,
+    draft: Pick<
+      ListingDraft,
+      'firstDate' | 'startTime' | 'endTime' | 'customEnd' | 'repeats' | 'endsOn'
+    >,
     context: { today: string; isNew: boolean },
   ) => ScheduleWarnings
 }

@@ -10,8 +10,9 @@ import { lexicalToText, scheduleStart, scheduleTimeZone } from '@/lib/shape'
 /** A published class, read back as a draft — where a correction starts, and its diff's base. */
 
 const REPEATS: Record<NonNullable<EventSchedule['recurrenceType']>, ListingRepeats> = {
-  // The flow offers no daily choice, so a daily class opens as weekly. Untouched, it is not
-  // sent — both sides of the diff read it the same way.
+  // The flow offers no daily class, so one opens as weekly. Untouched, it is not sent — both
+  // sides of the diff read it the same way. A daily schedule with a last day is a one-off over
+  // several days, and opens as one.
   DAILY: 'weekly',
   WEEKLY: 'weekly',
   MONTHLY: 'monthly',
@@ -30,7 +31,10 @@ export const eventToDraft = (event: Event): ListingDraft => {
   const start = schedule ? scheduleStart(schedule) : null
   const until = schedule?.endingType === 'until' && schedule.untilDate ? schedule.untilDate : null
   const regionName = event.region?.name ?? undefined
-  const repeats = schedule?.recurrenceType ? REPEATS[schedule.recurrenceType] : 'once'
+  const repeats =
+    !schedule?.recurrenceType || (schedule.recurrenceType === 'DAILY' && until)
+      ? 'once'
+      : REPEATS[schedule.recurrenceType]
   const startTime = start?.toFormat('HH:mm') ?? ''
   const endTime = schedule?.endTime ?? ''
   const minutes = sessionMinutes(startTime, endTime)

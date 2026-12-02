@@ -90,11 +90,11 @@ export const stepErrors = (
       errors.endTime = true
     }
 
-    const ending = draft.repeats !== 'once' && draft.endsOn
+    // A repeating class may end the day it starts; a one-off over several days ends after it.
+    const tooEarly =
+      draft.repeats === 'once' ? draft.endDate <= draft.firstDate : draft.endDate < draft.firstDate
 
-    if (ending && (!DATE.test(draft.endDate) || draft.endDate < draft.firstDate)) {
-      errors.endDate = true
-    }
+    if (draft.endsOn && (!DATE.test(draft.endDate) || tooEarly)) errors.endDate = true
   }
 
   if (step === 'details') {
@@ -184,11 +184,15 @@ const LONG_MINUTES = 4 * 60
 
 /**
  * What in a schedule is allowed but rarely meant: a new class starting in the past or more than a
- * year ahead, and a session that ends when it starts or runs past four hours. A correction's first
+ * year ahead, and a session that ends when it starts or runs past four hours, except a day of a
+ * one-off over several days. A correction's first
  * date is the class's real one, however long ago, so only a new listing's is checked.
  */
 export const scheduleWarnings = (
-  draft: Pick<ListingDraft, 'firstDate' | 'startTime' | 'endTime' | 'customEnd'>,
+  draft: Pick<
+    ListingDraft,
+    'firstDate' | 'startTime' | 'endTime' | 'customEnd' | 'repeats' | 'endsOn'
+  >,
   { today, isNew }: { today: string; isNew: boolean },
 ): ScheduleWarnings => {
   const warnings: ScheduleWarnings = {}
@@ -203,7 +207,14 @@ export const scheduleWarnings = (
     }
   }
   if (draft.customEnd && minutes === 0) warnings.length = 'none'
-  else if (minutes !== null && minutes > LONG_MINUTES) warnings.length = 'long'
+  // A day of a retreat over several days is long by design.
+  else if (
+    minutes !== null &&
+    minutes > LONG_MINUTES &&
+    !(draft.repeats === 'once' && draft.endsOn)
+  ) {
+    warnings.length = 'long'
+  }
 
   return warnings
 }

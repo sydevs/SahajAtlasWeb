@@ -28,6 +28,7 @@ import {
   weekdayCode,
 } from '@/lib/event-submission'
 import { firstWeekday, formatDate, weekdayNames, zoneCity } from '@/lib/time'
+import { DATE } from '@/lib/event-submission/shared'
 import { WeekdaySchema, type Weekday } from '@/types/event'
 
 const REPEATS: { value: ListingRepeats; key: TranslationKey }[] = [
@@ -236,6 +237,44 @@ export function TimeStep({
         </FormField>
       )}
 
+      {/* How long it runs, or for a one-off how many days, reads from its first date, so it waits
+          for one and follows it. */}
+      {DATE.test(draft.firstDate) && (
+        <div className="flex flex-col gap-3">
+          <Checkbox
+            appearance="checkbox"
+            checked={draft.endsOn}
+            onCheckedChange={(checked) => onChange({ endsOn: checked === true })}
+          >
+            {t(repeating ? 'submit.when.ends_toggle' : 'submit.when.multi_day')}
+          </Checkbox>
+          {draft.endsOn && (
+            <FormField
+              error={
+                errors.endDate &&
+                t(repeating ? 'submit.errors.last_date' : 'submit.errors.last_day')
+              }
+              htmlFor="submit-end-date"
+              label={t(repeating ? 'submit.when.last_class' : 'submit.when.last_day')}
+            >
+              {(control) => (
+                <Input
+                  {...control}
+                  min={
+                    repeating
+                      ? draft.firstDate
+                      : DateTime.fromISO(draft.firstDate).plus({ days: 1 }).toISODate()!
+                  }
+                  type="date"
+                  value={draft.endDate}
+                  onChange={(event) => onChange({ endDate: event.target.value })}
+                />
+              )}
+            </FormField>
+          )}
+        </div>
+      )}
+
       {draft.repeats === 'monthly' && monthlyOptions(draft.firstDate).length > 1 && (
         <FormField as="fieldset" label={t('submit.when.monthly_by')} name="submit-monthly-by">
           {(control) => (
@@ -323,35 +362,6 @@ export function TimeStep({
             </FormField>
           )}
         </>
-      )}
-
-      {repeating && (
-        <div className="flex flex-col gap-3">
-          <Checkbox
-            appearance="checkbox"
-            checked={draft.endsOn}
-            onCheckedChange={(checked) => onChange({ endsOn: checked === true })}
-          >
-            {t('submit.when.ends_toggle')}
-          </Checkbox>
-          {draft.endsOn && (
-            <FormField
-              error={errors.endDate && t('submit.errors.last_date')}
-              htmlFor="submit-end-date"
-              label={t('submit.when.last_class')}
-            >
-              {(control) => (
-                <Input
-                  {...control}
-                  min={draft.firstDate || undefined}
-                  type="date"
-                  value={draft.endDate}
-                  onChange={(event) => onChange({ endDate: event.target.value })}
-                />
-              )}
-            </FormField>
-          )}
-        </div>
       )}
 
       <ListingPreview>

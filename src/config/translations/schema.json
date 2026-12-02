@@ -1582,12 +1582,22 @@
             "ends_toggle": {
               "type": "string",
               "default": "It has an end date",
-              "description": "Checkbox for a repeating class with a last date, such as a course."
+              "description": "Switch under a repeating class’s first date. On, it asks the last class."
+            },
+            "multi_day": {
+              "type": "string",
+              "default": "It runs over several days",
+              "description": "Switch under a one-off’s date. On, it asks the last day, and the event meets every day until then at the same times."
             },
             "last_class": {
               "type": "string",
               "default": "Last class",
               "description": "Label of a course’s last date. Also the row label on a correction’s Check."
+            },
+            "last_day": {
+              "type": "string",
+              "default": "Last day",
+              "description": "Label of a one-off’s last day, once it runs over several days."
             },
             "zone_note": {
               "type": "string",
@@ -1721,6 +1731,11 @@
               "type": "string",
               "default": "Last class %{date}",
               "description": "Line under a course’s schedule on Check. `%{date}` = its last date."
+            },
+            "last_day_line": {
+              "type": "string",
+              "default": "Last day %{date}",
+              "description": "Line under a one-off’s time on Check when it runs over several days. `%{date}` = its last day."
             },
             "no_end": {
               "type": "string",
@@ -2158,6 +2173,11 @@
               "type": "string",
               "default": "Choose the last date, on or after the first, or turn this off.",
               "description": "Time: an end date missing or before the first date."
+            },
+            "last_day": {
+              "type": "string",
+              "default": "Choose the last day, after the first, or turn this off.",
+              "description": "Error under a one-off’s last day when it is missing or not after the first."
             },
             "languages": {
               "type": "string",

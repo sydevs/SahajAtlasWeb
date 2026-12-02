@@ -44,7 +44,10 @@ export const draftSchedule = (draft: ScheduleFields): DraftSchedule | undefined 
 
   if (!start) return undefined
 
-  const until = draft.repeats !== 'once' && draft.endsOn && DATE.test(draft.endDate)
+  const until = draft.endsOn && DATE.test(draft.endDate)
+  // A one-off over several days is a daily schedule to its last day, the same hours each day:
+  // Events holds no end date for a single session.
+  const daily = draft.repeats === 'once' && until
   const interval = Math.max(1, draft.interval)
   // Every rule field is stated, `null` where it does not apply: SahajCloud merges the group
   // leaf by leaf, so a leaf left out would keep the rule the class had before.
@@ -63,9 +66,15 @@ export const draftSchedule = (draft: ScheduleFields): DraftSchedule | undefined 
     // against its own list when the reviewer accepts.
     firstDate_tz: draft.timeZone as NonNullable<ProposedEventPatch['schedule']>['firstDate_tz'],
     endTime: HHMM.test(draft.endTime) ? draft.endTime : null,
-    recurrenceType:
-      draft.repeats === 'weekly' ? 'WEEKLY' : draft.repeats === 'monthly' ? 'MONTHLY' : null,
+    recurrenceType: daily
+      ? 'DAILY'
+      : draft.repeats === 'weekly'
+        ? 'WEEKLY'
+        : draft.repeats === 'monthly'
+          ? 'MONTHLY'
+          : null,
     ...rule,
+    ...(daily && { interval: 1 }),
     ...(draft.repeats === 'weekly' && {
       interval,
       weekdays: draft.weekdays.length > 0 ? draft.weekdays : [weekdayCode(start.weekday)],
