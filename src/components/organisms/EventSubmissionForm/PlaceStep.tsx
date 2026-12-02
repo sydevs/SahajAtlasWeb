@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MapPin, Monitor } from 'lucide-react'
 
-import { type StepProps, CONTACT_MAX, ListingPreview } from './fields'
+import { type StepProps, CONTACT_MAX, ListingPreview, scrollPanelTo } from './fields'
 import { useTextChecks } from './use-checks'
 
 import { Button } from '@/components/atoms/Button'
@@ -227,20 +227,7 @@ function PlaceField({
   // its top as it takes focus: the list then opens into view rather than below the fold.
   return (
     <div
-      onFocus={(event) => {
-        const field = event.currentTarget
-        const body = field.closest<HTMLElement>('[data-band="body"]')
-
-        if (!body) return
-        body.scrollTo({
-          top:
-            body.scrollTop +
-            field.getBoundingClientRect().top -
-            body.getBoundingClientRect().top -
-            8,
-          behavior: reduceMotion ? 'auto' : 'smooth',
-        })
-      }}
+      onFocus={(event) => scrollPanelTo(event.currentTarget, 'start', { smooth: !reduceMotion })}
     >
       <MapSearch inline permanent value={text} onChange={setText} {...field} />
     </div>

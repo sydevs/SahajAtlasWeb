@@ -1,9 +1,9 @@
 import type { ListingChecks } from '@/lib/listing-checks'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { type StepProps, CONTACT_MAX, GroupHeading, TITLE_MAX } from './fields'
+import { type StepProps, CONTACT_MAX, GroupHeading, TITLE_MAX, scrollPanelTo } from './fields'
 import { useTextChecks } from './use-checks'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
@@ -16,6 +16,7 @@ import { FormField } from '@/components/molecules/FormField'
 import { USER_SUBMISSION_VALUE_MAX, userSubmissionValueMax } from '@/config/api/mutate'
 import { useLanguageOptions } from '@/hooks/use-language-options'
 import { useLocale } from '@/hooks/use-locale'
+import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 
 /**
  * Details: what to expect, its languages, its website and who to contact. The languages are
@@ -46,6 +47,17 @@ export function DetailsStep({
     [draft.languages, languageOptions],
   )
   const options = useLanguageOptions(codes)
+  const contact = useRef<HTMLElement>(null)
+  const revealContact = useRef(false)
+  const reduceMotion = usePrefersReducedMotion()
+
+  // Switched on, the contact's fields open below the fold, so the panel scrolls down to them.
+  useEffect(() => {
+    if (!draft.showContact || !revealContact.current || !contact.current) return
+    revealContact.current = false
+    scrollPanelTo(contact.current, 'end', { smooth: !reduceMotion })
+  }, [draft.showContact, reduceMotion])
+
   const titleChecks = useTextChecks(checks, 'title', draft)
   const descriptionChecks = useTextChecks(checks, 'description', draft)
   const contactNameChecks = useTextChecks(checks, 'contactName', draft)
@@ -142,11 +154,14 @@ export function DetailsStep({
         )}
       </FormField>
 
-      <section className="flex flex-col gap-3">
+      <section ref={contact} className="flex flex-col gap-3">
         <GroupHeading help={t('submit.details.contact_help')} title={t('submit.contact.title')} />
         <Checkbox
           checked={draft.showContact}
-          onCheckedChange={(checked) => onChange({ showContact: checked === true })}
+          onCheckedChange={(checked) => {
+            revealContact.current = checked === true
+            onChange({ showContact: checked === true })
+          }}
         >
           {t('submit.contact.toggle')}
         </Checkbox>

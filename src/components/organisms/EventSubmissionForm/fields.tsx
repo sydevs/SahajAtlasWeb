@@ -47,3 +47,29 @@ export function ListingPreview({ children }: { children?: ReactNode }) {
     </div>
   )
 }
+
+/**
+ * Scrolls the flow's own panel body — never the host's page, which `scrollIntoView` would move
+ * too — so `element` shows: from its top (`start`), or down to its last line (`end`), as far as
+ * the panel's height allows.
+ */
+export function scrollPanelTo(
+  element: HTMLElement,
+  edge: 'start' | 'end',
+  { smooth }: { smooth: boolean },
+) {
+  const body = element.closest<HTMLElement>('[data-band="body"]')
+
+  if (!body) return
+
+  const box = element.getBoundingClientRect()
+  const frame = body.getBoundingClientRect()
+  // The body's own padding keeps the edge off the panel's border.
+  const by =
+    edge === 'start'
+      ? box.top - frame.top - 8
+      : Math.min(box.bottom - frame.bottom + 24, box.top - frame.top - 8)
+
+  if (edge === 'end' && by <= 0) return
+  body.scrollTo({ top: body.scrollTop + by, behavior: smooth ? 'smooth' : 'auto' })
+}

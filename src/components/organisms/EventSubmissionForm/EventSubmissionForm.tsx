@@ -17,7 +17,7 @@ import type { Event } from '@/types'
 import type { TranslationKey } from '@/types/i18next'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
@@ -133,6 +133,15 @@ export function EventSubmissionForm({
   const [attempted, setAttempted] = useState<ListingStep | null>(null)
   const base = correction?.baseDraft
   const checks = useListingChecks()
+  const form = useRef<HTMLFormElement>(null)
+
+  // Each step opens at its top: the panel keeps one scrolling body across steps, so it would
+  // otherwise open the next one wherever the last was left.
+  useLayoutEffect(() => {
+    const body = form.current?.querySelector('[data-band="body"]')
+
+    if (body) body.scrollTop = 0
+  }, [step, intent])
   const checksReady = useChecksReady()
   const index = LISTING_STEPS.indexOf(step as (typeof LISTING_STEPS)[number])
   const errors: ListingErrors =
@@ -245,6 +254,7 @@ export function EventSubmissionForm({
 
   return (
     <form
+      ref={form}
       noValidate
       className="contents"
       onSubmit={(event) => {

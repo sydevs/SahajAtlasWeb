@@ -307,6 +307,18 @@ describe('a new listing', () => {
     await act(async () => root.unmount())
   })
 
+  it('opens each step at its top, wherever the last one was scrolled to', async () => {
+    const root = await mount({ initial: inPerson, startAt: 'where' })
+    const body = () => container.querySelector<HTMLElement>('[data-band="body"]')!
+
+    body().scrollTop = 300
+    await submit()
+    expect(container.textContent).toContain('submit.when.how_often')
+    expect(body().scrollTop).toBe(0)
+
+    await act(async () => root.unmount())
+  })
+
   it('walks through Place, Time and Details to Check the first time', async () => {
     const root = await mount({ initial: inPerson, startAt: 'where' })
 
