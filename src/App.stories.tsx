@@ -6,9 +6,16 @@ import clsx from 'clsx'
 
 import App from '@/App'
 import embed from '@/config/embed'
+import { RoutingContext } from '@/config/routing'
+import { hrefFor } from '@/lib/shape/routing'
 import { SAHAJCLOUD_API_KEY } from '@/mocks/sahajcloud'
 
 export default { title: 'Interactive' } satisfies StoryDefault
+
+/** The address of the page `HostPage` stands in for. */
+const HOST_PAGE = 'https://host.example/meditate'
+
+const hrefOnHostPage = (route: string) => hrefFor(HOST_PAGE, route)
 
 /**
  * A stand-in for the page an embed sits in. Raw markup on purpose: this is the host's page, not
@@ -54,12 +61,17 @@ export const Default: Story<{
 
   return (
     <HostPage white={white}>
-      <App
-        key={`${hasMap}-${filters}-${heading}`}
-        inline
-        apiKey={SAHAJCLOUD_API_KEY}
-        hasMap={hasMap}
-      />
+      {/* Ladle's router keeps the route in memory, where a class has no address to share, so the
+          share links and the poster QR code would never show. This hands out the links an embed
+          on HOST_PAGE would, through the real query-mode builder. */}
+      <RoutingContext.Provider value={hrefOnHostPage}>
+        <App
+          key={`${hasMap}-${filters}-${heading}`}
+          inline
+          apiKey={SAHAJCLOUD_API_KEY}
+          hasMap={hasMap}
+        />
+      </RoutingContext.Provider>
     </HostPage>
   )
 }
@@ -69,17 +81,18 @@ Default.args = { map: true, white: false, filters: 'buttons', heading: true }
 Default.argTypes = {
   filters: {
     name: 'Filters',
-    options: ['buttons', 'side'],
+    options: ['buttons', 'side', 'column'],
     control: { type: 'radio' },
     defaultValue: 'buttons',
-    description: 'side is a filters=side embed: every question open on the map, from 960px wide',
+    description:
+      'side is a filters=side embed: every question open on the map, from 960px wide; column puts the same panel in its own column beside the map',
   },
   heading: {
     name: 'Heading',
     control: { type: 'boolean' },
     defaultValue: true,
     description:
-      'Off is a heading=false embed: the host page titles the place, a class keeps its title',
+      'Off is a heading=false embed: no heading on the place the host page titles (here the world), back once the visitor moves on; a class keeps its title',
   },
   map: {
     name: 'Map',

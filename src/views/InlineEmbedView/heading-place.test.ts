@@ -2,7 +2,7 @@ import type { RegionNode } from '@/types'
 
 import { describe, expect, it } from 'vitest'
 
-import { headingPlace } from './heading-place'
+import { headingPlace, namesPagePlace } from './heading-place'
 
 const node = (
   id: number,
@@ -73,5 +73,30 @@ describe('the place the inline heading names', () => {
   it('names a country before the tree has loaded, and waits for it for anything else', () => {
     expect(headingPlace('/gb', undefined, countryName)).toBe('Royaume-Uni')
     expect(headingPlace('/gb/south-east/london', undefined, countryName)).toBeUndefined()
+  })
+})
+
+describe("whether the heading names the host page's own place (heading=false)", () => {
+  const names = (pathname: string, pageRoute?: string) =>
+    namesPagePlace(pathname, pageRoute, REGIONS, countryName)
+
+  it('holds on the place the script opens on, and on its views', () => {
+    expect(names('/gb', '/gb')).toBe(true)
+    expect(names('/gb/filters', '/gb')).toBe(true)
+    expect(names('/gb/calendar', '/gb')).toBe(true)
+  })
+
+  it('reads the place, not the query the script opens it with', () => {
+    expect(names('/gb', '/gb?online=true')).toBe(true)
+  })
+
+  it('stops once the visitor has moved somewhere else', () => {
+    expect(names('/gb/south-east/london', '/gb')).toBe(false)
+    expect(names('/', '/gb')).toBe(false)
+  })
+
+  it('takes the world for a page whose script names no place', () => {
+    expect(names('/', undefined)).toBe(true)
+    expect(names('/gb', undefined)).toBe(false)
   })
 })

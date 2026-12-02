@@ -89,13 +89,15 @@ export function NavRow({ children }: { children?: ReactNode }) {
   const above = useInlineAbove() !== null
 
   // Inline, Back goes above the page heading (`BackButton`), and the row keeps only the view's
-  // own controls, or nothing at all.
+  // own controls, or nothing at all: a place's Calendar leaves for the map's toolbar.
   if (above) {
     return (
       <>
         <BackButton />
         {children && (
-          <div className="mb-2 flex min-h-8 items-center justify-end gap-1">{children}</div>
+          <div className="mb-2 flex min-h-8 items-center justify-end gap-1 empty:hidden">
+            {children}
+          </div>
         )}
       </>
     )

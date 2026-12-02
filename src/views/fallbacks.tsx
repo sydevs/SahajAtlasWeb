@@ -24,7 +24,6 @@ import {
   SkeletonBody,
   SkeletonCalendarControls,
   SkeletonField,
-  SkeletonLocation,
   skeletonShape,
 } from '@/components/organisms/Skeleton/Skeleton'
 import { BackButton, NavHeader, NavRow } from '@/views/nav'
@@ -162,7 +161,7 @@ export function DrawerChrome({
     // field. There it is the escape hatch.
     const field = loading ? <SkeletonField /> : <SearchField />
 
-    // CountriesView's header, and its search band with the location line's room.
+    // CountriesView's header and its search band.
     if (!entry) {
       return (
         <>
@@ -174,10 +173,7 @@ export function DrawerChrome({
               </div>
             </DrawerHeader>
           )}
-          <DrawerToolbar field>
-            {field}
-            {loading && <SkeletonLocation />}
-          </DrawerToolbar>
+          <DrawerToolbar field>{field}</DrawerToolbar>
         </>
       )
     }

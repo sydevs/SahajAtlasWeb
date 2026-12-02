@@ -33,10 +33,10 @@ const Row = ({ variant, children }: { variant?: string; children: ReactNode }) =
 )
 
 /**
- * FilterMenus — the filters on a computer: online or in person, When and Language as buttons, each
- * opening a small menu with the same questions and live counts as the phone's filters. Where is
- * the place search's question, so no button asks it. They read and write the URL, and every tap
- * applies at once. The row is right-aligned, and Clear (an ×, named "Clear filters") leads it once
+ * FilterMenus — the filters on a computer: Online, pressed to show only online classes, then When
+ * and Language, each opening a small menu with the same questions and live counts as the phone's
+ * filters. Where is the place search's question, so no button asks it. They read and write the
+ * URL, and every tap applies at once. The row is right-aligned, and Clear (an ×, named "Clear filters") leads it once
  * anything is chosen, so its arrival moves nothing already there.
  *
  * Each row below sits at its own address, so each is live. A set that matches nothing is not the
@@ -73,7 +73,7 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="Each button names its question. Online or in person shows only where the place mixes the two."
+        description="Each button names its question. Online, pressed to show only online classes, shows only where the place mixes the two."
         title="Nothing chosen"
       >
         <div className="flex flex-col gap-4">
@@ -83,10 +83,10 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="An answered button fills and names its answer."
+        description="An answered button fills and names its answer; Online fills while pressed."
         title="One answer each"
       >
-        <Example path={`/search?${LONDON}&format=offline&days=2&time=evening&langs=en`} />
+        <Example path={`/search?${LONDON}&format=online&days=2&time=evening&langs=en`} />
       </StorySection>
 
       <StorySection
@@ -94,7 +94,7 @@ export const Default: Story = () => {
         title="Everything chosen"
       >
         <Example
-          path={`/search?${LONDON}&format=offline&days=1,2,3&time=morning,evening&cadence=WEEKLY&dates=${inAWeek},${inAMonth}&langs=de,en,fr`}
+          path={`/search?${LONDON}&format=online&days=1,2,3&time=morning,evening&cadence=WEEKLY&dates=${inAWeek},${inAMonth}&langs=de,en,fr`}
         />
       </StorySection>
 

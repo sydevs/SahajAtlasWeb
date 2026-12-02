@@ -37,3 +37,21 @@ export function InlineAbove({ children }: { children: ReactNode }) {
 
   return target && createPortal(children, target)
 }
+
+const InlineToolsContext = createContext<HTMLElement | null>(null)
+
+/**
+ * The start of the toolbar above the inline embed's map, for a view's own control that belongs
+ * beside the filter buttons: a place's Calendar. `null` wherever that row is not on screen (a
+ * drawer, a map-less embed, the side filters at full width), where the view keeps it in its row.
+ */
+export const InlineToolsProvider = InlineToolsContext.Provider
+
+export const useInlineTools = () => useContext(InlineToolsContext)
+
+/** Renders its children at the start of the inline map's toolbar, or nothing where there is none. */
+export function InlineTools({ children }: { children: ReactNode }) {
+  const target = useInlineTools()
+
+  return target && createPortal(children, target)
+}

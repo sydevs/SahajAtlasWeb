@@ -22,9 +22,21 @@ describe('parseConfig', () => {
       routing: 'path',
       route: '/gb/london',
       routeFromPage: false,
+      pageRoute: '/gb/london',
       filters: 'side',
       heading: false,
     })
+  })
+
+  // A visitor's link opens elsewhere, while the host's page is still about the script's place.
+  it("keeps the script's own place when the page's ?atlas= wins the route", () => {
+    const config = parseConfig(
+      'https://sahajatlas.com/loader.js?key=abc123&atlas=/gb',
+      '?atlas=/gb/south-east/london',
+    )
+
+    expect(config.route).toBe('/gb/south-east/london')
+    expect(config.pageRoute).toBe('/gb')
   })
 
   it('defaults every optional parameter to the permissive answer', () => {
@@ -76,8 +88,12 @@ describe('parseConfig', () => {
     })
   })
 
-  // Only the one value asks for the panel: a misspelt or empty one keeps the buttons a host had.
-  it.each(['Side', 'sidebar', 'panel', 'buttons', '', 'true'])(
+  it('reads filters=column, the panel in a column of its own', () => {
+    expect(at('?filters=column').filters).toBe('column')
+  })
+
+  // Only the named values ask for a panel: a misspelt or empty one keeps the buttons a host had.
+  it.each(['Side', 'sidebar', 'panel', 'Column', 'columns', 'buttons', '', 'true'])(
     'keeps the filter buttons for filters=%s',
     (value) => {
       expect(at(`?filters=${value}`).filters).toBe('buttons')

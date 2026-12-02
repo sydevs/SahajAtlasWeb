@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
-import { FilterMenus, FilterSidePanel } from './FilterMenus'
+import { FilterMenus, FilterSideButton, FilterSidePanel } from './FilterMenus'
 
 import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 
@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@/hooks/use-filter-editor', () => ({
   useFilterEditor: () => ({ filters: state.filters, write() {}, clear() {} }),
 }))
+vi.mock('@/hooks/use-filters', () => ({ useEventFilters: () => state.filters }))
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({
     t: (key: string) => key,
@@ -51,19 +52,20 @@ describe('FilterMenus — nothing chosen', () => {
   const html = render()
 
   // Where is the place search's question, so no button asks it.
-  it('shows online or in person and When as questions, none filled, and no Clear', () => {
+  it('shows Online, unpressed, and When as a question, none filled, and no Clear', () => {
     const shown = buttons(html)
 
     expect(shown.map((button) => button.replace(/<[^>]+>/g, ''))).toEqual([
-      'filters.format.label',
+      'common.format.online',
       'filters.when.label',
     ])
+    expect(shown[0]).toContain('aria-pressed="false"')
     expect(shown.some(filled)).toBe(false)
   })
 })
 
 describe('FilterMenus — Tuesday evening, online', () => {
-  const [clear, format, when] = buttons(
+  const [clear, online, when] = buttons(
     render({ daysOfWeek: [2], timeOfDay: ['evening'], format: 'online' }),
   )
 
@@ -71,9 +73,9 @@ describe('FilterMenus — Tuesday evening, online', () => {
     expect(clear).toContain('aria-label="filters.chrome.clear"')
   })
 
-  it('fills each answered button and names its answer', () => {
-    expect(filled(format)).toBe(true)
-    expect(format).toContain('common.format.online')
+  it('fills each answered button, and When names its answer', () => {
+    expect(filled(online)).toBe(true)
+    expect(online).toContain('aria-pressed="true"')
     expect(filled(when)).toBe(true)
     expect(when).toContain('Tue · filters.time.evening')
   })
@@ -83,17 +85,32 @@ describe('FilterMenus — Tuesday evening, online', () => {
   })
 })
 
-describe('FilterMenus — online or in person', () => {
-  it('leaves the question out where every class here is in person', () => {
+describe('FilterMenus — Online', () => {
+  it('is a button that opens no menu', () => {
+    const [online] = buttons(render())
+
+    expect(online).not.toContain('aria-haspopup')
+  })
+
+  it('is left out where every class here is in person', () => {
     const shown = buttons(render({}, { scope: [{ eventType: 'offline' }] }))
 
     expect(shown.map((button) => button.replace(/<[^>]+>/g, ''))).toEqual(['filters.when.label'])
   })
 
-  it('keeps it while answered, so the answer can be undone', () => {
-    const [, format] = buttons(render({ format: 'online' }, { scope: [] }))
+  it('stays while pressed, so it can be let go', () => {
+    const [, online] = buttons(render({ format: 'online' }, { scope: [] }))
 
-    expect(format).toContain('common.format.online')
+    expect(online).toContain('aria-pressed="true"')
+  })
+
+  // A link or the phone's Filters can ask for in person, which this button does not offer.
+  it('is not pressed for in person, which Clear undoes', () => {
+    const [clear, online] = buttons(render({ format: 'offline' }))
+
+    expect(clear).toContain('aria-label="filters.chrome.clear"')
+    expect(online).toContain('aria-pressed="false"')
+    expect(filled(online)).toBe(false)
   })
 })
 
@@ -150,5 +167,38 @@ describe('FilterSidePanel — open beside the list', () => {
     expect(html).toContain('>filters.chrome.clear<')
     expect(html).not.toContain('filters.chrome.show_classes')
     expect(html).not.toContain('common.chrome.close')
+  })
+
+  it('offers no Hide unless the page can fold it away', () => {
+    expect(side()).not.toContain('filters.chrome.hide')
+  })
+
+  // A bare "Hide" would not say what goes.
+  it('names its Hide by the word on it and the panel it hides', () => {
+    Object.assign(state, { filters: DEFAULT_FILTERS, scope: MIXED })
+    const html = renderToStaticMarkup(<FilterSidePanel onHide={() => {}} />)
+    const title = html.match(/<aside aria-labelledby="([^"]+)"/)?.[1]
+    const hide = buttons(html).find((button) => button.includes('filters.chrome.hide'))
+
+    expect(title).toBeDefined()
+    expect(hide).toMatch(new RegExp(`aria-labelledby="[^"]+ ${title}"`))
+  })
+})
+
+describe('FilterSideButton — the folded panel', () => {
+  const button = (value: Partial<EventFilters> = {}) => {
+    Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope: MIXED })
+
+    return renderToStaticMarkup(<FilterSideButton onShow={() => {}} />)
+  }
+
+  it('says Filters, and counts the answers once there are some', () => {
+    expect(button()).toContain('>filters.chrome.title<')
+    expect(button({ daysOfWeek: [2], format: 'online' })).toContain('filters.chrome.title (2)')
+  })
+
+  // The place a list is scoped to is the place search's answer, which no filter asks.
+  it('does not count the place', () => {
+    expect(button({ format: 'offline', region: 'gb' })).toContain('filters.chrome.title (1)')
   })
 })

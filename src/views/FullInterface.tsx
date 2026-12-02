@@ -162,34 +162,26 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
  * its box behind the drawers, independent of Tailwind viewport-unit utility generation.
  *
  * `onTap` makes it a still picture that answers any tap (the inline map's expand).
- * `controls={false}` leaves the map's corner to its credits, for the inline map, whose controls sit
- * in the toolbar above it.
+ * `controls` stands in for the map's own controls in its corner, above the credits: the inline map,
+ * whose controls sit in the toolbar above it, hands it nothing, or the folded side filters' way
+ * back.
  */
 export function MapLayer({
   onTap,
   cooperative,
-  controls = true,
+  controls = <MapControls filterMenus={<FilterMenus variant="floating" />} variant="floating" />,
   action,
 }: {
   onTap?: () => void
   /** Leave the wheel to the page (`Mapbox`'s `cooperative`). */
   cooperative?: boolean
-  controls?: boolean
+  controls?: ReactNode
   /** The map's one action, bottom left, placed by Mapbox (`MapAction`). */
   action?: ReactNode
 }) {
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
-      <Mapbox
-        action={action}
-        controls={
-          controls && (
-            <MapControls filterMenus={<FilterMenus variant="floating" />} variant="floating" />
-          )
-        }
-        cooperative={cooperative}
-        onTap={onTap}
-      />
+      <Mapbox action={action} controls={controls} cooperative={cooperative} onTap={onTap} />
       <MapCurtain />
     </div>
   )
@@ -206,7 +198,7 @@ export function MapProviders({
   children: ReactNode
   inline?: boolean
 }) {
-  // One locator for the map's find-me and the place search's "Classes near me", gone with this map.
+  // One locator for the map's find-me and the place search's own, gone with this map.
   return (
     <LocatorProvider>
       {useWidgetMode().hasMap ? (

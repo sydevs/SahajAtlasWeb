@@ -42,10 +42,11 @@ import { safeLoaderPath } from './literals'
 export type RoutingMode = 'query' | 'path'
 
 /**
- * How the inline embed asks its filter questions on a wide box: `buttons`, a row of Where, When
- * and Language over the map, or `side`, every question open at once in a panel on the map's right.
+ * How the inline embed asks its filter questions on a wide box: `buttons`, a row of questions over
+ * the map; `side`, every question open at once in a panel on the map's right; or `column`, the same
+ * panel in a column of its own beside the map.
  */
-export type FilterLayout = 'buttons' | 'side'
+export type FilterLayout = 'buttons' | 'side' | 'column'
 
 /** The query parameter the widget's route rides on, and the name of the boot-route setting. */
 export const ROUTE_PARAM = 'atlas'
@@ -81,13 +82,19 @@ export type LoaderConfig = {
    */
   routeFromPage: boolean
   /**
+   * The script URL's own `atlas=`: the place the host's page is about. `route` above loses it once
+   * a page `?atlas=` wins, and `heading=false` needs it to know where the page already names.
+   */
+  pageRoute?: string
+  /**
    * `filters=side`. A page's own layout, not the tenant's identity, so it is per embed: a site
    * whose visitors know a filter sidebar can ask for one on the page that shows them.
    */
   filters: FilterLayout
   /**
-   * `heading=false` hides the place's heading ("Free meditation classes in Karnataka"), for a page
-   * that titles the place itself. A class keeps its title, which nothing else on the page names.
+   * `heading=false` hides the place's heading ("Free meditation classes in Karnataka") on the
+   * place the page titles itself (`pageRoute`). Anywhere else the visitor goes it shows, and a
+   * class keeps its title, which nothing else on the page names.
    */
   heading: boolean
 }
@@ -118,8 +125,9 @@ const enabled = (value: string | null): boolean => value !== 'false' && value !=
  */
 const routingMode = (value: string | null): RoutingMode => (value === 'path' ? 'path' : 'query')
 
-/** `side` only when asked for by name, like `routing=path`; anything else keeps the buttons. */
-const filterLayout = (value: string | null): FilterLayout => (value === 'side' ? 'side' : 'buttons')
+/** A panel only when asked for by name, like `routing=path`; anything else keeps the buttons. */
+const filterLayout = (value: string | null): FilterLayout =>
+  value === 'side' || value === 'column' ? value : 'buttons'
 
 /** Absent and empty are the same answer — an empty `locale=` is not a language. */
 const text = (value: string | null): string | undefined => value || undefined
@@ -190,6 +198,7 @@ export function parseConfig(
     routing: routingMode(params.get('routing')),
     route,
     routeFromPage: fromPage,
+    pageRoute: safeLoaderPath(params.get(ROUTE_PARAM)),
     filters: filterLayout(params.get('filters')),
     heading: enabled(params.get('heading')),
   }

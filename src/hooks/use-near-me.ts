@@ -14,9 +14,9 @@ const NAME_WAIT_MS = 1500
 export type NearMeStatus = 'idle' | 'locating' | 'failed'
 
 /**
- * The "Classes near me" line's request: asks for a position only when pressed, through the locator the map's
- * find-me shares (`useLocator`), and answers with a place in the same terms as a typed
- * search (`locatedPlace`), waiting briefly for the place's name.
+ * The place search's "Find my location": asks for a position only when pressed, through the
+ * locator the map's find-me shares (`useLocator`), and answers with a place in the same terms as a
+ * typed search (`locatedPlace`), waiting briefly for the place's name.
  *
  * `status` is busy while either control's request is out, and `'failed'` only after this
  * control's own press was refused. `onRefused` and `onPlace` answer its own presses too.

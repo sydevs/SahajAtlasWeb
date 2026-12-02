@@ -156,15 +156,6 @@ export function SkeletonField() {
   )
 }
 
-/** The location line under the first screen's search, the height of the real one. */
-export function SkeletonLocation() {
-  return (
-    <SkeletonGroup>
-      <SkeletonBlock className="mt-1.5 h-9 w-full" />
-    </SkeletonGroup>
-  )
-}
-
 /**
  * A header's content, for a panel with no real header yet: the field and a control, a title and a
  * control (the first screen), or Back and a title.
@@ -462,7 +453,6 @@ export function Skeleton({ shape, cta, direction = 'left' }: SkeletonProps) {
           data-band="toolbar"
         >
           <SkeletonField />
-          {header === 'home' && <SkeletonLocation />}
         </div>
       )}
       <div className={panel.body({ className: LOADING_BODY_CLIP })} data-band="body">

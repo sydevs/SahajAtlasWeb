@@ -51,7 +51,7 @@ function PlayPhase({ phase }: { phase: LocatePhase }) {
  * the inline embed's map.
  *
  * Find-me calls the map's request as `find-me.ts` publishes it, and draws the phase the locator
- * shares with the place search's "Classes near me"; the Find me control here plays each phase.
+ * shares with the place search's "Find my location"; the Find me control here plays each phase.
  * With no map, it does not render.
  */
 export const Default: Story<{ findMe: LocatePhase }> = ({ findMe }) => {

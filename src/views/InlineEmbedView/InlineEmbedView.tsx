@@ -2,7 +2,9 @@ import {
   type CSSProperties,
   type ReactNode,
   Activity,
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -42,10 +44,14 @@ import {
   useInterfaceBoot,
 } from '@/views/FullInterface'
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
-import { headingPlace } from '@/views/InlineEmbedView/heading-place'
-import { FilterMenus, FilterSidePanel } from '@/components/organisms/FilterMenus'
+import { headingPlace, namesPagePlace } from '@/views/InlineEmbedView/heading-place'
+import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
 import { MapControls } from '@/components/organisms/MapControls'
-import { InlineAboveProvider, InlineAsideProvider } from '@/hooks/use-inline-aside'
+import {
+  InlineAboveProvider,
+  InlineAsideProvider,
+  InlineToolsProvider,
+} from '@/hooks/use-inline-aside'
 import {
   hostElement,
   pageHasHeading,
@@ -75,7 +81,7 @@ import {
  * world's own title. On a class and its sign-up, the class's own name in its town instead
  * ("Friday Morning Meditation in Cambridge"), so the page has one title for it; a venue keeps its own name as the panel's smaller heading below. It is the
  * page's main heading only where the host's page has none of its own. `heading=false` drops it
- * where it names a place, which a page that titles itself already does, but never a class's.
+ * while it names the place the host's page titles itself (`namesPagePlace`), never a class's.
  */
 export function PlaceHeading() {
   const { t, countryName, locale } = useLocale()
@@ -95,7 +101,13 @@ export function PlaceHeading() {
     [pathname, tree, countryName],
   )
 
-  if (!embed.config.heading && !classId) return null
+  if (
+    !embed.config.heading &&
+    !classId &&
+    namesPagePlace(pathname, embed.config.pageRoute, tree, countryName)
+  ) {
+    return null
+  }
 
   return (
     <Heading className="min-w-0 text-2xl font-semibold">
@@ -274,6 +286,7 @@ export function ExpandButton({ className }: { className?: string }) {
 function InlineMap() {
   const action = useExpandMap()
   const pointer = useHasRealPointer()
+  const corner = useContext(InlineMapCorner)
   const onTap = () => {
     if ('href' in action) window.open(action.href, '_blank', 'noopener')
     else action.expand()
@@ -282,7 +295,7 @@ function InlineMap() {
   return (
     <MapLayer
       action={<ExpandButton />}
-      controls={false}
+      controls={corner}
       cooperative={pointer}
       onTap={pointer ? undefined : onTap}
     />
@@ -297,8 +310,8 @@ function InlineMap() {
  *
  * Side by side, a list gives the map 60% and a class takes 60% itself. Neither column goes under
  * 352px, so at the crossing (two of them and the gap) both start out even. With the filters open
- * on the map (`SideFilters`), a list takes 30%, from 288px to 400px, to give the map their room,
- * and the heading runs across both columns above them.
+ * beside the list, on the map (`SideFilters`) or in a column of their own after it, a list takes
+ * 30%, from 288px to 400px, to give the map their room, and the heading runs across every column.
  *
  * The map's controls sit in a toolbar above it, not on it: the filter buttons, in their inline
  * look (one Filters button on a phone), and settings. Over the filters' own view, which asks the same questions, find-me stands
@@ -318,6 +331,13 @@ const TOOLBAR_GAP = 12
 const SIDE_PANEL_SPACE_PX = 256
 
 /**
+ * What the inline map's top-right corner holds above its credits: nothing, or the folded side
+ * filters' Filters button. The map is the size container there, so it cannot ask the widget's
+ * width in CSS; `InlineColumns` decides.
+ */
+const InlineMapCorner = createContext<ReactNode>(null)
+
+/**
  * The filters open on the inline map's right side, where a page asks for them there
  * (`filters=side`) and the map is wide enough to spare them (`@min-sy-panel:`); narrower, the
  * toolbar's buttons stand in. The width is decided in CSS, so there is no first frame of the
@@ -327,7 +347,13 @@ const SIDE_PANEL_SPACE_PX = 256
  * padding, so this adds the panel's share while it shows and gives the default back. It mounts
  * and unmounts with the inline map, so the expanded map's own padding is never overwritten.
  */
-function SideFilters() {
+function SideFilters({
+  onHide,
+  hideRef,
+}: {
+  onHide: () => void
+  hideRef: (node: HTMLButtonElement | null) => void
+}) {
   const [panel, setPanel] = useState<HTMLDivElement | null>(null)
   const shown = useHeight(panel) > 0
 
@@ -347,7 +373,7 @@ function SideFilters() {
       // Above the curtain that frosts the canvas until the camera arrives, as Mapbox's corners are.
       className="absolute end-4 top-4 z-20 hidden max-h-[calc(100%-32px)] w-[240px] flex-col @min-sy-panel:flex"
     >
-      <FilterSidePanel className="min-h-0" />
+      <FilterSidePanel className="min-h-0" hideRef={hideRef} onHide={onHide} />
     </div>
   )
 }
@@ -369,13 +395,33 @@ export function InlineColumns({
   const topKind = resolveStack(pathname).at(-1)?.kind
   const classPage = CLASS_VIEWS.has(topKind ?? '')
   const filtering = !NO_FILTER_MENUS.has(topKind ?? '')
-  const sidePanel = filtering && embed.config.filters === 'side'
+  const layout = filtering ? embed.config.filters : 'buttons'
+  // Every filter question open beside the list: on the map's right, or in a column after it.
+  const sidePanel = layout !== 'buttons'
+  const panelColumn = layout === 'column'
+  const sideOnMap = sidePanel && !panelColumn
+  // Folded, the side filters leave a Filters button in the map's corner to open them again. Held
+  // here, so the fold outlives a class page, where the panel is not shown.
+  const [folded, setFolded] = useState(false)
+  // The control that folded or unfolded the panel goes with it, so the one that arrives in its
+  // place takes the keyboard's focus.
+  const refocus = useRef(false)
+  const fold = (next: boolean) => {
+    refocus.current = true
+    setFolded(next)
+  }
+  const takeFocus = useCallback((node: HTMLButtonElement | null) => {
+    if (!node || !refocus.current) return
+    refocus.current = false
+    node.focus()
+  }, [])
   const [grid, setGrid] = useState<HTMLDivElement | null>(null)
   const [headingCell, setHeadingCell] = useState<HTMLDivElement | null>(null)
   const [headingBox, setHeadingBox] = useState<HTMLDivElement | null>(null)
   const [above, setAbove] = useState<HTMLDivElement | null>(null)
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null)
   const [aside, setAside] = useState<HTMLDivElement | null>(null)
+  const [tools, setTools] = useState<HTMLDivElement | null>(null)
   const headingHeight = useHeight(headingBox)
   const toolbarHeight = useHeight(toolbar)
   // What sits beside the square in the sticky column, which the square gives way to: the toolbar
@@ -407,7 +453,12 @@ export function InlineColumns({
         // widget, between 288px and 400px. The calendar keeps its share for the month's grid.
         sidePanel &&
           topKind !== 'calendar' &&
-          '@min-sy-panel:grid-cols-[clamp(288px,30%,400px)_1fr]',
+          (panelColumn
+            ? '@min-sy-panel:grid-cols-[clamp(288px,30%,400px)_1fr_calc(240px_+_var(--spacing-gutter))]'
+            : '@min-sy-panel:grid-cols-[clamp(288px,30%,400px)_1fr]'),
+        panelColumn &&
+          topKind === 'calendar' &&
+          '@min-sy-panel:grid-cols-[minmax(352px,2fr)_3fr_calc(240px_+_var(--spacing-gutter))]',
       )}
       style={{ '--sy-inline-top': `${top}px` } as CSSProperties}
     >
@@ -455,6 +506,7 @@ export function InlineColumns({
                 filterMenus={filtering && <FilterMenus collapse />}
                 // A class's own page has nothing to look for near the visitor.
                 findMe={!classPage}
+                leading={<div ref={setTools} className="flex shrink-0 empty:hidden" />}
                 variant="inline"
               />
             </div>
@@ -467,13 +519,33 @@ export function InlineColumns({
                 sidePanel &&
                   // ⚠ `w-full`: with an auto width, the square carries the height cap over to the
                   // width and the map shrinks back into a smaller square.
-                  '@min-sy-panel:mt-0 @min-sy-panel:max-h-[calc(100vh-var(--sy-inline-top,0px)-32px-var(--sy-beside-h,0px))] @min-sy-panel:w-full @min-sy-panel:[--sy-map-end:256px]',
+                  '@min-sy-panel:mt-0 @min-sy-panel:max-h-[calc(100vh-var(--sy-inline-top,0px)-32px-var(--sy-beside-h,0px))] @min-sy-panel:w-full',
+                sideOnMap && !folded && '@min-sy-panel:[--sy-map-end:256px]',
               )}
             >
-              {map}
-              {map && sidePanel && <SideFilters />}
+              <InlineMapCorner
+                // The heading runs across both columns exactly where the panel would show.
+                value={
+                  sideOnMap &&
+                  folded &&
+                  headingAcross && <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
+                }
+              >
+                {map}
+              </InlineMapCorner>
+              {map && sideOnMap && !folded && (
+                <SideFilters hideRef={takeFocus} onHide={() => fold(true)} />
+              )}
             </div>
             <div ref={setAside} className="flex flex-col gap-4 pt-4 empty:hidden" />
+          </div>
+        </div>
+      )}
+      {hasMap && panelColumn && (
+        // Narrower than the panel's crossing, the toolbar's buttons stand in, as for `SideFilters`.
+        <div className="hidden pe-gutter @min-sy-panel:col-start-3 @min-sy-panel:row-start-2 @min-sy-panel:block">
+          <div className="sticky top-[calc(var(--sy-inline-top,0px)+16px)] flex max-h-[calc(100vh-var(--sy-inline-top,0px)-32px)] flex-col">
+            <FilterSidePanel bare className="min-h-0" />
           </div>
         </div>
       )}
@@ -487,7 +559,12 @@ export function InlineColumns({
         )}
       >
         <InlineAboveProvider value={above}>
-          <InlineAsideProvider value={sideBySide ? aside : null}>{children}</InlineAsideProvider>
+          <InlineAsideProvider value={sideBySide ? aside : null}>
+            {/* Not while the side filters take the toolbar's row away, nor with no map. */}
+            <InlineToolsProvider value={hasMap && !(sidePanel && headingAcross) ? tools : null}>
+              {children}
+            </InlineToolsProvider>
+          </InlineAsideProvider>
         </InlineAboveProvider>
       </div>
     </div>

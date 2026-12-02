@@ -11,7 +11,7 @@ import { useLocator } from '@/hooks/use-locator'
  * flow; this keeps what its one-shot mode does not: the failure dialog Mapbox never shows (#321).
  *
  * While the map is mounted its control is the locator's source (`hooks/use-locator.tsx`), so the
- * place search's "Classes near me" asks through it too, draws the same blue dot, and lights
+ * place search's "Find my location" asks through it too, draws the same blue dot, and lights
  * find-me. The button reads the shared phase itself, wherever it sits, so a phase change
  * re-renders only it.
  *
@@ -20,7 +20,7 @@ import { useLocator } from '@/hooks/use-locator'
 export function useLocate(onLocated: (position: GeolocationPosition) => void) {
   const locator = useLocator()
   const geolocateRef = useRef<GeolocateControl>(null)
-  // Only this button's own failure opens the dialog; "Classes near me" reports its own in place.
+  // Only this button's own failure opens the dialog; the place search's option reports its own.
   const [dialogOpen, setDialogOpen] = useState(false)
   // The request Mapbox is answering now, from either control.
   const answer = useRef<PositionAnswer | null>(null)

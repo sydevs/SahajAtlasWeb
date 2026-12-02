@@ -1,5 +1,5 @@
-import { type ReactNode, useId, useState } from 'react'
-import { ChevronDown, Funnel, X } from 'lucide-react'
+import { type ReactNode, type Ref, useId, useState } from 'react'
+import { ChevronDown, Funnel, PanelRightClose, X } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
@@ -8,7 +8,6 @@ import { HoverLabel } from '@/components/atoms/HoverLabel'
 import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/Modal'
 import {
   DayFilter,
-  FormatFilter,
   LanguageFilter,
   MoreFilters,
   SearchFilters,
@@ -32,7 +31,7 @@ import {
 const summarize = (parts: (string | null | undefined)[]): string =>
   parts.filter(Boolean).join(' · ')
 
-type Menu = 'format' | 'when' | 'language'
+type Menu = 'when' | 'language'
 
 type Variant = 'inline' | 'floating'
 
@@ -86,7 +85,6 @@ function MenuBody({
 
   return (
     <>
-      {menu === 'format' && <FormatFilter {...block} />}
       {menu === 'when' && (
         <>
           <DayFilter {...block} />
@@ -168,8 +166,7 @@ function FilterPanelButton({
 }) {
   const { t } = useLocale()
   const [open, setOpen] = useState(false)
-  const count = activeFilterCount(useEventFilters())
-  const label = count > 0 ? `${t('filters.chrome.title')} (${count})` : t('filters.chrome.title')
+  const { count, label } = useFiltersLabel()
 
   return (
     <>
@@ -271,36 +268,117 @@ function FilterPanel({
 }
 
 /**
- * The filters open over the inline map's right side, every question at once, for a page that
- * asks for them there (`filters=side`). Each tap applies at once, as the buttons' do, and the list
- * beside the map is what they narrow, so the foot only clears.
+ * "Filters", counting the answers once there are some: "Filters (2)". The place a list is scoped
+ * to is not one: the place search asks it, and no filter offers to undo it.
  */
-export function FilterSidePanel({ className }: { className?: string }) {
+function useFiltersLabel() {
+  const { t } = useLocale()
+  const count = activeFilterCount({ ...useEventFilters(), region: null })
+
+  return {
+    count,
+    label: count > 0 ? `${t('filters.chrome.title')} (${count})` : t('filters.chrome.title'),
+  }
+}
+
+/**
+ * Every filter question open at once beside the inline list, for a page that asks for them there:
+ * framed over the map's right side (`filters=side`), or `bare` in a column of its own
+ * (`filters=column`). Each tap applies at once, as the buttons' do, and the list beside the map is
+ * what they narrow, so the foot only clears. With `onHide`, a quiet Hide in its corner folds it
+ * away (`FilterSideButton` brings it back).
+ */
+export function FilterSidePanel({
+  bare,
+  className,
+  onHide,
+  hideRef,
+}: {
+  bare?: boolean
+  className?: string
+  onHide?: () => void
+  hideRef?: Ref<HTMLButtonElement>
+}) {
   const { t } = useLocale()
   const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
   const titleId = useId()
+  const hideId = useId()
 
   return (
     <aside
       aria-labelledby={titleId}
       className={clsx(
-        'flex flex-col rounded-2xl border border-divider bg-background text-foreground shadow-lg',
+        'flex flex-col text-foreground',
+        // Bare, the questions keep the inset their scroll box needs to show a focus ring, and
+        // bleed it back out so their text lines up with the column's edges.
+        bare ? '-mx-4' : 'rounded-2xl border border-divider bg-background shadow-lg',
         className,
       )}
     >
-      <p className="shrink-0 px-4 pt-3 pb-1 text-base font-semibold" id={titleId}>
-        {t('filters.chrome.title')}
-      </p>
+      <div
+        className={clsx(
+          'flex shrink-0 items-center justify-between gap-2 ps-4 pb-1',
+          onHide ? 'pe-2 pt-2' : 'pe-4',
+          !bare && !onHide && 'pt-3',
+        )}
+      >
+        <p className="text-base font-semibold" id={titleId}>
+          {t('filters.chrome.title')}
+        </p>
+        {onHide && (
+          <Button
+            ref={hideRef}
+            // "Hide Filters": the word alone would not say what goes.
+            aria-labelledby={`${hideId} ${titleId}`}
+            color="neutral"
+            size="sm"
+            variant="ghost"
+            onClick={onHide}
+          >
+            <PanelRightClose aria-hidden className="rtl:-scale-x-100" size={16} />
+            <span id={hideId}>{t('filters.chrome.hide')}</span>
+          </Button>
+        )}
+      </div>
       <FilterPanel compact value={value} onChange={onChange} onClear={onClear} />
     </aside>
   )
 }
 
 /**
- * The filters on a computer: online or in person, When and Language, each a button whose menu asks
- * the phone's own questions (`shownGroups`) from the same blocks. Where is the place search's
- * question, not theirs. They read and write the URL (`useFilterEditor`), and every tap applies at
- * once. A button with an answer is filled and names it ("Tue · Evening").
+ * The side panel folded away: a Filters button over the map, counting the answers, that opens it
+ * again. In the map's control corner, so the credits stay under it.
+ */
+export function FilterSideButton({
+  onShow,
+  ref,
+}: {
+  onShow: () => void
+  ref?: Ref<HTMLButtonElement>
+}) {
+  const { count, label } = useFiltersLabel()
+
+  return (
+    <Button
+      ref={ref}
+      color={count > 0 ? 'primary' : 'neutral'}
+      radius="full"
+      size="sm"
+      variant="floating"
+      onClick={onShow}
+    >
+      <Funnel aria-hidden size={16} />
+      <span className="literal-count">{label}</span>
+    </Button>
+  )
+}
+
+/**
+ * The filters on a computer: Online, pressed to show only online classes, then When and Language,
+ * each a button whose menu asks the phone's own questions (`shownGroups`) from the same blocks.
+ * Where is the place search's question, not theirs. They read and write the URL
+ * (`useFilterEditor`), and every tap applies at once. A button with an answer is filled and names
+ * it ("Tue · Evening").
  */
 export function FilterMenus({ variant = 'inline', collapse = false }: FilterMenusProps) {
   const { t } = useLocale()
@@ -320,6 +398,9 @@ export function FilterMenus({ variant = 'inline', collapse = false }: FilterMenu
       ? t('filters.when.count', { count: whenCount })
       : summarize([labels.days, labels.time, labels.cadence, labels.dates])
   const offers = scopeOffers(value, scope ?? [])
+  // In person is not offered here, though a link or the phone's Filters can ask for it: then
+  // Online stays unpressed, and Clear undoes it.
+  const online = value.format === 'online'
 
   // Clear leads a row that ends on the right, in either variant, so its arrival moves nothing
   // already there (a button whose menu is open must not slide out from under the pointer), and in
@@ -354,9 +435,15 @@ export function FilterMenus({ variant = 'inline', collapse = false }: FilterMenu
     >
       {clear}
       {offers.format && (
-        <FilterMenu label={t('filters.format.label')} summary={labels.format} variant={variant}>
-          <MenuBody {...menu} menu="format" />
-        </FilterMenu>
+        <Button
+          {...buttonLook(variant, online)}
+          aria-pressed={online}
+          className={clsx(variant === 'inline' && !online && 'border-gray-6')}
+          radius="full"
+          onClick={() => onChange({ ...value, format: online ? 'any' : 'online' })}
+        >
+          {t('common.format.online')}
+        </Button>
       )}
       <FilterMenu label={t('filters.when.label')} summary={whenSummary} variant={variant}>
         <MenuBody {...menu} menu="when" />

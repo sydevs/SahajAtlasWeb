@@ -104,7 +104,7 @@
               "type": "string",
               "renamedFrom": "filters.format.online",
               "default": "Online",
-              "description": "Format word for a class held online: the Online filter option, the where-line badge on a class, and the badge on a calendar entry."
+              "description": "Format word for a class held online: the Online filter option, the Online button above the map on a computer (pressed, it shows only online classes), the where-line badge on a class, and the badge on a calendar entry."
             },
             "offline": {
               "type": "string",
@@ -316,12 +316,12 @@
             "find_my_location": {
               "type": "string",
               "default": "Find my location",
-              "description": "Label of the geolocate control."
+              "description": "Label of the map’s locate button, and of the option that opens under the empty search box while it is selected. Either one asks the browser for the visitor’s location and shows classes near it."
             },
             "location_failed": {
               "type": "string",
               "default": "We couldn’t get your location. Search for a place instead.",
-              "description": "Introductory line under the heading of the dialog that opens when the geolocate control fails to supply a location. A full sentence, not a control label."
+              "description": "Shown when the browser does not supply the visitor’s location: under the place search after its “Find my location”, and under the heading of the dialog the map’s locate button opens. A full sentence, not a control label."
             },
             "location_not_available": {
               "type": "string",
@@ -404,15 +404,10 @@
           "default": "Classes near %{city}",
           "description": "One-tap line under the search box on the atlas’s first screen, and the onward link out of a failure, naming the town guessed for the visitor; it opens classes near that town. `%{city}` = the guessed town’s name."
         },
-        "near_me": {
-          "type": "string",
-          "default": "Classes near me",
-          "description": "The same line on the first screen when no town is guessed; tapping it asks the browser for the visitor’s location."
-        },
         "locating": {
           "type": "string",
           "default": "Finding your location…",
-          "description": "The same line while the browser’s location request is out."
+          "description": "The “Find my location” option under the search box while the browser’s location request is out."
         }
       },
       "additionalProperties": false
@@ -521,6 +516,11 @@
               "default": "Filters",
               "description": "Filter view heading, and the name Back says for it."
             },
+            "hide": {
+              "type": "string",
+              "default": "Hide",
+              "description": "Quiet button in the corner of the filter panel beside the map on a computer; it folds the panel away into a Filters button over the map. Screen readers hear it with the panel’s heading after it (“Hide Filters”)."
+            },
             "clear": {
               "type": "string",
               "default": "Clear filters",
@@ -601,7 +601,7 @@
               "type": "string",
               "renamedFrom": "filters.format.question",
               "default": "Online or in person",
-              "description": "Section label of the format question in the filter drawer, above its Online and In person options, and the name of its button above the map on a computer."
+              "description": "Section label of the format question in the filter drawer and the side filter panel, above its Online and In person options."
             }
           },
           "additionalProperties": false

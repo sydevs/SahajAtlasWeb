@@ -42,3 +42,19 @@ export function headingPlace(
     return (code && countryName(code)) || node?.name || undefined
   }
 }
+
+/**
+ * Whether the heading at `pathname` names the place the host's page is about: the place the
+ * script's own `atlas=` opens on, or the world without one. `heading=false` leaves the heading
+ * out only there, since a visitor who has moved on has nothing else telling them where they are.
+ */
+export function namesPagePlace(
+  pathname: string,
+  pageRoute: string | undefined,
+  regions: readonly RegionNode[] | undefined,
+  countryName: (code: string) => string | undefined,
+): boolean {
+  const page = (pageRoute ?? '/').split('?')[0] || '/'
+
+  return headingPlace(pathname, regions, countryName) === headingPlace(page, regions, countryName)
+}
