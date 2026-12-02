@@ -95,7 +95,8 @@ export function EventFacts({
   preview = false,
   className,
 }: EventFactsProps) {
-  const { display, surfaces, whereLine, whereLineWithPostCode, roomLine, whereSubtext } = strings
+  const { display, surfaces, whereLine, whereLineWithPostCode, venueLine, roomLine, whereSubtext } =
+    strings
   const { primary, time, detail } = surfaces[surface].when
 
   const items: Fact[] =
@@ -111,10 +112,12 @@ export function EventFacts({
         ]
 
   if (only !== 'when' && whereLine && display.status !== 'ended') {
-    // The room and the copyable address are for finding the place, so only the panel carries
-    // them. The list card, and the summary that reuses it, are triage and recap (#316).
+    // The building, the room and the copyable address are for finding the place, so only the
+    // panel carries them. The list card, and the summary that reuses it, are triage and recap (#316).
     const page = surface === 'page'
+    const venue = page ? venueLine : null
     const room = page ? roomLine : null
+    const stacked = Boolean(venue || room)
     const where =
       page && whereLineWithPostCode ? (
         preview ? (
@@ -128,15 +131,16 @@ export function EventFacts({
 
     items.push({
       icon: display.online ? Monitor : MapPin,
-      text: room ? (
+      text: stacked ? (
         <>
-          <div>{room}</div>
+          {venue && <div>{venue}</div>}
+          {room && <div>{room}</div>}
           <div>{where}</div>
         </>
       ) : (
         where
       ),
-      stacked: Boolean(room),
+      stacked,
       subtext: display.online ? (whereSubtext ?? undefined) : (distance ?? undefined),
       trailing: trailing?.where,
     })

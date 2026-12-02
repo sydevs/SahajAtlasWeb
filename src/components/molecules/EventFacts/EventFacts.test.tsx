@@ -82,6 +82,42 @@ describe('EventFacts — the room line (#316)', () => {
   })
 })
 
+describe('EventFacts — the building', () => {
+  const VENUE = 'Quaker Meeting House'
+  const withVenue = { ...withRoom, address: { ...withRoom.address, venueName: ` ${VENUE} ` } }
+
+  it('names the building on the panel, above the room and the street', () => {
+    const html = renderToStaticMarkup(<Facts event={withVenue} />)
+
+    expect(html).toContain(`<div>${VENUE}</div><div>${roomLine}</div><div><button`)
+  })
+
+  it('stacks the fact for a building with no room', () => {
+    const event = { ...mockEvent, address: { ...mockEvent.address, venueName: VENUE } }
+    const html = renderToStaticMarkup(<Facts event={event} />)
+
+    expect(html).toContain(`<div>${VENUE}</div><div><button`)
+    expect([...html.matchAll(/items-(start|center)/g)].at(-1)?.[0]).toBe('items-start')
+  })
+
+  it.each(NOT_PANEL)('leaves %s without it', (_, surface) => {
+    expect(renderToStaticMarkup(<Facts event={withVenue} surface={surface} />)).not.toContain(VENUE)
+  })
+
+  it.each([
+    [
+      'an online class',
+      { ...mockEventSlimOnline, address: { ...mockEventSlimOnline.address, venueName: VENUE } },
+    ],
+    [
+      'an inactive listing',
+      { ...mockEventInactive, address: { ...mockEventInactive.address, venueName: VENUE } },
+    ],
+  ])('names no building for %s', (_, event) => {
+    expect(renderToStaticMarkup(<Facts event={event} />)).not.toContain(VENUE)
+  })
+})
+
 describe('EventFacts with EventChips — "Today" once', () => {
   afterEach(() => {
     Settings.now = () => Date.now()

@@ -33,6 +33,9 @@ export type EventDisplayStrings = {
   /** `whereLine` with the postcode, for the class page: "120 Heath St, London NW3 1DR". Null when
    *  no street shows: an online event, or a listing that hides it. */
   whereLineWithPostCode: string | null
+  /** The building's own name, such as "Quaker Meeting House", for a physical, non-inactive event
+   *  that names one. */
+  venueLine: string | null
   /** The room inside the venue, such as "Room: Hall B", for a physical, non-inactive event that names one. */
   roomLine: string | null
   /** For an online event only, the HOST's clock, faded below the where line, such as
@@ -266,13 +269,15 @@ export function useEventDisplay(event: DisplayableEvent): EventDisplayStrings {
       : townOnly
         ? (locality ?? '')
         : streetAndCity(event.address?.street, event.address?.city) || locality || ''
-    // A listing that hides the street hides its postcode and room too: each is a near-exact place.
+    // A listing that hides the street hides its postcode, building and room too: each is a
+    // near-exact place.
     const showsStreet = !display.online && !townOnly
     // Added as typed, even where the street seems to hold it already: a house number can read
     // the same as a postcode, and a coordinator sees a real repeat on the page and fixes it.
     const whereLineWithPostCode = showsStreet
       ? [whereLine, event.address?.postCode?.trim()].filter(Boolean).join(' ')
       : null
+    const venueLine = (showsStreet && event.address?.venueName?.trim()) || null
     const room = event.address?.room?.trim()
     const roomLine = showsStreet && room ? t('event.display.room', { room }) : null
     // For an online event only, the host's own clock, faded under the where line, such as
@@ -350,6 +355,7 @@ export function useEventDisplay(event: DisplayableEvent): EventDisplayStrings {
       },
       whereLine,
       whereLineWithPostCode,
+      venueLine,
       roomLine,
       whereSubtext,
       registerLabel,

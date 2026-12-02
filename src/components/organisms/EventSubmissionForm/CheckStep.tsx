@@ -240,8 +240,8 @@ function useLines() {
 
 /**
  * A new listing, every line with Edit, and an optional part left empty with Add. When and where
- * read as the class page's own facts; the building's name and the join link, which the page does
- * not show, follow the where fact.
+ * read as the class page's own facts; the join link, which the page never shows, follows the where
+ * fact.
  */
 function Listing({
   draft,
@@ -270,8 +270,6 @@ function Listing({
       </Button>
     )
   }
-  const online = draft.eventType === 'online'
-  const asides = [lines.venue, online ? lines.link : ''].filter(Boolean)
   const row = (
     id: string,
     label: TranslationKey,
@@ -312,11 +310,7 @@ function Listing({
           value: (
             <div className="flex flex-col gap-1">
               <EventFacts preview only="where" strings={strings} />
-              {asides.map((aside) => (
-                <p key={aside} className="text-gray-11">
-                  {aside}
-                </p>
-              ))}
+              {lines.link && <p className="text-gray-11">{lines.link}</p>}
             </div>
           ),
         },
