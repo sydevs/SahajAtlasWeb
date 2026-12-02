@@ -885,7 +885,7 @@ const getClient = async () => {
 // ── UI copy and the language set (issue #198) ────────────────────────────────────
 
 // These are the translation groups the widget renders — the top-level groups of the key
-// declaration, `config/translations/schema.json`. `emails`, `event.title` and `seo` are
+// declaration, `config/translations/schema.json`. `emails`, `event.auto_title` and `seo` are
 // deliberately absent: each holds copy SahajCloud's own server reads, with no widget surface, so
 // asking for them would ship a registrant email template into a public bundle for nothing.
 //

@@ -74,6 +74,7 @@ type Node = {
   description?: string
   plural?: boolean
   renamedFrom?: string
+  reader?: string
 }
 
 const walk = (node: Node, prefix = ''): [string, Node][] =>
@@ -84,6 +85,28 @@ const walk = (node: Node, prefix = ''): [string, Node][] =>
 
 const nodes = walk(declaration as Node)
 const leaves = nodes.filter(([, node]) => !node.properties)
+
+/**
+ * The same walk, stopping at a `reader` node.
+ *
+ * ⚠ **Four assertions below are about what the WIDGET renders, and the declaration is wider than
+ * that since sydevs/SahajCloud#1324** — it carries the 101 keys SahajCloud's own server reads, so
+ * that one file answers who may name a translation key. Asking those keys for a boot English
+ * form, a `select` entry or a call site would fail for copy that is doing its job.
+ */
+const widgetWalk = (node: Node, prefix = ''): [string, Node][] =>
+  Object.entries(node.properties ?? {})
+    .filter(([, child]) => !child.reader)
+    .flatMap(([key, child]) => [
+      [`${prefix}${key}`, child] as [string, Node],
+      ...widgetWalk(child, `${prefix}${key}.`),
+    ])
+
+const widgetLeaves = widgetWalk(declaration as Node).filter(([, node]) => !node.properties)
+
+const widgetTabs = Object.entries((declaration as Node).properties ?? {})
+  .filter(([, node]) => !node.reader)
+  .map(([key]) => key)
 
 // ── The families a literal sweep cannot see ─────────────────────────────────────
 
@@ -203,7 +226,7 @@ describe('the declaration', () => {
     // i18next resolves `_one`/`_other` from `count`, never the bare key, so a plural leaf
     // missing a form renders a raw key on whatever card reads it. Asserted on the BUILT tree, so
     // this covers the spread as well as the declaration.
-    const plurals = leaves.filter(([, leaf]) => leaf.plural)
+    const plurals = widgetLeaves.filter(([, leaf]) => leaf.plural)
 
     expect(plurals.length).toBeGreaterThan(5)
 
@@ -214,6 +237,30 @@ describe('the declaration', () => {
     expect(
       wrong.map(([key]) => key),
       'a plural key must reach the tree as `_one` and `_other`, and never bare',
+    ).toEqual([])
+  })
+
+  it('carries both English plural forms on a marked plural leaf too', () => {
+    // The assertion above reads the BUILT tree, which a marked leaf never reaches, so nothing
+    // held its forms: delete `other` from `emails.sessions_count` and this lane stays green while
+    // SahajCloud spreads what it finds and a registrant email renders the raw suffixed key.
+    const marks = nodes.filter(([, node]) => node.reader).map(([key]) => key)
+    const plurals = leaves.filter(
+      ([key, leaf]) =>
+        leaf.plural && marks.some((mark) => key === mark || key.startsWith(`${mark}.`)),
+    )
+
+    expect(plurals.length).toBeGreaterThan(0)
+
+    const wrong = plurals.filter(([, leaf]) => {
+      const forms = Object.keys((leaf.default ?? {}) as Record<string, unknown>)
+
+      return !forms.includes('one') || !forms.includes('other')
+    })
+
+    expect(
+      wrong.map(([key]) => key),
+      'a marked plural leaf declares `one` and `other`',
     ).toEqual([])
   })
 
@@ -231,15 +278,46 @@ describe('the declaration', () => {
     ).toEqual([])
   })
 
-  it('declares nothing from the groups SahajCloud reads for itself', () => {
-    // `emails` is the registrant mail SahajCloud sends, `event.title` its auto-titles, and `seo`
-    // the atlas landing page's `<head>`. Each is read by its own server with no widget surface,
-    // so declaring one here would ask a translator for copy this repo cannot render.
-    const tabs = Object.keys(declaration.properties)
+  it('marks every node SahajCloud reads for itself, and names the one reader', () => {
+    // These keys are declared here and rendered by nothing in this repo (sydevs/SahajCloud#1324):
+    // `emails` is the registrant mail SahajCloud sends, `seo` the atlas landing page's `<head>`,
+    // `event.auto_title` its auto-titles, `common.chrome.widget_label` that page's fallback `<title>`,
+    // and `submit` the flow #318 will render. The mark is what keeps them out of the boot
+    // English, the `t()` key type and the widget's `select` — so a mark that goes missing ships
+    // email copy to every visitor, and one whose value is misspelled excuses a key from BOTH
+    // directions of this file while reading as if it had not.
+    const marked = nodes.filter(([, node]) => node.reader)
 
-    expect(tabs).not.toContain('emails')
-    expect(tabs).not.toContain('seo')
-    expect(Object.keys(declaration.properties.event.properties)).not.toContain('title')
+    expect(
+      marked.map(([key]) => key),
+      'a node SahajCloud reads, and only those',
+    ).toEqual(['common.chrome.widget_label', 'event.auto_title', 'submit', 'seo', 'emails'])
+
+    expect(
+      [...new Set(marked.map(([, node]) => node.reader))],
+      'the only reader is `sahajcloud`',
+    ).toEqual(['sahajcloud'])
+
+    // Nested marks would make the inheritance above ambiguous, and buy nothing: the subtree of a
+    // marked node is already out of every widget-facing derivation.
+    expect(
+      marked.flatMap(([key, node]) => walk(node, `${key}.`).filter(([, c]) => c.reader)),
+      'a mark inside a marked subtree',
+    ).toEqual([])
+  })
+
+  it('keeps every marked key out of the boot English', () => {
+    // The mark's whole effect, asserted on the BUILT tree rather than on `englishDefaults`'
+    // argument: 101 keys of email templates and landing-page copy in a public bundle is the cost
+    // of reading it wrong, and `pnpm size` would not call that a regression.
+    const marked = nodes.filter(([, node]) => node.reader).map(([key]) => key)
+
+    expect(marked.length).toBeGreaterThan(4)
+
+    expect(
+      [...keys].filter((key) => marked.some((mark) => key === mark || key.startsWith(`${mark}.`))),
+      'read by SahajCloud and shipped to the browser anyway',
+    ).toEqual([])
   })
 
   it('builds the boot English from the defaults, plural forms spread', () => {
@@ -267,16 +345,17 @@ describe('the tab list the widget reads', () => {
     // The one statement that cannot derive it: the SDK `select` must stay a literal for its own
     // type-check (`config/api/fetch.ts`). Before this, adding a tab to the declaration left the
     // select silently behind, so a group reached the snapshot without ever being requested.
-    expect(Object.keys(TRANSLATION_SELECT).sort()).toEqual(
-      Object.keys(declaration.properties).sort(),
-    )
+    expect(Object.keys(TRANSLATION_SELECT).sort()).toEqual([...widgetTabs].sort())
   })
 
   it('selects every sub-group of `event`, and nothing else', () => {
     // `event` is the one tab the widget reads only part of, so its `select` names sub-groups
     // rather than `true`. A sub-group the declaration adds would otherwise never be requested.
     expect(Object.keys(TRANSLATION_SELECT.event).sort()).toEqual(
-      Object.keys(declaration.properties.event.properties).sort(),
+      Object.entries(declaration.properties.event.properties)
+        .filter(([, node]) => !(node as Node).reader)
+        .map(([key]) => key)
+        .sort(),
     )
   })
 })

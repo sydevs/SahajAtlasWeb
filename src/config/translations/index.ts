@@ -6,6 +6,12 @@
 // (sydevs/claude-workflow#335), so the key a `t()` call asks for and the key the CMS answers
 // are one statement in one commit.
 //
+// ⚠ **It also declares the keys SahajCloud's own server reads and no widget surface renders** —
+// its registrant emails, the atlas landing page's `<head>`, an event's auto-title, and the
+// submission flow #318 will render (sydevs/SahajCloud#1324). SahajCloud composes nothing and
+// declares no key of its own, so one file answers "who may name a translation key". Each such
+// node carries `reader`, and everything below reads that mark rather than a list of tab names.
+//
 // ⚠ **Live wording is still edited in SahajCloud's admin, in every language including English.**
 // A `default` here is the value a key STARTS from — what the widget boots with before the CMS
 // answers, and what SahajCloud writes into English for a key nobody has translated yet. Editing
@@ -19,14 +25,15 @@ import schema from './schema.json' with { type: 'json' }
 /**
  * One leaf's or group's shape, as the builder below walks it.
  *
- * Deliberately narrower than the file: the builder reads `properties`, `plural` and `default`,
- * and nothing else, so a note, a bound or a `renamedFrom` can be added to a leaf without
- * touching this.
+ * Deliberately narrower than the file: the builder reads `properties`, `plural`, `default` and
+ * `reader`, and nothing else, so a note, a bound or a `renamedFrom` can be added to a leaf
+ * without touching this.
  */
 type SchemaNode = {
   properties?: Record<string, SchemaNode>
   plural?: boolean
   default?: string | Record<string, string>
+  reader?: string
 }
 
 /**
@@ -47,14 +54,22 @@ export type DeclaredTranslations = Branch<typeof schema>
  *
  * The forms come from the leaf's own `default` object, which is why a new plural category needs
  * no edit here.
+ *
+ * ⚠ **A `reader` node is discriminated on the field being THERE, never on its value**, because a
+ * JSON module types a string as `string` and `{ reader: 'sahajcloud' }` can never match. The
+ * value still has to be exactly that, and `config/translations.test.ts` is the only thing holding
+ * it — without that pin a misspelled one would excuse a key from both directions of that spec
+ * while reading as if it had not.
  */
 type Branch<Node> = Node extends { properties: infer Props }
   ? {
       [
         Key in keyof Props as Key extends string
-          ? Props[Key] extends { plural: boolean; default: infer Forms }
-            ? `${Key}_${keyof Forms & string}`
-            : Key
+          ? Props[Key] extends { reader: string }
+            ? never
+            : Props[Key] extends { plural: boolean; default: infer Forms }
+              ? `${Key}_${keyof Forms & string}`
+              : Key
           : never
       ]: Branch<Props[Key]>
     }
@@ -71,11 +86,16 @@ type Branch<Node> = Node extends { properties: infer Props }
  * way: a leaf with an object `default` and no flag would then type as one key and render as two,
  * with lint, typecheck and the lane green. `config/translations.test.ts` pins the flag and the
  * shape against each other for the same reason.
+ *
+ * ⚠ **A `reader` node and everything under it is left out**, so copy SahajCloud reads for itself
+ * never reaches a public bundle.
  */
 export function englishDefaults(declaration: SchemaNode): TranslationTree {
   const tree: TranslationTree = {}
 
   for (const [key, node] of Object.entries(declaration.properties ?? {})) {
+    if (node.reader) continue
+
     if (node.properties) {
       tree[key] = englishDefaults(node)
     } else if (node.plural) {
