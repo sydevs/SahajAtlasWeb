@@ -509,9 +509,20 @@ const withStoryImages = (doc: Json) =>
     images: mockEventImages.map(({ url, alt }, index) => ({ id: index + 1, url, alt })),
   })
 
+/** `clients/me` with `color1`–`color3` cleared, as a client with no brand set returns them. */
+const unbranded = (me: Json) => {
+  const { user, ...rest } = me as { user: object }
+
+  return toJson({ ...rest, user: { ...user, color1: null, color2: null, color3: null } })
+}
+
 /** The SahajCloud fixtures, with the bigger atlas in place of its tree, its feed and its classes. */
 export const demo: typeof sahajCloud = {
   ...sahajCloud,
+  // A client with no brand colours, so Ladle's Brand palette control alone decides the widget's
+  // colours: its default preset shows the built-in ones. The browser lane's client keeps its teal,
+  // which is what exercises a branded client there.
+  clientMe: unbranded(sahajCloud.clientMe),
   regions: paginated(nodes),
   feed: toJson({
     type: 'FeatureCollection',
