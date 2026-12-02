@@ -13,7 +13,7 @@ import { Button } from '@/components/atoms/Button'
 import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/Modal'
 import { Spinner } from '@/components/atoms/Spinner'
 import { clientQuery } from '@/config/api'
-import { reportReturnFocus, useReportModal } from '@/config/store'
+import { useReportModal } from '@/config/store'
 import { useLocale } from '@/hooks/use-locale'
 import { useReportForm, useReportFormDocument } from '@/hooks/use-report-form'
 import { buildReportContext } from '@/lib/report'
@@ -54,19 +54,6 @@ export function ReportIssueModal({ apiKey }: ReportIssueModalProps) {
           closeLabel={t('common.chrome.close')}
           description={t('common.report.description')}
           title={t('common.report.title')}
-          // ⚠ Two mechanisms in a chain, and neither end is spare (#432). This one captures
-          // the opener at CLICK time, which is the only thing that survives an opener
-          // unmounting before the dialog mounts (the old settings menu's item did). The atom's own `useOpenerRestore`
-          // fallback runs after it, unprevented, and is the only thing that survives Safari
-          // and Firefox focusing no `<button>` on click. Deleting either looks safe.
-          onCloseAutoFocus={(event) => {
-            const opener = reportReturnFocus()
-
-            if (!opener) return
-
-            event.preventDefault()
-            opener.focus()
-          }}
         >
           {/* The two states a read can be in, each answered by the mechanism built for it: the
               Suspense fallback covers "not here yet", the boundary covers "could not be read". The

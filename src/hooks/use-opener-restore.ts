@@ -44,10 +44,11 @@ import { widgetOverlayContainer } from '@/lib/overlay'
  * legitimately empty on two real paths: a dialog open on its first render, where the recorder
  * never ran, and the Safari/Firefox click above.
  *
- * ⚠ **A caller may have a better answer, and one does.** `ReportIssueModal` captures its
- * opener at CLICK time (`reportReturnFocus`, `config/store.ts`), which survives an opener
- * unmounting before the dialog mounts — a case the recorder here cannot see. `ModalContent` runs the caller's handler first and this one only if that handler left
- * the default alone, so the two are a chain rather than a duplicate.
+ * ⚠ **A caller with a better answer takes `onCloseAutoFocus` instead.** `ModalContent` runs the
+ * caller's handler first and this one only if that handler left the default alone, so the two are
+ * a chain rather than a duplicate. ⚠ **An opener that unmounts before the dialog mounts is the one
+ * case the recorder cannot see**, and nothing in the app has one: every opener stays mounted
+ * behind the dialog it opened.
  *
  * @param open Whether the dialog is open. The recorder runs only while it is not.
  */

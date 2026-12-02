@@ -183,8 +183,8 @@ Ten stores, each the single source of truth for its own slice:
   either CTA renders at all — it suppresses `offline`, since connectivity is not
   ours to fix and the report POST needs the network that just failed (#89). It
   is **not** part of the drawer stack: it never appears in the URL, and
-  opening or closing it neither pushes nor pops history. The element that opened
-  it is kept beside the store (non-reactive) so focus can return there on close.
+  opening or closing it neither pushes nor pops history. Focus returns to the control that
+  opened it through the `Modal` atom's own `useOpenerRestore`, not through anything here.
 - **`useResultsReveal`** — how much of the search results list is showing: the
   row count, and whether the **distant** segment has been reached. Session-scoped
   (a reload starts at the first page — paging is a reading position, not a

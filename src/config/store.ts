@@ -3,7 +3,6 @@ import type { Feature } from 'geojson'
 
 import { create } from 'zustand'
 
-import { deepActiveElement } from '@/lib/active-element'
 import {
   markGeolocationDismissed,
   parseApproxLocation,
@@ -242,29 +241,10 @@ type ReportModalState = {
   closeReport: () => void
 }
 
-// This holds the control that opened the modal, so focus can return to it.
-// This value stays outside the store's reactive state.
-// It is a DOM node, read once on close, and writing it must not trigger a render.
-let reportOpener: HTMLElement | null = null
-
-/** This returns the element that opened the report modal, if it is still in the document. */
-export const reportReturnFocus = (): HTMLElement | null =>
-  reportOpener?.isConnected ? reportOpener : null
-
 export const useReportModal = create<ReportModalState>((set) => ({
   open: false,
   error: null,
-  openReport: (error) => {
-    // This captures the element at CLICK time, not at open time.
-    // A trigger that unmounts before the dialog mounts (a menu item did, once) would otherwise
-    // leave Radix recording `<body>` as the "previously focused element".
-    // Closing the modal would then drop a keyboard user at the top of the host page.
-    const active = deepActiveElement()
-
-    reportOpener = active instanceof HTMLElement ? active : null
-
-    set(() => ({ open: true, error: error ?? null }))
-  },
+  openReport: (error) => set(() => ({ open: true, error: error ?? null })),
   // This also clears the error.
   // So a later open cannot inherit the error context of an earlier, unrelated report.
   closeReport: () => set(() => ({ open: false, error: null })),

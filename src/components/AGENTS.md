@@ -609,8 +609,8 @@ put on it.
 closing dropped the viewer on `<body>` (#432). `useOpenerRestore` (`src/hooks/`) is the one
 implementation for both — the `Modal` atom and `CompactEmbedView`'s surface — and its docblock
 owns the three measured properties that make it work. Read it before changing either dialog.
-`ReportIssueModal` adds a click-time capture in front of it; that is a chain, not a duplicate,
-and the comment there says why neither end is spare.
+⚠ It cannot see an opener that unmounts before the dialog mounts, and no dialog here has one, so
+a caller needs `onCloseAutoFocus` in front of it only once one does.
 
 **An accessible name must contain the control's own visible text** (WCAG 2.5.3): a speech-input
 viewer says what they can see. So a weekday pill reading `Mon` is named `Mon`, not `Monday`; a
