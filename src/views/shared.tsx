@@ -122,7 +122,9 @@ export type DrawerTitleProps = {
  */
 export function DrawerTitle({ title, subtitle, note, isPlace = false }: DrawerTitleProps) {
   return (
-    <div className="min-w-0">
+    // A place's title with no line under it is marked whole, so an inline header band holding
+    // nothing else gives way with it (`place-only-hidden`).
+    <div className="min-w-0" data-sy-place={(isPlace && !subtitle && !note) || undefined}>
       {/* Wraps rather than truncates: beside a header's icons a 20px name such as "North of
           England" runs out of room on a phone, and a cut place name is the one thing a
           visitor came to read. `break-words` reaches the one a wrap cannot fit either way. */}

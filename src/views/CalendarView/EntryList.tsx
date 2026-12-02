@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DateTime } from 'luxon'
 
@@ -14,6 +15,12 @@ import { formatTimeRange } from '@/lib/time'
  * then its time and town. An online class carries the same Online chip a class card does, since its
  * time is the visitor's own and would otherwise look wrong.
  */
+/**
+ * Where a day's heading sticks: the body's own top in a drawer, and inline the bottom of the
+ * calendar's controls, which stick there too (`CalendarView`).
+ */
+export const DayHeadingTop = createContext<string | undefined>(undefined)
+
 export function DayClasses({
   day,
   entries,
@@ -30,6 +37,7 @@ export function DayClasses({
   live?: boolean
 }) {
   const { t } = useTranslation()
+  const top = useContext(DayHeadingTop)
   const { heading, note } = dayHeadingParts(DateTime.fromISO(day), {
     count: counted ? entries.length : 0,
     locale,
@@ -40,8 +48,9 @@ export function DayClasses({
     <section aria-labelledby={`day-${day}`}>
       <h3
         aria-live={live ? 'polite' : undefined}
-        className="sticky top-0 z-10 flex items-baseline gap-2 bg-gray-3 px-gutter py-2 text-sm font-semibold text-gray-12"
+        className="sticky top-0 z-[1] flex items-baseline gap-2 bg-gray-3 px-gutter py-2 text-sm font-semibold text-gray-12"
         id={`day-${day}`}
+        style={top ? { top } : undefined}
       >
         {heading}
         {note && <span className="font-normal text-gray-11">{note}</span>}

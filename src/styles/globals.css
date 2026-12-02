@@ -520,19 +520,34 @@ html.sy-atlas {
   @apply h-10 pointer-coarse:h-11;
 }
 
-/* The inline column's place search, held at the top of the screen while its list scrolls under
-   it, level with the map where one sits beside it. The band is the one `RESULTS_BAND`
-   (`drawer-style.ts`) marks, holding the search landmark.
-   ⚠ What hides the rows passing over its top depends on what sits above it. Leading the column,
-   a strip above the band does, over the gap between the grid's rows. Under a band of its own (a
-   place's subtitle), that strip would paint over the subtitle at rest, so the field's band
-   (`DrawerToolbar field`) carries the 16px as its own padding instead and sticks 16px higher. The
-   padding keys on the band, not the field, so the loading chrome's placeholder takes it too. */
-@utility sticky-search {
-  & .sy-results-band:has([role='search']) {
-    @apply sticky top-[calc(var(--sy-inline-top,0px)+16px)] z-10 bg-background before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-background;
+/* An inline header band holding nothing but the place's title, which gives way to the page
+   heading (`drawer-style.ts`): an empty Back row and a title marked `data-sy-place`
+   (`DrawerTitle`). Hidden with it, so its padding pushes nothing down. `sticky-search` repeats
+   this condition for the band under it. ⚠ No `:has()` inside another: browsers refuse it. */
+@utility place-only-hidden {
+  &:not(:has(> :not(:empty, [data-sy-place]))) {
+    display: none;
   }
-  & [data-sy-field]:not(:first-child) {
+}
+
+/* The inline column's place search, held at the top of the screen while its list scrolls under
+   it, level with the map where one sits beside it, and likewise the calendar's switch and dates
+   (`data-sy-sticky`). The band is the one `RESULTS_BAND` (`drawer-style.ts`) marks, holding the
+   search landmark or the calendar's controls.
+   ⚠ What hides the rows passing over its top depends on what sits above it. Leading the column,
+   a strip above the band does, over the gap between the grid's rows. Under a header band with
+   something showing (a city's own subtitle), that strip would paint over it at rest, so the
+   field's band (`DrawerToolbar field`) carries the 16px as its own padding instead and sticks 16px
+   higher. A header band holding only the place's title is hidden inline (`drawer-style.ts`, whose
+   condition this repeats), and counts as nothing above. The padding keys on the band, not the
+   field, so the loading chrome's placeholder takes it too. `z-[2]`: above a day's heading
+   (`z-[1]`, EntryList) and nothing more, inside the widget's own stacking context (`isolate`,
+   InlineEmbedView), so no band paints over the host's own sticky header. */
+@utility sticky-search {
+  & .sy-results-band:has([role='search'], [data-sy-sticky]) {
+    @apply sticky top-[calc(var(--sy-inline-top,0px)+16px)] z-[2] bg-background before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-background;
+  }
+  & [data-band='header']:has(> :not(:empty, [data-sy-place])) + [data-sy-field] {
     @apply top-[var(--sy-inline-top,0px)] pt-4 before:hidden;
   }
 }

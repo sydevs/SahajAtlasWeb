@@ -296,8 +296,7 @@ line, in the opposite order, because a venue is not a locality.
 | **A language's name**                                                            | —                                                                      | `languageLabel` (`hooks/use-locale.ts`) | the language filter, the applied chips, an event's chips, `useFilterLabels`                                                                       |
 
 Single-surface, deliberately — each stays where it is: `EventMetadata`'s `schema.org/Place`
-name, `RegionView`'s "All classes are free" (it holds only where that page lists classes of its
-own, which the region tree never says), `tidyPlaceCase` (a calendar entry's shouting town), and
+name, `tidyPlaceCase` (a calendar entry's shouting town), and
 `nativeLanguageLabel` (a language in its own language, for the settings menu).
 
 ⚠ **One residue sits BELOW the family, where none of these lists can see it.** `config/api/fetch.ts`

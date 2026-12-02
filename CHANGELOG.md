@@ -336,6 +336,9 @@ cover everything a host would notice since the widget was first deployed.
     across the top of both columns. It takes a widget
     960px wide or more; a narrower one keeps the buttons. Mapbox's credits and wordmark move in
     beside the filters. **No origin, CSP, storage or Permissions-Policy change.**
+  - **The widget is its own stacking context** (`isolation: isolate` on its inline box), so
+    nothing inside it — its sticky search or calendar controls — can paint over your page's own
+    sticky header, whatever its `z-index`. Menus and dialogs still open above your page.
   - **The search results have one order, recommended, and no Sort menu.** A `sort=` left in the
     route of a link already shared is ignored; the link still opens its search.
   - **The full-screen map, the contained map and the compact card are gone.** A deep link opens

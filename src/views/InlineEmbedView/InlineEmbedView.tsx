@@ -28,6 +28,7 @@ import { useReportModal } from '@/config/store'
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
 import { usePaddingState } from '@/hooks/use-mapbox'
 import { useLocale } from '@/hooks/use-locale'
+import { usePlaceName } from '@/hooks/use-place-name'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
@@ -79,17 +80,21 @@ import {
 /**
  * "Free meditation classes in London": the place the route is in (`headingPlace`), or the
  * world's own title. On a class and its sign-up, the class's own name in its town instead
- * ("Friday Morning Meditation in Cambridge"), so the page has one title for it; a venue keeps its own name as the panel's smaller heading below. It is the
- * page's main heading only where the host's page has none of its own. `heading=false` drops it
- * while it names the place the host's page titles itself (`namesPagePlace`), never a class's.
+ * ("Friday Morning Meditation in Cambridge"), so the page has one title for it; a venue keeps its own name as the panel's smaller heading below. On a
+ * calendar, the calendar of its place ("Upcoming free meditation classes in London"), which the
+ * view's own title gives way to. It is the page's main heading only where the host's page has
+ * none of its own. `heading=false` drops it while it names the place the host's page titles itself
+ * (`namesPagePlace`), never a class's or a calendar's.
  */
 export function PlaceHeading() {
   const { t, countryName, locale } = useLocale()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { data: tree } = useQuery(regionsQuery())
-  const classId = resolveStack(pathname)
-    .filter((entry) => entry.kind === 'event')
-    .at(-1)
+  const stack = resolveStack(pathname)
+  const classId = stack.filter((entry) => entry.kind === 'event').at(-1)
+  const calendar = stack.some((entry) => entry.kind === 'calendar')
+  // The calendar's place rides in its filters, not its path.
+  const calendarPlace = usePlaceName(calendar ? new URLSearchParams(search).get('region') : null)
   const { data: event } = useQuery({
     ...eventQuery(classId?.kind === 'event' ? classId.id : 0, locale),
     enabled: classId?.kind === 'event',
@@ -104,6 +109,7 @@ export function PlaceHeading() {
   if (
     !embed.config.heading &&
     !classId &&
+    !calendar &&
     namesPagePlace(pathname, embed.config.pageRoute, tree, countryName)
   ) {
     return null
@@ -111,13 +117,17 @@ export function PlaceHeading() {
 
   return (
     <Heading className="min-w-0 text-2xl font-semibold">
-      {classId && event
-        ? place
-          ? t('event.display.title_in_place', { title: event.title, place })
-          : event.title
-        : place
-          ? t('countries.place_title', { place })
-          : t('countries.title')}
+      {calendar
+        ? calendarPlace
+          ? t('calendar.place_title', { place: calendarPlace })
+          : t('calendar.page_title')
+        : classId && event
+          ? place
+            ? t('event.display.title_in_place', { title: event.title, place })
+            : event.title
+          : place
+            ? t('countries.place_title', { place })
+            : t('countries.title')}
     </Heading>
   )
 }
@@ -472,9 +482,10 @@ export function InlineColumns({
             // The toolbar, the map and what the view puts under it stick together. The square is
             // capped to what fits below the header beside them, so all of it stays in view. With
             // the filters on it, the map keeps its column's width instead and only its height is
-            // capped: a narrower square would open a gap beside the list.
+            // capped: a narrower square would open a gap beside the list. Stacked, the toolbar
+            // follows the map strip instead, next to the list it narrows.
             className={clsx(
-              '@min-sy-cols:sticky @min-sy-cols:top-[calc(var(--sy-inline-top,0px)+16px)] @min-sy-cols:ms-auto @min-sy-cols:max-w-[calc(100vh-var(--sy-inline-top,0px)-32px-var(--sy-beside-h,0px))]',
+              'flex flex-col @min-sy-cols:sticky @min-sy-cols:top-[calc(var(--sy-inline-top,0px)+16px)] @min-sy-cols:ms-auto @min-sy-cols:block @min-sy-cols:max-w-[calc(100vh-var(--sy-inline-top,0px)-32px-var(--sy-beside-h,0px))]',
               sidePanel && '@min-sy-panel:max-w-none',
             )}
             style={{ '--sy-beside-h': `${besideHeight}px` } as CSSProperties}
@@ -484,7 +495,10 @@ export function InlineColumns({
               // Where the side panel shows, it asks the filter questions itself, and the host
               // page's language and the visitor's own light or dark setting stand in for the
               // settings menu, so the row has nothing left to hold.
-              className={clsx(sidePanel && '@min-sy-panel:hidden')}
+              className={clsx(
+                'order-last mt-3 @min-sy-cols:order-none @min-sy-cols:mt-0',
+                sidePanel && '@min-sy-panel:hidden',
+              )}
             >
               <MapToolbar
                 filters={filtering}
@@ -498,7 +512,7 @@ export function InlineColumns({
               // ⚠ `contain: layout` makes this box the containing block for the canvas, which is
               // fixed. `transform-gpu` gives WebKit's compositor the same box to clip it to (#424).
               className={clsx(
-                'relative mt-3 h-[clamp(180px,33vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto',
+                'relative h-[clamp(180px,33vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:mt-3 @min-sy-cols:aspect-square @min-sy-cols:h-auto',
                 // Mapbox's right-hand corners, the credits and the wordmark, move in beside it.
                 sidePanel &&
                   // ⚠ `w-full`: with an auto width, the square carries the height cap over to the
@@ -674,7 +688,9 @@ function InlineLayout() {
       <div
         ref={setBox}
         className={clsx(
-          '@container w-full bg-background text-foreground',
+          // ⚠ `isolate`: the widget's own stacking context, so no z-index inside it — a sticky
+          // band, a pressed toggle — can paint over the host page's own sticky header.
+          '@container isolate w-full bg-background text-foreground',
           boxed && 'h-full overflow-y-auto',
         )}
       >

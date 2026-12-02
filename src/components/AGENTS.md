@@ -270,8 +270,9 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   Filters button opening every question in a `Modal` (`FilterPanelButton`). That is measured,
   not a breakpoint, since the row's width follows its answers: a hidden copy of the row at its
   natural width is held against the room the toolbar leaves it (`FitOrCollapse` in `MapToolbar`,
-  which renders the row itself from its `filters` flag). Stacked (under `@min-sy-cols:`), the row starts at the left edge, settings
-  apart at the end; beside a list, the buttons sit over the map's right.
+  which renders the row itself from its `filters` flag). Stacked (under `@min-sy-cols:`), the row sits under the map strip, next to
+  the list it narrows, and starts at the left edge, settings apart at the end; beside a list, it
+  sits above the map, the buttons over the map's right.
 - **A list's Calendar leads the inline toolbar, and the calendar's List takes its place.** The
   view renders the control, since it needs the drawer's `dismiss`, and `InlineTools` portals it
   into the toolbar's start (`hooks/use-inline-aside.tsx`). Where that row is not on screen — the
@@ -283,7 +284,17 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
 - **The place search sticks inline** (`sticky-search`, `globals.css`): on every list, the band
   holding the field stays at the top of the screen, below the host's header, while the list
   scrolls. Only the field: the guessed town's line under it (`LocationLine`) is a band of its own
-  that scrolls away with the list.
+  that scrolls away with the list. The calendar's switch and dates stick the same way
+  (`data-sy-sticky`), and its day headings stick under them (`DayHeadingTop`, measured off the
+  band by `CalendarView`).
+- **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
+  z-index inside it — a sticky band, a pressed toggle — paints over the host's sticky header.
+  Keep in-flow z-indexes to the few levels they need (`z-[1]`, `z-[2]`); overlays portal to the
+  theme root, outside that box, and keep theirs.
+- **A calendar's page heading names its place** ("Upcoming free meditation classes in London",
+  `calendar.place_title`, off the `region` filter), and the view's own title gives way to it, as
+  a place page's does. An inline header band left holding only such a title is hidden with it
+  (`place-only-hidden`), so the band under it starts level with the toolbar.
 - **`filters=side` puts every filter question open on the inline map's right**
   (`FilterSidePanel`, through `SideFilters` in `InlineColumns`), from `@min-sy-panel:` (960px of
   widget), where the toolbar's buttons step aside in CSS and the list column narrows to

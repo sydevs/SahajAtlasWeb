@@ -198,7 +198,14 @@ export function SkeletonHeader({
 
 /** The calendar's own header (CalendarView's): Back and Filters, the place's name, then the view
  *  switch beside the date between its arrows. */
-export function SkeletonCalendarControls({ backRow = true }: { backRow?: boolean }) {
+export function SkeletonCalendarControls({
+  backRow = true,
+  title = true,
+}: {
+  backRow?: boolean
+  /** The place's title line. Inline, the page heading names the place instead. */
+  title?: boolean
+}) {
   return (
     <>
       {/* Back and Filters' row. Inline beside a map, Back sits above the page heading and the
@@ -209,9 +216,11 @@ export function SkeletonCalendarControls({ backRow = true }: { backRow?: boolean
           <SkeletonBlock className="h-5 w-5 rounded-full" />
         </SkeletonGroup>
       )}
-      <SkeletonGroup className="w-full">
-        <SkeletonLine className="text-xl" width="w-1/2" />
-      </SkeletonGroup>
+      {title && (
+        <SkeletonGroup className="w-full">
+          <SkeletonLine className="text-xl" width="w-1/2" />
+        </SkeletonGroup>
+      )}
       <SkeletonGroup className="flex w-full flex-wrap items-center gap-2">
         <SkeletonBlock className="h-8 w-36 pointer-coarse:h-11" />
         <SkeletonBlock className="h-8 w-44 pointer-coarse:h-11" />

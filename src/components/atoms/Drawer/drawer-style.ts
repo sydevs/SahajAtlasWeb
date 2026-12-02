@@ -133,8 +133,10 @@ export const drawer = tv({
         body: 'flex-none overflow-visible after:hidden first:pt-0',
         // A title naming the place the inline embed's page heading already names gives way to
         // that heading. `display: none` takes it out of the accessibility tree too, so this is
-        // the same tree as not rendering it (`DrawerTitle`, `views/shared.tsx`).
-        header: 'first:pt-0 [&_[data-sy-place]]:hidden',
+        // the same tree as not rendering it (`DrawerTitle`, `views/shared.tsx`). A band left
+        // holding nothing else — an empty Back row, and the place's title alone — goes with it,
+        // so its padding does not push the search under it down.
+        header: 'place-only-hidden first:pt-0 [&_[data-sy-place]]:hidden',
         toolbar: 'first:pt-0',
       },
     },

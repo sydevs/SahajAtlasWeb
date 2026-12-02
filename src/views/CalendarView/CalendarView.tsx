@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useRef } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -7,6 +7,7 @@ import { ChevronRight, List } from 'lucide-react'
 
 import { MonthView } from './MonthView'
 import { WeekList } from './WeekList'
+import { DayHeadingTop } from './EntryList'
 
 import { Button } from '@/components/atoms/Button'
 import { DrawerBody, DrawerHeader, useDrawerMode } from '@/components/atoms/Drawer'
@@ -84,10 +85,13 @@ function CalendarHeader({
   view,
   week,
   fullWidth,
+  controlsRef,
 }: {
   view: CalendarViewName
   week: CalendarWindow
   fullWidth: boolean
+  /** The switch and dates' row, whose band the day headings stick under inline. */
+  controlsRef: (node: HTMLDivElement | null) => void
 }) {
   const { t } = useTranslation()
   const { formatLocale } = useLocale()
@@ -171,9 +175,11 @@ function CalendarHeader({
       </InlineTools>
       {/* Pulled down to the peek, the way to raise the sheet again, as every other header has. */}
       <ExpandSheetButton />
-      <DrawerTitle title={place.name ?? t('calendar.title')} />
+      {/* Inline, the page heading names the calendar's place, so this gives way to it. */}
+      <DrawerTitle isPlace title={place.name ?? t('calendar.title')} />
 
-      <div className="flex w-full flex-wrap items-center gap-2">
+      {/* Marks the band that sticks inline with the switch and the dates (`sticky-search`). */}
+      <div ref={controlsRef} data-sy-sticky className="flex w-full flex-wrap items-center gap-2">
         <ToggleGroup
           joined
           aria-label={t('calendar.title')}
@@ -256,24 +262,38 @@ export function CalendarView() {
   const inline = useDrawerMode() === 'inline'
   const isWide = useIsWideWidget()
   const fullWidth = !inline && isCalendarFullWidth('calendar', isWide, view)
+  // Inline the controls' band sticks under the host's header (`sticky-search`), so the day
+  // headings stick under the band (`DayHeadingTop`): its own top, 16px under that header, plus
+  // its height.
+  const [band, setBand] = useState<HTMLElement | null>(null)
+  const adoptControls = useCallback(
+    (node: HTMLDivElement | null) => setBand(node?.closest<HTMLElement>('[data-band]') ?? null),
+    [],
+  )
+  const bandHeight = useBoxHeight(band)
+  const dayTop = inline ? `calc(var(--sy-inline-top,0px) + ${16 + bandHeight}px)` : undefined
 
   return (
     <>
       <DrawerHeader className={CALENDAR_HEADER}>
-        <CalendarHeader fullWidth={fullWidth} view={view} week={week} />
+        <CalendarHeader controlsRef={adoptControls} fullWidth={fullWidth} view={view} week={week} />
       </DrawerHeader>
       {/* Full width, the filter buttons in the header name every answer. */}
       {!fullWidth && <ActiveFilterChips filters={chosen(filters)} />}
       {/* The body owns the `['calendar', …]` read, so a failed read keeps the working header
           above it rather than escalating to the drawer boundary (#89). `resetKeys` moves it on
           when the filters do (`listResetKey`, lib/shape/path.ts). */}
-      <ResetErrorBoundary FallbackComponent={DrawerErrorBody} resetKeys={[filtersKey(filters)]}>
-        {/* Below the header, so the body's placeholder alone: the drawer's own fallback draws
-            the same month, so the two hand over without a change. */}
-        <Suspense fallback={<DrawerLoadingBody body={view === 'week' ? 'classes' : 'calendar'} />}>
-          <CalendarBody filters={filters} view={view} week={week} />
-        </Suspense>
-      </ResetErrorBoundary>
+      <DayHeadingTop value={dayTop}>
+        <ResetErrorBoundary FallbackComponent={DrawerErrorBody} resetKeys={[filtersKey(filters)]}>
+          {/* Below the header, so the body's placeholder alone: the drawer's own fallback draws
+              the same month, so the two hand over without a change. */}
+          <Suspense
+            fallback={<DrawerLoadingBody body={view === 'week' ? 'classes' : 'calendar'} />}
+          >
+            <CalendarBody filters={filters} view={view} week={week} />
+          </Suspense>
+        </ResetErrorBoundary>
+      </DayHeadingTop>
     </>
   )
 }
@@ -349,4 +369,22 @@ function CalendarBody({
       </DrawerBody>
     </>
   )
+}
+
+/** An element's height, kept current; 0 while it is absent. */
+function useBoxHeight(element: HTMLElement | null) {
+  const [height, setHeight] = useState(0)
+
+  useEffect(() => {
+    if (!element || typeof ResizeObserver === 'undefined') return setHeight(0)
+    const observer = new ResizeObserver(() =>
+      setHeight(Math.round(element.getBoundingClientRect().height)),
+    )
+
+    observer.observe(element)
+
+    return () => observer.disconnect()
+  }, [element])
+
+  return height
 }

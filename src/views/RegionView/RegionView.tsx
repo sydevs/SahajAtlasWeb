@@ -122,12 +122,6 @@ export function RegionView({ slug }: { slug: string }) {
   // no button on an error page could help here (issue #89). So the drawer says so plainly,
   // instead of rendering an empty <List>.
   const isEmpty = region.subregions.length === 0 && !hasEventList
-  // "All events are free" is the subtitle FALLBACK. It states this once per list — no Free
-  // chip repeats on cards — but only where events are actually listed. A city's own subtitle
-  // takes the slot when present. The place rows dropped that same field because a row
-  // annotated one child while the reader was still choosing a region. Here they have arrived
-  // at the place it names; the loading chrome draws the same line, off `pageHeader` (#494).
-  const subheader = ownLine ?? (hasEventList ? t('common.chrome.all_classes_free') : undefined)
 
   if (redirect) return <Navigate replace state={redirect.state} to={redirect.to} />
 
@@ -148,7 +142,7 @@ export function RegionView({ slug }: { slug: string }) {
           </>
         }
         isPlace={region.level !== 'venue'}
-        subtitle={subheader}
+        subtitle={ownLine}
         title={header}
       />
       {/* A field, not an icon, so a visitor who landed in the wrong place can search again from

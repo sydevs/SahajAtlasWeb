@@ -211,7 +211,7 @@ export function DrawerChrome({
     return (
       <DrawerHeader className={CALENDAR_HEADER}>
         {above && <BackButton />}
-        <SkeletonCalendarControls backRow={!(above && menusShown)} />
+        <SkeletonCalendarControls backRow={!(above && menusShown)} title={!above} />
       </DrawerHeader>
     )
   }

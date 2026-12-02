@@ -15,8 +15,13 @@ test('a place opens its calendar, the Week lists its classes by name, and List g
 
   await sheet.getByRole('button', { name: en.calendar.title, exact: true }).click()
   await expect.poll(() => atlasRoute(page)).toMatch(/^\/calendar/)
-  // The calendar names its place.
-  await expect(sheet.getByRole('heading', { name: 'United Kingdom', exact: true })).toBeVisible()
+  // The page heading names the calendar's place.
+  await expect(
+    sheet.getByRole('heading', {
+      name: en.calendar.place_title.replace('%{place}', 'United Kingdom'),
+      exact: true,
+    }),
+  ).toBeVisible()
 
   // The fixture class meets four days out, so this week holds it, under its own name.
   await sheet.getByRole('radio', { name: en.calendar.view_week, exact: true }).click()

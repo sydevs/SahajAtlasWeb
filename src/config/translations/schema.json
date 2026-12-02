@@ -50,11 +50,6 @@
               "default": "Cancel",
               "description": "Cancel button on the report form."
             },
-            "all_classes_free": {
-              "type": "string",
-              "default": "All classes are free",
-              "description": "Subtitle under the Region and Online headers."
-            },
             "copied": {
               "type": "string",
               "default": "Copied",
@@ -1096,6 +1091,16 @@
           "type": "string",
           "default": "Calendar",
           "description": "Calendar view heading, and the name Back says for it."
+        },
+        "page_title": {
+          "type": "string",
+          "default": "Upcoming free meditation classes",
+          "description": "Inline embed’s page heading on the calendar of every class, with no place chosen. The place’s own version is `place_title`."
+        },
+        "place_title": {
+          "type": "string",
+          "default": "Upcoming free meditation classes in %{place}",
+          "description": "Inline embed’s page heading on a place’s calendar. `%{place}` = the country, region or town."
         },
         "view_month": {
           "type": "string",

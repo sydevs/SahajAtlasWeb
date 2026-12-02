@@ -65,8 +65,7 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
 
   return (
     <>
-      {/* The region name, falling back to "All classes are free" — the line that states it once
-          per list, since no Free chip repeats on the cards (issue #52). */}
+      {/* The region the roll-up belongs to. */}
       <NavHeader
         actions={<CalendarButton inlineOnly to={calendarPath} />}
         subtitle={subtitle}
