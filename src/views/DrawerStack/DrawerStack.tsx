@@ -785,11 +785,24 @@ export function DrawerStack({
             />
             {dimmed && <div aria-hidden className="fixed inset-0 z-30 bg-black/50" />}
             {expanded && (
-              <div ref={floatRef} className="contents">
+              // A sheet standing tall over the map hides "Close map" with the map's own corner:
+              // there is no map left on screen for it to close, and "Show map" takes the bottom.
+              <div ref={floatRef} className={cornerHidden ? 'hidden' : 'contents'}>
                 <CloseMapButton beside={isWide && !wide} />
               </div>
             )}
-            {showMap && <ShowMapButton onClick={control.toggle} />}
+            {showMap && (
+              <ShowMapButton
+                onClick={() => {
+                  // The list starts again at its top, so the sheet lowers onto what heads it.
+                  target
+                    ?.querySelector('[data-vaul-drawer]')
+                    ?.querySelectorAll<HTMLElement>('[data-band="body"]')
+                    .forEach((body) => body.scrollTo({ top: 0 }))
+                  control.toggle()
+                }}
+              />
+            )}
           </>,
           target,
         )}

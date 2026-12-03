@@ -30,7 +30,6 @@ import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { useElementHeight } from '@/hooks/use-element-height'
 import { useEventFilters } from '@/hooks/use-filters'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
-import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 import { SHOW_MAP_CLEARANCE, ShowMapButton } from '@/views/ShowMapButton'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
@@ -243,6 +242,12 @@ function ExpandedDialog({ children }: { children: ReactNode }) {
  * in a new tab. A frame cannot grow where it is — the standalone page framed, or a host page that
  * is itself framed — and a map-less atlas has no map of its own to expand.
  */
+/** Opens the map over the page, or a new tab where the embed cannot expand (`useExpandMap`). */
+const openExpanded = (action: ReturnType<typeof useExpandMap>) => {
+  if ('href' in action) window.open(action.href, '_blank', 'noopener')
+  else action.expand()
+}
+
 function useExpandMap(): { href: string } | { expand: () => void } {
   const { standalone, hasMap } = useWidgetMode()
   const { expand } = useExpansion()
@@ -291,10 +296,7 @@ export function ExpandButton({ className }: { className?: string }) {
 function InlineMap({ controls }: { controls: ReactNode }) {
   const action = useExpandMap()
   const pointer = useHasRealPointer()
-  const onTap = () => {
-    if ('href' in action) window.open(action.href, '_blank', 'noopener')
-    else action.expand()
-  }
+  const onTap = () => openExpanded(action)
 
   return (
     <MapLayer
@@ -426,7 +428,7 @@ export function InlineColumns({
   const [mapBox, setMapBox] = useState<HTMLDivElement | null>(null)
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
   const mapAway = useMapScrolledAway(mapBox, column, top, hasMap && filtering && !sideBySide)
-  const reduceMotion = usePrefersReducedMotion()
+  const expandMap = useExpandMap()
   // The toolbar's row is laid out: a view it filters, and no side panel wide enough to take its
   // place (`@min-sy-panel:hidden` below). Where it is not, a view's Calendar or List stays in its
   // own row, and a side layout's panel shows instead.
@@ -505,9 +507,8 @@ export function InlineColumns({
               ref={setMapBox}
               // ⚠ `contain: layout` makes this box the containing block for the canvas, which is
               // fixed. `transform-gpu` gives WebKit's compositor the same box to clip it to (#424).
-              // "Show map" scrolls it back to just under the host's header.
               className={clsx(
-                'relative h-[clamp(180px,33vh,320px)] transform-gpu scroll-mt-[var(--sy-stick-top,16px)] overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto',
+                'relative h-[clamp(180px,33vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto',
                 // Mapbox's right-hand corners, the credits and the wordmark, move in beside it.
                 sidePanel &&
                   // ⚠ `w-full`: with an auto width, the square carries the height cap over to the
@@ -547,11 +548,7 @@ export function InlineColumns({
           </InlineAsideProvider>
         </InlineAboveProvider>
       </div>
-      {mapAway && (
-        <ShowMapButton
-          onClick={() => mapBox?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' })}
-        />
-      )}
+      {mapAway && <ShowMapButton onClick={() => openExpanded(expandMap)} />}
     </div>
   )
 }

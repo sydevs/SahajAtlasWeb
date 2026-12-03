@@ -13,7 +13,8 @@ export const SHOW_MAP_CLEARANCE = '[--sy-float-h:72px]'
 /**
  * "Show map", in one column only: floating at the bottom middle while the map is out of view —
  * scrolled away above the inline list, or covered by the expanded map's tall sheet. Its caller
- * decides when, and what bringing the map back means there.
+ * decides when, and what it does: inline it opens the map over the page; over the map it lowers
+ * the sheet.
  */
 export function ShowMapButton({ onClick }: { onClick: () => void }) {
   const { t } = useLocale()
