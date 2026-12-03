@@ -44,24 +44,24 @@ describe('useViewState', () => {
       properties: {},
     }
 
-    useViewState.getState().setSelection({ latitude: 1, longitude: 2, approximate: true })
+    useViewState.getState().setSelection({ latitude: 1, longitude: 2, kind: 'online' })
     useViewState.getState().setBoundary(boundary)
 
     const state = useViewState.getState()
 
-    expect(state.selection).toEqual({ latitude: 1, longitude: 2, approximate: true })
+    expect(state.selection).toEqual({ latitude: 1, longitude: 2, kind: 'online' })
     expect(state.boundary).toBe(boundary)
   })
 
   it('setHover stores a transient highlight independently of the selection', () => {
-    useViewState.getState().setSelection({ latitude: 1, longitude: 2, approximate: false })
-    useViewState.getState().setHover({ latitude: 3, longitude: 4, approximate: true })
+    useViewState.getState().setSelection({ latitude: 1, longitude: 2 })
+    useViewState.getState().setHover({ latitude: 3, longitude: 4, kind: 'online' })
 
     const state = useViewState.getState()
 
     // `hover` is its own slice. Setting it leaves the committed selection untouched.
-    expect(state.hover).toEqual({ latitude: 3, longitude: 4, approximate: true })
-    expect(state.selection).toEqual({ latitude: 1, longitude: 2, approximate: false })
+    expect(state.hover).toEqual({ latitude: 3, longitude: 4, kind: 'online' })
+    expect(state.selection).toEqual({ latitude: 1, longitude: 2 })
 
     useViewState.getState().setHover(null)
     expect(useViewState.getState().hover).toBeNull()
@@ -112,7 +112,7 @@ describe('useCameraHistory', () => {
     }
 
     useViewState.getState().setViewState({ latitude: 40.7, longitude: -74, zoom: 12 })
-    useViewState.getState().setSelection({ latitude: 40.7, longitude: -74, approximate: false })
+    useViewState.getState().setSelection({ latitude: 40.7, longitude: -74 })
     useViewState.getState().setBoundary(boundary)
 
     rememberCamera('entry-1')
@@ -121,7 +121,7 @@ describe('useCameraHistory', () => {
       zoom: 12,
       latitude: 40.7,
       longitude: -74,
-      selection: { latitude: 40.7, longitude: -74, approximate: false },
+      selection: { latitude: 40.7, longitude: -74 },
       boundary,
     })
     // The transient hover is intentionally NOT part of a restore snapshot.

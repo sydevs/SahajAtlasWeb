@@ -163,6 +163,8 @@ const REGIONS_SELECT = {
   webPath: true,
   webUrl: true,
   mapboxId: true,
+  latitude: true,
+  longitude: true,
 } as const
 
 // ── Region tree + feed reads (stale-while-revalidate) ───────────────────────────

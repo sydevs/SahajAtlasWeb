@@ -69,7 +69,6 @@ describe('usePickedPlaceOnMap', () => {
     expect(map.framePlace).toHaveBeenCalledWith({
       latitude: 51.52,
       longitude: -0.12,
-      approximate: false,
     })
 
     unmount()
@@ -83,7 +82,7 @@ describe('usePickedPlaceOnMap', () => {
     expect(map.framePlace).toHaveBeenCalledWith({
       latitude: 48.85,
       longitude: 2.35,
-      approximate: true,
+      kind: 'online',
     })
 
     unmount()

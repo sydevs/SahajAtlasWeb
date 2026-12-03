@@ -16,34 +16,11 @@ import {
 // action; live projection/easing is a browser concern, not asserted here.
 
 describe('eventFrameZoom', () => {
-  const zooms = { eventZoom: 15, onlineZoom: 7 }
-
-  it('frames an online event only as the session entry point (a deep link)', () => {
-    expect(
-      eventFrameZoom({
-        online: true,
-        visible: true,
-        atDetailZoom: false,
-        isEntry: true,
-        ...zooms,
-      }),
-    ).toBe(7)
-    // in-session: selecting an online event never moves the camera
-    expect(
-      eventFrameZoom({
-        online: true,
-        visible: true,
-        atDetailZoom: true,
-        isEntry: false,
-        ...zooms,
-      }),
-    ).toBeNull()
-  })
+  const zooms = { eventZoom: 15 }
 
   it('keeps the current zoom only for a pin already shown at a detail zoom', () => {
     expect(
       eventFrameZoom({
-        online: false,
         visible: true,
         atDetailZoom: true,
         isEntry: false,
@@ -57,7 +34,6 @@ describe('eventFrameZoom', () => {
     // still frame it (atDetailZoom false + isEntry).
     expect(
       eventFrameZoom({
-        online: false,
         visible: true,
         atDetailZoom: false,
         isEntry: true,
@@ -67,7 +43,6 @@ describe('eventFrameZoom', () => {
     // wider view — on-screen but not yet at a detail zoom
     expect(
       eventFrameZoom({
-        online: false,
         visible: true,
         atDetailZoom: false,
         isEntry: false,
@@ -77,7 +52,6 @@ describe('eventFrameZoom', () => {
     // off-screen (a list / search click)
     expect(
       eventFrameZoom({
-        online: false,
         visible: false,
         atDetailZoom: true,
         isEntry: false,

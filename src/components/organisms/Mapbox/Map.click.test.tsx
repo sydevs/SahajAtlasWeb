@@ -104,6 +104,7 @@ vi.mock('@/config/responsive', () => ({ useHasRealPointer: () => true }))
 vi.mock('@/config/api', () => ({
   eventTitlesQuery: () => ({ queryKey: ['titles'] }),
   geojsonQuery: () => ({ queryKey: ['geojson'] }),
+  regionsQuery: () => ({ queryKey: ['regions'] }),
 }))
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
@@ -265,9 +266,7 @@ describe('Mapbox — the hot render path', () => {
 
     const settled = harness.renders
 
-    await act(async () =>
-      useViewState.getState().setSelection({ latitude: 50.1, longitude: 14.4, approximate: false }),
-    )
+    await act(async () => useViewState.getState().setSelection({ latitude: 50.1, longitude: 14.4 }))
 
     expect(harness.renders).toBeGreaterThan(settled)
   })

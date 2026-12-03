@@ -31,6 +31,9 @@ export const RegionNodeSchema = z.object({
   webPath: z.string().nullish(),
   webUrl: z.string().nullish(),
   mapboxId: z.string().nullish(),
+  // SahajCloud's own point for the place: where an online class under it stands on the map.
+  latitude: z.number().nullish(),
+  longitude: z.number().nullish(),
 } satisfies PartialZodShape<SahajCloudRegion>)
 export type RegionNode = z.infer<typeof RegionNodeSchema>
 

@@ -34,6 +34,7 @@ import { useLocale } from '@/hooks/use-locale'
 import { useNearMe } from '@/hooks/use-near-me'
 import { useLocateState } from '@/hooks/use-locator'
 import { useMapController } from '@/hooks/use-map-controller'
+import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { hasMapPoint } from '@/lib/camera'
 import { geocodeBounds, geocodeCountryCode, geocodeRegionIds } from '@/lib/geocode'
 import { atlasError } from '@/lib/report'
@@ -50,6 +51,7 @@ import {
   cameFrom,
   filtersFromParams,
   isCanonicalPath,
+  isOnline,
   placeSearchPath,
   preserveSearchState,
   resolvePath,
@@ -505,22 +507,27 @@ export function useFrameableRegion(regionSlug: string | undefined): Region | und
 /**
  * Frames an event-level view (the event, its register drawer) on the map.
  *
- * An event with no stored point, typically an online one, has nothing for `frameEvent` to fly
- * to. Without this fallback a deep link to it left the camera on the boot-time world view.
- * It frames the region instead, only as the session entry point, like `OnlineView`:
- * opening it in-session leaves the camera where the visitor already is.
+ * A class with a point frames it through `frameEvent`, and so does an online class standing at its
+ * place (`useOnlinePlaces`), by the same rule. An online class waits for the feed and the tree that
+ * place comes from, so a deep link frames once. One with nothing to frame — no stored point, or no
+ * place for an online class — frames its region instead, only as the session entry point, like
+ * `OnlineView`: opening it in-session leaves the camera where the visitor already is.
  */
 export function useFrameEventOnTop(event: Event) {
-  const { frameEvent, frameRegion } = useMapController()
-  const located = hasMapPoint(event)
-  const region = useFrameableRegion(located ? undefined : event.region?.slug)
+  const { hasMap, frameEvent, frameRegion } = useMapController()
+  const online = isOnline(event)
+  const places = useOnlinePlaces()
+  const place = online ? places?.get(event.id) : undefined
+  const located = online ? Boolean(place) : hasMapPoint(event)
+  const waiting = online && hasMap && !places
+  const region = useFrameableRegion(located || waiting ? undefined : event.region?.slug)
 
   useFrameOnTop(
     ({ isEntry }) => {
       if (located) frameEvent(event, { isEntry })
       else if (isEntry && region) frameRegion(region)
     },
-    [event, located, region, frameEvent, frameRegion],
+    [event, located, place, region, frameEvent, frameRegion],
   )
 }
 

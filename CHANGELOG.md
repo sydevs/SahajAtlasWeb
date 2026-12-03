@@ -803,6 +803,16 @@ no-referrer`.
 
 ### Added
 
+- **Online classes show on the map, and classes with no exact place get a marker of their own.**
+  An online class stands at its city's own point, as SahajCloud geocodes it (or the nearest place
+  above it that has one); a place's online classes are one round marker with a screen glyph,
+  opening the class, or the place's online classes where it holds several, and counted in the
+  clusters by how many classes it holds. Where that point is also an in-person class's, the
+  marker sits just under that pin. A resting class, or one whose address names no exact place,
+  is the same round marker with a moon glyph, at every zoom, in place of the pin and its ring.
+  Selecting either fits its 3km area on the map, ringed under the pins, with the selected marker
+  keeping its glyph. They follow the filters.
+
 - **"Show map" on a phone.** Where the widget is one column, a "Show map" button floats at the
   bottom middle of a list once its map is out of view. Inline, it appears when the map strip has
   scrolled away above the list, sticks to the bottom of the screen while the list runs on, and

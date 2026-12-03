@@ -503,6 +503,22 @@ export const scaleHex = (scale: ColorScale, step: Step): string => hexOf(scale[s
  */
 export const readableOn = (hex: string): string => hexOf(foregroundFor(colord(hex)))
 
+/**
+ * `hex`, darkened in CIELAB lightness by the least that lets white on it reach `ratio`: for a
+ * white glyph on a brand fill. Unchanged where white already reads on it.
+ */
+export function darkenForWhite(hex: string, ratio: number): string {
+  const { l, a, b } = colord(hex).toLab()
+
+  for (let at = l; at >= 0; at -= 1) {
+    const tone = colord(colord({ l: at, a, b }).toHex())
+
+    if (tone.contrast('#ffffff') >= ratio) return tone.toHex()
+  }
+
+  return '#000000'
+}
+
 // ⚠ This one sits BELOW the ladder: no mode, no `isBrandSeed`, and no saturation
 // cap. Feed it only a color the ladder produced, and only a negative saturation
 // shift, or it hands back a tone outside the muted brand register this file
