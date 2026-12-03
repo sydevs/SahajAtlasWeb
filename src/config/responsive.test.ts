@@ -129,6 +129,10 @@ describe('the container-vs-viewport decision table', () => {
  *
  * The hook-based list above scans for `useIsWideViewport` and `react-responsive`.
  * So a module that reads `window.innerWidth` or `screen.avail*` directly is invisible to it, and #161 added exactly such a module.
+ * ⚠ The receiver is deliberately NOT anchored on `window`: a module that reaches the window some
+ * other way reads the viewport just the same, and `host-page.ts` does — `widgetPage(…).win`, the
+ * document the widget renders in rather than this script's globals. Three of its reads were
+ * invisible to a `window.`-anchored scan, which kept the module listed only by a fourth.
  * Each reading below is sanctioned, because the window itself is what it asks about.
  * But it must stay a CLOSED list, for the same reason the hooks do.
  * The next component that wants "is the widget wide" will copy the nearest precedent, and a raw read in `src/lib/` is now that precedent.
@@ -141,14 +145,14 @@ const RAW_VIEWPORT_READERS: Record<string, string> = {
   'config/responsive.ts': "caps a short window's sheet stops (`shortSheetCap`)",
   'hooks/use-map-controller-mapbox.tsx': 'caps camera padding for a short viewport',
   'views/InlineEmbedView/host-page.ts':
-    "finds the host's header across the top of the window, where the expanded map starts",
+    "finds the host's header across the top of the window, and measures a frame's own height",
   // The height of the box the sheet slides in, when no frame owns it: to tell the peek, and to
   // keep a short window's stops clear of the top.
   'views/DrawerStack/DrawerStack.tsx': 'marks the sheet at its peek',
 }
 
 describe('raw viewport reads are a closed list too', () => {
-  const RAW = /window\.(inner|outer)(Width|Height)|screen\.avail(Width|Height)/
+  const RAW = /\.(inner|outer)(Width|Height)\b|screen\.avail(Width|Height)/
 
   it('names every module reading the viewport or screen directly', () => {
     const readers = SOURCE_FILES.filter((relative) => RAW.test(read(relative)))
