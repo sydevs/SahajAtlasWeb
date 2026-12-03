@@ -161,7 +161,8 @@ Eleven stores, each the single source of truth for its own slice:
   form.
 - **`useListingDraft`** — the add-a-class or correction flow's session (#147): the draft, the
   sender's own address, the step, whether Check has been seen, a correction's answer to "What
-  needs fixing?" and its report. Keyed on the route and the history entry, so the panel can
+  needs fixing?" and its report, and the listed classes the sender said this new one is not
+  (#578), which reach our admins in the submission's note. Keyed on the route and the history entry, so the panel can
   remount across the breakpoint without losing it, and a reopened flow starts afresh once sent.
   ⚠ **A store, not a machine, by the owner's decision** (2026-11-30): its steps can be visited in
   any order through Edit, Back and the step bar, so it is a value, not a lifecycle.
