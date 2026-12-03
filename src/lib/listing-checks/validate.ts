@@ -6,12 +6,10 @@ import type {
   ListingStep,
 } from '@/lib/event-submission'
 
-import { DateTime } from 'luxon'
 import z from 'zod'
 
 import { isJoinLink } from './detect'
 
-import { sessionMinutes } from '@/lib/event-submission'
 import { DATE, HHMM } from '@/lib/event-submission/shared'
 import { isWebUrl } from '@/lib/url'
 
@@ -148,48 +146,3 @@ export const firstInvalidStep = (
 
     return refused.some((field) => !published.has(field))
   }) ?? null
-
-/** A schedule that is allowed but rarely meant. Each only warns. */
-export type ScheduleWarnings = { firstDate?: 'past' | 'far'; length?: 'long' | 'none' }
-
-/** How far ahead a first date reads as meant, in days. */
-const FAR_DAYS = 365
-/** A session longer than this, in minutes, reads as a slip. A retreat day can be meant. */
-const LONG_MINUTES = 4 * 60
-
-/**
- * What in a schedule is allowed but rarely meant: a new class starting in the past or more than a
- * year ahead, and a session that ends when it starts or runs past four hours, except a day of a
- * one-off over several days. A correction's first
- * date is the class's real one, however long ago, so only a new listing's is checked.
- */
-export const scheduleWarnings = (
-  draft: Pick<
-    ListingDraft,
-    'firstDate' | 'startTime' | 'endTime' | 'customEnd' | 'repeats' | 'endsOn'
-  >,
-  { today, isNew }: { today: string; isNew: boolean },
-): ScheduleWarnings => {
-  const warnings: ScheduleWarnings = {}
-  const minutes = sessionMinutes(draft.startTime, draft.endTime)
-
-  if (isNew && DATE.test(draft.firstDate)) {
-    if (draft.firstDate < today) warnings.firstDate = 'past'
-    else if (
-      DateTime.fromISO(draft.firstDate).diff(DateTime.fromISO(today), 'days').days > FAR_DAYS
-    ) {
-      warnings.firstDate = 'far'
-    }
-  }
-  if (draft.customEnd && minutes === 0) warnings.length = 'none'
-  // A day of a retreat over several days is long by design.
-  else if (
-    minutes !== null &&
-    minutes > LONG_MINUTES &&
-    !(draft.repeats === 'once' && draft.endsOn)
-  ) {
-    warnings.length = 'long'
-  }
-
-  return warnings
-}

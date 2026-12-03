@@ -120,7 +120,6 @@ describe('needed or optional, and the validation agrees — Place', () => {
 describe('needed or optional, and the validation agrees — Time', () => {
   const time = (draft: ListingDraft) => (
     <TimeStep
-      checks={checks}
       correction={false}
       draft={draft}
       errors={stepErrors('when', draft)}

@@ -1562,16 +1562,6 @@
               "default": "Change this if the class starts later.",
               "description": "Help under a weekly class’s first date, which the day choice fills in."
             },
-            "first_past": {
-              "type": "string",
-              "default": "This date has passed. Check it is when the class starts.",
-              "description": "Warning under a new class’s first date when it is in the past. It never blocks."
-            },
-            "first_far": {
-              "type": "string",
-              "default": "This is more than a year away. Check the year.",
-              "description": "Warning under a new class’s first date when it is more than a year ahead. It never blocks."
-            },
             "date": {
               "type": "string",
               "default": "Date",
@@ -1616,16 +1606,6 @@
               "type": "string",
               "default": "Ends at",
               "description": "Label of the end time field."
-            },
-            "length_none": {
-              "type": "string",
-              "default": "The class ends when it starts. Check the end time.",
-              "description": "Warning under the end time when it equals the start time. It never blocks."
-            },
-            "length_long": {
-              "type": "string",
-              "default": "That’s a session of over four hours. Check the times.",
-              "description": "Warning under the session length when it runs past four hours. It never blocks."
             },
             "overnight": {
               "type": "string",

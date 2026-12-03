@@ -304,7 +304,6 @@ export function EventSubmissionForm({
         )}
         {step === 'when' && (
           <TimeStep
-            checks={checks}
             correction={Boolean(correction)}
             draft={draft}
             errors={errors}
