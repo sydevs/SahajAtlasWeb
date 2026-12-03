@@ -1,5 +1,9 @@
 import type { SummaryListRow } from '@/components/molecules/SummaryList'
-import type { DisplayableEvent, EventDisplayStrings } from '@/hooks/use-event-display'
+import type {
+  DisplayableEvent,
+  EventDisplayStrings,
+  EventSurfaceView,
+} from '@/hooks/use-event-display'
 import type {
   ListingDraft,
   ListingReport,
@@ -25,7 +29,6 @@ import { Textarea } from '@/components/atoms/Textarea'
 import { EventFacts } from '@/components/molecules/EventFacts'
 import { FormField } from '@/components/molecules/FormField'
 import { SummaryList } from '@/components/molecules/SummaryList'
-import { userSubmissionValueMax } from '@/config/api/mutate'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { useLocale } from '@/hooks/use-locale'
 import { same } from '@/lib/event-submission/shared'
@@ -106,9 +109,11 @@ export type CheckStepProps = {
   onRemoveReport: (intent: ReportIntent) => void
   onMore: () => void
   /** Listed classes this new one may duplicate, unanswered — a new listing's, never a correction's. */
-  duplicates?: PossibleDuplicate[]
+  duplicates: PossibleDuplicate[]
   /** The sender says the new class is none of `ids`, the ones on screen. */
-  onDistinct?: (ids: number[]) => void
+  onDistinct: (ids: number[]) => void
+  /** What the sender may still write: the collection bounds their note and the composed one together. */
+  noteMax: number
   /** Where the security check renders, and what it says while it holds Send back. */
   challenge: { ref: Ref<HTMLDivElement>; waiting: boolean; blocked: ReactNode }
   /** Copy for a refusal or a correction with nothing in it, shown above Send. */
@@ -131,8 +136,9 @@ export function CheckStep({
   onUndo,
   onRemoveReport,
   onMore,
-  duplicates = [],
+  duplicates,
   onDistinct,
+  noteMax,
   challenge,
   problem,
 }: CheckStepProps) {
@@ -159,7 +165,7 @@ export function CheckStep({
       ) : (
         <>
           <StepHeading intro={t('submit.review.intro')} title={t('submit.review.title')} />
-          {onDistinct && <DuplicateNotice classes={duplicates} onDistinct={onDistinct} />}
+          <DuplicateNotice classes={duplicates} onDistinct={onDistinct} />
           <Listing draft={draft} lines={lines} strings={strings} onEdit={onEdit} />
         </>
       )}
@@ -190,7 +196,7 @@ export function CheckStep({
           {(control) => (
             <Textarea
               {...control}
-              maxLength={userSubmissionValueMax('note')}
+              maxLength={noteMax}
               rows={2}
               value={sender.note}
               onChange={(event) => onSender({ note: event.target.value })}
@@ -212,18 +218,21 @@ export function CheckStep({
   )
 }
 
+/** A card's calendar fact as one line, the way `EventFacts` joins it for that surface. */
+const whenLine = ({ primary, time }: EventSurfaceView['when']) =>
+  [primary, time].filter(Boolean).join(' · ')
+
 type Lines = Record<string, string>
 
 /** Each line of a listing as words, from a draft and the display strings of what it publishes. */
 function useLines(from: ListingDraft, display: EventDisplayStrings): Lines {
   const { t } = useTranslation()
   const { formatLocale, languageLabel } = useLocale()
-  const { primary, time } = display.surfaces.page.when
   const online = from.eventType === 'online'
 
   return {
     title: from.title.trim(),
-    when: from.startTime ? [primary, time].filter(Boolean).join(' · ') : '',
+    when: from.startTime ? whenLine(display.surfaces.page.when) : '',
     last:
       from.endsOn && from.endDate
         ? formatDate(from.endDate, formatLocale)
@@ -394,7 +403,6 @@ function DuplicateNotice({
 /** One listed class: its name, and when it meets — the reason it is named. */
 function DuplicateRow({ listed }: { listed: PossibleDuplicate }) {
   const strings = useEventDisplay(listed.event)
-  const { primary, time } = strings.surfaces.card.when
   // A class whose title never loaded is named by where it meets, which is why it is listed here.
   const name = listed.title || strings.whereLine
 
@@ -405,7 +413,7 @@ function DuplicateRow({ listed }: { listed: PossibleDuplicate }) {
     >
       <span className="flex min-w-0 flex-col">
         <span className="line-clamp-2 text-sm font-medium">{name}</span>
-        <span className="text-xs text-gray-11">{[primary, time].filter(Boolean).join(' · ')}</span>
+        <span className="text-xs text-gray-11">{whenLine(strings.surfaces.card.when)}</span>
       </span>
       <ChevronRight aria-hidden className="shrink-0 text-gray-9 rtl:-scale-x-100" size={18} />
     </Link>

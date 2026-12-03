@@ -8,20 +8,14 @@ import { untilDay } from './schedule'
 import { distanceKm } from '@/lib/geo'
 import {
   DEFAULT_DURATION,
+  isInactive,
+  isOnline,
+  isoWeekday,
   scheduleOccursOn,
   scheduleStart,
   scheduleTimeZone,
   withEndTime,
 } from '@/lib/shape'
-
-/**
- * Whether a new listing may already be on the map: one check over place AND time together.
- *
- * Place alone is not enough. Many countries run a meditation centre at one address with a class
- * on several days — Paris has one every day of the week at the same door — and none of those is
- * a duplicate of another (Devindra, 2026-11-12). So a listed class counts only when it is at
- * about the same place and also meets at the same time.
- */
 
 /**
  * Close enough to be the same venue: an address pick lands on a door, a listed class on wherever
@@ -31,17 +25,41 @@ export const SAME_PLACE_KM = 0.15
 
 const WEEK_MINUTES = 7 * 24 * 60
 
+/** Latitude degrees per kilometre, for the box that keeps the exact distance off every feature. */
+const KM_PER_DEGREE = 111.32
+
 type Session = { start: DateTime; end: DateTime }
 
-/** The sessions a schedule lists, each with its end — or the default length when it has none. */
+/**
+ * The sessions a schedule meets at, each with its end — or the default length where it names no
+ * end time. A weekly class is read from the weekdays it DECLARES, never from the window of
+ * sessions the feed happens to carry: a centre meeting Monday, Wednesday and Friday would
+ * otherwise be compared on whichever two the next few dates held.
+ */
 const sessionsOf = (schedule: EventSchedule): Session[] => {
   const zone = scheduleTimeZone(schedule)
+  const listed = (schedule.upcomingDates ?? []).map((date) =>
+    DateTime.fromJSDate(date).setZone(zone),
+  )
+  const weekdays = schedule.recurrenceType === 'WEEKLY' ? (schedule.weekdays ?? []) : []
+  const next = listed[0]
+  // Each declared weekday at the next session's hour, and never before it: an earlier day of that
+  // week may sit before the run's own first session, which `within` would then reject. A later
+  // week has to be a whole interval on, or it is a week this class does not meet.
+  const step = Math.max(1, schedule.interval ?? 1)
+  const starts =
+    weekdays.length > 0 && next
+      ? weekdays.map((day) => {
+          const on = next.plus({ days: isoWeekday(day) - next.weekday })
 
-  return (schedule.upcomingDates ?? []).map((date) => {
-    const start = DateTime.fromJSDate(date).setZone(zone)
+          return on < next ? on.plus({ weeks: step }) : on
+        })
+      : listed
 
-    return { start, end: withEndTime(start, schedule.endTime) ?? start.plus(DEFAULT_DURATION) }
-  })
+  return starts.map((start) => ({
+    start,
+    end: withEndTime(start, schedule.endTime) ?? start.plus(DEFAULT_DURATION),
+  }))
 }
 
 /**
@@ -71,6 +89,16 @@ const weekSpan = ({ start, end }: Session, zone: string): [number, number] => {
   return [from, from + Math.max(1, end.diff(start, 'minutes').minutes)]
 }
 
+/** A session with the two things the week lattice reads of it, derived once per pass. */
+type Placed = { start: DateTime; span: [number, number]; week: DateTime }
+
+const placed = (sessions: Session[], zone: string): Placed[] =>
+  sessions.map((session) => ({
+    start: session.start,
+    span: weekSpan(session, zone),
+    week: session.start.setZone(zone).startOf('week'),
+  }))
+
 /**
  * The week offsets at which two spans of a week overlap: 0 in the same week, or ±1 for one that
  * runs past Sunday midnight into the other's Monday (the second span that many weeks on).
@@ -85,6 +113,10 @@ const weeksApart = (a: DateTime, b: DateTime, zone: string) =>
 /**
  * The day a course's last session falls on: its until date, or the day its count runs out.
  * `null` for a class with no end.
+ *
+ * shortcut: the geojson feed carries no `untilDate` (`FEED_SELECT`), so a listed course with one
+ * reads as never-ending and only the new listing's own end is honoured; select it there if a
+ * listed course is ever seen matching a class that starts after it finished.
  */
 const lastDay = (schedule: EventSchedule): DateTime | null => {
   const zone = scheduleTimeZone(schedule)
@@ -154,16 +186,18 @@ export const schedulesOverlap = (a: EventSchedule, b: EventSchedule): boolean =>
     const lcm = (stepA / cycle) * stepB
     const runA = runOf(a)
     const runB = runOf(b)
+    const ourPlaced = placed(ours, zone)
+    const theirPlaced = placed(theirs, zone)
 
-    return ours.some((x) => {
+    return ourPlaced.some((x) => {
       // Weeks counted from `x`'s, so `a` meets in the weeks that are multiples of `stepA`.
       const [firstA, lastA] = runWeeks(runA, x.start, zone)
       const [firstB, lastB] = runWeeks(runB, x.start, zone)
 
-      return theirs.some((y) => {
-        const offset = weeksApart(x.start, y.start, zone)
+      return theirPlaced.some((y) => {
+        const offset = Math.round(y.week.diff(x.week, 'weeks').weeks)
 
-        return meetingShifts(weekSpan(x, zone), weekSpan(y, zone)).some((shift) => {
+        return meetingShifts(x.span, y.span).some((shift) => {
           if (mod(offset - shift, cycle) !== 0) return false
 
           // In week `week`, `a` meets `week` weeks on from `x`, and `b` in the week `shift` after.
@@ -192,9 +226,18 @@ export const schedulesOverlap = (a: EventSchedule, b: EventSchedule): boolean =>
   return ours.some((x) => theirs.some((y) => x.start < y.end && y.start < x.end))
 }
 
+/** Degrees of longitude between two points, the short way round the antimeridian. */
+const lngDelta = (a: number, b: number) => {
+  const delta = Math.abs(a - b)
+
+  return Math.min(delta, 360 - delta)
+}
+
 /**
- * The listed classes a new in-person listing may duplicate: at about the same place, and meeting
- * at the same time. A class with no sessions ahead (finished, or by request) is not one.
+ * The listed classes a new in-person listing may duplicate: at about the same place, AND meeting
+ * at the same time. Place alone is not enough — many countries run a meditation centre at one
+ * address with a class on several days, Paris has one every day of the week at the same door, and
+ * none of those is a duplicate of another (Devindra, 2026-11-12).
  *
  * @param place - where the new class meets; `null` for an online class, which has no place
  * @param schedule - the new class's schedule with its sessions (`draftPreviewSchedule`)
@@ -207,14 +250,22 @@ export const possibleDuplicates = (
   if (place?.latitude == null || place.longitude == null || !schedule) return []
 
   const here: Position = [place.longitude, place.latitude]
+  // A degree box around the radius, so the exact distance and the schedule are only read for a
+  // listing already near: the feed holds every class in the world, and almost none are.
+  const latSpan = SAME_PLACE_KM / KM_PER_DEGREE
+  const lngSpan = latSpan / Math.max(Math.cos((place.latitude * Math.PI) / 180), 1e-6)
 
-  return features.filter(
-    ({ properties, geometry }) =>
-      properties.eventType === 'offline' &&
-      !properties.inactive &&
-      geometry !== null &&
+  return features.filter(({ properties, geometry }) => {
+    if (geometry === null || isOnline(properties) || isInactive(properties)) return false
+
+    const [lng, lat] = geometry.coordinates
+
+    if (Math.abs(lat - here[1]) > latSpan || lngDelta(lng, here[0]) > lngSpan) return false
+
+    return (
       properties.schedule != null &&
       distanceKm(geometry.coordinates, here) <= SAME_PLACE_KM &&
-      schedulesOverlap(schedule, properties.schedule),
-  )
+      schedulesOverlap(schedule, properties.schedule)
+    )
+  })
 }

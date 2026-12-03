@@ -19,6 +19,7 @@ import { EventSubmissionForm } from './EventSubmissionForm'
 import { DrawerSlotsProvider } from '@/components/atoms/Drawer'
 import { EMPTY_REPORT, emptyDraft, featureToPlace, previewEvent } from '@/lib/event-submission'
 import { mockEvent } from '@/mocks/events'
+import { userSubmissionValueMax } from '@/config/api/mutate'
 import { challengeFrameStub, sendFromFrame } from '@/test-support/turnstile-frame'
 
 const sdk = vi.hoisted(() => ({ find: vi.fn(), findByID: vi.fn(), request: vi.fn() }))
@@ -285,6 +286,18 @@ describe('a class that may already be listed', () => {
     const note = json.submissionData.find((pair: { field: string }) => pair.field === 'note')
 
     expect(note.value).toContain('submit.note.distinct')
+
+    await act(async () => root.unmount())
+  })
+
+  it('leaves the sender less room to write, so the whole note stays inside the bound', async () => {
+    const root = await mount({ initial: inPerson, duplicates: listed })
+    const field = () => container.querySelector('#submit-note')?.getAttribute('maxlength')
+    const whole = String(userSubmissionValueMax('note'))
+
+    expect(field()).toBe(whole)
+    await press('submit.duplicate.distinct')
+    expect(Number(field())).toBeLessThan(Number(whole))
 
     await act(async () => root.unmount())
   })

@@ -162,9 +162,10 @@ function Flow({ target }: { target: FlowTarget }) {
   // Only a new class: a correction's page already shows the class it corrects.
   usePickedPlaceOnMap(event ? null : draft)
   // Only a new in-person class can duplicate a listed one: an online class meets nowhere, and a
-  // correction already names the class it corrects.
+  // correction already names the class it corrects. Read on Check alone, where the answer shows:
+  // every earlier step would otherwise walk the whole feed again for a result nothing reads.
   const duplicates = usePossibleDuplicates(
-    !event && draft?.eventType === 'offline' ? draft.address : null,
+    !event && session?.step === 'review' && draft?.eventType === 'offline' ? draft.address : null,
     schedule,
   )
   const listing = useMemo(

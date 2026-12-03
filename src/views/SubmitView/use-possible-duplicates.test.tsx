@@ -4,6 +4,7 @@ import type { PickedPlace } from '@/lib/event-submission'
 
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { DateTime } from 'luxon'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 
@@ -16,11 +17,20 @@ import { mockGeojson } from '@/mocks/regions'
 // observer shows.
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const WEDNESDAY = new Date('2026-01-07T18:00:00.000Z')
+const ZONE = 'Europe/London'
+
+// Ahead of whenever this runs: a listed class with no session left is not a possible duplicate,
+// so a fixed date would stop being one the day it passed.
+const WEDNESDAY = (() => {
+  const now = DateTime.now().setZone(ZONE)
+  const wednesday = now.startOf('week').plus({ days: 2 }).set({ hour: 18 })
+
+  return (wednesday > now ? wednesday : wednesday.plus({ weeks: 1 })).toJSDate()
+})()
 
 const schedule: EventSchedule = {
   firstDate: WEDNESDAY,
-  firstDate_tz: 'Europe/London',
+  firstDate_tz: ZONE,
   endTime: '19:30',
   recurrenceType: 'WEEKLY',
   interval: 1,

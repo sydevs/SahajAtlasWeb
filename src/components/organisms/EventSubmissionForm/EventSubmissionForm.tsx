@@ -17,7 +17,7 @@ import type { Event } from '@/types'
 import type { TranslationKey } from '@/types/i18next'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 
-import { type Ref, useLayoutEffect, useRef, useState } from 'react'
+import { type Ref, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
@@ -33,7 +33,7 @@ import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { DrawerBody, DrawerFooter, useDrawerMode } from '@/components/atoms/Drawer'
 import eventSubmissionApi from '@/config/api/event-submission'
-import { refusalCopyKey } from '@/config/api/mutate'
+import { refusalCopyKey, userSubmissionValueMax } from '@/config/api/mutate'
 import { USER_SUBMISSION_REFUSAL_KEYS } from '@/components/organisms/ReportIssueForm/refusal-copy'
 import { useLocale } from '@/hooks/use-locale'
 import { useTurnstile } from '@/hooks/use-turnstile'
@@ -126,7 +126,7 @@ export function EventSubmissionForm({
   languageOptions = [],
   duplicates = [],
   distinct = [],
-  onDistinct,
+  onDistinct = () => {},
   initialRefusal,
 }: EventSubmissionFormProps) {
   const { t } = useTranslation()
@@ -437,11 +437,11 @@ type ReviewProps = Pick<
   | 'onSent'
   | 'onChange'
   | 'context'
-  | 'duplicates'
-  | 'distinct'
-  | 'onDistinct'
   | 'initialRefusal'
 > & {
+  duplicates: PossibleDuplicate[]
+  distinct: number[]
+  onDistinct: (ids: number[]) => void
   report: ListingReport
   onStep: (step: ListingStep) => void
   /** A step a submit would be refused at: the form opens it, flagged. */
@@ -472,8 +472,8 @@ function Review({
   onInvalidReport,
   onRemoveReport,
   context,
-  duplicates = [],
-  distinct = [],
+  duplicates,
+  distinct,
   onDistinct,
   initialRefusal,
   bodyRef,
@@ -483,6 +483,19 @@ function Review({
   const { formatLocale, locale } = useLocale()
   const [emailError, setEmailError] = useState(false)
   const base = correction?.baseDraft
+  const [unanswered, ruledOut] = useMemo(
+    () => [
+      duplicates.filter(({ id }) => !distinct.includes(id)),
+      duplicates.filter(({ id }) => distinct.includes(id)),
+    ],
+    [duplicates, distinct],
+  )
+  const compose = (written: string) =>
+    submissionNote({ t, locale, formatLocale, report, ruledOut, note: written })
+  // What the sender may still write. The collection bounds the whole note, and the report and the
+  // ruled-out classes are composed in front of theirs — so a long note is stopped at the field
+  // rather than losing the whole submission to a refusal that carries no code.
+  const noteMax = Math.max(0, userSubmissionValueMax('note') - (compose('.').length - 1))
   const {
     challengeRef,
     token,
@@ -541,14 +554,7 @@ function Review({
     if (captcha) {
       mutation.mutate({
         built,
-        note: submissionNote({
-          t,
-          locale,
-          formatLocale,
-          report,
-          ruledOut: duplicates.filter(({ id }) => distinct.includes(id)),
-          note: sender.note,
-        }),
+        note: compose(sender.note),
         captcha,
       })
     }
@@ -611,9 +617,10 @@ function Review({
           }}
           correction={correction && { ...correction, report }}
           draft={draft}
-          duplicates={duplicates.filter(({ id }) => !distinct.includes(id))}
+          duplicates={unanswered}
           emailError={emailError}
           listing={listing}
+          noteMax={noteMax}
           problem={refusal && <Alert color="danger" description={refusal} role="alert" size="sm" />}
           sender={sender}
           onDistinct={onDistinct}
