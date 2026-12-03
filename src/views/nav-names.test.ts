@@ -70,6 +70,12 @@ describe('pageHeader', () => {
   const countryName = (code: string) => (code === 'GB' ? 'United Kingdom' : undefined)
   const brighton = { name: 'Brighton', level: 'city', subtitle: 'East Sussex' } as const
 
+  // The drawer's loading header, so a deep link into the flow is titled before its chunk lands.
+  it('titles each add-a-class flow by its kind', () => {
+    expect(pageHeader('add', { t }).title).toBe(t('submit.chrome.title_add'))
+    expect(pageHeader('correct', { t }).title).toBe(t('submit.chrome.title_correct'))
+  })
+
   it('names a place and carries the subtitle the place page itself shows', () => {
     expect(pageHeader('region', { t, place: brighton, countryName })).toEqual({
       title: 'Brighton',

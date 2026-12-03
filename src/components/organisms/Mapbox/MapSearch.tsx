@@ -1,12 +1,13 @@
 import React, { Component, type ReactNode } from 'react'
 import { Geocoder } from '@mapbox/search-js-react'
+import clsx from 'clsx'
 import { type GeocodingResponse, GeocodingFeature, type LngLatLike } from '@mapbox/search-js-core'
 import { useLocation, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { repairGeocoderDom } from './geocoder-dom'
-import { controlTheme } from './themes'
+import { controlTheme, inlineControlTheme } from './themes'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
 import { clientQuery } from '@/config/api'
@@ -21,19 +22,40 @@ import {
   searchCountryScope,
 } from '@/lib/shape'
 
-/**
- * The place search field. What is typed stays in the field: the URL changes only when a place is
- * picked (`onSelect`), never per keystroke. Half-typed text in `?q` renamed everything that reads
- * it, so every result card said "5.1 km from Prag" over London's classes.
- */
 export interface MapSearchProps {
   /** Called with the geocoded place the user picked from the suggestions. */
   onSelect: (value: GeocodingFeature) => void
+  /** The field's text. Its owner decides where that lives — a form draft, or `?q`. */
+  value: string
+  onChange: (text: string) => void
   /**
    * This is the accessible name and placeholder. It defaults to "Enter your
    * city or postcode", which names what to type; an error body passes its own words.
    */
   label?: string
+  /**
+   * Restricts suggestions to these Geocoding feature types, comma-separated — `place` for an
+   * online class's city, `address` for a venue (#147). `PLACE_TYPES` when omitted.
+   */
+  types?: string
+  /**
+   * Biases suggestions toward this point rather than the map's centre or the visitor's own area —
+   * the region an add-a-class flow opened from, which a map-less embed has no camera to say.
+   */
+  proximity?: { lng: number; lat: number }
+  /**
+   * Ask Mapbox for a result that may be stored. Its terms allow keeping an id
+   * only when the lookup that produced it carried this, and such lookups bill
+   * separately — so only a mount whose answer is submitted to SahajCloud sets it.
+   */
+  permanent?: boolean
+  /**
+   * The suggestions and the not-found line open in the page under the field, pushing what follows
+   * down, rather than floating over it: a form field, inside a panel's scrolling body.
+   */
+  inline?: boolean
+  /** Draws the field's border in the danger colour, as `fieldChrome` does an invalid input's. */
+  isInvalid?: boolean
   /**
    * Offered in the suggestions' place while the field has focus and nothing typed in it: the
    * search's own way to the visitor's surroundings, before they have a place to type.
@@ -78,13 +100,40 @@ const LOCAL_BIAS_MIN_ZOOM = 3
 const searchBias = (zoom: number | undefined, center: LngLatLike | undefined) =>
   zoom !== undefined && zoom >= LOCAL_BIAS_MIN_ZOOM && center ? center : 'ip'
 
+// The geocoder draws its own border, so an invalid field takes `fieldChrome`'s danger border on
+// the field alone: the `border` variable would draw it round the suggestion list too.
+const invalid = (theme: typeof controlTheme) => ({
+  ...theme,
+  cssText: `${theme.cssText} .Geocoder { border-color: var(--color-danger-7); }`,
+})
+// Built once: the geocoder rewrites its styles whenever its theme object changes identity.
+const THEMES = {
+  floating: { valid: controlTheme, invalid: invalid(controlTheme) },
+  inline: { valid: inlineControlTheme, invalid: invalid(inlineControlTheme) },
+}
+
 // Long enough to span a typing pause, short enough to answer a finished query promptly.
 const NOT_FOUND_SETTLE_MS = 300
 
-export function MapSearch({ onSelect, label, whenEmpty }: MapSearchProps) {
+/**
+ * The geocoder field. It renders the text it is given and reports what was picked. Where that text
+ * lives is its owner's question — `SearchField` follows `?q`, the add-a-class Where step keeps it
+ * beside the draft.
+ */
+export function MapSearch({
+  onSelect,
+  value,
+  onChange,
+  label,
+  types,
+  proximity,
+  permanent,
+  inline,
+  isInvalid,
+  whenEmpty,
+}: MapSearchProps) {
   const [searchParams] = useSearchParams()
   const { pathname } = useLocation()
-  const [searchQuery, setSearchQuery] = React.useState(searchParams.get('q') || '')
   const { mapbox } = useMapbox()
   const { locale } = useLocale()
   const { t } = useTranslation()
@@ -104,11 +153,21 @@ export function MapSearch({ onSelect, label, whenEmpty }: MapSearchProps) {
     browsed ??
     isoCountryCode(home?.webPath?.split('/').filter(Boolean)[0])
   const [released, setReleased] = React.useState<ReleasedScope>()
-  const scope = searchCountryScope(country, searchQuery, released)
+  const scope = searchCountryScope(country, value, released)
   const [foundNothing, setFoundNothing] = React.useState(false)
   // Declared only once typing has settled on that answer: each keystroke's response would
   // otherwise toggle it on and off under the field.
   const [settledNothing, setSettledNothing] = React.useState(false)
+  // Leaving the field or pressing Escape puts the not-found answer away, as Mapbox does its list.
+  // Focus or typing brings it back while the text still finds nothing.
+  const [dismissed, setDismissed] = React.useState(false)
+  const field = React.useRef<HTMLDivElement>(null)
+  // Focus anywhere in the field, its offer included, so Tab can reach the offer. Escape puts the
+  // offer away until the next focus: it covers what sits under the field.
+  const [focused, setFocused] = React.useState(false)
+  const [escaped, setEscaped] = React.useState(false)
+  const offer = React.useRef<HTMLDivElement>(null)
+  const offerShown = whenEmpty !== undefined && focused && !escaped && !value.trim()
 
   React.useEffect(() => {
     if (!foundNothing) return setSettledNothing(false)
@@ -118,21 +177,6 @@ export function MapSearch({ onSelect, label, whenEmpty }: MapSearchProps) {
     return () => clearTimeout(timer)
   }, [foundNothing])
 
-  // This follows a new `?q`. The field seeds from the URL once, in the state initializer above.
-  // But a pick writes a new place name, the geolocate control names the place it found AFTER
-  // navigating, and `placeSearchPath` clears `?q` on every re-search. None of them remounts this
-  // component when the view on top is unchanged, so without this effect the field would keep
-  // showing a place the results are no longer about. Typing never writes `?q`, so the two can't
-  // fight: half-typed text stays until the URL names a place.
-  const urlQuery = searchParams.get('q') ?? ''
-  const field = React.useRef<HTMLDivElement>(null)
-  // Focus anywhere in the field, its offer included, so Tab can reach the offer. Escape puts the
-  // offer away until the next focus: it covers what sits under the field.
-  const [focused, setFocused] = React.useState(false)
-  const [escaped, setEscaped] = React.useState(false)
-  const offer = React.useRef<HTMLDivElement>(null)
-  const offerShown = whenEmpty !== undefined && focused && !escaped && !searchQuery.trim()
-
   React.useEffect(() => {
     const node = field.current
 
@@ -141,25 +185,29 @@ export function MapSearch({ onSelect, label, whenEmpty }: MapSearchProps) {
     return repairGeocoderDom(node)
   }, [])
 
+  // A native listener: the key lands on the geocoder's own input, and a handler on this wrapper
+  // would make it a static element with a key interaction.
   React.useEffect(() => {
     const node = field.current
-    const box = offer.current
-
-    if (!node || !box) return undefined
-
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setEscaped(true)
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setDismissed(true)
+      setEscaped(true)
     }
-    // Pressing the offer must not blur the field first, or the offer goes before its click.
+
+    node?.addEventListener('keydown', onKey)
+
+    return () => node?.removeEventListener('keydown', onKey)
+  }, [])
+
+  // Pressing the offer must not blur the field first, or the offer goes before its click.
+  React.useEffect(() => {
+    const box = offer.current
     const keepFocus = (event: MouseEvent) => event.preventDefault()
 
-    node.addEventListener('keydown', escape)
-    box.addEventListener('mousedown', keepFocus)
+    box?.addEventListener('mousedown', keepFocus)
 
-    return () => {
-      node.removeEventListener('keydown', escape)
-      box.removeEventListener('mousedown', keepFocus)
-    }
+    return () => box?.removeEventListener('mousedown', keepFocus)
   }, [offerShown])
 
   // The suggestion list opens under the field and runs to the end of the band hosting it, past
@@ -195,15 +243,11 @@ export function MapSearch({ onSelect, label, whenEmpty }: MapSearchProps) {
     return () => observer.disconnect()
   }, [])
 
-  React.useEffect(() => {
-    setSearchQuery(urlQuery)
-  }, [urlQuery])
-
   const onSuggest = (response: GeocodingResponse) => {
     const none = response.features.length === 0
 
     if (none && scope) {
-      setReleased({ country: scope, query: searchQuery })
+      setReleased({ country: scope, query: value })
       setFoundNothing(false)
       // The geocoder searches on input, so wait for it to take the wider options, then repeat the
       // query.
@@ -216,6 +260,10 @@ export function MapSearch({ onSelect, label, whenEmpty }: MapSearchProps) {
 
     setFoundNothing(none)
   }
+
+  // ⚠ While it shows, `data-sy-search-open` tells the add-a-class panel that Escape is this
+  // field's first (`DrawerStack`), as `aria-expanded` does for Mapbox's own list.
+  const nothing = settledNothing && !dismissed && value.trim() !== ''
 
   return (
     // The Geocoder permanently reserves ~40px of right padding for its
@@ -241,10 +289,14 @@ export function MapSearch({ onSelect, label, whenEmpty }: MapSearchProps) {
       // ⚠ Literal px, never a spacing step: the geocoder declares its own `--spacing` (0.75em),
       // which every step inside it multiplies, so `min-h-11` drew a 132px field on touch.
       className="relative [&_[class$='--ClearBtn']]:touch-target [&_[class$='--ClearBtn']]:relative [&_[class$='--ClearBtn']]:focus-ring [&_input]:field-size [&_input]:pointer-coarse:min-h-[44px] [&_input:placeholder-shown]:!pe-[12px]"
+      data-sy-search-open={nothing || undefined}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false)
+        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
+        setDismissed(true)
+        setFocused(false)
       }}
       onFocus={() => {
+        setDismissed(false)
         setFocused(true)
         setEscaped(false)
       }}
@@ -256,8 +308,8 @@ export function MapSearch({ onSelect, label, whenEmpty }: MapSearchProps) {
             className="w-full rounded-lg border border-divider bg-gray-2 px-3 py-2 field-size text-foreground placeholder:text-gray-11"
             placeholder={fieldLabel}
             type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
           />
         }
       >
@@ -273,14 +325,16 @@ export function MapSearch({ onSelect, label, whenEmpty }: MapSearchProps) {
             // given. ⚠ A spread's keys escape the excess-property check, so a misspelled one
             // here is not caught by the compiler.
             ...(scope ? { country: scope } : {}),
-            proximity: searchBias(mapbox?.getZoom(), mapbox?.getCenter()),
-            types: PLACE_TYPES,
+            ...(permanent ? { permanent } : {}),
+            proximity: proximity ?? searchBias(mapbox?.getZoom(), mapbox?.getCenter()),
+            types: types ?? PLACE_TYPES,
           }}
           placeholder={fieldLabel}
-          theme={controlTheme}
-          value={searchQuery}
-          onChange={(value: string) => {
-            setSearchQuery(value)
+          theme={THEMES[inline ? 'inline' : 'floating'][isInvalid ? 'invalid' : 'valid']}
+          value={value}
+          onChange={(text: string) => {
+            onChange(text)
+            setDismissed(false)
             // Pending until this text's own answer arrives.
             setFoundNothing(false)
           }}
@@ -289,14 +343,20 @@ export function MapSearch({ onSelect, label, whenEmpty }: MapSearchProps) {
         />
       </GeocoderBoundary>
       {/* Without this a place that doesn't exist left the list as it was, with no answer at all.
-          It takes the suggestion list's place and look (`.Results` in themes.ts, 10px below the
-          field), so it overlays rather than pushing the panel. The region stays mounted, so a
-          screen reader announces the text when it arrives. */}
+          It is drawn as the suggestion list is (`.Results` in themes.ts): its border, corner and
+          row padding, 1px inside the field and 9px under it, over the panel with the list's
+          shadow, or in the page under an inline field. The region stays mounted, so a screen
+          reader announces the text when it arrives. */}
       <p
-        className="absolute inset-x-0 top-[calc(100%+10px)] z-10 rounded-lg bg-background px-4 py-3 text-sm text-gray-11 shadow-[0_0_0_1px_hsl(var(--background)),0_8px_24px_rgb(0_0_0/0.16)] empty:hidden"
+        className={clsx(
+          'mx-px rounded-lg border border-gray-7 bg-background p-[14px] text-sm leading-[1.2] text-gray-12 empty:hidden',
+          inline
+            ? 'mt-[9px]'
+            : 'absolute inset-x-0 top-[calc(100%+9px)] z-10 shadow-[0_0_0_1px_hsl(var(--background)),0_8px_24px_rgb(0_0_0/0.16)]',
+        )}
         role="status"
       >
-        {settledNothing && searchQuery.trim() ? t('common.errors.not_found_region') : null}
+        {nothing ? t('common.errors.not_found_region') : null}
       </p>
       {offerShown && (
         <div

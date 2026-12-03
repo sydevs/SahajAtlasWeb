@@ -808,6 +808,22 @@ no-referrer`.
   chunk on `sahajatlas.com`, fetched only when the row is opened, so a CSP that already allows
   the widget's `script-src` needs no change. On a phone, Share now opens as tall as its content.
 
+- **Visitors can add a class, or report incorrect details of one, from the widget.** ([#147])
+  Every list ends with a row, "Add a class in London to the map", and on a computer the map
+  carries an **Add a class** button at its bottom right, above the Mapbox mark. Inline, the
+  flow takes the page's place in the classes column, with Back to the page; over the expanded map
+  it is a panel of its own, docked at the bottom right on a wide embed and rising from the bottom
+  on a phone. Four steps: Place, Time, Details, Check. A class page's "Report incorrect class
+  details" asks what needs fixing and opens only the step that fixes it. The flow adds routes
+  under your page's URL — `/add`, `<region>/add` and `<class>/correct` — and sends nothing until
+  the visitor submits; our team checks it before anything appears or changes. A map embed's CSP
+  needs nothing new. **A `map=false` embed now makes one Mapbox request**: the flow's address
+  search, sent only when a visitor types an address there, so add `api.mapbox.com` to
+  `connect-src` if visitors should be able to add a class from a map-less embed.
+
+- **Registrants can join a mailing list.** ([#147]) Where a list exists for the class's area,
+  the registration form shows an opt-in box. Ticking it subscribes them once they register.
+
 - **The guide now documents Wix, and sends you to a setup screen that fills it in for you.**
   ([#349]) Wix has nowhere to paste a `<script>` tag, so the script embed goes in a **Custom
   Element** — Server URL `https://sahajatlas.com/auto.js?key=YOUR_KEY`, tag name `sahaj-atlas` —
@@ -1705,6 +1721,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#232]: https://github.com/sydevs/SahajAtlasWeb/issues/232
 [#236]: https://github.com/sydevs/SahajAtlasWeb/issues/236
 [#262]: https://github.com/sydevs/SahajAtlasWeb/issues/262
+[#147]: https://github.com/sydevs/SahajAtlasWeb/issues/147
 [#283]: https://github.com/sydevs/SahajAtlasWeb/issues/283
 [#311]: https://github.com/sydevs/SahajAtlasWeb/pull/311
 [#374]: https://github.com/sydevs/SahajAtlasWeb/pull/374

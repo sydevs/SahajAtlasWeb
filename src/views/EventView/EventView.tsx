@@ -14,6 +14,7 @@ import {
   EventRegisterBar,
   hasRegisterSlot,
 } from '@/components/organisms/EventDetails/EventRegister'
+import { ReportDetailsLink } from '@/components/organisms/EventDetails/ReportDetailsLink'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { eventQuery } from '@/config/api'
 import { useIsWideWidget } from '@/config/responsive'
@@ -92,6 +93,17 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
   const above = useInlineAbove() !== null
   const stickyRegister = !aside && hasMap && !isWide && hasRegisterSlot(event, strings.display)
   const onwardHref = parentOf(event.path)
+  // A published class takes corrections from anyone who knows it (#147). It renders under a
+  // preview too: a document session inerts every link it draws (`LivePreviewController`), and a
+  // translations session wants this one live, so the translator can reach the screen its string
+  // is on. Out here rather than in the lazy panel, so it renders whether or not the panel's chunk
+  // loads. A row under the poster code's, the same height, so the two read as one list. Beside
+  // the inline map it sits in the aside under Register instead (`EventShareAndReport`).
+  const reportRow = aside ? null : (
+    <div className="mx-gutter mb-10 flex min-h-14 items-center border-t border-divider">
+      <ReportDetailsLink basePath={basePath} />
+    </div>
+  )
 
   return (
     <>
@@ -103,11 +115,9 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
       {above ? <NavRow /> : <EventHeader nav={<NavRow />} title={event.title} />}
       {/* The body slot's own spacer clears the pinned bar's CONTENT, at the footer's
           published height. Clearing the SCROLL is this body's, and only this body's: focus
-          would otherwise park a field behind the bar. It carries the sheet's live top on
-          top of that height because THIS body's bottom edge sits that far below the
-          viewport, where the bar paints — measured 519px at the 544px snap, so the bar's
-          height alone cleared it at the top snap only (#326). Of the other drawer bodies,
-          only the sign-up form's has a bar to clear. */}
+          would otherwise park a field behind the bar (#326). The sheet's own padding already
+          ends the body where the visible sheet ends, so the footer's height is all it needs. Of
+          the other drawer bodies, only the sign-up form's has a bar to clear. */}
       <DrawerBody fitSheet className={stickyRegister ? STICKY_FOOTER_CLEARANCE : undefined}>
         {/* The details are a lazy chunk, so they can fail on their own — a dropped connection
             mid-session, or a host CSP blocking the chunk — after the event itself resolved.
@@ -162,6 +172,7 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
             </EventDetails>
           </Suspense>
         </ResetErrorBoundary>
+        {reportRow}
       </DrawerBody>
       {stickyRegister && (
         <DrawerFooter

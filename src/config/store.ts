@@ -1,8 +1,17 @@
+import type {
+  FixIntent,
+  ListingDraft,
+  ListingReport,
+  ListingSender,
+  ListingStep,
+  OpenedListing,
+} from '@/lib/event-submission'
 import type { ApproxLocation } from '@/lib/approx-location'
 import type { Feature } from 'geojson'
 
 import { create } from 'zustand'
 
+import { EMPTY_REPORT } from '@/lib/event-submission/empty-report'
 import {
   markGeolocationDismissed,
   parseApproxLocation,
@@ -301,6 +310,75 @@ export const useRegistrationDraft = create<RegistrationDraftState & Registration
     clearDraft: () => set(() => ({ eventId: null, values: {} })),
   }),
 )
+
+// ===== LISTING DRAFT ===== //
+
+// The add-a-class and correction flows (#147): the listing and the step panel both read it, and
+// it survives the md-crossing remount. `key` names the route (`add:/gb/london`, `correct:507`).
+// A value, not an import: `lib/event-submission` stays out of the eager graph this store is in.
+export const EMPTY_SENDER: ListingSender = { email: '', note: '' }
+
+type ListingDraftState = {
+  key: string | null
+  /** The history entry the session opened on: a remount keeps it, reopening the flow does not. */
+  entry: string | null
+  draft: ListingDraft | null
+  /** What a correction opened as, so only what changed is sent. */
+  base: ListingDraft | null
+  sender: ListingSender
+  step: ListingStep
+  /** Whether review has been reached, after which a step returns straight to it. */
+  reviewed: boolean
+  /** The answer to "What needs fixing?" being worked on. */
+  intent: FixIntent | null
+  /** A correction's report: what no field holds, for our admins. */
+  report: ListingReport
+  /** Set once a submission resolves. Nothing reads the row back, so this is the whole receipt. */
+  sent: boolean
+}
+
+type ListingDraftAction = {
+  start: (session: { key: string; entry: string }, opened: OpenedListing) => void
+  update: (patch: Partial<ListingDraft>) => void
+  setSender: (patch: Partial<ListingSender>) => void
+  setStep: (step: ListingStep) => void
+  /** Records an answer to "What needs fixing?" and opens the step it names. */
+  answer: (intent: FixIntent, step: ListingStep) => void
+  setReport: (patch: Partial<ListingReport>) => void
+  markSent: () => void
+}
+
+export const useListingDraft = create<ListingDraftState & ListingDraftAction>((set) => ({
+  key: null,
+  entry: null,
+  draft: null,
+  base: null,
+  sender: EMPTY_SENDER,
+  step: 'where',
+  reviewed: false,
+  intent: null,
+  report: EMPTY_REPORT,
+  sent: false,
+  start: ({ key, entry }, { draft, base, step }) =>
+    set(() => ({
+      key,
+      entry,
+      draft,
+      base: base ?? null,
+      sender: EMPTY_SENDER,
+      step,
+      reviewed: step === 'review',
+      intent: null,
+      report: EMPTY_REPORT,
+      sent: false,
+    })),
+  setSender: (patch) => set((state) => ({ sender: { ...state.sender, ...patch } })),
+  update: (patch) => set((state) => (state.draft ? { draft: { ...state.draft, ...patch } } : {})),
+  setStep: (step) => set((state) => ({ step, reviewed: state.reviewed || step === 'review' })),
+  answer: (intent, step) => set(() => ({ intent, step })),
+  setReport: (patch) => set((state) => ({ report: { ...state.report, ...patch } })),
+  markSent: () => set(() => ({ sent: true })),
+}))
 
 type SheetCoverState = {
   /** What the phone sheet covers of the map, in px, or null where there is no bottom sheet. */

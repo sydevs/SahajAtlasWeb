@@ -332,8 +332,14 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   own. Beside the map, its facts and description take `EventFacts`' `detailed` treatment: each
   fact under a small label, and a Cost row (every class is free). Under Register there,
   `EventShareAndReport` shows the share targets themselves (`ShareRow`, so Share leaves the
-  action row) and "Report incorrect class details", which opens the report form; the page path
-  names the class. The inline map's toolbar offers no filters on a class.
+  action row) and "Report incorrect class details" (`ReportDetailsLink`), the class page's one
+  way into the correction flow, which `EventView` draws under the poster code everywhere else.
+  The inline map's toolbar offers no filters on a class.
+- **The add-a-class flow is the inline column's view** (#147): `isSubmitOverlay` asks for a sheet
+  to keep the page in, and the column has none, so the flow takes the page's place, with Back to
+  it. Over the expanded map it is the panel of its own `submit-panel.ts` docks. A still map
+  (the inline map on a touch screen) carries no **Add a class** button, since its every tap
+  expands it; a map that pans does (`AddClassControl`).
 - **Beside the inline map, a class's Register and actions sit under it**, in `InlineColumns`'
   aside: `EventDetails` portals them there through `InlineAside` (`hooks/use-inline-aside.tsx`),
   and the map's square shrinks by the aside's height, so both stay in view while they stick.

@@ -4,6 +4,9 @@
  */
 import { DateTime, Info } from 'luxon'
 
+/** The visitor's own IANA zone, UTC where the runtime cannot name one. */
+export const viewerTimeZone = (): string => DateTime.local().zoneName ?? 'UTC'
+
 /**
  * Whether two instants read as the same wall-clock time — i.e. they share a UTC
  * offset at that moment, so converting between them changes nothing. Compares
@@ -104,10 +107,13 @@ export const wallClock = (hour: number): DateTime => DateTime.utc(2000, 1, 1, ho
  * pass for this December.
  */
 export function formatDate(
-  at: DateTime,
+  /** A moment, or a form's own `YYYY-MM-DD` day. */
+  date: DateTime | string,
   locale: string,
   { weekday = 'short' }: { weekday?: 'short' | 'long' | false } = {},
 ): string {
+  const at = typeof date === 'string' ? DateTime.fromISO(date) : date
+
   return at.setLocale(locale).toLocaleString({
     weekday: weekday || undefined,
     day: 'numeric',

@@ -82,6 +82,10 @@ export type EventFactsProps = {
   hideSubtext?: boolean
   /** The class page's larger treatment, for a page-wide column. `page` surface only. */
   detailed?: boolean
+  /** One fact alone, for a form step that reads back only the part it asks about. */
+  only?: 'when' | 'where'
+  /** A listing read back before it exists: its address is text, with nothing to copy yet. */
+  preview?: boolean
   className?: string
 }
 
@@ -100,51 +104,68 @@ export function EventFacts({
   distance,
   hideSubtext = false,
   detailed = false,
+  only,
+  preview = false,
   className,
 }: EventFactsProps) {
   const { t } = useTranslation()
-  const { display, surfaces, whereLine, whereLineWithPostCode, roomLine, whereSubtext } = strings
+  const { display, surfaces, whereLine, whereLineWithPostCode, venueLine, roomLine, whereSubtext } =
+    strings
   const { primary, time, detail } = surfaces[surface].when
 
-  const items: Fact[] = [
-    {
-      icon: CalendarDays,
-      label: t('event.display.fact_time'),
-      // The class page gives the pattern and the time a line each; a card keeps them on one.
-      text:
-        surface === 'page' && primary && time ? (
-          <>
-            <div>{primary}</div>
-            <div>{time}</div>
-          </>
-        ) : (
-          [primary, time].filter(Boolean).join(' · ')
-        ),
-      stacked: surface === 'page' && Boolean(primary && time),
-      subtext: detail ?? undefined,
-    },
-  ]
+  const items: Fact[] =
+    only === 'where'
+      ? []
+      : [
+          {
+            icon: CalendarDays,
+            label: t('event.display.fact_time'),
+            // The class page gives the pattern and the time a line each; a card keeps them on one.
+            text:
+              surface === 'page' && primary && time ? (
+                <>
+                  <div>{primary}</div>
+                  <div>{time}</div>
+                </>
+              ) : (
+                [primary, time].filter(Boolean).join(' · ')
+              ),
+            stacked: surface === 'page' && Boolean(primary && time),
+            subtext: detail ?? undefined,
+          },
+        ]
 
-  if (whereLine && display.status !== 'ended') {
-    // The room and the copyable address are for finding the place, so only the panel carries
-    // them. The list card, and the summary that reuses it, are triage and recap (#316).
+  if (only !== 'when' && whereLine && display.status !== 'ended') {
+    // The building, the room and the copyable address are for finding the place, so only the
+    // panel carries them. The list card, and the summary that reuses it, are triage and recap (#316).
     const page = surface === 'page'
+    const venue = page ? venueLine : null
     const room = page ? roomLine : null
+    const stacked = Boolean(venue || room)
     const where =
-      page && whereLineWithPostCode ? <CopyAddress value={whereLineWithPostCode} /> : whereLine
+      page && whereLineWithPostCode ? (
+        preview ? (
+          whereLineWithPostCode
+        ) : (
+          <CopyAddress value={whereLineWithPostCode} />
+        )
+      ) : (
+        whereLine
+      )
 
     items.push({
       icon: display.online ? Monitor : MapPin,
       label: t('event.display.fact_place'),
-      text: room ? (
+      text: stacked ? (
         <>
-          <div>{room}</div>
+          {venue && <div>{venue}</div>}
+          {room && <div>{room}</div>}
           <div>{where}</div>
         </>
       ) : (
         where
       ),
-      stacked: Boolean(room),
+      stacked,
       subtext: display.online ? (whereSubtext ?? undefined) : (distance ?? undefined),
     })
   }
@@ -162,8 +183,12 @@ export function EventFacts({
   const slots = facts({ surface, detailed })
 
   return (
-    // `data-sheet-fold`: the panel's facts end a class's key-facts stop (`foldHeight`).
-    <div className={slots.base({ className })} data-sheet-fold={surface === 'page' || undefined}>
+    // `data-sheet-fold`: the panel's facts end a class's key-facts stop (`foldHeight`). A preview
+    // is not that panel.
+    <div
+      className={slots.base({ className })}
+      data-sheet-fold={(surface === 'page' && !preview) || undefined}
+    >
       {items.map(({ icon: Icon, label, text, subtext: line, stacked }, index) => {
         const subtext = hideSubtext ? undefined : line
         // Alignment is per-fact. Only a stacked fact, one with two lines,

@@ -218,6 +218,17 @@ describe('ReportIssueForm submit', () => {
     expect(container.querySelector('button[type="submit"]')?.hasAttribute('disabled')).toBe(true)
     expect(container.querySelector('a[href^="mailto:"]')).toBeNull()
 
+    // Try again mounts a fresh frame, inside the notice it answers, as every form's does.
+    const alert = container.querySelector('[role="alert"]')
+    const retry = [...(alert?.querySelectorAll('button') ?? [])].find(
+      (button) => button.textContent === 'common.errors.retry',
+    )
+
+    expect(retry).toBeDefined()
+    await act(async () => retry?.click())
+    expect(container.textContent).not.toContain('CAPTCHA_BLOCKED')
+    expect(container.querySelector('iframe')).not.toBe(frame)
+
     await act(async () => root.unmount())
   })
 

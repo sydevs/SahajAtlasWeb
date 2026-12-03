@@ -7,13 +7,15 @@ import { type StackEntry, baseStackEntry, isCalendarFullWidth, resolveStack } fr
 
 /**
  * The views the filter buttons step aside on: the filters' own drawer, which asks the same
- * questions, and a class and its sign-up, which filter nothing. The inline embed's toolbar, which
- * holds them, is not drawn on them either (`InlineColumns`).
+ * questions, and a class, its sign-up and the add-a-class flow (#147), which filter nothing. The
+ * inline embed's toolbar, which holds them, is not drawn on them either (`InlineColumns`).
  */
 export const NO_BUTTONS = new Set<string>([
   'filters',
   'event',
   'register',
+  'add',
+  'correct',
 ] satisfies StackEntry['kind'][])
 
 /**

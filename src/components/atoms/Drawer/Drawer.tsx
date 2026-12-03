@@ -1,6 +1,7 @@
 import {
   type CSSProperties,
   type ReactNode,
+  type Ref,
   createContext,
   useContext,
   useEffect,
@@ -359,11 +360,14 @@ export function DrawerBody({
   children,
   className,
   fitSheet = false,
+  ref,
 }: {
   children: ReactNode
   className?: string
   /** Marks the body whose content a phone sheet opens tall enough to show (`use-fit-snap.ts`). */
   fitSheet?: boolean
+  /** The scrolling element, for a view that moves its own scroll (a step that opens at its top). */
+  ref?: Ref<HTMLDivElement>
 }) {
   const { slots } = useDrawerSlots()
   // Once the body scrolls, its content slides under the opaque header, and
@@ -378,6 +382,7 @@ export function DrawerBody({
 
   return (
     <div
+      ref={ref}
       className={slots.body({
         className: `${scrolled ? 'shadow-[inset_0_7px_6px_-7px_rgb(0_0_0/0.25)]' : ''} ${className ?? ''}`,
       })}
@@ -414,10 +419,9 @@ export function DrawerFooter({
    * and that is the sheet itself, whatever DrawerStack nests in between.
    *
    * ⚠ That slot clears the CONTENT, and nothing more. Keeping FOCUS off the bar
-   * takes the body's own `scroll-padding-bottom`, carrying `--sy-sheet-top` on
-   * top of the published height: the body's bottom edge sits that far below the
-   * viewport at any snap but the top one, and the bar paints at the viewport
-   * (#326).
+   * takes the body's own `scroll-padding-bottom` at the published height
+   * (`STICKY_FOOTER_CLEARANCE`, #326). The sheet pads its bottom by
+   * `--sy-sheet-top`, so the body already ends where the bar paints.
    *
    * Inline, where there is no sheet, it sticks to the bottom of the screen instead, in the page's
    * own flow, for as long as its view is on screen. In flow, it needs no clearance.

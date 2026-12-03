@@ -59,3 +59,18 @@ export const controlTheme = {
     }
   `,
 }
+
+/**
+ * A field inside a form, whose suggestions open in the page under it and push the fields after
+ * it down. Floating, a list low in the panel was cut off by the panel's scrolling body. It keeps
+ * the floating list's look but its shadow, which lifts a layer over the page and this list is
+ * not one: the 9px gap and 1px inset are where the floating list sits. Hidden, it must also take
+ * no room, so it is removed rather than only made invisible.
+ */
+export const inlineControlTheme = {
+  ...controlTheme,
+  cssText: `${controlTheme.cssText}
+    .Results { position: static; width: auto; margin: 9px 1px 0; box-shadow: none; }
+    .Results[aria-hidden=true] { display: none; }
+  `,
+}

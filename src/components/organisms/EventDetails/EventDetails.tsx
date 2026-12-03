@@ -87,12 +87,14 @@ export function EventDetails({
     <>
       <EventActions event={event} share={false} strings={strings} />
       <EventRegisterBar basePath={basePath} event={event} strings={strings} />
-      <EventShareAndReport label={event.title} url={shareUrl} />
+      <EventShareAndReport basePath={basePath} label={event.title} url={shareUrl} />
     </>
   )
 
   return (
-    <div className={clsx('flex flex-col px-gutter pb-10', detailed ? 'gap-6' : 'gap-4 pt-2')}>
+    // No room at its foot but beside the inline map: elsewhere EventView's report row follows
+    // flush under the poster code's, as one list, and keeps the panel's end room itself.
+    <div className={clsx('flex flex-col px-gutter', detailed ? 'gap-6 pb-10' : 'gap-4 pt-2')}>
       {/* The triage chips open the body. They do not sit under the title in the
           pinned header. */}
       <EventChips languages={event.languages} strings={strings} />

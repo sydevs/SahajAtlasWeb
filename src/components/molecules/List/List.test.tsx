@@ -64,5 +64,30 @@ describe('List', () => {
       expect(chevron?.[0]).toContain('width="20"')
       expect(html).toMatch(/content<svg[\s\S]*<\/svg><\/a><\/li>$/)
     })
+
+    describe('as a button', () => {
+      const button = renderToStaticMarkup(
+        <ListRow className="py-4" onClick={() => {}}>
+          answer
+        </ListRow>,
+      )
+
+      it('answers in place: <li><button type="button">, with no router and no link', () => {
+        expect(button).toMatch(/^<li><button[^>]*type="button"/)
+        expect(button).not.toContain('<a')
+        expect(button.endsWith('</button></li>')).toBe(true)
+      })
+
+      it('keeps the same row chrome and chevron, drawn full width and focusable', () => {
+        const row = firstClasses(button)
+
+        expect(row).toEqual(
+          expect.arrayContaining(['flex', 'items-center', 'px-gutter', 'py-4', 'w-full']),
+        )
+        expect(row).toContain('focus-ring')
+        expect(button).toContain('data-vaul-no-drag')
+        expect(button).toMatch(/answer<svg[^>]*class="[^"]*rtl:-scale-x-100[^"]*"/)
+      })
+    })
   })
 })

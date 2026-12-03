@@ -340,7 +340,8 @@ list and the libraries behind it, never from a grep.**
 
 That list is two: `GeolocateControl` (its button hidden, driven by our own)
 and `AttributionControl`. The second reaches for nothing — a button and links — so it
-added no row to that table.
+added no row to that table. Our own controls (`MapControls`' column and `AddClassControl`) are
+slots for our Buttons and reach for nothing either.
 
 ## The wordmark and the attribution sit in TWO fixed corners — no placement CSS, no measurement
 
@@ -422,23 +423,50 @@ map's edges, and the credits, with no controls above them, sit on that inset too
 map's "Close map" floats at the bottom middle. `.mapboxgl-ctrl-top-right` takes the right-hand
 safe area, and moves the whole corner as one; it is not a per-layout rule.
 
-## A geocoder lookup is temporary, and nothing stores its answer
+## "Add a class" is a control of its own in the bottom right (#147)
+
+`AddClassControl` is one more `useControl`, at `position: 'bottom-right'`: Mapbox's corner stacks
+it above the wordmark, so no stylesheet rule places it, as for the column above. It shows on a
+wide map only (`useAddClassButton`, `hooks/use-add-class-link.ts`): the phone sheet's peek covers
+that corner, and it steps aside while the flow is open, and under the full-width calendar and the
+filters' drawer. It mounts and unmounts with that rule, so the control leaves the corner with it.
+
+## A geocoder lookup whose answer is STORED asks for `permanent`
 
 Mapbox's terms allow keeping a feature id only when the lookup that returned it carried
-`permanent=true`, and such lookups bill separately. No mount of `MapSearch` sets it, because
-nothing the geocoder answers reaches a row SahajCloud stores; `reverseGeocode` (`lib/geocode.ts`)
-is temporary for the same reason. Storing an id means giving `MapSearch` a `permanent` option again,
-on the mount that submits it (sydevs/SahajCloud#893 is the contract that would require it).
+`permanent=true`, and such lookups bill separately. SahajCloud stores the ids a client sends with
+a class proposal, so its client contract requires them (sydevs/SahajCloud#893).
+
+So permanence is a **`MapSearch` prop**, absent by default, not a constant inside the control: one
+component serves both plain map browsing and the add-a-class Where step (#147), and only the
+second may store what it gets back. Set `permanent` on a mount whose answer is submitted, and on
+no other. `reverseGeocode` (`lib/geocode.ts`) stays temporary — its answer fills the search field
+and `?cc`, never a stored row.
 
 **A pick is compared with the regions' stored ids, never stored itself.** SahajCloud keeps
 `Region.mapboxId` from permanent lookups, and a temporary one answers the same id: measured for a
 country, region, place and locality, for a neighbourhood's and a postcode's `context.place`, and
 for a place asked in three languages (2026-11-27).
 
-⚠ **An option that may be absent is spread conditionally.** `GeocodingCore` drops a `null` or
-`undefined` option but serializes a `false`, so `country` is spread rather than passed as itself —
-and a spread's keys escape TypeScript's excess-property check, which a plainly written key does
-not.
+⚠ **An option that may be absent is spread conditionally, and a spec is the only thing holding
+it.** `GeocodingCore` drops a `null` or `undefined` option but serializes a `false`, so `country`
+and `permanent` are both spread rather than passed as themselves — and a spread's keys escape
+TypeScript's excess-property check, which a plainly written key does not. Give every option you
+spread a case in `MapSearch.options.test.tsx`, which asserts what each mount hands
+`<Geocoder options>`.
+
+## A form's place field opens its answers in the page
+
+`MapSearch`'s `inline` mode is for a field inside a form, in a panel that scrolls: the suggestion
+list, and the "couldn't find that place" line, sit in the page under the field and push what
+follows down, where a floating list low in the panel was clipped. Only the position changes
+(`inlineControlTheme`, `themes.ts`), and the shadow, which lifts a layer this list is not.
+
+The not-found line is ours, not Mapbox's, so `MapSearch` puts it away itself on blur and on
+Escape, as Mapbox does its list. ⚠ **While it shows, the field carries `data-sy-search-open`,
+and the add-a-class panel's Escape reads it** (`DrawerStack`), beside Mapbox's own
+`aria-expanded`, so the first Escape closes the answer rather than the panel. Renaming either side
+breaks that silently.
 
 ## Geo helpers
 

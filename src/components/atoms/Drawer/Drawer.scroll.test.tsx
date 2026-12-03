@@ -97,35 +97,55 @@ describe('Drawer — the panel cannot scroll', () => {
 })
 
 /**
+ * The phone sheet ends its body where the visible sheet ends, at every stop.
+ *
+ * vaul translates the full-height sheet down by its snap offset, so a body as tall as the sheet
+ * ran that far below the screen: a list scrolled to its end left its last rows out of sight at
+ * any stop but the top one. Measured at 390×844 in the Full Widget story's 633px frame, sheet at
+ * the first screen's stop: the body's bottom edge 242px below the frame's. So the sheet pads its
+ * bottom by its live top (`--sy-sheet-top`), and by no less than the 3% the 0.97 stop hides.
+ * Asserted as the class, for the reason the block above gives.
+ */
+describe('the phone sheet’s visible end', () => {
+  const PAD = 'pb-[max(calc(var(--sy-frame-h)*0.03),var(--sy-sheet-top,0px))]'
+
+  it('pads the bottom sheet by the part vaul translates out of sight', () => {
+    mount({ direction: 'bottom' })
+
+    const pads = classesOf('[data-vaul-drawer]').filter((token) => /^!?pb-/.test(token))
+
+    expect(pads).toEqual([PAD])
+  })
+})
+
+/**
  * Where a sticky footer's SCROLL clearance lives: `STICKY_FOOTER_CLEARANCE`, on each body beside
- * a `sticky` DrawerFooter (issue #326) — EventView's Register bar and the sign-up form's.
+ * a `sticky` DrawerFooter (issue #326) — EventView's Register bar, the sign-up form's and the
+ * filters' Show button.
  *
  * The body slot's own trailing spacer clears the content at the footer's published height
  * (#320, `Drawer.sticky.test.tsx`). That leaves focus, which a spacer cannot stop parking a
- * field behind the bar — only `scroll-padding-bottom` does.
- *
- * It carries `--sy-sheet-top` on top of the height because the body's bottom edge sits that far
- * below the viewport at any snap but the top one. Measured in Chrome at 390×844 on the branch
- * preview, sheet at its 544px snap: the body's bottom edge was 519px below the viewport, so the
- * bar's height alone parked a focused field off-screen instead of above the bar.
+ * field behind the bar — only `scroll-padding-bottom` does. The sheet's own padding already ends
+ * the body where the bar paints, so the bar's height is the whole of it.
  */
 describe('the sticky footer’s clearance', () => {
-  it('scroll-pads at the published height plus the sheet’s top, and nothing fixed', () => {
+  it('scroll-pads at the published height, and nothing fixed', () => {
     // Tokens, not a substring: `overlay.clip.test.ts` carries the defect that settled that.
     const classes = STICKY_FOOTER_CLEARANCE.split(/\s+/)
 
-    expect(classes).toContain('scroll-pb-[calc(var(--sy-footer-h,0px)_+_var(--sy-sheet-top,0px))]')
+    expect(classes).toEqual(['scroll-pb-[var(--sy-footer-h,0px)]'])
     // A constant here is what #320 measured wrong in both directions.
     expect(classes.filter((token) => /^p[btrlxy]?-/.test(token))).toEqual([])
   })
 
-  it.each(['src/views/EventView/EventView.tsx', 'src/views/RegistrationView/RegistrationView.tsx'])(
-    'is what %s pads a pinned body with',
-    (path) => {
-      const source = readRepoSource(path)
+  it.each([
+    'src/views/EventView/EventView.tsx',
+    'src/views/RegistrationView/RegistrationView.tsx',
+    'src/views/FilterView/FilterView.tsx',
+  ])('is what %s pads a pinned body with', (path) => {
+    const source = readRepoSource(path)
 
-      expect(source).toMatch(/<DrawerFooter[\s\S]*?sticky/)
-      expect(source).toMatch(/\? STICKY_FOOTER_CLEARANCE :/)
-    },
-  )
+    expect(source).toMatch(/<DrawerFooter[\s\S]*?sticky/)
+    expect(source).toMatch(/\? STICKY_FOOTER_CLEARANCE :/)
+  })
 })

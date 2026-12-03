@@ -2,7 +2,7 @@ import { useLocation, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
-import { DrawerBody, DrawerFooter } from '@/components/atoms/Drawer'
+import { DrawerBody, DrawerFooter, STICKY_FOOTER_CLEARANCE } from '@/components/atoms/Drawer'
 import { Button } from '@/components/atoms/Button'
 import { SearchFilters } from '@/components/organisms'
 import { regionQuery } from '@/config/api'
@@ -66,10 +66,7 @@ export function FilterView() {
     <>
       {/* The filters sit over the page they narrow, so they close back onto it with an X. */}
       <NavHeader close title={t('filters.chrome.title')} />
-      <DrawerBody
-        fitSheet
-        className={`px-gutter py-4 ${sticky ? 'scroll-pb-[calc(var(--sy-footer-h,0px)_+_var(--sy-sheet-top,0px))]' : ''}`}
-      >
+      <DrawerBody fitSheet className={`px-gutter py-4 ${sticky ? STICKY_FOOTER_CLEARANCE : ''}`}>
         <SearchFilters facets={facets} value={filters} onChange={write} />
       </DrawerBody>
       <DrawerFooter className="border-t border-divider px-gutter py-3" sticky={sticky}>

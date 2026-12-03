@@ -66,10 +66,10 @@ export const parentOf = (path: string): string | undefined => {
  * `parentOf`: `childRoute('/india/pune', 507)` returns `/india/pune/507`. Region
  * events use this, so navigating to an event keeps the region ancestry in the URL (an
  * event's own `webPath` is flat, and often null), rather than composing the path
- * inline.
+ * inline. Under the root it writes `/507`, never the protocol-relative `//507`.
  */
 export const childRoute = (parentPath: string, child: string | number): string =>
-  `${parentPath}/${child}`
+  `${parentPath === '/' ? '' : parentPath}/${child}`
 
 /**
  * A server-provided route (`webPath`) is only trusted as a same-origin route when it
@@ -297,10 +297,10 @@ export const resolvePath = (pathname: string): ResolvedPath => {
 
 /**
  * Words that are never a region slug. `search` / `calendar` / `filters` / `register`
- * / `online` are our own routed views (a CMS region slug can never silently shadow
- * them — this guard prevents that). `week` is the calendar's second view, a segment
- * under `/calendar` alone and no drawer of its own. `share` was one, and stays so an old share link
- * opens its class rather than a region called "share". `preview` is the live-preview
+ * / `online` / `add` / `correct` are our own routed views (a CMS region slug can never
+ * silently shadow them — this guard prevents that). `week` is the calendar's second view, a
+ * segment under `/calendar` alone and no drawer of its own. `share` was one, and stays so an old
+ * share link opens its class rather than a region called "share". `preview` is the live-preview
  * boot route, now kept for `user-submissions` alone — every other document previews at
  * its own page (issue #40, and `config/live-preview/protocol.ts`). It carries no drawer.
  * `events` / `areas` / `regions` / `venues` are legacy URL prefixes that carry no
@@ -314,6 +314,8 @@ export const RESERVED_SLUGS = new Set([
   'register',
   'share',
   'online',
+  'add',
+  'correct',
   'preview',
   'events',
   'areas',
@@ -330,6 +332,35 @@ export type StackEntry =
   | { kind: 'event'; id: number; path: string }
   | { kind: 'register'; eventPath: string; path: string }
   | { kind: 'online'; regionSlug: string; path: string }
+  | { kind: 'add'; regionSlug: string | null; path: string }
+  | { kind: 'correct'; eventPath: string; path: string }
+
+/** The two routes of the add-a-class flow (#147): a new listing, and a correction to one. */
+export type SubmitEntry = Extract<StackEntry, { kind: 'add' | 'correct' }>
+
+export const isSubmitEntry = (entry: StackEntry | null | undefined): entry is SubmitEntry =>
+  entry?.kind === 'add' || entry?.kind === 'correct'
+
+/** The flow's title, which its panel, its listing and the drawer chrome all show. */
+export const submitTitleKey = (kind: SubmitEntry['kind']) =>
+  kind === 'correct' ? 'submit.chrome.title_correct' : 'submit.chrome.title_add'
+
+/**
+ * The panel's own heading, which on a correction's first screen is that screen's question, so
+ * the six answers fit without a heading of their own above them. `step` is the open session's,
+ * or null where none is open.
+ */
+export const submitPanelTitleKey = (kind: SubmitEntry['kind'], step: string | null) =>
+  kind === 'correct' && step === 'fix' ? 'submit.fix.title' : submitTitleKey(kind)
+
+/**
+ * Where "add a class" opens: under a region, so the address search starts near it, or at the
+ * root with no place in context.
+ */
+export const addClassPath = (regionPath = '/'): string => childRoute(regionPath, 'add')
+
+/** Where "suggest a correction" opens, over the class it corrects. */
+export const correctionPath = (eventPath: string): string => childRoute(eventPath, 'correct')
 
 /**
  * The full ancestor chain for a pathname — one entry per meaningful segment, in
@@ -369,6 +400,16 @@ export const resolveStack = (pathname: string): StackEntry[] => {
     else if (word === 'register') entries.push({ kind: 'register', eventPath: parentPath, path })
     else if (word === 'online')
       entries.push({ kind: 'online', regionSlug: safeDecode(segments[i - 1] ?? ''), path })
+    else if (word === 'add') {
+      // The place in context is the region the flow opened over, if it opened over one.
+      const parent = entries.at(-1)
+
+      entries.push({
+        kind: 'add',
+        regionSlug: parent?.kind === 'region' ? parent.slug : null,
+        path,
+      })
+    } else if (word === 'correct') entries.push({ kind: 'correct', eventPath: parentPath, path })
     else if (RESERVED_SLUGS.has(word))
       return // legacy prefix (events/areas/…) — no drawer
     else if (/^\d+$/.test(decoded)) entries.push({ kind: 'event', id: Number(decoded), path })
@@ -474,6 +515,14 @@ export const isFilterOverlay = (entries: StackEntry[], hasMap = true): boolean =
   hasMap && entries.at(-1)?.kind === 'filters' && entries.at(-2)?.kind === 'calendar'
 
 /**
+ * Whether the stack ends in the add-a-class flow (#147) over a map. Like the filter overlay, the
+ * flow opens as a panel of its own over the page it was opened on, which the base drawer keeps
+ * showing. Map-less there is room for one drawer only, and the flow is its view.
+ */
+export const isSubmitOverlay = (entries: StackEntry[], hasMap = true): boolean =>
+  hasMap && isSubmitEntry(entries.at(-1))
+
+/**
  * Whether the calendar on top fills the widget rather than the 384px panel: its Month, above the
  * wide crossing (#331). Its Week is one column and keeps the panel. The drawer's size, the boot
  * panel standing in for it, and the calendar's own header row all read this.
@@ -498,7 +547,7 @@ const viewIdentity = (entry: StackEntry | null | undefined): string | undefined 
 
 /**
  * The entry the BASE drawer is showing — the stack's last entry, unless that is a
- * filter overlay.
+ * filter overlay or the add-a-class flow's panel.
  *
  * Used by `DrawerChrome`, which would otherwise title the base drawer "Filters"
  * whenever the calendar fails underneath an open overlay (issue #89).
@@ -508,7 +557,9 @@ const viewIdentity = (entry: StackEntry | null | undefined): string | undefined 
  * entry IS the view, and peeling it would title the Filters drawer "Calendar".
  */
 export const baseStackEntry = (entries: StackEntry[], hasMap = true): StackEntry | undefined =>
-  isFilterOverlay(entries, hasMap) ? entries.at(-2) : entries.at(-1)
+  isFilterOverlay(entries, hasMap) || isSubmitOverlay(entries, hasMap)
+    ? entries.at(-2)
+    : entries.at(-1)
 
 /**
  * Which view the base drawer is actually showing, as a stable identity —

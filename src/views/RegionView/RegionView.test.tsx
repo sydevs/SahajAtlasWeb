@@ -21,6 +21,10 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   useSuspenseQuery: () => ({ data: shown }),
 }))
 vi.mock('@/config/api', () => ({ regionQuery: () => ({ queryKey: ['region'] }) }))
+// The add-a-class row reads the region tree; its own spec owns what it says.
+vi.mock('@/hooks/use-add-class-link', () => ({
+  useAddClassLink: () => ({ href: '/add', label: 'add', description: 'hint' }),
+}))
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({
     locale: 'en',
@@ -42,6 +46,8 @@ vi.mock('@/components/atoms/Drawer', () => ({
 }))
 vi.mock('@/components/molecules', () => ({
   ActiveFilterChips: () => null,
+  List: ({ children }: { children: ReactNode }) => <ul>{children}</ul>,
+  ListItem: ({ label }: { label: string }) => <li>{label}</li>,
   FallbackPanel: ({ hasSearchChrome }: { hasSearchChrome?: boolean }) => (
     <i>{hasSearchChrome ? 'panel' : 'panel-with-search-field'}</i>
   ),

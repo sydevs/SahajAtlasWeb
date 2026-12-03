@@ -34,6 +34,8 @@ const SLUG_SURFACES = ['components/molecules/ActiveFilterChips/ActiveFilterChips
  *   can read a name-only hook. The first two read the tree cache-only, since they render on the
  *   failures a second read would amplify.
  * - `views/nav.tsx` — feeds `NavNaming.regionNode`, which `slugPlaceName` reads through Back.
+ * - `hooks/use-add-class-link.ts` — the way into the add-a-class flow names the town a venue
+ *   stands in, so it needs the node's level and parent, then hands that node to `slugPlaceName`.
  *
  * Reads that produce no name at all — the tree's own mechanics:
  * - `lib/shape/country.ts` — `countryHasPrograms`, a subtree membership test.
@@ -43,6 +45,7 @@ const SLUG_SURFACES = ['components/molecules/ActiveFilterChips/ActiveFilterChips
  */
 const TREE_LOOKUPS = [
   'config/api/fetch.ts',
+  'hooks/use-add-class-link.ts',
   'hooks/use-place-name.ts',
   'hooks/use-recovery-offer.ts',
   'lib/shape/country.ts',

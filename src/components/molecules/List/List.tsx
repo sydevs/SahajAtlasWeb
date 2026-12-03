@@ -23,17 +23,50 @@ const listRow = tv({
 
 const { row, chevron } = listRow()
 
+/** A row that answers a question in place rather than going somewhere: a button, not a link. */
+type ButtonRowProps = {
+  onClick: () => void
+  href?: never
+  className?: string
+  children?: ReactNode
+}
+
+export type ListRowProps = LinkProps | ButtonRowProps
+
 /**
- * A navigable row inside a `List`: the shell every card renders its content
- * into. It is an `<li>` wrapping the Link, so each row is a valid direct
- * child of the `<ul>` (#65), and it ends in the chevron. So the hover and
- * press feedback, the gutter and the chevron stay identical across row
- * types. Anchor props (handlers, `data-*`) pass through to the Link.
+ * A row inside a `List`: the shell every card renders its content into. It
+ * is an `<li>` wrapping the Link, so each row is a valid direct child of the
+ * `<ul>` (#65), and it ends in the chevron. So the hover and press feedback,
+ * the gutter and the chevron stay identical across row types. Anchor props
+ * (handlers, `data-*`) pass through to the Link. Given `onClick` instead of
+ * `href`, the row is a button in the same chrome.
  */
-export function ListRow({ className, children, ...props }: LinkProps) {
+export function ListRow(props: ListRowProps) {
+  if (props.href === undefined) {
+    const { className, children, onClick } = props
+
+    return (
+      <li>
+        <button
+          data-vaul-no-drag
+          className={row({
+            className: ['w-full gap-1 rounded-lg text-start focus-ring', className],
+          })}
+          type="button"
+          onClick={onClick}
+        >
+          {children}
+          <ChevronRight aria-hidden className={chevron()} size={20} />
+        </button>
+      </li>
+    )
+  }
+
+  const { className, children, ...link } = props
+
   return (
     <li>
-      <Link className={row({ className })} {...props}>
+      <Link className={row({ className })} {...link}>
         {children}
         <ChevronRight className={chevron()} size={20} />
       </Link>

@@ -307,7 +307,7 @@ function InlineMap() {
   )
 }
 
-const CLASS_VIEWS = new Set<string>(['event', 'register'] satisfies StackEntry['kind'][])
+const CLASS_VIEWS = new Set<string>(['event', 'register', 'correct'] satisfies StackEntry['kind'][])
 
 // The side panel's 240px and its 16px inset from the map's edge (`w-[240px] end-4` below), which
 // the camera's padding and the map's corners keep clear of.
@@ -383,7 +383,7 @@ export function InlineColumns({
 }) {
   const { hasMap } = useWidgetMode()
   const { pathname } = useLocation()
-  // A class's own sign-up keeps its split, so opening it moves no column.
+  // A class's own sign-up and its correction keep its split, so opening either moves no column.
   const topKind = resolveStack(pathname).at(-1)?.kind
   const classPage = CLASS_VIEWS.has(topKind ?? '')
   const filtering = !NO_BUTTONS.has(topKind ?? '')

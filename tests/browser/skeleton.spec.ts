@@ -75,8 +75,11 @@ const shape = (root: Locator) =>
       ...from(panel.top, el),
     }))
     const bodyTop = body.getBoundingClientRect().top
-    // A Month day's classes are a list inside a grid cell, not a row of the panel's own list.
-    const rows = [...body.querySelectorAll('li:not(table li)')].filter(visible).slice(0, 2)
+    // A Month day's classes are a list inside a grid cell, not a row of the panel's own list, and
+    // the add-a-class row that ends a list is the way in, not one of its places or classes.
+    const rows = [...body.querySelectorAll('li:not(table li):not([data-sy-add-class] li)')]
+      .filter(visible)
+      .slice(0, 2)
 
     return { panel: Math.round(panel.width), bands, rows: rows.map((row) => from(bodyTop, row)) }
   })

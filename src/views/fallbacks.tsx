@@ -355,6 +355,7 @@ const notFoundKind = (kind: StackEntry['kind'] | undefined): FallbackKind => {
   switch (kind) {
     case 'event':
     case 'register':
+    case 'correct':
       return 'not-found-event'
     case 'region':
     case 'online':

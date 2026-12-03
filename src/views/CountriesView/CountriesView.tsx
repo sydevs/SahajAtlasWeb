@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { Helmet } from 'react-helmet-async'
 import { CircleFlag } from 'react-circle-flags'
 import { useTranslation } from 'react-i18next'
@@ -11,6 +12,7 @@ import { FilterNotice } from '@/components/organisms'
 import api, { clientQuery, countriesQuery } from '@/config/api'
 import atlasAuth from '@/config/api/auth'
 import { useEventFilters, useFilterSearch } from '@/hooks/use-filters'
+import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { useWidgetMode } from '@/config/mode'
@@ -37,6 +39,7 @@ import {
 // peek.
 export function CountriesView() {
   const { t } = useTranslation()
+  const addClass = useAddClassLink()
   const { countryName } = useLocale()
   const { standalone } = useWidgetMode()
   const { collapsed } = useDrawerControl()
@@ -163,6 +166,12 @@ export function CountriesView() {
             ))}
           </List>
         )}
+        {/* The world list names no place, so the flow opens with none (#147). */}
+        <div data-sy-add-class>
+          <List>
+            <ListItem {...addClass} action icon={<Plus aria-hidden size={18} />} />
+          </List>
+        </div>
       </DrawerBody>
     </>
   )

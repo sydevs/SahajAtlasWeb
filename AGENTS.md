@@ -121,8 +121,8 @@ pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
   key; there is no committed snapshot and no `pnpm sync:translations` any more. **Do not hand-edit
   copy for a live widget here** — wording in every language, English included, is edited in
   SahajCloud's admin, and a `default` is only where a key starts. **This file declares the keys
-  SahajCloud's own server reads too** — `emails`, `seo`, `event.auto_title`,
-  `common.chrome.widget_label` and `submit` — each marked `reader`, which keeps it out of the boot
+  SahajCloud's own server reads too** — `emails`, `seo`, `event.auto_title` and
+  `common.chrome.widget_label` — each marked `reader`, which keeps it out of the boot
   English, the `t()` key type and the bundle, and a marked TAB out of the widget's `select`
   (sydevs/SahajCloud#1324).
   SahajCloud declares no atlas key of its own and composes nothing: the synced copy of this file
@@ -141,7 +141,8 @@ pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
   which drawers are open, and there is no drawer-stack store. Dismissal is history-aware: it
   goes chronologically back when in-widget history exists, and climbs only for a fresh deep
   link — never popping the host page's history. Every page below the root says "Back to …"
-  where it lands; only the filters close with an X. The mechanism is in
+  where it lands; an X is left to a panel covering a view that stays live behind it — the
+  filters, and the add-a-class step panel. The mechanism is in
   `docs/rules/i18n-and-state.md`.
 - **Inline embed, layout, responsive**: every embed opens inline in the host's page, the map
   opens over it on request, and the widget adapts to its own box, not the window. Detail and

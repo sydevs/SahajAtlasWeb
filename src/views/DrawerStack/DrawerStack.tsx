@@ -48,12 +48,16 @@ import {
   isCalendarFullWidth,
   isFilterOverlay,
   isOnline,
+  isSubmitOverlay,
+  type SubmitEntry,
   isoCountryCode,
   passablePlaces,
   placePathsOf,
   resolveStack,
+  submitTitleKey,
 } from '@/lib/shape'
 import { wakesSheetLoop } from '@/views/DrawerStack/sheet-wake'
+import { submitSheetChrome } from '@/views/DrawerStack/submit-panel'
 import { ViewLayer } from '@/views/DrawerStack/ViewLayer'
 import {
   capPoints,
@@ -104,6 +108,11 @@ const loadSecondaryViews = () => ({
       default: m.RegistrationView,
     })),
   ),
+  // The add-a-class and correction flows (#147): a panel of its own over the page with a map,
+  // the drawer's view without one.
+  SubmitView: lazy(() =>
+    import('@/views/SubmitView/SubmitView').then((m) => ({ default: m.SubmitView })),
+  ),
 })
 
 type SecondaryViews = ReturnType<typeof loadSecondaryViews>
@@ -138,6 +147,9 @@ function TopView({ entry, secondary }: { entry: StackEntry | null; secondary: Se
       return <EventView basePath={entry.path} id={entry.id} />
     case 'register':
       return <secondary.RegistrationView eventPath={entry.eventPath} />
+    case 'add':
+    case 'correct':
+      return <secondary.SubmitView entry={entry} />
   }
 }
 
@@ -682,6 +694,56 @@ export function DrawerStack({
     </DrawerControlContext.Provider>
   ) : null
 
+  // The add-a-class panel (#147), over the page it was opened on, which the base sheet keeps.
+  // NON-modal, unlike the filter overlay: the page and the map stay live beside it. Not
+  // dismissible by drag, because the flow closes from its X and Escape, both the stack's
+  // dismiss — so the draft survives, as a Back would leave it.
+  const sheetChrome = submitSheetChrome(isWide)
+  const submitEntry = isSubmitOverlay(entries, sheeted) ? (entries.at(-1) as SubmitEntry) : null
+  const submitPanel = submitEntry ? (
+    <DrawerControlContext.Provider value={control}>
+      <Drawer
+        key={`submit-panel-${direction}`}
+        handleOnly
+        open
+        container={overlayContainer()}
+        direction={sheetChrome.direction}
+        dismissible={false}
+        measureAgainst={frameElement()}
+      >
+        <DrawerContent
+          aria-label={t(submitTitleKey(submitEntry.kind))}
+          className={sheetChrome.className}
+          handle={false}
+          onEscapeKeyDown={(event) => {
+            // An open address list, or its not-found line, takes the first Escape: it closes
+            // itself. Read off the composed path, since the shadow root retargets the event to
+            // the host.
+            const origin = event.composedPath()[0]
+
+            if (
+              origin instanceof Element &&
+              (origin.getAttribute('aria-expanded') === 'true' ||
+                origin.closest('[data-sy-search-open]'))
+            ) {
+              return event.preventDefault()
+            }
+            control.dismiss()
+          }}
+        >
+          <Suspense fallback={<DrawerLoading />}>
+            <ResetErrorBoundary
+              FallbackComponent={DrawerErrorFallback}
+              onReset={() => setSecondary(loadSecondaryViews())}
+            >
+              <secondary.SubmitView entry={submitEntry} />
+            </ResetErrorBoundary>
+          </Suspense>
+        </DrawerContent>
+      </Drawer>
+    </DrawerControlContext.Provider>
+  ) : null
+
   // Inline: the top view in the page's own flow. No cross-fade — two layers would have to
   // overlap, and in flow they would stack instead. Both boxes grow to the content column's full
   // height, beside a taller map too, so a sticky band (`sticky-search`) rides the whole column
@@ -755,6 +817,7 @@ export function DrawerStack({
         {sheet}
       </Drawer>
       {filterDrawer}
+      {submitPanel}
     </DrawerControlContext.Provider>
   )
 }

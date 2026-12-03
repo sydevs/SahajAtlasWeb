@@ -287,14 +287,15 @@ describe('this repository', () => {
       .map((source) => ({ source, count: selectFrom(source, lane).length }))
       .reduce((a, b) => (b.count > a.count ? b : a))
 
-    // 26, on `src/hooks/use-locale.ts` (#289) — every spec reading one repo file names
+    // 28, on `src/hooks/use-locale.ts` (#289) — every spec reading one repo file names
     // it, and a spec may read one no other way, so this grows by one per adopter. ⚠ Width is
     // not time, and which of the pair is slower has flipped across machines: `i18n.ts` selects
     // 12, four of them jsdom, and measured 6.0s against the widest selection's 4.4s at
     // twenty-three, 2.0-2.9s against 2.6s at twenty-four on 11 cores, 8.8s against 8.8s at
-    // twenty-five and 9.1s against 9.0s at twenty-six, both on 4 cores. So this bounds width
+    // twenty-five, 9.1s against 9.0s at twenty-six, and 10.6s against 9.6s at twenty-eight, all
+    // three on 4 cores. So this bounds width
     // as a proxy, and the answer when it trips is to time the hook and ratchet, never to drop a spec from the selection. `docs/testing.md` carries the
     // times and the method.
-    expect(worst.count, `widest selection: ${worst.source}`).toBeLessThanOrEqual(26)
+    expect(worst.count, `widest selection: ${worst.source}`).toBeLessThanOrEqual(28)
   })
 })

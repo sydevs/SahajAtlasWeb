@@ -1,10 +1,10 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router'
 
 import { Alert } from '@/components/atoms/Alert'
-import { Link } from '@/components/atoms/Link'
 import { DrawerBody, DrawerToolbar } from '@/components/atoms/Drawer'
 import {
   ActiveFilterChips,
@@ -16,6 +16,8 @@ import {
 import { FilterNotice } from '@/components/organisms'
 import { regionQuery } from '@/config/api'
 import { useEventFilters, useFilterSearch } from '@/hooks/use-filters'
+import { Link } from '@/components/atoms/Link'
+import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { usePostEventFeedback } from '@/hooks/use-post-event-feedback'
@@ -67,6 +69,7 @@ export function RegionView({ slug }: { slug: string }) {
   const filters = useEventFilters()
   const filterSearch = useFilterSearch()
   const { data: region } = useSuspenseQuery(regionQuery(slug, locale, filters))
+  const addClass = useAddClassLink({ slug, path: region.path })
 
   // A place with one class opens it: a list of one is an extra tap. Only while this view is the
   // page the URL names — DrawerStack keeps an exiting view mounted under the new one, and router
@@ -233,6 +236,12 @@ export function RegionView({ slug }: { slug: string }) {
               ))}
           </List>
         )}
+        {/* A place opens the flow over itself, so its address search starts near it (#147). */}
+        <div data-sy-add-class>
+          <List>
+            <ListItem {...addClass} action icon={<Plus aria-hidden size={18} />} />
+          </List>
+        </div>
       </DrawerBody>
     </>
   )

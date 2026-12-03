@@ -31,6 +31,7 @@ import {
   LAYER_IDS,
   type SymbolLayerProps,
 } from './layers'
+import { AddClassControl } from './AddClassControl'
 import { MapAction, MapCorner } from './MapCorner'
 import { mapWorldview, syncMapLanguage } from './map-language'
 import { loadMapLib } from './map-lib'
@@ -660,6 +661,8 @@ export function Mapbox({
             bottom right: `docs/rules/mapbox.md`, "The wordmark and the attribution" (#330). */}
         <MapCorner>{controls}</MapCorner>
         {action && <MapAction>{action}</MapAction>}
+        {/* A still map's every tap expands it, so the way in lives on the map that opens. */}
+        {!still && <AddClassControl />}
       </ReactMapGL>
     </>
   )

@@ -1,5 +1,4 @@
 import type { TranslationKey } from '@/types/i18next'
-import type { UserSubmissionErrorCode } from '@/config/api/mutate'
 import type { ReportContext } from '@/lib/report'
 import type { ReportValues } from '@/lib/report-form'
 import type { ReportForm, ReportFormField } from '@/types/report'
@@ -13,7 +12,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
-import { INPUT_REFUSAL_KEYS } from './refusal-copy'
+import { USER_SUBMISSION_REFUSAL_KEYS } from './refusal-copy'
 
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
@@ -24,7 +23,7 @@ import { Select, SelectItem } from '@/components/atoms/Select'
 import { Textarea } from '@/components/atoms/Textarea'
 import { type FieldControlProps, FormField } from '@/components/molecules/FormField'
 import api from '@/config/api'
-import { UserSubmissionError, USER_SUBMISSION_VALUE_MAX } from '@/config/api/mutate'
+import { USER_SUBMISSION_VALUE_MAX, refusalCopyKey } from '@/config/api/mutate'
 import { useTurnstile } from '@/hooks/use-turnstile'
 import { lexicalToText } from '@/lib/shape/lexical'
 import {
@@ -37,42 +36,6 @@ import {
 } from '@/lib/report-form'
 import { REPORT_EMAIL_MAX, REPORT_MESSAGE_MIN } from '@/types/report'
 import { userSubmissionValueMax } from '@/config/api/mutate'
-
-/**
- * This is our copy for each refusal the intake can name, keyed by its
- * machine-readable code. It is a total `Record` over the union — exactly as
- * `RegistrationForm` does. So ADDING a code to `UserSubmissionErrorCode` fails
- * the build here, instead of silently routing the new case to the generic
- * "try again" sentence.
- *
- * Two of these six are actionable by the sender, and three are not. That is
- * what decides the copy, rather than the HTTP status:
- *
- * - `captcha_failed` — the token was forged, expired, or already redeemed.
- *   The challenge has been reset under the viewer by then, so the copy
- *   tells them to wait for it and re-send, rather than offering the email
- *   escape.
- * - `captcha_unavailable` — Cloudflare is unreachable on OUR side. There is
- *   nothing the sender can fix, and re-sending is the only move, so this
- *   takes the generic sentence.
- * - `invalid_email` and `disposable_email` — the address. Both name the
- *   field, because the sender can change it, or clear it, since the
- *   address is optional.
- * - `urls_not_allowed` — a link in the message body. This is actionable,
- *   and worth saying precisely. The generic "wait for the security check"
- *   is actively misleading here, since waiting will never help.
- * - `content_unscannable` — the guard could not finish checking the
- *   submission. It names the `proposed` patch of an event proposal, which no
- *   intake in this widget sends, so re-sending is the only move a reporter
- *   has and the generic sentence is the honest one.
- */
-const REFUSAL_MESSAGE_KEYS: Record<UserSubmissionErrorCode, TranslationKey> = {
-  // The address and link refusals, in the words the registration form also uses (#259).
-  ...INPUT_REFUSAL_KEYS,
-  captcha_failed: 'common.form_errors.captcha',
-  captcha_unavailable: 'common.form_errors.send_failed',
-  content_unscannable: 'common.form_errors.send_failed',
-}
 
 export type ReportIssueFormProps = {
   /**
@@ -121,7 +84,7 @@ const FIELD_COPY: Partial<Record<ReportFormField['blockType'], FieldCopy>> = {
   email: {
     label: 'common.form.email',
     placeholder: 'common.report.email_placeholder',
-    help: 'common.report.email_help',
+    help: 'common.report.email_reply_help',
   },
   textarea: {
     label: 'common.report.message_label',
@@ -278,7 +241,7 @@ const AuthoredField = memo(function AuthoredField({
       // A checkbox labels itself, so its id keys only the help and error it points at.
       {...(field.blockType === 'checkbox' ? { name: id } : { htmlFor: id })}
       label={label}
-      required={Boolean(field.required)}
+      optional={!field.required}
     >
       {authoredControl}
     </FormField>
@@ -311,7 +274,14 @@ export function ReportIssueForm({
   initialValues,
 }: ReportIssueFormProps) {
   const { t } = useTranslation()
-  const { challengeRef, token, take: takeToken, status, reset: resetCaptcha } = useTurnstile()
+  const {
+    challengeRef,
+    token,
+    take: takeToken,
+    status,
+    reset: resetCaptcha,
+    retry: retryChallenge,
+  } = useTurnstile()
 
   // All three are memoized because this form validates on every keystroke (`mode: 'onChange'`
   // below), and react-hook-form reads the defaults once, at mount. Rebuilding a zod schema and
@@ -394,19 +364,10 @@ export function ReportIssueForm({
   // A named refusal gets its own sentence. Everything else — offline, 5xx,
   // a 502 from the mailer — gets the generic one. The thrown message never
   // reaches the screen. It is developer text, and it travels in the
-  // report. This uses `hasOwnProperty`, not a bare index: `code` is a cast
-  // over a `z.string()`, so at runtime it is whatever the response body
-  // said. A bare lookup walks the prototype chain, and a code of
-  // `constructor` or `toString` would hand `t()` a truthy non-string in
-  // place of the failure sentence. `isErrorKind` in lib/report.ts uses the
-  // same spelling.
-  const refusalKey =
-    mutation.error instanceof UserSubmissionError &&
-    Object.prototype.hasOwnProperty.call(REFUSAL_MESSAGE_KEYS, mutation.error.code)
-      ? REFUSAL_MESSAGE_KEYS[mutation.error.code]
-      : undefined
-
-  const failureMessage = refusalKey ? t(refusalKey) : t('common.form_errors.send_failed')
+  // report.
+  const failureMessage = t(
+    refusalCopyKey(mutation.error, USER_SUBMISSION_REFUSAL_KEYS, 'common.form_errors.send_failed'),
+  )
 
   const failed = mutation.isError
 
@@ -457,11 +418,21 @@ export function ReportIssueForm({
 
           {blocked && (
             <Alert
-              align="start"
+              className="w-full"
               color="secondary"
               description={t('common.form_errors.captcha_blocked')}
               role="alert"
-            />
+            >
+              <Button
+                className="mt-2"
+                color="secondary"
+                size="sm"
+                variant="bordered"
+                onClick={retryChallenge}
+              >
+                {t('common.errors.retry')}
+              </Button>
+            </Alert>
           )}
 
           {/* A failed submit is the one thing here worth interrupting a screen
