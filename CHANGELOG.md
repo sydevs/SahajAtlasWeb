@@ -897,7 +897,7 @@ no-referrer`.
 
 ### Fixed
 
-- **Old `#!` links open the place they name again.** ([#596]) Links made before the route moved
+- **Old `#!` links open the place they name again.** ([#599]) Links made before the route moved
   into `atlas` — `classes#!/gb/london`, or `classes#/!/gb/london` after a click — opened the page's
   own route or the world list, because the widget ignored every fragment. It now opens such a
   route when your URL names none of its own, and replaces the URL with today's shape
@@ -1737,4 +1737,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#572]: https://github.com/sydevs/SahajAtlasWeb/issues/572
 [#588]: https://github.com/sydevs/SahajAtlasWeb/pull/588
 [#591]: https://github.com/sydevs/SahajAtlasWeb/pull/591
-[#596]: https://github.com/sydevs/SahajAtlasWeb/pull/596
+[#599]: https://github.com/sydevs/SahajAtlasWeb/pull/599
