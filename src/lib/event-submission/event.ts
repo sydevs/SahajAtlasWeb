@@ -6,13 +6,14 @@ import { placeFromAddress } from './place'
 import { SESSION_LENGTHS, sessionMinutes, untilDay, weekdayCode } from './schedule'
 
 import { lexicalToText, scheduleStart, scheduleTimeZone } from '@/lib/shape'
+import { WeekdaySchema } from '@/types/event'
 
 /** A published class, read back as a draft — where a correction starts, and its diff's base. */
 
 const REPEATS: Record<NonNullable<EventSchedule['recurrenceType']>, ListingRepeats> = {
-  // The flow offers no daily class, so one opens as weekly. Untouched, it is not sent — both
-  // sides of the diff read it the same way. A daily schedule with a last day is a one-off over
-  // several days, and opens as one.
+  // The flow offers no daily class, so one opens as weekly on all seven days: the same sessions,
+  // whichever part of the schedule a correction then touches. A daily schedule with a last day
+  // is a one-off over several days, and opens as one.
   DAILY: 'weekly',
   WEEKLY: 'weekly',
   MONTHLY: 'monthly',
@@ -58,13 +59,15 @@ export const eventToDraft = (event: Event): ListingDraft => {
     repeats,
     weekdays:
       repeats === 'weekly'
-        ? schedule?.weekdays?.length
-          ? schedule.weekdays
-          : start
-            ? [weekdayCode(start.weekday)]
-            : []
+        ? schedule?.recurrenceType === 'DAILY'
+          ? [...WeekdaySchema.options]
+          : schedule?.weekdays?.length
+            ? schedule.weekdays
+            : start
+              ? [weekdayCode(start.weekday)]
+              : []
         : [],
-    interval: Math.max(1, schedule?.interval ?? 1),
+    interval: schedule?.recurrenceType === 'DAILY' ? 1 : Math.max(1, schedule?.interval ?? 1),
     monthlyBy: schedule ? monthlyBy(schedule) : 'date',
     endsOn: until !== null,
     endDate: until ? untilDay(until) : '',

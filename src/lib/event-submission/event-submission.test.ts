@@ -8,6 +8,7 @@ import {
   type ListingDraft,
   buildEventSubmission,
   diffPatch,
+  draftToPatch,
   draftPreviewSchedule,
   draftLocation,
   emptyDraft,
@@ -710,5 +711,23 @@ describe('a one-off over several days', () => {
       endsOn: true,
       endDate: '2027-01-10',
     })
+  })
+})
+
+describe('a daily class opened for correction', () => {
+  it('opens weekly on all seven days, so a touched schedule keeps every session', () => {
+    const daily = publishedEvent({
+      schedule: {
+        ...publishedEvent().schedule!,
+        recurrenceType: 'DAILY',
+        interval: 1,
+        weekdays: null,
+      },
+    })
+    const draft = eventToDraft(daily)
+
+    expect(draft).toMatchObject({ repeats: 'weekly', interval: 1 })
+    expect(draft.weekdays).toHaveLength(7)
+    expect(draftToPatch({ ...draft, startTime: '08:00' }).schedule?.weekdays).toHaveLength(7)
   })
 })
