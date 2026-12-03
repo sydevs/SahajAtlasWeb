@@ -1,5 +1,4 @@
 import type { ListingDraft } from '@/lib/event-submission'
-import type { ListingChecks } from '@/lib/listing-checks'
 import type { Event } from '@/types'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 
@@ -7,7 +6,14 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MapPin, Monitor } from 'lucide-react'
 
-import { type StepProps, CONTACT_MAX, DraftField, ListingPreview, RowAction } from './fields'
+import {
+  type ChecksProp,
+  type StepProps,
+  CONTACT_MAX,
+  DraftField,
+  ListingPreview,
+  RowAction,
+} from './fields'
 
 import { reveal } from '@/components/atoms/Drawer/reveal'
 import { RadioGroup } from '@/components/atoms/RadioGroup'
@@ -35,16 +41,15 @@ export function PlaceStep({
   checks,
   onChange,
   onPick,
-}: StepProps & {
-  /** A class already online keeps its stored link when this is left blank: nobody can read it. */
-  keepsLink: boolean
-  /** The draft as it will publish, read back under the fields. */
-  listing: Event
-  proximity?: { lng: number; lat: number }
-  /** The flow's checks, or null while they load. */
-  checks: ListingChecks | null
-  onPick: (key: 'address' | 'city') => (feature: GeocodingFeature) => void
-}) {
+}: StepProps &
+  ChecksProp & {
+    /** A class already online keeps its stored link when this is left blank: nobody can read it. */
+    keepsLink: boolean
+    /** The draft as it will publish, read back under the fields. */
+    listing: Event
+    proximity?: { lng: number; lat: number }
+    onPick: (key: 'address' | 'city') => (feature: GeocodingFeature) => void
+  }) {
   const { t } = useTranslation()
   const strings = useEventDisplay(useMemo(() => placeReadBack(listing), [listing]))
   // An online line names its host city whatever is picked, so it waits for the pick, as an

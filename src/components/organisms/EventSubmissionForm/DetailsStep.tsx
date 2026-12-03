@@ -1,9 +1,14 @@
-import type { ListingChecks } from '@/lib/listing-checks'
-
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { type StepProps, CONTACT_MAX, DraftField, GroupHeading, TITLE_MAX } from './fields'
+import {
+  type ChecksProp,
+  type StepProps,
+  CONTACT_MAX,
+  DraftField,
+  GroupHeading,
+  TITLE_MAX,
+} from './fields'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { reveal } from '@/components/atoms/Drawer/reveal'
@@ -30,14 +35,13 @@ export function DetailsStep({
   correction,
   checks,
   onChange,
-}: StepProps & {
-  /** Languages the classes nearby are held in, offered beside the ones already chosen. */
-  languageOptions: string[]
-  /** A correction can rename the class, and a blank name keeps the published one. */
-  correction: boolean
-  /** The flow's checks, or null while they load. */
-  checks: ListingChecks | null
-}) {
+}: StepProps &
+  ChecksProp & {
+    /** Languages the classes nearby are held in, offered beside the ones already chosen. */
+    languageOptions: string[]
+    /** A correction can rename the class, and a blank name keeps the published one. */
+    correction: boolean
+  }) {
   const { t } = useTranslation()
   const { languageLabel } = useLocale()
   const codes = useMemo(

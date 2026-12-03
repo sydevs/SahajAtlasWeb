@@ -24,6 +24,12 @@ export type StepProps = {
   onChange: (patch: Partial<ListingDraft>) => void
 }
 
+/**
+ * The flow's checks, or null while their chunk loads. A step that asks for free text takes them
+ * and hands them to each {@link DraftField}; one that asks for none does not take them at all.
+ */
+export type ChecksProp = { checks: ListingChecks | null }
+
 /** A step's own heading, with the one line under it that says what the step is for. */
 export function StepHeading({ title, intro }: { title: string; intro?: string }) {
   return (
