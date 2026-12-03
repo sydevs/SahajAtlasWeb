@@ -8,6 +8,7 @@ import { HoverLabel } from '@/components/atoms/HoverLabel'
 import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/Modal'
 import {
   DayFilter,
+  FilterFoot,
   LanguageFilter,
   MoreFilters,
   SearchFilters,
@@ -16,7 +17,6 @@ import {
 import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
-import { useFilterRecovery } from '@/hooks/use-filter-recovery'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
 import {
@@ -202,58 +202,21 @@ function FilterPanel({
   onDone?: () => void
   compact?: boolean
 }) {
-  const { t } = useLocale()
   const facets = useFilterCounts(value)
-  const count = facets?.counts.total
-  const answered = hasActiveFilters(ignoringRegion(value))
-  const removal = useFilterRecovery(value, count === 0 ? facets?.recovery : undefined, onChange)
-  // Nothing matches, and removing any one answer still finds nothing: Clear is the way out.
-  const clearLeads = count === 0 && !removal
-  // A removal or Clear is the way out of nothing matching; otherwise Done closes onto the classes.
-  const done = count !== 0 && onDone
 
   return (
     <>
       <ModalBody className="pb-4">
         <SearchFilters compact={compact} facets={facets} value={value} onChange={onChange} />
       </ModalBody>
-      {/* Beside the list, with nothing chosen and classes to show, the foot has nothing to say. */}
-      {(count === 0 || answered || done) && (
-        <ModalFooter className="flex-wrap items-center">
-          {count === 0 && (
-            <p className="w-full text-sm text-foreground" role="status">
-              {t('filters.chrome.no_match')}
-            </p>
-          )}
-          {answered && (
-            <Button
-              className={clearLeads ? 'flex-1' : undefined}
-              color={clearLeads ? 'primary' : 'neutral'}
-              variant={clearLeads ? 'solid' : 'flat'}
-              onClick={onClear}
-            >
-              {t('filters.chrome.clear')}
-            </Button>
-          )}
-          {removal && (
-            <Button className="min-w-0 flex-1" color="primary" onClick={removal.apply}>
-              <span className="truncate">{removal.label}</span>
-            </Button>
-          )}
-          {done && (
-            <Button
-              className="flex-1"
-              color={answered ? 'primary' : 'neutral'}
-              variant={answered ? 'solid' : 'flat'}
-              onClick={done}
-            >
-              {answered && count !== undefined
-                ? t('filters.chrome.show_classes', { count })
-                : t('common.chrome.close')}
-            </Button>
-          )}
-        </ModalFooter>
-      )}
+      <FilterFoot
+        facets={facets}
+        footer={(rows) => <ModalFooter className="flex-wrap items-center">{rows}</ModalFooter>}
+        value={value}
+        onChange={onChange}
+        onClear={onClear}
+        onDone={onDone}
+      />
     </>
   )
 }
