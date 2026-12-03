@@ -512,7 +512,7 @@ one forges further outputs on a fork's pull request.
 | a place holding one class opens it, and Back does not re-enter it | `full-map.html?atlas=` | a climb landing back in the class it left                                                  |
 | `map=false` lists and draws no map                                | `sidebar-mapless.html` | the map rendered whatever `hasMap` said                                                    |
 | a sized slot opens inline, grows, and expands                     | `sidebar-map.html`     | the compact card the inline embed replaced                                                 |
-| a box too small shows the heading alone                           | `too-narrow.html`      | the full inline atlas rendered in a 220px column                                           |
+| a box too small shows "Expand map" alone                          | `too-narrow.html`      | the full inline atlas rendered in a 220px column                                           |
 | the expanded map and the panel inside it are named apart          | `sidebar-map.html`     | the map's dialog taking the widget's own name, as the panel does                           |
 | host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped                       |
 | registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)                           |

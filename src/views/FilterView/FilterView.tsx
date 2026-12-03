@@ -4,10 +4,9 @@ import { useTranslation } from 'react-i18next'
 
 import { DrawerBody, DrawerFooter } from '@/components/atoms/Drawer'
 import { Button } from '@/components/atoms/Button'
-import { SearchFilters, WhereFilter } from '@/components/organisms'
+import { SearchFilters } from '@/components/organisms'
 import { regionQuery } from '@/config/api'
 import { useIsWideWidget } from '@/config/responsive'
-import { useSearchFocus } from '@/config/store'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterCounts } from '@/hooks/use-filter-counts'
 import { useFilterRecovery } from '@/hooks/use-filter-recovery'
@@ -28,7 +27,7 @@ export function FilterView() {
   const [searchParams] = useSearchParams()
   const { locale } = useLocale()
   const control = useDrawerControl()
-  const { filters, write, where, clear } = useFilterEditor('drawer')
+  const { filters, write, clear } = useFilterEditor('drawer')
   const originRegion = pageRegion(location.pathname)
   const facets = useFilterCounts(filters)
   const count = facets?.counts.total
@@ -53,13 +52,6 @@ export function FilterView() {
     [place],
   )
 
-  // Only the top view is rendered, so the list's search box takes the focus once it mounts.
-  const requestSearchFocus = useSearchFocus((s) => s.request)
-  const searchInstead = () => {
-    requestSearchFocus()
-    control.dismiss()
-  }
-
   const answered = hasActiveFilters({ ...filters, region: null })
   const removal = useFilterRecovery(filters, count === 0 ? facets?.recovery : undefined, write)
   // Nothing matches, and removing any one answer still finds nothing: Clear is the way out.
@@ -78,18 +70,7 @@ export function FilterView() {
         fitSheet
         className={`px-gutter py-4 ${sticky ? 'scroll-pb-[calc(var(--sy-footer-h,0px)_+_var(--sy-sheet-top,0px))]' : ''}`}
       >
-        <SearchFilters
-          facets={facets}
-          value={filters}
-          where={
-            <WhereFilter
-              {...where}
-              counts={facets?.counts.format}
-              onSearchInstead={searchInstead}
-            />
-          }
-          onChange={write}
-        />
+        <SearchFilters facets={facets} value={filters} onChange={write} />
       </DrawerBody>
       <DrawerFooter className="border-t border-divider px-gutter py-3" sticky={sticky}>
         {/* A wrapper, so the pinned bar's safe-area spacer takes no gap of its own. */}

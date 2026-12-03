@@ -34,6 +34,11 @@ export interface MapSearchProps {
    * city or postcode", which names what to type; an error body passes its own words.
    */
   label?: string
+  /**
+   * Offered in the suggestions' place while the field has focus and nothing typed in it: the
+   * search's own way to the visitor's surroundings, before they have a place to type.
+   */
+  whenEmpty?: ReactNode
 }
 
 // The geocoder is a custom element from @mapbox/search-js-web. It fails to
@@ -76,7 +81,7 @@ const searchBias = (zoom: number | undefined, center: LngLatLike | undefined) =>
 // Long enough to span a typing pause, short enough to answer a finished query promptly.
 const NOT_FOUND_SETTLE_MS = 300
 
-export function MapSearch({ onSelect, label }: MapSearchProps) {
+export function MapSearch({ onSelect, label, whenEmpty }: MapSearchProps) {
   const [searchParams] = useSearchParams()
   const { pathname } = useLocation()
   const [searchQuery, setSearchQuery] = React.useState(searchParams.get('q') || '')
@@ -121,6 +126,12 @@ export function MapSearch({ onSelect, label }: MapSearchProps) {
   // fight: half-typed text stays until the URL names a place.
   const urlQuery = searchParams.get('q') ?? ''
   const field = React.useRef<HTMLDivElement>(null)
+  // Focus anywhere in the field, its offer included, so Tab can reach the offer. Escape puts the
+  // offer away until the next focus: it covers what sits under the field.
+  const [focused, setFocused] = React.useState(false)
+  const [escaped, setEscaped] = React.useState(false)
+  const offer = React.useRef<HTMLDivElement>(null)
+  const offerShown = whenEmpty !== undefined && focused && !escaped && !searchQuery.trim()
 
   React.useEffect(() => {
     const node = field.current
@@ -129,6 +140,27 @@ export function MapSearch({ onSelect, label }: MapSearchProps) {
 
     return repairGeocoderDom(node)
   }, [])
+
+  React.useEffect(() => {
+    const node = field.current
+    const box = offer.current
+
+    if (!node || !box) return undefined
+
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setEscaped(true)
+    }
+    // Pressing the offer must not blur the field first, or the offer goes before its click.
+    const keepFocus = (event: MouseEvent) => event.preventDefault()
+
+    node.addEventListener('keydown', escape)
+    box.addEventListener('mousedown', keepFocus)
+
+    return () => {
+      node.removeEventListener('keydown', escape)
+      box.removeEventListener('mousedown', keepFocus)
+    }
+  }, [offerShown])
 
   // The suggestion list opens under the field and runs to the end of the band hosting it, past
   // any control after the field (the start page's Filters) but never past the band. Measured,
@@ -209,6 +241,13 @@ export function MapSearch({ onSelect, label }: MapSearchProps) {
       // ⚠ Literal px, never a spacing step: the geocoder declares its own `--spacing` (0.75em),
       // which every step inside it multiplies, so `min-h-11` drew a 132px field on touch.
       className="relative [&_[class$='--ClearBtn']]:touch-target [&_[class$='--ClearBtn']]:relative [&_[class$='--ClearBtn']]:focus-ring [&_input]:field-size [&_input]:pointer-coarse:min-h-[44px] [&_input:placeholder-shown]:!pe-[12px]"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false)
+      }}
+      onFocus={() => {
+        setFocused(true)
+        setEscaped(false)
+      }}
     >
       <GeocoderBoundary
         fallback={
@@ -259,6 +298,14 @@ export function MapSearch({ onSelect, label }: MapSearchProps) {
       >
         {settledNothing && searchQuery.trim() ? t('common.errors.not_found_region') : null}
       </p>
+      {offerShown && (
+        <div
+          ref={offer}
+          className="absolute inset-x-0 top-[calc(100%+10px)] z-10 overflow-clip rounded-lg bg-background shadow-[0_0_0_1px_hsl(var(--background)),0_8px_24px_rgb(0_0_0/0.16)]"
+        >
+          {whenEmpty}
+        </div>
+      )}
     </div>
   )
 }

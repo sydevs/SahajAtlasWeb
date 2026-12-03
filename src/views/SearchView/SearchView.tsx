@@ -2,13 +2,20 @@ import { useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
-import { ListToolbar, ResetErrorBoundary, SortMenu } from '@/components/molecules'
+import { ListToolbar, ResetErrorBoundary } from '@/components/molecules'
 import { DynamicEventsList } from '@/components/organisms'
 import { useViewState } from '@/config/store'
+import { useEventFilters } from '@/hooks/use-filters'
 import { useMapController } from '@/hooks/use-map-controller'
-import { listResetKey, parseBounds, parseCenter } from '@/lib/shape'
+import { filteredCalendarPath, listResetKey, parseBounds, parseCenter } from '@/lib/shape'
 import { BackButton } from '@/views/nav'
-import { ExpandSheetButton, FilterButton, SearchField, useFrameOnTop } from '@/views/shared'
+import {
+  CalendarButton,
+  ExpandSheetButton,
+  FilterButton,
+  SearchField,
+  useFrameOnTop,
+} from '@/views/shared'
 import { ErrorPanel } from '@/views/fallbacks'
 
 // The search view, at route `/search`. It ranks events by distance from the geocoded place
@@ -38,6 +45,8 @@ export function SearchView() {
   // What the list boundary below resets on — see `listResetKey`: everything that changes
   // WHAT is queried, minus `?q`.
   const resetKey = useMemo(() => listResetKey(searchParams), [searchParams])
+  // The searched point is not a place: its calendar covers the filters' place, or the world.
+  const calendarPath = filteredCalendarPath(useEventFilters())
 
   return (
     <>
@@ -50,8 +59,9 @@ export function SearchView() {
           carrying them away — the list pages as you scroll, so the one moment Filters
           and Sort matter most is the moment a body-mounted toolbar would be gone. */}
       <DrawerToolbar>
-        <ListToolbar end={<SortMenu />}>
+        <ListToolbar>
           <FilterButton />
+          <CalendarButton inlineOnly to={calendarPath} />
         </ListToolbar>
       </DrawerToolbar>
       <DrawerBody>

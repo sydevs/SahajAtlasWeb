@@ -103,15 +103,6 @@ export function SkeletonField() {
   )
 }
 
-/** The location line under the first screen's search, the height of the real one. */
-export function SkeletonLocation() {
-  return (
-    <SkeletonGroup>
-      <SkeletonBlock className="mt-1.5 h-9 w-full" />
-    </SkeletonGroup>
-  )
-}
-
 /**
  * A header's content, for a panel with no real header yet: the field and a control, a title and a
  * control (the first screen), or Back and a title.
@@ -156,9 +147,12 @@ export function SkeletonHeader({
  *  switch beside the date between its arrows, laid out by `calendarControls`. */
 export function SkeletonCalendarControls({
   backRow = true,
+  title = true,
   view = 'month',
 }: {
   backRow?: boolean
+  /** The place's title line. Inline, the page heading names the place instead. */
+  title?: boolean
   view?: CalendarViewName
 }) {
   return (
@@ -171,11 +165,13 @@ export function SkeletonCalendarControls({
           <SkeletonBlock className="h-5 w-5 rounded-full" />
         </SkeletonGroup>
       )}
-      <SkeletonGroup className="w-full">
-        <SkeletonLine className="text-xl" width="w-1/2" />
-      </SkeletonGroup>
+      {title && (
+        <SkeletonGroup className="w-full">
+          <SkeletonLine className="text-xl" width="w-1/2" />
+        </SkeletonGroup>
+      )}
       <SkeletonGroup className={calendarControls({ week: view === 'week' })}>
-        <SkeletonBlock className="h-8 w-36 pointer-coarse:h-11" />
+        <SkeletonBlock className="h-8 w-28 pointer-coarse:h-11" />
         <SkeletonBlock className="h-8 w-44 pointer-coarse:h-11" />
       </SkeletonGroup>
     </>
@@ -461,7 +457,6 @@ export function Skeleton({ entry, level, cta, direction = 'left' }: SkeletonProp
           data-band="toolbar"
         >
           <SkeletonField />
-          {header === 'home' && <SkeletonLocation />}
         </div>
       )}
       <div className={panel.body({ className: LOADING_BODY_CLIP })} data-band="body">

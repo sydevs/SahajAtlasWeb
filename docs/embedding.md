@@ -189,7 +189,7 @@ Nothing below is needed to get a working embed. Reach for it when you want more:
 
 ## Parameters
 
-Six parameters exist on the script URL, all optional except `key`. Percent-encode reserved
+Eight parameters exist on the script URL, all optional except `key`. Percent-encode reserved
 characters as usual (`atlas=%2Fgb%2Flondon` and `atlas=/gb/london` are equivalent).
 
 | Parameter | Default                       | What it does                                                                                                                                                                                                                                                                                                                                                                         |
@@ -200,6 +200,7 @@ characters as usual (`atlas=%2Fgb%2Flondon` and `atlas=/gb/london` are equivalen
 | `map`     | `true`                        | `map=false` renders the atlas as lists and event pages with **no map canvas at all**. No Mapbox, no map token, and none of the Mapbox origins or storage below. One column, with no map to expand (see [Sizing](#sizing-the-element)).                                                                                                                                               |
 | `routing` | `query`                       | Where the widget's route lives. `path` also needs your server to serve one page for everything under the atlas prefix — a prefix set on your client record, not here.                                                                                                                                                                                                                |
 | `atlas`   | —                             | The route to open when the page's own URL does not already name one, e.g. `/gb/london`. Must be site-relative.                                                                                                                                                                                                                                                                       |
+| `filters` | `buttons`                     | `filters=panel` shows every filter question at once, open on the right of the map, where your visitors may expect a filter sidebar. It needs a widget 960px wide or more; narrower, the Online, When and Language buttons stand in. Any other value keeps the buttons.                                                                                                               |
 
 **`gestures` is no longer read.** The inline map is a still picture that a tap opens, so there
 is no gesture left to share with your page; a leftover `gestures=cooperative` is ignored.
@@ -242,12 +243,12 @@ language applies to every page you embed on and then must stay in step with a si
 be monolingual. `<html lang>` already says it per page, and your CMS already sets it.
 
 **A country is named in that language wherever it appears** — a place page's heading, the
-calendar's title, the Where button, an applied filter's chip, the place scope pill, the country
+calendar's title, an applied filter's chip, the place scope pill, the country
 list, and the recovery offer on a dead link. Every other place is named by the name its own CMS
 record carries, in whatever language that was written in.
 
-**Where the widget is working from a link's own region slug** — the calendar's title, the Where
-button, an applied filter's chip, the place scope pill, the Back button and the recovery offer —
+**Where the widget is working from a link's own region slug** — the calendar's title, an
+applied filter's chip, the place scope pill, the Back button and the recovery offer —
 a place it cannot name reads as its ISO code ("GB") for a country it has not loaded yet, and
 otherwise as its slug made readable ("Nova Lima"). A place page's heading and the country list
 are named from the record instead, so a region your CMS leaves unnamed is titled by its raw slug
@@ -376,8 +377,8 @@ request query mode already makes. Query mode draws the map and a placeholder pan
 request is in flight; path mode cannot route until it answers, so it waits before drawing anything.
 
 **Your other query parameters are still safe, and there is still only one of ours.** In path mode
-the route's _path_ is the pathname and `?atlas=` carries whatever is left — the searched place,
-filters, sort order. The rule is the same in both modes: **we set and read exactly one parameter,
+the route's _path_ is the pathname and `?atlas=` carries whatever is left — the searched place
+and the filters. The rule is the same in both modes: **we set and read exactly one parameter,
 and leave every other one on your URL alone.**
 
 ⚠ **Existing `?atlas=` links do not survive the switch.** A URL you have already shared or
@@ -448,18 +449,25 @@ to read it.
 
 **You do not size it. Every embed opens inline, as part of your page, as tall as what it shows.**
 
-| The widget is…                                             | What a visitor sees                                                                                                                                                                                                                                                                                                                                                                  |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 720px wide or more                                         | A heading, then two columns: the classes on the left, and a square map on the right that stays in view below your header while the visitor scrolls the list. A list takes 40% of the width and a class 60%, the map the rest; neither column goes under 352px. A class's Register and actions sit under the map. Above the map, Where, When and Language buttons filter the classes. |
-| Narrower                                                   | A heading, the filter buttons, a short map strip, then the classes. On a class, Register sticks to the bottom of the screen while the class is in view.                                                                                                                                                                                                                              |
-| Loaded with `map=false`                                    | A heading and the classes, in one column. No map, and no way to open one.                                                                                                                                                                                                                                                                                                            |
-| Under 280px wide, or under 360px tall where it cannot grow | The heading and "Expand map" alone, which opens the map over your page — in a new tab from a frame, or with `map=false`. See below.                                                                                                                                                                                                                                                  |
+**Pad it as you pad your own content.** The widget draws no padding at its edges, so its text
+lines up with yours, and no background of its own wherever its text reads on your page's
+(4.5:1 or better). Where it would not, or your page paints an image or gradient behind it, it
+takes its own white or black background, rounded, with padding.
+
+| The widget is…                                             | What a visitor sees                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 720px wide or more                                         | A heading, then two columns: the classes on the left, and a square map on the right that stays in view below your header while the visitor scrolls the list. A list takes 40% of the width and a class 60%, the map the rest; neither column goes under 352px. A class's Register and actions sit under the map. Above the map, Online, When and Language buttons filter the classes, beside a Calendar button. With `filters=panel` and 960px or more, the filters sit open on the map's right instead, a list takes 30% of the width, between 288px and 400px, and the heading runs across the top of both columns. |
+| Narrower                                                   | A heading, the filter buttons and settings, a short map strip, then the classes. On a class, Register sticks to the bottom of the screen while the class is in view.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Loaded with `map=false`                                    | A heading and the classes, in one column. No map, and no way to open one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Under 280px wide, or under 360px tall where it cannot grow | The heading and "Expand map" alone, which opens the map over your page — in a new tab from a frame, or with `map=false`. See below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 The width is **the widget's own**, not the browser window's (issue #107): a 320px column on a large
 desktop screen gets the narrow layout.
 
 **The heading is your page's `<h1>` only when your page has none of its own.** If it does, the
-widget's heading is an `<h2>`, and looks the same. It reads "Free Meditation Classes" at the top of
+widget's heading is an `<h2>`, and looks the same, and it is left out on the view the widget opens
+on, which your own `<h1>` already titles; it shows once a visitor moves elsewhere. A class or a
+calendar keeps its heading, since your title does not name it. It reads "Free Meditation Classes" at the top of
 the atlas, and "Free Meditation classes in London" once a visitor is in a place — the city, for a
 venue or a class, whose own name follows as a smaller heading.
 
@@ -1031,11 +1039,11 @@ Alongside the origins in the CSP table above, the widget needs three browser **c
 Each is denied to a cross-origin iframe by default, and each can also be denied to a script embed
 by a `Permissions-Policy` header on your own page.
 
-| Feature           | What uses it                                                                                                                                                            | What breaks without it                                                                                                  |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `geolocation`     | The map's "find my location" control, the filters' Near me and the first screen's "Classes near me" (map-less embeds too), each opening the classes nearest the visitor | Each says it could not get a location                                                                                   |
-| `clipboard-write` | Copy link in the Share popover and on the registration confirmation, Copy number in a class's Contact menu, and tapping a class's address                               | Copy link says it could not copy and selects the link to copy by hand; a number or a tapped address is selected instead |
-| `web-share`       | The Share button, which opens the device's own share sheet                                                                                                              | Share opens a popover of the region's share networks instead                                                            |
+| Feature           | What uses it                                                                                                                              | What breaks without it                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `geolocation`     | The place search's "Find my location" (map-less embeds too), opening the classes nearest the visitor                                      | Each says it could not get a location                                                                                   |
+| `clipboard-write` | Copy link in the Share popover and on the registration confirmation, Copy number in a class's Contact menu, and tapping a class's address | Copy link says it could not copy and selects the link to copy by hand; a number or a tapped address is selected instead |
+| `web-share`       | The Share button, which opens the device's own share sheet                                                                                | Share opens a popover of the region's share networks instead                                                            |
 
 **None of the three errors**, so nothing in your console will tell you. If
 you send a `Permissions-Policy` header, allow these three for your own origin. If you embed in
@@ -1269,8 +1277,7 @@ button off the icon. Nothing here changes your CSP or your Permissions Policy.
 cover them.** The canvas's keyboard behaviour is theirs rather than ours, and so is the
 attribution's information button, drawn at 24 × 24 CSS px: the one control we may not resize,
 since Mapbox's attribution guide sanctions exactly one collapsed form of it. On a touch screen it
-answers to 44 × 44 through an invisible tap area. "Find my location" beside it is our own
-button, 40px on a desktop and 44px on a touch screen. Mapbox's own blue
+answers to 44 × 44 through an invisible tap area. Mapbox's own blue
 focus halo is replaced: the canvas, the logo and the attribution show the widget's focus
 outline, and only for the keyboard.
 

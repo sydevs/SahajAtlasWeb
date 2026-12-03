@@ -1,14 +1,17 @@
 import type { Story, StoryDefault } from '@ladle/react'
 
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode } from 'react'
 import { DateTime } from 'luxon'
 import clsx from 'clsx'
 
 import { StoryAddress, StorySection, StoryWrapper } from '../../ladle'
 
-import { FilterMenus, type FilterMenusProps } from './FilterMenus'
-
-import { refuseGeolocation } from '@/mocks/story-geolocation'
+import {
+  FilterMenus,
+  type FilterMenusProps,
+  FilterSideButton,
+  FilterSidePanel,
+} from './FilterMenus'
 
 export default { title: 'Organisms' } satisfies StoryDefault
 
@@ -35,25 +38,20 @@ const Row = ({ variant, children }: { variant?: string; children: ReactNode }) =
 )
 
 /**
- * FilterMenus — the filters on a computer: Where, When and Language as buttons, each opening a
- * small menu with the same questions and live counts as the phone's filters (Where's place half is
- * `WhereFilter`). They read and write the URL, and every tap applies at once. The row is
- * right-aligned, and Clear (an ×, named "Clear filters") leads it once anything is chosen, so its
- * arrival moves nothing already there.
+ * FilterMenus — the filters on a computer: Online, pressed to show only online classes, then When
+ * and Language, each opening a small menu with the same questions and live counts as the phone's
+ * filters. Where is the place search's question, so no button asks it. They read and write the
+ * URL, and every tap applies at once. The row is right-aligned, and Clear (an ×, named "Clear
+ * filters") leads it once anything is chosen, so its arrival moves nothing already there.
  *
  * Each row below sits at its own address, so each is live. A set that matches nothing is not the
  * menus' to explain: the list of classes says so, with the way out (`FilterNotice`).
- *
- * The browser here refuses the visitor's location, so Near me in any Where menu shows what it says
- * then.
  */
 export const Default: Story = () => {
-  useEffect(refuseGeolocation, [])
-
   return (
     <StoryWrapper>
       <StorySection
-        description="Inline (the default): smaller bordered buttons in a view's toolbar, as in the full-width calendar. Floating: buttons lifted off the map, beside its own controls."
+        description="Inline (the default): smaller bordered buttons in a view's toolbar, as in the full-width calendar. Floating: buttons lifted off the map, in its corner."
         title="Variants"
       >
         <div className="flex flex-col gap-4">
@@ -63,16 +61,23 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="Collapsed, in a box narrower than 512px, as on a phone above the inline map: one Filters button, counting the answers, opens every question in a modal."
-        title="Collapsed"
+        description="fit, for the inline embed's toolbar: one line where the row fits, one Filters button where it would wrap, opening every question in a modal. At the end beside a list (a box 720px or wider); at the start where the embed stacks, with Clear ending the row rather than leading it. The boxes stand in for the embed's own width."
+        title="Fitted to the toolbar"
       >
         <div className="flex flex-col gap-4">
-          {['/search', '/search?days=2&time=evening&langs=en'].map((path) => (
-            <StoryAddress key={path} path={path}>
-              <div className="@container w-[360px] max-w-full">
-                <Row>
-                  <FilterMenus collapse />
-                </Row>
+          {[
+            { width: 800, label: 'Beside a list' },
+            { width: 560, label: 'Stacked' },
+            { width: 280, label: 'Too narrow for the row' },
+          ].map(({ width, label }) => (
+            <StoryAddress key={width} path="/search?format=online&days=2&time=evening">
+              <div className="@container max-w-full" style={{ width }}>
+                <p className="mb-1 text-xs text-gray-11">
+                  {label} · {width}px
+                </p>
+                <div className="flex rounded-lg border border-dashed border-divider p-2">
+                  <FilterMenus fit />
+                </div>
               </div>
             </StoryAddress>
           ))}
@@ -80,7 +85,23 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="Each button names its question. A place page's Where names the place without filling."
+        description="filters=panel: every question open at once over the inline map's right, with Hide. Each tap applies at once, so the foot only clears. Folded, one Filters button over the map brings the panel back."
+        title="The side panel"
+      >
+        <StoryAddress path="/search?days=2&time=evening">
+          <div className="flex flex-wrap items-start gap-6">
+            <div className="w-[240px]">
+              <FilterSidePanel onHide={() => {}} />
+            </div>
+            <div className="rounded-lg bg-gray-4 p-4">
+              <FilterSideButton onShow={() => {}} />
+            </div>
+          </div>
+        </StoryAddress>
+      </StorySection>
+
+      <StorySection
+        description="Each button names its question. Online, pressed to show only online classes, shows only where the place mixes the two."
         title="Nothing chosen"
       >
         <div className="flex flex-col gap-4">
@@ -90,10 +111,10 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="An answered button fills and names its answer. A searched place, Near me or a format fills Where."
+        description="An answered button fills and names its answer; Online fills while pressed."
         title="One answer each"
       >
-        <Example path={`/search?${LONDON}&format=offline&days=2&time=evening&langs=en`} />
+        <Example path={`/search?${LONDON}&format=online&days=2&time=evening&langs=en`} />
       </StorySection>
 
       <StorySection
@@ -101,12 +122,12 @@ export const Default: Story = () => {
         title="Everything chosen"
       >
         <Example
-          path={`/search?${LONDON}&format=offline&days=1,2,3&time=morning,evening&cadence=WEEKLY&dates=${inAWeek},${inAMonth}&langs=de,en,fr`}
+          path={`/search?${LONDON}&format=online&days=1,2,3&time=morning,evening&cadence=WEEKLY&dates=${inAWeek},${inAMonth}&langs=de,en,fr`}
         />
       </StorySection>
 
       <StorySection
-        description="On the calendar Where is only a scope, so it offers no Near me, and shows only where the calendar has a place or mixes online and in-person classes."
+        description="The calendar's buttons are the same, over its own place."
         title="On the calendar"
       >
         <Example path="/calendar?region=gb" />

@@ -50,11 +50,6 @@
               "default": "Cancel",
               "description": "Cancel button on the report form."
             },
-            "all_classes_free": {
-              "type": "string",
-              "default": "All classes are free",
-              "description": "Subtitle under the Region and Online headers."
-            },
             "copied": {
               "type": "string",
               "default": "Copied",
@@ -88,7 +83,7 @@
               "type": "string",
               "renamedFrom": "filters.format.online",
               "default": "Online",
-              "description": "Format word for a class held online: the Online filter option, the where-line badge on a class, and the badge on a calendar entry."
+              "description": "Format word for a class held online: the Online filter option, the Online button above the map on a computer (pressed, it shows only online classes), the where-line badge on a class, and the badge on a calendar entry."
             },
             "offline": {
               "type": "string",
@@ -300,17 +295,12 @@
             "find_my_location": {
               "type": "string",
               "default": "Find my location",
-              "description": "Label of the geolocate control."
+              "description": "Label of the option that opens under the empty place search while it is selected. It asks the browser for the visitor’s location and shows classes near it."
             },
             "location_failed": {
               "type": "string",
               "default": "We couldn’t get your location. Search for a place instead.",
-              "description": "Introductory line under the heading of the dialog that opens when the geolocate control fails to supply a location. A full sentence, not a control label."
-            },
-            "location_not_available": {
-              "type": "string",
-              "default": "Location not available",
-              "description": "Label of the geolocate control once the browser has refused or failed to supply a location, and the heading of the dialog that reports that failure."
+              "description": "Shown under the place search when the browser does not supply the visitor’s location after its “Find my location”. A full sentence, not a control label."
             },
             "expand": {
               "type": "string",
@@ -388,15 +378,10 @@
           "default": "Classes near %{city}",
           "description": "One-tap line under the search box on the atlas’s first screen, and the onward link out of a failure, naming the town guessed for the visitor; it opens classes near that town. `%{city}` = the guessed town’s name."
         },
-        "near_me": {
-          "type": "string",
-          "default": "Classes near me",
-          "description": "The same line on the first screen when no town is guessed; tapping it asks the browser for the visitor’s location."
-        },
         "locating": {
           "type": "string",
           "default": "Finding your location…",
-          "description": "The same line while the browser’s location request is out."
+          "description": "The “Find my location” option under the search box while the browser’s location request is out."
         }
       },
       "additionalProperties": false
@@ -442,33 +427,6 @@
           },
           "additionalProperties": false
         },
-        "sort": {
-          "type": "object",
-          "description": "The result sort menu. Each option key is looked up dynamically by its sort id.",
-          "properties": {
-            "label": {
-              "type": "string",
-              "default": "Sort",
-              "description": "Label of the sort menu."
-            },
-            "recommended": {
-              "type": "string",
-              "default": "Recommended",
-              "description": "Sort option: the default blend of distance and imminence."
-            },
-            "closest": {
-              "type": "string",
-              "default": "Closest",
-              "description": "Sort option: nearest first."
-            },
-            "soonest": {
-              "type": "string",
-              "default": "Soonest",
-              "description": "Sort option: next to start first."
-            }
-          },
-          "additionalProperties": false
-        },
         "country_site": {
           "type": "object",
           "description": "Shown when a search lands in a country the atlas does not list, and that country runs its own website (ERROR_POLICY['country-site']).",
@@ -504,6 +462,11 @@
               "type": "string",
               "default": "Filters",
               "description": "Filter view heading, and the name Back says for it."
+            },
+            "hide": {
+              "type": "string",
+              "default": "Hide",
+              "description": "Quiet button in the corner of the filter panel beside the map on a computer; it folds the panel away into a Filters button over the map. Screen readers hear it with the panel’s heading after it (“Hide Filters”)."
             },
             "clear": {
               "type": "string",
@@ -556,28 +519,6 @@
           },
           "additionalProperties": false
         },
-        "where": {
-          "type": "object",
-          "description": "The Where question at the top of the filters: finding classes near the visitor, and the place in scope.",
-          "properties": {
-            "label": {
-              "type": "string",
-              "default": "Where",
-              "description": "Section label of the Where question, above Near me and the tag naming the place in scope."
-            },
-            "near_me": {
-              "type": "string",
-              "default": "Near me",
-              "description": "Button in the Where question that lists the classes around the visitor’s location."
-            },
-            "scope": {
-              "type": "string",
-              "default": "%{near} within %{distance}, plus %{online} online",
-              "description": "Line under a searched place or Near me in the Where question, saying what the results hold. `%{near}` = in-person classes nearby; `%{distance}` = the radius, already formatted (“16 mi”, “25 km”); `%{online}` = online classes."
-            }
-          },
-          "additionalProperties": false
-        },
         "when": {
           "type": "object",
           "description": "The When question: the days, times of day, frequency and dates.",
@@ -607,7 +548,7 @@
               "type": "string",
               "renamedFrom": "filters.format.question",
               "default": "Online or in person",
-              "description": "Section label of the format question in the filter drawer, above its Online and In person options."
+              "description": "Section label of the format question in the filter drawer and the side filter panel, above its Online and In person options."
             }
           },
           "additionalProperties": false
@@ -654,6 +595,11 @@
               "renamedFrom": "filters.days.short_label",
               "default": "Day",
               "description": "Section label of the day-of-week question in the filter drawer, above the seven day buttons."
+            },
+            "any": {
+              "type": "string",
+              "default": "Any day",
+              "description": "The day field's text while no day is chosen, in the narrow filter panel where the days are a dropdown rather than seven buttons."
             }
           },
           "additionalProperties": false
@@ -996,7 +942,7 @@
             "report_details": {
               "type": "string",
               "default": "Report incorrect class details",
-              "description": "Link under a class that opens the report form, for a visitor who found something wrong in the listing."
+              "description": "Link under a class, for a visitor who found something wrong in the listing. Opens the correction panel on “What needs fixing?”."
             }
           },
           "additionalProperties": false
@@ -1152,6 +1098,16 @@
           "default": "Calendar",
           "description": "Calendar view heading, and the name Back says for it."
         },
+        "page_title": {
+          "type": "string",
+          "default": "Upcoming free meditation classes",
+          "description": "Inline embed’s page heading on the calendar of every class, with no place chosen. The place’s own version is `place_title`."
+        },
+        "place_title": {
+          "type": "string",
+          "default": "Upcoming free meditation classes in %{place}",
+          "description": "Inline embed’s page heading on a place’s calendar. `%{place}` = the country, region or town."
+        },
         "view_month": {
           "type": "string",
           "default": "Month",
@@ -1165,7 +1121,7 @@
         "view_list": {
           "type": "string",
           "default": "List",
-          "description": "View switch: the agenda list."
+          "description": "The inline toolbar's button from a calendar back to the list it was opened from."
         },
         "times_note": {
           "type": "string",

@@ -278,8 +278,8 @@ behavior.
 
 ## Localizing Mapbox's own control strings
 
-**The map passes no `locale` today.** Find-me is our own Button, named with
-`t('common.map.find_my_location')`, so it follows a mid-session switch. The one Mapbox
+**The map passes no `locale` today.** "Find my location" is the place search's own option, named
+with `t('common.map.find_my_location')`, so it follows a mid-session switch. The one Mapbox
 string a visitor meets is the credits toggle's name, left in Mapbox's English on purpose:
 it labels legally required credits, not a feature (sydevs/SahajCloud#1032).
 
@@ -373,36 +373,29 @@ mount order with Mapbox's own margins, and lining them up with a control of ours
 exactly the stylesheet rules above. So `MapCorner` is a single `useControl` whose element lays
 out its own children: a slot the map's `controls` prop portals into, then the credits.
 
-- **The controls are the `MapControls` organism, which knows nothing of Mapbox.** The full and
-  expanded maps hand it to the corner, `floating`: the filter buttons, or find-me in their place,
-  a floating `Button` drawing its name out of its end in a `HoverLabel`, the same pill shape as
-  the credits button opened. The inline map hands the corner nothing: the same
-  organism, `inline`, is the toolbar above that map, and its corner holds the credits alone.
+- **The controls are the floating filter buttons (`FilterMenus variant="floating"`), and
+  nothing else.** The full and expanded maps hand them to the corner (`CornerFilters`,
+  `FullInterface`). The inline map hands the corner nothing: its toolbar (`InlineColumns`) sits above
+  that map, and its corner holds the credits alone.
 - **The filter buttons show in the corner while `useFilterButtonsShown` holds** (the rule the
   Filters button and the list's filter tags read too): the panel sits beside the map, and
   neither the full-width calendar, the filters' own drawer, nor a class or its sign-up is on top.
   They cap their width against the map, which `globals.css` makes the size container, so they
   wrap rather than run under the side panel, and the credits move down under them as they do.
-  Find-me steps aside wherever they show (#542): their Where menu's Near me asks
-  the same question through the same control.
-- **The whole corner hides on `useMapControls().hidden`.** Today only the phone sheet's near-full
+- **The whole corner hides on `useMapCorner().hidden`.** Today only the phone sheet's near-full
   stop sets it, since there the sheet covers all of the corner but a sliver of its top; a drawer
   elsewhere leaves it clear or covers it whole. Anything else that covers the map, or takes these
   controls over itself, sets the same switch.
-- **Find-me drives Mapbox's `GeolocateControl` without showing it, from wherever its button
-  sits.** `Map.tsx` renders the control with `showButton={false}`, owns the request through
-  `useLocate`, and publishes `locate` on `useFindMe` (`Mapbox/find-me.ts`), so the
-  button can sit in the inline toolbar, outside the map, as well as in the corner. The blue dot,
-  the permission flow and the `onError` dialog are unchanged; the dialog hands focus back to the
-  button the store names. While the map is mounted, `useLocate` registers that control as the
-  locator's source (`hooks/use-locator.tsx`, one per map), so the filters' Near me asks through it
-  too and draws the same dot. One request is out at a time, a second ask shares it, and its phase
-  is one XState machine (`lib/locate-machine.ts`) every control reads — not the store — so a Near
-  me fix lights find-me too; each control still acts only on its own presses, and Near me raises
-  its failure alert only for its own. ⚠ Mapbox answers nothing once its control has left the map, so
-  unmounting rejects the request it was answering. A permission denied before the map loaded used
-  to leave Mapbox's button disabled and silent — `trigger()` asks anyway, so that case reaches the
-  dialog too.
+- **There is no find-me button on the map.** "Find my location" is the place search's own
+  option, offered when its field is focused. `Map.tsx` renders Mapbox's `GeolocateControl` with
+  `showButton={false}`, and while the map is mounted `useLocate` registers it as the locator's
+  source (`hooks/use-locator.tsx`, one per map), so the search's request draws the blue dot and
+  takes Mapbox's permission flow. One request is out at a time, a second ask shares it, and its
+  phase is one XState machine (`lib/locate-machine.ts`); the search field reports a failure in
+  place, and a fix that arrives after it gave up still opens the results around the visitor.
+  ⚠ Mapbox answers nothing once its control has left the map, so unmounting rejects the request
+  it was answering. A permission denied before the map loaded used to leave Mapbox's control
+  silent — `trigger()` asks anyway, so that case reaches the field's failure note too.
 - **The credits are Mapbox's own compact `AttributionControl`, in Mapbox's own look**, created
   inside the corner's element, under the controls, rather than added to the map, so nothing else
   on the map has to clear it sideways. Opened, it grows leftward from there. `globals.css` only

@@ -257,24 +257,72 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   flag, and remounts on collapse, re-framing as its controller arrives. They share the padding
   store: `MapboxControllerProvider inline` writes nothing, since the store's margin-only default
   is its padding, and the expanded map's provider gives that default back when it unmounts.
-- **The inline map's controls sit in a toolbar above it**, not on it: `InlineColumns` renders
-  the `MapControls` organism `inline`, with the filter buttons in their inline look, so the map's
-  own corner (`MapCorner`) holds the credits alone. Side by side the toolbar sits across from the
-  page heading, the two bottoms level, and sticks with the map. Over the filters' own view the
-  buttons give way to find-me, which reads the map's request off `useFindMe`; a class and its
-  sign-up leave the toolbar empty. A map-less embed has no toolbar. With the buttons there, the root view's header would hold nothing, so it draws
-  none (`useRootHeader`). Under `@lg` the row gives way to one Filters button opening every
-  question in a `Modal` (`<FilterMenus collapse>`), since a phone's wrapped row outgrew the map
-  strip under it.
+- **The inline map's controls sit in a toolbar above it** (`InlineColumns`), not on it, so the
+  map's own corner (`MapCorner`) holds the credits alone: a list's Calendar or the calendar's List,
+  then the filter buttons in their inline look. Only on the views whose results it filters — a
+  class, its sign-up and the filters' own view have none, and their map starts level with the
+  content. The page heading runs across the top; side by side, the toolbar starts level with the
+  content under it, and sticks with the map. "Find my location" is the place search's, offered
+  when its field is focused. A map-less embed has no toolbar. With the buttons there, the root
+  view's header would hold nothing, so it draws none (`useRootHeader`). The toolbar never wraps:
+  where the filter row would, it gives way to one Filters button opening every question in a
+  `Modal`. That is measured, not a breakpoint, since the row's width follows its answers: a hidden
+  copy of the row at its natural width is held against the room the toolbar leaves it
+  (`FilterMenus fit`, its story shows it). Stacked (under `@min-sy-cols:`), the toolbar sits under
+  the map strip, next to the list it narrows, and starts at the left edge, Clear ending the row;
+  beside a list, it sits above the map, the buttons over the map's right.
+- **A list's Calendar leads the inline toolbar, and the calendar's List takes its place.** The
+  view renders the control, since it needs the drawer's `dismiss`, and `InlineTools` portals it
+  into the toolbar's start (`hooks/use-inline-aside.tsx`). Where that row is not on screen — the
+  side filters at full width, a map-less embed — Calendar stays in the view's own row, and the
+  calendar's way back is Back, its switch holding Month and Week alone. A place page, the
+  search results and the online classes offer Calendar inline (`CalendarButton inlineOnly` for the
+  last two); outside the inline embed only a place page does, in its header. List steps back to
+  the list the calendar was opened from, or else replaces it with the place's own page.
+- **The place search sticks inline** (`sticky-search`, `globals.css`): on every list, the band
+  holding the field stays at the top of the screen, below the host's header, while the list
+  scrolls. Only the field: the guessed town's line under it (`LocationLine`) is a band of its own
+  that scrolls away with the list. The calendar's switch and dates stick the same way
+  (`data-sy-sticky`), and its day headings stick under them (`DayHeadingTop`, measured off the
+  band by `CalendarView`).
+- **Inline, the widget has no padding and, by default, no background.** The host pads its own
+  content, so `--spacing-gutter` is 0 inside the inline box and the text lines up with the
+  host's; the columns keep their own gap. The host's background shows through wherever the
+  widget's text clears 4.5:1 on it (`useHostSurface`, `host-surface.ts`, reading every ancestor's
+  background out through the shadow root); what must cover scrolling rows, the sticky bands and
+  footer, paints in that color (`--sy-surface`). Where the text would not clear it, or the page
+  paints an image or gradient behind it, the box takes the theme's own background, rounded, with
+  24px of padding to sit apart from the page. It is read again when the host restyles any element
+  the widget sits in (an observer on each ancestor's class and style) or the OS colour scheme
+  flips. `useInlineBox` is that box, for `InlineLayout` and the view
+  stories alike.
+- **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
+  z-index inside it — a sticky band, a pressed toggle — paints over the host's sticky header.
+  Keep in-flow z-indexes to the few levels they need (`z-[1]`, `z-[2]`); overlays portal to the
+  theme root, outside that box, and keep theirs.
+- **A calendar's page heading names its place** ("Upcoming free meditation classes in London",
+  `calendar.place_title`, off the `region` filter), and the view's own title gives way to it, as
+  a place page's does. An inline header band left holding only such a title is hidden with it
+  (`place-only-hidden`), so the band under it starts level with the toolbar.
+- **`filters=panel` puts every filter question open on the inline map's right**
+  (`FilterSidePanel`, through `SideFilters` in `InlineColumns`), from `@min-sy-panel:` (960px of
+  widget), where the toolbar's buttons step aside in CSS and the list column narrows to
+  `clamp(288px,30%,400px)` (the calendar keeps its share). The panel is mounted only where the
+  toolbar's row has gone (its measured height is 0), so its live counts are never taken off
+  screen. It shares the collapsed toolbar's modal
+  form (`FilterPanel`) with no "Show N classes", since the list it narrows is beside it. While it
+  shows, it adds its 256px to the camera's right padding, which the inline controller leaves at
+  the store default, and `--sy-map-end` moves Mapbox's right-hand corners in beside it, so the
+  credits and the wordmark stay in view. Read from `embed.config.filters`, set once by the loader.
 - **The inline map is a still picture** (`MapLayer onTap`): every gesture handler off, no pin
   hover, no tab stop, a `zoom-in` cursor, and a tap anywhere does what "Expand map" does, on every
   device. ⚠ Through
   react-map-gl's reconciled handler props, never `interactive={false}`, which is
   construction-only: `reuseMaps` hands the same instance to the expanded map.
-- **Whatever a view leads with starts level with the map.** The grid's row gap is the toolbar's
-  gap above the map, and the inline Drawer bands drop their top padding when first
-  (`drawer-style.ts`), so the first band's top is the map's top however the heading or the
-  toolbar wraps. No gap between the columns: the content's own gutter spaces it from the map.
+- **Whatever a view leads with starts level with the toolbar.** The heading spans the grid's
+  first row, and the inline Drawer bands drop their top padding when first (`drawer-style.ts`),
+  so the first band's top is the toolbar's top. No gap between the columns: the content's own
+  gutter spaces it from the map.
 - **Back sits above the page heading on every inline view**, labelled in full: `BackButton`
   renders into `InlineAbove` (`hooks/use-inline-aside.tsx`) wherever a view puts it, and
   `NavRow` keeps only the view's own controls. A class's page is headed by the class in its
@@ -283,7 +331,7 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   fact under a small label, and a Cost row (every class is free). Under Register there,
   `EventShareAndReport` shows the share targets themselves (`ShareRow`, so Share leaves the
   action row) and "Report incorrect class details", which opens the report form; the page path
-  names the class. The inline map's toolbar offers neither filters nor find-me on a class.
+  names the class. The inline map's toolbar offers no filters on a class.
 - **Beside the inline map, a class's Register and actions sit under it**, in `InlineColumns`'
   aside: `EventDetails` portals them there through `InlineAside` (`hooks/use-inline-aside.tsx`),
   and the map's square shrinks by the aside's height, so both stay in view while they stick.
@@ -296,7 +344,8 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   `useGrowHost` overrides the element's height rule and gives it back; `boxed` is its answer where
   an ancestor clips what grows, and WeMeditate's `/map` shell is the case that exists for.
   `headerOffset` says where the host's header ends, and `pageHasHeading` makes the page heading an
-  `h2` under a host `h1`. `useTooSmall` answers whether the box is too small to browse in (`fit.ts`
+  `h2` under a host `h1`, left out on the view the widget opened on (`InlineLayout`'s
+  `initialView`, followed through the home redirect's replace) but on a class or a calendar. `useTooSmall` answers whether the box is too small to browse in (`fit.ts`
   holds the floor): then the view shows its heading and "Expand map" alone, and the box goes on
   the readiness marker for SahajCloud's verifier. A frame counts as a box that cannot grow.
 - **The expanded dialog is module-private in `InlineEmbedView`.** It publishes itself as the

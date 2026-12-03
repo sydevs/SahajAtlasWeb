@@ -39,7 +39,7 @@ import {
   useIsShortViewport,
   useIsWide,
 } from '@/config/responsive'
-import { useBrowsedCountry, useMapControls, useSheetCover } from '@/config/store'
+import { useBrowsedCountry, useMapCorner, useSheetCover } from '@/config/store'
 import { frameElement, overlayContainer } from '@/lib/overlay'
 import {
   type StackEntry,
@@ -52,7 +52,6 @@ import {
   passablePlaces,
   placePathsOf,
   resolveStack,
-  viewLayerKey,
 } from '@/lib/shape'
 import { wakesSheetLoop } from '@/views/DrawerStack/sheet-wake'
 import { ViewLayer } from '@/views/DrawerStack/ViewLayer'
@@ -359,20 +358,20 @@ export function DrawerStack({
     return () => setSheetCover(null)
   }, [sheetCover, setSheetCover])
 
-  // The sheet's near-full stop covers the map's control column all but its top edge, which would
-  // show as a row of slivers above the sheet. Everywhere else a drawer either leaves the column
-  // clear or covers it whole. The inline column is no sheet, so it never hides the inline map's.
-  // Any sheet that tall cuts through the column, so it goes; the filters, a form over the page, also
-  // dim what is left of the map above them.
+  // The sheet's near-full stop covers the map's corner all but its top edge, which would show as
+  // a row of slivers above the sheet. Everywhere else a drawer either leaves the corner clear or
+  // covers it whole. The inline column is no sheet, so it never hides the inline map's.
+  // Any sheet that tall cuts through the corner, so it goes; the filters, a form over the page,
+  // also dim what is left of the map above them.
   const dimmed = canCollapse && sheetTall && top?.kind === 'filters'
-  const controlsHidden = canCollapse && sheetTall
-  const setControlsHidden = useMapControls((s) => s.setHidden)
+  const cornerHidden = canCollapse && sheetTall
+  const setCornerHidden = useMapCorner((s) => s.setHidden)
 
   useEffect(() => {
-    setControlsHidden(controlsHidden)
+    setCornerHidden(cornerHidden)
 
-    return () => setControlsHidden(false)
-  }, [controlsHidden, setControlsHidden])
+    return () => setCornerHidden(false)
+  }, [cornerHidden, setCornerHidden])
 
   // Mirrors the active sheet's live top onto the sheet itself, every frame, so what reads it
   // tracks a drag without waiting for the snap to settle (map plus mobile only). It is what
@@ -647,7 +646,7 @@ export function DrawerStack({
         {/* `initial={false}`: the first view takes over from the loading shapes already on
             screen, so it arrives without fading in from nothing. Later views still cross-fade. */}
         <AnimatePresence initial={false}>
-          <ViewLayer key={viewLayerKey(top)}>{topView}</ViewLayer>
+          <ViewLayer key={top?.path ?? '/'}>{topView}</ViewLayer>
         </AnimatePresence>
       </div>
     </DrawerContent>
@@ -684,14 +683,16 @@ export function DrawerStack({
   ) : null
 
   // Inline: the top view in the page's own flow. No cross-fade — two layers would have to
-  // overlap, and in flow they would stack instead.
+  // overlap, and in flow they would stack instead. Both boxes grow to the content column's full
+  // height, beside a taller map too, so a sticky band (`sticky-search`) rides the whole column
+  // rather than only its own content's height.
   if (inline) {
     return (
       <WidgetWidthContext.Provider value={isWide}>
         <DrawerControlContext.Provider value={control}>
-          <div ref={setContainer} className="flex flex-col">
+          <div ref={setContainer} className="flex flex-1 flex-col">
             <DrawerSlotsProvider mode="inline">
-              <div key={top?.path ?? '/'} className="flex flex-col">
+              <div key={top?.path ?? '/'} className="flex flex-1 flex-col">
                 {topView}
               </div>
             </DrawerSlotsProvider>

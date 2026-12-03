@@ -339,9 +339,9 @@ cover everything a host would notice since the widget was first deployed.
   40%; neither column goes under 352px. What the column shows fills its width, the registration form
   included. A class's Register and actions sit under the map; on a narrow widget, Register sticks to the
   bottom of the screen while the class is in view, and its actions follow its details. Above
-  the map, Where, When and Language buttons filter the classes, so the
-  map itself carries only its credits; under 512px wide, one Filters button opens every filter
-  in a modal instead. The inline map does not pan or zoom, and a tap anywhere on it opens the
+  the map, Online, When and Language buttons filter the classes, so the map itself carries only
+  its credits; where they would not fit on one line, one Filters button opens every filter in a
+  modal instead. The inline map does not pan or zoom, and a tap anywhere on it opens the
   expanded map. On every page the way back sits above the heading.
   A class's page is headed by the class's own name in its town, with larger, labelled facts beside the map; under its Register, a row of
   share targets and a link to report incorrect class details. A narrow widget stacks a short map strip above the classes; `map=false` shows
@@ -354,6 +354,25 @@ cover everything a host would notice since the widget was first deployed.
     element cannot grow, the widget scrolls inside it.
   - **`gestures=cooperative` is ignored.** The inline map takes no gestures, so your page always
     scrolls past it; you can drop the parameter.
+  - **A new, optional parameter, `filters=panel`**, shows every filter question at once, open on
+    the right of the map, instead of the Online, When and Language buttons above it. The list
+    narrows to 30% of the widget's width (288–400px) to give the map room. It takes a widget
+    960px wide or more; a narrower one keeps the buttons. Mapbox's credits and wordmark move in
+    beside the side panel. **No origin, CSP, storage or Permissions-Policy change.**
+  - **On a page with its own `<h1>`, the widget leaves its heading out on the view it opens on**,
+    which your title already names, and shows it as an `<h2>` once a visitor moves elsewhere. A
+    class or a calendar keeps its heading.
+  - **Inline, the widget draws no padding at its edges and, by default, no background**: your
+    page's own background shows through, and its text lines up with yours, so pad the element's
+    container as you would your own content. Where the widget's text would not read on your
+    background (under 4.5:1), it takes its own white or black background, rounded, with padding.
+  - **The map's "Find my location" button is gone.** The place search offers it when its field is
+    focused, with the same `geolocation` permission.
+  - **The widget is its own stacking context** (`isolation: isolate` on its inline box), so
+    nothing inside it — its sticky search or calendar controls — can paint over your page's own
+    sticky header, whatever its `z-index`. Menus and dialogs still open above your page.
+  - **The search results have one order, recommended, and no Sort menu.** A `sort=` left in the
+    route of a link already shared is ignored; the link still opens its search.
   - **The full-screen map, the contained map and the compact card are gone.** A deep link opens
     inline on its route instead of opening an overlay.
   - **A box too small to browse in shows the heading and "Expand map" alone**: under 280px wide,

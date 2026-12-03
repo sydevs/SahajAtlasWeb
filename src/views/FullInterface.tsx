@@ -12,7 +12,7 @@ import { MapboxControllerProvider } from '@/hooks/use-map-controller-mapbox'
 import { useTurnstileGuard } from '@/hooks/use-turnstile-guard'
 import { DrawerStack } from '@/views'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
-import { MapControls } from '@/components/organisms/MapControls'
+import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import api from '@/config/api'
 
 /**
@@ -157,35 +157,39 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
 }
 
 /**
+ * The full map's corner: the filter buttons, lifted off the map, while `useFilterButtonsShown`
+ * holds — the panel beside the map, and no view on top that asks or needs no filters.
+ */
+function CornerFilters() {
+  return useFilterButtonsShown() ? <FilterMenus variant="floating" /> : null
+}
+
+/**
  * The canvas and its curtain, filling whichever box takes the fixed layer: the viewport, the
  * expanded dialog, or the inline embed's map box. Inline fixed/inset, so the map always fills
  * its box behind the drawers, independent of Tailwind viewport-unit utility generation.
  *
  * `onTap` makes it a still picture that answers any tap (the inline map's expand).
- * `controls={false}` leaves the map's corner to its credits, for the inline map, whose controls sit
- * in the toolbar above it.
+ * `controls` stands in for the map's own controls in its corner, above the credits: the inline map,
+ * whose controls sit in the toolbar above it, hands it nothing, or the folded side filters' way
+ * back.
  */
 export function MapLayer({
   onTap,
-  controls = true,
+  cooperative,
+  controls = <CornerFilters />,
   action,
 }: {
   onTap?: () => void
-  controls?: boolean
+  /** Leave the wheel to the page (`Mapbox`'s `cooperative`). */
+  cooperative?: boolean
+  controls?: ReactNode
   /** The map's one action, bottom left, placed by Mapbox (`MapAction`). */
   action?: ReactNode
 }) {
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
-      <Mapbox
-        action={action}
-        controls={
-          controls && (
-            <MapControls filterMenus={<FilterMenus variant="floating" />} variant="floating" />
-          )
-        }
-        onTap={onTap}
-      />
+      <Mapbox action={action} controls={controls} cooperative={cooperative} onTap={onTap} />
       <MapCurtain />
     </div>
   )
@@ -202,7 +206,7 @@ export function MapProviders({
   children: ReactNode
   inline?: boolean
 }) {
-  // One locator for the map's find-me and the filters' Near me, gone with this map.
+  // One locator for the map's find-me and the place search's own, gone with this map.
   return (
     <LocatorProvider>
       {useWidgetMode().hasMap ? (

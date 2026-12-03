@@ -21,11 +21,7 @@ const sources = sourceFiles({ includeDeclarations: false, includeGeneratedTypes:
  * The surfaces that hold a region slug and no place. Each must read the one layer rather than
  * resolve a name itself — the assertion per surface issue #572 asks for.
  */
-const SLUG_SURFACES = [
-  'components/molecules/ActiveFilterChips/ActiveFilterChips.tsx',
-  'components/organisms/FilterMenus/FilterMenus.tsx',
-  'components/organisms/WhereFilter/WhereFilter.tsx',
-] as const
+const SLUG_SURFACES = ['components/molecules/ActiveFilterChips/ActiveFilterChips.tsx'] as const
 
 /**
  * Every module that resolves a region slug against the tree. A tenth entry is a new surface

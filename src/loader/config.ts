@@ -41,6 +41,12 @@ import { safeLoaderPath } from './literals'
 
 export type RoutingMode = 'query' | 'path'
 
+/**
+ * How the inline embed asks its filter questions on a wide box: `buttons`, a row of questions over
+ * the map; or `panel`, every question open at once in a panel on the map's right.
+ */
+export type FilterLayout = 'buttons' | 'panel'
+
 /** The query parameter the widget's route rides on, and the name of the boot-route setting. */
 export const ROUTE_PARAM = 'atlas'
 
@@ -79,6 +85,11 @@ export type LoaderConfig = {
    * the host's default view, so the widget stays lazy.
    */
   routeFromPage: boolean
+  /**
+   * `filters=panel`. A page's own layout, not the tenant's identity, so it is per embed: a site
+   * whose visitors know a filter sidebar can ask for one on the page that shows them.
+   */
+  filters: FilterLayout
 }
 
 /**
@@ -106,6 +117,9 @@ const enabled = (value: string | null): boolean => value !== 'false' && value !=
  * the client record.
  */
 const routingMode = (value: string | null): RoutingMode => (value === 'path' ? 'path' : 'query')
+
+/** A panel only when asked for by name, like `routing=path`; anything else keeps the buttons. */
+const filterLayout = (value: string | null): FilterLayout => (value === 'panel' ? value : 'buttons')
 
 /** Absent and empty are the same answer — an empty `locale=` is not a language, nor `theme=` a theme. */
 const text = (value: string | null): string | undefined => value || undefined
@@ -177,5 +191,6 @@ export function parseConfig(
     routing: routingMode(params.get('routing')),
     route,
     routeFromPage: fromPage,
+    filters: filterLayout(params.get('filters')),
   }
 }

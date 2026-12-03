@@ -348,6 +348,7 @@ export function DrawerToolbar({
         className: `${field ? `${RESULTS_BAND} px-gutter pb-2` : ''} ${className ?? ''}`,
       })}
       data-band="toolbar"
+      data-sy-field={field || undefined}
     >
       {children}
     </div>
@@ -468,7 +469,7 @@ export function DrawerFooter({
     <div
       ref={ref}
       className={slots.footer({
-        className: `${pinned ? 'fixed inset-x-0 bottom-[var(--sy-sheet-top,0px)] z-10 bg-background' : ''} ${stuck ? 'sticky bottom-0 z-10 bg-background' : ''} ${className ?? ''}`,
+        className: `${pinned ? 'fixed inset-x-0 bottom-[var(--sy-sheet-top,0px)] z-10 bg-background' : ''} ${stuck ? 'sticky bottom-0 z-10 bg-(--sy-surface,var(--color-background))' : ''} ${className ?? ''}`,
       })}
     >
       {children}

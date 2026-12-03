@@ -8,7 +8,6 @@ export {
   SkeletonField,
   SkeletonGroup,
   SkeletonHeader,
-  SkeletonLocation,
   SkeletonLine,
 } from './Skeleton'
 export type { SkeletonProps } from './Skeleton'

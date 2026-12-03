@@ -9,8 +9,7 @@ import type { BBox } from 'geojson'
 import type { CalendarViewName } from './calendar-view'
 
 import { WEEK_SEGMENT, isFullWidthCalendarView } from './calendar-view'
-import { filtersFromParams, filtersToParams } from './filters'
-import { sortFromParams, sortToParams } from './sort'
+import { type EventFilters, filtersFromParams, filtersToParams } from './filters'
 
 /**
  * Decodes a pathname — or a single segment — to the raw Unicode a `webPath` carries, segment
@@ -158,7 +157,7 @@ export const parseBounds = (value: string | null): [number, number, number, numb
  * everything except `?q`.
  *
  * SearchView's results boundary resets on this (issue #89). The place name is not part
- * of the query, so a change to it alone (Near me naming the place it found, just after
+ * of the query, so a change to it alone ("Find my location" naming the place it found, just after
  * navigating) must not retry a failing one. And it cannot reset on the
  * pathname, which the drawer boundary already keys on — every re-search and filter
  * change moves only the query string, so without a reset a single failure would pin
@@ -190,10 +189,10 @@ export const listResetKey = (params: URLSearchParams): string => {
 export const SEARCH_COUNTRY_PARAM = 'cc'
 
 /**
- * The URL-only state that survives a new place search: the applied filters and the
- * list sort, both presentation rather than location.
+ * The URL-only state that survives a new place search: the applied filters, which are
+ * presentation rather than location.
  *
- * Re-encoding through the two codecs from an EMPTY base drops the searched location
+ * Re-encoding through the filter codec from an EMPTY base drops the searched location
  * (`q`/`center`/`bbox`/`cc`) by construction. The caller then sets the new one. That
  * is what keeps the previous country's `?cc` out of the next search, where it would
  * offer the wrong country's website. A filter edit runs the other direction and
@@ -208,10 +207,7 @@ export const SEARCH_COUNTRY_PARAM = 'cc'
  * `revealKey`, so paging resets on its own (see `use-reveal`).
  */
 export const preserveSearchState = (params: URLSearchParams): URLSearchParams =>
-  sortToParams(
-    sortFromParams(params),
-    filtersToParams({ ...filtersFromParams(params), region: null }),
-  )
+  filtersToParams({ ...filtersFromParams(params), region: null })
 
 /** A searched place, in the terms the URL records it. */
 export type PlaceSearch = {
@@ -225,8 +221,7 @@ export type PlaceSearch = {
 }
 
 /**
- * The distance-ranked search route for a place, carrying the current filters and
- * sort across.
+ * The distance-ranked search route for a place, carrying the current filters across.
  *
  * This is one builder for the three things that can name a searched place — picking
  * one from the geocoder, accepting the IP suggestion, and pressing "find my
@@ -252,14 +247,6 @@ export const withQuery = (pathname: string, params: URLSearchParams | string): s
   return query ? `${pathname}?${query}` : pathname
 }
 
-/** The same place search, with the filter drawer still open over it. */
-export const placeFiltersPath = (params: URLSearchParams, place: PlaceSearch): string =>
-  placeSearchPath(params, place).replace('/search?', '/search/filters?')
-
-/** The current query with the searched place dropped, keeping the filters and sort. */
-export const noPlaceSearch = (params: URLSearchParams): string =>
-  preserveSearchState(params).toString()
-
 /**
  * The searched place as a short name — the leading part of `?q`, so "Prague, Czechia" reads
  * "Prague" — or `''` when nothing was searched. A whole address is noise in a one-line label.
@@ -273,6 +260,10 @@ export const searchedPlaceName = (q: string | null): string => (q ?? '').split('
  */
 export const calendarPath = (regionSlug?: string): string =>
   regionSlug ? `/calendar?region=${encodeURIComponent(regionSlug)}` : '/calendar'
+
+/** The calendar of what a filtered list shows: its filters, the region among them. */
+export const filteredCalendarPath = (filters: EventFilters): string =>
+  withQuery('/calendar', filtersToParams(filters))
 
 /** What an incoming pathname resolves to, keyed off its terminal segment. */
 export type ResolvedPath = { kind: 'region'; slug: string } | { kind: 'event'; id: number } | null
@@ -540,11 +531,3 @@ export const baseStackEntry = (entries: StackEntry[], hasMap = true): StackEntry
  */
 export const topViewKey = (pathname: string, hasMap = true): string =>
   viewIdentity(baseStackEntry(resolveStack(pathname), hasMap)) ?? '/'
-
-/**
- * The identity of the view layer on screen, which the drawer cross-fades on. The filter drawer
- * keeps one identity across its routes: Near me moves it from `/filters` to `/search/filters`
- * under an open form, and that must not fade the form out and back in.
- */
-export const viewLayerKey = (top: StackEntry | null | undefined): string =>
-  top?.kind === 'filters' ? 'filters' : (viewIdentity(top) ?? '/')

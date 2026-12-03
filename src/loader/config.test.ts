@@ -11,7 +11,9 @@ const at = (query: string, pageSearch = '') =>
 
 describe('parseConfig', () => {
   it('reads every documented parameter off the script URL', () => {
-    const config = at('?key=abc123&map=false&locale=fr&theme=dark&routing=path&atlas=/gb/london')
+    const config = at(
+      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&atlas=/gb/london&filters=panel',
+    )
 
     expect(config).toEqual({
       key: 'abc123',
@@ -21,6 +23,7 @@ describe('parseConfig', () => {
       routing: 'path',
       route: '/gb/london',
       routeFromPage: false,
+      filters: 'panel',
     })
   })
 
@@ -31,6 +34,7 @@ describe('parseConfig', () => {
       map: true,
       routing: 'query',
       routeFromPage: false,
+      filters: 'buttons',
     })
     expect(config.locale).toBeUndefined()
     expect(config.theme).toBeUndefined()
@@ -68,8 +72,21 @@ describe('parseConfig', () => {
       routing: 'query',
       route: undefined,
       routeFromPage: false,
+      filters: 'buttons',
     })
   })
+
+  it('reads filters=panel, every question open on the map', () => {
+    expect(at('?filters=panel').filters).toBe('panel')
+  })
+
+  // Only the named values ask for a panel: a misspelt or empty one keeps the buttons a host had.
+  it.each(['Panel', 'side', 'sidebar', 'column', 'buttons', '', 'true'])(
+    'keeps the filter buttons for filters=%s',
+    (value) => {
+      expect(at(`?filters=${value}`).filters).toBe('buttons')
+    },
+  )
 
   // The rule that exists so a typo can never silently switch off a flow the host relies on.
   describe('boolean parameters', () => {

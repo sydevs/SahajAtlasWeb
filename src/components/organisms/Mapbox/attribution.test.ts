@@ -75,7 +75,7 @@ describe('the Mapbox wordmark and attribution corners', () => {
 
       expect(theirs, `mapbox-gl's own .${name}`).toMatch(selector)
       expect(ours, `globals.css targets .${name}`).toMatch(
-        new RegExp(`\\.sy-map-controls [^{]*\\.${name}(?![\\w-])`),
+        new RegExp(`\\.sy-map-corner [^{]*\\.${name}(?![\\w-])`),
       )
     }
   })
@@ -93,28 +93,12 @@ describe('a refused location request', () => {
     expect(control, 'the GeolocateControl element').toMatch(/onError=\{/)
   })
 
-  it("is asked for by our own button, with Mapbox's own hidden", () => {
-    // Mapbox's button left visible would be a second find-me in the corner.
+  it("is asked for by the place search, with Mapbox's own button hidden", () => {
+    // Mapbox's button left visible would be a find-me in the corner the widget has dropped.
     expect(control, 'the GeolocateControl element').toContain('showButton={false}')
     expect(control).toContain('ref={locate.geolocateRef}')
     expect(read(LOCATE)).toMatch(
       /const control = geolocateRef\.current[\s\S]*?control\.trigger\(\)/,
-    )
-  })
-
-  it('opens a dialog that is a sibling of the map, not part of its subtree', () => {
-    // react-map-gl reconciles its children as map controls and sources; inside `<ReactMapGL>` the
-    // dialog would be reparented into mapbox's own container.
-    const [beforeMap, afterMap] = map.split('</ReactMapGL>')
-
-    expect(afterMap, 'markup after the map element').toContain('<Modal')
-    expect(beforeMap).not.toContain('<Modal')
-  })
-
-  it('hands focus back to the locate control on close', () => {
-    // Radix returns focus to a `Dialog.Trigger`, and this dialog has none.
-    expect(map.split('</ReactMapGL>')[1]).toMatch(
-      /onCloseAutoFocus=\{[\s\S]*?useFindMe\.getState\(\)\.button\?\.focus\(\)/,
     )
   })
 })

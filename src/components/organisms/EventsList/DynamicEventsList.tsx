@@ -24,7 +24,6 @@ import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
 import { useReveal } from '@/hooks/use-reveal'
 import { useSearchCountry } from '@/hooks/use-search-country'
-import { useSortOrder } from '@/hooks/use-sort'
 import { eventsQuery } from '@/config/api'
 
 export interface DynamicEventsListProps {
@@ -53,36 +52,30 @@ export function DynamicEventsList({
 
   // This query uses the shared `eventsQuery` factory, so the SearchView story
   // seeds the exact key this reads (see config/api). The key holds the
-  // quantized center, the filters, and the locale. It deliberately omits sort
-  // and the reveal count. Both are presentation concerns, re-applied
+  // quantized center, the filters, and the locale. It deliberately omits the
+  // order and the reveal count. Both are presentation concerns, re-applied
   // client-side below. A count in the key would trigger a refetch on every
   // press.
   const query = eventsQuery(latitude, longitude, filters, locale)
   const { data: events } = useSuspenseQuery(query)
 
-  // This applies the URL-selected ordering to the fetched list. It is memoized
-  // on the fetched reference, the order and the language, so re-sorting is a cheap
-  // client-side reorder, never a refetch. The query key above stays unchanged.
-  // It takes the base subtag, never the resolved locale: an event's language is ISO 639-1 (#223).
-  const order = useSortOrder()
-  const sorted = useMemo(
-    () => sortEvents(events, order, languageCode),
-    [events, order, languageCode],
-  )
+  // The recommended order, memoized on the fetched reference and the language, so a language
+  // switch is a cheap client-side reorder, never a refetch. It takes the base subtag, never the
+  // resolved locale: an event's language is ISO 639-1 (#223).
+  const sorted = useMemo(() => sortEvents(events, languageCode), [events, languageCode])
 
   // This tracks how much of the list is revealed. It is session state, keyed
   // by the result set, so it survives the drawer stack's remount-on-navigation:
   // opening an event and coming back keeps your place. It resets on a reload
-  // and whenever the key changes — a new place, an edited filter, a re-sort,
-  // or a language switch. `revealRows` splits the sorted set at the distance
+  // and whenever the key changes — a new place, an edited filter, or a
+  // language switch. `revealRows` splits the sorted set at the distance
   // boundary (tightened for events across a border from the searched
   // country), then slices to the count. Nothing here refetches. Every match
-  // stays in memory. The key comes from the events query key itself, plus the
-  // sort, which that key omits. This way, the reveal's notion of "the same
+  // stays in memory. The key is the events query key itself. This way, the reveal's notion of "the same
   // search" cannot drift from the fetch's. The center quantization lives in
   // one place.
   const searchCountry = useSearchCountry()
-  const { shown, showAll, pending, revealMore } = useReveal(revealKey(query.queryKey, order))
+  const { shown, showAll, pending, revealMore } = useReveal(revealKey(query.queryKey))
 
   // This is the searched place each card names in its distance line, read
   // ONCE here. A card that reads the URL directly subscribes the whole list

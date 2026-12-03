@@ -64,10 +64,6 @@ export type PageHeader = { title?: string; subtitle?: string }
  * What one page's header says. The page itself and the chrome that stands in for it while it
  * loads both read this, so neither can draw a line the other does not (#494), and a place is
  * named the same way wherever its data came from.
- *
- * RegionView's own "All classes are free" is not here: it holds only where that page lists
- * classes of its own, which the region tree never says. The online roll-up always lists some,
- * so its fallback does belong here.
  */
 export function pageHeader(
   kind: StackEntry['kind'] | undefined,
@@ -79,7 +75,7 @@ export function pageHeader(
     case 'online':
       return {
         title: t('online.title'),
-        subtitle: placeName(place, countryName) ?? t('common.chrome.all_classes_free'),
+        subtitle: placeName(place, countryName),
       }
     case 'register':
       return {

@@ -9,7 +9,7 @@ import { useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar, useDrawerMode } from '@/components/atoms/Drawer'
-import { FallbackPanel, ListToolbar, SortMenu } from '@/components/molecules'
+import { FallbackPanel, ListToolbar } from '@/components/molecules'
 import { EventHeader } from '@/components/organisms/EventDetails/EventHeader'
 import { eventTitlesQuery, regionQuery, regionsQuery } from '@/config/api'
 import { useWidgetMode } from '@/config/mode'
@@ -17,13 +17,12 @@ import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { classifyError, errorMessage } from '@/lib/report'
-import { baseStackEntry, nearestKnownRegion, resolveStack } from '@/lib/shape'
+import { baseStackEntry, calendarPath, nearestKnownRegion, resolveStack } from '@/lib/shape'
 import {
   LOADING_BODY_CLIP,
   SkeletonBody,
   SkeletonCalendarControls,
   SkeletonField,
-  SkeletonLocation,
 } from '@/components/organisms/Skeleton/Skeleton'
 import { skeletonShape } from '@/components/organisms/Skeleton/shape'
 import { CALENDAR_HEADER } from '@/views/CalendarView/calendar-chrome'
@@ -162,7 +161,7 @@ export function DrawerChrome({
     // field. There it is the escape hatch.
     const field = loading ? <SkeletonField /> : <SearchField />
 
-    // CountriesView's header, and its search band with the location line's room.
+    // CountriesView's header and its search band.
     if (!entry) {
       return (
         <>
@@ -174,10 +173,7 @@ export function DrawerChrome({
               </div>
             </DrawerHeader>
           )}
-          <DrawerToolbar field>
-            {field}
-            {loading && <SkeletonLocation />}
-          </DrawerToolbar>
+          <DrawerToolbar field>{field}</DrawerToolbar>
         </>
       )
     }
@@ -191,7 +187,7 @@ export function DrawerChrome({
           <ExpandSheetButton />
         </DrawerHeader>
         <DrawerToolbar>
-          <ListToolbar end={<SortMenu />}>
+          <ListToolbar>
             <FilterButton />
           </ListToolbar>
         </DrawerToolbar>
@@ -216,7 +212,11 @@ export function DrawerChrome({
     return (
       <DrawerHeader className={CALENDAR_HEADER}>
         {above && <BackButton />}
-        <SkeletonCalendarControls backRow={!(above && menusShown)} view={entry.view} />
+        <SkeletonCalendarControls
+          backRow={!(above && menusShown)}
+          title={!above}
+          view={entry.view}
+        />
       </DrawerHeader>
     )
   }
@@ -232,7 +232,7 @@ export function DrawerChrome({
       actions={
         entry.kind === 'region' && !notFound ? (
           <>
-            <CalendarButton regionSlug={entry.slug} />
+            <CalendarButton to={calendarPath(entry.slug)} />
             <FilterButton iconOnly />
           </>
         ) : entry.kind === 'calendar' ? (

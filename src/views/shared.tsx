@@ -3,11 +3,11 @@ import type { GeocodingFeature } from '@mapbox/search-js-core'
 import type { DependencyList, ReactNode } from 'react'
 import type { Event, Region } from '@/types'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigationType, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useQueries, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { CalendarDays, ChevronRight, Funnel, MapPin } from 'lucide-react'
+import { CalendarDays, ChevronRight, Funnel, LocateFixed, MapPin } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
@@ -23,15 +23,16 @@ import {
   regionsQuery,
   searchedRegionRoute,
 } from '@/config/api'
-import { useApproxLocation, useCameraHistory, useSearchFocus } from '@/config/store'
+import { useApproxLocation, useCameraHistory } from '@/config/store'
 import { useWidgetMode } from '@/config/mode'
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
+import { InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
 import { useNearMe } from '@/hooks/use-near-me'
+import { useLocateState } from '@/hooks/use-locator'
 import { useMapController } from '@/hooks/use-map-controller'
-import { deepActiveElement } from '@/lib/active-element'
 import { hasMapPoint } from '@/lib/camera'
 import { geocodeBounds, geocodeCountryCode, geocodeRegionIds } from '@/lib/geocode'
 import { atlasError } from '@/lib/report'
@@ -46,7 +47,6 @@ import {
   activeFilterCount,
   ancestorSlugs,
   atlasDepth,
-  calendarPath,
   cameFrom,
   filtersFromParams,
   isCanonicalPath,
@@ -121,7 +121,9 @@ export type DrawerTitleProps = {
  */
 export function DrawerTitle({ title, subtitle, note, isPlace = false }: DrawerTitleProps) {
   return (
-    <div className="min-w-0">
+    // A place's title with no line under it is marked whole, so an inline header band holding
+    // nothing else gives way with it (`place-only-hidden`).
+    <div className="min-w-0" data-sy-place={(isPlace && !subtitle && !note) || undefined}>
       {/* Wraps rather than truncates: beside a header's icons a 20px name such as "North of
           England" runs out of room on a phone, and a cut place name is the one thing a
           visitor came to read. `break-words` reaches the one a wrap cannot fit either way. */}
@@ -154,19 +156,25 @@ export const HEADER_CONTROL = { variant: 'ghost', isIconOnly: true, size: 'sm' }
 export const HEADER_EDGE = 'last:-me-1.5 pointer-coarse:last:-me-3'
 
 /**
- * "Calendar" on a place page: the calendar scoped to that place. Where the page was opened
- * from that calendar, this steps back to it, so flipping between the two never piles up entries
- * behind Back.
+ * "Calendar" on a list: the calendar of what it lists (`to`). Where the list was opened from that
+ * calendar, this steps back to it, so flipping between the two never piles up entries behind Back.
+ *
+ * Inline, it leads the toolbar above the map, or stays in the view's row where that toolbar is not
+ * on screen. `inlineOnly` is for a list that offers it only in the inline embed: the search
+ * results and the online classes. A place page offers it everywhere.
  */
-export function CalendarButton({ regionSlug }: { regionSlug: string }) {
+export function CalendarButton({ to, inlineOnly = false }: { to: string; inlineOnly?: boolean }) {
   // Renders in the fallback chrome too, so it must not suspend (see `HEADER_CONTROL`).
   const { t } = useTranslation()
   const navigate = useAtlasNavigate()
   const location = useLocation()
   const { dismiss } = useDrawerControl()
-  const to = calendarPath(regionSlug)
+  const toolbar = useInlineTools() !== null
+  const inline = useDrawerMode() === 'inline'
 
-  return (
+  if (inlineOnly && !inline) return null
+
+  const button = (
     <Button
       className="shrink-0"
       color="primary"
@@ -178,6 +186,8 @@ export function CalendarButton({ regionSlug }: { regionSlug: string }) {
       {t('calendar.title')}
     </Button>
   )
+
+  return toolbar ? <InlineTools>{button}</InlineTools> : button
 }
 
 // A sheet pulled down to its peek says how to raise it again. The handle does this too, but a
@@ -274,61 +284,23 @@ export function FilterButton({
 // behaviour that used to live in the removed SearchBar.
 /**
  * Where the place search stands, for the location line under it: the first screen (`'home'`),
- * or a place page's region. Left out, the field stands alone.
+ * or a place page's region.
  */
 export type SearchNear = 'home' | Pick<Region, 'level' | 'countryCode' | 'center'>
 
-export function SearchField({
-  label,
-  near,
-}: Pick<MapSearchProps, 'label'> & {
-  /** Hang the location line under the field, for this page (`LocationLine` decides if it shows). */
-  near?: SearchNear
-} = {}) {
+export function SearchField({ label }: Pick<MapSearchProps, 'label'> = {}) {
   const { t } = useTranslation()
-  const box = useRef<HTMLDivElement>(null)
-
-  // Takes focus when asked to (`useSearchFocus`), on mount or while already on screen beside the
-  // filter buttons. The geocoder renders its input a moment after mounting, so this watches for it
-  // rather than waiting a set time, as `Modal`'s first-field focus does. The request is cleared only
-  // once the input has the focus, so the field's own re-render cannot drop it first.
-  useEffect(() => {
-    const host = box.current
-
-    if (!host) return
-
-    let watch: MutationObserver | undefined
-    const focusInput = () => {
-      const input = host.querySelector('input')
-
-      if (!input) return false
-      input.focus({ preventScroll: true })
-      useSearchFocus.getState().consume()
-
-      return true
-    }
-    const take = () => {
-      if (!useSearchFocus.getState().requested || focusInput()) return
-      watch?.disconnect()
-      watch = new MutationObserver(() => focusInput() && watch?.disconnect())
-      watch.observe(host, { childList: true, subtree: true })
-    }
-
-    take()
-    const unsubscribe = useSearchFocus.subscribe(take)
-
-    return () => {
-      unsubscribe()
-      watch?.disconnect()
-    }
-  }, [])
   const navigate = useAtlasNavigate()
   const queryClient = useQueryClient()
   const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
+  // A refused location's note, closed by its × or by a place picked in the field.
+  const [failureClosed, setFailureClosed] = useState(false)
 
   const handleSelect = useCallback(
     (value: GeocodingFeature) => {
+      setFailureClosed(true)
+
       const kept = preserveSearchState(searchParams)
       const ids = geocodeRegionIds(value)
       const region = searchedRegionRoute(
@@ -350,7 +322,7 @@ export function SearchField({
       if (region && region.id === ids[0]) return
 
       navigate(
-        // `placeSearchPath` carries the active filters and sort across and
+        // `placeSearchPath` carries the active filters across and
         // resets the searched location — one builder shared with the IP
         // suggestion and the geolocate control, so none of the three can
         // forget half of it.
@@ -369,33 +341,58 @@ export function SearchField({
     [navigate, pathname, queryClient, searchParams],
   )
 
-  // After a refused location the line is gone, and the cursor goes to the field, unless the
-  // visitor has already put it somewhere else.
-  const focusFieldUnlessMoved = useCallback(() => {
-    const focused = deepActiveElement()
-
-    if (!focused || focused === document.body) {
-      box.current?.querySelector<HTMLInputElement>('input')?.focus()
-    }
-  }, [])
+  // A map-less embed promises no Mapbox calls, so there it searches the coordinates unnamed.
+  const { hasMap } = useWidgetMode()
+  const nearMe = useNearMe({
+    naming: hasMap,
+    onPlace: (place) => navigate(placeSearchPath(searchParams, place)),
+  })
+  const locating = nearMe.status === 'locating'
+  const failed = nearMe.status === 'failed' && !failureClosed
+  // The empty field's offer. While a refusal's note shows, the note answers instead.
+  const nearMeOffer = failed ? undefined : (
+    <button
+      data-near-offer
+      data-vaul-no-drag
+      aria-busy={locating || undefined}
+      className="flex w-full items-center gap-2.5 px-4 py-3 text-start text-sm text-foreground focus-ring hover:bg-gray-3"
+      type="button"
+      onClick={() => {
+        setFailureClosed(false)
+        nearMe.locate()
+      }}
+    >
+      {locating ? (
+        <Spinner decorative color="current" size="sm" />
+      ) : (
+        <LocateFixed aria-hidden className="shrink-0 text-primary-11" size={18} />
+      )}
+      <span className="truncate">
+        {t(locating ? 'countries.locating' : 'common.map.find_my_location')}
+      </span>
+    </button>
+  )
 
   // A `search` landmark, named from the widget's own translations. The widget as a whole is one
   // `region` on the host's page (`Widget.tsx`), and each drawer is a named dialog, so this is what
   // lets a screen-reader viewer tell the place search from the results under it and from the
   // Filters dialog beside it (#432). The name is the field's, not the view's: `SearchView` is
   // itself a dialog called Search.
-  const field = (
-    <div ref={box} aria-label={t('search.chrome.title')} className="min-w-0 flex-1" role="search">
-      <MapSearch label={label} onSelect={handleSelect} />
-    </div>
-  )
-
-  if (!near) return field
-
   return (
     <div className="min-w-0 flex-1">
-      {field}
-      <LocationLine near={near} onRefused={focusFieldUnlessMoved} />
+      <div aria-label={t('search.chrome.title')} role="search">
+        <MapSearch label={label} whenEmpty={nearMeOffer} onSelect={handleSelect} />
+      </div>
+      {failed && (
+        <Alert
+          className="mt-1.5"
+          closeLabel={t('common.chrome.close')}
+          color="neutral"
+          description={t('common.map.location_failed')}
+          size="sm"
+          onClose={() => setFailureClosed(true)}
+        />
+      )}
     </div>
   )
 }
@@ -559,102 +556,75 @@ export function EmptyEventList() {
 }
 
 /**
- * The location line under the place search: one obvious way to classes near the visitor. With a
- * guessed town it offers it ("Classes near Prague ›"), and its × removes a wrong guess for the
- * visit. On the first screen a line with no guess asks for the visitor's position instead
- * ("Classes near me ›"), through the filters' Near me; a refusal takes the line away.
+ * The guessed town under the place search ("Classes near Prague ›"), for a visitor who has not
+ * searched yet. A band of its own after the field's, so only the field sticks inline
+ * (`sticky-search`) and this scrolls away with the list. The field's "Find my location" offer
+ * covers it while open (`globals.css`). Its × removes a wrong guess for the visit. Framed as a guess, never "your
+ * location", and asks the browser for nothing: the field's own button does that.
  *
  * Shown only where it helps: the first screen, and another country's page. Never a region, a
  * city or the visitor's own country, never during a place search, nor where nothing is within
  * reach of the guess (`shouldShowGeolocationPrompt`).
  */
-function LocationLine({ near, onRefused }: { near: SearchNear; onRefused: () => void }) {
+export function LocationLine({ near }: { near: SearchNear }) {
   const { t } = useTranslation()
   const navigate = useAtlasNavigate()
   const [searchParams] = useSearchParams()
   const { countryName } = useLocale()
-  const { hasMap } = useWidgetMode()
   const guess = useApproxLocation((s) => (s.dismissed ? undefined : s.location?.place))
   const countryCode = useApproxLocation((s) => s.location?.countryCode)
   const dismiss = useApproxLocation((s) => s.dismiss)
   const { data: geojson } = useQuery(geojsonQuery())
-  const home = near === 'home'
-  const regionCenter = home ? undefined : near.center
-  const shown = locationLineHere(near, countryCode)
-  // The filters' Near me, here as a line: a map-less embed promises no Mapbox calls, so there it
-  // searches the coordinates unnamed.
-  // A refusal takes the line away, so the cursor goes to the search.
-  const { status, locate } = useNearMe({
-    naming: hasMap,
-    onPlace: (place) => navigate(placeSearchPath(searchParams, place)),
-    onRefused,
-  })
-
-  const activeSearch = hasActivePlaceSearch(searchParams)
+  // While the field's button is finding the visitor, the guess would be a second answer.
+  const { phase } = useLocateState()
+  const regionCenter = near === 'home' ? undefined : near.center
   const offer =
-    shown &&
+    locationLineHere(near, countryCode) &&
     guess &&
-    status !== 'locating' &&
+    phase !== 'locating' &&
     shouldShowGeolocationPrompt({
       guess: guess.center,
       dismissed: false,
-      activeSearch,
+      activeSearch: hasActivePlaceSearch(searchParams),
       geojson,
       regionCenter,
     })
       ? guess
       : null
 
-  const accept = () => {
-    if (!offer) return
+  if (!offer) return null
 
-    // The searched-country marker SearchField writes, so a guess in a program-less country gets
-    // the country-site offer too.
+  // The searched-country marker SearchField writes, so a guess in a program-less country gets
+  // the country-site offer too.
+  const accept = () =>
     navigate(placeSearchPath(searchParams, guessedPlace(offer, countryCode, countryName)))
-  }
-
-  // With a guess, the line waits for the feed that decides whether the guess is worth offering,
-  // rather than asking for the device's position first and swapping under the visitor's finger.
-  const judging = guess !== undefined && geojson === undefined
-  const askLine = home && !activeSearch && !judging && status !== 'failed'
-  const busy = status === 'locating'
-  // The × removes a guess; a line that only asks has nothing to remove.
-  const close = offer
-    ? { closeLabel: t('search.a11y.dismiss_nearby_prompt'), onClose: dismiss }
-    : { closeLabel: undefined, onClose: undefined }
 
   return (
-    <>
-      {(offer || askLine) && (
-        // Framed as a guess, never "your location"; polite, since nobody asked for it.
-        <Alert
-          className="mt-1.5 gap-2.5 ps-3 pe-1"
-          color="secondary"
-          icon={busy ? <Spinner size="sm" /> : <MapPin size={18} />}
-          size="sm"
-          title={
-            <button
-              data-vaul-no-drag
-              className="touch-target relative flex w-full items-center gap-1 text-start focus-ring hover:underline disabled:no-underline"
-              disabled={busy}
-              type="button"
-              onClick={offer ? accept : locate}
-            >
-              <span className="truncate">
-                {offer
-                  ? t('countries.near_city', { city: offer.city })
-                  : busy
-                    ? t('countries.locating')
-                    : t('countries.near_me')}
-              </span>
-              {!busy && (
-                <ChevronRight aria-hidden className="shrink-0 rtl:-scale-x-100" size={16} />
-              )}
-            </button>
-          }
-          {...close}
-        />
-      )}
-    </>
+    // The field's band's width and gutter (`DrawerToolbar field`).
+    <div
+      data-location-line
+      className="mx-auto w-full max-w-[var(--sy-content-max,512px)] shrink-0 px-gutter pb-2"
+    >
+      {/* Polite, since nobody asked for it. */}
+      <Alert
+        className="gap-2.5 ps-3 pe-1"
+        closeLabel={t('search.a11y.dismiss_nearby_prompt')}
+        color="secondary"
+        icon={<MapPin size={18} />}
+        size="sm"
+        title={
+          <button
+            data-vaul-no-drag
+            className="touch-target relative flex w-full items-center gap-1 text-start focus-ring hover:underline"
+            type="button"
+            onClick={accept}
+          >
+            <span className="truncate">{t('countries.near_city', { city: offer.city })}</span>
+            <ChevronRight aria-hidden className="shrink-0 rtl:-scale-x-100" size={16} />
+          </button>
+        }
+        onClose={dismiss}
+      />
+    </div>
   )
 }

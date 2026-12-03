@@ -1,12 +1,13 @@
-import { Suspense, useMemo, useRef } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { DateTime } from 'luxon'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, List } from 'lucide-react'
 
 import { MonthView } from './MonthView'
 import { WeekList } from './WeekList'
+import { DayHeadingTop } from './EntryList'
 import { CALENDAR_HEADER, calendarControls } from './calendar-chrome'
 
 import { Button } from '@/components/atoms/Button'
@@ -17,7 +18,9 @@ import api, { regionsQuery } from '@/config/api'
 import { regionRoute } from '@/config/api/fetch'
 import { useIsWideWidget } from '@/config/responsive'
 import { useCalendarPosition } from '@/config/store'
+import { useElementHeight } from '@/hooks/use-element-height'
 import { useEventFilters } from '@/hooks/use-filters'
+import { InlineTools } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
 import {
   type CalendarViewName,
@@ -94,10 +97,13 @@ function CalendarHeader({
   view,
   week,
   fullWidth,
+  controlsRef,
 }: {
   view: CalendarViewName
   week: CalendarWindow
   fullWidth: boolean
+  /** The switch and dates' row, whose band the day headings stick under inline. */
+  controlsRef: (node: HTMLDivElement | null) => void
 }) {
   const { t } = useTranslation()
   const { formatLocale } = useLocale()
@@ -127,10 +133,12 @@ function CalendarHeader({
 
   const pick = (day: string) => (isWeek ? setView('week', weekFrom(day, today)) : setFocused(day))
 
-  // The place's own list. Opened from it, the calendar steps back to it, so flipping between the
-  // two never piles up entries behind Back.
+  // The list it was opened from — the place's own, the search results or the online classes —
+  // which it steps back to, so flipping between the two never piles up entries behind Back. Opened
+  // from anywhere else, the place's own list.
+  const lists = [place.path, '/search', `${place.path === '/' ? '' : place.path}/online`]
   const goToList = () =>
-    cameFrom(location, place.path)
+    lists.some((route) => cameFrom(location, route))
       ? dismiss()
       : navigate(place.path, { replace: true, state: location.state })
 
@@ -144,7 +152,6 @@ function CalendarHeader({
   }
 
   const switchTo = (next: string) => {
-    if (next === 'list') return goToList()
     if (next !== 'month' && next !== 'week') return
     // The Month opens on the Week's first day.
     if (next === 'month' && isWeek) setFocused(week.start)
@@ -166,11 +173,21 @@ function CalendarHeader({
           </div>
         )}
       </div>
+      {/* Inline, the way back to the list also leads the toolbar above the map, where a list's
+          Calendar sits. */}
+      <InlineTools>
+        <Button className="shrink-0" color="primary" size="sm" variant="flat" onClick={goToList}>
+          <List aria-hidden size={18} />
+          {t('calendar.view_list')}
+        </Button>
+      </InlineTools>
       {/* Pulled down to the peek, the way to raise the sheet again, as every other header has. */}
       <ExpandSheetButton />
-      <DrawerTitle title={place.name ?? t('calendar.title')} />
+      {/* Inline, the page heading names the calendar's place, so this gives way to it. */}
+      <DrawerTitle isPlace title={place.name ?? t('calendar.title')} />
 
-      <div className={calendarControls({ week: isWeek })}>
+      {/* Marks the band that sticks inline with the switch and the dates (`sticky-search`). */}
+      <div ref={controlsRef} data-sy-sticky className={calendarControls({ week: isWeek })}>
         <ToggleGroup
           joined
           aria-label={t('calendar.title')}
@@ -180,8 +197,6 @@ function CalendarHeader({
         >
           <ToggleGroupItem value="month">{t('calendar.view_month')}</ToggleGroupItem>
           <ToggleGroupItem value="week">{t('calendar.view_week')}</ToggleGroupItem>
-          {/* The place's own list, so a visitor moves between the two from the one switch. */}
-          <ToggleGroupItem value="list">{t('calendar.view_list')}</ToggleGroupItem>
         </ToggleGroup>
 
         <div className="flex items-center gap-0.5">
@@ -250,24 +265,43 @@ export function CalendarView({ view }: { view: CalendarViewName }) {
   const inline = useDrawerMode() === 'inline'
   const isWide = useIsWideWidget()
   const fullWidth = !inline && isFullWidthCalendarView(isWide, view)
+  // Inline the controls' band sticks under the host's header (`sticky-search`), so the day
+  // headings stick under the band (`DayHeadingTop`): its own top (`--sy-stick-top`), plus its
+  // height.
+  const [band, setBand] = useState<HTMLElement | null>(null)
+  const adoptControls = useCallback(
+    (node: HTMLDivElement | null) => setBand(node?.closest<HTMLElement>('[data-band]') ?? null),
+    [],
+  )
+  const bandHeight = useElementHeight(band)
+  const dayTop = inline ? `calc(var(--sy-stick-top, 16px) + ${bandHeight}px)` : undefined
+  // What the list shows: a new one, picked with the controls stuck over a list scrolled away
+  // under them, starts from its own top rather than somewhere in its middle.
+  const month = useFocusedDate().slice(0, 7)
+  const shown = filtersKey(filters)
+  const listing = `${view}|${week.start}|${month}|${shown}`
+
+  useScrollToTopOnChange(inline ? band : null, listing)
 
   return (
     <>
       <DrawerHeader className={CALENDAR_HEADER}>
-        <CalendarHeader fullWidth={fullWidth} view={view} week={week} />
+        <CalendarHeader controlsRef={adoptControls} fullWidth={fullWidth} view={view} week={week} />
       </DrawerHeader>
       {/* Full width, the filter buttons in the header name every answer. */}
       {!fullWidth && <ActiveFilterChips filters={chosen(filters)} />}
       {/* The body owns the `['calendar', …]` read, so a failed read keeps the working header
           above it rather than escalating to the drawer boundary (#89). `resetKeys` moves it on
           when the filters do (`listResetKey`, lib/shape/path.ts). */}
-      <ResetErrorBoundary FallbackComponent={DrawerErrorBody} resetKeys={[filtersKey(filters)]}>
-        {/* Below the header, so the body's placeholder alone: the drawer's own fallback draws
-            the same month, so the two hand over without a change. */}
-        <Suspense fallback={<DrawerLoadingBody body={view} />}>
-          <CalendarBody filters={filters} view={view} week={week} />
-        </Suspense>
-      </ResetErrorBoundary>
+      <DayHeadingTop value={dayTop}>
+        <ResetErrorBoundary FallbackComponent={DrawerErrorBody} resetKeys={[shown]}>
+          {/* Below the header, so the body's placeholder alone: the drawer's own fallback draws
+              the same month, so the two hand over without a change. */}
+          <Suspense fallback={<DrawerLoadingBody body={view} />}>
+            <CalendarBody filters={filters} view={view} week={week} />
+          </Suspense>
+        </ResetErrorBoundary>
+      </DayHeadingTop>
     </>
   )
 }
@@ -344,4 +378,27 @@ function CalendarBody({
       </DrawerBody>
     </>
   )
+}
+
+/**
+ * Brings a stuck band's column back to its top when `key` changes. Only while the band is stuck:
+ * a visitor who has not scrolled past it is already at the top. The column carries the scroll
+ * margin that leaves it under the host's header (`sticky-search`), so whichever box scrolls the
+ * page, the host's or a framed one, lands it the same way.
+ */
+function useScrollToTopOnChange(band: HTMLElement | null, key: string) {
+  const last = useRef(key)
+
+  useEffect(() => {
+    if (key === last.current) return
+    last.current = key
+    if (!band) return
+
+    const column = band.closest<HTMLElement>('.sticky-search > *')
+    const stickTop = parseFloat(getComputedStyle(band).top)
+
+    if (column && column.getBoundingClientRect().top < stickTop) {
+      column.scrollIntoView({ block: 'start' })
+    }
+  }, [band, key])
 }

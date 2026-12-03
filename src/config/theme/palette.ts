@@ -192,6 +192,14 @@ const SELECTED_DELTA = 0.2
 // which is fixed rather than tenant-wired.
 const APP_BACKGROUND: Record<ThemeMode, string> = { light: '#ffffff', dark: '#121212' }
 
+/**
+ * Whether `text` reads as body copy on `background`: WCAG AA, the panel text's own 4.5:1. Both are
+ * any colour colord parses. For the inline embed's check of a host's page (`host-surface.ts`), so
+ * colord stays in this file.
+ */
+export const readsOn = (text: string, background: string): boolean =>
+  colord(text).contrast(background) >= PANEL_TEXT_RATIO
+
 // Step 11 is panel text, and `text-*-11` on `bg-*-3` is its common pairing. Step 3
 // is the worst of the three in both modes, so checking all three costs nothing and
 // states the rule rather than its shortcut.

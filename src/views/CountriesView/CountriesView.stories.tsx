@@ -28,8 +28,8 @@ const LOCATIONS = {
 type LocationKey = keyof typeof LOCATIONS
 
 /**
- * CountriesView — the root screen. Its title and filter, the place search with the location line
- * under it ("Classes near Cambridge", or "Classes near me" without a guessed town), an "Online
+ * CountriesView — the root screen. Its title and filter, the place search with the guessed town
+ * under it ("Classes near Cambridge"; "Find my location" opens under the empty field), an "Online
  * classes" entry with its count read from the feed, then the global country list, the visitor's
  * own country first and the rest busiest first.
  *

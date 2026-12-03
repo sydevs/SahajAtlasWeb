@@ -1,5 +1,5 @@
 import type { FeatureCollection, Geometry } from 'geojson'
-import type { GeoJSONSource } from 'mapbox-gl'
+import type { GeoJSONSource, Map as MapboxMap } from 'mapbox-gl'
 import type { Geojson } from '@/types'
 import type { DisplayableEvent } from '@/hooks/use-event-display'
 
@@ -31,7 +31,6 @@ import {
   LAYER_IDS,
   type SymbolLayerProps,
 } from './layers'
-import { useFindMe } from './find-me'
 import { MapAction, MapCorner } from './MapCorner'
 import { mapWorldview, syncMapLanguage } from './map-language'
 import { loadMapLib } from './map-lib'
@@ -39,8 +38,6 @@ import { markerColors, registerMarkerImages } from './markers'
 import { useLocate } from './use-locate'
 import { pinPopoverPlacement, type PopoverAnchor } from './pin-popover'
 
-import { Button } from '@/components/atoms/Button'
-import { Modal, ModalClose, ModalContent, ModalFooter } from '@/components/atoms/Modal'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { useCameraSettled, useCameraTarget, useViewState, type MapPoint } from '@/config/store'
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
@@ -252,17 +249,40 @@ const STILL = {
 } as const
 
 /**
+ * Leave the wheel and one-finger drags to the page, or take them back. ⚠ Mapbox's own setter only
+ * flips a flag, and its "Use ⌘ + scroll to zoom" notices are built when the wheel and drag handlers
+ * are switched on: flipped alone, the next Ctrl + wheel throws on the missing notice. So each
+ * handler that is on goes off and on around it; one a still map has off stays off.
+ */
+function setCooperative(map: MapboxMap, on: boolean) {
+  if (Boolean(map.getCooperativeGestures()) === on) return
+  const live = [map.scrollZoom, map.dragPan].filter((handler) => handler.isEnabled())
+
+  live.forEach((handler) => handler.disable())
+  map.setCooperativeGestures(on)
+  live.forEach((handler) => handler.enable())
+}
+
+/**
  * @param onTap Makes the map a still picture whose every tap or click calls this (the inline map's
  *   expand): no pan, zoom or pin, and no tab stop, since the map's action is the keyboard's way in.
- * @param controls What sits in the map's top-right corner above the credits (`MapControls`). The
- *   inline map has none: its controls sit in the toolbar above it.
+ * @param cooperative Leaves the wheel to the page, zooming only on Ctrl/⌘ + wheel: the inline map
+ *   with a mouse, which sits partway down a page the visitor scrolls.
+ * @param controls What sits in the map's top-right corner above the credits: the full map's
+ *   floating filter buttons, or on the inline map the folded side filters' Filters button.
  * @param action The map's one action, bottom left: the inline map's "Expand map".
  */
 export function Mapbox({
   onTap,
+  cooperative = false,
   controls,
   action,
-}: { onTap?: () => void; controls?: ReactNode; action?: ReactNode } = {}) {
+}: {
+  onTap?: () => void
+  cooperative?: boolean
+  controls?: ReactNode
+  action?: ReactNode
+} = {}) {
   let navigate = useAtlasNavigate()
   const { mapbox, padding, moveMap } = useMapbox()
   // ⚠ Not `zoom`, `latitude` or `longitude`: the map is uncontrolled, so nothing here draws from
@@ -275,10 +295,7 @@ export function Mapbox({
       setViewState: s.setViewState,
     })),
   )
-  // `t` comes from `useLocale`. It already holds one for the default (`common`)
-  // namespace. A second `useTranslation` here would double the i18next
-  // subscription on the app's hottest render path.
-  const { t, locale, languageCode } = useLocale()
+  const { locale, languageCode } = useLocale()
   const { theme } = useTheme()
 
   // The labels follow the widget's locale through a switch, not only at construction.
@@ -297,19 +314,13 @@ export function Mapbox({
 
   const { data } = useQuery(geojsonQuery())
 
-  // "Find my location" opens the results centered on the visitor, rather
-  // than just moving the camera. See the hook, and the `followUserLocation`
-  // note on the control below. This component gives the hook the feed,
-  // since the feed is already available here. The hook frames around the
-  // nearest classes in it.
+  // The map's control answers the place search's "Find my location" while it is mounted
+  // (`use-locate.ts`). A fix that arrives after its request gave up opens the results centered on
+  // the visitor, rather than just moving the camera. See the hook, and the `followUserLocation`
+  // note on the control below. This component gives the hook the feed, since the feed is already
+  // available here. The hook frames around the nearest classes in it.
   const geolocateToSearch = useGeolocateToSearch(data)
   const locate = useLocate(geolocateToSearch)
-
-  // Published, so the find-me button can render outside the map, in the inline toolbar.
-  useEffect(() => {
-    useFindMe.setState({ locate: locate.locate })
-  }, [locate.locate])
-  useEffect(() => () => useFindMe.setState({ locate: null }), [])
 
   // The tenant's resolved palette, as `BrandTheme` painted the UI from it.
   //
@@ -404,6 +415,12 @@ export function Mapbox({
     canvas.style.cursor = still ? 'zoom-in' : ''
     canvas.tabIndex = still ? -1 : 0
   }, [mapbox, still])
+
+  // ⚠ Not the `cooperativeGestures` prop: react-map-gl reads it only at construction, so it would
+  // follow the reused instance into the expanded map.
+  useEffect(() => {
+    if (mapbox) setCooperative(mapbox.getMap(), cooperative)
+  }, [mapbox, cooperative])
 
   // This filters the feed before it reaches the clustering source, so
   // cluster counts reflect the filters — a layer-level `filter` would leave
@@ -644,26 +661,6 @@ export function Mapbox({
         <MapCorner>{controls}</MapCorner>
         {action && <MapAction>{action}</MapAction>}
       </ReactMapGL>
-      <Modal open={locate.dialogOpen} onOpenChange={locate.setDialogOpen}>
-        <ModalContent
-          closeLabel={t('common.chrome.close')}
-          description={t('common.map.location_failed')}
-          title={t('common.map.location_not_available')}
-          onCloseAutoFocus={(event) => {
-            // Radix returns focus to a `Dialog.Trigger`, and the locate control is not one.
-            event.preventDefault()
-            useFindMe.getState().button?.focus()
-          }}
-        >
-          <ModalFooter>
-            <ModalClose>
-              <Button color="primary" variant="flat">
-                {t('common.chrome.close')}
-              </Button>
-            </ModalClose>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
     </>
   )
 }

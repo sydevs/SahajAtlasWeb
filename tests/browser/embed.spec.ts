@@ -86,8 +86,9 @@ test('a sized slot opens inline, grows to its content, and expands the map on re
 
   const atlas = widget(page)
 
-  await expect(atlas.getByRole('heading', { name: en.countries.title, exact: true })).toBeVisible()
   await expect(atlas.getByRole('link', { name: UNITED_KINGDOM })).toBeVisible()
+  // The host page's own `h1` titles the view the widget opens on, so the widget draws none there.
+  await expect(atlas.getByRole('heading', { name: en.countries.title, exact: true })).toHaveCount(0)
   await expect(atlas.getByRole('dialog')).toHaveCount(0)
   await expect
     .poll(() => page.locator('sahaj-atlas').evaluate((element) => element.clientHeight))
@@ -102,19 +103,23 @@ test('a sized slot opens inline, grows to its content, and expands the map on re
   await expect(expanded).toBeVisible()
   await expanded.getByRole('button', { name: en.common.map.close, exact: true }).click()
   await expect(expanded).toHaveCount(0)
-  await expect(atlas.getByRole('link', { name: UNITED_KINGDOM })).toBeVisible()
+
+  // Anywhere else, the widget's heading names the place, a level under the host's.
+  await atlas.getByRole('link', { name: UNITED_KINGDOM }).click()
+  await expect(atlas.getByRole('heading', { level: 2, name: UNITED_KINGDOM }).first()).toBeVisible()
 })
 
-// Too narrow to browse in: the place and the way to a map that fits, and the box on the readiness
-// marker, where SahajCloud's verifier reads it.
-test('a box too small for the atlas shows its heading and "Expand map" alone', async ({ page }) => {
+// Too narrow to browse in: the way to a map that fits, and the box on the readiness marker, where
+// SahajCloud's verifier reads it. The host's own `h1` titles the view, so the widget's heading
+// stays out of it.
+test('a box too small for the atlas shows "Expand map" alone', async ({ page }) => {
   await page.goto(hostPage('too-narrow.html'))
 
   const atlas = widget(page)
   const expand = atlas.getByRole('button', { name: en.common.map.expand, exact: true })
 
-  await expect(atlas.getByRole('heading', { name: en.countries.title, exact: true })).toBeVisible()
   await expect(expand).toBeVisible()
+  await expect(atlas.getByRole('heading', { name: en.countries.title, exact: true })).toHaveCount(0)
   await expect(atlas.getByRole('link', { name: UNITED_KINGDOM })).toHaveCount(0)
   await expect
     .poll(() =>
@@ -150,8 +155,8 @@ test('a narrow inline calendar leaves the map its credits', async ({ page }) => 
     },
   )
   // The corner, not the credits button: the lane's fixture style credits nobody, so Mapbox draws
-  // none. What a tall stop would do is hide the whole corner (`useMapControls().hidden`).
-  await expect(atlas.locator('.sy-map-controls')).toHaveCSS('visibility', 'visible')
+  // none. What a tall stop would do is hide the whole corner (`useMapCorner().hidden`).
+  await expect(atlas.locator('.sy-map-corner')).toHaveCSS('visibility', 'visible')
 })
 
 // WeMeditate's own atlas page never scrolls: its shell clips whatever grows past it. So the widget

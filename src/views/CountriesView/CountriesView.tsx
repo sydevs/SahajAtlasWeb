@@ -22,6 +22,7 @@ import {
   DrawerTitle,
   ExpandSheetButton,
   FilterButton,
+  LocationLine,
   SearchField,
   useDrawerControl,
   useRootHeader,
@@ -97,8 +98,7 @@ export function CountriesView() {
         </Helmet>
       )}
       {/* The country list is a browse index, not a filterable results list. So its filter
-          access lives as an icon control in the header, not a list toolbar. Sorting a country
-          index is meaningless, so there is no sort menu here. */}
+          access lives as an icon control in the header, not a list toolbar. */}
       {rootHeader && (
         <DrawerHeader className="justify-between">
           {/* A place's title, so inline it gives way to the page heading, which reads the same. */}
@@ -111,8 +111,9 @@ export function CountriesView() {
         </DrawerHeader>
       )}
       <DrawerToolbar field>
-        <SearchField near="home" />
+        <SearchField />
       </DrawerToolbar>
+      <LocationLine near="home" />
       <DrawerBody>
         <ActiveFilterChips />
         {/* Online classes belong to no country — a leading entry into the online-filtered search

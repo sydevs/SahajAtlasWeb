@@ -21,8 +21,13 @@ import { mockErrors, mockNotFound } from '@/mocks/errors'
 import { parentOf } from '@/lib/shape'
 import { mockApproxLocation, mockGeojson, mockRegionNodes } from '@/mocks/regions'
 import { MapLayer, MapProviders } from '@/views/FullInterface'
-import { ExpandButton, InlineColumns, PlaceHeading } from '@/views/InlineEmbedView/InlineEmbedView'
-import { VIEW_CONTROLS } from '@/views/story-controls'
+import {
+  ExpandButton,
+  InlineColumns,
+  PlaceHeading,
+  useInlineBox,
+} from '@/views/InlineEmbedView/InlineEmbedView'
+import { HOST_BACKGROUNDS, type HostBackground, VIEW_CONTROLS } from '@/views/story-controls'
 import { DrawerStack } from '@/views/DrawerStack/DrawerStack'
 
 // The comprehensive event-variant list, re-exported here so the event-list view
@@ -267,6 +272,7 @@ function useViewControls() {
   return {
     inline: (control.form?.value ?? VIEW_CONTROLS.form.defaultValue) === 'Inline',
     map: (control.map?.value ?? VIEW_CONTROLS.map.defaultValue) === true,
+    host: (control.host?.value ?? VIEW_CONTROLS.host.defaultValue) as HostBackground,
   }
 }
 
@@ -322,7 +328,7 @@ export function ViewHarness({ seedKey, seed, mode, path, children }: ViewHarness
           <MapProviders inline={inline}>
             <SeedPath path={path ?? '/'}>
               {inline ? (
-                <InlineForm>{view}</InlineForm>
+                <InlineForm host={controls.host}>{view}</InlineForm>
               ) : (
                 <ExpandedForm path={path ?? '/'}>{view}</ExpandedForm>
               )}
@@ -341,26 +347,31 @@ export function ViewHarness({ seedKey, seed, mode, path, children }: ViewHarness
  * title gives way to the heading where it names a place. "Expand map" is inert here: the Form
  * control is the way to the expanded form.
  */
-function InlineForm({ children }: { children: ReactNode }) {
+function InlineForm({ host, children }: { host: HostBackground; children: ReactNode }) {
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
   const isWide = useIsWide(column)
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const inlineBox = useInlineBox(box)
 
   return (
-    <div className="@container min-h-screen w-full bg-background py-4 text-foreground">
-      <InlineColumns
-        heading={
-          <div className="flex items-center px-gutter">
-            <PlaceHeading />
-          </div>
-        }
-        map={<MapLayer action={<ExpandButton />} controls={false} />}
-      >
-        <WidgetWidthContext.Provider value={isWide}>
-          <div ref={setColumn} className="flex flex-col">
-            <DrawerSlotsProvider mode="inline">{children}</DrawerSlotsProvider>
-          </div>
-        </WidgetWidthContext.Provider>
-      </InlineColumns>
+    // The host's page, padding its own content, around the box `InlineLayout` draws.
+    <div className="min-h-screen w-full p-6" style={HOST_BACKGROUNDS[host]}>
+      <div ref={setBox} className={inlineBox.className} style={inlineBox.style}>
+        <InlineColumns
+          heading={
+            <div className="px-gutter">
+              <PlaceHeading />
+            </div>
+          }
+          map={<MapLayer action={<ExpandButton />} controls={false} />}
+        >
+          <WidgetWidthContext.Provider value={isWide}>
+            <div ref={setColumn} className="flex flex-col">
+              <DrawerSlotsProvider mode="inline">{children}</DrawerSlotsProvider>
+            </div>
+          </WidgetWidthContext.Provider>
+        </InlineColumns>
+      </div>
     </div>
   )
 }

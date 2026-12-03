@@ -26,7 +26,38 @@ const harness = vi.hoisted(() => ({
   filters: {},
   padding: { top: 0, right: 0, bottom: 0, left: 0 },
   locale: { t: (key: string) => key, locale: 'en', formatLocale: 'en-US', languageCode: 'en' },
+  // The mapbox-gl instance behind the ref, for what react-map-gl's ref does not forward: the
+  // gesture handlers are properties, not methods.
+  gl: {
+    log: [] as string[],
+    cooperative: false,
+    live: { scrollZoom: true, dragPan: true } as Record<string, boolean>,
+  },
   mapbox: {
+    getMap: () => {
+      const gl = harness.gl
+      const handler = (name: string) => ({
+        isEnabled: () => gl.live[name],
+        enable: () => {
+          gl.live[name] = true
+          gl.log.push(`${name} on`)
+        },
+        disable: () => {
+          gl.live[name] = false
+          gl.log.push(`${name} off`)
+        },
+      })
+
+      return {
+        scrollZoom: handler('scrollZoom'),
+        dragPan: handler('dragPan'),
+        getCooperativeGestures: () => gl.cooperative,
+        setCooperativeGestures: (on: boolean) => {
+          gl.cooperative = on
+          gl.log.push(`cooperative ${on}`)
+        },
+      }
+    },
     getCanvas: () => ({ style: {}, tabIndex: 0 }),
     getLanguage: () => 'en',
     getZoom: () => 5,
@@ -183,6 +214,32 @@ describe('Mapbox — the still map', () => {
     expect(navigate).toHaveBeenCalledWith('/gb/7')
     expect(harness.props.dragPan).toBeUndefined()
     expect(harness.props.scrollZoom).toBeUndefined()
+  })
+})
+
+describe('Mapbox — cooperative gestures', () => {
+  beforeEach(() => {
+    harness.gl.log = []
+    harness.gl.cooperative = false
+  })
+
+  // mapbox-gl builds the "Use ⌘ + scroll" notice when a handler is switched on, so flipping the flag
+  // alone left Ctrl + wheel throwing on a notice that was never built. A handler that is off stays off.
+  it('turns each live handler off and on around the flag, and leaves an idle one alone', async () => {
+    harness.gl.live = { scrollZoom: true, dragPan: false }
+
+    await act(async () => root.render(<Mapbox cooperative />))
+
+    expect(harness.gl.log).toEqual(['scrollZoom off', 'cooperative true', 'scrollZoom on'])
+    expect(harness.gl.live.dragPan).toBe(false)
+  })
+
+  it('touches nothing while the flag already says so', async () => {
+    harness.gl.live = { scrollZoom: true, dragPan: true }
+
+    await render()
+
+    expect(harness.gl.log).toEqual([])
   })
 })
 

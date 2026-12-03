@@ -1,6 +1,6 @@
 import type { Story, StoryDefault } from '@ladle/react'
 
-import { Expand, Funnel, LocateFixed, Menu, X } from 'lucide-react'
+import { Expand, Funnel, Menu, X } from 'lucide-react'
 
 import {
   StoryWrapper,
@@ -126,7 +126,7 @@ export const Default: Story = () => (
 
     <StorySection
       background="gradient"
-      description="`variant=floating` is a control over the map or the page: the app's opaque surface and a shadow. Over a gradient, which is the one thing the colour grids above cannot show. The app's three: Expand map, Close map and find-my-location."
+      description="`variant=floating` is a control over the map or the page: the app's opaque surface and a shadow. Over a gradient, which is the one thing the colour grids above cannot show. The app's two: Expand map and Close map."
       title="Floating"
     >
       <div className="flex flex-wrap items-center gap-3">
@@ -137,9 +137,6 @@ export const Default: Story = () => (
         <Button radius="full" size="sm" variant="floating">
           <X size={16} />
           Close map
-        </Button>
-        <Button isIconOnly aria-label="Find my location" radius="full" size="sm" variant="floating">
-          <LocateFixed size={20} />
         </Button>
       </div>
     </StorySection>
