@@ -268,7 +268,8 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   where the filter row would, it gives way to one Filters button opening every question in a
   `Modal`. That is measured, not a breakpoint, since the row's width follows its answers: a hidden
   copy of the row at its natural width is held against the room the toolbar leaves it
-  (`FilterMenus fit`, its story shows it). Stacked (under `@min-sy-cols:`), the toolbar sits under
+  (`FilterMenus fit`, its story shows it). Under the phone crossing (`WIDE_MIN_PX`, measured on
+  `InlineColumns`' grid) it is always the Filters button, fit or not (`FilterMenus collapse`). Stacked (under `@min-sy-cols:`), the toolbar sits under
   the map strip, next to the list it narrows, and starts at the left edge, Clear ending the row;
   beside a list, it sits above the map, the buttons over the map's right.
 - **A list's Calendar leads the inline toolbar, and the calendar's List takes its place.** The
@@ -285,6 +286,8 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   that scrolls away with the list. The calendar's switch and dates stick the same way
   (`data-sy-sticky`), and its day headings stick under them (`DayHeadingTop`, measured off the
   band by `CalendarView`).
+- **Inline, the box is at most 1440px wide, centred**, for a host that leaves the element
+  unconstrained across a wide screen.
 - **Inline, the widget has no padding and, by default, no background.** The host pads its own
   content, so `--spacing-gutter` is 0 inside the inline box and the text lines up with the
   host's; the columns keep their own gap. The host's background shows through only where it is

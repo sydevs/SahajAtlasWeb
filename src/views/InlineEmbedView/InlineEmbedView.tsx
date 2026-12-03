@@ -22,7 +22,7 @@ import { Button } from '@/components/atoms/Button'
 import { eventQuery, regionsQuery } from '@/config/api'
 import embed from '@/config/embed'
 import { useWidgetMode } from '@/config/mode'
-import { useHasRealPointer } from '@/config/responsive'
+import { useHasRealPointer, useIsWide } from '@/config/responsive'
 import { useReportModal } from '@/config/store'
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
 import { usePaddingState } from '@/hooks/use-mapbox'
@@ -425,6 +425,9 @@ export function InlineColumns({
   // Under the map only beside it: a narrow page stacks the map above the content, where a
   // class's Register pins to the screen's bottom and its actions follow its details instead.
   const sideBySide = useTwoColumns(grid)
+  // Under the phone crossing the toolbar always takes the one Filters button, even where the row
+  // would fit: a phone's toolbar stays one tap target, whatever the answers make the row.
+  const wide = useIsWide(grid)
   // The toolbar's row is laid out: a view it filters, and no side panel wide enough to take its
   // place (`@min-sy-panel:hidden` below). Where it is not, a view's Calendar or List stays in its
   // own row, and a side layout's panel shows instead.
@@ -492,7 +495,7 @@ export function InlineColumns({
                     every control. */}
                 <div className="flex items-start gap-2">
                   <div ref={setTools} className="flex shrink-0 empty:hidden" />
-                  <FilterMenus fit />
+                  <FilterMenus fit collapse={!wide} />
                 </div>
               </div>
             )}
@@ -589,7 +592,8 @@ export function useInlineBox(box: HTMLElement | null) {
     className: clsx(
       // ⚠ `isolate`: the widget's own stacking context, so no z-index inside it — a sticky band, a
       // pressed toggle — can paint over the host page's own sticky header.
-      '@container isolate w-full text-foreground [--spacing-gutter:0px]',
+      // A host that leaves the element unconstrained gets a box no wider than 1440px, centred.
+      '@container isolate mx-auto w-full max-w-[1440px] text-foreground [--spacing-gutter:0px]',
       surface === undefined && 'rounded-2xl bg-background p-6',
     ),
     style: { ...ramps, '--sy-surface': surface } as CSSProperties,

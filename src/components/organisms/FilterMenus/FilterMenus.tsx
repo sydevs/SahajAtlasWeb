@@ -65,6 +65,8 @@ export type FilterMenusProps = {
    * start where the embed stacks (a phone), at the end beside a list.
    */
   fit?: boolean
+  /** With `fit`: the one Filters button whatever fits, as below the phone crossing (`WIDE_MIN_PX`). */
+  collapse?: boolean
 }
 
 /**
@@ -346,7 +348,11 @@ export function FilterSideButton({
  * (`useFilterEditor`), and every tap applies at once. A button with an answer is filled and names
  * it ("Tue · Evening").
  */
-export function FilterMenus({ variant = 'inline', fit = false }: FilterMenusProps) {
+export function FilterMenus({
+  variant = 'inline',
+  fit = false,
+  collapse = false,
+}: FilterMenusProps) {
   const { t } = useLocale()
   const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
   const scope = useFilterScope(value)
@@ -432,7 +438,11 @@ export function FilterMenus({ variant = 'inline', fit = false }: FilterMenusProp
     </div>
   )
 
-  return fit ? <FitOrCollapse collapsed={<FilterPanelButton />} row={row} /> : row
+  return fit ? (
+    <FitOrCollapse collapse={collapse} collapsed={<FilterPanelButton />} row={row} />
+  ) : (
+    row
+  )
 }
 
 /**
@@ -442,7 +452,15 @@ export function FilterMenus({ variant = 'inline', fit = false }: FilterMenusProp
  * at its natural width, is measured against the box, and says when there is room again once the
  * button has taken the row's place. Measured in a layout effect, so no frame shows the wrong one.
  */
-function FitOrCollapse({ row, collapsed }: { row: ReactNode; collapsed: ReactNode }) {
+function FitOrCollapse({
+  row,
+  collapsed,
+  collapse,
+}: {
+  row: ReactNode
+  collapsed: ReactNode
+  collapse: boolean
+}) {
   const [box, setBox] = useState<HTMLDivElement | null>(null)
   const [probe, setProbe] = useState<HTMLDivElement | null>(null)
   const [fits, setFits] = useState(true)
@@ -477,7 +495,7 @@ function FitOrCollapse({ row, collapsed }: { row: ReactNode; collapsed: ReactNod
           {row}
         </div>
       </div>
-      {fits ? row : collapsed}
+      {fits && !collapse ? row : collapsed}
     </div>
   )
 }

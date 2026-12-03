@@ -143,6 +143,27 @@ describe('FilterMenus — in a toolbar', () => {
   })
 })
 
+describe('FilterMenus — the inline toolbar', () => {
+  // What shows, past the hidden copy of the row that measures whether it fits.
+  const shown = (collapse: boolean) => {
+    Object.assign(state, { filters: DEFAULT_FILTERS, scope: MIXED })
+    const html = renderToStaticMarkup(<FilterMenus fit collapse={collapse} />)
+    const probeEnd = '</div></div></div>'
+
+    return html.slice(html.indexOf(probeEnd) + probeEnd.length)
+  }
+
+  it('shows the row where it fits', () => {
+    expect(shown(false)).toContain('common.format.online')
+    expect(shown(false)).not.toContain('literal-count')
+  })
+
+  it('takes the one Filters button under the phone crossing, though the row would fit', () => {
+    expect(shown(true)).toContain('literal-count')
+    expect(shown(true)).not.toContain('common.format.online')
+  })
+})
+
 describe('FilterSidePanel — open beside the list', () => {
   const side = (value: Partial<EventFilters> = {}) => {
     Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope: MIXED })

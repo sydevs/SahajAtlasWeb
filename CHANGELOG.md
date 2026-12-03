@@ -372,7 +372,8 @@ cover everything a host would notice since the widget was first deployed.
     container as you would your own content. That is where your background is white or a light,
     muted colour such as a warm grey (black or a dark, muted colour when the widget is dark), with
     the widget's own shades adjusted to it; on a stronger colour it takes its own white or black
-    background, rounded, with padding.
+    background, rounded, with padding. It grows no wider than 1440px, centred in the room you
+    give it.
   - **The map's "Find my location" button is gone.** The place search offers it when its field is
     focused, with the same `geolocation` permission.
   - **The widget is its own stacking context** (`isolation: isolate` on its inline box), so
