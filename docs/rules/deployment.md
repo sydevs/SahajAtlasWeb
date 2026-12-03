@@ -55,6 +55,9 @@ move ran one site at a time, and the app's own cutover was split from building i
   The Workers build image honours `.node-version` and `packageManager`: the first build
   (2026-10-13) reported the two this repo pinned that day, `nodejs@22.17.0, pnpm@9.15.0`,
   though its own defaults are newer.
+  ⚠ **The image preinstalls one release per Node line** — `22.23.4` and `24.22.1`, its default,
+  read 2026-12-03 — and fetches any other `.node-version` names. `.node-version` holds the
+  preinstalled `22.23.4` for that reason (#593), so a bump wants that list re-read first.
   ⚠ **Its branch rules take only a literal branch name or a lone `*`.** The API refuses
   `gh-readonly-queue/*` and `mockup/*` with `12002 Invalid request body`, although the docs
   show prefix wildcards — so merge-queue and mockup branches do start preview builds here, which
