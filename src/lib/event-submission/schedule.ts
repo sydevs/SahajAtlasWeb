@@ -105,19 +105,6 @@ export const resolvedMonthlyBy = (firstDate: string, by: MonthlyBy): MonthlyBy =
   return options.find((option) => option !== 'date') ?? 'date'
 }
 
-/** The day of `month` a weekday rule falls on. */
-export const ruleDay = (month: DateTime, isoDay: number, week: WeekNumber): number => {
-  if (week === '-1') {
-    const end = month.endOf('month')
-
-    return end.day - ((end.weekday - isoDay + 7) % 7)
-  }
-
-  const first = month.startOf('month')
-
-  return 1 + ((isoDay - first.weekday + 7) % 7) + 7 * (Number(week) - 1)
-}
-
 /**
  * An end date as SahajCloud stores one: noon UTC on that day, as Payload's own day picker writes
  * it, so the reviewer who accepts the change sees the same day on any clock within 12 hours of

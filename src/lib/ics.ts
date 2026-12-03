@@ -5,7 +5,7 @@ import { DateTime } from 'luxon'
 import { fileStem } from './download'
 import {
   DEFAULT_DURATION,
-  isoWeekday,
+  scheduleOccursOn,
   scheduleStart,
   scheduleTimeZone,
   withEndTime,
@@ -178,51 +178,6 @@ export const buildRrule = (schedule: EventSchedule): string | null => {
   return parts.join(';')
 }
 
-/**
- * Whether the pattern lands on `day` (event-zone): a per-day predicate, not
- * a recurrence engine. It expands only the short exclusion windows to
- * EXDATEs.
- */
-const occursOn = (day: DateTime, schedule: EventSchedule): boolean => {
-  const type = schedule.recurrenceType
-
-  if (!type) return false
-
-  const first = seriesStart(schedule)
-
-  if (day.startOf('day') < first.startOf('day')) return false
-
-  const interval = schedule.interval ?? 1
-
-  if (type === 'DAILY') {
-    return Math.round(day.startOf('day').diff(first.startOf('day'), 'days').days) % interval === 0
-  }
-
-  if (type === 'WEEKLY') {
-    const weekdays = schedule.weekdays?.length ? schedule.weekdays.map(isoWeekday) : [first.weekday]
-
-    if (!weekdays.includes(day.weekday)) return false
-
-    const weeks = Math.round(day.startOf('week').diff(first.startOf('week'), 'weeks').weeks)
-
-    return weeks % interval === 0
-  }
-
-  // MONTHLY
-  const months = (day.year - first.year) * 12 + (day.month - first.month)
-
-  if (months % interval !== 0) return false
-
-  if (schedule.monthlyMode === 'weekday' && schedule.weekNumber && schedule.weekdayOfMonth) {
-    if (day.weekday !== isoWeekday(schedule.weekdayOfMonth)) return false
-    if (schedule.weekNumber === '-1') return day.plus({ weeks: 1 }).month !== day.month
-
-    return Math.ceil(day.day / 7) === Number(schedule.weekNumber)
-  }
-
-  return day.day === (schedule.monthDay ?? first.day)
-}
-
 // This caps the per-window EXDATE expansion. An exclusion is a holiday or
 // seasonal break, not a decade. Beyond this the loop truncates, instead of
 // continuing.
@@ -245,7 +200,7 @@ export const exclusionDates = (schedule: EventSchedule): DateTime[] => {
       day <= to && steps < MAX_EXCLUSION_DAYS;
       day = day.plus({ days: 1 }), steps++
     ) {
-      if (occursOn(day, schedule)) {
+      if (scheduleOccursOn(day, schedule)) {
         // Anchors at the series' local start time — constant across DST
         // shifts.
         dates.push(day.set({ hour: start.hour, minute: start.minute }))
