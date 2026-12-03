@@ -509,7 +509,7 @@ export function useFrameableRegion(regionSlug: string | undefined): Region | und
  *
  * A class with a point frames it through `frameEvent`, and so does an online class standing at its
  * place (`useOnlinePlaces`), by the same rule. An online class waits for the feed and the tree that
- * place comes from, so a deep link frames once. One with nothing to frame — no stored point, or no
+ * place comes from, so a deep link frames once, and stops waiting if either fails. One with nothing to frame — no stored point, or no
  * place for an online class — frames its region instead, only as the session entry point, like
  * `OnlineView`: opening it in-session leaves the camera where the visitor already is.
  */
@@ -519,7 +519,7 @@ export function useFrameEventOnTop(event: Event) {
   const places = useOnlinePlaces()
   const place = online ? places?.get(event.id) : undefined
   const located = online ? Boolean(place) : hasMapPoint(event)
-  const waiting = online && hasMap && !places
+  const waiting = online && hasMap && places === undefined
   const region = useFrameableRegion(located || waiting ? undefined : event.region?.slug)
 
   useFrameOnTop(

@@ -73,7 +73,7 @@ type PointedEvent = Pick<EventSlim, 'id' | 'address' | 'eventType' | 'inactive' 
 // reads the same verdict, and a second test here could disagree with it.
 const eventPoint = (
   event: PointedEvent,
-  places: ReadonlyMap<number, OnlinePlace> | undefined,
+  places: ReadonlyMap<number, OnlinePlace> | null | undefined,
 ): MapPoint | null => {
   if (isOnline(event)) {
     const place = places?.get(event.id)
@@ -130,7 +130,7 @@ export function MapboxControllerProvider({
   const isWide = useIsWide(frameElement())
   // A ref, not a dependency: the controller's identity is what every view's framing effect keys
   // on, so the places arriving must not re-frame them. `useFrameEventOnTop` keys on its own place.
-  const places = useRef<ReadonlyMap<number, OnlinePlace> | undefined>(undefined)
+  const places = useRef<ReadonlyMap<number, OnlinePlace> | null | undefined>(undefined)
 
   places.current = useOnlinePlaces()
 

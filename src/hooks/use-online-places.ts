@@ -23,14 +23,17 @@ const placesFor = (feed: readonly GeoFeature[], regions: readonly RegionNode[]):
 
 /**
  * Where each online class stands on the map, by class id (`onlinePlaces`). Cache only: the map
- * reads the feed and the tree, so this asks for neither. `undefined` until both have loaded.
+ * reads the feed and the tree, so this asks for neither. `undefined` while either is still to
+ * come, `null` once one has failed with nothing cached, so a caller waiting on it can stop.
  */
-export function useOnlinePlaces(): Places | undefined {
-  const { data: feed } = useQuery({ ...geojsonQuery(), enabled: false })
-  const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
+export function useOnlinePlaces(): Places | null | undefined {
+  const feed = useQuery({ ...geojsonQuery(), enabled: false })
+  const regions = useQuery({ ...regionsQuery(), enabled: false })
+  const failed = feed.isError || regions.isError
 
-  return useMemo(
-    () => (feed && regions ? placesFor(feed.features, regions) : undefined),
-    [feed, regions],
-  )
+  return useMemo(() => {
+    if (feed.data && regions.data) return placesFor(feed.data.features, regions.data)
+
+    return failed ? null : undefined
+  }, [feed.data, regions.data, failed])
 }

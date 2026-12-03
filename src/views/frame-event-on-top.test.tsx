@@ -103,6 +103,24 @@ describe('useFrameEventOnTop, for an online class', () => {
     act(() => root.unmount())
   })
 
+  it('stops waiting and frames its region on entry when the region tree fails', async () => {
+    const map = controller()
+    const root = mount(map, online)
+
+    client.setQueryData(['geojson'], feed)
+    await act(() =>
+      client
+        .fetchQuery({ queryKey: ['regions'], queryFn: () => Promise.reject(new Error('down')) })
+        .catch(() => {}),
+    )
+    await settle()
+
+    expect(map.frameEvent).not.toHaveBeenCalled()
+    expect(map.frameRegion).toHaveBeenCalledWith(FRAMEABLE)
+
+    act(() => root.unmount())
+  })
+
   it('frames its region on entry when it has no place to stand at', async () => {
     const map = controller()
     const root = mount(map, online)
