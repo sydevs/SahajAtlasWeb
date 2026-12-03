@@ -175,8 +175,9 @@ export function EventSubmissionForm({
 
     onChange({
       [key]: place,
-      // Without a nearby class to lend one, the visitor's own zone — never one inferred earlier.
-      timeZone: timeZoneFor?.(place) ?? viewerTimeZone(),
+      // Without a nearby class to lend one: a correction keeps the class's own zone, whose
+      // schedule would otherwise move by the difference; a new listing takes the visitor's.
+      timeZone: timeZoneFor?.(place) ?? base?.timeZone ?? viewerTimeZone(),
       ...(newBuilding && { venueName: '' }),
     })
   }
@@ -391,11 +392,8 @@ function Review({
     retry: retryChallenge,
   } = useTurnstile()
 
+  // No retry, and no pause offline: the app's mutation defaults (`config/query-client.ts`).
   const mutation = useMutation({
-    // A re-sent proposal would replay a single-use token the server already redeemed.
-    retry: 0,
-    // Offline, the default would pause this behind a spinner that never resolves.
-    networkMode: 'always',
     mutationFn: ({
       built,
       note,

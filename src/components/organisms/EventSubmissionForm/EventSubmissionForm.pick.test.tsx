@@ -94,6 +94,13 @@ describe('EventSubmissionForm picking a place', () => {
     expect(pick(undefined).timeZone).toBe(viewerTimeZone())
   })
 
+  // The schedule is read in the draft's zone, so a visitor's zone would move a corrected class.
+  it('keeps a corrected class’s own zone where no nearby class lends one', () => {
+    const base = emptyDraft('America/Lima')
+
+    expect(pick(undefined, base, base).timeZone).toBe('America/Lima')
+  })
+
   // SahajCloud keeps the ids a proposal sends, and Mapbox allows storing one only from a
   // permanent lookup. The header field's half is `MapSearch.options.test.tsx`.
   it.each(['offline', 'online'] as const)('asks for a storable answer for an %s class', (type) => {
