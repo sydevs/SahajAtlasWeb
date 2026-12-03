@@ -102,6 +102,20 @@ describe('buildingSuggestions', () => {
     expect(await buildingSuggestions('   ', { sessionToken: 's' })).toEqual([])
     expect(api.suggest).not.toHaveBeenCalled()
   })
+
+  // ⚠ The geocoder awaits this before it renders any suggestion, its own street addresses
+  // included, and it has already hidden its spinner — so a request that never settles withholds
+  // the field's real answer in silence. An error was always handled; a stall was not.
+  it('gives up rather than holding the street addresses back', async () => {
+    vi.useFakeTimers()
+    api.suggest.mockReturnValue(new Promise(() => {}))
+
+    const answered = buildingSuggestions('library', { sessionToken: 's' })
+
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(await answered).toEqual([])
+    vi.useRealTimers()
+  })
 })
 
 describe('buildingStreetAddress', () => {

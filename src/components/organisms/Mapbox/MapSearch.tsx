@@ -6,7 +6,7 @@ import { useLocation, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
-import { repairGeocoderDom } from './geocoder-dom'
+import { offerGeocoderSuggestions, repairGeocoderDom } from './geocoder-dom'
 import { controlTheme, inlineControlTheme } from './themes'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
@@ -15,7 +15,6 @@ import { useBrowsedCountry } from '@/config/store'
 import atlasAuth from '@/config/api/auth'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapbox } from '@/hooks/use-mapbox'
-import { buildingStreetAddress, buildingSuggestions, isBuildingFeature } from '@/lib/geocode'
 import {
   type ReleasedScope,
   SEARCH_COUNTRY_PARAM,
@@ -51,12 +50,23 @@ export interface MapSearchProps {
    */
   permanent?: boolean
   /**
-   * Also offer buildings a visitor would name the venue by — "Vancouver Central Library" — which
-   * Geocoding v6 has none of at any `types`. They come from the Search Box API, whose answers may
-   * not be stored, so picking one looks the address up again permanently and submits only that
-   * (`docs/rules/mapbox.md`). Set it on a mount that asks for a street address, and no other.
+   * Suggestions of the caller's own, merged into the geocoder's one list so they keep its
+   * keyboard navigation, its Escape and its inline look. The venue field offers buildings this
+   * way, which Geocoding has none of (`use-building-search.ts`).
+   *
+   * ⚠ It must never reject, and must settle promptly: the element awaits it before it renders
+   * any suggestion, its own included. Wiring it also stops the element flying a bound map on a
+   * pick — `offerGeocoderSuggestions` owns why.
    */
-  buildings?: boolean
+  suggest?: (text: string) => Promise<GeocodingFeature[]>
+  /**
+   * A line of the caller's own under the field, in place of the not-found one. It answers
+   * something later and more specific than "nothing matches what you typed" — a pick the caller
+   * could not complete — so it takes precedence while it is set, and shares the field's blur and
+   * Escape dismissal through `onNoteDismiss`.
+   */
+  note?: string | null
+  onNoteDismiss?: () => void
   /**
    * The suggestions and the not-found line open in the page under the field, pushing what follows
    * down, rather than floating over it: a form field, inside a panel's scrolling body.
@@ -124,42 +134,6 @@ const THEMES = {
 const NOT_FOUND_SETTLE_MS = 300
 
 /**
- * The geocoder custom element, as far as this file reaches into it. `componentOptions` is the
- * element's own documented hook for suggestions of ours beside its API's — it merges them into
- * the one listbox, so they keep its keyboard navigation, its Escape and its inline look — and
- * `@mapbox/search-js-react` forwards no prop for it, which is why it is set on the element.
- */
-type GeocoderElement = Element & {
-  componentOptions?: {
-    customSearch?: (text: string) => Promise<GeocodingFeature[]>
-    flyTo?: boolean
-  }
-}
-
-const geocoderElement = (field: HTMLElement | null) =>
-  field?.querySelector<GeocoderElement>('mapbox-geocoder') ?? null
-
-/**
- * Keeps the geocoder from flying a bound map to the picked feature, for this pick alone.
- *
- * A building suggestion carries no coordinates — only the pick's own lookup learns where it is —
- * so the element's `flyTo` would carry the camera to null island. The element reads that option
- * synchronously, just after the `retrieve` event this is called from, and a microtask cannot run
- * until that work is done: so the restore below lands after the flight it skipped, and an
- * ordinary address pick still flies.
- */
-const suppressFly = (node: GeocoderElement | null) => {
-  if (!node) return
-
-  const options = node.componentOptions ?? {}
-
-  node.componentOptions = { ...options, flyTo: false }
-  queueMicrotask(() => {
-    node.componentOptions = options
-  })
-}
-
-/**
  * The geocoder field. It renders the text it is given and reports what was picked. Where that text
  * lives is its owner's question — `SearchField` follows `?q`, the add-a-class Where step keeps it
  * beside the draft.
@@ -172,7 +146,9 @@ export function MapSearch({
   types,
   proximity,
   permanent,
-  buildings,
+  suggest,
+  note,
+  onNoteDismiss,
   inline,
   isInvalid,
   whenEmpty,
@@ -213,60 +189,34 @@ export function MapSearch({
   const [escaped, setEscaped] = React.useState(false)
   const offer = React.useRef<HTMLDivElement>(null)
   const offerShown = whenEmpty !== undefined && focused && !escaped && !value.trim()
-  // A picked building whose street address Geocoding does not know. Nothing is picked then, so
-  // the field stays, and this says why under it.
-  const [noStreetAddress, setNoStreetAddress] = React.useState(false)
-  // The options a building search needs, read fresh by a callback the element keeps.
-  const search = React.useRef({ locale, country, proximity })
+  // Whether the caller's own suggestions filled the list. The geocoder's response is then not
+  // the whole of it, so "we couldn't find that place" would be wrong under the rows on screen.
+  const [alsoOffered, setAlsoOffered] = React.useState(false)
+  // Held in refs so neither the element's wiring nor the mount-only Escape listener below
+  // depends on the caller memoising its callbacks.
+  const alsoSuggest = React.useRef(suggest)
+  const dismissNote = React.useRef(onNoteDismiss)
 
-  search.current = { locale, country, proximity }
+  alsoSuggest.current = suggest
+  dismissNote.current = onNoteDismiss
 
-  // Search Box bills per session, so one token covers every keystroke from a focus to the pick
-  // that ends it. Minted on the first search rather than on focus: a visitor who never types
-  // starts no session.
-  const session = React.useRef<string | undefined>(undefined)
-  // Which building lookup is the live one, so a quick second pick cannot be answered by the
-  // first's slower reply.
-  const pick = React.useRef(0)
+  const merge = React.useCallback(async (text: string) => {
+    const features = (await alsoSuggest.current?.(text)) ?? []
 
-  const offerBuildings = React.useCallback(async (text: string) => {
-    session.current ??= crypto.randomUUID()
+    setAlsoOffered(features.length > 0)
 
-    return buildingSuggestions(text, { ...search.current, sessionToken: session.current })
+    return features
   }, [])
 
-  // The element is the library's, so its `componentOptions` is set here rather than through a
-  // prop the React wrapper does not carry. The boundary's plain-input fallback has no element,
-  // and then this is simply not wired.
+  // The element is the library's, and `geocoder-dom.ts` owns what this repo does to it. The
+  // boundary's plain-input fallback has no element, and then nothing is wired.
   React.useEffect(() => {
-    const node = geocoderElement(field.current)
+    const node = field.current
 
-    if (!buildings || !node) return undefined
+    if (!suggest || !node) return undefined
 
-    node.componentOptions = { customSearch: offerBuildings }
-
-    return () => {
-      node.componentOptions = {}
-    }
-  }, [buildings, offerBuildings])
-
-  const retrieve = (feature: GeocodingFeature) => {
-    if (!isBuildingFeature(feature)) return onSelect(feature)
-
-    suppressFly(geocoderElement(field.current))
-    // The pick ends the billable session; the next search opens a new one.
-    session.current = undefined
-    setNoStreetAddress(false)
-
-    const ticket = (pick.current += 1)
-    const { locale: language, country: within } = search.current
-
-    void buildingStreetAddress(feature, { locale: language, country: within }).then((address) => {
-      if (ticket !== pick.current) return
-      if (address) onSelect(address)
-      else setNoStreetAddress(true)
-    })
-  }
+    return offerGeocoderSuggestions(node, merge)
+  }, [!suggest, merge]) // eslint-disable-line react-hooks/exhaustive-deps -- only whether a caller offers any, never which function: `merge` reads the latest off a ref, so rewiring the element on a new callback identity would be churn with no effect.
 
   React.useEffect(() => {
     if (!foundNothing) return setSettledNothing(false)
@@ -291,7 +241,7 @@ export function MapSearch({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       setDismissed(true)
-      setNoStreetAddress(false)
+      dismissNote.current?.()
       setEscaped(true)
     }
 
@@ -363,14 +313,13 @@ export function MapSearch({
 
   // ⚠ While it shows, `data-sy-search-open` tells the add-a-class panel that Escape is this
   // field's first (`DrawerStack`), as `aria-expanded` does for Mapbox's own list.
-  const nothing = settledNothing && !dismissed && value.trim() !== ''
-  // The building answer outranks the not-found line: it answers a pick, which is later and more
-  // specific than "nothing matches what you typed".
-  const answer = noStreetAddress
-    ? t('common.errors.no_street_address')
-    : nothing
-      ? t('common.errors.not_found_region')
-      : null
+  // ⚠ `alsoOffered` is what keeps "we couldn't find that place" off a list that has rows in it:
+  // the geocoder's own answer being empty is the whole of this question only while nothing else
+  // fills the list, and a building the visitor can see is exactly that case.
+  const nothing = settledNothing && !dismissed && !alsoOffered && value.trim() !== ''
+  // The caller's note outranks it: that answers a pick, which is later and more specific than
+  // "nothing matches what you typed".
+  const answer = note ?? (nothing ? t('common.errors.not_found_region') : null)
 
   return (
     // The Geocoder permanently reserves ~40px of right padding for its
@@ -400,7 +349,7 @@ export function MapSearch({
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
         setDismissed(true)
-        setNoStreetAddress(false)
+        onNoteDismiss?.()
         setFocused(false)
       }}
       onFocus={() => {
@@ -445,9 +394,9 @@ export function MapSearch({
             setDismissed(false)
             // Pending until this text's own answer arrives.
             setFoundNothing(false)
-            setNoStreetAddress(false)
+            onNoteDismiss?.()
           }}
-          onRetrieve={retrieve}
+          onRetrieve={onSelect}
           onSuggest={onSuggest}
         />
       </GeocoderBoundary>

@@ -131,19 +131,34 @@ export type BuildingFeature = GeocodingFeature & { syBuilding: true }
 export const isBuildingFeature = (feature: GeocodingFeature): feature is BuildingFeature =>
   (feature as Partial<BuildingFeature>).syBuilding === true
 
-/** What a building search needs to rank and word its answers the way the address one does. */
-type BuildingSearch = {
-  proximity?: { lng: number; lat: number }
+/** How an answer is worded and where it is kept — the half both lookups below share. */
+type GeocodeScope = {
   locale?: string
+  /** The ISO country the field is searching in, as `searchCountryScope` resolved it. */
   country?: string
+  signal?: AbortSignal
+}
+
+type BuildingSearch = GeocodeScope & {
+  proximity?: { lng: number; lat: number }
   /** Groups one focus-to-pick into a single billable Search Box session. */
   sessionToken: string
-  signal?: AbortSignal
 }
 
 // Few enough that the street addresses stay in view under them: the geocoder lists these first,
 // and its own answers below them.
 const BUILDING_LIMIT = 3
+
+/**
+ * How long the buildings may hold the suggestion list up.
+ *
+ * ⚠ The geocoder AWAITS this search before it renders anything, its own street addresses
+ * included, and it has already hidden its spinner by then — so a Search Box request that hangs
+ * withholds the field's real answer silently and for as long as it hangs. The budget is what
+ * makes "a Search Box outage must not take the venue field down with it" true of a stall and not
+ * only of an error.
+ */
+const BUILDING_BUDGET_MS = 1500
 
 /**
  * The feature the list draws. `full_address` is both what the geocoder writes into the input on a
@@ -161,8 +176,10 @@ const buildingFeature = (suggestion: {
   ({
     syBuilding: true,
     type: 'Feature',
-    // A suggestion carries no coordinates, and nothing reads these: the pick is answered by the
-    // lookup below, and `MapSearch` keeps the geocoder from flying a bound map to them.
+    // ⚠ A suggestion carries no coordinates, so this is a placeholder and never a position. The
+    // geocoder would fly a bound map to it, which is why a field offering buildings turns the
+    // element's own `flyTo` off (`geocoder-dom.ts`). Do not treat it as a point, and do not drop
+    // it: the vendor's listbox reads `geometry` on every suggestion.
     geometry: { type: 'Point', coordinates: [0, 0] },
     properties: {
       name: suggestion.name,
@@ -174,8 +191,10 @@ const buildingFeature = (suggestion: {
 /**
  * Buildings matching the typed text, for the geocoder's own suggestion list.
  *
- * Resolves `[]` on any failure, including a missing token: the street addresses beside these are
- * the field's real answer, and a Search Box outage must not take the venue field down with it.
+ * ⚠ **Never rejects, and never outlasts `BUILDING_BUDGET_MS`.** The geocoder awaits this inside
+ * its own suggest handler and renders nothing until it settles, so a rejection takes the street
+ * addresses off the list and a stall withholds them. Both are answered the same way: resolve `[]`
+ * and let the addresses through.
  */
 export const buildingSuggestions = async (
   text: string,
@@ -185,7 +204,7 @@ export const buildingSuggestions = async (
 
   if (!accessToken || !text.trim()) return []
 
-  try {
+  const search = async () => {
     const { SearchBoxCore } = await import('@mapbox/search-js-core')
     const { suggestions } = await new SearchBoxCore({ accessToken }).suggest(text, {
       sessionToken,
@@ -198,8 +217,21 @@ export const buildingSuggestions = async (
     })
 
     return (suggestions ?? []).filter((one) => one?.full_address).map(buildingFeature)
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  try {
+    return await Promise.race([
+      search(),
+      new Promise<BuildingFeature[]>((resolve) => {
+        timer = setTimeout(() => resolve([]), BUILDING_BUDGET_MS)
+      }),
+    ])
   } catch {
     return []
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -213,7 +245,7 @@ export const buildingSuggestions = async (
  */
 export const buildingStreetAddress = async (
   feature: BuildingFeature,
-  { locale, country, signal }: Omit<BuildingSearch, 'sessionToken' | 'proximity'>,
+  { locale, country, signal }: GeocodeScope,
 ): Promise<GeocodingFeature | null> => {
   const accessToken = import.meta.env.VITE_MAPBOX_ACCESSTOKEN
   const query = feature.properties?.full_address

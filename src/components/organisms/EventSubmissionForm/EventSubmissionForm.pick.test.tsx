@@ -36,14 +36,12 @@ vi.mock('@mapbox/search-js-react', () => ({
 }))
 vi.mock('react-map-gl/mapbox', () => ({ useMap: () => ({}) }))
 
-// The venue field also offers buildings, which Search Box finds and nothing may store, so a pick
-// of one is answered by a permanent Geocoding lookup. Both halves are stubbed here: what the
-// draft must end up with is the second one's answer alone.
+// A pick of a building is answered by a permanent Geocoding lookup, and only that answer may be
+// stored. Stubbing the lookup is what lets this file assert the draft the form ends up with.
 const lookup = vi.hoisted(() => ({ address: vi.fn() }))
 
 vi.mock('@/lib/geocode', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/geocode')>()),
-  buildingSuggestions: vi.fn().mockResolvedValue([]),
   buildingStreetAddress: lookup.address,
 }))
 

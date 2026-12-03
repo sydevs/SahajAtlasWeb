@@ -504,10 +504,28 @@ So the two APIs have fixed, separate jobs, and `lib/geocode.ts` is where both li
 ⚠ **They share one field and one suggestion list**, through the geocoder element's own
 `componentOptions.customSearch`, which merges supplemental features into its listbox. That is why
 the buildings keep its keyboard navigation, its Escape and the inline look, and why no second
-combobox exists. `@mapbox/search-js-react` forwards no prop for it, so `MapSearch` sets it on the
-element — the same reach `geocoder-dom.ts` makes, and for the same reason.
-⚠ **A building suggestion has no coordinates**, so `MapSearch` turns the element's `flyTo` off for
-that one pick: left on, a bound map flies to null island before the lookup has run.
+combobox exists. `@mapbox/search-js-react` forwards no prop for it, so `offerGeocoderSuggestions`
+(`geocoder-dom.ts`, the module that owns every reach into that element) sets it.
+
+⚠ **The element AWAITS that callback before it renders any suggestion, its own street addresses
+included, and its spinner is already hidden by then.** So a rejection takes the addresses off the
+list and a stall withholds them, both in silence. `buildingSuggestions` therefore never rejects
+and never outlasts `BUILDING_BUDGET_MS`, and `useBuildingSearch` catches on top of it.
+
+⚠ **Wiring it turns the element's `flyTo` off**, because a supplemental suggestion need not carry
+coordinates — a Search Box building carries none, and the element would fly a bound map to null
+island on the pick. A field that merges its own answers does not let the element drive the
+camera; a view that wants one moves it through the `MapController` seam.
+
+⚠ **An empty Geocoding response no longer means "nothing found".** The buildings are in the same
+list, so `MapSearch` suppresses the not-found line whenever the merged suggestions filled it —
+otherwise the very search this feature exists to fix still reads "We couldn't find that place",
+under the building it just offered.
+
+**`MapSearch` knows none of this.** It takes a `suggest` callback and a `note`, and the venue
+domain — the billable session, the pick's lookup, the storage rule — lives in
+`hooks/use-building-search.ts`, used by `PlaceField`. Three mounts share the field, and only the
+one whose answer SahajCloud stores may open a Search Box session or keep an id.
 
 ⚠ **An option that may be absent is spread conditionally, and a spec is the only thing holding
 it.** `GeocodingCore` drops a `null` or `undefined` option but serializes a `false`, so `country`
