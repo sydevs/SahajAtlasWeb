@@ -89,7 +89,13 @@ describe('List', () => {
         const row = firstClasses(button)
 
         expect(row).toEqual(
-          expect.arrayContaining(['flex', 'items-center', 'px-gutter', 'py-4', 'w-full']),
+          expect.arrayContaining([
+            'flex',
+            'items-center',
+            'px-[max(var(--spacing-gutter),12px)]',
+            'py-4',
+            'w-full',
+          ]),
         )
         expect(row).toContain('focus-ring')
         expect(button).toContain('data-vaul-no-drag')
