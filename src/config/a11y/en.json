@@ -28,5 +28,9 @@
   "share": {
     "share_on": "Share on %{platform}",
     "qr_code": "QR code for %{title}"
+  },
+  "submit": {
+    "progress_label": "Progress",
+    "last_date": "Last class"
   }
 }

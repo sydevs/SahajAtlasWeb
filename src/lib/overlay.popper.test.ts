@@ -51,7 +51,6 @@ const POPPER_PACKAGES =
 const MENUS: Record<string, string> = {
   'components/molecules/AddToCalendar/AddToCalendar.tsx': 'the add-to-calendar provider menu',
   'components/molecules/EventActions/EventActions.tsx': "an event's Directions and Contact menus",
-  'components/molecules/SortMenu/SortMenu.tsx': 'the results-list sort menu',
 }
 
 /** Why each one is here, so a removal is a decision rather than an accident. */
@@ -150,9 +149,8 @@ describe('Radix poppers are bounded by the frame', () => {
  * comes from.
  */
 const SKIN_RUNS = [
-  // Each run is distinctive as a run, not by its first class: `CompactEmbedView` and the Modal
-  // also round to `2xl` (the Modal with the same border), and the Select atom also highlights, on
-  // `primary-4`.
+  // Each run is distinctive as a run, not by its first class: the Modal also rounds to `2xl`
+  // with the same border, and the Select atom also highlights, on `primary-4`.
   'rounded-2xl border border-divider bg-background p-1',
   'data-[highlighted]:bg-primary-3',
   'my-1 h-px bg-divider',

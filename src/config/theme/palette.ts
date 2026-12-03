@@ -181,8 +181,8 @@ export type PaletteCheck = (typeof PALETTE_CHECKS)[number]
 
 export type BrandRole = (typeof BRAND_ROLES)[number]
 
-const PANEL_TEXT_RATIO = 4.5
-const SURFACE_RATIO = 3
+export const PANEL_TEXT_RATIO = 4.5
+export const SURFACE_RATIO = 3
 
 // ⚠ `colord`'s `delta()` answers CIEDE2000 **divided by 100**, so this is ΔE2000
 // 20 — a difference anyone sees — and not the imperceptible 0.2 it reads as.
@@ -191,6 +191,24 @@ const SELECTED_DELTA = 0.2
 // The app surface step 9 is measured against: `--background` in `globals.css`,
 // which is fixed rather than tenant-wired.
 const APP_BACKGROUND: Record<ThemeMode, string> = { light: '#ffffff', dark: '#121212' }
+
+// Radix sand-1 and sand-1 dark, our step-1 background (`--gray-1` in `globals.css`).
+const STEP_1: Record<ThemeMode, string> = { light: '#fdfdfc', dark: '#111110' }
+
+// How far a host page may sit from our own background and still be shown through, its ramps
+// rebuilt on it (`host-ramps.ts`): ΔE2000 10. Warm grey #f4f2ee is 2.7 from our white and #2a2a2a
+// 7.6 from our black; a beige #f5e6c8 is 12.6, and teal #1e6c71 is 32 from our black.
+const NEAR_DELTA = 0.1
+
+/**
+ * Whether `page` (any colour colord parses) sits close enough to our own background — white in
+ * light mode, black in dark — for the inline embed to show it through, with its colour ramps
+ * rebuilt on it so the fills stand off it and our own black or white text still reads. Further
+ * out, rebuilt fills grow too strong and the box frames itself instead. For the inline embed's
+ * check of a host's page (`host-surface.ts`), so colord stays in the theme modules.
+ */
+export const nearOwnBackground = (page: string, mode: ThemeMode): boolean =>
+  colord(page).delta(STEP_1[mode]) <= NEAR_DELTA
 
 // Step 11 is panel text, and `text-*-11` on `bg-*-3` is its common pairing. Step 3
 // is the worst of the three in both modes, so checking all three costs nothing and
@@ -484,6 +502,22 @@ export const scaleHex = (scale: ColorScale, step: Step): string => hexOf(scale[s
  * `ColorScale.on` applies to step 9, for a fill taken from any other step.
  */
 export const readableOn = (hex: string): string => hexOf(foregroundFor(colord(hex)))
+
+/**
+ * `hex`, darkened in CIELAB lightness by the least that lets white on it reach `ratio`: for a
+ * white glyph on a brand fill. Unchanged where white already reads on it.
+ */
+export function darkenForWhite(hex: string, ratio: number): string {
+  const { l, a, b } = colord(hex).toLab()
+
+  for (let at = l; at >= 0; at -= 1) {
+    const tone = colord(colord({ l: at, a, b }).toHex())
+
+    if (tone.contrast('#ffffff') >= ratio) return tone.toHex()
+  }
+
+  return '#000000'
+}
 
 // ⚠ This one sits BELOW the ladder: no mode, no `isBrandSeed`, and no saturation
 // cap. Feed it only a color the ladder produced, and only a negative saturation

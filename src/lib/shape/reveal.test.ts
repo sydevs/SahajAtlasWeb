@@ -79,8 +79,8 @@ describe('revealKey', () => {
   // Shaped like a real `eventsQuery` key: ['events', lat, lng, filtersKey, locale].
   const queryKey = ['events', '51.51', '-0.13', 'format=offline', 'en'] as const
 
-  it('is stable for the same query key and sort', () => {
-    expect(revealKey(queryKey, 'soonest')).toBe(revealKey([...queryKey], 'soonest'))
+  it('is stable for the same query key', () => {
+    expect(revealKey(queryKey)).toBe(revealKey([...queryKey]))
   })
 
   it('changes with anything the events query key changes', () => {
@@ -92,7 +92,7 @@ describe('revealKey', () => {
       ['events', '51.51', '-0.13', 'format=online', 'en'],
       ['events', '51.51', '-0.13', 'format=offline', 'fr'],
     ]) {
-      expect(revealKey(changed, 'soonest')).not.toBe(revealKey(queryKey, 'soonest'))
+      expect(revealKey(changed)).not.toBe(revealKey(queryKey))
     }
   })
 
@@ -100,16 +100,7 @@ describe('revealKey', () => {
     // `filtersKey` embeds raw URL values (a region slug, language tokens), so a joined
     // key could be forged: `['a|b', 'c']` and `['a', 'b|c']` join identically. A
     // collision hands one search's reveal count to another.
-    expect(revealKey(['events', 'a|b', 'c'], 'recommended')).not.toBe(
-      revealKey(['events', 'a', 'b|c'], 'recommended'),
-    )
-  })
-
-  it('changes with the sort, which the query key deliberately omits', () => {
-    // Sort reorders the fetched list instead of refetching, so it is absent from the
-    // query key. But it changes which events the revealed rows are, so the reveal has
-    // to reset on it. That is the one part `revealKey` adds.
-    expect(revealKey(queryKey, 'closest')).not.toBe(revealKey(queryKey, 'soonest'))
+    expect(revealKey(['events', 'a|b', 'c'])).not.toBe(revealKey(['events', 'a', 'b|c']))
   })
 })
 

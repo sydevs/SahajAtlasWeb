@@ -1,6 +1,7 @@
 import type { TranslationKey } from '@/types/i18next'
 
 import { type ReactNode, useMemo } from 'react'
+import clsx from 'clsx'
 import { useTranslation } from 'react-i18next'
 import { Moon, MoonStar, Sun, Sunrise } from 'lucide-react'
 
@@ -55,6 +56,14 @@ function OptionCount({ count }: { count: number | undefined }) {
   )
 }
 
+function Hint({ text }: { text: string }) {
+  return (
+    <span className="truncate text-xs font-normal text-gray-11 in-data-[state=on]:text-inherit">
+      {text}
+    </span>
+  )
+}
+
 type Choice = {
   value: string
   label: ReactNode
@@ -75,6 +84,8 @@ type ChoicesProps = {
   hideCounts?: boolean
   /** Flush, as one segmented control, where a gap would take items under the 44px tap floor. */
   joined?: boolean
+  /** Each hint on its own line under the label, where the row is too narrow for both. */
+  hintBelow?: boolean
 } & (
   | { type: 'single'; value: string; onValueChange: (value: string) => void }
   | { type: 'multiple'; value: string[]; onValueChange: (value: string[]) => void }
@@ -91,6 +102,7 @@ function Choices({
   itemClassName,
   hideCounts,
   joined,
+  hintBelow,
   ...selection
 }: ChoicesProps) {
   const chosen = (value: string) =>
@@ -107,11 +119,16 @@ function Choices({
           value={option.value}
         >
           {option.icon}
-          {option.label}
-          {option.hint && (
-            <span className="truncate text-xs font-normal text-gray-11 in-data-[state=on]:text-inherit">
-              {option.hint}
+          {hintBelow ? (
+            <span className="flex min-w-0 flex-col items-start">
+              {option.label}
+              {option.hint && <Hint text={option.hint} />}
             </span>
+          ) : (
+            <>
+              {option.label}
+              {option.hint && <Hint text={option.hint} />}
+            </>
           )}
           {!hideCounts && <OptionCount count={option.count} />}
         </ToggleGroupItem>
@@ -135,6 +152,7 @@ function Question({ name, label, active, onClear, children }: QuestionProps) {
 
   return (
     <FormField
+      filter
       as="fieldset"
       clear={{ label: t('filters.chrome.clear_question'), active, onClear }}
       label={label}
@@ -198,6 +216,11 @@ export type FilterBlockProps = {
   patch: (next: Partial<EventFilters>) => void
   /** Live counts and relevance. Without them every block but Language shows, with no numbers. */
   facets?: FilterFacets
+  /**
+   * The narrow form beside the list: online or in person in a column, Day and Language as
+   * dropdowns, the time of day folded into "More filters", and the dates stacked.
+   */
+  compact?: boolean
 }
 
 /**
@@ -236,14 +259,17 @@ function LanguageCheckboxes(props: FilterBlockProps) {
   )
 }
 
-/** Languages: one tap each when there are few, a dropdown of checkboxes when there are many. */
+/**
+ * Languages: one tap each when there are few, a dropdown of checkboxes when there are many, or
+ * always the dropdown where the form must stay narrow.
+ */
 function LanguageChoices({ control, ...props }: FilterBlockProps & { control: FieldControlProps }) {
   const { t } = useTranslation()
   const { languageLabel } = useLocale()
   const { languages } = props.value
   const options = languageOptions(props)
 
-  if (options.length <= INLINE_LANGUAGES) {
+  if (!props.compact && options.length <= INLINE_LANGUAGES) {
     return (
       <Choices
         className="grid grid-cols-2"
@@ -281,8 +307,11 @@ function LanguageChoices({ control, ...props }: FilterBlockProps & { control: Fi
   )
 }
 
-/** Frequency and Dates, folded away: most classes are weekly, so neither narrows much. */
-export function MoreFilters({ value, patch, facets }: FilterBlockProps) {
+/**
+ * Frequency and Dates, folded away: most classes are weekly, so neither narrows much. `compact` is
+ * for a narrow form: the time of day folds in with them, and the two dates stack.
+ */
+export function MoreFilters({ value, patch, facets, compact = false }: FilterBlockProps) {
   const { t } = useTranslation()
   const { cadence, dateRange } = value
   // The date picker is bounded to today through today plus 12 months, the window the URL codec
@@ -292,10 +321,15 @@ export function MoreFilters({ value, patch, facets }: FilterBlockProps) {
   return (
     <Disclosure
       className="border-t-0"
-      defaultOpen={cadence !== 'any' || isDateRestricted(dateRange)}
+      defaultOpen={
+        cadence !== 'any' ||
+        isDateRestricted(dateRange) ||
+        (compact && isTimeRestricted(value.timeOfDay))
+      }
       title={t('filters.more.label')}
     >
       <div className="flex flex-col gap-5">
+        {compact && <TimeFilter compact facets={facets} patch={patch} value={value} />}
         {shownGroups(value, facets).cadence && (
           <Question
             active={cadence !== 'any'}
@@ -327,7 +361,7 @@ export function MoreFilters({ value, patch, facets }: FilterBlockProps) {
           onClear={() => patch({ dateRange: { start: null, end: null } })}
         >
           {() => (
-            <div className="grid grid-cols-2 gap-2">
+            <div className={compact ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2'}>
               <DateBound
                 highlight={dateRange.start !== null}
                 label={t('filters.dates.from')}
@@ -352,8 +386,11 @@ export function MoreFilters({ value, patch, facets }: FilterBlockProps) {
   )
 }
 
-/** Online or in person. Absent where it cannot narrow this scope (`shownGroups`). */
-export function FormatFilter({ value, patch, facets }: FilterBlockProps) {
+/**
+ * Online or in person. Absent where it cannot narrow this scope (`shownGroups`). `compact` puts
+ * the two in a column, each count at its row's end.
+ */
+export function FormatFilter({ value, patch, facets, compact = false }: FilterBlockProps) {
   const { t } = useTranslation()
   const { format } = value
 
@@ -368,9 +405,11 @@ export function FormatFilter({ value, patch, facets }: FilterBlockProps) {
     >
       {(control) => (
         <Choices
-          className="grid grid-cols-2"
+          className={compact ? 'grid grid-cols-1' : 'grid grid-cols-2'}
           control={control}
-          itemClassName="gap-1.5"
+          itemClassName={
+            compact ? 'justify-start gap-2.5 px-4 [&>span:last-child]:ms-auto' : 'gap-1.5'
+          }
           options={FORMAT_OPTIONS.map((option) => ({
             value: option,
             label: t(`common.format.${option}`),
@@ -385,8 +424,11 @@ export function FormatFilter({ value, patch, facets }: FilterBlockProps) {
   )
 }
 
-/** The days of the week, Monday first. */
-export function DayFilter({ value, patch, facets }: FilterBlockProps) {
+/**
+ * The days of the week, Monday first: a strip of seven, or — `compact` — one field that names
+ * the days chosen and opens a checkbox list.
+ */
+export function DayFilter({ value, patch, facets, compact = false }: FilterBlockProps) {
   const { t } = useTranslation()
   const { formatLocale } = useLocale()
   const { daysOfWeek } = value
@@ -401,6 +443,49 @@ export function DayFilter({ value, patch, facets }: FilterBlockProps) {
 
   if (!shownGroups(value, facets).days) return null
 
+  if (compact) {
+    const chosen = weekdays.filter((day) => daysOfWeek.includes(day.value))
+    const summary = chosen.length === 1 ? chosen[0].full : chosen.map((day) => day.label).join(', ')
+
+    return (
+      <Question
+        active={daysOfWeek.length > 0}
+        label={t('filters.days.label')}
+        name="filter-days"
+        onClear={() => patch({ daysOfWeek: [] })}
+      >
+        {() => (
+          <Dropdown
+            fullWidth
+            aria-label={t('filters.days.label')}
+            role="dialog"
+            trigger={
+              <FieldTrigger highlight={chosen.length > 0}>
+                {summary || t('filters.days.any')}
+              </FieldTrigger>
+            }
+          >
+            <div className="p-1">
+              <CheckboxGroup
+                aria-label={t('filters.days.label')}
+                options={weekdays.map((day) => ({
+                  value: String(day.value),
+                  label: day.full,
+                  count: facets?.counts.days[day.value],
+                  disabled: facets?.counts.days[day.value] === 0,
+                }))}
+                // Seven never reach the length that shows the list's search box.
+                searchLabel={t('filters.days.label')}
+                value={daysOfWeek.map(String)}
+                onChange={(next) => patch({ daysOfWeek: next.map(Number).sort((a, b) => a - b) })}
+              />
+            </div>
+          </Dropdown>
+        )}
+      </Question>
+    )
+  }
+
   return (
     <Question
       active={daysOfWeek.length > 0}
@@ -414,12 +499,17 @@ export function DayFilter({ value, patch, facets }: FilterBlockProps) {
         // name within reach of a pointer.
         // ⚠ Joined: seven gapped days measured 39px wide each at a 390px screen, under the
         // 44px tap floor (#432); flush, they keep it down to a 360px phone.
+        // ⚠ A grid track, not a natural width, so the item's own 45px floor must go: at 390px
+        // the track is 44.3px, the 45px item overruns it, and that overrun plus the `-ms-px`
+        // border collapse hands two columns to the neighbour — every day but Sunday then
+        // answers to 43px. The row claws back 4px of each gutter instead, so a track clears 45
+        // on a 360px phone and the collapse costs the one column the atom budgets for.
         <Choices
           hideCounts
           joined
-          className="grid grid-cols-7"
+          className="-mx-1 grid grid-cols-7"
           control={control}
-          itemClassName="min-w-0 px-0"
+          itemClassName="min-w-0 px-0 pointer-coarse:min-w-0"
           options={weekdays.map((day) => ({
             value: String(day.value),
             label: day.label,
@@ -435,8 +525,8 @@ export function DayFilter({ value, patch, facets }: FilterBlockProps) {
   )
 }
 
-/** The times of day, each with its hours in faded text. */
-export function TimeFilter({ value, patch, facets }: FilterBlockProps) {
+/** The times of day, each with its hours in faded text: under the name where `compact`. */
+export function TimeFilter({ value, patch, facets, compact = false }: FilterBlockProps) {
   const { t } = useTranslation()
   const { formatLocale } = useLocale()
   const { timeOfDay } = value
@@ -463,7 +553,11 @@ export function TimeFilter({ value, patch, facets }: FilterBlockProps) {
         <Choices
           className="grid grid-cols-1"
           control={control}
-          itemClassName="justify-start gap-2.5 px-4 [&>span:last-child]:ms-auto"
+          hintBelow={compact}
+          itemClassName={clsx(
+            'justify-start gap-2.5 px-4 [&>span:last-child]:ms-auto',
+            compact && 'h-auto py-1.5',
+          )}
           options={timePeriods.map((period) => ({
             value: period,
             icon: TIME_ICONS[period],
@@ -482,7 +576,8 @@ export function TimeFilter({ value, patch, facets }: FilterBlockProps) {
 
 /**
  * The languages classes here are held in. Shown wherever they have one, even only one, since it
- * then says which. `menu` is the checkbox list alone, for a menu already named Language.
+ * then says which. `menu` is the checkbox list alone, for a menu already named Language;
+ * `compact` keeps the form's field always a dropdown.
  */
 export function LanguageFilter({
   layout = 'form',

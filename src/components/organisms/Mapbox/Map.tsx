@@ -1,6 +1,5 @@
-import type { FeatureCollection, Geometry } from 'geojson'
-import type { GeoJSONSource } from 'mapbox-gl'
-import type { Geojson } from '@/types'
+import type { FeatureCollection, Point } from 'geojson'
+import type { GeoJSONSource, Map as MapboxMap } from 'mapbox-gl'
 import type { DisplayableEvent } from '@/hooks/use-event-display'
 
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -16,9 +15,8 @@ import { useShallow } from 'zustand/react/shallow'
 import { CalendarDays } from 'lucide-react'
 
 import {
-  vagueDotLayer,
-  vaguePinLayer,
-  vagueRingLayer,
+  vagueAreaLayer,
+  selectedRingLayer,
   clusterLayer,
   selectedPointLayer,
   unclusteredPointLayer,
@@ -26,37 +24,32 @@ import {
   hoveredPointLayer,
   hoveredAreaLayer,
   boundsLayer,
+  onlineAreaLayer,
   INTERACTIVE_LAYER_IDS,
-  RING_ZOOM,
   LAYER_IDS,
   type SymbolLayerProps,
 } from './layers'
-import { MapControls } from './MapControls'
+import { AddClassControl } from './AddClassControl'
+import { MapAction, MapCorner } from './MapCorner'
 import { mapWorldview, syncMapLanguage } from './map-language'
 import { loadMapLib } from './map-lib'
 import { markerColors, registerMarkerImages } from './markers'
+import { toMapSource } from './map-source'
 import { useLocate } from './use-locate'
 import { pinPopoverPlacement, type PopoverAnchor } from './pin-popover'
 
-import { Button } from '@/components/atoms/Button'
-import { Modal, ModalClose, ModalContent, ModalFooter } from '@/components/atoms/Modal'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { useCameraSettled, useCameraTarget, useViewState, type MapPoint } from '@/config/store'
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useGeolocateToSearch } from '@/hooks/use-geolocate'
+import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { useRegionMatcher } from '@/hooks/use-region-matcher'
 import { eventTitlesQuery, geojsonQuery } from '@/config/api'
 import { useHasRealPointer } from '@/config/responsive'
 import { useBrandPalette } from '@/config/theme/brand-palette'
 import { worldMinZoom } from '@/lib/camera'
-import {
-  hasActiveFilters,
-  hasApproximatePlace,
-  matchesFilters,
-  safePath,
-  todayISO,
-} from '@/lib/shape'
+import { hasActiveFilters, matchesFilters, safePath, todayISO } from '@/lib/shape'
 import { useLocale } from '@/hooks/use-locale'
 import { useTheme } from '@/hooks/use-theme'
 import { useMapbox } from '@/hooks/use-mapbox'
@@ -84,41 +77,10 @@ const MAP_STYLES = {
  */
 const REVEAL_TIMEOUT_MS = 1500
 
-type GeoFeature = Geojson['features'][number]
+const NO_PLACES = new Map()
 
-const hasPoint = (
-  feature: GeoFeature,
-): feature is GeoFeature & { geometry: NonNullable<GeoFeature['geometry']> } =>
-  feature.geometry !== null
-
-// Mapbox renders geometry and injects its own cluster properties. The click
-// handler needs only `id` and `webPath`. This strips every other feature
-// property before handing the collection to the vector source. So the map
-// holds a lean geometry source. The agnostic feed's card fields — address,
-// schedule, languages, region — never reach Mapbox. This confirms the spike
-// finding: map-source leanness is a client-side trim, not a reason for a
-// separate lean feed query.
-//
-// An online class has no point. Mapbox skips a null geometry anyway, clustering included, and its
-// types refuse one, so it is dropped here.
-const toMapSource = (features: Geojson['features']): FeatureCollection<Geometry> => ({
-  type: 'FeatureCollection',
-  features: features.filter(hasPoint).map((feature) => {
-    const coordinates = pointCoordinates(feature.geometry)
-
-    return {
-      type: 'Feature',
-      geometry: feature.geometry,
-      properties: {
-        id: feature.properties.id,
-        webPath: feature.properties.webPath ?? null,
-        vague: hasApproximatePlace(feature.properties),
-        // What the ring's radius divides by, since an expression cannot read a point's latitude.
-        cosLat: coordinates ? Math.cos((coordinates[1] * Math.PI) / 180) : null,
-      },
-    }
-  }),
-})
+// Each bubble's class count (`clusterLayer`): a feature can stand for several (`toMapSource`).
+const CLUSTER_PROPERTIES = { classes: ['+', ['get', 'count']] }
 
 const DEBUG_BOUNDARY = false
 const DEBUG_PADDING = false
@@ -129,9 +91,8 @@ const CLUSTER_RADIUS_PX = 25
 
 // This renders a single emphasized point — the committed `selection` or the
 // transient card `hover` — as its own GeoJSON source. This way, the sprite
-// shows even when the base pin sits inside a cluster. `MapPoint.approximate`
-// picks the softer area sprite over the pin sprite, and `vague` hands the two
-// over at `RING_ZOOM`, as the base layers do.
+// shows even when the base pin sits inside a cluster. A listing with no point
+// of its own (`MapPoint.kind`) is its area marker, glyph kept, at every zoom.
 function PointSource({
   id,
   point,
@@ -143,6 +104,8 @@ function PointSource({
   pointLayer: SymbolLayerProps
   areaLayer: SymbolLayerProps
 }) {
+  const area = Boolean(point.kind)
+
   return (
     <Source
       data={{
@@ -151,21 +114,16 @@ function PointSource({
           {
             type: 'Feature',
             geometry: { type: 'Point', coordinates: [point.longitude, point.latitude] },
-            properties: {},
+            properties: { kind: point.kind ?? null, onVenue: point.onVenue ?? false },
           },
         ],
       }}
       id={id}
       type="geojson"
     >
-      {point.vague ? (
-        <>
-          <Layer {...pointLayer} maxzoom={RING_ZOOM} />
-          <Layer {...areaLayer} minzoom={RING_ZOOM} />
-        </>
-      ) : (
-        <Layer {...(point.approximate ? areaLayer : pointLayer)} />
-      )}
+      {/* Keyed by id: react-map-gl reads a layer's id once, so swapping the props alone would
+          leave the last kind's layer drawing. */}
+      <Layer key={(area ? areaLayer : pointLayer).id} {...(area ? areaLayer : pointLayer)} />
     </Source>
   )
 }
@@ -241,16 +199,58 @@ function EventPinPopover({
   )
 }
 
+// Every gesture handler react-map-gl reconciles, off for a still map. ⚠ Not `interactive={false}`:
+// that is construction-only, and `reuseMaps` hands this instance on to the expanded map.
+const STILL = {
+  boxZoom: false,
+  doubleClickZoom: false,
+  dragPan: false,
+  dragRotate: false,
+  keyboard: false,
+  scrollZoom: false,
+  touchPitch: false,
+  touchZoomRotate: false,
+} as const
+
 /**
- * @param cooperative Leave one-finger and wheel scrolling to the host page, moving the map only on
- *   two fingers or Ctrl/⌘ + wheel (`gestures=cooperative`, contained maps only).
- * @param filterMenus The filter buttons, shown beside the map's own while `useFilterButtonsShown`
- *   holds. The view renders them, since they read the URL and the geocoder.
+ * Leave the wheel and one-finger drags to the page, or take them back. ⚠ Mapbox's own setter only
+ * flips a flag, and its "Use ⌘ + scroll to zoom" notices are built when the wheel and drag handlers
+ * are switched on: flipped alone, the next Ctrl + wheel throws on the missing notice. So each
+ * handler that is on goes off and on around it; one a still map has off stays off.
+ */
+function setCooperative(map: MapboxMap, on: boolean) {
+  if (Boolean(map.getCooperativeGestures()) === on) return
+  const live = [map.scrollZoom, map.dragPan].filter((handler) => handler.isEnabled())
+
+  live.forEach((handler) => handler.disable())
+  map.setCooperativeGestures(on)
+  live.forEach((handler) => handler.enable())
+}
+
+/**
+ * @param onTap Makes the map a still picture whose every tap or click calls this (the inline map's
+ *   expand): no pan, zoom or pin, and no tab stop, since the map's action is the keyboard's way in.
+ * @param cooperative Leaves the wheel to the page, zooming only on Ctrl/⌘ + wheel: the inline map
+ *   with a mouse, which sits partway down a page the visitor scrolls.
+ * @param controls What sits in the map's top-right corner above the credits: the full map's
+ *   floating filter buttons, or on the inline map the folded side filters' Filters button.
+ * @param action The map's one action, bottom left: the inline map's "Expand map".
+ * @param addClass Carries the "Add a class" button (#147). Off on the inline map, whose way in is
+ *   the list's row and the expanded map's button.
  */
 export function Mapbox({
+  onTap,
   cooperative = false,
-  filterMenus,
-}: { cooperative?: boolean; filterMenus?: ReactNode } = {}) {
+  controls,
+  action,
+  addClass = true,
+}: {
+  onTap?: () => void
+  cooperative?: boolean
+  controls?: ReactNode
+  action?: ReactNode
+  addClass?: boolean
+} = {}) {
   let navigate = useAtlasNavigate()
   const { mapbox, padding, moveMap } = useMapbox()
   // ⚠ Not `zoom`, `latitude` or `longitude`: the map is uncontrolled, so nothing here draws from
@@ -263,10 +263,7 @@ export function Mapbox({
       setViewState: s.setViewState,
     })),
   )
-  // `t` comes from `useLocale`. It already holds one for the default (`common`)
-  // namespace. A second `useTranslation` here would double the i18next
-  // subscription on the app's hottest render path.
-  const { t, locale, languageCode } = useLocale()
+  const { locale, languageCode } = useLocale()
   const { theme } = useTheme()
 
   // The labels follow the widget's locale through a switch, not only at construction.
@@ -284,12 +281,14 @@ export function Mapbox({
   const matchesRegion = useRegionMatcher(filters.region)
 
   const { data } = useQuery(geojsonQuery())
+  // Where each online class stands, off the feed above and the tree `useRegionMatcher` reads.
+  const places = useOnlinePlaces()
 
-  // "Find my location" opens the results centered on the visitor, rather
-  // than just moving the camera. See the hook, and the `followUserLocation`
-  // note on the control below. This component gives the hook the feed,
-  // since the feed is already available here. The hook frames around the
-  // nearest classes in it.
+  // The map's control answers the place search's "Find my location" while it is mounted
+  // (`use-locate.ts`). A fix that arrives after its request gave up opens the results centered on
+  // the visitor, rather than just moving the camera. See the hook, and the `followUserLocation`
+  // note on the control below. This component gives the hook the feed, since the feed is already
+  // available here. The hook frames around the nearest classes in it.
   const geolocateToSearch = useGeolocateToSearch(data)
   const locate = useLocate(geolocateToSearch)
 
@@ -301,13 +300,12 @@ export function Mapbox({
   //
   // The pins, bubbles and count take the light-mode palette in both modes
   // (`MARKER_MODE`), so a light/dark switch repaints only what is mode-aware:
-  // the pins' edge, the vague ring and dot's edge, and the debug bounds.
+  // the pins' edge and the debug bounds.
   const palette = useBrandPalette()
   const colors = useMemo(() => markerColors(palette), [palette])
   const clusters = useMemo(() => clusterLayer(palette), [palette])
   const bounds = useMemo(() => boundsLayer(palette, theme), [palette, theme])
-  const vagueRing = useMemo(() => vagueRingLayer(palette, theme), [palette, theme])
-  const vagueDot = useMemo(() => vagueDotLayer(palette, theme), [palette, theme])
+  const selectedRing = useMemo(() => selectedRingLayer(palette), [palette])
 
   // This supplies the app's own pin and cluster images. `markers.ts` owns
   // the why, the theme-switch handling, and the in-place repaint. There is
@@ -352,10 +350,10 @@ export function Mapbox({
   }, [reveal])
   const revealTimer = useRef<number>(undefined)
 
-  // The flag describes THIS map instance, so it dies with the instance. A
-  // compact embed unmounts the whole interface when its dialog closes. A
-  // stale `true` would then meet the next map at the world view, with
-  // neither the curtain nor the arrival jump. See `forgetSettled`.
+  // The flag describes THIS map instance, so it dies with the instance. The
+  // inline embed swaps its own map for the expanded one and back. A stale
+  // `true` would then meet the next map at the world view, with neither the
+  // curtain nor the arrival jump. See `forgetSettled`.
   useEffect(
     () => () => {
       window.clearTimeout(revealTimer.current)
@@ -376,22 +374,56 @@ export function Mapbox({
   // A touch device gets no hover at all, so one tap opens the class. iOS sends a fake mouse move
   // before a tap, and when that reveals content Safari treats the tap as a hover and doesn't click.
   const hasRealPointer = useHasRealPointer()
+  const still = onTap !== undefined
+
+  // On the canvas itself, which the reused instance carries from one map to the next.
+  useEffect(() => {
+    if (!mapbox) return
+    const canvas = mapbox.getCanvas()
+
+    canvas.style.cursor = still ? 'zoom-in' : ''
+    canvas.tabIndex = still ? -1 : 0
+  }, [mapbox, still])
+
+  // ⚠ Not the `cooperativeGestures` prop: react-map-gl reads it only at construction, so it would
+  // follow the reused instance into the expanded map.
+  useEffect(() => {
+    if (mapbox) setCooperative(mapbox.getMap(), cooperative)
+  }, [mapbox, cooperative])
 
   // This filters the feed before it reaches the clustering source, so
   // cluster counts reflect the filters — a layer-level `filter` would leave
   // stale counts. Then it trims the result to a geometry-only source. This
   // recomputes only when the feed or filters change, not on pan or zoom, so
   // the Mapbox source identity stays stable across camera moves.
-  const filtered = useMemo(() => {
+  const shown = useMemo(() => {
     if (!data) return undefined
 
     const today = todayISO()
-    const features = hasActiveFilters(filters)
+
+    return hasActiveFilters(filters)
       ? data.features.filter((f) => matchesFilters(f.properties, filters, today, matchesRegion))
       : data.features
-
-    return toMapSource(features)
   }, [data, filters, matchesRegion])
+  const filtered = useMemo(() => shown && toMapSource(shown, places ?? NO_PLACES), [shown, places])
+  // The selected ring, in a source of its own drawn before the pins', so it lies under every pin
+  // and bubble. Always mounted: a layer added later would draw over them.
+  const ring = useMemo<FeatureCollection<Point>>(
+    () => ({
+      type: 'FeatureCollection',
+      features: selection?.kind
+        ? [
+            {
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [selection.longitude, selection.latitude] },
+              // What the ring's radius divides by (`selectedRingLayer`).
+              properties: { cosLat: Math.cos((selection.latitude * Math.PI) / 180) },
+            },
+          ]
+        : [],
+    }),
+    [selection],
+  )
 
   // This re-joins the hovered pin's id to the FULL feed event — the map
   // source is trimmed to id plus webPath. It reads the same `['geojson']`
@@ -442,12 +474,15 @@ export function Mapbox({
           moveMap({
             center: pointCoordinates(feature.geometry),
             zoom: (zoom || mapbox.getZoom()) + 1,
-            duration: 500,
           })
         })
       } else {
-        // Every other feature `interactiveLayerIds` can deliver stands for one class.
-        navigate(safePath(feature.properties?.webPath) ?? `/${feature.properties?.id}`)
+        const path = safePath(feature.properties?.webPath)
+
+        // Every other feature stands for one class, or an online place holding several, whose id
+        // is only its first class's: that one opens its list or nothing.
+        if (path) navigate(path)
+        else if (!(feature.properties?.count > 1)) navigate(`/${feature.properties?.id}`)
       }
     },
     [navigate, mapbox, moveMap],
@@ -468,8 +503,13 @@ export function Mapbox({
       // cluster of events — and it is null over a cluster or empty map.
       // React skips a re-render when the id is unchanged (Object.is), so
       // this stays a no-op while the pointer sits on one pin.
+      // An online marker has no popover: the feed gives an online class no point to anchor one to.
       const pinId =
-        feature && feature.layer?.id !== LAYER_IDS.cluster ? Number(feature.properties?.id) : NaN
+        feature &&
+        feature.layer?.id !== LAYER_IDS.cluster &&
+        feature.layer?.id !== LAYER_IDS.onlineArea
+          ? Number(feature.properties?.id)
+          : NaN
 
       setHoveredId(Number.isFinite(pinId) ? pinId : null)
     },
@@ -486,7 +526,6 @@ export function Mapbox({
       <ReactMapGL
         reuseMaps
         attributionControl={false}
-        cooperativeGestures={cooperative}
         // Symbols — pins, clusters, the selection and hover highlights —
         // appear instantly instead of Mapbox's default ~300ms icon fade-in.
         // The card-hover highlight must track the pointer immediately.
@@ -506,7 +545,8 @@ export function Mapbox({
         minZoom={minZoom}
         style={canvasStyle}
         worldview={mapWorldview(languageCode)}
-        onClick={selectFeature}
+        {...(still ? STILL : {})}
+        onClick={still ? onTap : selectFeature}
         // This is the backstop on the reveal. A route that never frames the
         // camera — CalendarView is the one that deliberately does not — must
         // not leave the map hidden for the whole session.
@@ -514,7 +554,7 @@ export function Mapbox({
           armReveal()
           setMinZoom(worldMinZoom(event.target.getContainer().clientWidth))
         }}
-        onMouseMove={hasRealPointer ? hoverOnFeature : undefined}
+        onMouseMove={hasRealPointer && !still ? hoverOnFeature : undefined}
         // This dismisses the timing popover when the pointer leaves the
         // canvas. `mouseout` (react-map-gl `onMouseOut`) is the canvas-exit
         // event. `hoverOnFeature` above handles moving between pins or onto
@@ -546,21 +586,23 @@ export function Mapbox({
             style={padding}
           />
         )}
+        <Source data={ring} id="selection-ring" type="geojson">
+          <Layer {...selectedRing} />
+        </Source>
         {filtered && (
           <Source
             cluster={true}
             clusterMaxZoom={14}
+            clusterProperties={CLUSTER_PROPERTIES}
             clusterRadius={CLUSTER_RADIUS_PX}
             data={filtered}
             id="events"
             type="geojson"
           >
-            {/* First, so a ring lies under every pin and cluster. */}
-            <Layer {...vagueRing} />
             <Layer {...clusters} />
             <Layer {...unclusteredPointLayer} />
-            <Layer {...vaguePinLayer} />
-            <Layer {...vagueDot} />
+            <Layer {...vagueAreaLayer} />
+            <Layer {...onlineAreaLayer} />
           </Source>
         )}
         {DEBUG_BOUNDARY && boundary && (
@@ -614,32 +656,10 @@ export function Mapbox({
         {/* Carries the attribution `attributionControl` above declines, in the top right, the
             one corner no drawer covers. Why that corner, and why the wordmark sits apart in the
             bottom right: `docs/rules/mapbox.md`, "The wordmark and the attribution" (#330). */}
-        <MapControls
-          filterMenus={filterMenus}
-          locateRef={locate.buttonRef}
-          onLocate={locate.locate}
-        />
+        <MapCorner>{controls}</MapCorner>
+        {action && <MapAction>{action}</MapAction>}
+        {addClass && <AddClassControl />}
       </ReactMapGL>
-      <Modal open={locate.dialogOpen} onOpenChange={locate.setDialogOpen}>
-        <ModalContent
-          closeLabel={t('common.chrome.close')}
-          description={t('common.map.location_failed')}
-          title={t('common.map.location_not_available')}
-          onCloseAutoFocus={(event) => {
-            // Radix returns focus to a `Dialog.Trigger`, and the locate control is not one.
-            event.preventDefault()
-            locate.buttonRef.current?.focus()
-          }}
-        >
-          <ModalFooter>
-            <ModalClose>
-              <Button color="primary" variant="flat">
-                {t('common.chrome.close')}
-              </Button>
-            </ModalClose>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
     </>
   )
 }

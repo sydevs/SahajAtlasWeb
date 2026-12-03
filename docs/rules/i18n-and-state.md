@@ -7,7 +7,6 @@ paths:
   - 'src/hooks/use-filters.ts'
   - 'src/hooks/use-locale.ts'
   - 'src/hooks/use-reveal.ts'
-  - 'src/hooks/use-sort.ts'
   - 'src/config/translations/**'
   - 'src/config/a11y/**'
   - 'src/config/locale.ts'
@@ -65,12 +64,11 @@ paths:
     overwrites an edit an editor made.
   - **A key SahajCloud's own server reads is declared here too, carrying `reader`**
     (sydevs/SahajCloud#1324): `emails` is its registrant mail, `seo` the atlas landing page's
-    `<head>`, `event.auto_title` its auto-titles, `common.chrome.widget_label` that page's fallback
-    `<title>`, and `submit` the flow #318 will render. One file therefore answers who may name an
-    atlas translation key.
+    `<head>`, `event.auto_title` its auto-titles, and `common.chrome.widget_label` that page's
+    fallback `<title>`. One file therefore answers who may name an atlas translation key.
     ⚠ **SahajCloud's own fragment and the composer that merged it are gone**, so nothing there
     can name an atlas key: the synced copy is the whole declaration, and a contract check in
-    SahajCloud's required CI refuses a hand edit to it. A key only that server reads — all 101 of
+    SahajCloud's required CI refuses a hand edit to it. A key only that server reads — all 40 of
     them — is added here, marked, and arrives on this repo's next merge.
     - **The mark is read, never a list of tab names**, by `englishDefaults`, the `DeclaredTranslations`
       type, `scripts/bundle-translation-defaults.mjs` and `TRANSLATION_SELECT` — so a marked key
@@ -153,7 +151,7 @@ paths:
 
 ## zustand stores (`src/config/store.ts`)
 
-Ten stores, each the single source of truth for its own slice:
+Eleven stores, each the single source of truth for its own slice:
 
 - **`useViewState`** — map camera (`zoom` / `latitude` / `longitude`), current
   `selection`, and `boundary`. Read it with a **`useShallow`** selector on the
@@ -161,6 +159,12 @@ Ten stores, each the single source of truth for its own slice:
 - **`useRegistrationDraft`** — in-progress RegistrationView form values, hoisted
   out of the form so the md-crossing drawer remount cannot drop a half-filled
   form.
+- **`useListingDraft`** — the add-a-class or correction flow's session (#147): the draft, the
+  sender's own address, the step, whether Check has been seen, a correction's answer to "What
+  needs fixing?" and its report. Keyed on the route and the history entry, so the panel can
+  remount across the breakpoint without losing it, and a reopened flow starts afresh once sent.
+  ⚠ **A store, not a machine, by the owner's decision** (2026-11-30): its steps can be visited in
+  any order through Edit, Back and the step bar, so it is a value, not a lifecycle.
 - **`useCameraHistory`** — per-`location.key` camera snapshots. Write it
   imperatively (`rememberCamera`, via the `Link` atom and `useAtlasNavigate`)
   before an in-widget push, and read it on a POP (`useFrameOnTop`) to restore the
@@ -191,10 +195,9 @@ Ten stores, each the single source of truth for its own slice:
   destination). A store rather than component state because the drawer stack
   remounts views, and opening an event then coming back would otherwise drop the
   reader at the top of a list they had paged deep into. Read and advanced through
-  `useReveal`, keyed by **`revealKey`** (built from the events query key plus the
-  sort, which that key omits) — reading under a different key simply _is_ the
-  first page, so a new search, a filter edit, or a re-sort resets the reveal **by
-  construction**. The reveal advances inside a `useTransition` (`aria-busy`, not
+  `useReveal`, keyed by **`revealKey`** (built from the events query key) — reading under a
+  different key simply _is_ the first page, so a new search or a filter edit resets
+  the reveal **by construction**. The reveal advances inside a `useTransition` (`aria-busy`, not
   `disable`, since a disabled control unfocuses under keyboard use).
   `revealRows` splits the sorted set at the distance boundary and clamps at
   `MAX_REVEAL` — a DOM-size bound for a widget on someone else's page, not a
@@ -217,10 +220,11 @@ Ten stores, each the single source of truth for its own slice:
   provider renders `DrawerStack`, so a context would have to flow the wrong way, and
   the drawer must not import the map's hooks. It carries `null` wherever there is no
   bottom sheet, and the camera falls back to the open snap's height.
-- **`useMapControls`** — whether the map's control column is hidden; `store.ts`'s own docblock
-  owns what the column holds. `DrawerStack` sets it at the phone sheet's near-full stop, which
-  covers all of the column but a sliver of its top. A store for `useSheetCover`'s reason: whatever covers the map
-  decides, `Mapbox/MapControls` draws the column, and neither renders the other's context.
+- **`useMapCorner`** — whether the map's top-right corner (its filter buttons, and the
+  credits) is hidden; `store.ts`'s own docblock owns what the corner holds. `DrawerStack` sets it
+  at the phone sheet's near-full stop, which covers all of the corner but a sliver of its top. A
+  store for `useSheetCover`'s reason: whatever covers the map decides, `Mapbox/MapCorner` draws
+  the corner, and neither renders the other's context.
 - **`useBrowsedCountry`** — the ISO code of the last country page shown, which scopes
   the place search's suggestions. ⚠ **This is the one slice that looks like it belongs
   in the URL and does not.** The URL holds what a link must reproduce for whoever opens
@@ -271,14 +275,12 @@ source of truth, so all three stay linkable and shareable:
   so the markers behind it and its count move at once. The drawer and the filter
   buttons on a computer both edit through `useFilterEditor`; the buttons' first
   answer over a place page pushes that place's results.
-- **List sort order** — read with `useSortOrder`, mutate with `useSetSortOrder`.
-  Serialized under `?sort=` (default `recommended`, omitted). Kept **separate**
-  from filters because it is presentation, not a predicate: it only re-orders
-  already-fetched results (never a refetch, absent from `filtersKey`) and never
-  lights the filter badge.
+- **The list's order** is not state: the search results always take the recommended order
+  (`sortEvents`, `lib/shape/sort.ts`), applied client-side to the fetched list. There is no
+  `?sort=`; one left in an old link is ignored.
 - **The searched location** — `?q` / `?center` / `?bbox`, plus **`?cc`** (the
   searched country's ISO code). Read with a local parse helper, not a codec:
-  unlike filters or sort, these are _replaced_ by a new search, not merged —
+  unlike filters, these are _replaced_ by a new search, not merged —
   `preserveSearchState` re-encodes from an **empty** base, so a previous country
   can never leak into the next search. The region filter (`?region=`) is a Where
   too and goes with the old place: a new place search keeps the other filters,
@@ -352,12 +354,12 @@ A store holds a value. A lifecycle — states that may only follow one another, 
 moves between them, an intent the next event spends — is an **XState 5 machine** instead, so
 the legal states are one type and a transition table can be tested without React. Four exist:
 
-| Machine                              | Owns                                                               | Driven by                             |
-| ------------------------------------ | ------------------------------------------------------------------ | ------------------------------------- |
-| `lib/ownership.ts`                   | which `<sahaj-atlas>` owns the page, and the teardown grace window | `Widget.tsx`'s element callbacks      |
-| `lib/locate-machine.ts`              | the one position request the map's find-me and Near me share       | the locator (`hooks/use-locator.tsx`) |
-| `lib/challenge-machine.ts`           | one Turnstile frame's token, click prompt and blocked state        | `hooks/use-turnstile.ts`              |
-| `views/DrawerStack/sheet-machine.ts` | the phone sheet's stop and the intents a dismissal leaves          | `DrawerStack`                         |
+| Machine                              | Owns                                                                 | Driven by                             |
+| ------------------------------------ | -------------------------------------------------------------------- | ------------------------------------- |
+| `lib/ownership.ts`                   | which `<sahaj-atlas>` owns the page, and the teardown grace window   | `Widget.tsx`'s element callbacks      |
+| `lib/locate-machine.ts`              | the one position request the place search's "Find my location" makes | the locator (`hooks/use-locator.tsx`) |
+| `lib/challenge-machine.ts`           | one Turnstile frame's token, click prompt and blocked state          | `hooks/use-turnstile.ts`              |
+| `views/DrawerStack/sheet-machine.ts` | the phone sheet's stop and the intents a dismissal leaves            | `DrawerStack`                         |
 
 - **The machine module is pure**: no React, no DOM. Side effects are named actions the caller
   supplies with `.provide()`, and each module has a node-lane table spec.

@@ -75,7 +75,7 @@ function downloadEventIcs(event: IcsEventInput) {
  * now (#368) — but the escape hatch for every other client (Thunderbird, Proton, desktop
  * Outlook), so its row says plainly that it downloads a file.
  *
- * The `Menu` atom (as SortMenu is) for real menu semantics: roving focus, typeahead, and
+ * The `Menu` atom for real menu semantics: roving focus, typeahead, and
  * Escape. `rows="stacked"` is the skin for a label over a sub-label.
  */
 export function AddToCalendar({ event }: AddToCalendarProps) {

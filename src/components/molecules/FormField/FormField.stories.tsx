@@ -30,7 +30,7 @@ function FormKit() {
       <FormField htmlFor="kit-text" label="Text — Input">
         {(control) => <Input {...control} defaultValue="Balham Library" />}
       </FormField>
-      <FormField htmlFor="kit-long" label="Long text — Textarea">
+      <FormField optional htmlFor="kit-long" label="Long text — Textarea">
         {(control) => <Textarea {...control} rows={2} />}
       </FormField>
       <FormField htmlFor="kit-select" label="A list to pick from — Select">
@@ -57,7 +57,6 @@ function FormKit() {
         )}
       </FormField>
       <FormField
-        required
         as="fieldset"
         error={day ? undefined : 'Choose the day it meets.'}
         label="Short choices — ToggleGroup"
@@ -127,7 +126,6 @@ export const Default: Story = () => (
       <StorySection title="Maximal" variant="subsection">
         <div className="max-w-sm">
           <FormField
-            required
             help="We send the joining details here."
             htmlFor="ff-email"
             label="Email address"
@@ -144,13 +142,29 @@ export const Default: Story = () => (
     >
       <div className="max-w-sm">
         <FormField
-          required
           error="Enter a valid email address."
           help="We send the joining details here."
           htmlFor="ff-invalid"
           label="Email address"
         >
           {(control) => <Input {...control} defaultValue="anna@" type="email" />}
+        </FormField>
+      </div>
+    </StorySection>
+
+    <StorySection
+      description="Every field is needed unless it says otherwise: a needed field carries no marker, and one that may be left empty says “(optional)” after its label. A filter’s question is neither."
+      title="Needed or optional"
+    >
+      <div className="flex max-w-sm flex-col gap-4">
+        <FormField htmlFor="ff-need-name" label="Your name">
+          {(control) => <Input {...control} />}
+        </FormField>
+        <FormField optional htmlFor="ff-need-question" label="Your question">
+          {(control) => <Textarea {...control} rows={2} />}
+        </FormField>
+        <FormField filter htmlFor="ff-need-filter" label="Language">
+          {(control) => <Input {...control} placeholder="Any language" />}
         </FormField>
       </div>
     </StorySection>
@@ -165,13 +179,18 @@ export const Default: Story = () => (
       title="Examples"
     >
       <div className="flex max-w-sm flex-col gap-4">
-        <FormField required htmlFor="ff-ex-name" label="Your name">
+        <FormField htmlFor="ff-ex-name" label="Your name">
           {(control) => <Input {...control} defaultValue="Anna" />}
         </FormField>
-        <FormField help="Only if you'd like a reply." htmlFor="ff-ex-email" label="Email address">
+        <FormField
+          optional
+          help="Only if you'd like a reply."
+          htmlFor="ff-ex-email"
+          label="Email address"
+        >
           {(control) => <Input {...control} type="email" />}
         </FormField>
-        <FormField required htmlFor="ff-ex-message" label="What's wrong?">
+        <FormField htmlFor="ff-ex-message" label="What's wrong?">
           {(control) => <Textarea {...control} rows={3} />}
         </FormField>
       </div>

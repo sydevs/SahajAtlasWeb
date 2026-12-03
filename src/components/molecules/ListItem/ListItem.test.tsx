@@ -44,4 +44,39 @@ describe('ListItem', () => {
     )
     expect(row()).toContain('<div class="flex-grow text-lg">Online Classes</div>')
   })
+
+  // The add-a-class row: set off from the places above it, its glyph in a tinted circle, and its
+  // line under the label at body weight rather than the row's own.
+  it('sets an action row apart: a line above, a tinted circle, a lighter line under it', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <ListItem action description="Hint" href="/add" icon={<i>+</i>} label="Add a class" />
+      </MemoryRouter>,
+    )
+
+    expect(html).toMatch(/<a[^>]*class="[^"]*\bborder-t\b[^"]*"/)
+    expect(html).toMatch(/<span class="[^"]*rounded-full[^"]*bg-primary-3[^"]*"><i>\+<\/i><\/span>/)
+    expect(html).toMatch(/<div class="[^"]*font-normal[^"]*">Hint<\/div>/)
+    // A size under a place row's label and hint, so the call to action rarely wraps.
+    expect(html).toMatch(/<div class="[^"]*\btext-sm\b[^"]*font-semibold[^"]*">Add a class/)
+    expect(html).toMatch(/<div class="[^"]*\btext-xs\b[^"]*">Hint<\/div>/)
+    expect(
+      renderToStaticMarkup(
+        <MemoryRouter>
+          <ListItem description="Hint" href="/x" label="X" />
+        </MemoryRouter>,
+      ),
+    ).not.toMatch(/border-t|rounded-full|font-normal/)
+  })
+
+  it('answers in place as a button, given onClick instead of href', () => {
+    const html = renderToStaticMarkup(
+      <ListItem icon={<i>!</i>} label="It moved" onClick={() => {}} />,
+    )
+
+    expect(html).toMatch(/^<li><button[^>]*type="button"/)
+    expect(html).toMatch(/^<li><button[^>]*class="[^"]*\bmin-h-14\b/)
+    expect(html).toContain('It moved')
+    expect(html).not.toContain('<a')
+  })
 })

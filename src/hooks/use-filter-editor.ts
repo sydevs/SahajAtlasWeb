@@ -3,21 +3,13 @@ import { useLocation, useNavigate } from 'react-router'
 
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useEventFilters } from '@/hooks/use-filters'
-import { useMapController } from '@/hooks/use-map-controller'
 import {
   DEFAULT_FILTERS,
   type EventFilters,
-  type PlaceSearch,
   clearsBackToPlace,
   filtersToParams,
-  hasActiveFilters,
   listsFilteredClasses,
-  noPlaceSearch,
   pageRegion,
-  parentOf,
-  placeFiltersPath,
-  placeSearchPath,
-  preserveSearchState,
 } from '@/lib/shape'
 
 /**
@@ -36,7 +28,6 @@ export function useFilterEditor(surface: FilterSurface) {
   const location = useLocation()
   const navigate = useNavigate()
   const push = useAtlasNavigate()
-  const { reset } = useMapController()
   const applied = useEventFilters()
   const originRegion = pageRegion(location.pathname)
   const filters = useMemo(
@@ -52,9 +43,9 @@ export function useFilterEditor(surface: FilterSurface) {
   // map agree with what is chosen.
   const stays = surface === 'drawer' || listsFilteredClasses(location.pathname)
 
-  const write = (next: EventFilters, base = params()) => {
+  const write = (next: EventFilters) => {
     if (!stays) {
-      push({ pathname: '/search', search: filtersToParams(next, base).toString() })
+      push({ pathname: '/search', search: filtersToParams(next, params()).toString() })
 
       return
     }
@@ -63,54 +54,15 @@ export function useFilterEditor(surface: FilterSurface) {
 
     replace({
       pathname: location.pathname,
-      search: filtersToParams({ ...next, region }, base).toString(),
+      search: filtersToParams({ ...next, region }, params()).toString(),
     })
-  }
-
-  // The drawer stays open over the search it moves to; the buttons open that search.
-  const pickPlace = (place: PlaceSearch) =>
-    surface === 'drawer'
-      ? replace(placeFiltersPath(filtersToParams({ ...filters, region: null }, params()), place))
-      : push(placeSearchPath(params(), place))
-
-  // The page the filters narrow: beneath the drawer, or the one the buttons sit on. The calendar
-  // does not rank by place, so it has no Near me, and its Where is only a scope.
-  const page = surface === 'drawer' ? parentOf(location.pathname) : location.pathname
-  const onCalendar = page === '/calendar'
-
-  /** Back to everywhere: the place and the region go, and the other answers stay. */
-  const clearWhere = () => {
-    const rest = { ...filters, region: null }
-
-    if (surface === 'drawer') {
-      // Over a page that lists no filtered classes, the drawer moves onto the unscoped search,
-      // so the list behind it no longer names that place.
-      const under = page && listsFilteredClasses(page) ? page : '/search'
-
-      replace({
-        pathname: `${under}/filters`,
-        search: noPlaceSearch(filtersToParams(rest, params())),
-      })
-
-      return
-    }
-    if (!onCalendar) reset()
-    if (!onCalendar && !hasActiveFilters(rest)) push({ pathname: '/', search: '' })
-    else write(rest, preserveSearchState(params()))
   }
 
   return {
     filters,
     write,
-    /** The Where menu's place half, the same on both surfaces (`WhereFilter`). */
-    where: {
-      region: filters.region,
-      searchable: !onCalendar,
-      onPlace: pickPlace,
-      onClear: clearWhere,
-    },
     /**
-     * Clear resets the answers, not the Where: the visitor is still looking in the same place.
+     * Clear resets the answers, not the place: the visitor is still looking in the same place.
      * Results the buttons opened from a place's page go back to it, as if never touched.
      */
     clear: () =>

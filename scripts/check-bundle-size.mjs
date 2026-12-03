@@ -92,6 +92,9 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
+//   355/356  352.2/353.6  #318  re-measured over #576 below, whose +0.4 KiB on both graphs it
+//                           takes as it stands; this flow's checks load in chunks of their
+//                           own. Standalone keeps 1.2 KiB spare, embed 0.7
 //   350/352  348.0/349.4  #576  The boot panel reads the calendar's view off the address, so a
 //                           deep-linked Week loads in the 352px panel it opens in rather than
 //                           the full-width one. `lib/shape/calendar-view` is the leaf split
@@ -99,6 +102,16 @@ import { annotate, report } from './_ci-output.mjs'
 //                           both graphs, over `main` at 1e9c63a measured at 347.6/349.0.
 //                           `embed` had 0.3 KiB spare there, so the split overruns it by 0.1
 //                           and `embed` takes 352; `standalone` keeps 350, on 0.4 spare
+//   355/356  351.5/352.9  #318  the rebuilt add-a-class flow: its copy in the English boot
+//                           resource (~2.5 KiB gz of `submit`, every key the four steps,
+//                           Check and the six correction answers read) and the map's Add a
+//                           class control, re-measured over the two #568 rows below —
+//                           their gap and probe land on this flow too. Standalone keeps
+//                           1.9 KiB spare, embed 1.4
+//   350/351  347.8/349.2  #318  the `add`/`correct` routes, the footnote links into them,
+//                           the mailing-list schema field and the `submit` copy in the
+//                           English snapshot, +1.2 KiB on both graphs over #556 and #565.
+//                           Standalone keeps 1.0 KiB spare, embed 0.6
 //   350/351  347.5/348.9  #568  the Sentry gap re-measured at the 11 chunks both graphs
 //                           emit, +0.4/+0.5 on their shipped figures. `standalone` was
 //                           already 0.1 over at the true gap and rises with it; `embed`
@@ -153,9 +166,9 @@ import { annotate, report } from './_ci-output.mjs'
 // glyphs cost less than the hand-drawn path data they replaced. A swap that
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
-  standalone: 350,
+  standalone: 355,
   loader: 3.6,
-  embed: 352,
+  embed: 356,
 }
 
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph,

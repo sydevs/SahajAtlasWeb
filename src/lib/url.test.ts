@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { shareableUrl, validateWebUrl } from './url'
+import { isWebUrl, shareableUrl, validateWebUrl } from './url'
 
 describe('validateWebUrl', () => {
   it('returns http(s) absolute URLs unchanged', () => {
@@ -62,5 +62,27 @@ describe('shareableUrl', () => {
     expect(shareableUrl(null, 'file:///Users/x/demo.html')).toBeUndefined()
     expect(shareableUrl('javascript:alert(1)', STANDALONE)).toBe(STANDALONE)
     expect(shareableUrl('javascript:alert(1)', undefined)).toBeUndefined()
+  })
+})
+
+describe('isWebUrl', () => {
+  it('takes an http(s) address with a public host name', () => {
+    expect(isWebUrl('https://example.org')).toBe(true)
+    expect(isWebUrl(' http://www.example.co.uk/classes?day=2 ')).toBe(true)
+    expect(isWebUrl('https://meet.google.com/abc-defg-hij')).toBe(true)
+    expect(isWebUrl('https://xn--bcher-kva.example')).toBe(true)
+  })
+
+  // Each of these parsed as a URL, so each used to pass, and published a link nobody can open.
+  it('refuses a bare word, a dotless host, credentials, spaces and other schemes', () => {
+    expect(isWebUrl('https://meet')).toBe(false)
+    expect(isWebUrl('https://localhost:3000')).toBe(false)
+    expect(isWebUrl('https://example.o')).toBe(false)
+    expect(isWebUrl('https://user:pass@example.org')).toBe(false)
+    expect(isWebUrl('https://exa mple.org')).toBe(false)
+    expect(isWebUrl('ftp://example.org')).toBe(false)
+    expect(isWebUrl('example.org')).toBe(false)
+    expect(isWebUrl('https://192.168.1.1')).toBe(false)
+    expect(isWebUrl('')).toBe(false)
   })
 })

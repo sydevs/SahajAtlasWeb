@@ -22,7 +22,7 @@ const dayNumber = tv({
   base: 'inline-flex h-6 min-w-9 items-center justify-center rounded-full px-2 text-sm',
   variants: {
     today: {
-      true: 'dark:text-primary-on bg-primary-12 font-semibold text-white dark:bg-primary-9',
+      true: 'bg-primary-12 font-semibold text-white dark:bg-primary-9 dark:text-primary-foreground',
     },
     // Step 11 is the ramp's text step. Step 9 is a solid background colour, and axe reads it as a
     // contrast failure — on the days either side of the month, which only some grids carry.

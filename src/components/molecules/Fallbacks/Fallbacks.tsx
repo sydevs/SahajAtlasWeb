@@ -612,10 +612,10 @@ export function FallbackRegion({
  *
  *  - `max-h` reads `--sy-sheet-top`, the sheet's live top edge. DrawerStack mirrors
  *    this value every frame, so the box cannot extend far past the fold. The `0px`
- *    fallback resolves to the full height, which is right in the map-less container,
- *    where the body already IS the visible area. It still over-measures by the header's
- *    height — the box starts below the header, not at the sheet's edge — which is why
- *    the second part matters.
+ *    fallback resolves to the full height, which is right in the inline column, where the
+ *    body already IS the visible area. It still over-measures by the header's height — the
+ *    box starts below the header, not at the sheet's edge — which is why the second part
+ *    matters.
  *  - **Auto margins, not `justify-center`.** Auto margins centre content when there is
  *    slack, and collapse to nothing when there is not. So tall content starts at the
  *    top and scrolls inside the body instead. `justify-center` would instead clip the
@@ -655,6 +655,8 @@ type FallbackShellProps = FallbackActionsProps & {
   message: string
   /** Where onward leads, resolved by `useRecoveryOffer` or supplied by the caller. */
   offer?: RecoveryOffer
+  /** The caller's own onward control, in place of the offer's link. */
+  onward?: ReactNode
   /** The geocoder, when the actions allow one. */
   children?: ReactNode
 }
@@ -675,6 +677,7 @@ function FallbackShell({
   policy,
   message,
   offer,
+  onward,
   align = 'center',
   children,
   ...actionProps
@@ -696,7 +699,7 @@ function FallbackShell({
           role={policy.color === 'danger' ? 'alert' : 'status'}
           textAlign="left"
         >
-          {actionProps.actions.onward && offer && <OnwardLink offer={offer} />}
+          {actionProps.actions.onward && (onward ?? (offer && <OnwardLink offer={offer} />))}
         </Alert>
         <FallbackActions {...actionProps} align={align} />
         {/* `text-start` for the same reason, and here it is functional. A centred
@@ -745,6 +748,11 @@ export type FallbackPanelProps = {
    * ancestry. When omitted, the ladder chooses instead.
    */
   offer?: RecoveryOffer
+  /**
+   * An onward step that is not a place: a control of the caller's own in the sentence's banner,
+   * where the offer's link would go, such as the calendar's "Next class". No ladder runs then.
+   */
+  onward?: ReactNode
   resetErrorBoundary?: () => void
   /**
    * Where the panel sits in its body. `center` (the default) suits a drawer whose
@@ -791,6 +799,7 @@ export function FallbackPanel({
   message,
   reportContext,
   offer,
+  onward,
   contact,
   resetErrorBoundary,
   align,
@@ -816,6 +825,7 @@ export function FallbackPanel({
     align,
     actions,
     offer,
+    onward,
   }
 
   // Only the rows that can SHOW a rung pay the cost of resolving one. Eight of
@@ -825,7 +835,8 @@ export function FallbackPanel({
   // ladder's cache reads and region scan would be pure waste. Hook order is
   // per-component, so the branch must sit between two components, not inside
   // one. `FallbackShell` is the same component the degraded path below renders.
-  if (!actions.onward || offer) return <FallbackShell {...shared}>{children}</FallbackShell>
+  if (!actions.onward || offer || onward)
+    return <FallbackShell {...shared}>{children}</FallbackShell>
 
   return (
     <ErrorBoundary

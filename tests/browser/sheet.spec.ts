@@ -1,19 +1,26 @@
+import { SAHAJCLOUD_API_KEY } from '../../src/mocks/sahajcloud'
 import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 
-import { expect, hostPage, test, widget } from './fixtures'
+import { expect, test } from './fixtures'
 
 // The phone sheet's stop is a machine (`views/DrawerStack/sheet-machine.ts`) fed by vaul's own
 // snap echo, so only a real vaul in a real browser shows the two agreeing: the header's
 // "Show more" follows the sheet's measured top, and Escape walks the same ladder it reads.
+//
+// That ladder is the map-first page's: the standalone page opened directly, which the review
+// server serves at `/`. In an embed's expanded map, Escape closes the map instead
+// (`navigation.spec.ts`).
+const STANDALONE = `/?key=${SAHAJCLOUD_API_KEY}`
 
 test.use({ viewport: { width: 390, height: 844 } })
 
 test('Escape collapses the phone sheet to its peek, and Show more opens it again', async ({
   page,
 }) => {
-  await page.goto(hostPage('full-map.html'))
+  await page.goto(STANDALONE)
 
-  const atlas = widget(page)
+  // The standalone page renders into its own document, with no element around it.
+  const atlas = page.locator('body')
   const sheet = atlas.getByRole('dialog')
   const showMore = atlas.getByRole('button', { name: en.common.chrome.show_more, exact: true })
 
@@ -27,7 +34,7 @@ test('Escape collapses the phone sheet to its peek, and Show more opens it again
   await expect(sheet).toHaveAttribute('data-sy-peek', '')
   await expect(showMore).toBeVisible()
 
-  // Collapsed, with nowhere left to go: a plain embed has no surface above it, so the sheet
+  // Collapsed, with nowhere left to go: the map-first page has no surface above it, so the sheet
   // stays where it is rather than reopening or closing.
   await page.keyboard.press('Escape')
   await expect(sheet).toHaveAttribute('data-sy-peek', '')
@@ -39,9 +46,9 @@ test('Escape collapses the phone sheet to its peek, and Show more opens it again
 })
 
 test('Escape back from a country leaves the first screen open', async ({ page }) => {
-  await page.goto(hostPage('full-map.html'))
+  await page.goto(STANDALONE)
 
-  const atlas = widget(page)
+  const atlas = page.locator('body')
   const sheet = atlas.getByRole('dialog')
   const country = sheet.getByRole('link', { name: /United Kingdom/ })
 

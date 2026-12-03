@@ -1,8 +1,17 @@
+import type {
+  FixIntent,
+  ListingDraft,
+  ListingReport,
+  ListingSender,
+  ListingStep,
+  OpenedListing,
+} from '@/lib/event-submission'
 import type { ApproxLocation } from '@/lib/approx-location'
 import type { Feature } from 'geojson'
 
 import { create } from 'zustand'
 
+import { EMPTY_REPORT } from '@/lib/event-submission/empty-report'
 import {
   markGeolocationDismissed,
   parseApproxLocation,
@@ -13,15 +22,18 @@ import {
 
 // This is a point the map emphasizes with a sprite.
 // The committed `selection`, from `frameEvent`, and the transient `hover`, from `highlightEvent`, share this shape.
-// `approximate` swaps the crisp pin for the softer area sprite. It covers both listings with no
-// real place to draw: an online one, which has none at all, and a `vague` one, whose point is its
-// town's centre. The map's own feature property for the second is `vague`, not this field.
 export type MapPoint = {
   latitude: number
   longitude: number
-  approximate: boolean
-  /** An in-person listing with no real place: a pin zoomed out, its area zoomed in (#15). */
-  vague?: boolean
+  /**
+   * A listing with no point of its own: online, standing at its place (`onlinePlaces`), or in
+   * person with no real place — resting, or a street that names none, which the map treats alike.
+   * Selected or hovered it is its area marker with that kind's glyph, and selected, its ring.
+   * Absent for a class with a venue, which is its pin.
+   */
+  kind?: 'online' | 'inactive'
+  /** The point is an in-person class's too, so the marker steps aside from that pin (`layers.ts`). */
+  onVenue?: boolean
 }
 
 type ViewState = {
@@ -119,10 +131,15 @@ export const useCameraTarget = create<{ target: CameraTarget | null }>(() => ({ 
  * So a later POP back to that entry can restore the camera.
  */
 export const rememberCamera = (key: string): void => {
+  useCameraHistory.getState().save(key, currentCamera())
+}
+
+/** The camera this screen is showing, as `rememberCamera` snapshots it. */
+export const currentCamera = (): CameraSnapshot => {
   const { zoom, latitude, longitude, selection, boundary } = useViewState.getState()
   const camera = useCameraTarget.getState().target ?? { zoom, latitude, longitude }
 
-  useCameraHistory.getState().save(key, { ...camera, selection, boundary })
+  return { ...camera, selection, boundary }
 }
 
 // ===== CAMERA SETTLED ===== //
@@ -168,8 +185,7 @@ export const useCameraSettled = create<CameraSettled>((set) => ({
    *
    * ⚠ **This is not housekeeping. Without it, both fixed defects come back on the second view.**
    * This store is module-global, but the map is not.
-   * A compact embed unmounts the whole interface when its dialog closes.
-   * `CompactEmbedView` passes the interface as `children` and deliberately does not `forceMount` it.
+   * The inline embed swaps its own map for the expanded one, and back, without a reload.
    * A stale `true` value would then meet a freshly mounted map sitting at `[0, 0]`, zoom 0.
    * So the curtain would not draw, the world frame would paint, and the first framing would fly across the planet again.
    *
@@ -277,45 +293,6 @@ export const useApproxLocation = create<ApproxLocationState>((set) => ({
 export const bootApproxLocation = (geo: unknown): void =>
   useApproxLocation.setState({ location: parseApproxLocation(geo) })
 
-// ===== NEAR ME ===== //
-
-// The point the Near me filter last searched from. Near me is ON while the URL's `?center` is this
-// point. It stays out of the URL on purpose: a shared link names a place, and only the visitor who
-// pressed Near me is actually there.
-type NearMeState = {
-  center: [number, number] | null
-  setCenter: (center: [number, number] | null) => void
-}
-
-export const useNearMeState = create<NearMeState>((set) => ({
-  center: null,
-  setCenter: (center) => set(() => ({ center })),
-}))
-
-// ===== SEARCH FOCUS ===== //
-
-// A one-shot request for the list's place search to take focus when it next mounts. "Search
-// instead", offered when Near me cannot locate the visitor, closes the filters onto the list,
-// whose search box is not rendered until the drawer has gone.
-type SearchFocusState = {
-  requested: boolean
-  request: () => void
-  /** True once, for the first search box to mount after a request. */
-  consume: () => boolean
-}
-
-export const useSearchFocus = create<SearchFocusState>((set, get) => ({
-  requested: false,
-  request: () => set(() => ({ requested: true })),
-  consume: () => {
-    const requested = get().requested
-
-    if (requested) set(() => ({ requested: false }))
-
-    return requested
-  },
-}))
-
 // ===== REGISTRATION DRAFT ===== //
 
 // This holds in-progress registration form values, hoisted out of the form.
@@ -342,6 +319,75 @@ export const useRegistrationDraft = create<RegistrationDraftState & Registration
   }),
 )
 
+// ===== LISTING DRAFT ===== //
+
+// The add-a-class and correction flows (#147): the listing and the step panel both read it, and
+// it survives the md-crossing remount. `key` names the route (`add:/gb/london`, `correct:507`).
+// A value, not an import: `lib/event-submission` stays out of the eager graph this store is in.
+export const EMPTY_SENDER: ListingSender = { email: '', note: '' }
+
+type ListingDraftState = {
+  key: string | null
+  /** The history entry the session opened on: a remount keeps it, reopening the flow does not. */
+  entry: string | null
+  draft: ListingDraft | null
+  /** What a correction opened as, so only what changed is sent. */
+  base: ListingDraft | null
+  sender: ListingSender
+  step: ListingStep
+  /** Whether review has been reached, after which a step returns straight to it. */
+  reviewed: boolean
+  /** The answer to "What needs fixing?" being worked on. */
+  intent: FixIntent | null
+  /** A correction's report: what no field holds, for our admins. */
+  report: ListingReport
+  /** Set once a submission resolves. Nothing reads the row back, so this is the whole receipt. */
+  sent: boolean
+}
+
+type ListingDraftAction = {
+  start: (session: { key: string; entry: string }, opened: OpenedListing) => void
+  update: (patch: Partial<ListingDraft>) => void
+  setSender: (patch: Partial<ListingSender>) => void
+  setStep: (step: ListingStep) => void
+  /** Records an answer to "What needs fixing?" and opens the step it names. */
+  answer: (intent: FixIntent, step: ListingStep) => void
+  setReport: (patch: Partial<ListingReport>) => void
+  markSent: () => void
+}
+
+export const useListingDraft = create<ListingDraftState & ListingDraftAction>((set) => ({
+  key: null,
+  entry: null,
+  draft: null,
+  base: null,
+  sender: EMPTY_SENDER,
+  step: 'where',
+  reviewed: false,
+  intent: null,
+  report: EMPTY_REPORT,
+  sent: false,
+  start: ({ key, entry }, { draft, base, step }) =>
+    set(() => ({
+      key,
+      entry,
+      draft,
+      base: base ?? null,
+      sender: EMPTY_SENDER,
+      step,
+      reviewed: step === 'review',
+      intent: null,
+      report: EMPTY_REPORT,
+      sent: false,
+    })),
+  setSender: (patch) => set((state) => ({ sender: { ...state.sender, ...patch } })),
+  update: (patch) => set((state) => (state.draft ? { draft: { ...state.draft, ...patch } } : {})),
+  setStep: (step) => set((state) => ({ step, reviewed: state.reviewed || step === 'review' })),
+  answer: (intent, step) => set(() => ({ intent, step })),
+  setReport: (patch) => set((state) => ({ report: { ...state.report, ...patch } })),
+  markSent: () => set(() => ({ sent: true })),
+}))
+
 type SheetCoverState = {
   /** What the phone sheet covers of the map, in px, or null where there is no bottom sheet. */
   bottom: number | null
@@ -358,18 +404,18 @@ export const useSheetCover = create<SheetCoverState>((set) => ({
   setBottom: (bottom) => set(() => ({ bottom })),
 }))
 
-type MapControlsState = {
-  /** True where something over the map leaves its control column no clean place to show. */
+type MapCornerState = {
+  /** True where something over the map leaves its corner no clean place to show. */
   hidden: boolean
   setHidden: (hidden: boolean) => void
 }
 
 /**
- * Hides the map's whole control column (`Mapbox/MapControls`): find-me or the filter buttons, and the credits.
- * Whatever covers the map decides, and the column draws itself; like `useSheetCover`, neither side
- * renders the other's context.
+ * Hides the map's whole top-right corner (`Mapbox/MapCorner`): the filter buttons it holds, and
+ * the credits. Whatever covers the map decides, and the corner draws itself; like
+ * `useSheetCover`, neither side renders the other's context.
  */
-export const useMapControls = create<MapControlsState>((set) => ({
+export const useMapCorner = create<MapCornerState>((set) => ({
   hidden: false,
   setHidden: (hidden) => set(() => ({ hidden })),
 }))

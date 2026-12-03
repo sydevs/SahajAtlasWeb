@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 
 import {
+  easeCamera,
   eventFrameZoom,
   fitBoundsOptions,
   hasMapPoint,
@@ -15,34 +16,11 @@ import {
 // action; live projection/easing is a browser concern, not asserted here.
 
 describe('eventFrameZoom', () => {
-  const zooms = { eventZoom: 15, onlineZoom: 7 }
-
-  it('frames an online event only as the session entry point (a deep link)', () => {
-    expect(
-      eventFrameZoom({
-        online: true,
-        visible: true,
-        atDetailZoom: false,
-        isEntry: true,
-        ...zooms,
-      }),
-    ).toBe(7)
-    // in-session: selecting an online event never moves the camera
-    expect(
-      eventFrameZoom({
-        online: true,
-        visible: true,
-        atDetailZoom: true,
-        isEntry: false,
-        ...zooms,
-      }),
-    ).toBeNull()
-  })
+  const zooms = { eventZoom: 15 }
 
   it('keeps the current zoom only for a pin already shown at a detail zoom', () => {
     expect(
       eventFrameZoom({
-        online: false,
         visible: true,
         atDetailZoom: true,
         isEntry: false,
@@ -56,7 +34,6 @@ describe('eventFrameZoom', () => {
     // still frame it (atDetailZoom false + isEntry).
     expect(
       eventFrameZoom({
-        online: false,
         visible: true,
         atDetailZoom: false,
         isEntry: true,
@@ -66,7 +43,6 @@ describe('eventFrameZoom', () => {
     // wider view — on-screen but not yet at a detail zoom
     expect(
       eventFrameZoom({
-        online: false,
         visible: true,
         atDetailZoom: false,
         isEntry: false,
@@ -76,7 +52,6 @@ describe('eventFrameZoom', () => {
     // off-screen (a list / search click)
     expect(
       eventFrameZoom({
-        online: false,
         visible: false,
         atDetailZoom: true,
         isEntry: false,
@@ -241,5 +216,27 @@ describe('ringRadiusPx and ringZoom', () => {
   it('inverts each other', () => {
     expect(ringRadiusPx(3, ringZoom(3, 29, 45), 45)).toBeCloseTo(29)
     expect(ringZoom(3, ringRadiusPx(3, 11.5, 52), 52)).toBeCloseTo(11.5)
+  })
+})
+
+describe('easeCamera', () => {
+  // No ease-in: a move that starts slowly reads as a delay after the press.
+  it('leaves ahead of a linear move', () => {
+    expect(easeCamera(0.05)).toBeGreaterThan(0.075)
+    expect(easeCamera(0.1)).toBeGreaterThan(0.15)
+  })
+
+  // CSS `ease`, Mapbox's default, has covered 97.6% of the way by then and creeps the rest.
+  it('settles with a shorter glide than CSS ease', () => {
+    expect(easeCamera(0.8)).toBeGreaterThan(0.93)
+    expect(easeCamera(0.8)).toBeLessThan(0.95)
+  })
+
+  it('runs from 0 to 1, never backwards', () => {
+    const samples = Array.from({ length: 101 }, (_, i) => easeCamera(i / 100))
+
+    expect(samples[0]).toBe(0)
+    expect(samples[100]).toBe(1)
+    samples.slice(1).forEach((value, i) => expect(value).toBeGreaterThanOrEqual(samples[i]))
   })
 })

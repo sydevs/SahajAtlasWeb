@@ -14,6 +14,7 @@ import {
   EventRegisterBar,
   hasRegisterSlot,
 } from '@/components/organisms/EventDetails/EventRegister'
+import { ReportDetailsLink } from '@/components/organisms/EventDetails/ReportDetailsLink'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { eventQuery } from '@/config/api'
 import { useIsWideWidget } from '@/config/responsive'
@@ -25,6 +26,7 @@ import { NavRow } from '@/views/nav'
 import { useDrawerControl, useFrameEventOnTop } from '@/views/shared'
 import { ErrorPanel } from '@/views/fallbacks'
 import { SkeletonBody } from '@/components/organisms/Skeleton/Skeleton'
+import { useInlineAbove, useInlineAside } from '@/hooks/use-inline-aside'
 
 // EventDetails pulls in DOMPurify and the action-row wiring. This keeps it out of the main
 // chunk, as pages/event.tsx used to, by lazy-loading it here.
@@ -85,22 +87,37 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
   // viewport's answer. The hook is here so a future map-less sticky bar starts out reading the
   // right thing, not because a narrow embed gains one today.
   const strings = useEventDisplay(event)
-  const stickyRegister = hasMap && !isWide && hasRegisterSlot(event, strings.display)
+  // Inline beside a map, Register and the actions sit under the map instead (EventDetails). A
+  // narrow inline page pins Register like the phone sheet, to the screen's bottom (`DrawerFooter`).
+  const aside = useInlineAside() !== null
+  const above = useInlineAbove() !== null
+  const stickyRegister = !aside && hasMap && !isWide && hasRegisterSlot(event, strings.display)
   const onwardHref = parentOf(event.path)
+  // A published class takes corrections from anyone who knows it (#147). It renders under a
+  // preview too: a document session inerts every link it draws (`LivePreviewController`), and a
+  // translations session wants this one live, so the translator can reach the screen its string
+  // is on. Out here rather than in the lazy panel, so it renders whether or not the panel's chunk
+  // loads. A row under the poster code's, the same height, so the two read as one list. Beside
+  // the inline map it sits in the aside under Register instead (`EventShareAndReport`).
+  const reportRow = aside ? null : (
+    <div className="mx-gutter mb-10 flex min-h-14 items-center border-t border-divider">
+      <ReportDetailsLink basePath={basePath} />
+    </div>
+  )
 
   return (
     <>
       {/* SEO — title, canonical, JSON-LD — is only meaningful for the crawlable standalone
           build. The embedded widget's host owns the document head. */}
       {standalone && <EventMetadata event={event} />}
-      <EventHeader nav={<NavRow />} title={event.title} />
+      {/* Inline, the page heading names the class, so its way back sits above that heading and
+          the panel draws no header of its own. */}
+      {above ? <NavRow /> : <EventHeader nav={<NavRow />} title={event.title} />}
       {/* The body slot's own spacer clears the pinned bar's CONTENT, at the footer's
           published height. Clearing the SCROLL is this body's, and only this body's: focus
-          would otherwise park a field behind the bar. It carries the sheet's live top on
-          top of that height because THIS body's bottom edge sits that far below the
-          viewport, where the bar paints — measured 519px at the 544px snap, so the bar's
-          height alone cleared it at the top snap only (#326). Of the other drawer bodies,
-          only the sign-up form's has a bar to clear. */}
+          would otherwise park a field behind the bar (#326). The sheet's own padding already
+          ends the body where the visible sheet ends, so the footer's height is all it needs. Of
+          the other drawer bodies, only the sign-up form's has a bar to clear. */}
       <DrawerBody fitSheet className={stickyRegister ? STICKY_FOOTER_CLEARANCE : undefined}>
         {/* The details are a lazy chunk, so they can fail on their own — a dropped connection
             mid-session, or a host CSP blocking the chunk — after the event itself resolved.
@@ -113,7 +130,7 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
         >
           {/* The page's shape while its code arrives, marked loading so the phone sheet holds
               still until it has (`useFitSnap`). */}
-          <Suspense fallback={<SkeletonBody body="class" cta={!stickyRegister} />}>
+          <Suspense fallback={<SkeletonBody body="class" cta={!stickyRegister && !aside} />}>
             <EventDetails
               basePath={basePath}
               event={event}
@@ -155,6 +172,7 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
             </EventDetails>
           </Suspense>
         </ResetErrorBoundary>
+        {reportRow}
       </DrawerBody>
       {stickyRegister && (
         <DrawerFooter

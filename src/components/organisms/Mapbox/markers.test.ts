@@ -1,7 +1,14 @@
 import { colord } from 'colord'
 import { describe, it, expect } from 'vitest'
 
-import { DEFAULT_MARKER_COLORS, MARKER_IDS, markerColors, markerImages } from './markers'
+import {
+  AREA_MARKER_IDS,
+  DEFAULT_MARKER_COLORS,
+  MARKER_IDS,
+  SELECTED_AREA_MARKER_IDS,
+  markerColors,
+  markerImages,
+} from './markers'
 
 /**
  * The art an embed with no tenant seed renders on the light basemap, frozen byte
@@ -145,6 +152,34 @@ describe('markerImages', () => {
       })
       expect(images.get(MARKER_IDS.cluster)).toMatchObject({ width: 38 * ratio, ratio })
     }
+  })
+
+  it('draws every area marker, plain and selected, with a white glyph on a fill white reads on', () => {
+    // Pale brands too, whose bubbles alone would not carry a white glyph.
+    for (const colors of [
+      DEFAULT_MARKER_COLORS,
+      markerColors({ primary: '#a8e6cf', contrast: '#ffd3b6' }),
+    ]) {
+      const images = markerImages(colors, 'light', 2)
+
+      for (const id of [
+        ...Object.values(AREA_MARKER_IDS),
+        ...Object.values(SELECTED_AREA_MARKER_IDS),
+      ]) {
+        const svg = images.get(id)?.svg ?? ''
+        // The disc under the glyph is the second circle; the first is the translucent ring.
+        const [, disc] = [...svg.matchAll(/<circle [^>]*fill="(#[0-9a-f]{6})"/g)].map((m) => m[1])
+
+        expect(svg, id).toContain('stroke="#FFFFFF"')
+        expect(colord(disc).contrast('#ffffff'), id).toBeGreaterThanOrEqual(3)
+      }
+    }
+    const images = markerImages(DEFAULT_MARKER_COLORS, 'light', 2)
+
+    // Each kind has its own glyph, so the online and the resting marker never read alike.
+    expect(images.get(AREA_MARKER_IDS.online)?.svg).not.toBe(
+      images.get(AREA_MARKER_IDS.inactive)?.svg,
+    )
   })
 
   it('answers nothing for an id that is not a marker', () => {

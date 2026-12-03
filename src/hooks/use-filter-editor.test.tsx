@@ -28,11 +28,4 @@ describe('useFilterEditor', () => {
     expect(editorAt('/gb', 'buttons').filters.region).toBe('gb')
     expect(editorAt('/search?region=fr', 'buttons').filters.region).toBe('fr')
   })
-
-  it('offers Near me everywhere but the calendar, judged by the page the filters narrow', () => {
-    expect(editorAt('/search', 'buttons').where.searchable).toBe(true)
-    expect(editorAt('/calendar', 'buttons').where.searchable).toBe(false)
-    expect(editorAt('/search/filters', 'drawer').where.searchable).toBe(true)
-    expect(editorAt('/calendar/filters', 'drawer').where.searchable).toBe(false)
-  })
 })

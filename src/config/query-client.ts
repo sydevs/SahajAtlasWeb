@@ -178,7 +178,7 @@ export const queryClient = new QueryClient({
     },
     mutations: {
       // This is explicit even though it matches React Query's default. The default is not the reason.
-      // Both mutations this app has are unsafe to repeat.
+      // Every mutation this app has is unsafe to repeat: a registration, a report, a class listing.
       // A re-sent registration is not a recovered one: since sydevs/SahajCloud#1092 the server
       // folds a repeat signup into the row this app already created, clearing its screening
       // verdict and re-sending the registrant's confirmation.

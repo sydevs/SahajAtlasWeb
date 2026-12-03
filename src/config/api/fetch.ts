@@ -163,6 +163,8 @@ const REGIONS_SELECT = {
   webPath: true,
   webUrl: true,
   mapboxId: true,
+  latitude: true,
+  longitude: true,
 } as const
 
 // ── Region tree + feed reads (stale-while-revalidate) ───────────────────────────
@@ -680,7 +682,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
     // Feed order otherwise, with unverified listings moved to the end. Two passes, so
     // the relative order inside each group survives. `onlineEvents` below keeps its
     // soonest-first ordering instead: that one is a real ranking, and a partition would
-    // override it the way it would override `?sort=soonest`.
+    // override it.
     events: [
       ...directEvents.filter((event) => !isUnverified(event)),
       ...directEvents.filter(isUnverified),
@@ -731,7 +733,7 @@ const getEvents = async (
   // This returns the WHOLE matching set, ranked by distance, with no cap. `getCalendarEvents` works the same way.
   // This code used to slice the list to the nearest 50 results here.
   // That slice truncated the pool before the client sorted it.
-  // So `?sort=soonest` really meant "soonest among the 50 nearest."
+  // So the order really meant "best among the 50 nearest."
   // Match #51 was then permanently out of reach.
   // Paging is a render budget, not a network one.
   // The app fetches and caches the feed once. The list then reveals this set a page at a time. See `revealRows` in `@/lib/shape/reveal`.
@@ -816,6 +818,10 @@ const getEventDoc = async (id: number): Promise<EventDoc> => {
         registrationLimit: true,
         registrationsFull: true,
         registrationQuestions: true,
+        // Virtual, and resolved on this single-document read only — `null` on every list read
+        // and absent from the feed. SahajCloud's `ensureVirtualFieldDeps` re-adds the `region`
+        // it is computed from on its own.
+        offersMailingList: true,
         region: true,
         verificationStage: true,
         webPath: true,
@@ -899,6 +905,7 @@ export const TRANSLATION_SELECT = {
   event: { display: true, actions: true, recurrence: true },
   calendar: true,
   registration: true,
+  submit: true,
   share: true,
 } as const
 

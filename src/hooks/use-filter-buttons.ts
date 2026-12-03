@@ -1,21 +1,44 @@
 import { useLocation } from 'react-router'
 
+import { useDrawerMode } from '@/components/atoms/Drawer'
 import { useIsWideWidget } from '@/config/responsive'
 import { useMapController } from '@/hooks/use-map-controller'
-import { baseStackEntry, isCalendarFullWidth, resolveStack } from '@/lib/shape'
+import { type StackEntry, baseStackEntry, isCalendarFullWidth, resolveStack } from '@/lib/shape'
 
 /**
- * Whether the filter buttons show over the map, the one rule every surface reads: wherever the
- * panel sits beside a map, wrapping where the map is narrow. Not under the full-width calendar,
- * which carries them in its own header, nor over the filters' own drawer, which asks the same
- * questions. While they show, find-me, the Filters button and the list's filter tags step aside,
- * so each answer shows once.
+ * The views the filter buttons step aside on: the filters' own drawer, which asks the same
+ * questions, and a class, its sign-up and the add-a-class flow (#147), which filter nothing. The
+ * inline embed's toolbar, which holds them, is not drawn on them either (`InlineColumns`).
+ */
+export const NO_BUTTONS = new Set<string>([
+  'filters',
+  'event',
+  'register',
+  'add',
+  'correct',
+] satisfies StackEntry['kind'][])
+
+/**
+ * Whether the filter buttons show beside the map, the one rule every surface reads: wherever the
+ * panel sits beside a map, wrapping where the map is narrow, and always in the inline embed,
+ * whose toolbar above its map carries them. Not under the full-width calendar, which carries them
+ * in its own header, nor on the views `NO_BUTTONS` names. While they show, the Filters button and
+ * the list's filter tags step aside, so each answer shows once.
+ *
+ * ⚠ The inline toolbar sits outside the drawer's slots, so it cannot read `inline` here; it
+ * decides by `NO_BUTTONS` itself (`InlineColumns`).
  */
 export const useFilterButtonsShown = (): boolean => {
   const isWide = useIsWideWidget()
+  const inline = useDrawerMode() === 'inline'
   const { hasMap } = useMapController()
   const { pathname } = useLocation()
   const top = baseStackEntry(resolveStack(pathname), hasMap)
 
-  return isWide && hasMap && top?.kind !== 'filters' && !isCalendarFullWidth(top, isWide)
+  return (
+    (isWide || inline) &&
+    hasMap &&
+    !NO_BUTTONS.has(top?.kind ?? '') &&
+    !isCalendarFullWidth(top, isWide)
+  )
 }

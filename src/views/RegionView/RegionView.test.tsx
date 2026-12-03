@@ -21,6 +21,10 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   useSuspenseQuery: () => ({ data: shown }),
 }))
 vi.mock('@/config/api', () => ({ regionQuery: () => ({ queryKey: ['region'] }) }))
+// The add-a-class row reads the region tree; its own spec owns what it says.
+vi.mock('@/hooks/use-add-class-link', () => ({
+  useAddClassLink: () => ({ href: '/add', label: 'add', description: 'hint' }),
+}))
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({
     locale: 'en',
@@ -42,6 +46,8 @@ vi.mock('@/components/atoms/Drawer', () => ({
 }))
 vi.mock('@/components/molecules', () => ({
   ActiveFilterChips: () => null,
+  List: ({ children }: { children: ReactNode }) => <ul>{children}</ul>,
+  ListItem: ({ label }: { label: string }) => <li>{label}</li>,
   FallbackPanel: ({ hasSearchChrome }: { hasSearchChrome?: boolean }) => (
     <i>{hasSearchChrome ? 'panel' : 'panel-with-search-field'}</i>
   ),
@@ -58,9 +64,8 @@ vi.mock('@/views/nav', () => ({
 vi.mock('@/views/shared', () => ({
   CalendarButton: () => <i>calendar-button</i>,
   FilterButton: () => <i>filter-button</i>,
-  SearchField: ({ near }: { near?: { level: string } }) => (
-    <i>search-field{near ? ` near:${near.level}` : ''}</i>
-  ),
+  LocationLine: ({ near }: { near: { level: string } }) => <i>location-line near:{near.level}</i>,
+  SearchField: () => <i>search-field</i>,
   // Framing is a render-body call here, so the callback runs under `renderToStaticMarkup` and
   // the spy below reads what the view asked the camera for.
   useFrameOnTop: (frame: (opts: { isEntry: boolean }) => void) => frame({ isEntry: true }),
@@ -76,7 +81,7 @@ describe('RegionView — search on a place page', () => {
     )
 
     expect(markup).toMatch(
-      /<header><h2>[^<]*<\/h2><i>calendar-button<\/i><i>filter-button<\/i><\/header><aside>field-toolbar:<i>search-field[^<]*<\/i><\/aside><section>body:.*<i>panel<\/i>/,
+      /<header><h2>[^<]*<\/h2><i>calendar-button<\/i><i>filter-button<\/i><\/header><aside>field-toolbar:<i>search-field<\/i><\/aside><i>location-line[^<]*<\/i><section>body:.*<i>panel<\/i>/,
     )
     expect(markup).not.toContain('panel-with-search-field')
   })
@@ -84,7 +89,7 @@ describe('RegionView — search on a place page', () => {
 
 describe('RegionView — the location line under the search', () => {
   // Where the line shows is `locationLineHere`'s, spec'd beside it; the page hands its region over.
-  it('hands its region to the search', () => {
+  it('hands its region to the line after the search', () => {
     shown = { ...region, level: 'country', countryCode: 'GB' } as typeof region
 
     expect(
@@ -93,7 +98,7 @@ describe('RegionView — the location line under the search', () => {
           <RegionView slug={region.slug} />
         </MemoryRouter>,
       ),
-    ).toContain('search-field near:country')
+    ).toContain('location-line near:country')
   })
 })
 

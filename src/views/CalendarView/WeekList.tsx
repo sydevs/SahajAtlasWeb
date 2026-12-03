@@ -36,14 +36,27 @@ export function WeekList({ entries, week, locale, filtered, onWeekFrom }: WeekLi
     // class's week.
     if (filtered) return <FilterNotice kind="no-match" />
 
+    // The next class's week stands where a place would be offered: a quiet week of a place with
+    // classes is not a dead end, so no other place is suggested. Without one, the ladder's is.
     return (
-      <FallbackPanel align="start" kind="empty">
-        {next && (
-          <Button color="neutral" variant="flat" onClick={() => onWeekFrom(next)}>
-            {t('calendar.next_class', { date: formatDate(DateTime.fromISO(next), locale) })}
-          </Button>
-        )}
-      </FallbackPanel>
+      <FallbackPanel
+        align="start"
+        kind="empty"
+        onward={
+          next && (
+            // Step 12 on the banner's tint, as `OnwardLink`'s.
+            <Button
+              className="mt-2 text-primary-12"
+              color="primary"
+              size="sm"
+              variant="link"
+              onClick={() => onWeekFrom(next)}
+            >
+              {t('calendar.next_class', { date: formatDate(DateTime.fromISO(next), locale) })}
+            </Button>
+          )
+        }
+      />
     )
   }
 

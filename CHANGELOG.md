@@ -169,8 +169,6 @@ cover everything a host would notice since the widget was first deployed.
   Register stays at the bottom of the screen, saying why while the security check runs. A
   mistyped email is flagged on its box as soon as the visitor leaves it. The confirmation names
   the date and the email address, keeps Add to calendar, and offers "Invite a friend along" open.
-- **The compact card's button reads "Expand map".** ([#529]) Its old label left the translations
-  with the card's retirement; the inline embed replaces the card.
 - **A class's photos show as a grid instead of a slideshow.** ([#530]) They sit in two columns
   below the description, each at its own shape with rounded corners, and nothing moves on its own.
   Tapping one still opens it full screen, where arrows, the arrow keys and a swipe step through
@@ -281,16 +279,15 @@ cover everything a host would notice since the widget was first deployed.
   denies it, the address is selected to copy by hand instead. **No parameter, origin or CSP
   change.**
 
-- **On a slow or failing connection the map and its panel appear at once.** ([#490]) In the full
-  map form the widget no longer shows a white page with "Loading…" while it reads your client
-  record: the map draws straight away, and the panel stands where it will open, holding
+- **On a slow or failing connection the map and its panel appear at once.** ([#490]) The widget
+  no longer shows a white page with "Loading…" while it reads your client record: the map draws straight away, and the panel stands where it will open, holding
   placeholders shaped like what is coming — the first screen's search box and country rows, a
   place's rows or class cards, or a class page. A screen reader hears "Finding classes…" once. The
   panel arrives once: it no longer slides in from the left on a computer, and on a phone it moves
   at most once, when the content arrives. If the data can't be read, the message and Try again sit
   inside the panel and the map stays; the spinner in the middle of the map is gone. A wrong `key`
   now costs one Mapbox map load before its error shows, and your client record's colours and home
-  region arrive a moment after the map. The compact card and the map-less forms wait as before.
+  region arrive a moment after the map. A `map=false` embed draws its placeholders the same way.
   **No parameter, origin, CSP, storage or Permissions-Policy change.**
 
 - **A failed security check pauses only signing up.** ([#490]) When the Turnstile check can't load
@@ -340,6 +337,72 @@ cover everything a host would notice since the widget was first deployed.
   place. A host that matches or rewrites these paths must decode each segment before matching,
   and must not assume `[a-z0-9-]`. **No parameter, origin, CSP, storage or Permissions-Policy change.**
 
+- ⚠ **Every embed now opens inline, as part of your page, and the map opens over it on request.**
+  ([#592]) The widget shows a heading — "Free meditation classes in London" — above two
+  columns: the classes on the left, and a square map on the right that stays in view below
+  your header. A list takes 40% of the width and the map 60%; a class takes 60% and its map
+  40%; neither column goes under 352px. What the column shows fills its width, the registration form
+  included. A class's Register and actions sit under the map; on a narrow widget, Register sticks to the
+  bottom of the screen while the class is in view, and its actions follow its details. Above
+  the map, Online, When and Language buttons filter the classes, so the map itself carries only
+  its credits; where they would not fit on one line, one Filters button opens every filter in a
+  modal instead. The inline map does not pan or zoom, and a tap anywhere on it opens the
+  expanded map. On every page the way back sits above the heading.
+  A class's page is headed by the class's own name in its town, with larger, labelled facts beside the map; under its Register, a row of
+  share targets and a link to report incorrect class details. A narrow widget stacks a short map strip above the classes; `map=false` shows
+  the classes alone. "Expand map" opens the full map, with its panel, in a modal covering the
+  screen below your header, and "Close map" brings the visitor back. See
+  [Sizing the element](docs/embedding.md#sizing-the-element). What you can observe:
+  - **The widget overrides your element's height.** It writes `height: auto`, `max-height: none`
+    and `overflow: visible` onto `<sahaj-atlas>` as inline `!important` styles, so a height you
+    set for the old full-screen or contained map gives way and the page grows to fit. Where your
+    element cannot grow, the widget scrolls inside it.
+  - **`gestures=cooperative` is ignored.** The inline map takes no gestures, so your page always
+    scrolls past it; you can drop the parameter.
+  - **A new, optional parameter, `filters=panel`**, shows every filter question at once, open on
+    the right of the map, instead of the Online, When and Language buttons above it. The list
+    narrows to 30% of the widget's width (288–400px) to give the map room. It takes a widget
+    960px wide or more; a narrower one keeps the buttons. Mapbox's credits and wordmark move in
+    beside the side panel. **No origin, CSP, storage or Permissions-Policy change.**
+  - **On a page with its own `<h1>`, the widget leaves its heading out on the view it opens on**,
+    which your title already names, and shows it as an `<h2>` once a visitor moves elsewhere. A
+    class or a calendar keeps its heading.
+  - **Inline, the widget draws no padding at its edges and, by default, no background**: your
+    page's own background shows through, and its text lines up with yours, so pad the element's
+    container as you would your own content. That is where your background is white or a light,
+    muted colour such as a warm grey (black or a dark, muted colour when the widget is dark), with
+    the widget's own shades adjusted to it; on a stronger colour it takes its own white or black
+    background, rounded, with padding. It grows no wider than 1440px, centred in the room you
+    give it.
+  - **The map's "Find my location" button is gone.** The place search offers it when its field is
+    focused, with the same `geolocation` permission.
+  - **The widget is its own stacking context** (`isolation: isolate` on its inline box), so
+    nothing inside it — its sticky search or calendar controls — can paint over your page's own
+    sticky header, whatever its `z-index`. Menus and dialogs still open above your page.
+  - **The search results have one order, recommended, and no Sort menu.** A `sort=` left in the
+    route of a link already shared is ignored; the link still opens its search.
+  - **The full-screen map, the contained map and the compact card are gone.** A deep link opens
+    inline on its route instead of opening an overlay.
+  - **A box too small to browse in shows the heading and "Expand map" alone**: under 280px wide,
+    or under 360px tall where the widget cannot grow (a clipped box, an `<iframe>`). It logs one
+    console warning naming the size.
+  - **The panel beside the expanded map is 384px wide**, up from 352px, so its larger text wraps
+    less.
+  - **The readiness marker is version 3**, with a `tooSmall` field: the element's box while it is
+    too small, else `null`.
+  - **The standalone page opened directly with `map=false` is inline too**, as it already was in
+    a frame.
+  - **A new, optional CSS custom property, `--sahaj-atlas-header`**, says how tall your sticky
+    header is. The widget looks for your header itself when it is absent.
+  - **Where your page cannot let the widget grow** — an app shell that never scrolls, a site
+    builder's fixed frame — the widget fills the box it has and scrolls inside it.
+  - **The widget adds a heading to your page**: an `<h1>`, or an `<h2>` when your page has an
+    `<h1>` of its own.
+  - **In an iframe**, the widget opens inline and scrolls inside the frame; "Expand map" opens a
+    new tab. Opened directly, `sahajatlas.com` keeps its map-first page.
+
+  **No origin, CSP, storage or Permissions-Policy change.**
+
 - **The map's buttons sit together in its top right corner.** ([#482]) Find my location, then
   settings, are two round buttons there — 40px, and 44px on a touch screen — with Mapbox's
   credits button beside them; in a window 480px tall or less they run as a row. Settings moved
@@ -362,11 +425,8 @@ cover everything a host would notice since the widget was first deployed.
 - **The settings cog is bigger on a phone, and the controls floating over the widget are drawn
   by one recipe.** ([#470]) The cog over the map is drawn at 44px on a touch screen, where it was
   32px with an invisible 44px tap area, and its gear glyph is 20px rather than 16px on every
-  device. Where the widget has no map, the cog sits in its own strip and is now drawn at 32px on
-  a desktop, with the same hover tint the panel's other icon controls have. The close control on
-  the collapsed card's full-screen layer takes the same surface: a 1px border in place of 1.5px,
-  and that hover tint. Nothing moves, nothing is harder to reach, and there is **no parameter,
-  origin, CSP, storage or Permissions-Policy change**.
+  device. Nothing moves, nothing is harder to reach, and there is **no parameter, origin, CSP,
+  storage or Permissions-Policy change**.
 
 - **The calendar's today highlight takes the buttons' dark green in light mode.** ([#478]) It
   was the bright primary solid under black text; it is now the same dark shade under white that
@@ -743,6 +803,24 @@ no-referrer`.
 
 ### Added
 
+- **Online classes show on the map, and classes with no exact place get a marker of their own.**
+  ([#592]) An online class stands at its city's own point, as SahajCloud geocodes it (or the
+  nearest place above it that has one); a place's online classes are one round marker with a screen glyph,
+  opening the class, or the place's online classes where it holds several, and counted in the
+  clusters by how many classes it holds. Where that point is also an in-person class's, the
+  marker sits just under that pin. A resting class, or one whose address names no exact place,
+  is the same round marker with a moon glyph, at every zoom, in place of the pin and its ring.
+  Selecting either fits its 3km area on the map, ringed under the pins, with the selected marker
+  keeping its glyph. They follow the filters.
+
+- **"Show map" on a phone.** ([#592]) Where the widget is one column, a "Show map" button floats at the
+  bottom middle of a list once its map is out of view. Inline, it appears when the map strip has
+  scrolled away above the list, sticks to the bottom of the screen while the list runs on, and
+  stops where the widget ends; pressing it takes your page back to the widget's top and opens the
+  map over it. Over the full map, it appears while the list covers the map, and lowers the list
+  to show it; "Close map" steps aside meanwhile. Not on a class, its sign-up, the filters or the
+  add-a-class flow, whose own buttons hold the bottom of the screen.
+
 - **`theme` on the script URL.** ([#588]) `theme=light` or `theme=dark` forces the colour scheme, in
   any case; `auto`, the default, follows the visitor's system setting. ⚠ **Visible change: until now
   every visitor saw the light theme unless they chose otherwise, and a visitor whose system is set
@@ -754,6 +832,22 @@ no-referrer`.
   printing" button (a PNG of about 1200 px). The code is drawn in the browser from a script
   chunk on `sahajatlas.com`, fetched only when the row is opened, so a CSP that already allows
   the widget's `script-src` needs no change. On a phone, Share now opens as tall as its content.
+
+- **Visitors can add a class, or report incorrect details of one, from the widget.** ([#147])
+  Every list ends with a row, "Add a class in London to the map", and on a computer the expanded
+  map carries an **Add a class** button at its bottom right, above the Mapbox mark. Inline, the
+  flow takes the page's place in the classes column, with Back to the page; over the expanded map
+  it is a panel of its own, docked at the bottom right on a wide embed and rising from the bottom
+  on a phone. Four steps: Place, Time, Details, Check. A class page's "Report incorrect class
+  details" asks what needs fixing and opens only the step that fixes it. The flow adds routes
+  under your page's URL — `/add`, `<region>/add` and `<class>/correct` — and sends nothing until
+  the visitor submits; our team checks it before anything appears or changes. A map embed's CSP
+  needs nothing new. **A `map=false` embed now makes one Mapbox request**: the flow's address
+  search, sent only when a visitor types an address there, so add `api.mapbox.com` to
+  `connect-src` if visitors should be able to add a class from a map-less embed.
+
+- **Registrants can join a mailing list.** ([#147]) Where a list exists for the class's area,
+  the registration form shows an opt-in box. Ticking it subscribes them once they register.
 
 - **The guide now documents Wix, and sends you to a setup screen that fills it in for you.**
   ([#349]) Wix has nowhere to paste a `<script>` tag, so the script embed goes in a **Custom
@@ -936,8 +1030,8 @@ no-referrer`.
   The online classes page's loading screen carries its own line the same way. No parameter,
   origin or CSP change.
 
-- **A screen reader can tell the expanded card from the panel inside it.** ([#560]) The dialog
-  that a small embed's "Expand map" button opens was named "Free meditation classes", the same as
+- **A screen reader can tell the expanded map from the panel inside it.** ([#560]) The dialog
+  that an embed's "Expand map" button opens was named "Free meditation classes", the same as
   the panel inside it. It is now named "Map". Nothing visible changes.
 
 - **The loading spinner turns, and loading placeholders pulse.** ([#540]) Both had stood still: the
@@ -1601,6 +1695,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#538]: https://github.com/sydevs/SahajAtlasWeb/pull/538
 [#492]: https://github.com/sydevs/SahajAtlasWeb/pull/492
 [#485]: https://github.com/sydevs/SahajAtlasWeb/pull/485
+[#592]: https://github.com/sydevs/SahajAtlasWeb/pull/592
 [#483]: https://github.com/sydevs/SahajAtlasWeb/pull/483
 [#478]: https://github.com/sydevs/SahajAtlasWeb/pull/478
 [#469]: https://github.com/sydevs/SahajAtlasWeb/pull/469
@@ -1651,6 +1746,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#232]: https://github.com/sydevs/SahajAtlasWeb/issues/232
 [#236]: https://github.com/sydevs/SahajAtlasWeb/issues/236
 [#262]: https://github.com/sydevs/SahajAtlasWeb/issues/262
+[#147]: https://github.com/sydevs/SahajAtlasWeb/issues/147
 [#283]: https://github.com/sydevs/SahajAtlasWeb/issues/283
 [#311]: https://github.com/sydevs/SahajAtlasWeb/pull/311
 [#374]: https://github.com/sydevs/SahajAtlasWeb/pull/374

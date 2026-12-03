@@ -20,14 +20,11 @@ export type { DynamicEventsListProps } from './EventsList'
 export { SearchFilters } from './SearchFilters'
 export type { SearchFiltersProps } from './SearchFilters'
 
-// FilterMenus — the filters on a computer: Where, When and Language as buttons over the map, or
+// FilterMenus — the filters on a computer: Online, When and Language as buttons over the map, or
 // in the calendar's header, each opening a menu of the same blocks. They read and write the URL.
-export { FilterMenus } from './FilterMenus'
+// FilterSidePanel asks the same questions all at once, open on the inline map (`filters=panel`).
+export { FilterMenus, FilterSidePanel } from './FilterMenus'
 export type { FilterMenusProps } from './FilterMenus'
-
-// WhereFilter — the Where question, shared by the phone's filters and the Where menu.
-export { WhereFilter } from './WhereFilter'
-export type { WhereFilterProps } from './WhereFilter'
 
 // Only the mounted host is public. The form inside it is module-private
 // (see the folder's index.ts). Unlike the code-split families below, this

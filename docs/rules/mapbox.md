@@ -16,13 +16,15 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   `Mapbox/layers.ts`, and spread it into `<Layer {...clusters} />`. Never
   inline paint/layout objects in JSX — React would recreate them every render and
   reflow the map. Existing layers: `clusterLayer`, `unclusteredPointLayer`,
-  `selectedPointLayer`, `selectedAreaLayer`, `boundsLayer`.
-- **Two of them are factories, because their paint follows the brand palette**
-  (#17): `clusterLayer(palette, mode)` for the cluster count's color and
+  `vagueAreaLayer`, `onlineAreaLayer`, `selectedPointLayer`, `selectedAreaLayer`,
+  `selectedRingLayer`, `hoveredPointLayer`, `hoveredAreaLayer`, `boundsLayer`.
+- **Three of them are factories, because their paint follows the brand palette**
+  (#17): `clusterLayer(palette)` for the cluster count's color,
+  `selectedRingLayer(palette)` for the selected ring, and
   `boundsLayer(palette, mode)` for the debug outline. `Map.tsx` memoises each
   result on the palette and the mode — a factory called in the JSX would hand
   `<Layer>` a fresh paint object every render, which is the same reflow the rule
-  above forbids. The other five carry no color paint and stay constants.
+  above forbids. The others carry no color paint and stay constants.
 - **Layer ids live in `LAYER_IDS`, never read off a layer object.** A factory
   has no id until it is called, and the ids are a contract with the click
   handler and with `INTERACTIVE_LAYER_IDS` — one module-level array, passed to
@@ -35,7 +37,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   sprites. The two styles had drifted — the dark one had no teardrop `point` and
   no `cluster-selected`, and its `selected` was the round cluster art instead —
   so a single event pin rendered as **nothing** in dark mode. The widget ships
-  the four images as SVG and registers them itself, so both themes match and a
+  its images as SVG and registers them itself, so both themes match and a
   Studio edit cannot silently drop a marker.
 - `icon-image` in `layers.ts` always references a `MARKER_IDS.*` constant (all
   `sy-`-prefixed so they cannot collide with a style sprite). A new marker needs
@@ -50,8 +52,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   add the image _synchronously_ inside the handler, or the new style's first
   frame paints pinless.
 - **A pin carries a fixed outline; a bubble carries its own translucent ring** (#389,
-  #469). The pin's edge is `MARKER_OUTLINE` for the basemap that is up, 1.2 wide, and
-  so is the vague ring and dot's. The bubble's ring is its whole edge: a black or white
+  #469). The pin's edge is `MARKER_OUTLINE` for the basemap that is up, 1.2 wide. The bubble's ring is its whole edge: a black or white
   outline beside it clashed. `MARKER_OUTLINE` and the `BASEMAP_SURFACES` it was measured
   against live in `markers.ts`; `markers.outline.test.ts` holds both against ≥ 3:1, and
   holds the pins edged and the bubbles not.
@@ -67,7 +68,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   mode. `markerImages` and `registerMarkerImages` take one for the pins' edge alone,
   so `Map.tsx` re-registers on a theme switch, and the first switch into a mode
   decodes that mode's pins.
-- **The four images carry the tenant's colors** (#17). `markerColors(palette)`
+- **The images carry the tenant's colors** (#17). `markerColors(palette)`
   derives them from the palette `BrandTheme` resolved and hands down
   (`config/theme/brand-palette.ts`) — the pin from `primary` step 9 and the cluster
   disc from step 10, the selected pair the same from `contrast`, and each bubble's
@@ -123,26 +124,32 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
 - `hasApproximatePlace` (`lib/shape/event.ts`) decides it: an **inactive** listing (it
   meets only on request), or one whose street names no place — `hasVagueAddress` reads a
   placeholder, the town's own name, or a "city centre" word (#15). Those show only the
-  town, offer no directions, and frame at `VAGUE_ZOOM`.
-- **On the map it is a pin, then a ring, then a dot — one of the three at every zoom.**
-  Below `RING_ZOOM` the listing is the ordinary pin (`vaguePinLayer`); from it, a soft
-  `VAGUE_RADIUS_KM` circle drawn to scale (`vagueRingLayer`); from
-  `RING_MAX_ZOOM`, a fixed-size dot (`vagueDotLayer`). `RING_ZOOM` is where the ring's
-  radius is as wide as the pin and `RING_MAX_ZOOM` where it is as wide as the narrowest map
-  the interface renders in, both at 45° — about zoom 9 and zoom 11.7 for 3km. The selection
-  and hover highlights hand over at `RING_ZOOM` (`MapPoint.vague`) and need no second bound,
-  since their sprite is a fixed size.
-  ⚠ **The ring needs that upper bound because its radius doubles per level.** Past it the
-  stroke is off screen, so an unselected listing was a flat tint carrying no marker — and a
-  tint that answered every click and hover across the map, stacked with its neighbours'. The
-  dot marks the stored point, which is the town's centre rather than the venue; what stops
-  that reading as a doorstep is the panel, which shows only the town and offers no directions.
-- ⚠ **All three read the clustering `events` source, behind `!has point_count`.** So the
-  listing joins a cluster like any other, and never shows a ring while it is counted in a
-  bubble beside it — which a separate, unclustered area source did. The ring is a `circle`
-  layer rather than a polygon: its radius interpolates `exponential` 2 on zoom, exactly
-  Mercator's doubling, divided by each feature's `cosLat`, which `toMapSource` precomputes
-  because an expression cannot read a point's latitude.
+  town, offer no directions, and frame their ring (below).
+- **The client treats the two alike, everywhere** (owner, 2026-12-03): a resting class and one
+  whose street names no place are one kind (`MapPoint.kind: 'inactive'`), with one look.
+- **On the map it is the area marker, at every zoom, never the ordinary pin** (`vagueAreaLayer`):
+  the cluster bubble, smaller, carrying a white moon glyph instead of a count (`AREA_MARKER_IDS`,
+  `markers.ts`). An online class is the same marker with a monitor glyph (below). The glyph is
+  always white; `darkenForWhite` deepens a fill too light to carry it at 3:1 — a guard only,
+  since every bubble fill the ladder makes reaches that today (`markers.test.ts`). It marks the stored point, the town's centre
+  rather than the venue; what stops that reading as a doorstep is the panel, which shows only the
+  town and offers no directions.
+- **The ring is the selection's alone** (`selectedRingLayer`): a soft `VAGUE_RADIUS_KM` circle,
+  to scale, under the selected area marker, at every zoom, in the selected colour with its own
+  colour as its translucent edge. Nothing unselected draws one. Selecting fits that ring with
+  `RING_FIT_PADDING` to spare (`use-map-controller-mapbox.tsx`), rather than flying to a zoom.
+  ⚠ **The ring reads a `selection-ring` source of its own, not the clustering one**, so it shows
+  while the class is still counted in a bubble. `Map.tsx` keeps that source mounted, empty when
+  nothing is ringed, and renders it before the `events` source, so the ring lies under every pin
+  and bubble: a layer added later draws over them, and a `beforeId` naming the pins' layer fails
+  while that layer has not been added yet. It is a `circle` layer rather than a polygon: its radius
+  interpolates `exponential` 2 on zoom, exactly Mercator's doubling, divided by the feature's
+  `cosLat`, which `Map.tsx` sets because an expression cannot read a point's latitude.
+  ⚠ `PointSource` keys each layer by id: react-map-gl reads a layer's id once, so swapping the
+  props alone left the last kind's layer drawing — a regular class came up as an area marker.
+- ⚠ **Every unselected marker reads the clustering `events` source, behind `!has point_count`.**
+  So the class joins a cluster like any other, and never shows a marker while it is counted in a
+  bubble beside it.
 - It's a text heuristic, because SahajCloud has no such field and requires a street. ⚠ The
   word list is load-bearing until the next Atlas sync: SahajCloud's importer rewrites each
   placeholder street it knows to the town's own name (`VENUE_FIELD_OVERRIDES` in
@@ -203,7 +210,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   nothing was searched, so the camera stays put. Only the root view wants the
   whole world, and it asks by name via `reset()`.
 - **Framing moves only as needed, and flies** (the zoom constants — `EVENT_ZOOM`,
-  `VENUE_MAX_ZOOM`, `AREA_MAX_ZOOM`, `REGION_FIT_PADDING`, `ONLINE_ZOOM` — are in
+  `VENUE_MAX_ZOOM`, `AREA_MAX_ZOOM`, `REGION_FIT_PADDING`, `RING_FIT_PADDING` — are in
   `use-map-controller-mapbox.tsx`; the feel is tuned by `FLY_CURVE` / `FLY_SPEED` in
   `use-mapbox.ts`). `frameEvent` keeps the current zoom only for
   an on-screen pin already at detail zoom, and flies in otherwise. A city, region or
@@ -224,7 +231,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   `useSheetCover`, so the camera reserves the peek while the sheet is collapsed
   and a class's or the filters' measured height while it is
   open, down to a strip of `MIN_MAP_STRIP_PX` (`config/responsive.ts`). A sheet
-  leaving less than that strip hides the map's control column, and the filters
+  leaving less than that strip hides the map's corner, and the filters
   dim what is left above them.
 - **The FIRST camera command of a session arrives instead of flying, and the
   canvas is held until it does.** `<ReactMapGL>` is uncontrolled with no
@@ -239,7 +246,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   `padding` survives the jump). An instant bounds fit needs **both**
   `linear: true` and `animate: false` (`_fitInternal` only reaches the `easeTo`
   that honors `animate` when `linear` is set). Clear the settled flag
-  **on unmount**, or a compact embed's second expansion inherits a
+  **on unmount**, or the map an inline embed swaps in on expanding inherits a
   stale `true` and both defects come back.
 
 ## One world through a minimum zoom, not `renderWorldCopies={false}`
@@ -278,8 +285,8 @@ behavior.
 
 ## Localizing Mapbox's own control strings
 
-**The map passes no `locale` today.** Find-me is our own Button, named with
-`t('common.map.find_my_location')`, so it follows a mid-session switch. The one Mapbox
+**The map passes no `locale` today.** "Find my location" is the place search's own option, named
+with `t('common.map.find_my_location')`, so it follows a mid-session switch. The one Mapbox
 string a visitor meets is the credits toggle's name, left in Mapbox's English on purpose:
 it labels legally required credits, not a feature (sydevs/SahajCloud#1032).
 
@@ -338,15 +345,16 @@ it** — the same rule the root `AGENTS.md` states for a new fetch origin. Read
 the specifics there. Here, only the rule: **enumerate from the rendered control
 list and the libraries behind it, never from a grep.**
 
-That list is two: `GeolocateControl` (its button hidden, driven by the column's own)
+That list is two: `GeolocateControl` (its button hidden, driven by our own)
 and `AttributionControl`. The second reaches for nothing — a button and links — so it
-added no row to that table.
+added no row to that table. Our own controls (`MapCorner`, `MapAction` and `AddClassControl`)
+are slots for our Buttons and reach for nothing either.
 
 ## The wordmark and the attribution sit in TWO fixed corners — no placement CSS, no measurement
 
 Mapbox's terms require both, and mapbox's own default for the wordmark is the
 bottom left, which the side panel covers. `logoPosition="bottom-right"` on the map
-plus `position: 'top-right'` on the control column (`MapControls.tsx`) are the
+plus `position: 'top-right'` on the corner control (`MapCorner.tsx`) are the
 entire placement — no stylesheet rule moves a corner, no custom property, no width
 measurement. **This is not a responsive decision**, and `src/components/AGENTS.md`'s
 signal table carries no row for it.
@@ -367,43 +375,42 @@ A corner that follows the layout therefore costs a measured width in React, a
 custom property, and a CSS rule that moves mapbox's container — which is the shape
 #330 shipped first and its review replaced.
 
-**The top right holds ONE control: a row with find-me, or on a computer the filter menus in its
-place, and the credits under that row, right-aligned.** Mapbox's corner containers float and `clear:
-both`, so separate controls there
-stack in mount order with Mapbox's own margins, and lining them up with a control of ours would
-take exactly the stylesheet rules above. So `MapControls` is a single `useControl` whose element
-lays out its own children:
+**The top right holds ONE control, `MapCorner`: the map's controls, with the credits under
+them.** Mapbox's corner containers float and `clear: both`, so separate controls there stack in
+mount order with Mapbox's own margins, and lining them up with a control of ours would take
+exactly the stylesheet rules above. So `MapCorner` is a single `useControl` whose element lays
+out its own children: a slot the map's `controls` prop portals into, then the credits.
 
-- **Find-me is a floating `Button`**, so it takes the theme in every state, and draws its name
-  out of its end in a `HoverLabel` on hover and keyboard focus, the same pill
-  shape as the credits button opened.
-- **The filter buttons render in the same control, in find-me's row.** `FullInterface` hands
-  them to the map as a prop, and `MapControls` shows them while `useFilterButtonsShown` holds (the
-  rule the Filters button and the list's filter tags read too), so Mapbox places them with the buttons and no stylesheet rule positions them. They cap their width against the map, which `globals.css` makes the size
-  container, so they wrap rather than run under the side panel, and the credits move down under
-  them as they do.
-- **The whole column hides on `useMapControls`.** Today only the phone sheet's near-full stop sets
-  it, since there the sheet covers all of the column but a sliver of its top; a drawer elsewhere
-  leaves it clear or covers it whole. Anything else that covers the map, or takes these controls
-  over itself, sets the same switch. Find-me alone steps aside while the filter buttons show
-  (#542): their Where menu's Near me asks the same question through the same control.
-- **Find-me drives Mapbox's `GeolocateControl` without showing it.** `Map.tsx` renders it with
-  `showButton={false}`, and our button calls its `trigger()` through `useLocate`; the blue dot, the permission flow
-  and the `onError` dialog are unchanged. While the map is mounted, `useLocate` registers that
-  control as the locator's source (`hooks/use-locator.tsx`, one per `FullInterface`), so the
-  filters' Near me asks through it too and draws the same dot. One request is out at a time, a
-  second ask shares it, and its phase is one XState machine (`lib/locate-machine.ts`) both controls
-  read, so a Near me fix lights find-me too; each control still acts only on its own presses, and Near me
-  raises its failure alert only for its own. ⚠ Mapbox answers nothing once its
-  control has left the map, so unmounting rejects the request it was answering. A permission denied before the map loaded used to
-  leave Mapbox's button disabled and silent — `trigger()` asks anyway, so that case reaches the
-  dialog too.
+- **The controls are the floating filter buttons (`FilterMenus variant="floating"`), and
+  nothing else.** The full and expanded maps hand them to the corner (`CornerFilters`,
+  `FullInterface`). The inline map hands the corner nothing: its toolbar (`InlineColumns`) sits above
+  that map, and its corner holds the credits alone.
+- **The filter buttons show in the corner while `useFilterButtonsShown` holds** (the rule the
+  Filters button and the list's filter tags read too): the panel sits beside the map, and
+  neither the full-width calendar, the filters' own drawer, nor a class or its sign-up is on top.
+  They cap their width against the map, which `globals.css` makes the size container, so they
+  wrap rather than run under the side panel, and the credits move down under them as they do.
+- **The whole corner hides on `useMapCorner().hidden`.** Today only the phone sheet's near-full
+  stop sets it, since there the sheet covers all of the corner but a sliver of its top; a drawer
+  elsewhere leaves it clear or covers it whole. Anything else that covers the map, or takes these
+  controls over itself, sets the same switch.
+- **There is no find-me button on the map.** "Find my location" is the place search's own
+  option, offered when its field is focused. `Map.tsx` renders Mapbox's `GeolocateControl` with
+  `showButton={false}`, and while the map is mounted `useLocate` registers it as the locator's
+  source (`hooks/use-locator.tsx`, one per map), so the search's request draws the blue dot and
+  takes Mapbox's permission flow. One request is out at a time, a second ask shares it, and its
+  phase is one XState machine (`lib/locate-machine.ts`); the search field reports a failure in
+  place, and a fix that arrives after it gave up still opens the results around the visitor.
+  ⚠ Mapbox answers nothing once its control has left the map, so unmounting rejects the request
+  it was answering. A permission denied before the map loaded used to leave Mapbox's control
+  silent — `trigger()` asks anyway, so that case reaches the field's failure note too.
 - **The credits are Mapbox's own compact `AttributionControl`, in Mapbox's own look**, created
-  inside the column's element, under the buttons, rather than added to the map, so nothing else
-  on the map has to clear it sideways. Opened, it grows leftward from there. `globals.css` only resets Mapbox's corner margin and
-  float inside our element, centres it under the 40px buttons, adds the 44px touch tap area, and carries #370's dark-theme fix.
-  `attribution.test.ts` pins the corner literals, the single attribution, and that the
-  stylesheet still names the classes it targets.
+  inside the corner's element, under the controls, rather than added to the map, so nothing else
+  on the map has to clear it sideways. Opened, it grows leftward from there. `globals.css` only
+  resets Mapbox's corner margin and float inside our element, centres it under the 40px buttons,
+  adds the 44px touch tap area, and carries #370's dark-theme fix. `attribution.test.ts` pins the
+  corner literals, the single attribution, and that the stylesheet still names the classes it
+  targets.
 
 ⚠ **Not beside the wordmark.** The bottom right looks like its natural place, but the phone
 sheet's peek covers the whole bottom edge at every snap, so the credits would never be visible
@@ -416,28 +423,85 @@ collapsed form — its own information button, which `compact` renders — and s
 any other placement must be reviewed and approved by Mapbox, so the credits
 cannot move into a menu of ours, and cannot be redrawn as one of our Buttons.
 
-⚠ `[data-sy-expanded]` nudges the top-right corner down 40px to clear the expanded
-surface's collapse control, and `.mapboxgl-ctrl-top-right` takes the right-hand safe
-area. Both are older than the column and move the whole corner as one; neither is a
-per-layout rule.
+⚠ The top-right corner is `MapCorner`'s, so nothing else of ours may sit there. Every other
+corner of ours is a `MapSlot` (`MapCorner.tsx`), one empty `IControl` taking the corner and the
+inset: the inline map's "Expand map" is the map's one action, bottom LEFT (`MapAction`), and "Add
+a class" is the bottom right. So Mapbox places each and no stylesheet rule positions one. All of
+them sit 12px in from the map's edges, and the credits, with no controls above them, sit on that
+inset too. The expanded
+map's "Close map" floats at the bottom middle. `.mapboxgl-ctrl-top-right` takes the right-hand
+safe area, and moves the whole corner as one; it is not a per-layout rule.
 
-## A geocoder lookup is temporary, and nothing stores its answer
+## Online classes stand at their city's point, one marker per place
+
+An online class has no point, so `onlinePlaces` (`lib/shape/online-places.ts`) stands it at the
+nearest region at or above its own that has a point of its own: SahajCloud's `latitude` /
+`longitude` for the region, which it fills from the region's Mapbox id (sydevs/SahajCloud#1342).
+A class with no such region anywhere above it stays off the map, in the lists. ⚠ Its stored
+address is ignored: an online class keeps none on purpose, and one left over from an in-person
+past is not its place.
+
+- **A place's online classes are ONE feature** (`toMapSource`, `Mapbox/map-source.ts`). Points
+  at the same spot never split out of a cluster, and their markers would stack where only the
+  top one can be clicked. The feature carries a `count`, which the source sums as `classes`
+  (`clusterProperties`) and the bubble prints, so the counts still say how many classes. A click
+  opens the class where the place holds one, and the place's own `<place>/online` list where it
+  holds several. It has no hover popover: the feed gives the class no point to anchor one to.
+- **Where the place's point is an in-person class's too, the marker steps aside** (`onVenue`,
+  `icon-offset` in `layers.ts`): it sits just under that pin's tip, so both stay whole and
+  clickable. The selected and hovered markers step aside the same way; the ring stays centred.
+- **Its page frames it by the rule a resting class follows** (`useFrameEventOnTop`,
+  `frameEvent`): fit the ring unless the marker is already on screen at detail zoom, in-session
+  as on a deep link. A deep link waits for the feed and the tree before deciding, so it frames
+  once, and falls back to the region only when the class has no place. The controller reads the
+  places through a ref, so their arrival never changes its identity and re-frames other views.
+
+## "Add a class" is a control of its own in the bottom right (#147)
+
+`AddClassControl` is one more `MapSlot`, at `position: 'bottom-right'`: Mapbox's corner stacks
+it above the wordmark, so no stylesheet rule places it, as for the corner above. It shows on a
+wide map only (`useAddClassButton`, `hooks/use-add-class-link.ts`): the phone sheet's peek covers
+that corner, and it steps aside while the flow is open, and under the full-width calendar and the
+filters' drawer. Never on the inline map (`Mapbox addClass={false}`, owner decision 2026-12-02):
+there the list's row is the way in, and the expanded map keeps the button. It mounts and unmounts
+with that rule, so the control leaves the corner with it.
+
+## A geocoder lookup whose answer is STORED asks for `permanent`
 
 Mapbox's terms allow keeping a feature id only when the lookup that returned it carried
-`permanent=true`, and such lookups bill separately. No mount of `MapSearch` sets it, because
-nothing the geocoder answers reaches a row SahajCloud stores; `reverseGeocode` (`lib/geocode.ts`)
-is temporary for the same reason. Storing an id means giving `MapSearch` a `permanent` option again,
-on the mount that submits it (sydevs/SahajCloud#893 is the contract that would require it).
+`permanent=true`, and such lookups bill separately. SahajCloud stores the ids a client sends with
+a class proposal, so its client contract requires them (sydevs/SahajCloud#893).
+
+So permanence is a **`MapSearch` prop**, absent by default, not a constant inside the control: one
+component serves both plain map browsing and the add-a-class Where step (#147), and only the
+second may store what it gets back. Set `permanent` on a mount whose answer is submitted, and on
+no other. `reverseGeocode` (`lib/geocode.ts`) stays temporary — its answer fills the search field
+and `?cc`, never a stored row.
 
 **A pick is compared with the regions' stored ids, never stored itself.** SahajCloud keeps
 `Region.mapboxId` from permanent lookups, and a temporary one answers the same id: measured for a
 country, region, place and locality, for a neighbourhood's and a postcode's `context.place`, and
 for a place asked in three languages (2026-11-27).
 
-⚠ **An option that may be absent is spread conditionally.** `GeocodingCore` drops a `null` or
-`undefined` option but serializes a `false`, so `country` is spread rather than passed as itself —
-and a spread's keys escape TypeScript's excess-property check, which a plainly written key does
-not.
+⚠ **An option that may be absent is spread conditionally, and a spec is the only thing holding
+it.** `GeocodingCore` drops a `null` or `undefined` option but serializes a `false`, so `country`
+and `permanent` are both spread rather than passed as themselves — and a spread's keys escape
+TypeScript's excess-property check, which a plainly written key does not. Give every option you
+spread a case in `MapSearch.options.test.tsx`, which asserts what each mount hands
+`<Geocoder options>`.
+
+## A form's place field opens its answers in the page
+
+`MapSearch`'s `inline` mode is for a field inside a form, in a panel that scrolls: the suggestion
+list, and the "couldn't find that place" line, sit in the page under the field and push what
+follows down, where a floating list low in the panel was clipped. Only the position changes
+(`inlineControlTheme`, `themes.ts`), and the shadow, which lifts a layer this list is not.
+
+The not-found line is ours, not Mapbox's, so `MapSearch` puts it away itself on blur and on
+Escape, as Mapbox does its list. ⚠ **While it shows, the field carries `data-sy-search-open`,
+and the add-a-class panel's Escape reads it** (`DrawerStack`), beside Mapbox's own
+`aria-expanded`, so the first Escape closes the answer rather than the panel. Renaming either side
+breaks that silently.
 
 ## Geo helpers
 
@@ -464,7 +528,7 @@ For everything else — driving the map itself — serve the app the usual way
 pattern) against the seeded local backend.
 
 - **The backend is not a prerequisite — stub `clients/me`.** The widget waits
-  on that one read before it shows any data (the full map form draws the map and
+  on that one read before it shows any data (with a map, the widget draws the map and
   a placeholder panel meanwhile), so intercepting it answers almost every
   boot-path question:
 

@@ -7,9 +7,11 @@ import {
   useCameraHistory,
   useCameraSettled,
   useCameraTarget,
-  useSearchFocus,
+  useListingDraft,
   useViewState,
 } from './store'
+
+import { emptyDraft } from '@/lib/event-submission'
 
 // These stores are the single source of truth for the map view, plus the registration draft.
 // They are plain zustand vanilla stores.
@@ -42,24 +44,24 @@ describe('useViewState', () => {
       properties: {},
     }
 
-    useViewState.getState().setSelection({ latitude: 1, longitude: 2, approximate: true })
+    useViewState.getState().setSelection({ latitude: 1, longitude: 2, kind: 'online' })
     useViewState.getState().setBoundary(boundary)
 
     const state = useViewState.getState()
 
-    expect(state.selection).toEqual({ latitude: 1, longitude: 2, approximate: true })
+    expect(state.selection).toEqual({ latitude: 1, longitude: 2, kind: 'online' })
     expect(state.boundary).toBe(boundary)
   })
 
   it('setHover stores a transient highlight independently of the selection', () => {
-    useViewState.getState().setSelection({ latitude: 1, longitude: 2, approximate: false })
-    useViewState.getState().setHover({ latitude: 3, longitude: 4, approximate: true })
+    useViewState.getState().setSelection({ latitude: 1, longitude: 2 })
+    useViewState.getState().setHover({ latitude: 3, longitude: 4, kind: 'online' })
 
     const state = useViewState.getState()
 
     // `hover` is its own slice. Setting it leaves the committed selection untouched.
-    expect(state.hover).toEqual({ latitude: 3, longitude: 4, approximate: true })
-    expect(state.selection).toEqual({ latitude: 1, longitude: 2, approximate: false })
+    expect(state.hover).toEqual({ latitude: 3, longitude: 4, kind: 'online' })
+    expect(state.selection).toEqual({ latitude: 1, longitude: 2 })
 
     useViewState.getState().setHover(null)
     expect(useViewState.getState().hover).toBeNull()
@@ -110,7 +112,7 @@ describe('useCameraHistory', () => {
     }
 
     useViewState.getState().setViewState({ latitude: 40.7, longitude: -74, zoom: 12 })
-    useViewState.getState().setSelection({ latitude: 40.7, longitude: -74, approximate: false })
+    useViewState.getState().setSelection({ latitude: 40.7, longitude: -74 })
     useViewState.getState().setBoundary(boundary)
 
     rememberCamera('entry-1')
@@ -119,7 +121,7 @@ describe('useCameraHistory', () => {
       zoom: 12,
       latitude: 40.7,
       longitude: -74,
-      selection: { latitude: 40.7, longitude: -74, approximate: false },
+      selection: { latitude: 40.7, longitude: -74 },
       boundary,
     })
     // The transient hover is intentionally NOT part of a restore snapshot.
@@ -185,7 +187,7 @@ describe('useCameraSettled', () => {
   })
 
   // The flag describes one map instance, and this store outlives it.
-  // A compact embed unmounts the whole interface when its dialog closes.
+  // The inline embed swaps its own map for the expanded one, and back.
   // Without this reset, the SECOND view meets a stale `true`.
   // No curtain draws, and the first framing flies across the planet from `[0,0]` zoom 0.
   // That brings back both of the defects this store exists to fix.
@@ -207,13 +209,77 @@ describe('useCameraSettled', () => {
   })
 })
 
-describe('useSearchFocus', () => {
-  it('hands one request to the first search box that asks, and to no other', () => {
-    const { request, consume } = useSearchFocus.getState()
+describe('useListingDraft', () => {
+  beforeEach(() => {
+    useListingDraft.setState({
+      key: null,
+      draft: null,
+      base: null,
+      entry: null,
+      sender: { email: '', note: '' },
+      step: 'where',
+      reviewed: false,
+      sent: false,
+    })
+  })
 
-    expect(consume()).toBe(false)
-    request()
-    expect(consume()).toBe(true)
-    expect(consume()).toBe(false)
+  it('starts a route draft, and keeps the base a correction opened as', () => {
+    const draft = emptyDraft('Europe/London')
+
+    useListingDraft
+      .getState()
+      .start({ key: 'correct:507', entry: 'e1' }, { draft, base: draft, step: 'review' })
+
+    expect(useListingDraft.getState()).toMatchObject({
+      key: 'correct:507',
+      step: 'review',
+      base: draft,
+      sent: false,
+    })
+  })
+
+  it('merges an edit into the draft without touching the base', () => {
+    const draft = emptyDraft('Europe/London')
+
+    useListingDraft
+      .getState()
+      .start({ key: 'correct:507', entry: 'e1' }, { draft, base: draft, step: 'review' })
+    useListingDraft.getState().update({ room: 'Hall B' })
+
+    expect(useListingDraft.getState().draft?.room).toBe('Hall B')
+    expect(useListingDraft.getState().base?.room).toBe('')
+  })
+
+  it('ignores an edit before any flow has started', () => {
+    useListingDraft.getState().update({ room: 'Hall B' })
+
+    expect(useListingDraft.getState().draft).toBeNull()
+  })
+
+  it('records the receipt, and a fresh start clears it', () => {
+    useListingDraft
+      .getState()
+      .start({ key: 'add:/add', entry: 'e1' }, { draft: emptyDraft('UTC'), step: 'where' })
+    useListingDraft.getState().markSent()
+    expect(useListingDraft.getState().sent).toBe(true)
+
+    useListingDraft
+      .getState()
+      .start({ key: 'add:/add', entry: 'e1' }, { draft: emptyDraft('UTC'), step: 'where' })
+    expect(useListingDraft.getState().sent).toBe(false)
+  })
+
+  it('keeps the sender across edits, and a fresh start clears it', () => {
+    useListingDraft
+      .getState()
+      .start({ key: 'add:/add', entry: 'e1' }, { draft: emptyDraft('UTC'), step: 'where' })
+    useListingDraft.getState().setSender({ email: 'ada@example.org' })
+    useListingDraft.getState().setSender({ note: 'Hi' })
+    expect(useListingDraft.getState().sender).toEqual({ email: 'ada@example.org', note: 'Hi' })
+
+    useListingDraft
+      .getState()
+      .start({ key: 'add:/add', entry: 'e1' }, { draft: emptyDraft('UTC'), step: 'where' })
+    expect(useListingDraft.getState().sender).toEqual({ email: '', note: '' })
   })
 })
