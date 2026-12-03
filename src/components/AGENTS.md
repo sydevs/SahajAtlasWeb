@@ -268,8 +268,9 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   where the filter row would, it gives way to one Filters button opening every question in a
   `Modal`. That is measured, not a breakpoint, since the row's width follows its answers: a hidden
   copy of the row at its natural width is held against the room the toolbar leaves it
-  (`FilterMenus fit`, its story shows it). Under the phone crossing (`WIDE_MIN_PX`, measured on
-  `InlineColumns`' grid) it is always the Filters button, fit or not (`FilterMenus collapse`). Stacked (under `@min-sy-cols:`), the toolbar sits under
+  (`FilterMenus fit`, its story shows it). In one column (under `@min-sy-cols:`, the crossing that
+  stacks the map over the list, read off `InlineColumns`' grid) it is always the Filters button, fit
+  or not (`FilterMenus collapse`). Stacked (under `@min-sy-cols:`), the toolbar sits under
   the map strip, next to the list it narrows, and starts at the left edge, Clear ending the row;
   beside a list, it sits above the map, the buttons over the map's right.
 - **A list's Calendar leads the inline toolbar, and the calendar's List takes its place.** The

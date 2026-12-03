@@ -63,7 +63,7 @@ export type FilterMenusProps = {
    * start where the embed stacks (a phone), at the end beside a list.
    */
   fit?: boolean
-  /** With `fit`: the one Filters button whatever fits, as below the phone crossing (`WIDE_MIN_PX`). */
+  /** With `fit`: the one Filters button whatever fits, as where the inline embed is one column. */
   collapse?: boolean
 }
 
