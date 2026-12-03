@@ -1,11 +1,11 @@
 import { useLayoutEffect, useState } from 'react'
 
-import { readsOn } from '@/config/theme/palette'
+import { nearOwnBackground } from '@/config/theme/palette'
 import { useTheme } from '@/hooks/use-theme'
 
 /**
  * Whether the inline widget can show the host's page through: what the page paints behind it,
- * and whether the widget's own text reads on that. Kept apart from `host-page.ts`, whose reads are
+ * and whether that is near the widget's own white or black. Kept apart from `host-page.ts`, whose reads are
  * about the host's layout, not its colours. ⚠ Every read is guarded, as every host-DOM read is.
  */
 
@@ -86,11 +86,11 @@ function backgroundBehind(
 }
 
 /**
- * The host's background behind the inline box, where the widget's own text reads on it (WCAG AA,
- * `readsOn`): the colour for what must cover the rows scrolling under it to paint in. `undefined`
- * where it would not read, or cannot be read, and the widget takes its own background.
+ * The host's background behind the inline box, where it is near the widget's own white or black
+ * (`nearOwnBackground`): the colour for what must cover the rows scrolling under it to paint in.
+ * `undefined` anywhere else, or where it cannot be read, and the widget takes its own background.
  *
- * Read again when the widget's theme changes (its text colour moves), when the host restyles any
+ * Read again when the widget's theme changes (white becomes black), when the host restyles any
  * element the widget sits in (a class or style on it, as a site's own dark mode does on its root),
  * and when the operating system's colour scheme flips (a host's own `prefers-color-scheme` rules).
  */
@@ -109,11 +109,8 @@ export function useHostSurface(box: HTMLElement | null): string | undefined {
     const read = () => {
       try {
         const behind = backgroundBehind(box, paint)
-        const text = toRgba(getComputedStyle(box).color, paint)
 
-        setSurface(
-          behind && text && readsOn(css(over(text, behind)), css(behind)) ? css(behind) : undefined,
-        )
+        setSurface(behind && nearOwnBackground(css(behind), theme) ? css(behind) : undefined)
       } catch {
         setSurface(undefined)
       }
