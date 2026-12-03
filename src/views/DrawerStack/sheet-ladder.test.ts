@@ -69,12 +69,47 @@ describe('sheetLadder for every other view', () => {
   })
 })
 
+describe('sheetLadder for a list', () => {
+  const at = (fit: Parameters<typeof sheetLadder>[0]['fit']) =>
+    sheetLadder({ classView: false, fit, fold: null, list: true })
+
+  it('opens at its last row and tops out there when its rows end below the open stop', () => {
+    expect(at(250)).toEqual({ points: [PEEK_SNAP, '250px'], fitStop: '250px', fitSnap: '250px' })
+  })
+
+  // A long list leaves the map its share: it opens at the open stop, never at its fit.
+  it.each([SHEET_OPEN_PX, 600, 'full', null] as const)(
+    'keeps the shared ladder, by identity, and the open stop at a fit of %s',
+    (fit) => {
+      const ladder = at(fit)
+
+      expect(ladder.points).toBe(SNAP_POINTS)
+      expect(ladder.fitStop).toBe(OPEN_SNAP)
+      expect(ladder.fitSnap).toBeNull()
+    },
+  )
+
+  it('opens a short list at its fit through the fit token', () => {
+    expect(resolveStop(at(250), FIT_SNAP)).toBe('250px')
+    expect(resolveStop(at(600), FIT_SNAP)).toBe(OPEN_SNAP)
+  })
+
+  // A new search lifts a collapsed sheet to the open stop, which a short list's ladder lacks.
+  it('shows a short list its last row for the open stop', () => {
+    expect(resolveStop(at(250), OPEN_SNAP)).toBe('250px')
+  })
+})
+
 describe('every ladder', () => {
   // The attribution's corner (`attribution.test.ts`) relies on the peek being the lowest stop.
   it('bottoms out at the peek', () => {
-    for (const classView of [true, false]) {
+    for (const [classView, list] of [
+      [true, false],
+      [false, false],
+      [false, true],
+    ]) {
       for (const fit of [null, 'full', 300, 420, 600] as const) {
-        expect(sheetLadder({ classView, fit, fold: 440 }).points[0]).toBe(PEEK_SNAP)
+        expect(sheetLadder({ classView, fit, fold: 440, list }).points[0]).toBe(PEEK_SNAP)
       }
     }
   })
@@ -166,7 +201,7 @@ describe('sheetOpening', () => {
     expect(['event', 'filters'].map((kind) => sheetOpening(kind as never))).toEqual(['fit', 'fit'])
   })
 
-  it('keeps the open stop for the lists', () => {
+  it('opens the lists at the open stop, or lower where their rows end sooner', () => {
     expect(['search', 'region', 'online'].map((kind) => sheetOpening(kind as never))).toEqual([
       'open',
       'open',

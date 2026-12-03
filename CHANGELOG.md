@@ -61,6 +61,14 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **On a phone, a short list stops at its last row.** A country, region or area page, the online
+  classes and search results used to open the bottom sheet at the same third-height stop whatever
+  they held, so a page with two or three rows sat over a blank band of sheet. The sheet now opens
+  where the last row ends, and the map gets the rest of the screen. A list longer than that stop
+  opens at it as before and scrolls inside the sheet, so the map keeps its share above it. The first
+  screen, classes, the calendar, the forms and computers are unchanged. No parameter, origin or CSP
+  change.
+
 - **The inline atlas keeps clear of your header and, where your page gives it no room, of the
   window's sides.** ([#603]) It leaves 24px above itself, and where its element runs to the window's
   edge it keeps 16px off the sides on a phone and 24px on a wider page. A page that pads its own

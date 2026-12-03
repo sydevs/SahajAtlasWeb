@@ -69,7 +69,7 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
         subtitle={subtitle}
         title={title}
       />
-      <DrawerBody>
+      <DrawerBody fitSheet>
         <ActiveFilterChips />
         {events.length === 0 && hasActiveFilters(filters) ? (
           <FilterNotice kind="no-match" />

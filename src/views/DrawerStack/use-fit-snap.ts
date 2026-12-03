@@ -148,9 +148,9 @@ function measure(
 
 /**
  * Follows the open bottom sheet's content height, and a class's key-facts stop, while `enabled`,
- * so a class opens showing its title, when and where above the sticky Register bar, with no
- * blank sheet below. A view that grows (a description or a photo arriving) grows the sheet
- * with it, up to the near-full snap.
+ * so a class opens showing its title, when and where above the sticky Register bar, and a short
+ * list stops at its last row, with no blank sheet below either. A view that grows (a description
+ * or a photo arriving) grows the sheet with it, up to the near-full snap.
  *
  * `view` names what is on screen (the path), so a new view's body is the one followed.
  *
