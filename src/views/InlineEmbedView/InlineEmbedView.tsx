@@ -444,7 +444,8 @@ export function InlineColumns({
         // nothing more: a taller strip painted over the heading's descenders.
         // The columns' gap is kept small: a list row's own 12px inset (`ListRow`) already holds
         // its text off the map.
-        'grid gap-y-4 @min-sy-cols:gap-x-3',
+        // Its top stops below the host's header when "Show map" scrolls the page back to it.
+        'grid scroll-mt-[var(--sy-inline-top,0px)] gap-y-4 @min-sy-cols:gap-x-3',
         // The heading's row hugs it: a map column taller than the content would otherwise share
         // its spare height into that row, opening a gap under the heading.
         hasMap && '@min-sy-cols:grid-rows-[auto_1fr]',
@@ -544,7 +545,17 @@ export function InlineColumns({
             </InlineToolsProvider>
           </InlineAsideProvider>
         </InlineAboveProvider>
-        {mapAway && <ShowMapButton sticky onClick={() => openExpanded(expandMap)} />}
+        {mapAway && (
+          <ShowMapButton
+            sticky
+            onClick={() => {
+              // The page goes back to the widget's top first, so closing the map lands on the
+              // place's heading, with the map strip in view, rather than deep in the list.
+              grid?.scrollIntoView({ block: 'start' })
+              openExpanded(expandMap)
+            }}
+          />
+        )}
       </div>
     </div>
   )
