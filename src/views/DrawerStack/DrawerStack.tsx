@@ -58,7 +58,7 @@ import {
 } from '@/lib/shape'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
 import { SHOW_MAP_CLEARANCE, ShowMapButton, useFocusOnHide } from '@/views/ShowMapButton'
-import { wakesSheetLoop } from '@/views/DrawerStack/sheet-wake'
+import { listenForSheetMoves, wakesSheetLoop } from '@/views/DrawerStack/sheet-wake'
 import { submitSheetChrome } from '@/views/DrawerStack/submit-panel'
 import { ViewLayer } from '@/views/DrawerStack/ViewLayer'
 import {
@@ -515,13 +515,12 @@ export function DrawerStack({
       raf = still > IDLE_FRAMES ? 0 : requestAnimationFrame(tick)
     }
 
-    // Only this widget's OWN events wake it. These listen on the host page's document,
-    // because `resize` and a composed pointer event both arrive there. So an unfiltered
-    // handler would restart the loop on any click anywhere on the embedding page, and on
-    // any CSS transition it runs — which on a transition-heavy host would mean the loop
-    // never parks at all. That would spend a third party's main-thread budget to solve a
-    // problem that belongs to this widget alone. `wakesSheetLoop` owns that filter, and
-    // why it reads the composed path rather than the target.
+    // Only this widget's OWN events wake it. The pointer listener sits on the host page's
+    // document, where a composed pointer event arrives (`listenForSheetMoves` says where the
+    // rest listen). So an unfiltered handler would restart the loop on any click anywhere on
+    // the embedding page, spending a third party's main-thread budget on a problem that
+    // belongs to this widget alone. `wakesSheetLoop` owns that filter, and why it reads the
+    // composed path rather than the target.
     const wake = (event?: Event) => {
       if (!wakesSheetLoop(event, sheet)) return
 
@@ -530,17 +529,12 @@ export function DrawerStack({
     }
 
     raf = requestAnimationFrame(tick)
-    // The three ways the top edge moves: a drag (no transition — vaul writes the
-    // transform per pointer event), a snap animation, and a viewport resize.
-    document.addEventListener('pointerdown', wake, true)
-    window.addEventListener('resize', wake)
-    document.addEventListener('transitionrun', wake, true)
+
+    const stopListening = listenForSheetMoves(overlayContainer() ?? document, wake)
 
     return () => {
       cancelAnimationFrame(raf)
-      document.removeEventListener('pointerdown', wake, true)
-      window.removeEventListener('resize', wake)
-      document.removeEventListener('transitionrun', wake, true)
+      stopListening()
     }
   }, [canCollapse])
 

@@ -1003,6 +1003,14 @@ no-referrer`.
 
 ### Fixed
 
+- **On a phone, a class opened from a map pin shows its whole page.** Tapping a class's pin moved
+  the bottom sheet to the class's own height, but the widget kept laying out the page for the stop
+  it had left. Coming from a short stop, the class showed only its header and "Show more" over an
+  empty panel; coming from a taller one, the "Register Now" bar sat in the middle of the sheet,
+  over Directions, Contact and Share. The same happened whenever the sheet moved without a touch
+  on it — content arriving on a deep link, or Escape. The page now follows the sheet wherever it
+  moves. No parameter, origin or CSP change.
+
 - **A hidden `<h1>` on your page no longer hides the atlas's heading.** ([#603]) An `<h1>` hidden
   from everyone (`display: none` or `visibility: hidden`, as a site builder's hidden element is)
   no longer counts as your page's title, so the atlas's own heading shows, as the `<h1>`. One
@@ -1020,6 +1028,7 @@ no-referrer`.
   route when your URL names none of its own, and replaces the URL with today's shape
   (`?atlas=/gb/london`, or the path under `routing=path`), dropping the old fragment. Any other
   fragment is left alone. No parameter, origin or CSP change.
+
 - **The calendar's week view no longer jumps as its classes arrive.** ([#579]) Its loading screen
   drew the month view's shape: on a computer a full-width panel that then collapsed to the 352px
   side panel, and on a phone a header 40px short of the one that replaced it for any week carrying
