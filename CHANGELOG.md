@@ -803,6 +803,11 @@ no-referrer`.
 
 ### Added
 
+- **Online classes show on the map.** Each place holding online classes gets one round marker,
+  the one a selected online class shows, at the centre of the in-person classes under it, or
+  under the nearest place above it where a city holds only online classes. A click opens the
+  class, or the place's online classes where it holds several. They follow the filters.
+
 - **`theme` on the script URL.** ([#588]) `theme=light` or `theme=dark` forces the colour scheme, in
   any case; `auto`, the default, follows the visitor's system setting. ⚠ **Visible change: until now
   every visitor saw the light theme unless they chose otherwise, and a visitor whose system is set

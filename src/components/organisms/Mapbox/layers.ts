@@ -47,6 +47,7 @@ export const LAYER_IDS = {
   vagueRing: 'vague-ring',
   vagueDot: 'vague-dot',
   bounds: 'selected-bounds',
+  onlineArea: 'online-area',
 } as const
 
 // The layers that answer clicks and hover, as one stable array: `<ReactMapGL>`
@@ -58,6 +59,7 @@ export const INTERACTIVE_LAYER_IDS = [
   LAYER_IDS.vaguePin,
   LAYER_IDS.vagueRing,
   LAYER_IDS.vagueDot,
+  LAYER_IDS.onlineArea,
 ]
 
 /**
@@ -205,6 +207,23 @@ export const vagueDotLayer = (palette: PaletteRoles, mode: ThemeMode): Props => 
       'circle-stroke-width': 2,
     },
   }
+}
+
+/**
+ * A place holding online classes (`onlinePlaces`): the area marker, the bubble a selected online
+ * class shows, unselected and smaller, with no count, so it never reads as a cluster. Its own
+ * unclustered source: an online class has no point of its own to cluster on.
+ */
+export const onlineAreaLayer: SymbolLayerProps = {
+  id: LAYER_IDS.onlineArea,
+  type: 'symbol',
+  source: 'online',
+  layout: {
+    'icon-image': MARKER_IDS.cluster,
+    'icon-size': 0.75,
+    'icon-allow-overlap': true,
+    'icon-ignore-placement': true,
+  },
 }
 
 export const selectedPointLayer: SymbolLayerProps = {

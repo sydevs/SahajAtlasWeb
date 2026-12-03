@@ -26,6 +26,7 @@ import {
   hoveredPointLayer,
   hoveredAreaLayer,
   boundsLayer,
+  onlineAreaLayer,
   INTERACTIVE_LAYER_IDS,
   RING_ZOOM,
   LAYER_IDS,
@@ -45,7 +46,7 @@ import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useGeolocateToSearch } from '@/hooks/use-geolocate'
 import { useRegionMatcher } from '@/hooks/use-region-matcher'
-import { eventTitlesQuery, geojsonQuery } from '@/config/api'
+import { eventTitlesQuery, geojsonQuery, regionsQuery } from '@/config/api'
 import { useHasRealPointer } from '@/config/responsive'
 import { useBrandPalette } from '@/config/theme/brand-palette'
 import { worldMinZoom } from '@/lib/camera'
@@ -53,6 +54,7 @@ import {
   hasActiveFilters,
   hasApproximatePlace,
   matchesFilters,
+  onlinePlaces,
   safePath,
   todayISO,
 } from '@/lib/shape'
@@ -322,6 +324,9 @@ export function Mapbox({
   const matchesRegion = useRegionMatcher(filters.region)
 
   const { data } = useQuery(geojsonQuery())
+  // The tree is what places an online class at its city (`onlinePlaces`); `useRegionMatcher` above
+  // has already asked for it.
+  const { data: regions } = useQuery(regionsQuery())
 
   // The map's control answers the place search's "Find my location" while it is mounted
   // (`use-locate.ts`). A fix that arrives after its request gave up opens the results centered on
@@ -436,16 +441,22 @@ export function Mapbox({
   // stale counts. Then it trims the result to a geometry-only source. This
   // recomputes only when the feed or filters change, not on pan or zoom, so
   // the Mapbox source identity stays stable across camera moves.
-  const filtered = useMemo(() => {
+  const shown = useMemo(() => {
     if (!data) return undefined
 
     const today = todayISO()
-    const features = hasActiveFilters(filters)
+
+    return hasActiveFilters(filters)
       ? data.features.filter((f) => matchesFilters(f.properties, filters, today, matchesRegion))
       : data.features
-
-    return toMapSource(features)
   }, [data, filters, matchesRegion])
+  const filtered = useMemo(() => shown && toMapSource(shown), [shown])
+  // The online classes the filters leave, one marker per place, at the centre of the in-person
+  // classes under it: the whole feed's, so a place does not move with the filters.
+  const online = useMemo(
+    () => data && shown && regions && onlinePlaces(data.features, shown, regions),
+    [data, shown, regions],
+  )
 
   // This re-joins the hovered pin's id to the FULL feed event — the map
   // source is trimmed to id plus webPath. It reads the same `['geojson']`
@@ -521,8 +532,13 @@ export function Mapbox({
       // cluster of events — and it is null over a cluster or empty map.
       // React skips a re-render when the id is unchanged (Object.is), so
       // this stays a no-op while the pointer sits on one pin.
+      // An online marker stands for a place, not one class with a point, so it has no popover.
       const pinId =
-        feature && feature.layer?.id !== LAYER_IDS.cluster ? Number(feature.properties?.id) : NaN
+        feature &&
+        feature.layer?.id !== LAYER_IDS.cluster &&
+        feature.layer?.id !== LAYER_IDS.onlineArea
+          ? Number(feature.properties?.id)
+          : NaN
 
       setHoveredId(Number.isFinite(pinId) ? pinId : null)
     },
@@ -598,6 +614,12 @@ export function Mapbox({
             className="pointer-events-none absolute border-4 border-dashed border-danger-9"
             style={padding}
           />
+        )}
+        {/* Before the in-person classes, so their pins draw over a place's online marker. */}
+        {online && (
+          <Source data={online} id="online" type="geojson">
+            <Layer {...onlineAreaLayer} />
+          </Source>
         )}
         {filtered && (
           <Source

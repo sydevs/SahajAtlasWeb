@@ -423,6 +423,17 @@ map's edges, and the credits, with no controls above them, sit on that inset too
 map's "Close map" floats at the bottom middle. `.mapboxgl-ctrl-top-right` takes the right-hand
 safe area, and moves the whole corner as one; it is not a per-layout rule.
 
+## Online classes are one marker per place, on a source of their own
+
+An online class has no point, so `onlinePlaces` (`lib/shape/online-places.ts`) stands it at its
+city: the centre of the in-person classes under that region, read off the whole feed so a place
+never moves with the filters, or the nearest region above it with any. One marker per such place,
+in the unclustered `online` source under the pins (`onlineAreaLayer`): the area bubble, smaller and
+with no count, so it never reads as a cluster. A click opens the class, or `<region>/online` where
+the place holds several; it has no hover popover. ⚠ The centre is an estimate until SahajCloud
+serves a region's own coordinates: a city with only online classes shows at a parent, often its
+country.
+
 ## "Add a class" is a control of its own in the bottom right (#147)
 
 `AddClassControl` is one more `useControl`, at `position: 'bottom-right'`: Mapbox's corner stacks

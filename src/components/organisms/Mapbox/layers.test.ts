@@ -13,6 +13,7 @@ import {
   boundsLayer,
   clusterLayer,
   hoveredAreaLayer,
+  onlineAreaLayer,
   hoveredPointLayer,
   INTERACTIVE_LAYER_IDS,
   LAYER_IDS,
@@ -51,6 +52,7 @@ describe('LAYER_IDS', () => {
       vagueRing: 'vague-ring',
       vagueDot: 'vague-dot',
       bounds: 'selected-bounds',
+      onlineArea: 'online-area',
     })
   })
 
@@ -62,6 +64,7 @@ describe('LAYER_IDS', () => {
     expect(selectedAreaLayer.id).toBe(LAYER_IDS.selectedArea)
     expect(hoveredPointLayer.id).toBe(LAYER_IDS.hoveredPoint)
     expect(hoveredAreaLayer.id).toBe(LAYER_IDS.hoveredArea)
+    expect(onlineAreaLayer.id).toBe(LAYER_IDS.onlineArea)
   })
 
   it('lists the clickable layers, and only those', () => {
@@ -71,6 +74,7 @@ describe('LAYER_IDS', () => {
       LAYER_IDS.vaguePin,
       LAYER_IDS.vagueRing,
       LAYER_IDS.vagueDot,
+      LAYER_IDS.onlineArea,
     ])
   })
 })
