@@ -1,7 +1,31 @@
 import { type ReactNode, createContext, useContext } from 'react'
 import { createPortal } from 'react-dom'
 
-const InlineAsideContext = createContext<HTMLElement | null>(null)
+/**
+ * One box the inline embed owns and a view fills from wherever it renders: a provider for the
+ * box, a hook answering whether it is on screen, and a portal that renders nothing when it is
+ * not — so no view branches on the embed's form.
+ *
+ * The pieces are named rather than inline because `react-hooks` reads a hook call by the name of
+ * the function holding it, and an anonymous one fails lint.
+ */
+function inlineSlot(name: string) {
+  const Context = createContext<HTMLElement | null>(null)
+
+  function useTarget() {
+    return useContext(Context)
+  }
+
+  function Portal({ children }: { children: ReactNode }) {
+    const target = useTarget()
+
+    return target && createPortal(children, target)
+  }
+
+  Portal.displayName = name
+
+  return { Provider: Context.Provider, use: useTarget, Portal }
+}
 
 /**
  * The box under the inline embed's map, for what a view shows beside the map rather than in its
@@ -10,35 +34,21 @@ const InlineAsideContext = createContext<HTMLElement | null>(null)
  *
  * Its own module, free of the map, because EventView and the class panel read it.
  */
-export const InlineAsideProvider = InlineAsideContext.Provider
-
-export const useInlineAside = () => useContext(InlineAsideContext)
-
-/** Renders its children under the inline map, or nothing where there is no such box. */
-export function InlineAside({ children }: { children: ReactNode }) {
-  const target = useInlineAside()
-
-  return target && createPortal(children, target)
-}
-
-const InlineAboveContext = createContext<HTMLElement | null>(null)
+export const {
+  Provider: InlineAsideProvider,
+  use: useInlineAside,
+  Portal: InlineAside,
+} = inlineSlot('InlineAside')
 
 /**
  * The box above the inline embed's page heading, for what a view leads with ahead of that
  * heading: a class's way back, since the heading names the class. `null` anywhere else.
  */
-export const InlineAboveProvider = InlineAboveContext.Provider
-
-export const useInlineAbove = () => useContext(InlineAboveContext)
-
-/** Renders its children above the inline page heading, or nothing where there is no such box. */
-export function InlineAbove({ children }: { children: ReactNode }) {
-  const target = useInlineAbove()
-
-  return target && createPortal(children, target)
-}
-
-const InlineToolsContext = createContext<HTMLElement | null>(null)
+export const {
+  Provider: InlineAboveProvider,
+  use: useInlineAbove,
+  Portal: InlineAbove,
+} = inlineSlot('InlineAbove')
 
 /**
  * The start of the toolbar above the inline embed's map, for a view's own control that belongs
@@ -46,13 +56,8 @@ const InlineToolsContext = createContext<HTMLElement | null>(null)
  * is not on screen (a drawer, a map-less embed, the side filters at full width), where the view
  * keeps the control in its own row.
  */
-export const InlineToolsProvider = InlineToolsContext.Provider
-
-export const useInlineTools = () => useContext(InlineToolsContext)
-
-/** Renders its children at the start of the inline map's toolbar, or nothing where there is none. */
-export function InlineTools({ children }: { children: ReactNode }) {
-  const target = useInlineTools()
-
-  return target && createPortal(children, target)
-}
+export const {
+  Provider: InlineToolsProvider,
+  use: useInlineTools,
+  Portal: InlineTools,
+} = inlineSlot('InlineTools')
