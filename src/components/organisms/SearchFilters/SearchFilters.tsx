@@ -30,16 +30,17 @@ export function SearchFilters({ value, onChange, facets, compact = false }: Sear
   const block = {
     value,
     facets,
+    compact,
     patch: (next: Partial<EventFilters>) => onChange({ ...value, ...next }),
   }
 
   return (
     <div className="flex flex-col gap-5">
-      <FormatFilter {...block} stacked={compact} />
-      <DayFilter {...block} dropdown={compact} />
+      <FormatFilter {...block} />
+      <DayFilter {...block} />
       {!compact && <TimeFilter {...block} />}
-      <LanguageFilter {...block} layout={compact ? 'dropdown' : 'form'} />
-      <MoreFilters {...block} compact={compact} />
+      <LanguageFilter {...block} />
+      <MoreFilters {...block} />
     </div>
   )
 }

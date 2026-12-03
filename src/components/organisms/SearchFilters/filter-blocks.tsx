@@ -215,6 +215,11 @@ export type FilterBlockProps = {
   patch: (next: Partial<EventFilters>) => void
   /** Live counts and relevance. Without them every block but Language shows, with no numbers. */
   facets?: FilterFacets
+  /**
+   * The narrow form beside the list: online or in person in a column, Day and Language as
+   * dropdowns, the time of day folded into "More filters", and the dates stacked.
+   */
+  compact?: boolean
 }
 
 /**
@@ -255,19 +260,18 @@ function LanguageCheckboxes(props: FilterBlockProps) {
 
 /**
  * Languages: one tap each when there are few, a dropdown of checkboxes when there are many, or
- * always the dropdown (`dropdown`) where the form must stay narrow.
+ * always the dropdown where the form must stay narrow.
  */
 function LanguageChoices({
   control,
-  dropdown = false,
   ...props
-}: FilterBlockProps & { control: FieldControlProps; dropdown?: boolean }) {
+}: FilterBlockProps & { control: FieldControlProps }) {
   const { t } = useTranslation()
   const { languageLabel } = useLocale()
   const { languages } = props.value
   const options = languageOptions(props)
 
-  if (!dropdown && options.length <= INLINE_LANGUAGES) {
+  if (!props.compact && options.length <= INLINE_LANGUAGES) {
     return (
       <Choices
         className="grid grid-cols-2"
@@ -309,12 +313,7 @@ function LanguageChoices({
  * Frequency and Dates, folded away: most classes are weekly, so neither narrows much. `compact` is
  * for a narrow form: the time of day folds in with them, and the two dates stack.
  */
-export function MoreFilters({
-  value,
-  patch,
-  facets,
-  compact = false,
-}: FilterBlockProps & { compact?: boolean }) {
+export function MoreFilters({ value, patch, facets, compact = false }: FilterBlockProps) {
   const { t } = useTranslation()
   const { cadence, dateRange } = value
   // The date picker is bounded to today through today plus 12 months, the window the URL codec
@@ -390,15 +389,10 @@ export function MoreFilters({
 }
 
 /**
- * Online or in person. Absent where it cannot narrow this scope (`shownGroups`). `stacked` puts the
- * two in a column, each count at its row's end, for a narrow form.
+ * Online or in person. Absent where it cannot narrow this scope (`shownGroups`). `compact` puts
+ * the two in a column, each count at its row's end.
  */
-export function FormatFilter({
-  value,
-  patch,
-  facets,
-  stacked = false,
-}: FilterBlockProps & { stacked?: boolean }) {
+export function FormatFilter({ value, patch, facets, compact = false }: FilterBlockProps) {
   const { t } = useTranslation()
   const { format } = value
 
@@ -413,10 +407,10 @@ export function FormatFilter({
     >
       {(control) => (
         <Choices
-          className={stacked ? 'grid grid-cols-1' : 'grid grid-cols-2'}
+          className={compact ? 'grid grid-cols-1' : 'grid grid-cols-2'}
           control={control}
           itemClassName={
-            stacked ? 'justify-start gap-2.5 px-4 [&>span:last-child]:ms-auto' : 'gap-1.5'
+            compact ? 'justify-start gap-2.5 px-4 [&>span:last-child]:ms-auto' : 'gap-1.5'
           }
           options={FORMAT_OPTIONS.map((option) => ({
             value: option,
@@ -433,15 +427,10 @@ export function FormatFilter({
 }
 
 /**
- * The days of the week, Monday first: a strip of seven, or one field (`dropdown`) that names the
- * days chosen and opens a checkbox list, where the form must stay narrow.
+ * The days of the week, Monday first: a strip of seven, or — `compact` — one field that names
+ * the days chosen and opens a checkbox list.
  */
-export function DayFilter({
-  value,
-  patch,
-  facets,
-  dropdown = false,
-}: FilterBlockProps & { dropdown?: boolean }) {
+export function DayFilter({ value, patch, facets, compact = false }: FilterBlockProps) {
   const { t } = useTranslation()
   const { formatLocale } = useLocale()
   const { daysOfWeek } = value
@@ -456,7 +445,7 @@ export function DayFilter({
 
   if (!shownGroups(value, facets).days) return null
 
-  if (dropdown) {
+  if (compact) {
     const chosen = weekdays.filter((day) => daysOfWeek.includes(day.value))
     const summary = chosen.length === 1 ? chosen[0].full : chosen.map((day) => day.label).join(', ')
 
@@ -534,12 +523,7 @@ export function DayFilter({
 }
 
 /** The times of day, each with its hours in faded text: under the name where `compact`. */
-export function TimeFilter({
-  value,
-  patch,
-  facets,
-  compact = false,
-}: FilterBlockProps & { compact?: boolean }) {
+export function TimeFilter({ value, patch, facets, compact = false }: FilterBlockProps) {
   const { t } = useTranslation()
   const { formatLocale } = useLocale()
   const { timeOfDay } = value
@@ -590,12 +574,12 @@ export function TimeFilter({
 /**
  * The languages classes here are held in. Shown wherever they have one, even only one, since it
  * then says which. `menu` is the checkbox list alone, for a menu already named Language;
- * `dropdown` is the form's field, always as a dropdown, where the form must stay narrow.
+ * `compact` keeps the form's field always a dropdown.
  */
 export function LanguageFilter({
   layout = 'form',
   ...props
-}: FilterBlockProps & { layout?: 'form' | 'menu' | 'dropdown' }) {
+}: FilterBlockProps & { layout?: 'form' | 'menu' }) {
   const { t } = useTranslation()
   const { value, patch, facets } = props
 
@@ -609,9 +593,7 @@ export function LanguageFilter({
       name="filter-languages"
       onClear={() => patch({ languages: [] })}
     >
-      {(control) => (
-        <LanguageChoices {...props} control={control} dropdown={layout === 'dropdown'} />
-      )}
+      {(control) => <LanguageChoices {...props} control={control} />}
     </Question>
   )
 }
