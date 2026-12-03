@@ -7,6 +7,7 @@ import {
   buildPalette,
   buildScale,
   applyPalette,
+  darkenForWhite,
   DEFAULT_SEEDS,
   paletteReport,
   readableOn,
@@ -401,5 +402,25 @@ describe('nearOwnBackground', () => {
       expect(nearOwnBackground(page, 'dark')).toBe(true)
     for (const page of ['#0b1e33', '#1e6c71', '#f4f2ee', '#ffffff'])
       expect(nearOwnBackground(page, 'dark')).toBe(false)
+  })
+})
+
+describe('darkenForWhite', () => {
+  const onWhite = (hex: string) => colord(hex).contrast('#ffffff')
+
+  it('leaves a fill that already carries a white glyph', () => {
+    expect(darkenForWhite('#521430', 3)).toBe('#521430')
+  })
+
+  it('darkens a light fill just far enough for white to reach the ratio, keeping its hue', () => {
+    const darker = darkenForWhite('#e08e79', 3)
+
+    expect(onWhite('#e08e79')).toBeLessThan(3)
+    expect(onWhite(darker)).toBeGreaterThanOrEqual(3)
+    // The least darkening: one more Lab step lighter falls short again.
+    const { l, a, b } = colord(darker).toLab()
+
+    expect(onWhite(colord({ l: l + 1, a, b }).toHex())).toBeLessThan(3)
+    expect(Math.abs(colord(darker).hue() - colord('#e08e79').hue())).toBeLessThan(10)
   })
 })

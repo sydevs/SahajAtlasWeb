@@ -2,7 +2,6 @@ import type { MapSearchProps } from '@/components/organisms/Mapbox/MapSearch'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 import type { DependencyList, ReactNode } from 'react'
 import type { Event, Region } from '@/types'
-import type { Position } from 'geojson'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigationType, useSearchParams } from 'react-router'
@@ -35,6 +34,7 @@ import { useLocale } from '@/hooks/use-locale'
 import { useNearMe } from '@/hooks/use-near-me'
 import { useLocateState } from '@/hooks/use-locator'
 import { useMapController } from '@/hooks/use-map-controller'
+import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { hasMapPoint } from '@/lib/camera'
 import { geocodeBounds, geocodeCountryCode, geocodeRegionIds } from '@/lib/geocode'
 import { atlasError } from '@/lib/report'
@@ -52,7 +52,6 @@ import {
   filtersFromParams,
   isCanonicalPath,
   isOnline,
-  onlineCentres,
   placeSearchPath,
   preserveSearchState,
   resolvePath,
@@ -508,46 +507,28 @@ export function useFrameableRegion(regionSlug: string | undefined): Region | und
 /**
  * Frames an event-level view (the event, its register drawer) on the map.
  *
- * An event with no stored point, typically an online one, has nothing for `frameEvent` to fly
- * to. Without this fallback a deep link to it left the camera on the boot-time world view.
- * It frames the region instead, only as the session entry point, like `OnlineView`:
- * opening it in-session leaves the camera where the visitor already is.
+ * A class with a point frames it through `frameEvent`, and so does an online class standing at its
+ * place (`useOnlinePlaces`), by the same rule. An online class waits for the feed and the tree that
+ * place comes from, so a deep link frames once. One with nothing to frame — no stored point, or no
+ * place for an online class — frames its region instead, only as the session entry point, like
+ * `OnlineView`: opening it in-session leaves the camera where the visitor already is.
  */
 export function useFrameEventOnTop(event: Event) {
-  const { frameEvent, framePlace, frameRegion } = useMapController()
-  const located = hasMapPoint(event)
-  // An online class stands at its place's centre on the map (`onlineCentres`), so it frames there,
-  // selected as its area marker, as a class with no real place does.
-  const centre = useOnlineCentre(located ? undefined : event)
-  const region = useFrameableRegion(located || centre ? undefined : event.region?.slug)
+  const { hasMap, frameEvent, frameRegion } = useMapController()
+  const online = isOnline(event)
+  const places = useOnlinePlaces()
+  const place = online ? places?.get(event.id) : undefined
+  const located = online ? Boolean(place) : hasMapPoint(event)
+  const waiting = online && hasMap && !places
+  const region = useFrameableRegion(located || waiting ? undefined : event.region?.slug)
 
   useFrameOnTop(
     ({ isEntry }) => {
       if (located) frameEvent(event, { isEntry })
-      else if (centre) {
-        framePlace({ longitude: centre[0], latitude: centre[1], approximate: true, kind: 'online' })
-      } else if (isEntry && region) frameRegion(region)
+      else if (isEntry && region) frameRegion(region)
     },
-    [event, located, centre?.[0], centre?.[1], region, frameEvent, framePlace, frameRegion],
+    [event, located, place, region, frameEvent, frameRegion],
   )
-}
-
-/**
- * Where an online class stands on the map: its place's centre, off the feed and the region tree
- * the map has already read (cache only). `undefined` for any other class, with no map, or before
- * either has loaded.
- */
-function useOnlineCentre(event: Event | undefined): Position | undefined {
-  const { hasMap } = useMapController()
-  const online = hasMap && event !== undefined && isOnline(event)
-  const { data: feed } = useQuery({ ...geojsonQuery(), enabled: false })
-  const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
-  const centres = useMemo(
-    () => (online && feed && regions ? onlineCentres(feed.features, regions) : undefined),
-    [online, feed, regions],
-  )
-
-  return event && centres?.get(event.id)
 }
 
 // RegistrationView resolves an event from its route path, and suspense-fetches it. This lives

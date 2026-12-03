@@ -3,54 +3,73 @@ import type { GeoFeature } from '@/types'
 
 import { isOnline } from './event'
 import { type RegionTreeNode, ancestorIds, indexRegions } from './hierarchy'
+import { childRoute, safePath } from './path'
 
-import { centerOfBounds } from '@/lib/geo'
+/** A region as the tree serves it, with SahajCloud's own point for it (sydevs/SahajCloud region points). */
+export type PlacedRegion = RegionTreeNode & {
+  webPath?: string | null
+  latitude?: number | null
+  longitude?: number | null
+}
+
+/** Where a set of online classes stands on the map: one marker, whatever the count. */
+export type OnlinePlace = {
+  regionId: number
+  point: Position
+  /** That place's online classes (`<place>/online`), for a marker holding several. */
+  listPath: string | null
+  /** The point is an in-person class's too, so its marker steps aside from that pin. */
+  onVenue: boolean
+}
+
+const pointKey = ([lng, lat]: Position) => `${lng},${lat}`
 
 /**
- * Where each online class stands on the map, by id. An online class has no point, so it stands at
- * its city's centre: the centre of the in-person classes under that region. A city holding only
- * online classes has none, so the nearest region above it that does stands in — often its
- * country. A class with no such region anywhere above it is left out.
- *
- * Read off the whole feed, so a place's centre never moves with the filters.
+ * Each online class's place, by class id: the nearest region at or above its own that has a point
+ * of its own — its city, as SahajCloud geocoded it. A class with no such region is left out.
+ * Read off the whole feed, so no filter moves a place.
  */
-export function onlineCentres(
+export function onlinePlaces(
   feed: readonly GeoFeature[],
-  regions: readonly RegionTreeNode[],
-): Map<number, Position> {
+  regions: readonly PlacedRegion[],
+): Map<number, OnlinePlace> {
   const index = indexRegions(regions)
-  // Each region's bounds over the in-person classes under it, as [west, south, east, north].
-  const bounds = new Map<number, [number, number, number, number]>()
+  const venues = new Set<string>()
+  const places = new Map<number, OnlinePlace>()
+  const byClass = new Map<number, OnlinePlace>()
 
   for (const feature of feed) {
-    if (isOnline(feature.properties) || !feature.geometry) continue
-    const [lng, lat] = feature.geometry.coordinates
-
-    for (const id of ancestorIds(index, feature.properties.region.id)) {
-      const box = bounds.get(id)
-
-      bounds.set(
-        id,
-        box
-          ? [
-              Math.min(box[0], lng),
-              Math.min(box[1], lat),
-              Math.max(box[2], lng),
-              Math.max(box[3], lat),
-            ]
-          : [lng, lat, lng, lat],
-      )
+    if (!isOnline(feature.properties) && feature.geometry) {
+      venues.add(pointKey(feature.geometry.coordinates))
     }
   }
 
-  const centres = new Map<number, Position>()
-
   for (const feature of feed) {
     if (!isOnline(feature.properties)) continue
-    const at = ancestorIds(index, feature.properties.region.id).find((id) => bounds.has(id))
+    const regionId = ancestorIds(index, feature.properties.region.id).find((id) => {
+      const node = index.byId.get(id)
 
-    if (at !== undefined) centres.set(feature.properties.id, centerOfBounds(bounds.get(at)!))
+      return node?.latitude != null && node.longitude != null
+    })
+
+    if (regionId === undefined) continue
+    let place = places.get(regionId)
+
+    if (!place) {
+      const node = index.byId.get(regionId)!
+      const point = [node.longitude!, node.latitude!]
+      const path = safePath(node.webPath)
+
+      place = {
+        regionId,
+        point,
+        listPath: path ? childRoute(path, 'online') : null,
+        onVenue: venues.has(pointKey(point)),
+      }
+      places.set(regionId, place)
+    }
+    byClass.set(feature.properties.id, place)
   }
 
-  return centres
+  return byClass
 }

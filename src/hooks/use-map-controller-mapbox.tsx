@@ -1,12 +1,14 @@
 import type { EventSlim } from '@/types'
+import type { OnlinePlace } from '@/lib/shape'
 import type { MapController } from './use-map-controller'
 
-import { type ReactNode, useCallback, useEffect, useMemo } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 import { bboxPolygon } from '@turf/bbox-polygon'
 
 import { MapControllerContext } from './use-map-controller'
 
 import { useMapbox, usePaddingState } from '@/hooks/use-mapbox'
+import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { type MapPoint, useSheetCover, useViewState } from '@/config/store'
 import { VAGUE_RADIUS_KM } from '@/components/organisms/Mapbox/layers'
 import { approxBounds } from '@/lib/geo'
@@ -54,38 +56,41 @@ const EVENT_ZOOM = 15
 const VENUE_MAX_ZOOM = 13
 const AREA_MAX_ZOOM = 11.5
 const REGION_FIT_PADDING = 48
-// An online event has only an approximate location.
-// This frames it wide, at city or area level, when a deep link makes it the session entry point.
-const ONLINE_ZOOM = 7
-// An in-person class with no real place frames its neighbourhood, with its whole area in view.
-const VAGUE_ZOOM = 11
 // Room past a selected ring's edge, on top of the panel's own padding.
 const RING_FIT_PADDING = 16
 
 type Bounds = [number, number, number, number]
 
-// This is the map point an event emphasizes: its stored coordinates.
-// It tags online events and in-person listings with no real place (`hasApproximatePlace`) as
-// `approximate`, which gives them a softer area sprite, and the second kind as `vague` too,
-// which is the only one with a neighbourhood to fly to.
-// It returns null when the event has no coordinates, since there is nothing to frame or highlight.
-// `frameEvent` and `highlightEvent` share this function, so both derive the point identically.
-// `frameEvent` commits the point to `selection` and moves the camera. `highlightEvent` only sets `hover`.
+type PointedEvent = Pick<EventSlim, 'id' | 'address' | 'eventType' | 'inactive' | 'schedule'>
+
+// This is the map point an event emphasizes. `frameEvent` and `highlightEvent` share it, so both
+// derive the point identically: `frameEvent` commits it to `selection` and moves the camera,
+// `highlightEvent` only sets `hover`. It returns null when there is nothing to frame or highlight.
 //
-// `hasMapPoint` is the one test for whether those coordinates are there.
-// `useFrameEventOnTop` reads the same verdict to decide whether to fall back to the region.
-// A second test here could disagree with it, and then `frameEvent` would run and frame nothing.
-const eventPoint = (event: Pick<EventSlim, 'address' | 'eventType' | 'inactive' | 'schedule'>) => {
+// An online class stands at its place (`onlinePlaces`), whatever address it may still carry: the
+// map draws it there, so its selection must be there too. A class with a venue stands at its
+// stored point, and `hasMapPoint` is the one test for whether that is there — `useFrameEventOnTop`
+// reads the same verdict, and a second test here could disagree with it.
+const eventPoint = (
+  event: PointedEvent,
+  places: ReadonlyMap<number, OnlinePlace> | undefined,
+): MapPoint | null => {
+  if (isOnline(event)) {
+    const place = places?.get(event.id)
+
+    if (!place) return null
+    const [longitude, latitude] = place.point
+
+    return { latitude, longitude, kind: 'online', onVenue: place.onVenue }
+  }
   if (!hasMapPoint(event)) return null
 
   const { latitude, longitude } = event.address
 
-  const vague = hasApproximatePlace(event)
-  const online = isOnline(event)
   // A class resting and one whose street names no place are one kind on the map (owner, 2026-12-03).
-  const kind = online ? 'online' : vague ? 'inactive' : undefined
-
-  return { latitude, longitude, approximate: online || vague, vague, kind } as const
+  return hasApproximatePlace(event)
+    ? { latitude, longitude, kind: 'inactive' }
+    : { latitude, longitude }
 }
 
 /**
@@ -123,6 +128,11 @@ export function MapboxControllerProvider({
   // The expanded dialog publishes the frame in the layout phase, so the first render already measures it.
   // Inline it provides nothing: the inline column is the box there, and `DrawerStack` measures it.
   const isWide = useIsWide(frameElement())
+  // A ref, not a dependency: the controller's identity is what every view's framing effect keys
+  // on, so the places arriving must not re-frame them. `useFrameEventOnTop` keys on its own place.
+  const places = useRef<ReadonlyMap<number, OnlinePlace> | undefined>(undefined)
+
+  places.current = useOnlinePlaces()
 
   // Keep the drawer's known footprint out of the usable camera area.
   useEffect(() => {
@@ -181,7 +191,7 @@ export function MapboxControllerProvider({
         }
       },
       frameEvent(event, opts) {
-        const point = eventPoint(event)
+        const point = eventPoint(event, places.current)
 
         if (!point) return
 
@@ -191,12 +201,10 @@ export function MapboxControllerProvider({
         // So a genuine pin click at a detail zoom keeps that zoom.
         // A deep link, a wide-view click, or an off-screen click still eases in.
         const zoom = eventFrameZoom({
-          online: isOnline(event),
           visible: isPointVisible(point.longitude, point.latitude),
           atDetailZoom: (mapbox?.getZoom() ?? 0) >= VENUE_MAX_ZOOM,
           isEntry: opts?.isEntry ?? false,
-          eventZoom: point.approximate ? VAGUE_ZOOM : EVENT_ZOOM,
-          onlineZoom: ONLINE_ZOOM,
+          eventZoom: EVENT_ZOOM,
         })
 
         if (zoom == null) return
@@ -207,13 +215,13 @@ export function MapboxControllerProvider({
         else flyTo([point.longitude, point.latitude], zoom)
       },
       highlightEvent(event) {
-        setHover(event ? eventPoint(event) : null)
+        setHover(event ? eventPoint(event, places.current) : null)
       },
       framePlace(point) {
         setSelection(point)
         // A place with no venue frames its area, as a class with no real place does.
         if (point.kind) frameRing(point)
-        else flyTo([point.longitude, point.latitude], point.approximate ? VAGUE_ZOOM : EVENT_ZOOM)
+        else flyTo([point.longitude, point.latitude], EVENT_ZOOM)
       },
       frameSearch({ bbox, center }) {
         // **The framing call owns the emphasized point, not a view's unmount.**

@@ -804,12 +804,14 @@ no-referrer`.
 ### Added
 
 - **Online classes show on the map, and classes with no exact place get a marker of their own.**
-  An online class stands at its city's centre (the centre of the in-person classes there, or the
-  nearest place above it with any) and is counted in the clusters like any class. Unclustered, it
-  is a round marker with a screen glyph; a resting class, or one whose address names no exact
-  place, is the same marker with a moon glyph, at every zoom, in place of the pin and its ring.
-  Selecting either fits its 3km area on the map, ringed, with the selected marker keeping its
-  glyph. They follow the filters.
+  An online class stands at its city's own point, as SahajCloud geocodes it (or the nearest place
+  above it that has one); a place's online classes are one round marker with a screen glyph,
+  opening the class, or the place's online classes where it holds several, and counted in the
+  clusters by how many classes it holds. Where that point is also an in-person class's, the
+  marker sits just under that pin. A resting class, or one whose address names no exact place,
+  is the same round marker with a moon glyph, at every zoom, in place of the pin and its ring.
+  Selecting either fits its 3km area on the map, ringed under the pins, with the selected marker
+  keeping its glyph. They follow the filters.
 
 - **`theme` on the script URL.** ([#588]) `theme=light` or `theme=dark` forces the colour scheme, in
   any case; `auto`, the default, follows the visitor's system setting. ⚠ **Visible change: until now

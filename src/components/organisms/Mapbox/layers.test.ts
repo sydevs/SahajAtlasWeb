@@ -118,10 +118,33 @@ describe('the vague-place layers', () => {
     }
     const selected = selectedRingLayer({})
 
-    expect(selected.source).toBe('selection')
+    // Its own source, which `Map.tsx` draws before the pins', so the ring lies under every pin.
+    expect(selected.source).toBe('selection-ring')
     expect(selected).not.toHaveProperty('filter')
     // At every zoom: a selected area stays marked however close the visitor goes.
     expect([selected.minzoom, selected.maxzoom]).toEqual([undefined, undefined])
+  })
+
+  it('steps an online marker, plain, selected or hovered, off a pin at the same point', () => {
+    const offsetOf = (layer: { layout?: unknown }) =>
+      (layer.layout as Record<string, unknown>)['icon-offset']
+
+    expect(offsetOf(onlineAreaLayer)).toEqual([
+      'case',
+      ['==', ['get', 'onVenue'], true],
+      ['literal', [0, 16]],
+      ['literal', [0, 0]],
+    ])
+    for (const layer of [selectedAreaLayer, hoveredAreaLayer]) {
+      expect(offsetOf(layer)).toEqual([
+        'case',
+        ['==', ['get', 'onVenue'], true],
+        ['literal', [0, 19]],
+        ['literal', [0, 0]],
+      ])
+    }
+    // A resting class stands at its own stored point, which no step-aside reads.
+    expect(offsetOf(vagueAreaLayer)).toBeUndefined()
   })
 
   it('carries what the listing is in its area marker', () => {
@@ -172,6 +195,14 @@ it('draws the resting pins at their own size', () => {
 })
 
 describe('clusterLayer', () => {
+  it('counts the classes a bubble holds, not its features', () => {
+    // A place's online classes are one feature (`toMapSource`), summed as `classes` in `Map.tsx`.
+    expect(clusterLayer({}).layout?.['text-field' as never]).toEqual([
+      'to-string',
+      ['get', 'classes'],
+    ])
+  })
+
   it('counts in white on the default green bubble', () => {
     expect(paintOf(clusterLayer({}))['text-color']).toBe('#ffffff')
     expect(paintOf(clusterLayer({ primary: '#000000' }))['text-color']).toBe('#ffffff')

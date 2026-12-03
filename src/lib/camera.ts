@@ -56,24 +56,21 @@ export const isWithinPaddedViewport = (
  * The zoom `frameEvent` should ease to, or `null` to stay put: "move only as needed"
  * (selecting the marker happens unconditionally, separately).
  *
- * - **Online** events have no location at all, so `online` is theirs alone — a vague listing
- *   has a neighbourhood, and frames it. This frames an online event's stored point only as the
- *   session entry point (a deep link). In-session, selecting one never moves the camera.
- * - **Located** events ease in to the event zoom on entry, from a wider view, or when
+ * An online class follows the same rule at its place (`onlinePlaces`), as a class with no real
+ * place does at its town (owner, 2026-12-03): both are markers on the map like any other.
+ *
+ * - Events ease in to the event zoom on entry, from a wider view, or when
  *   off-screen. Only a genuine pin click — already on-screen *and* already at a detail
  *   zoom (`atDetailZoom`) — keeps the current zoom, so it does not nudge the camera.
  *   `atDetailZoom` is the guard that stops the boot-time world view (zoom 0, where any
  *   point projects as "visible") from reading as "already showing the event".
  */
 export const eventFrameZoom = (opts: {
-  online: boolean
   visible: boolean
   atDetailZoom: boolean
   isEntry: boolean
   eventZoom: number
-  onlineZoom: number
 }): number | null => {
-  if (opts.online) return opts.isEntry ? opts.onlineZoom : null
   if (!opts.isEntry && opts.visible && opts.atDetailZoom) return null
 
   return opts.eventZoom

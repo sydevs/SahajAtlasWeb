@@ -1,13 +1,11 @@
-import type { FeatureCollection, Geometry, Position } from 'geojson'
+import type { FeatureCollection, Point } from 'geojson'
 import type { GeoJSONSource, Map as MapboxMap } from 'mapbox-gl'
-import type { Geojson } from '@/types'
 import type { DisplayableEvent } from '@/hooks/use-event-display'
 
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ReactMapGL, {
   GeolocateControl,
   Layer,
-  type LayerProps,
   MapMouseEvent,
   Popup,
   Source,
@@ -36,6 +34,7 @@ import { MapAction, MapCorner } from './MapCorner'
 import { mapWorldview, syncMapLanguage } from './map-language'
 import { loadMapLib } from './map-lib'
 import { markerColors, registerMarkerImages } from './markers'
+import { toMapSource } from './map-source'
 import { useLocate } from './use-locate'
 import { pinPopoverPlacement, type PopoverAnchor } from './pin-popover'
 
@@ -44,20 +43,13 @@ import { useCameraSettled, useCameraTarget, useViewState, type MapPoint } from '
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useGeolocateToSearch } from '@/hooks/use-geolocate'
+import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { useRegionMatcher } from '@/hooks/use-region-matcher'
-import { eventTitlesQuery, geojsonQuery, regionsQuery } from '@/config/api'
+import { eventTitlesQuery, geojsonQuery } from '@/config/api'
 import { useHasRealPointer } from '@/config/responsive'
 import { useBrandPalette } from '@/config/theme/brand-palette'
 import { worldMinZoom } from '@/lib/camera'
-import {
-  hasActiveFilters,
-  hasApproximatePlace,
-  isOnline,
-  matchesFilters,
-  onlineCentres,
-  safePath,
-  todayISO,
-} from '@/lib/shape'
+import { hasActiveFilters, matchesFilters, safePath, todayISO } from '@/lib/shape'
 import { useLocale } from '@/hooks/use-locale'
 import { useTheme } from '@/hooks/use-theme'
 import { useMapbox } from '@/hooks/use-mapbox'
@@ -85,43 +77,10 @@ const MAP_STYLES = {
  */
 const REVEAL_TIMEOUT_MS = 1500
 
-// Mapbox renders geometry and injects its own cluster properties. The click
-// handler needs only `id` and `webPath`. This strips every other feature
-// property before handing the collection to the vector source. So the map
-// holds a lean geometry source. The agnostic feed's card fields — address,
-// schedule, languages, region — never reach Mapbox. This confirms the spike
-// finding: map-source leanness is a client-side trim, not a reason for a
-// separate lean feed query.
-//
-// An online class has no point of its own, so it stands at its place's centre (`onlineCentres`),
-// and clusters there like any other class; one with no centre is dropped, as Mapbox would.
-const toMapSource = (
-  features: Geojson['features'],
-  centres: ReadonlyMap<number, Position>,
-): FeatureCollection<Geometry> => ({
-  type: 'FeatureCollection',
-  features: features.flatMap((feature) => {
-    const online = isOnline(feature.properties)
-    const coordinates = online
-      ? centres.get(feature.properties.id)
-      : pointCoordinates(feature.geometry)
+const NO_PLACES = new Map()
 
-    if (!coordinates) return []
-
-    return [
-      {
-        type: 'Feature' as const,
-        geometry: { type: 'Point' as const, coordinates },
-        properties: {
-          id: feature.properties.id,
-          webPath: feature.properties.webPath ?? null,
-          online,
-          vague: hasApproximatePlace(feature.properties),
-        },
-      },
-    ]
-  }),
-})
+// Each bubble's class count (`clusterLayer`): a feature can stand for several (`toMapSource`).
+const CLUSTER_PROPERTIES = { classes: ['+', ['get', 'count']] }
 
 const DEBUG_BOUNDARY = false
 const DEBUG_PADDING = false
@@ -133,23 +92,19 @@ const CLUSTER_RADIUS_PX = 25
 // This renders a single emphasized point — the committed `selection` or the
 // transient card `hover` — as its own GeoJSON source. This way, the sprite
 // shows even when the base pin sits inside a cluster. A listing with no point
-// of its own (`MapPoint.kind`) is its area marker, glyph kept, at every zoom,
-// with its ring where `ringLayer` is given; one with no kind but `approximate`
-// takes the plain area sprite.
+// of its own (`MapPoint.kind`) is its area marker, glyph kept, at every zoom.
 function PointSource({
   id,
   point,
   pointLayer,
   areaLayer,
-  ringLayer,
 }: {
   id: string
   point: MapPoint
   pointLayer: SymbolLayerProps
   areaLayer: SymbolLayerProps
-  ringLayer?: LayerProps
 }) {
-  const area = Boolean(point.kind) || point.approximate
+  const area = Boolean(point.kind)
 
   return (
     <Source
@@ -159,11 +114,7 @@ function PointSource({
           {
             type: 'Feature',
             geometry: { type: 'Point', coordinates: [point.longitude, point.latitude] },
-            properties: {
-              kind: point.kind ?? null,
-              // What the ring's radius divides by (`selectedRingLayer`).
-              cosLat: Math.cos((point.latitude * Math.PI) / 180),
-            },
+            properties: { kind: point.kind ?? null, onVenue: point.onVenue ?? false },
           },
         ],
       }}
@@ -171,11 +122,8 @@ function PointSource({
       type="geojson"
     >
       {/* Keyed by id: react-map-gl reads a layer's id once, so swapping the props alone would
-          leave the last kind's layer drawing. The ring sits under the marker it rings. */}
+          leave the last kind's layer drawing. */}
       <Layer key={(area ? areaLayer : pointLayer).id} {...(area ? areaLayer : pointLayer)} />
-      {point.kind && ringLayer && (
-        <Layer key={ringLayer.id} {...ringLayer} beforeId={areaLayer.id} />
-      )}
     </Source>
   )
 }
@@ -333,9 +281,8 @@ export function Mapbox({
   const matchesRegion = useRegionMatcher(filters.region)
 
   const { data } = useQuery(geojsonQuery())
-  // The tree is what places an online class at its city (`onlinePlaces`); `useRegionMatcher` above
-  // has already asked for it.
-  const { data: regions } = useQuery(regionsQuery())
+  // Where each online class stands, off the feed above and the tree `useRegionMatcher` reads.
+  const places = useOnlinePlaces()
 
   // The map's control answers the place search's "Find my location" while it is mounted
   // (`use-locate.ts`). A fix that arrives after its request gave up opens the results centered on
@@ -353,7 +300,7 @@ export function Mapbox({
   //
   // The pins, bubbles and count take the light-mode palette in both modes
   // (`MARKER_MODE`), so a light/dark switch repaints only what is mode-aware:
-  // the pins' edge, the vague ring and dot's edge, and the debug bounds.
+  // the pins' edge and the debug bounds.
   const palette = useBrandPalette()
   const colors = useMemo(() => markerColors(palette), [palette])
   const clusters = useMemo(() => clusterLayer(palette), [palette])
@@ -458,12 +405,25 @@ export function Mapbox({
       ? data.features.filter((f) => matchesFilters(f.properties, filters, today, matchesRegion))
       : data.features
   }, [data, filters, matchesRegion])
-  // Where each online class stands: the whole feed's centres, so no filter moves a place.
-  const centres = useMemo(
-    () => (data && regions ? onlineCentres(data.features, regions) : new Map<number, Position>()),
-    [data, regions],
+  const filtered = useMemo(() => shown && toMapSource(shown, places ?? NO_PLACES), [shown, places])
+  // The selected ring, in a source of its own drawn before the pins', so it lies under every pin
+  // and bubble. Always mounted: a layer added later would draw over them.
+  const ring = useMemo<FeatureCollection<Point>>(
+    () => ({
+      type: 'FeatureCollection',
+      features: selection?.kind
+        ? [
+            {
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [selection.longitude, selection.latitude] },
+              // What the ring's radius divides by (`selectedRingLayer`).
+              properties: { cosLat: Math.cos((selection.latitude * Math.PI) / 180) },
+            },
+          ]
+        : [],
+    }),
+    [selection],
   )
-  const filtered = useMemo(() => shown && toMapSource(shown, centres), [shown, centres])
 
   // This re-joins the hovered pin's id to the FULL feed event — the map
   // source is trimmed to id plus webPath. It reads the same `['geojson']`
@@ -539,7 +499,7 @@ export function Mapbox({
       // cluster of events — and it is null over a cluster or empty map.
       // React skips a re-render when the id is unchanged (Object.is), so
       // this stays a no-op while the pointer sits on one pin.
-      // An online marker stands for a place, not one class with a point, so it has no popover.
+      // An online marker has no popover: the feed gives an online class no point to anchor one to.
       const pinId =
         feature &&
         feature.layer?.id !== LAYER_IDS.cluster &&
@@ -622,16 +582,19 @@ export function Mapbox({
             style={padding}
           />
         )}
+        <Source data={ring} id="selection-ring" type="geojson">
+          <Layer {...selectedRing} />
+        </Source>
         {filtered && (
           <Source
             cluster={true}
             clusterMaxZoom={14}
+            clusterProperties={CLUSTER_PROPERTIES}
             clusterRadius={CLUSTER_RADIUS_PX}
             data={filtered}
             id="events"
             type="geojson"
           >
-            {/* First, so a ring lies under every pin and cluster. */}
             <Layer {...clusters} />
             <Layer {...unclusteredPointLayer} />
             <Layer {...vagueAreaLayer} />
@@ -649,7 +612,6 @@ export function Mapbox({
             id="selection"
             point={selection}
             pointLayer={selectedPointLayer}
-            ringLayer={selectedRing}
           />
         )}
         {hover && (

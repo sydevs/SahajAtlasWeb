@@ -22,21 +22,18 @@ import {
 
 // This is a point the map emphasizes with a sprite.
 // The committed `selection`, from `frameEvent`, and the transient `hover`, from `highlightEvent`, share this shape.
-// `approximate` swaps the crisp pin for the softer area sprite. It covers both listings with no
-// real place to draw: an online one, which has none at all, and a `vague` one, whose point is its
-// town's centre. The map's own feature property for the second is `vague`, not this field.
 export type MapPoint = {
   latitude: number
   longitude: number
-  approximate: boolean
-  /** An in-person listing with no real place: a pin zoomed out, its area zoomed in (#15). */
-  vague?: boolean
   /**
-   * What a listing with no point of its own is: online, or in person with no real place —
-   * resting, or a street that names none, which the map treats alike. Selected or hovered, such a
-   * listing is its area marker with that glyph, and its ring.
+   * A listing with no point of its own: online, standing at its place (`onlinePlaces`), or in
+   * person with no real place — resting, or a street that names none, which the map treats alike.
+   * Selected or hovered it is its area marker with that kind's glyph, and selected, its ring.
+   * Absent for a class with a venue, which is its pin.
    */
   kind?: 'online' | 'inactive'
+  /** The point is an in-person class's too, so the marker steps aside from that pin (`layers.ts`). */
+  onVenue?: boolean
 }
 
 type ViewState = {

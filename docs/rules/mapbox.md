@@ -18,12 +18,13 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   reflow the map. Existing layers: `clusterLayer`, `unclusteredPointLayer`,
   `vagueAreaLayer`, `onlineAreaLayer`, `selectedPointLayer`, `selectedAreaLayer`,
   `selectedRingLayer`, `hoveredPointLayer`, `hoveredAreaLayer`, `boundsLayer`.
-- **Two of them are factories, because their paint follows the brand palette**
-  (#17): `clusterLayer(palette, mode)` for the cluster count's color and
+- **Three of them are factories, because their paint follows the brand palette**
+  (#17): `clusterLayer(palette)` for the cluster count's color,
+  `selectedRingLayer(palette)` for the selected ring, and
   `boundsLayer(palette, mode)` for the debug outline. `Map.tsx` memoises each
   result on the palette and the mode — a factory called in the JSX would hand
   `<Layer>` a fresh paint object every render, which is the same reflow the rule
-  above forbids. The other five carry no color paint and stay constants.
+  above forbids. The others carry no color paint and stay constants.
 - **Layer ids live in `LAYER_IDS`, never read off a layer object.** A factory
   has no id until it is called, and the ids are a contract with the click
   handler and with `INTERACTIVE_LAYER_IDS` — one module-level array, passed to
@@ -36,7 +37,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   sprites. The two styles had drifted — the dark one had no teardrop `point` and
   no `cluster-selected`, and its `selected` was the round cluster art instead —
   so a single event pin rendered as **nothing** in dark mode. The widget ships
-  the four images as SVG and registers them itself, so both themes match and a
+  its images as SVG and registers them itself, so both themes match and a
   Studio edit cannot silently drop a marker.
 - `icon-image` in `layers.ts` always references a `MARKER_IDS.*` constant (all
   `sy-`-prefixed so they cannot collide with a style sprite). A new marker needs
@@ -51,8 +52,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   add the image _synchronously_ inside the handler, or the new style's first
   frame paints pinless.
 - **A pin carries a fixed outline; a bubble carries its own translucent ring** (#389,
-  #469). The pin's edge is `MARKER_OUTLINE` for the basemap that is up, 1.2 wide, and
-  so is the vague ring and dot's. The bubble's ring is its whole edge: a black or white
+  #469). The pin's edge is `MARKER_OUTLINE` for the basemap that is up, 1.2 wide. The bubble's ring is its whole edge: a black or white
   outline beside it clashed. `MARKER_OUTLINE` and the `BASEMAP_SURFACES` it was measured
   against live in `markers.ts`; `markers.outline.test.ts` holds both against ≥ 3:1, and
   holds the pins edged and the bubbles not.
@@ -68,7 +68,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   mode. `markerImages` and `registerMarkerImages` take one for the pins' edge alone,
   so `Map.tsx` re-registers on a theme switch, and the first switch into a mode
   decodes that mode's pins.
-- **The four images carry the tenant's colors** (#17). `markerColors(palette)`
+- **The images carry the tenant's colors** (#17). `markerColors(palette)`
   derives them from the palette `BrandTheme` resolved and hands down
   (`config/theme/brand-palette.ts`) — the pin from `primary` step 9 and the cluster
   disc from step 10, the selected pair the same from `contrast`, and each bubble's
@@ -124,24 +124,27 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
 - `hasApproximatePlace` (`lib/shape/event.ts`) decides it: an **inactive** listing (it
   meets only on request), or one whose street names no place — `hasVagueAddress` reads a
   placeholder, the town's own name, or a "city centre" word (#15). Those show only the
-  town, offer no directions, and frame at `VAGUE_ZOOM`.
+  town, offer no directions, and frame their ring (below).
 - **The client treats the two alike, everywhere** (owner, 2026-12-03): a resting class and one
   whose street names no place are one kind (`MapPoint.kind: 'inactive'`), with one look.
 - **On the map it is the area marker, at every zoom, never the ordinary pin** (`vagueAreaLayer`):
   the cluster bubble, smaller, carrying a white moon glyph instead of a count (`AREA_MARKER_IDS`,
   `markers.ts`). An online class is the same marker with a monitor glyph (below). The glyph is
-  always white; `darkenForWhite` deepens a fill too light to carry it at 3:1, which is why the
-  selected coral reads darker here than on a pin. It marks the stored point, the town's centre
+  always white; `darkenForWhite` deepens a fill too light to carry it at 3:1 — a guard only,
+  since every bubble fill the ladder makes reaches that today (`markers.test.ts`). It marks the stored point, the town's centre
   rather than the venue; what stops that reading as a doorstep is the panel, which shows only the
   town and offers no directions.
 - **The ring is the selection's alone** (`selectedRingLayer`): a soft `VAGUE_RADIUS_KM` circle,
   to scale, under the selected area marker, at every zoom, in the selected colour with its own
   colour as its translucent edge. Nothing unselected draws one. Selecting fits that ring with
   `RING_FIT_PADDING` to spare (`use-map-controller-mapbox.tsx`), rather than flying to a zoom.
-  ⚠ **The ring reads the `selection` source, not the clustering one**, so it shows while the class
-  is still counted in a bubble. It is a `circle` layer rather than a polygon: its radius
+  ⚠ **The ring reads a `selection-ring` source of its own, not the clustering one**, so it shows
+  while the class is still counted in a bubble. `Map.tsx` keeps that source mounted, empty when
+  nothing is ringed, and renders it before the `events` source, so the ring lies under every pin
+  and bubble: a layer added later draws over them, and a `beforeId` naming the pins' layer fails
+  while that layer has not been added yet. It is a `circle` layer rather than a polygon: its radius
   interpolates `exponential` 2 on zoom, exactly Mercator's doubling, divided by the feature's
-  `cosLat`, which `PointSource` sets because an expression cannot read a point's latitude.
+  `cosLat`, which `Map.tsx` sets because an expression cannot read a point's latitude.
   ⚠ `PointSource` keys each layer by id: react-map-gl reads a layer's id once, so swapping the
   props alone left the last kind's layer drawing — a regular class came up as an area marker.
 - ⚠ **Every unselected marker reads the clustering `events` source, behind `!has point_count`.**
@@ -207,7 +210,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   nothing was searched, so the camera stays put. Only the root view wants the
   whole world, and it asks by name via `reset()`.
 - **Framing moves only as needed, and flies** (the zoom constants — `EVENT_ZOOM`,
-  `VENUE_MAX_ZOOM`, `AREA_MAX_ZOOM`, `REGION_FIT_PADDING`, `ONLINE_ZOOM` — are in
+  `VENUE_MAX_ZOOM`, `AREA_MAX_ZOOM`, `REGION_FIT_PADDING`, `RING_FIT_PADDING` — are in
   `use-map-controller-mapbox.tsx`; the feel is tuned by `FLY_CURVE` / `FLY_SPEED` in
   `use-mapbox.ts`). `frameEvent` keeps the current zoom only for
   an on-screen pin already at detail zoom, and flies in otherwise. A city, region or
@@ -427,16 +430,29 @@ map's edges, and the credits, with no controls above them, sit on that inset too
 map's "Close map" floats at the bottom middle. `.mapboxgl-ctrl-top-right` takes the right-hand
 safe area, and moves the whole corner as one; it is not a per-layout rule.
 
-## Online classes stand at their city, and cluster like any class
+## Online classes stand at their city's point, one marker per place
 
-An online class has no point, so `onlineCentres` (`lib/shape/online-places.ts`) stands it at its
-city: the centre of the in-person classes under that region, read off the whole feed so a place
-never moves with the filters, or the nearest region above it with any. `toMapSource` gives it that
-point in the clustering `events` source, so it is counted in the bubbles like any class, and drawn
-unclustered as the area marker with a monitor glyph (`onlineAreaLayer`); it has no hover popover.
-Its page frames it as a class with no real place (`useFrameEventOnTop`, `framePlace`): the
-selected area marker and its ring. ⚠ The centre is an estimate until SahajCloud serves a region's
-own coordinates: a city with only online classes shows at a parent, often its country.
+An online class has no point, so `onlinePlaces` (`lib/shape/online-places.ts`) stands it at the
+nearest region at or above its own that has a point of its own: SahajCloud's `latitude` /
+`longitude` for the region, which it fills from the region's Mapbox id (sydevs/SahajCloud#1342).
+A class with no such region anywhere above it stays off the map, in the lists. ⚠ Its stored
+address is ignored: an online class keeps none on purpose, and one left over from an in-person
+past is not its place.
+
+- **A place's online classes are ONE feature** (`toMapSource`, `Mapbox/map-source.ts`). Points
+  at the same spot never split out of a cluster, and their markers would stack where only the
+  top one can be clicked. The feature carries a `count`, which the source sums as `classes`
+  (`clusterProperties`) and the bubble prints, so the counts still say how many classes. A click
+  opens the class where the place holds one, and the place's own `<place>/online` list where it
+  holds several. It has no hover popover: the feed gives the class no point to anchor one to.
+- **Where the place's point is an in-person class's too, the marker steps aside** (`onVenue`,
+  `icon-offset` in `layers.ts`): it sits just under that pin's tip, so both stay whole and
+  clickable. The selected and hovered markers step aside the same way; the ring stays centred.
+- **Its page frames it by the rule a resting class follows** (`useFrameEventOnTop`,
+  `frameEvent`): fit the ring unless the marker is already on screen at detail zoom, in-session
+  as on a deep link. A deep link waits for the feed and the tree before deciding, so it frames
+  once, and falls back to the region only when the class has no place. The controller reads the
+  places through a ref, so their arrival never changes its identity and re-frames other views.
 
 ## "Add a class" is a control of its own in the bottom right (#147)
 

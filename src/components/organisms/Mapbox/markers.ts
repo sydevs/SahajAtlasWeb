@@ -132,12 +132,13 @@ const cluster = (fill: string, ring: string, ratio: number): MarkerImage =>
     ratio,
   )
 
-// The area marker: a listing with no point of its own — an online class at its place, or one with
-// no real place zoomed in — as the cluster bubble, smaller and carrying a glyph rather than a count,
+// The area marker: a listing with no point of its own — a place's online classes, or one with no
+// real place — as the cluster bubble, smaller and carrying a glyph rather than a count,
 // so it never reads as a cluster. Lucide's own paths (ISC), stroked as the interface draws them.
 const AREA_SIZE = 0.8
-// The glyph is always white, a graphic needing WCAG's 3:1, so a fill too light for it — the
-// selected coral — is darkened to carry it.
+// The glyph is always white, a graphic needing WCAG's 3:1, so a fill too light for it is darkened
+// to carry it. ⚠ The ladder's bubble fills all reach 3:1 today (`markers.test.ts` holds that for
+// pale brands too), so this guards a palette change rather than changing any fill now.
 const GLYPH_CONTRAST = 3
 
 const AREA_GLYPHS = {

@@ -266,9 +266,7 @@ describe('Mapbox — the hot render path', () => {
 
     const settled = harness.renders
 
-    await act(async () =>
-      useViewState.getState().setSelection({ latitude: 50.1, longitude: 14.4, approximate: false }),
-    )
+    await act(async () => useViewState.getState().setSelection({ latitude: 50.1, longitude: 14.4 }))
 
     expect(harness.renders).toBeGreaterThan(settled)
   })

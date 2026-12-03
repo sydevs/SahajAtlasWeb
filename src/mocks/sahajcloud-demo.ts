@@ -375,6 +375,8 @@ function place(
   level: DemoNode['level'],
   parent: DemoNode | null,
   slug = kebab(name),
+  // SahajCloud's own point for the place, where its online classes stand on the map.
+  point?: readonly [latitude: number, longitude: number],
 ): DemoNode {
   const existing = regionNodes.find(
     (node) => node.slug === slug && node.level === level && node.parent === (parent?.id ?? null),
@@ -396,6 +398,8 @@ function place(
     parent: parent?.id ?? null,
     webPath: `${parent?.webPath ?? ''}/${unique}`,
     webUrl: null,
+    latitude: point?.[0] ?? null,
+    longitude: point?.[1] ?? null,
   }
 
   nodes.push(node)
@@ -480,13 +484,18 @@ function addClass(n: number, country: Country, zone: string, region: DemoNode, c
 let n = 0
 
 for (const [index, country] of COUNTRIES.entries()) {
-  const countryNode = place(country.name, 'country', null, country.code.toLowerCase())
+  // A country's point stands in as its first city's, near enough for a story.
+  const [, latitude, longitude] = country.areas[0][1][0]
+  const countryNode = place(country.name, 'country', null, country.code.toLowerCase(), [
+    latitude,
+    longitude,
+  ])
 
   for (const [areaName, cities, zone = country.zone] of country.areas) {
     const area = place(areaName, 'region', countryNode)
 
     for (const city of cities) {
-      const cityNode = place(city[0], 'city', area)
+      const cityNode = place(city[0], 'city', area, undefined, [city[1], city[2]])
       const count = BUSY_CITIES[city[0]] ?? 2 + (n % 4)
 
       for (let i = 0; i < count; i++) addClass(n++, country, zone, cityNode, city)

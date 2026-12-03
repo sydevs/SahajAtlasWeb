@@ -78,7 +78,9 @@ export const clusterLayer = (palette: PaletteRoles): Props => ({
     'icon-allow-overlap': true,
     'icon-ignore-placement': true,
     'icon-image': MARKER_IDS.cluster,
-    'text-field': '{point_count_abbreviated}',
+    // The classes inside, not the features: a place's online classes are one feature
+    // (`toMapSource`), which `Map.tsx`'s `clusterProperties` adds up as `classes`.
+    'text-field': ['to-string', ['get', 'classes']],
     'text-font': ['DIN Offc Pro Bold', 'Arial Unicode MS Bold'],
     'text-size': 12,
   },
@@ -96,7 +98,7 @@ const pinLayout = {
 
 const unclustered = ['!', ['has', 'point_count']]
 const isVague = ['==', ['get', 'vague'], true]
-// An online class, stood at its place's centre (`onlineCentres`): never a pin, as it has no venue.
+// A place's online classes (`onlinePlaces`): never a pin, as they have no venue.
 const isOnlineClass = ['==', ['get', 'online'], true]
 
 export const unclusteredPointLayer: Props = {
@@ -168,16 +170,32 @@ export const vagueAreaLayer: SymbolLayerProps = {
 }
 
 /**
- * An online class, at every zoom: the area marker with the online glyph, at its place's centre.
- * It clusters with the classes around it, and zoomed in it takes the ring a listing with no real
- * place takes, since its point is a place's centre and not a venue.
+ * Where a place's point is an in-person class's too, the online marker sits just under that pin's
+ * tip rather than over it, so both stay whole and clickable. In px at the layer's own `icon-size`:
+ * the area art's radius, 19, at the size each layer draws it.
+ */
+const stepAsideFromPin = (radiusPx: number): ExpressionSpecification => [
+  'case',
+  ['==', ['get', 'onVenue'], true],
+  ['literal', [0, radiusPx]],
+  ['literal', [0, 0]],
+]
+
+/**
+ * A place's online classes, at every zoom: one area marker with the online glyph at the place's
+ * point, counted in the clusters by how many classes it holds.
  */
 export const onlineAreaLayer: SymbolLayerProps = {
   id: LAYER_IDS.onlineArea,
   type: 'symbol',
   source: 'events',
   filter: ['all', unclustered, isOnlineClass],
-  layout: { ...areaLayout, 'icon-image': AREA_MARKER_IDS.online },
+  layout: {
+    ...areaLayout,
+    'icon-image': AREA_MARKER_IDS.online,
+    // The art at 0.8 (`markers.ts`), a pixel clear of the tip.
+    'icon-offset': stepAsideFromPin(16),
+  },
 }
 
 export const selectedPointLayer: SymbolLayerProps = {
@@ -210,19 +228,20 @@ export const selectedAreaLayer: SymbolLayerProps = {
     'icon-size': 1.25,
     'icon-ignore-placement': true,
     'icon-image': selectedAreaImage,
+    'icon-offset': stepAsideFromPin(19),
   },
 }
 
 /**
- * The selected listing's ring, when it has no point of its own: drawn off the selection, so it
- * shows while the listing is still counted in a cluster, and at every zoom — a selected area stays
- * marked however close the visitor goes. In the selected colour. A factory, memoised like
+ * The selected listing's ring, when it has no point of its own: drawn off its own source, so it
+ * shows while the listing is still counted in a cluster, lies under every pin (`Map.tsx` draws that
+ * source first), and stays at every zoom. In the selected colour. A factory, memoised like
  * `clusterLayer`, because the colour follows the brand.
  */
 export const selectedRingLayer = (palette: PaletteRoles): Props => ({
   id: LAYER_IDS.selectedRing,
   type: 'circle',
-  source: 'selection',
+  source: 'selection-ring',
   paint: ringPaint(markerColors(palette)[MARKER_IDS.pointSelected].fill, 0.2),
 })
 
@@ -258,6 +277,7 @@ export const hoveredAreaLayer: SymbolLayerProps = {
     'icon-size': 1.4,
     'icon-ignore-placement': true,
     'icon-image': selectedAreaImage,
+    'icon-offset': stepAsideFromPin(19),
   },
   paint: {
     'icon-opacity': 0.7,
