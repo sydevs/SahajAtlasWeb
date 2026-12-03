@@ -30,6 +30,8 @@ import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { useElementHeight } from '@/hooks/use-element-height'
 import { useEventFilters } from '@/hooks/use-filters'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
+import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
+import { SHOW_MAP_CLEARANCE, ShowMapButton } from '@/views/ShowMapButton'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
 import { publishFit } from '@/lib/readiness'
@@ -420,6 +422,11 @@ export function InlineColumns({
   // Under the map only beside it: a narrow page stacks the map above the content, where a
   // class's Register pins to the screen's bottom and its actions follow its details instead.
   const sideBySide = useTwoColumns(grid)
+  // One column only, on a list: "Show map" while the map strip has scrolled out of view above it.
+  const [mapBox, setMapBox] = useState<HTMLDivElement | null>(null)
+  const [column, setColumn] = useState<HTMLDivElement | null>(null)
+  const mapAway = useMapScrolledAway(mapBox, column, top, hasMap && filtering && !sideBySide)
+  const reduceMotion = usePrefersReducedMotion()
   // The toolbar's row is laid out: a view it filters, and no side panel wide enough to take its
   // place (`@min-sy-panel:hidden` below). Where it is not, a view's Calendar or List stays in its
   // own row, and a side layout's panel shows instead.
@@ -495,10 +502,12 @@ export function InlineColumns({
               </div>
             )}
             <div
+              ref={setMapBox}
               // ⚠ `contain: layout` makes this box the containing block for the canvas, which is
               // fixed. `transform-gpu` gives WebKit's compositor the same box to clip it to (#424).
+              // "Show map" scrolls it back to just under the host's header.
               className={clsx(
-                'relative h-[clamp(180px,33vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto',
+                'relative h-[clamp(180px,33vh,320px)] transform-gpu scroll-mt-[var(--sy-stick-top,16px)] overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto',
                 // Mapbox's right-hand corners, the credits and the wordmark, move in beside it.
                 sidePanel &&
                   // ⚠ `w-full`: with an auto width, the square carries the height cap over to the
@@ -522,9 +531,13 @@ export function InlineColumns({
       )}
       {/* The page heading sets the width here, so the bands' own cap is lifted. */}
       <div
+        ref={setColumn}
         // The place search is where a visitor says where, so it stays in view while the list
-        // scrolls.
-        className="sticky-search flex min-w-0 flex-col pt-2 [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2 @min-sy-cols:pt-0"
+        // scrolls. While "Show map" floats over the list, the list's foot clears it.
+        className={clsx(
+          'sticky-search flex min-w-0 flex-col pt-2 [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2 @min-sy-cols:pt-0',
+          mapAway && `${SHOW_MAP_CLEARANCE} pb-(--sy-float-h)`,
+        )}
       >
         <InlineAboveProvider value={above}>
           <InlineAsideProvider value={sideBySide ? aside : null}>
@@ -534,8 +547,50 @@ export function InlineColumns({
           </InlineAsideProvider>
         </InlineAboveProvider>
       </div>
+      {mapAway && (
+        <ShowMapButton
+          onClick={() => mapBox?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' })}
+        />
+      )}
     </div>
   )
+}
+
+/**
+ * Whether the inline map has scrolled out of view above the list while the list is still on
+ * screen: what "Show map" waits for. The host's header covers the top `headerTop` px, so a map
+ * under it counts as gone. Off while `enabled` is false.
+ */
+function useMapScrolledAway(
+  map: HTMLElement | null,
+  list: HTMLElement | null,
+  headerTop: number,
+  enabled: boolean,
+) {
+  const [away, setAway] = useState(false)
+
+  useEffect(() => {
+    if (!enabled || !map || !list || typeof IntersectionObserver === 'undefined') {
+      setAway(false)
+
+      return
+    }
+    const seen = new Map<Element, boolean>()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) seen.set(entry.target, entry.isIntersecting)
+        setAway(seen.get(map) === false && seen.get(list) === true)
+      },
+      { rootMargin: `-${Math.round(headerTop)}px 0px 0px 0px` },
+    )
+
+    observer.observe(map)
+    observer.observe(list)
+
+    return () => observer.disconnect()
+  }, [map, list, headerTop, enabled])
+
+  return away
 }
 
 /**

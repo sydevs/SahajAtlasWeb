@@ -57,7 +57,7 @@ describe('BootFallback', () => {
   it('clips its placeholder body, in place of the body slot’s own scrolling', () => {
     // The drawer's body slot, by the footer spacer only it carries.
     const body = boot('/gb/south-east/london').match(
-      /class="([^"]*after:h-\[var\(--sy-footer-h[^"]*)"/,
+      /class="([^"]*after:h-\[calc\(var\(--sy-footer-h[^"]*)"/,
     )?.[1]
 
     expect(body).toContain('overflow-y-clip')
