@@ -34,6 +34,25 @@ export const SETTLE_BUDGET_MS = 45_000
 const SETTLE_WAIT_MS = 3_000
 
 /**
+ * How long one read may take before it is abandoned.
+ *
+ * ⚠ `settling()` is consulted only AFTER a read answers, so a connection that is accepted
+ * and never answered is bounded by nothing below undici's 300s header timeout. `testTimeout`
+ * ends the spec instead, naming neither the status nor the budget — PR #466's Smoke spent
+ * 225s that way, three retries of one stalled asset read, each a bare "Test timed out".
+ *
+ * ⚠ It also costs the retries their independence, which is the defect `fetchGraph`'s reset
+ * exists to prevent. A timed-out spec leaves a module-level promise PENDING rather than
+ * rejected, so no `catch` reset runs and `??=` hands every retry the same stalled read: one
+ * request served all three attempts, measured against a stub that never answers.
+ *
+ * Keep it below `testTimeout - SETTLE_BUDGET_MS`, so a read starting as the budget runs out
+ * still throws inside the spec. The slowest healthy read measured on a preview is 0.6s, and
+ * `embed.smoke.test.ts`'s whole chunk crawl 3.2s.
+ */
+export const READ_TIMEOUT_MS = 10_000
+
+/**
  * The budget is wall clock from this module's load, not a per-read count, because what is
  * being waited out belongs to the deploy's age rather than to any one path.
  *
@@ -66,13 +85,20 @@ function settling() {
  * `fetchPreviewSettled`.
  */
 export function fetchPreview(path: string, init?: RequestInit): Promise<Response> {
-  return fetch(`${PREVIEW_URL}${path}`, init)
+  // The deadline covers the body the caller reads too, since the signal outlives this call.
+  const deadline = AbortSignal.timeout(READ_TIMEOUT_MS)
+
+  return fetch(`${PREVIEW_URL}${path}`, {
+    ...init,
+    signal: init?.signal ? AbortSignal.any([init.signal, deadline]) : deadline,
+  })
 }
 
 /**
  * Fetches a path on the preview, re-reading a 5xx or a thrown fetch while the budget above
  * holds. A dropped connection waits with the 5xx: one of #466's twelve later reads was
- * exactly that, not a 500.
+ * exactly that, not a 500. So does a read abandoned at `READ_TIMEOUT_MS`, which is how a
+ * stall reaches this loop at all rather than running the spec out of time.
  *
  * On a spent budget it hands back the 5xx it got, so the spec fails on its own assertion
  * rather than on a wait. Several callers assert a content type instead of a status, which
