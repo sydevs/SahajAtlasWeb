@@ -28,5 +28,9 @@
   "share": {
     "share_on": "Κοινοποίηση: %{platform}",
     "qr_code": "Κωδικός QR για %{title}"
+  },
+  "submit": {
+    "progress_label": "Πρόοδος",
+    "last_date": "Τελευταίο μάθημα"
   }
 }

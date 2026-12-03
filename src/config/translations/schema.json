@@ -1393,11 +1393,6 @@
               "default": "Report incorrect class details",
               "description": "Panel heading while correcting a published class, after its first screen, which takes “What needs fixing?” instead. Matches the link that opens it, `event.display.report_details`."
             },
-            "progress_label": {
-              "type": "string",
-              "default": "Progress",
-              "description": "Screen-reader name of the step bar at the top of the add-a-class panel."
-            },
             "step_where": {
               "type": "string",
               "default": "Place",
@@ -1955,11 +1950,6 @@
               "type": "string",
               "default": "I know the date",
               "description": "Answer: shows a date field."
-            },
-            "last_date": {
-              "type": "string",
-              "default": "Last class",
-              "description": "Accessible name of the last class date field."
             },
             "nobody_title": {
               "type": "string",

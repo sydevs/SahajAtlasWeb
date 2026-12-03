@@ -142,7 +142,7 @@ export function NoteStep({
               />
               {report.lastClass && (
                 <Input
-                  aria-label={t('submit.note.last_date')}
+                  aria-label={t('submit.a11y.last_date')}
                   max={today}
                   type="date"
                   value={report.lastClass}

@@ -28,5 +28,9 @@
   "share": {
     "share_on": "Sdílet: %{platform}",
     "qr_code": "QR kód pro %{title}"
+  },
+  "submit": {
+    "progress_label": "Průběh",
+    "last_date": "Poslední lekce"
   }
 }
