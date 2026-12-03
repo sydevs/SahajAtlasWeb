@@ -477,8 +477,12 @@ export function Mapbox({
           })
         })
       } else {
-        // Every other feature `interactiveLayerIds` can deliver stands for one class.
-        navigate(safePath(feature.properties?.webPath) ?? `/${feature.properties?.id}`)
+        const path = safePath(feature.properties?.webPath)
+
+        // Every other feature stands for one class, or an online place holding several, whose id
+        // is only its first class's: that one opens its list or nothing.
+        if (path) navigate(path)
+        else if (!(feature.properties?.count > 1)) navigate(`/${feature.properties?.id}`)
       }
     },
     [navigate, mapbox, moveMap],

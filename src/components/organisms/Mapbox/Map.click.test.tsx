@@ -216,6 +216,23 @@ describe('Mapbox — the still map', () => {
     expect(harness.props.dragPan).toBeUndefined()
     expect(harness.props.scrollZoom).toBeUndefined()
   })
+
+  // An online place holding several classes carries its first class's id, so with no list to open
+  // it must open nothing rather than that one class.
+  it('opens nothing for an online place of several classes with no list path', async () => {
+    const navigate = vi.fn()
+
+    harness.navigate = navigate
+    await render()
+
+    harness.onClick?.({
+      features: [
+        { layer: { id: LAYER_IDS.onlineArea }, properties: { id: 7, webPath: null, count: 3 } },
+      ],
+    } as unknown as MapMouseEvent)
+
+    expect(navigate).not.toHaveBeenCalled()
+  })
 })
 
 describe('Mapbox — cooperative gestures', () => {
