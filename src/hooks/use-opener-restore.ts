@@ -46,9 +46,9 @@ import { widgetOverlayContainer } from '@/lib/overlay'
  *
  * ⚠ **A caller with a better answer takes `onCloseAutoFocus` instead.** `ModalContent` runs the
  * caller's handler first and this one only if that handler left the default alone, so the two are
- * a chain rather than a duplicate. ⚠ **An opener that unmounts before the dialog mounts is the one
- * case the recorder cannot see**, and nothing in the app has one: every opener stays mounted
- * behind the dialog it opened.
+ * a chain rather than a duplicate. ⚠ **An opener that unmounts is the one case the recorder cannot
+ * see.** The inline embed's "Show map" is one — it goes as the page scrolls back to the map strip
+ * — so the expanded map falls back to the page heading when this stands down (`ExpandedDialog`).
  *
  * @param open Whether the dialog is open. The recorder runs only while it is not.
  */

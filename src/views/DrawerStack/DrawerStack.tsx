@@ -799,7 +799,9 @@ export function DrawerStack({
                     ?.querySelector('[data-vaul-drawer]')
                     ?.querySelectorAll<HTMLElement>('[data-band="body"]')
                     .forEach((body) => body.scrollTo({ top: 0 }))
-                  control.toggle()
+                  // To the peek, whatever stop the machine last recorded: the button shows off the
+                  // sheet's live height, which a drag can move before the snap settles.
+                  sheetStore.send({ type: 'COLLAPSE' })
                 }}
               />
             )}

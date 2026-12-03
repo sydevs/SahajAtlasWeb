@@ -31,6 +31,7 @@ import { useElementHeight } from '@/hooks/use-element-height'
 import { useEventFilters } from '@/hooks/use-filters'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
 import { ShowMapButton } from '@/views/ShowMapButton'
+import { useMapScrolledAway } from '@/views/InlineEmbedView/map-away'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
 import { publishFit } from '@/lib/readiness'
@@ -157,7 +158,17 @@ const contentClass = `fixed inset-x-0 bottom-0 ${aboveHost} overflow-clip bg-bac
  * **Every portal in the app redirects inside it while it is open** (`setFrame`), because a
  * modal traps focus in its own content and hides everything else from assistive technology.
  */
-function ExpandedDialog({ children }: { children: ReactNode }) {
+function ExpandedDialog({
+  children,
+  fallbackFocus,
+}: {
+  children: ReactNode
+  /**
+   * Where focus goes on close when the control that opened the map is gone: "Show map" unmounts
+   * as the page scrolls back to the map strip it stood in for.
+   */
+  fallbackFocus: () => HTMLElement | null
+}) {
   const { t } = useLocale()
   const { expanded: open, collapse } = useExpansion()
   // Read when the map opens, not at mount: a header can scroll away, or wrap to two lines.
@@ -202,7 +213,15 @@ function ExpandedDialog({ children }: { children: ReactNode }) {
         <Primitive.Content
           asChild
           aria-describedby={undefined}
-          onCloseAutoFocus={restoreFocus}
+          onCloseAutoFocus={(event) => {
+            restoreFocus(event)
+            if (event.defaultPrevented) return
+            const fallback = fallbackFocus()
+
+            if (!fallback) return
+            event.preventDefault()
+            fallback.focus({ preventScroll: true })
+          }}
           // Focuses the container, not the first control inside it. Radix's default sends
           // focus to the first tabbable, announced with no word about what just opened.
           onOpenAutoFocus={(event) => {
@@ -550,8 +569,9 @@ export function InlineColumns({
             sticky
             onClick={() => {
               // The page goes back to the widget's top first, so closing the map lands on the
-              // place's heading, with the map strip in view, rather than deep in the list.
-              grid?.scrollIntoView({ block: 'start' })
+              // place's heading, with the map strip in view, rather than deep in the list. Not
+              // where the map opens in a new tab instead: the page has nothing to come back to.
+              if ('expand' in expandMap) grid?.scrollIntoView({ block: 'start' })
               openExpanded(expandMap)
             }}
           />
@@ -559,43 +579,6 @@ export function InlineColumns({
       </div>
     </div>
   )
-}
-
-/**
- * Whether the inline map has scrolled out of view above the list while the list is still on
- * screen: what "Show map" waits for. The host's header covers the top `headerTop` px, so a map
- * under it counts as gone. Off while `enabled` is false.
- */
-function useMapScrolledAway(
-  map: HTMLElement | null,
-  list: HTMLElement | null,
-  headerTop: number,
-  enabled: boolean,
-) {
-  const [away, setAway] = useState(false)
-
-  useEffect(() => {
-    if (!enabled || !map || !list || typeof IntersectionObserver === 'undefined') {
-      setAway(false)
-
-      return
-    }
-    const seen = new Map<Element, boolean>()
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) seen.set(entry.target, entry.isIntersecting)
-        setAway(seen.get(map) === false && seen.get(list) === true)
-      },
-      { rootMargin: `-${Math.round(headerTop)}px 0px 0px 0px` },
-    )
-
-    observer.observe(map)
-    observer.observe(list)
-
-    return () => observer.disconnect()
-  }, [map, list, headerTop, enabled])
-
-  return away
 }
 
 /**
@@ -730,7 +713,13 @@ function InlineLayout() {
             <MapProviders inline>
               <InlineColumns
                 heading={
-                  <div ref={heading} className="px-gutter" style={{ scrollMarginTop: top + 16 }}>
+                  // `tabIndex={-1}`: the expanded map's fallback focus target on close.
+                  <div
+                    ref={heading}
+                    className="px-gutter outline-none"
+                    style={{ scrollMarginTop: top + 16 }}
+                    tabIndex={-1}
+                  >
                     <PlaceHeading initialView={initialView} />
                   </div>
                 }
@@ -752,7 +741,7 @@ function InlineLayout() {
         )}
       </div>
       {hasMap && (
-        <ExpandedDialog>
+        <ExpandedDialog fallbackFocus={() => heading.current}>
           <MapInterface />
         </ExpandedDialog>
       )}
