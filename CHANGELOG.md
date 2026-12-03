@@ -803,7 +803,7 @@ no-referrer`.
 
 ### Added
 
-- **A venue can be found by the building’s name.** ([#600]) "Address of the venue", in the
+- **A venue can be found by the building’s name.** ([#601]) "Address of the venue", in the
   add-a-class and correction panel, offered street addresses only, so typing a place a visitor
   knows — "Vancouver Central Library" — found nothing. Buildings now appear beside the addresses
   in the same list, with the same keyboard and Escape behaviour; picking one fills in that
@@ -1705,7 +1705,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#492]: https://github.com/sydevs/SahajAtlasWeb/pull/492
 [#485]: https://github.com/sydevs/SahajAtlasWeb/pull/485
 [#592]: https://github.com/sydevs/SahajAtlasWeb/pull/592
-[#600]: https://github.com/sydevs/SahajAtlasWeb/pull/600
+[#601]: https://github.com/sydevs/SahajAtlasWeb/pull/601
 [#483]: https://github.com/sydevs/SahajAtlasWeb/pull/483
 [#478]: https://github.com/sydevs/SahajAtlasWeb/pull/478
 [#469]: https://github.com/sydevs/SahajAtlasWeb/pull/469
