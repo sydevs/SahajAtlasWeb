@@ -137,7 +137,6 @@ describe('routeFromLegacyFragment', () => {
     expect(routeFromLegacyFragment('#!/search?q=London%2C%20UK&center=-0.12,51.5')).toBe(
       '/search?q=London%2C%20UK&center=-0.12,51.5',
     )
-    expect(routeFromLegacyFragment('#!/')).toBe('/')
   })
 
   // react-router normalised the basename on the first click, so this is the spelling most
@@ -159,6 +158,8 @@ describe('routeFromLegacyFragment', () => {
       '#!gb',
       '#/!',
       '#/!gb',
+      '#!/',
+      '#/!/',
       '#/gb/london',
       '#x/gb/london',
       undefined,

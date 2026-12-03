@@ -203,6 +203,7 @@ describe('resolveRoute', () => {
     it('is not a deep link when the guard refuses it, or for a host’s own anchor', () => {
       expect(resolveRoute('/nl', '', '#!//evil.example')).toEqual({ route: '/nl', fromPage: false })
       expect(resolveRoute('/nl', '', '#respond')).toEqual({ route: '/nl', fromPage: false })
+      expect(resolveRoute('/nl', '', '#/!/')).toEqual({ route: '/nl', fromPage: false })
     })
 
     it('reaches it through parseConfig', () => {

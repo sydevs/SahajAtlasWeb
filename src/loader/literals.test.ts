@@ -64,6 +64,8 @@ describe('the loader/widget duplication pins', () => {
       '#/!',
       '#!/search?q=London%2C%20UK&center=-0.12,51.5',
       '#!/',
+      '#/!/',
+      '#!/?x',
       '#!/be/li%C3%A8ge',
       '#!/%2F%2Fevil.example',
       '#!/%5Cevil.example',

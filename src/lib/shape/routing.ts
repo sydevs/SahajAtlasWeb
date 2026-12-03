@@ -141,8 +141,11 @@ export function routeFromLegacyFragment(hash: string | null | undefined): string
   const raw = hash.replace(LEGACY_FRAGMENT, '')
   const [pathPart] = raw.split('?')
   const path = safePath(safeDecode(pathPart))
+  const route = `${path}${raw.slice(pathPart.length)}`
 
-  return path && `${path}${raw.slice(pathPart.length)}`
+  // A bare `#!/` was the root the old widget wrote at boot, never a choice of the visitor's, so
+  // the embed's default still applies, as it did then.
+  return path && route !== '/' ? route : undefined
 }
 
 /**

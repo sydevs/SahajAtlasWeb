@@ -67,5 +67,8 @@ export const LEGACY_FRAGMENT = /^#\/?!(?=\/)/
  * or control character, so the two guards refuse exactly the same links. `literals.test.ts`
  * holds them to that. The loader needs only the yes or no, to mount a deep link eagerly.
  */
-export const legacyLoaderRoute = (hash: string | null | undefined): string | undefined =>
-  hash && LEGACY_FRAGMENT.test(hash) ? safeLoaderPath(hash.replace(LEGACY_FRAGMENT, '')) : undefined
+export const legacyLoaderRoute = (hash: string | null | undefined): string | undefined => {
+  const route = hash && LEGACY_FRAGMENT.test(hash) ? hash.replace(LEGACY_FRAGMENT, '') : undefined
+
+  return route !== '/' ? safeLoaderPath(route) : undefined
+}
