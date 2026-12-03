@@ -14,6 +14,7 @@ import type { ReactNode, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { GroupHeading, RowAction, StepHeading } from './fields'
+import { REPORTS } from './FixStep'
 
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
@@ -324,12 +325,6 @@ function Listing({
   )
 }
 
-const REPORT_TITLES: Record<ReportIntent, TranslationKey> = {
-  stopped: 'submit.changes.stopped',
-  nobody: 'submit.changes.nobody',
-  other: 'submit.changes.other',
-}
-
 /** A correction's changes, each as Was and Now with Undo, then its report. */
 function Changes({
   draft,
@@ -391,7 +386,7 @@ function Changes({
   const rows: SummaryListRow[] = [
     ...changes,
     ...reports.map(([intent, value]): SummaryListRow => {
-      const label = t(REPORT_TITLES[intent])
+      const label = t(REPORTS[intent].changeTitle)
       const remove = t('submit.changes.remove')
 
       return {
