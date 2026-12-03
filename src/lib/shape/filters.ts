@@ -347,6 +347,16 @@ export function matchesFilters(
   return true
 }
 
+/**
+ * The same filters without the place a list is scoped to. That place is not an answer the filters
+ * offer to undo — the place search asks it — so everything counting, labelling or clearing answers
+ * reads it out first.
+ */
+export const ignoringRegion = (filters: EventFilters): EventFilters => ({
+  ...filters,
+  region: null,
+})
+
 /** Whether any filter narrows the default (all-events) set — drives the trigger's active indicator. */
 export const hasActiveFilters = (filters: EventFilters): boolean => activeFilterCount(filters) > 0
 

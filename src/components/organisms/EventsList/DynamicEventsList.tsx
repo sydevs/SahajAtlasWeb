@@ -16,6 +16,7 @@ import {
   DEFAULT_REVEAL,
   hasActiveFilters,
   hiddenInPerson,
+  ignoringRegion,
   placeName,
   revealKey,
   revealRows,
@@ -104,7 +105,7 @@ export function DynamicEventsList({
   const scope = useFilterScope(filters)
   const hidden = useMemo(
     () =>
-      hasSearchCenter && scope && hasActiveFilters({ ...filters, region: null })
+      hasSearchCenter && scope && hasActiveFilters(ignoringRegion(filters))
         ? hiddenInPerson(scope, filters)
         : 0,
     [hasSearchCenter, scope, filters],

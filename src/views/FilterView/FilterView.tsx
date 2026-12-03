@@ -12,7 +12,7 @@ import { useFilterCounts } from '@/hooks/use-filter-counts'
 import { useFilterRecovery } from '@/hooks/use-filter-recovery'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
-import { hasActiveFilters, pageRegion, parseBounds, parseCenter } from '@/lib/shape'
+import { hasActiveFilters, ignoringRegion, pageRegion, parseBounds, parseCenter } from '@/lib/shape'
 import { NavHeader } from '@/views/nav'
 import { useDrawerControl, useFrameOnTop } from '@/views/shared'
 
@@ -52,7 +52,7 @@ export function FilterView() {
     [place],
   )
 
-  const answered = hasActiveFilters({ ...filters, region: null })
+  const answered = hasActiveFilters(ignoringRegion(filters))
   const removal = useFilterRecovery(filters, count === 0 ? facets?.recovery : undefined, write)
   // Nothing matches, and removing any one answer still finds nothing: Clear is the way out.
   const clearLeads = count === 0 && !removal

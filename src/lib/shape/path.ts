@@ -9,7 +9,7 @@ import type { BBox } from 'geojson'
 import type { CalendarViewName } from './calendar-view'
 
 import { WEEK_SEGMENT, isFullWidthCalendarView } from './calendar-view'
-import { type EventFilters, filtersFromParams, filtersToParams } from './filters'
+import { type EventFilters, filtersFromParams, filtersToParams, ignoringRegion } from './filters'
 
 /**
  * Decodes a pathname — or a single segment — to the raw Unicode a `webPath` carries, segment
@@ -207,7 +207,7 @@ export const SEARCH_COUNTRY_PARAM = 'cc'
  * `revealKey`, so paging resets on its own (see `use-reveal`).
  */
 export const preserveSearchState = (params: URLSearchParams): URLSearchParams =>
-  filtersToParams({ ...filtersFromParams(params), region: null })
+  filtersToParams(ignoringRegion(filtersFromParams(params)))
 
 /** A searched place, in the terms the URL records it. */
 export type PlaceSearch = {
