@@ -190,7 +190,7 @@ function ListItemRow({
   className?: string
 }) {
   return (
-    <li className={clsx('flex items-center gap-1 px-gutter', className)}>
+    <li className={clsx('flex items-center gap-1 px-[max(var(--spacing-gutter),12px)]', className)}>
       {children}
       <ChevronRight className="shrink-0 text-gray-9 rtl:-scale-x-100" size={20} />
     </li>
