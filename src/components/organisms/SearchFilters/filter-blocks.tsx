@@ -262,10 +262,7 @@ function LanguageCheckboxes(props: FilterBlockProps) {
  * Languages: one tap each when there are few, a dropdown of checkboxes when there are many, or
  * always the dropdown where the form must stay narrow.
  */
-function LanguageChoices({
-  control,
-  ...props
-}: FilterBlockProps & { control: FieldControlProps }) {
+function LanguageChoices({ control, ...props }: FilterBlockProps & { control: FieldControlProps }) {
   const { t } = useTranslation()
   const { languageLabel } = useLocale()
   const { languages } = props.value

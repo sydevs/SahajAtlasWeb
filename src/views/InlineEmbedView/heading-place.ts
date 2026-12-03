@@ -1,12 +1,6 @@
 import type { RegionNode } from '@/types'
 
-import {
-  indexRegions,
-  placeName,
-  placePathsOf,
-  placedPathname,
-  resolveStack,
-} from '@/lib/shape'
+import { indexRegions, placeName, placePathsOf, placedPathname, resolveStack } from '@/lib/shape'
 
 /**
  * The place the inline embed's heading names for a route: the deepest region on it that is not

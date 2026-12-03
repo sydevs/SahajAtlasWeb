@@ -19,12 +19,7 @@ import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
 import { useFilterRecovery } from '@/hooks/use-filter-recovery'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
-import {
-  type EventFilters,
-  hasActiveFilters,
-  isDateRestricted,
-  scopeOffers,
-} from '@/lib/shape'
+import { type EventFilters, hasActiveFilters, isDateRestricted, scopeOffers } from '@/lib/shape'
 
 /** The parts of an answer that are set, as one line: "Tue, Wed · Evening". */
 const summarize = (parts: (string | null | undefined)[]): string =>
