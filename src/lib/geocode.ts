@@ -114,3 +114,125 @@ export const geocodeRegionIds = (feature: GeocodingFeature): string[] => {
 
   return [properties?.mapbox_id, town].filter((id): id is string => !!id)
 }
+
+/**
+ * A building offered beside the street addresses, shaped the way the geocoder's own list draws a
+ * suggestion: it renders `properties.name` over `properties.place_formatted`, and hands the same
+ * object back when one is picked.
+ *
+ * Geocoding v6 knows no landmarks at all — measured 2026-12-02, `types=address` answers `[]` for
+ * "Vancouver Central Library" and `types=poi` is refused as an unknown type — so the names a
+ * visitor knows a venue by can only come from the Search Box API. Nothing Search Box answers may
+ * be stored, so a pick re-asks Geocoding for a storable street address and this feature is
+ * dropped (`docs/rules/mapbox.md`).
+ */
+export type BuildingFeature = GeocodingFeature & { syBuilding: true }
+
+export const isBuildingFeature = (feature: GeocodingFeature): feature is BuildingFeature =>
+  (feature as Partial<BuildingFeature>).syBuilding === true
+
+/** What a building search needs to rank and word its answers the way the address one does. */
+type BuildingSearch = {
+  proximity?: { lng: number; lat: number }
+  locale?: string
+  country?: string
+  /** Groups one focus-to-pick into a single billable Search Box session. */
+  sessionToken: string
+  signal?: AbortSignal
+}
+
+// Few enough that the street addresses stay in view under them: the geocoder lists these first,
+// and its own answers below them.
+const BUILDING_LIMIT = 3
+
+/**
+ * The feature the list draws. `full_address` is both what the geocoder writes into the input on a
+ * pick and the text the storable lookup is run on, so the building's own id and coordinates are
+ * never carried — there is nothing of Search Box's here to reach the draft.
+ *
+ * The cast is the vendor type's price: `GeocodingFeature` declares a dozen properties the API
+ * fills and a suggestion of ours has no honest value for, and only the three below are ever read.
+ */
+const buildingFeature = (suggestion: {
+  name: string
+  place_formatted: string
+  full_address: string
+}): BuildingFeature =>
+  ({
+    syBuilding: true,
+    type: 'Feature',
+    // A suggestion carries no coordinates, and nothing reads these: the pick is answered by the
+    // lookup below, and `MapSearch` keeps the geocoder from flying a bound map to them.
+    geometry: { type: 'Point', coordinates: [0, 0] },
+    properties: {
+      name: suggestion.name,
+      place_formatted: suggestion.place_formatted,
+      full_address: suggestion.full_address,
+    },
+  }) as unknown as BuildingFeature
+
+/**
+ * Buildings matching the typed text, for the geocoder's own suggestion list.
+ *
+ * Resolves `[]` on any failure, including a missing token: the street addresses beside these are
+ * the field's real answer, and a Search Box outage must not take the venue field down with it.
+ */
+export const buildingSuggestions = async (
+  text: string,
+  { proximity, locale, country, sessionToken, signal }: BuildingSearch,
+): Promise<BuildingFeature[]> => {
+  const accessToken = import.meta.env.VITE_MAPBOX_ACCESSTOKEN
+
+  if (!accessToken || !text.trim()) return []
+
+  try {
+    const { SearchBoxCore } = await import('@mapbox/search-js-core')
+    const { suggestions } = await new SearchBoxCore({ accessToken }).suggest(text, {
+      sessionToken,
+      signal,
+      language: locale,
+      limit: BUILDING_LIMIT,
+      types: 'poi',
+      ...(proximity ? { proximity } : {}),
+      ...(country ? { country } : {}),
+    })
+
+    return (suggestions ?? []).filter((one) => one?.full_address).map(buildingFeature)
+  } catch {
+    return []
+  }
+}
+
+/**
+ * The storable street address a picked building stands at, or `null` where Geocoding knows none.
+ *
+ * `permanent` because this answer is the one the flow submits and SahajCloud stores
+ * (`docs/rules/mapbox.md`). `types=address` because a street is the only layer that carries one:
+ * without it a miss would answer the building's town, and the flow would store a town as an
+ * address.
+ */
+export const buildingStreetAddress = async (
+  feature: BuildingFeature,
+  { locale, country, signal }: Omit<BuildingSearch, 'sessionToken' | 'proximity'>,
+): Promise<GeocodingFeature | null> => {
+  const accessToken = import.meta.env.VITE_MAPBOX_ACCESSTOKEN
+  const query = feature.properties?.full_address
+
+  if (!accessToken || !query) return null
+
+  try {
+    const { GeocodingCore } = await import('@mapbox/search-js-core')
+    const response = await new GeocodingCore({ accessToken }).forward(query, {
+      signal,
+      language: locale,
+      limit: 1,
+      permanent: true,
+      types: new Set<FeatureTypes>(['address']),
+      ...(country ? { country } : {}),
+    })
+
+    return response?.features?.[0] ?? null
+  } catch {
+    return null
+  }
+}

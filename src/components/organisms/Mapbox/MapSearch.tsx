@@ -15,6 +15,7 @@ import { useBrowsedCountry } from '@/config/store'
 import atlasAuth from '@/config/api/auth'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapbox } from '@/hooks/use-mapbox'
+import { buildingStreetAddress, buildingSuggestions, isBuildingFeature } from '@/lib/geocode'
 import {
   type ReleasedScope,
   SEARCH_COUNTRY_PARAM,
@@ -49,6 +50,13 @@ export interface MapSearchProps {
    * separately — so only a mount whose answer is submitted to SahajCloud sets it.
    */
   permanent?: boolean
+  /**
+   * Also offer buildings a visitor would name the venue by — "Vancouver Central Library" — which
+   * Geocoding v6 has none of at any `types`. They come from the Search Box API, whose answers may
+   * not be stored, so picking one looks the address up again permanently and submits only that
+   * (`docs/rules/mapbox.md`). Set it on a mount that asks for a street address, and no other.
+   */
+  buildings?: boolean
   /**
    * The suggestions and the not-found line open in the page under the field, pushing what follows
    * down, rather than floating over it: a form field, inside a panel's scrolling body.
@@ -116,6 +124,42 @@ const THEMES = {
 const NOT_FOUND_SETTLE_MS = 300
 
 /**
+ * The geocoder custom element, as far as this file reaches into it. `componentOptions` is the
+ * element's own documented hook for suggestions of ours beside its API's — it merges them into
+ * the one listbox, so they keep its keyboard navigation, its Escape and its inline look — and
+ * `@mapbox/search-js-react` forwards no prop for it, which is why it is set on the element.
+ */
+type GeocoderElement = Element & {
+  componentOptions?: {
+    customSearch?: (text: string) => Promise<GeocodingFeature[]>
+    flyTo?: boolean
+  }
+}
+
+const geocoderElement = (field: HTMLElement | null) =>
+  field?.querySelector<GeocoderElement>('mapbox-geocoder') ?? null
+
+/**
+ * Keeps the geocoder from flying a bound map to the picked feature, for this pick alone.
+ *
+ * A building suggestion carries no coordinates — only the pick's own lookup learns where it is —
+ * so the element's `flyTo` would carry the camera to null island. The element reads that option
+ * synchronously, just after the `retrieve` event this is called from, and a microtask cannot run
+ * until that work is done: so the restore below lands after the flight it skipped, and an
+ * ordinary address pick still flies.
+ */
+const suppressFly = (node: GeocoderElement | null) => {
+  if (!node) return
+
+  const options = node.componentOptions ?? {}
+
+  node.componentOptions = { ...options, flyTo: false }
+  queueMicrotask(() => {
+    node.componentOptions = options
+  })
+}
+
+/**
  * The geocoder field. It renders the text it is given and reports what was picked. Where that text
  * lives is its owner's question — `SearchField` follows `?q`, the add-a-class Where step keeps it
  * beside the draft.
@@ -128,6 +172,7 @@ export function MapSearch({
   types,
   proximity,
   permanent,
+  buildings,
   inline,
   isInvalid,
   whenEmpty,
@@ -168,6 +213,60 @@ export function MapSearch({
   const [escaped, setEscaped] = React.useState(false)
   const offer = React.useRef<HTMLDivElement>(null)
   const offerShown = whenEmpty !== undefined && focused && !escaped && !value.trim()
+  // A picked building whose street address Geocoding does not know. Nothing is picked then, so
+  // the field stays, and this says why under it.
+  const [noStreetAddress, setNoStreetAddress] = React.useState(false)
+  // The options a building search needs, read fresh by a callback the element keeps.
+  const search = React.useRef({ locale, country, proximity })
+
+  search.current = { locale, country, proximity }
+
+  // Search Box bills per session, so one token covers every keystroke from a focus to the pick
+  // that ends it. Minted on the first search rather than on focus: a visitor who never types
+  // starts no session.
+  const session = React.useRef<string | undefined>(undefined)
+  // Which building lookup is the live one, so a quick second pick cannot be answered by the
+  // first's slower reply.
+  const pick = React.useRef(0)
+
+  const offerBuildings = React.useCallback(async (text: string) => {
+    session.current ??= crypto.randomUUID()
+
+    return buildingSuggestions(text, { ...search.current, sessionToken: session.current })
+  }, [])
+
+  // The element is the library's, so its `componentOptions` is set here rather than through a
+  // prop the React wrapper does not carry. The boundary's plain-input fallback has no element,
+  // and then this is simply not wired.
+  React.useEffect(() => {
+    const node = geocoderElement(field.current)
+
+    if (!buildings || !node) return undefined
+
+    node.componentOptions = { customSearch: offerBuildings }
+
+    return () => {
+      node.componentOptions = {}
+    }
+  }, [buildings, offerBuildings])
+
+  const retrieve = (feature: GeocodingFeature) => {
+    if (!isBuildingFeature(feature)) return onSelect(feature)
+
+    suppressFly(geocoderElement(field.current))
+    // The pick ends the billable session; the next search opens a new one.
+    session.current = undefined
+    setNoStreetAddress(false)
+
+    const ticket = (pick.current += 1)
+    const { locale: language, country: within } = search.current
+
+    void buildingStreetAddress(feature, { locale: language, country: within }).then((address) => {
+      if (ticket !== pick.current) return
+      if (address) onSelect(address)
+      else setNoStreetAddress(true)
+    })
+  }
 
   React.useEffect(() => {
     if (!foundNothing) return setSettledNothing(false)
@@ -192,6 +291,7 @@ export function MapSearch({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       setDismissed(true)
+      setNoStreetAddress(false)
       setEscaped(true)
     }
 
@@ -264,6 +364,13 @@ export function MapSearch({
   // ⚠ While it shows, `data-sy-search-open` tells the add-a-class panel that Escape is this
   // field's first (`DrawerStack`), as `aria-expanded` does for Mapbox's own list.
   const nothing = settledNothing && !dismissed && value.trim() !== ''
+  // The building answer outranks the not-found line: it answers a pick, which is later and more
+  // specific than "nothing matches what you typed".
+  const answer = noStreetAddress
+    ? t('common.errors.no_street_address')
+    : nothing
+      ? t('common.errors.not_found_region')
+      : null
 
   return (
     // The Geocoder permanently reserves ~40px of right padding for its
@@ -289,10 +396,11 @@ export function MapSearch({
       // ⚠ Literal px, never a spacing step: the geocoder declares its own `--spacing` (0.75em),
       // which every step inside it multiplies, so `min-h-11` drew a 132px field on touch.
       className="relative [&_[class$='--ClearBtn']]:touch-target [&_[class$='--ClearBtn']]:relative [&_[class$='--ClearBtn']]:focus-ring [&_input]:field-size [&_input]:pointer-coarse:min-h-[44px] [&_input:placeholder-shown]:!pe-[12px]"
-      data-sy-search-open={nothing || undefined}
+      data-sy-search-open={!!answer || undefined}
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
         setDismissed(true)
+        setNoStreetAddress(false)
         setFocused(false)
       }}
       onFocus={() => {
@@ -337,8 +445,9 @@ export function MapSearch({
             setDismissed(false)
             // Pending until this text's own answer arrives.
             setFoundNothing(false)
+            setNoStreetAddress(false)
           }}
-          onRetrieve={onSelect}
+          onRetrieve={retrieve}
           onSuggest={onSuggest}
         />
       </GeocoderBoundary>
@@ -356,7 +465,7 @@ export function MapSearch({
         )}
         role="status"
       >
-        {nothing ? t('common.errors.not_found_region') : null}
+        {answer}
       </p>
       {offerShown && (
         <div

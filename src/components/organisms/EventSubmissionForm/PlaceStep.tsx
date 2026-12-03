@@ -95,6 +95,7 @@ export function PlaceStep({
             {(control) => (
               <PlaceField
                 key="address"
+                buildings
                 isInvalid={control.isInvalid}
                 label={t('submit.where.address_placeholder')}
                 picked={draft.address?.label}
