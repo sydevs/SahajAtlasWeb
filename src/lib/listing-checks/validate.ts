@@ -12,7 +12,7 @@ import z from 'zod'
 import { isJoinLink } from './detect'
 
 import { sessionMinutes } from '@/lib/event-submission'
-import { DATE, HHMM, same } from '@/lib/event-submission/shared'
+import { DATE, HHMM } from '@/lib/event-submission/shared'
 import { isWebUrl } from '@/lib/url'
 
 /** What a step refuses to move on from, and which step a submit would be refused at. */
@@ -123,55 +123,31 @@ export const stepErrors = (
 export const reportErrors = (report: ListingReport): ListingErrors =>
   report.other !== null && !report.other.trim() ? { details: true } : {}
 
-/** The draft fields each step fills in, so a correction can tell which steps it touched. */
-const STEP_FIELDS: Record<ListingSection, (keyof ListingDraft)[]> = {
-  where: ['eventType', 'address', 'venueName', 'room', 'onlineUrl', 'city'],
-  when: [
-    'firstDate',
-    'startTime',
-    'endTime',
-    'repeats',
-    'weekdays',
-    'interval',
-    'monthlyBy',
-    'endsOn',
-    'endDate',
-    'timeZone',
-  ],
-  details: [
-    'languages',
-    'showContact',
-    'contactName',
-    'contactPhone',
-    'contactEmail',
-    'description',
-    'title',
-    'website',
-  ],
-}
-
-/** Whether `draft` differs from `base` in any field `step` fills in. */
-export const stepChanged = (
-  step: ListingSection,
-  draft: ListingDraft,
-  base: ListingDraft,
-): boolean => STEP_FIELDS[step].some((field) => !same(draft[field], base[field]))
-
 /**
  * The first step a submit would be refused at, so the form can send the visitor there. A
  * correction answers only for what it touches: a class with no schedule can still have its phone
  * number fixed.
+ *
+ * What a correction touched is read off the refusals themselves, by asking each step what it would
+ * say about the published class. A list of the fields each step fills in says the same thing until
+ * it drifts from what `stepErrors` reads, and silently answers "untouched" for the field it missed.
  */
 export const firstInvalidStep = (
   draft: ListingDraft,
   verdict: (field: TextField, draft: ListingDraft) => TextVerdict,
   base?: ListingDraft | null,
 ): ListingSection | null =>
-  (['where', 'when', 'details'] as const).find(
-    (step) =>
-      (!base || stepChanged(step, draft, base)) &&
-      Object.keys(stepErrors(step, draft, base, (field) => verdict(field, draft))).length > 0,
-  ) ?? null
+  (['where', 'when', 'details'] as const).find((step) => {
+    const refused = Object.keys(stepErrors(step, draft, base, (field) => verdict(field, draft)))
+
+    if (!base) return refused.length > 0
+
+    const published = new Set(
+      Object.keys(stepErrors(step, base, base, (field) => verdict(field, base))),
+    )
+
+    return refused.some((field) => !published.has(field))
+  }) ?? null
 
 /** A schedule that is allowed but rarely meant. Each only warns. */
 export type ScheduleWarnings = { firstDate?: 'past' | 'far'; length?: 'long' | 'none' }

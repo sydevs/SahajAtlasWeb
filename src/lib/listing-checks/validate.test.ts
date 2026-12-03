@@ -4,7 +4,7 @@ import type { ListingDraft } from '@/lib/event-submission'
 import { describe, expect, it } from 'vitest'
 
 import { createListingChecks } from './checks'
-import { scheduleWarnings, stepChanged } from './validate'
+import { scheduleWarnings } from './validate'
 
 import { emptyDraft, featureToPlace } from '@/lib/event-submission'
 
@@ -190,13 +190,20 @@ describe('stepErrors', () => {
     expect(firstInvalidStep(inPerson())).toBeNull()
   })
 
-  it('holds a correction only to the steps it touched', () => {
+  it('holds a correction only to what its own edit refused', () => {
     // A published class with no schedule can still have its phone number fixed.
     const base = inPerson({ firstDate: '', startTime: '' })
 
     expect(firstInvalidStep({ ...base, contactPhone: '020 7946 0000' }, base)).toBeNull()
-    expect(stepChanged('details', { ...base, contactPhone: '1' }, base)).toBe(true)
-    expect(stepChanged('when', { ...base, contactPhone: '1' }, base)).toBe(false)
+    expect(firstInvalidStep({ ...base, showContact: true, contactName: 'Ada' }, base)).toBe(
+      'details',
+    )
+  })
+
+  it('refuses a correction that turns the end time on and leaves it empty', () => {
+    const base = inPerson({ customEnd: false, endTime: '' })
+
+    expect(firstInvalidStep({ ...base, customEnd: true }, base)).toBe('when')
   })
 })
 
