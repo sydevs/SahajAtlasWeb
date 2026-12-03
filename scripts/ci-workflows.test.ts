@@ -79,6 +79,11 @@ const a11yGate = readRepoSource('scripts/check-a11y.mjs')
 /** The wrangler this repo pins, with any range prefix stripped. Two blocks below read it. */
 const pinnedWrangler = readPackage().devDependencies.wrangler.replace(/^[^\d]*/, '')
 
+/** Every workflow, by path from the repo root. Two blocks below walk all of them. */
+const WORKFLOWS = readdirSync(join(REPO_ROOT, '.github/workflows'))
+  .filter((name) => /\.ya?ml$/.test(name))
+  .map((name) => `.github/workflows/${name}`)
+
 describe('production-smoke.yml', () => {
   const lane = readRepoSource('.github/workflows/production-smoke.yml')
   const target = match(lane, /^\s*PREVIEW_URL: (\S+)$/m)
@@ -571,20 +576,62 @@ describe("ci.yml's gate job, on formatting", () => {
   })
 })
 
+// `.node-version` is the single lever over the engine CI runs: five `actions/setup-node` steps
+// across three workflows read it, and the Workers build image honours it too
+// (`docs/rules/deployment.md`). Nothing coupled it to the floor `package.json` declares, so it sat
+// five minor releases under one for months, and every install, build and test in CI ran an engine
+// this repo itself calls unsupported. The only symptom was a `WARN Unsupported engine` line in a
+// green job nobody opens (#593).
+describe('the Node release every lane installs', () => {
+  const pinned = match(readRepoSource('.node-version'), /^(\d+\.\d+\.\d+)\s*$/)
+
+  it('satisfies the floor package.json declares', () => {
+    const floor = match(readPackage().engines.node, /^>=(\d+\.\d+\.\d+)$/)
+    // Sortable without a semver dependency, because both sides are exact releases by now.
+    const rank = (version: string) =>
+      Number(
+        version
+          .split('.')
+          .map((part) => part.padStart(4, '0'))
+          .join(''),
+      )
+
+    expect(rank(pinned), `${pinned} is under the ${floor} floor`).toBeGreaterThanOrEqual(
+      rank(floor),
+    )
+  })
+
+  // A step that named a version inline would take that one and leave the file behind, so the
+  // assertion above would hold while the lane ran something else entirely. Counted across the
+  // workflows rather than read per step: a step may write its keys in any order, and a filter
+  // anchored on one of them drops the step it cannot recognise instead of failing.
+  it('is where every lane takes its Node from', () => {
+    const count = (pattern: RegExp) =>
+      WORKFLOWS.reduce(
+        (total, file) => total + [...readRepoSource(file).matchAll(pattern)].length,
+        0,
+      )
+    const setups = count(/^\s*(?:- )?uses: actions\/setup-node@/gm)
+
+    // Zero would pass the equality below on nothing.
+    expect(setups).toBeGreaterThan(0)
+
+    expect(count(/^\s*node-version-file: \.node-version$/gm)).toBe(setups)
+    expect(count(/^\s*node-version:/gm)).toBe(0)
+  })
+})
+
 // A tag is a name its owner can move, and a workflow that names one runs whatever the tag points
 // at on the day — with this repository's secrets in reach. A commit SHA cannot move, so a new
 // release arrives only as a pull request somebody reads (`.github/dependabot.yml` opens it).
 describe('every workflow', () => {
-  const DIR = '.github/workflows'
-  const uses = readdirSync(join(REPO_ROOT, DIR))
-    .filter((name) => /\.ya?ml$/.test(name))
-    .flatMap((name) =>
-      [
-        ...readRepoSource(`${DIR}/${name}`).matchAll(
-          /^[ \t]*(?:-[ \t]+)?uses:[ \t]*['"]?([^'"\s#]+)['"]?[ \t]*(#.*)?$/gm,
-        ),
-      ].map((m) => ({ file: name, ref: m[1], comment: m[2] ?? '' })),
-    )
+  const uses = WORKFLOWS.flatMap((file) =>
+    [
+      ...readRepoSource(file).matchAll(
+        /^[ \t]*(?:-[ \t]+)?uses:[ \t]*['"]?([^'"\s#]+)['"]?[ \t]*(#.*)?$/gm,
+      ),
+    ].map((m) => ({ file, ref: m[1], comment: m[2] ?? '' })),
+  )
 
   // `sydevs/` is this organisation's own shared workflow, followed at `@main` on purpose, and a
   // `./` path is this repository at the commit under test. Everything else is somebody else's.
@@ -633,6 +680,7 @@ describe('ci.yml light lane', () => {
       'docs/rules/deployment.md',
       'src/App.tsx',
       'package.json',
+      '.node-version',
       '.github/workflows/ci.yml',
       'scripts/ci-workflows.test.ts',
       'public/_headers',
