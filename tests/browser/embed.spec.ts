@@ -55,7 +55,9 @@ test.describe('a map-less embed', () => {
     await expect(atlas.getByRole('link', { name: UNITED_KINGDOM })).toBeVisible()
     await settled
     await expect(atlas.locator('canvas')).toHaveCount(0)
-    // `docs/embedding.md`'s promise for `map=false`: none of the Mapbox origins.
+    // `docs/embedding.md`'s promise for `map=false`: no Mapbox origin for the atlas itself.
+    // The one request it allows is the add-a-class panel's address search, which no screen
+    // here opens — `add-class.spec.ts` holds that half.
     expect(requests.filter((url) => new URL(url).hostname.endsWith('mapbox.com'))).toEqual([])
   })
 
