@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 
 import { getThemeRoot } from '@/hooks/use-theme'
+import { framed } from '@/lib/overlay'
 import { type Box, tooSmall } from '@/views/InlineEmbedView/fit'
 
 /**
@@ -288,16 +289,6 @@ export function useGrowHost(host: HTMLElement | null, content: HTMLElement | nul
   }, [host, content, boxed])
 
   return boxed
-}
-
-/** Is this document in a frame? A frame is a box its page cannot grow past. */
-function framed(): boolean {
-  try {
-    return window.self !== window.top
-  } catch {
-    // A cross-origin parent that refuses the comparison is a frame too.
-    return true
-  }
 }
 
 /**

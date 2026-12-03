@@ -68,6 +68,25 @@ export function frameElement(): HTMLElement | null {
 }
 
 /**
+ * Is this document in a frame? A frame is a box its page cannot grow past, and the frame target
+ * build is a documented delivery of its own (`docs/embedding.md`), so the answer decides both
+ * what the inline embed may do to the host's height and whether a route is worth handing to
+ * anybody.
+ *
+ * A cross-origin parent can refuse the comparison itself, and that is framed too.
+ *
+ * ⚠ `loader/index.ts` keeps its own copy: nothing may be imported across that seam
+ * (`literals.ts`).
+ */
+export function framed(): boolean {
+  try {
+    return window.self !== window.top
+  } catch {
+    return true
+  }
+}
+
+/**
  * The collision boundary a Radix popper needs to stay inside the frame (#169).
  *
  * ⚠ **Radix's popper defaults to an EMPTY boundary, which Floating UI reads as the viewport.**

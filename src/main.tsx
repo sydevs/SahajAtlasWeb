@@ -12,6 +12,7 @@ import { startClientsPreview } from './config/live-preview/clients'
 import { attributeEnabled } from './config/attributes'
 import { bootApproxLocation } from './config/store'
 import { initTheme, themeSetting } from './hooks/use-theme'
+import { framed } from './lib/overlay'
 import { adoptStyles } from './styles/sheet'
 
 // The embed's sheet is adopted by its shadow root, so the build stopped appending a
@@ -57,22 +58,7 @@ bootApproxLocation(
 // page load, which is all of them.
 const livePreviewPending = captureLivePreview()
 
-/**
- * Is this the top document, or is it framed?
- *
- * **This build is the frame target** — the documented secondary delivery for hosts that cannot
- * run the loader (`docs/embedding.md`) — and framing changes two things below: where a link may
- * point, and whether a route is worth handing to anybody.
- *
- * A cross-origin parent can refuse the comparison itself, and that is framed too.
- */
-const topLevel = (() => {
-  try {
-    return window.self === window.top
-  } catch {
-    return false
-  }
-})()
+const topLevel = !framed()
 
 /**
  * Where a link to this route should point, or `undefined` when there is honestly nowhere.
