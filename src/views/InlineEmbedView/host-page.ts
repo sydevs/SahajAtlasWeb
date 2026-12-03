@@ -306,11 +306,12 @@ export function useTooSmall(box: HTMLElement | null, boxed: boolean): Box | null
     if (!box || typeof ResizeObserver === 'undefined') return
 
     const inFrame = framed()
+    const { win } = widgetPage(box)
     const measure = () => {
       try {
         const { width, height } = box.getBoundingClientRect()
         const next = tooSmall(
-          { width, height: inFrame && !boxed ? window.innerHeight : height },
+          { width, height: inFrame && !boxed ? win.innerHeight : height },
           !boxed && !inFrame,
         )
 
@@ -322,12 +323,12 @@ export function useTooSmall(box: HTMLElement | null, boxed: boolean): Box | null
     const observer = new ResizeObserver(measure)
 
     observer.observe(box)
-    window.addEventListener('resize', measure)
+    win.addEventListener('resize', measure)
     measure()
 
     return () => {
       observer.disconnect()
-      window.removeEventListener('resize', measure)
+      win.removeEventListener('resize', measure)
     }
   }, [box, boxed])
 
