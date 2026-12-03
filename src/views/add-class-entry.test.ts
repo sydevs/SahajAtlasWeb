@@ -45,7 +45,12 @@ describe('the add-a-class entry', () => {
     )
   })
 
-  it("puts the map's button among its controls", () => {
-    expect(wiring('src/components/organisms/Mapbox/Map.tsx')).toContain('<AddClassControl/>')
+  it("puts the map's button among its controls, and keeps it off the inline map", () => {
+    expect(wiring('src/components/organisms/Mapbox/Map.tsx')).toContain(
+      '{addClass&&<AddClassControl/>}',
+    )
+    expect(wiring('src/views/InlineEmbedView/InlineEmbedView.tsx')).toContain(
+      '<MapLayeraction={<ExpandButton/>}addClass={false}',
+    )
   })
 })

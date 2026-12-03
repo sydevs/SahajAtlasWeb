@@ -21,6 +21,10 @@ test.describe('on a computer', () => {
 
     const atlas = widget(page)
 
+    // The inline map carries no button of its own: the list's row is the way in.
+    await expect(atlas.getByRole('link', { name: new RegExp(`^${row}`) })).toBeAttached()
+    await expect(atlas.getByRole('button', { name: row, exact: true })).toHaveCount(0)
+
     await atlas.getByRole('link', { name: new RegExp(`^${row}`) }).click()
     await expect.poll(() => atlasRoute(page)).toBe('/gb/add')
 

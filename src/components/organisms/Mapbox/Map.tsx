@@ -272,17 +272,21 @@ function setCooperative(map: MapboxMap, on: boolean) {
  * @param controls What sits in the map's top-right corner above the credits: the full map's
  *   floating filter buttons, or on the inline map the folded side filters' Filters button.
  * @param action The map's one action, bottom left: the inline map's "Expand map".
+ * @param addClass Carries the "Add a class" button (#147). Off on the inline map, whose way in is
+ *   the list's row and the expanded map's button.
  */
 export function Mapbox({
   onTap,
   cooperative = false,
   controls,
   action,
+  addClass = true,
 }: {
   onTap?: () => void
   cooperative?: boolean
   controls?: ReactNode
   action?: ReactNode
+  addClass?: boolean
 } = {}) {
   let navigate = useAtlasNavigate()
   const { mapbox, padding, moveMap } = useMapbox()
@@ -661,8 +665,7 @@ export function Mapbox({
             bottom right: `docs/rules/mapbox.md`, "The wordmark and the attribution" (#330). */}
         <MapCorner>{controls}</MapCorner>
         {action && <MapAction>{action}</MapAction>}
-        {/* A still map's every tap expands it, so the way in lives on the map that opens. */}
-        {!still && <AddClassControl />}
+        {addClass && <AddClassControl />}
       </ReactMapGL>
     </>
   )

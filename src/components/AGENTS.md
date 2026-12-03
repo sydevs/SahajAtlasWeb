@@ -337,9 +337,9 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   The inline map's toolbar offers no filters on a class.
 - **The add-a-class flow is the inline column's view** (#147): `isSubmitOverlay` asks for a sheet
   to keep the page in, and the column has none, so the flow takes the page's place, with Back to
-  it. Over the expanded map it is the panel of its own `submit-panel.ts` docks. A still map
-  (the inline map on a touch screen) carries no **Add a class** button, since its every tap
-  expands it; a map that pans does (`AddClassControl`).
+  it. Over the expanded map it is the panel of its own `submit-panel.ts` docks. The inline map
+  carries no **Add a class** button (`addClass={false}`, owner decision): its way in is the list's
+  row, and the expanded map's button (`AddClassControl`).
 - **Beside the inline map, a class's Register and actions sit under it**, in `InlineColumns`'
   aside: `EventDetails` portals them there through `InlineAside` (`hooks/use-inline-aside.tsx`),
   and the map's square shrinks by the aside's height, so both stay in view while they stick.

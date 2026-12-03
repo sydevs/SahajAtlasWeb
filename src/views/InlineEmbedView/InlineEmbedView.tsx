@@ -300,6 +300,7 @@ function InlineMap() {
   return (
     <MapLayer
       action={<ExpandButton />}
+      addClass={false}
       controls={corner}
       cooperative={pointer}
       onTap={pointer ? undefined : onTap}

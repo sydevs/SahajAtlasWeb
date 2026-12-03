@@ -179,6 +179,7 @@ export function MapLayer({
   cooperative,
   controls = <CornerFilters />,
   action,
+  addClass,
 }: {
   onTap?: () => void
   /** Leave the wheel to the page (`Mapbox`'s `cooperative`). */
@@ -186,10 +187,18 @@ export function MapLayer({
   controls?: ReactNode
   /** The map's one action, bottom left, placed by Mapbox (`MapAction`). */
   action?: ReactNode
+  /** The "Add a class" button (`Mapbox`'s `addClass`). */
+  addClass?: boolean
 }) {
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
-      <Mapbox action={action} controls={controls} cooperative={cooperative} onTap={onTap} />
+      <Mapbox
+        action={action}
+        addClass={addClass}
+        controls={controls}
+        cooperative={cooperative}
+        onTap={onTap}
+      />
       <MapCurtain />
     </div>
   )

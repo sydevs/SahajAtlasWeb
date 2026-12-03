@@ -809,8 +809,8 @@ no-referrer`.
   the widget's `script-src` needs no change. On a phone, Share now opens as tall as its content.
 
 - **Visitors can add a class, or report incorrect details of one, from the widget.** ([#147])
-  Every list ends with a row, "Add a class in London to the map", and on a computer the map
-  carries an **Add a class** button at its bottom right, above the Mapbox mark. Inline, the
+  Every list ends with a row, "Add a class in London to the map", and on a computer the expanded
+  map carries an **Add a class** button at its bottom right, above the Mapbox mark. Inline, the
   flow takes the page's place in the classes column, with Back to the page; over the expanded map
   it is a panel of its own, docked at the bottom right on a wide embed and rising from the bottom
   on a phone. Four steps: Place, Time, Details, Check. A class page's "Report incorrect class
