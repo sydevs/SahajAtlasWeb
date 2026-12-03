@@ -111,14 +111,7 @@ export type ListingReport = {
   other: string | null
 }
 
-export const EMPTY_REPORT: ListingReport = {
-  stopped: false,
-  lastClass: '',
-  stoppedNote: '',
-  nobodyOn: null,
-  nobodyNote: '',
-  other: null,
-}
+export { EMPTY_REPORT } from './empty-report'
 
 /** Whether a report carries anything for our admins. */
 export const hasReport = (report: ListingReport): boolean =>

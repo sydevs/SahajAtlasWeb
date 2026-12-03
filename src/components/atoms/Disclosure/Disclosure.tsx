@@ -2,9 +2,8 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import * as Collapsible from '@radix-ui/react-collapsible'
 import { ChevronDown } from 'lucide-react'
 
-import { canScroll } from '@/components/atoms/Drawer/sheet-touch'
+import { reveal } from '@/components/atoms/Drawer/reveal'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
-import { WIDGET_SCOPE_CLASS } from '@/lib/scope'
 import { tv } from '@/styles/tv'
 
 // A row that opens to show more, for content most visitors never need. Radix owns
@@ -31,38 +30,6 @@ export type DisclosureProps = {
   className?: string
 }
 
-/** The nearest scroll container inside the widget, or none. */
-function scrollParent(element: HTMLElement): HTMLElement | null {
-  for (let node = element.parentElement; node; node = node.parentElement) {
-    if (node.classList.contains(WIDGET_SCOPE_CLASS)) return null
-    if (canScroll(node)) return node
-  }
-
-  return null
-}
-
-/**
- * Scrolls `element`'s scroll container just far enough to show it, keeping its top in view if it
- * is taller than the container. Not `scrollIntoView`: that also scrolls every ancestor, the host
- * page included, and an embedded widget must never move the page around it.
- */
-function reveal(element: HTMLElement, smooth: boolean) {
-  const container = scrollParent(element)
-
-  if (!container) return
-
-  const box = element.getBoundingClientRect()
-  const view = container.getBoundingClientRect()
-  const below = box.bottom - view.bottom
-
-  if (below <= 0) return
-
-  container.scrollBy({
-    top: Math.min(below, box.top - view.top),
-    behavior: smooth ? 'smooth' : 'auto',
-  })
-}
-
 export function Disclosure({
   title,
   children,
@@ -86,7 +53,7 @@ export function Disclosure({
     const observer = new ResizeObserver(() => {
       const next = element.offsetHeight
 
-      if (next > height) reveal(element, !reducedMotion)
+      if (next > height) reveal(element, { smooth: !reducedMotion })
       height = next
     })
 

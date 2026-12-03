@@ -23,23 +23,6 @@ export default { title: 'Organisms' } satisfies StoryDefault
 
 // This shows the full panel anatomy. The header (title) sits above the body,
 // which EventView orders as chips, facts, Register, actions, About, then images.
-function SlotsPanel({ event }: { event: Event }) {
-  const strings = useEventDisplay(event)
-
-  return (
-    <div className="w-[352px] border border-divider">
-      <EventHeader title={event.title} />
-      <EventDetails
-        actions={<p className="text-sm text-gray-11">Nothing here can be acted on yet.</p>}
-        basePath="/add"
-        event={event}
-        sectionTrailing={(section) => <span className="text-xs text-primary-11">{section}</span>}
-        strings={strings}
-      />
-    </div>
-  )
-}
-
 function Panel({ event, registerInline }: { event: Event; registerInline?: boolean }) {
   const strings = useEventDisplay(event)
 
@@ -144,13 +127,6 @@ export const Default: Story = () => (
         </div>
         <Panel event={mockEvent} registerInline={false} />
       </div>
-    </StorySection>
-
-    <StorySection
-      description="A caller showing something other than a published class composes the panel instead of switching it into a mode — the add-a-class listing (#147) is the one today. `actions` replaces the caveat, Register and the action row; `sectionTrailing` puts something at the end of each section's heading line."
-      title="Slots"
-    >
-      <SlotsPanel event={mockEvent} />
     </StorySection>
 
     <div />

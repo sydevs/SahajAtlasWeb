@@ -37,14 +37,7 @@ const ANSWERS: Record<FixIntent, { key: TranslationKey; icon: LucideIcon }> = {
  * "What needs fixing?": each answer opens only the step that fixes it. The question is the
  * panel's own title on this screen (`SubmitView`), so the step opens on its intro.
  */
-export function FixStep({
-  answers = FIX_INTENTS,
-  onAnswer,
-}: {
-  /** The answers on offer. */
-  answers?: readonly FixIntent[]
-  onAnswer: (intent: FixIntent) => void
-}) {
+export function FixStep({ onAnswer }: { onAnswer: (intent: FixIntent) => void }) {
   const { t } = useTranslation()
 
   return (
@@ -53,7 +46,7 @@ export function FixStep({
       {/* Rows run to the panel's edges, as a place list's do, and carry their own gutter. */}
       <div className="-mx-gutter">
         <List>
-          {answers.map((intent) => {
+          {FIX_INTENTS.map((intent) => {
             const { key, icon: Icon } = ANSWERS[intent]
 
             return (
@@ -89,12 +82,6 @@ const NOTE_FIELDS = {
   nobody: 'nobodyNote',
   other: 'other',
 } as const satisfies Record<ReportIntent, keyof ListingReport>
-
-const NOTES: Record<ReportIntent, (report: ListingReport) => string> = {
-  stopped: (report) => report.stoppedNote,
-  nobody: (report) => report.nobodyNote,
-  other: (report) => report.other ?? '',
-}
 
 const INTROS: Record<ReportIntent, TranslationKey | undefined> = {
   stopped: 'submit.note.stopped_intro',
@@ -181,7 +168,7 @@ export function NoteStep({
             maxLength={userSubmissionValueMax('note')}
             placeholder={t(PLACEHOLDERS[intent])}
             rows={3}
-            value={NOTES[intent](report)}
+            value={report[NOTE_FIELDS[intent]] ?? ''}
             onChange={(event) => onReport({ [NOTE_FIELDS[intent]]: event.target.value })}
           />
         )}

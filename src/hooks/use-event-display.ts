@@ -28,6 +28,8 @@ export type EventDisplayStrings = {
   display: EventDisplay
   /** What each surface shows, decided in one place by {@link surfaceView}. */
   surfaces: Record<EventSurface, EventSurfaceView>
+  /** Whether the time lines name the zone they are in ("7:00 PM London time"). */
+  namesZone: boolean
   /** This is a one-line location: hosted-from for an online event, street and city for a physical one. */
   whereLine: string
   /** `whereLine` with the postcode, for the class page: "120 Heath St, London NW3 1DR". Null when
@@ -52,7 +54,8 @@ export type EventDisplayStrings = {
   blockedMessage: string | null
 }
 
-const WEEK_NUMBER_KEYS = {
+/** A monthly rule's week, in words — the class page's, and the Time step's choice of it. */
+export const WEEK_NUMBER_KEYS = {
   '1': 'event.recurrence.monthly_1st',
   '2': 'event.recurrence.monthly_2nd',
   '3': 'event.recurrence.monthly_3rd',
@@ -353,6 +356,7 @@ export function useEventDisplay(event: DisplayableEvent): EventDisplayStrings {
         page: surfaceView(parts, 'page'),
         card: surfaceView(parts, 'card'),
       },
+      namesZone: zoneLabel !== null,
       whereLine,
       whereLineWithPostCode,
       venueLine,

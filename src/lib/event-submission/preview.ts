@@ -54,14 +54,18 @@ export const previewSessions = (draft: ScheduleFields, now: DateTime = DateTime.
       ? DateTime.fromISO(draft.endDate, { zone: draft.timeZone }).endOf('day')
       : null
   const today = now.startOf('day')
+  // From today, at the first session's time of day: `meetsOn` measures each day from `start`, so
+  // the days before today, which a class running for years has plenty of, need no walk.
+  const skipped = Math.max(0, Math.floor(today.diff(start.startOf('day'), 'days').days))
+  const from = start.plus({ days: skipped })
+  // Two years of days is enough for any rule to land `PREVIEW_SESSIONS` times, and bounds a rule
+  // that never would.
+  const limit = from.plus({ years: 2 })
   const sessions: Date[] = []
 
-  // Day by day from the first session: two years of days is enough for any rule to land
-  // `PREVIEW_SESSIONS` times, and bounds a rule that never would.
-  for (let at = start; sessions.length < PREVIEW_SESSIONS && at < start.plus({ years: 2 });) {
+  for (let at = from; sessions.length < PREVIEW_SESSIONS && at < limit; at = at.plus({ days: 1 })) {
     if (until && at > until) break
     if (at >= today && meetsOn(draft, start, at)) sessions.push(at.toJSDate())
-    at = at.plus({ days: 1 })
   }
 
   return sessions

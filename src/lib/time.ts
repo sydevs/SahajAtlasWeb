@@ -107,10 +107,13 @@ export const wallClock = (hour: number): DateTime => DateTime.utc(2000, 1, 1, ho
  * pass for this December.
  */
 export function formatDate(
-  at: DateTime,
+  /** A moment, or a form's own `YYYY-MM-DD` day. */
+  date: DateTime | string,
   locale: string,
   { weekday = 'short' }: { weekday?: 'short' | 'long' | false } = {},
 ): string {
+  const at = typeof date === 'string' ? DateTime.fromISO(date) : date
+
   return at.setLocale(locale).toLocaleString({
     weekday: weekday || undefined,
     day: 'numeric',

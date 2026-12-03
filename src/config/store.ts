@@ -11,7 +11,7 @@ import type { Feature } from 'geojson'
 
 import { create } from 'zustand'
 
-import { EMPTY_REPORT } from '@/lib/event-submission/draft'
+import { EMPTY_REPORT } from '@/lib/event-submission/empty-report'
 import {
   markGeolocationDismissed,
   parseApproxLocation,

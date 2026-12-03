@@ -11,10 +11,9 @@ import type { Event } from '@/types'
 import type { TranslationKey } from '@/types/i18next'
 import type { ReactNode, Ref } from 'react'
 
-import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 
-import { GroupHeading, StepHeading } from './fields'
+import { GroupHeading, RowAction, StepHeading } from './fields'
 
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
@@ -26,6 +25,7 @@ import { SummaryList } from '@/components/molecules/SummaryList'
 import { userSubmissionValueMax } from '@/config/api/mutate'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { useLocale } from '@/hooks/use-locale'
+import { same } from '@/lib/event-submission/shared'
 import { formatDate, zoneCity } from '@/lib/time'
 
 /** A line of the listing a correction can change, and the draft fields its Undo takes back. */
@@ -76,7 +76,7 @@ export const revertRow = (rowId: string, from: ListingDraft): Partial<ListingDra
 }
 
 const changed = (row: ChangeRow, draft: ListingDraft, base: ListingDraft) =>
-  row.fields.some((field) => JSON.stringify(draft[field]) !== JSON.stringify(base[field]))
+  row.fields.some((field) => !same(draft[field], base[field]))
 
 export type CheckStepProps = {
   draft: ListingDraft
@@ -118,8 +118,7 @@ export function CheckStep({
 }: CheckStepProps) {
   const { t } = useTranslation()
   const strings = useEventDisplay(listing)
-  const baseStrings = useEventDisplay(correction?.event ?? listing)
-  const lines = useLines()
+  const lines = useLines()(draft, strings)
 
   return (
     <div className="flex flex-col gap-6">
@@ -127,10 +126,9 @@ export function CheckStep({
         <>
           <StepHeading intro={t('submit.changes.intro')} title={t('submit.changes.title')} />
           <Changes
-            baseLines={lines.of(correction.baseDraft, baseStrings)}
             correction={correction}
             draft={draft}
-            lines={lines.of(draft, strings)}
+            lines={lines}
             onRemoveReport={onRemoveReport}
             onUndo={onUndo}
           />
@@ -141,12 +139,7 @@ export function CheckStep({
       ) : (
         <>
           <StepHeading intro={t('submit.review.intro')} title={t('submit.review.title')} />
-          <Listing
-            draft={draft}
-            lines={lines.of(draft, strings)}
-            strings={strings}
-            onEdit={onEdit}
-          />
+          <Listing draft={draft} lines={lines} strings={strings} onEdit={onEdit} />
         </>
       )}
 
@@ -203,7 +196,8 @@ type Lines = Record<string, string>
 function useLines() {
   const { t } = useTranslation()
   const { formatLocale, languageLabel } = useLocale()
-  const of = (from: ListingDraft, display: EventDisplayStrings): Lines => {
+
+  return (from: ListingDraft, display: EventDisplayStrings): Lines => {
     const { primary, time } = display.surfaces.page.when
     const online = from.eventType === 'online'
 
@@ -212,7 +206,7 @@ function useLines() {
       when: from.startTime ? [primary, time].filter(Boolean).join(' · ') : '',
       last:
         from.endsOn && from.endDate
-          ? formatDate(DateTime.fromISO(from.endDate), formatLocale)
+          ? formatDate(from.endDate, formatLocale)
           : t('submit.summary.no_end'),
       zone: zoneCity(from.timeZone),
       where: online
@@ -234,8 +228,6 @@ function useLines() {
       website: from.website.trim(),
     }
   }
-
-  return { of }
 }
 
 /**
@@ -256,21 +248,13 @@ function Listing({
   onEdit: (section: ListingSection) => void
 }) {
   const { t } = useTranslation()
-  const action = (label: string, section: ListingSection, add = false) => {
-    const word = t(add ? 'submit.review.add' : 'submit.review.edit')
-
-    return (
-      <Button
-        aria-label={`${word}: ${label}`}
-        color="primary"
-        size="sm"
-        variant="ghost"
-        onClick={() => onEdit(section)}
-      >
-        {word}
-      </Button>
-    )
-  }
+  const action = (label: string, section: ListingSection, add = false) => (
+    <RowAction
+      name={label}
+      word={t(add ? 'submit.review.add' : 'submit.review.edit')}
+      onClick={() => onEdit(section)}
+    />
+  )
   const row = (
     id: string,
     label: TranslationKey,
@@ -350,20 +334,20 @@ function Changes({
   draft,
   correction,
   lines,
-  baseLines,
   onUndo,
   onRemoveReport,
 }: {
   draft: ListingDraft
   correction: NonNullable<CheckStepProps['correction']>
   lines: Lines
-  baseLines: Lines
   onUndo: (rowId: string) => void
   onRemoveReport: (intent: ReportIntent) => void
 }) {
   const { t } = useTranslation()
   const { formatLocale } = useLocale()
   const { baseDraft, report } = correction
+  // Only a correction has a published class to read its Was lines from.
+  const baseLines = useLines()(baseDraft, useEventDisplay(correction.event))
   const blank = (value: string) => value || t('submit.changes.removed')
   const changes: SummaryListRow[] = CHANGE_ROWS.filter((row) => changed(row, draft, baseDraft)).map(
     (row) => {
@@ -375,21 +359,11 @@ function Changes({
         label,
         previous: blank(baseLines[row.id]),
         value: blank(lines[row.id]),
-        action: (
-          <Button
-            aria-label={`${undo}: ${label}`}
-            color="primary"
-            size="sm"
-            variant="ghost"
-            onClick={() => onUndo(row.id)}
-          >
-            {undo}
-          </Button>
-        ),
+        action: <RowAction name={label} word={undo} onClick={() => onUndo(row.id)} />,
       }
     },
   )
-  const day = (iso: string) => formatDate(DateTime.fromISO(iso), formatLocale)
+  const day = (iso: string) => formatDate(iso, formatLocale)
   const reports: [ReportIntent, string][] = [
     ...(report.stopped
       ? [
@@ -423,17 +397,7 @@ function Changes({
         id: `report-${intent}`,
         label,
         value,
-        action: (
-          <Button
-            aria-label={`${remove}: ${label}`}
-            color="primary"
-            size="sm"
-            variant="ghost"
-            onClick={() => onRemoveReport(intent)}
-          >
-            {remove}
-          </Button>
-        ),
+        action: <RowAction name={label} word={remove} onClick={() => onRemoveReport(intent)} />,
       }
     }),
   ]

@@ -107,7 +107,7 @@ export const resolvedMonthlyBy = (firstDate: string, by: MonthlyBy): MonthlyBy =
 
   if (options.includes(by)) return by
 
-  return by === 'date' ? 'date' : (options.find((option) => option !== 'date') ?? 'date')
+  return options.find((option) => option !== 'date') ?? 'date'
 }
 
 /** The day of `month` a weekday rule falls on. */
@@ -135,7 +135,7 @@ export const untilDay = (untilDate: Date): string =>
   DateTime.fromJSDate(untilDate, { zone: 'utc' }).toISODate() ?? ''
 
 /** How far ahead a weekly class's first date is offered, in weeks. */
-export const FIRST_DATE_WEEKS = 12
+const FIRST_DATE_WEEKS = 12
 
 /**
  * The first dates a weekly class can start on: each of its days, from today, for

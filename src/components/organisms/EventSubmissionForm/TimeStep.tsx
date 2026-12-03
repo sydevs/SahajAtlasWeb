@@ -14,7 +14,7 @@ import { Select, SelectItem } from '@/components/atoms/Select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
 import { EventFacts } from '@/components/molecules/EventFacts'
 import { FormField } from '@/components/molecules/FormField'
-import { useEventDisplay } from '@/hooks/use-event-display'
+import { WEEK_NUMBER_KEYS, useEventDisplay } from '@/hooks/use-event-display'
 import { useLocale } from '@/hooks/use-locale'
 import {
   SESSION_LENGTHS,
@@ -28,6 +28,7 @@ import {
   weekdayCode,
 } from '@/lib/event-submission'
 import { firstWeekday, formatDate, weekdayNames, zoneCity } from '@/lib/time'
+import { monthWeekNumber } from '@/lib/event-submission/schedule'
 import { DATE } from '@/lib/event-submission/shared'
 import { WeekdaySchema, type Weekday } from '@/types/event'
 
@@ -52,13 +53,6 @@ const LENGTH_WARNINGS = {
   none: 'submit.when.length_none',
   long: 'submit.when.length_long',
 } as const satisfies Record<NonNullable<ScheduleWarnings['length']>, TranslationKey>
-
-const WEEK_KEYS = {
-  '1': 'event.recurrence.monthly_1st',
-  '2': 'event.recurrence.monthly_2nd',
-  '3': 'event.recurrence.monthly_3rd',
-  '4': 'event.recurrence.monthly_4th',
-} as const satisfies Record<string, TranslationKey>
 
 /**
  * Time: how often, the day, the start, then how long. Under it the schedule reads back as the
@@ -95,8 +89,6 @@ export function TimeStep({
     ? 'custom'
     : SESSION_LENGTHS.find((option) => option === minutes)?.toString()
   const repeating = draft.repeats !== 'once'
-  const zone = t('event.display.zone_time', { city: zoneCity(draft.timeZone) })
-  const namesZone = strings.surfaces.page.when.time?.includes(zone) ?? false
 
   const setStart = (startTime: string) =>
     onChange({
@@ -127,11 +119,8 @@ export function TimeStep({
     const weekday = first.isValid ? names[first.weekday - 1] : ''
 
     if (by === 'date') return t('event.recurrence.monthly_date', { day: first.day })
-    if (by === 'last') return t('event.recurrence.monthly_last', { weekday })
 
-    const week = String(Math.ceil(first.day / 7)) as keyof typeof WEEK_KEYS
-
-    return t(WEEK_KEYS[week], { weekday })
+    return t(WEEK_NUMBER_KEYS[by === 'last' ? '-1' : monthWeekNumber(first)], { weekday })
   }
 
   return (
@@ -215,7 +204,7 @@ export function TimeStep({
               >
                 {firstDateOptions(draft.weekdays, today, draft.firstDate).map((date) => (
                   <SelectItem key={date} value={date}>
-                    {formatDate(DateTime.fromISO(date), formatLocale)}
+                    {formatDate(date, formatLocale)}
                   </SelectItem>
                 ))}
               </Select>
@@ -372,11 +361,11 @@ export function TimeStep({
             {draft.endsOn && DATE.test(draft.endDate) && (
               <p className="text-sm text-gray-11">
                 {t(repeating ? 'submit.summary.last_line' : 'submit.summary.last_day_line', {
-                  date: formatDate(DateTime.fromISO(draft.endDate), formatLocale),
+                  date: formatDate(draft.endDate, formatLocale),
                 })}
               </p>
             )}
-            {!namesZone && (
+            {!strings.namesZone && (
               <p className="text-sm text-gray-11">
                 {t('submit.when.zone_note', { zone: zoneCity(draft.timeZone) })}
               </p>

@@ -1,3 +1,4 @@
+import type { ScanLibraries } from './libraries'
 import type { ListingDraft } from '@/lib/event-submission'
 
 import { foldAccents } from '@/lib/shape'
@@ -10,7 +11,7 @@ import { weekdayNames } from '@/lib/time'
  * Two layers. Patterns run at once and decide what BLOCKS: only forms no room, building or name
  * holds by accident — `19:30`, `7pm`, `19h30`, `19 Uhr`, a link, an email address, the picked
  * street. Everything else only warns. The libraries, loaded with the form in the visitor's
- * language (`loadScanLibraries`), widen what is seen — "at 7", "Tuesdays", "Mardi soir", a link
+ * language (`loadScanLibraries`, libraries.ts), widen what is seen — "at 7", "Tuesdays", "Mardi soir", a link
  * with any real TLD — and a widened catch warns, never blocks.
  */
 
@@ -23,20 +24,6 @@ export type TextField = 'title' | 'venueName' | 'room' | 'contactName' | 'descri
 export type TextVerdict = { errors: Issue[]; warnings: Issue[] }
 
 const NO_VERDICT: TextVerdict = { errors: [], warnings: [] }
-
-type Chrono = {
-  parse: (text: string) => {
-    text: string
-    start: {
-      isCertain: (component: 'hour' | 'minute' | 'weekday' | 'day') => boolean
-      get: (component: 'hour' | 'minute') => number | null
-    }
-  }[]
-}
-type Linkify = { match: (text: string) => { schema: string; url: string }[] | null }
-
-/** The libraries, once loaded: chrono's parser for the visitor's language, if it has one, and linkify. */
-export type ScanLibraries = { chronos: Chrono[]; linkify: Linkify }
 
 /** What a scan found, in the shape both the field rules and the description's repeat check read. */
 export type Scan = {
@@ -115,7 +102,7 @@ export const createScanner = ({
 
     let chronoDay = false
 
-    for (const result of (libraries?.chronos ?? []).flatMap((chrono) => chrono.parse(text))) {
+    for (const result of libraries?.chrono?.parse(text) ?? []) {
       const hour = result.start.get('hour')
 
       if (result.start.isCertain('hour') && hour !== null) {
@@ -143,40 +130,6 @@ export const createScanner = ({
       phones: (text.match(PHONE) ?? []).map(digits).filter((run) => run.length >= 7),
       free: free.some((word) => word.test(folded)),
     }
-  }
-}
-
-// chrono-node's languages, by the atlas locale's language. The atlas's bg, cs, el, fa, hu, hy,
-// pl, ro and tr have none, and read by pattern alone, as every language does until it loads.
-// ⚠ Through a module of our own per language, not `chrono-node/<code>`: Ladle's Vite 6 cannot
-// resolve that package's `./*` export pattern, though the app's Vite 8 can.
-const CHRONO: Record<string, () => Promise<{ chrono: Chrono }>> = {
-  en: () => import('./chrono/en'),
-  de: () => import('./chrono/de'),
-  es: () => import('./chrono/es'),
-  fr: () => import('./chrono/fr'),
-  it: () => import('./chrono/it'),
-  nl: () => import('./chrono/nl'),
-  pt: () => import('./chrono/pt'),
-  ru: () => import('./chrono/ru'),
-  uk: () => import('./chrono/uk'),
-}
-
-/**
- * chrono-node for `locale`'s language — only that one: English's parser reads the German "am
- * Montag" as 3am, so a second language is a source of false catches — and linkify-it. About
- * 15–20 KB gzipped, fetched only when the add-a-class form opens.
- */
-export const loadScanLibraries = async (locale: string): Promise<ScanLibraries> => {
-  const loaders = [CHRONO[locale.split('-')[0]]].filter(Boolean)
-  const [{ LinkifyIt }, ...modules] = await Promise.all([
-    import('linkify-it'),
-    ...loaders.map((load) => load()),
-  ])
-
-  return {
-    chronos: modules.map((module) => module.chrono),
-    linkify: new LinkifyIt({ fuzzyLink: true }) as unknown as Linkify,
   }
 }
 

@@ -3,10 +3,11 @@ import type { ListingChecks } from '@/lib/listing-checks'
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { type StepProps, CONTACT_MAX, GroupHeading, TITLE_MAX, scrollPanelTo } from './fields'
+import { type StepProps, CONTACT_MAX, GroupHeading, TITLE_MAX } from './fields'
 import { useTextChecks } from './use-checks'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
+import { reveal } from '@/components/atoms/Drawer/reveal'
 import { Dropdown } from '@/components/atoms/Dropdown'
 import { Input } from '@/components/atoms/Input'
 import { FieldTrigger } from '@/components/atoms/Select'
@@ -22,7 +23,7 @@ import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
  * Details: what to expect, its languages, its website and who to contact. The languages are
  * needed, and a contact shown on the listing needs a name and a phone. A new class is named by
  * SahajCloud from its building and time of day, so only a correction asks for a name. The name and
- * the contact's name are checked for details that belong elsewhere (`fieldIssues`), and the
+ * the contact's name are checked for details that belong elsewhere (`@/lib/listing-checks`), and the
  * description only for what it repeats of the listing, which never blocks.
  */
 export function DetailsStep({
@@ -55,7 +56,7 @@ export function DetailsStep({
   useEffect(() => {
     if (!draft.showContact || !revealContact.current || !contact.current) return
     revealContact.current = false
-    scrollPanelTo(contact.current, 'end', { smooth: !reduceMotion })
+    reveal(contact.current, { smooth: !reduceMotion, gap: 16 })
   }, [draft.showContact, reduceMotion])
 
   const titleChecks = useTextChecks(checks, 'title', draft)

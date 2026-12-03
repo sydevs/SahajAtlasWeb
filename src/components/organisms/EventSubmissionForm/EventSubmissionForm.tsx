@@ -19,7 +19,6 @@ import type { GeocodingFeature } from '@mapbox/search-js-core'
 
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
 
@@ -36,6 +35,7 @@ import { Button } from '@/components/atoms/Button'
 import { DrawerBody, DrawerFooter } from '@/components/atoms/Drawer'
 import eventSubmissionApi from '@/config/api/event-submission'
 import { refusalCopyKey } from '@/config/api/mutate'
+import { USER_SUBMISSION_REFUSAL_KEYS } from '@/components/organisms/ReportIssueForm/refusal-copy'
 import { useLocale } from '@/hooks/use-locale'
 import { useTurnstile } from '@/hooks/use-turnstile'
 import {
@@ -50,16 +50,6 @@ import {
   todayIn,
 } from '@/lib/event-submission'
 import { formatDate, viewerTimeZone } from '@/lib/time'
-
-/** The copy for each refusal the proposal intake can return. */
-const REFUSAL_MESSAGE_KEYS: Record<UserSubmissionErrorCode, TranslationKey> = {
-  captcha_failed: 'common.form_errors.captcha',
-  captcha_unavailable: 'common.form_errors.send_failed',
-  invalid_email: 'common.form_errors.email',
-  disposable_email: 'common.form_errors.disposable_email',
-  urls_not_allowed: 'common.form_errors.urls_not_allowed',
-  content_unscannable: 'common.form_errors.send_failed',
-}
 
 export type EventSubmissionFormProps = {
   /** A new listing, or a correction to the published class `correction` names. */
@@ -133,14 +123,12 @@ export function EventSubmissionForm({
   const [attempted, setAttempted] = useState<ListingStep | null>(null)
   const base = correction?.baseDraft
   const checks = useListingChecks()
-  const form = useRef<HTMLFormElement>(null)
+  const body = useRef<HTMLDivElement>(null)
 
   // Each step opens at its top: the panel keeps one scrolling body across steps, so it would
   // otherwise open the next one wherever the last was left.
   useLayoutEffect(() => {
-    const body = form.current?.querySelector('[data-band="body"]')
-
-    if (body) body.scrollTop = 0
+    if (body.current) body.current.scrollTop = 0
   }, [step, intent])
   const checksReady = useChecksReady()
   const index = LISTING_STEPS.indexOf(step as (typeof LISTING_STEPS)[number])
@@ -255,7 +243,6 @@ export function EventSubmissionForm({
 
   return (
     <form
-      ref={form}
       noValidate
       className="contents"
       onSubmit={(event) => {
@@ -263,13 +250,13 @@ export function EventSubmissionForm({
         if (step !== 'fix') void advance()
       }}
     >
-      <DrawerBody className="flex flex-col gap-5 px-gutter pt-2 pb-6">
+      <DrawerBody ref={body} className="flex flex-col gap-5 px-gutter pt-2 pb-6">
         {!correction && index >= 0 && (
           <StepProgress
             current={index}
             // Every step is open once Check has been seen; before, only those already passed.
             reachable={reviewed ? LISTING_STEPS.length - 1 : index}
-            onPick={(next) => go(LISTING_STEPS[next])}
+            onPick={go}
           />
         )}
 
@@ -453,7 +440,7 @@ function Review({
     t(
       refusalCopyKey(
         initialRefusal ?? mutation.error,
-        REFUSAL_MESSAGE_KEYS,
+        USER_SUBMISSION_REFUSAL_KEYS,
         'common.form_errors.send_failed',
       ),
     )
@@ -490,7 +477,7 @@ function Review({
           <StepProgress
             current={LISTING_STEPS.length - 1}
             reachable={LISTING_STEPS.length - 1}
-            onPick={(next) => onStep(LISTING_STEPS[next])}
+            onPick={onStep}
           />
         )}
         <CheckStep
@@ -539,13 +526,13 @@ function Review({
  * note they wrote on Check. A report is the one way a class that has stopped, or a wasted trip,
  * reaches anybody.
  */
-export const submissionNote = (
+const submissionNote = (
   t: TFunction,
   formatLocale: string,
   report: ListingReport,
   note: string,
 ): string => {
-  const day = (iso: string) => formatDate(DateTime.fromISO(iso), formatLocale)
+  const day = (iso: string) => formatDate(iso, formatLocale)
 
   return [
     report.stopped && t('submit.note.stopped_default'),

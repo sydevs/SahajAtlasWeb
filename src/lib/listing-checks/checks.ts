@@ -1,7 +1,7 @@
 import type { ListingChecks, ListingChecksOptions } from '.'
-import type { ScanLibraries } from './detect'
+import type { ScanLibraries } from './libraries'
 
-import { createScanner, loadScanLibraries, textVerdict } from './detect'
+import { createScanner, textVerdict } from './detect'
 import { firstInvalidStep, isEmail, reportErrors, scheduleWarnings, stepErrors } from './validate'
 
 /**
@@ -31,10 +31,3 @@ export const createListingChecks = ({
     schedule: scheduleWarnings,
   }
 }
-
-/** The checks with chrono-node and linkify-it loaded, or by pattern alone where they fail to. */
-export const loadChecks = async (options: ListingChecksOptions): Promise<ListingChecks> =>
-  createListingChecks({
-    ...options,
-    libraries: await loadScanLibraries(options.locale).catch(() => null),
-  })

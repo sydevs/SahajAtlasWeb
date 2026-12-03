@@ -36,7 +36,7 @@ export type EventSubmissionField = (typeof EVENT_SUBMISSION_FIELDS)[number]
 /** The `SubmissionLocation` column's own bound on each id. Anything else would refuse the whole create. */
 const MAPBOX_FEATURE_ID = /^[A-Za-z0-9_=-]{1,200}$/
 
-export const isMapboxFeatureId = (value: unknown): value is string =>
+const isMapboxFeatureId = (value: unknown): value is string =>
   typeof value === 'string' && MAPBOX_FEATURE_ID.test(value)
 
 /**

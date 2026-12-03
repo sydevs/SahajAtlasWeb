@@ -7,6 +7,8 @@ import type {
   ListingStep,
 } from '@/lib/event-submission'
 
+import { loadScanLibraries } from './libraries'
+
 /**
  * The add-a-class and correction flow's checks, as one black box: what stops a step, what a
  * free-text field holds that belongs elsewhere, and what in a schedule is rarely meant.
@@ -51,8 +53,6 @@ export type ListingChecksOptions = {
   freeWords: string[]
 }
 
-export const NO_VERDICT: TextVerdict = { errors: [], warnings: [] }
-
 const loaded = new Map<string, Promise<ListingChecks>>()
 
 /** The checks for `options`, loaded once per language and word list for the page's life. */
@@ -61,7 +61,12 @@ export const loadListingChecks = (options: ListingChecksOptions): Promise<Listin
   let checks = loaded.get(key)
 
   if (!checks) {
-    checks = import('./checks').then((module) => module.loadChecks(options))
+    // Side by side, so the libraries do not wait on the checks' chunk to start loading. Where
+    // they fail, the checks read by pattern alone.
+    checks = Promise.all([
+      import('./checks'),
+      loadScanLibraries(options.locale).catch(() => null),
+    ]).then(([module, libraries]) => module.createListingChecks({ ...options, libraries }))
     // A failed chunk is fetched again next time rather than remembered.
     checks.catch(() => loaded.delete(key))
     loaded.set(key, checks)

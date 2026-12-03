@@ -4,7 +4,8 @@ import type { TextField } from './detect'
 
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { createListingChecks, loadChecks } from './checks'
+import { createListingChecks } from './checks'
+import { loadScanLibraries } from './libraries'
 import { isJoinLink } from './detect'
 
 import { emptyDraft } from '@/lib/event-submission'
@@ -29,8 +30,16 @@ let loaded: Record<string, ListingChecks>
 
 beforeAll(async () => {
   loaded = {
-    en: await loadChecks({ locale: 'en', freeWords: [] }),
-    de: await loadChecks({ locale: 'de-AT', freeWords: ['kostenlos', 'gratis'] }),
+    en: createListingChecks({
+      locale: 'en',
+      freeWords: [],
+      libraries: await loadScanLibraries('en'),
+    }),
+    de: createListingChecks({
+      locale: 'de-AT',
+      freeWords: ['kostenlos', 'gratis'],
+      libraries: await loadScanLibraries('de-AT'),
+    }),
     // No chrono-node language: patterns and Intl's weekday names alone.
     pl: createListingChecks({ locale: 'pl', freeWords: [] }),
   }

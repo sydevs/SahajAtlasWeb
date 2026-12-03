@@ -114,11 +114,9 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
       <EventHeader nav={<NavRow />} title={event.title} />
       {/* The body slot's own spacer clears the pinned bar's CONTENT, at the footer's
           published height. Clearing the SCROLL is this body's, and only this body's: focus
-          would otherwise park a field behind the bar. It carries the sheet's live top on
-          top of that height because THIS body's bottom edge sits that far below the
-          viewport, where the bar paints — measured 519px at the 544px snap, so the bar's
-          height alone cleared it at the top snap only (#326). Of the other drawer bodies,
-          only the sign-up form's has a bar to clear. */}
+          would otherwise park a field behind the bar (#326). The sheet's own padding already
+          ends the body where the visible sheet ends, so the footer's height is all it needs. Of
+          the other drawer bodies, only the sign-up form's has a bar to clear. */}
       <DrawerBody fitSheet className={stickyRegister ? STICKY_FOOTER_CLEARANCE : undefined}>
         {/* The details are a lazy chunk, so they can fail on their own — a dropped connection
             mid-session, or a host CSP blocking the chunk — after the event itself resolved.
@@ -133,7 +131,6 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
               still until it has (`useFitSnap`). */}
           <Suspense fallback={<SkeletonBody body="class" cta={!stickyRegister} />}>
             <EventDetails
-              continued
               basePath={basePath}
               event={event}
               registerInline={!stickyRegister}

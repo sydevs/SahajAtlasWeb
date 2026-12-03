@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import type { RegionNode } from '@/types'
 
 import { useQueryClient } from '@tanstack/react-query'
-import clsx from 'clsx'
 import { ChevronLeft, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -74,7 +73,7 @@ export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
  * The X: the way out of a panel that covers a view rather than replacing it — the filters over
  * the calendar, and the add-a-class flow, whose listing stays live behind its step panel.
  */
-export function CloseButton({ className }: { className?: string }) {
+export function CloseButton() {
   // This renders inside the error/loading chrome, where a suspend would escape the
   // boundary and blank the widget instead of showing the failure. `useTranslation()`
   // cannot suspend: the English snapshot is bundled, and i18next initialises
@@ -86,7 +85,7 @@ export function CloseButton({ className }: { className?: string }) {
     <Button
       {...HEADER_CONTROL}
       aria-label={t('common.chrome.close')}
-      className={clsx(HEADER_EDGE, className)}
+      className={HEADER_EDGE}
       onClick={dismiss}
     >
       <X size={20} />

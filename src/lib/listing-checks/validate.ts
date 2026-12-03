@@ -12,7 +12,7 @@ import z from 'zod'
 import { isJoinLink } from './detect'
 
 import { sessionMinutes } from '@/lib/event-submission'
-import { DATE, HHMM } from '@/lib/event-submission/shared'
+import { DATE, HHMM, same } from '@/lib/event-submission/shared'
 import { isWebUrl } from '@/lib/url'
 
 /** What a step refuses to move on from, and which step a submit would be refused at. */
@@ -155,8 +155,7 @@ export const stepChanged = (
   step: ListingSection,
   draft: ListingDraft,
   base: ListingDraft,
-): boolean =>
-  STEP_FIELDS[step].some((field) => JSON.stringify(draft[field]) !== JSON.stringify(base[field]))
+): boolean => STEP_FIELDS[step].some((field) => !same(draft[field], base[field]))
 
 /**
  * The first step a submit would be refused at, so the form can send the visitor there. A

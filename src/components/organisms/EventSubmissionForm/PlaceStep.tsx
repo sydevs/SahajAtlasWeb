@@ -7,10 +7,10 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MapPin, Monitor } from 'lucide-react'
 
-import { type StepProps, CONTACT_MAX, ListingPreview, scrollPanelTo } from './fields'
+import { type StepProps, CONTACT_MAX, ListingPreview, RowAction } from './fields'
 import { useTextChecks } from './use-checks'
 
-import { Button } from '@/components/atoms/Button'
+import { reveal } from '@/components/atoms/Drawer/reveal'
 import { Input } from '@/components/atoms/Input'
 import { RadioGroup } from '@/components/atoms/RadioGroup'
 import { EventFacts } from '@/components/molecules/EventFacts'
@@ -209,16 +209,12 @@ function PlaceField({
       <div className="flex items-start gap-3 rounded-lg border border-divider bg-gray-2 px-3 py-2.5">
         <MapPin aria-hidden className="mt-0.5 shrink-0 text-gray-11" size={18} />
         <p className="min-w-0 flex-1 text-sm leading-snug">{picked}</p>
-        <Button
-          aria-label={`${t('submit.chrome.change')}: ${picked}`}
+        <RowAction
           className="-my-1"
-          color="primary"
-          size="sm"
-          variant="ghost"
+          name={picked}
+          word={t('submit.chrome.change')}
           onClick={onClear}
-        >
-          {t('submit.chrome.change')}
-        </Button>
+        />
       </div>
     )
   }
@@ -227,7 +223,9 @@ function PlaceField({
   // its top as it takes focus: the list then opens into view rather than below the fold.
   return (
     <div
-      onFocus={(event) => scrollPanelTo(event.currentTarget, 'start', { smooth: !reduceMotion })}
+      onFocus={(event) =>
+        reveal(event.currentTarget, { edge: 'start', smooth: !reduceMotion, gap: 8 })
+      }
     >
       <MapSearch inline permanent value={text} onChange={setText} {...field} />
     </div>

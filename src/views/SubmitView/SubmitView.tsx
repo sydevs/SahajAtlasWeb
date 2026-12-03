@@ -5,7 +5,6 @@ import type {
   ScheduleFields,
 } from '@/lib/event-submission'
 import type { Event, Region } from '@/types'
-import type { ReactNode } from 'react'
 
 import { useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef } from 'react'
 import { useLocation } from 'react-router'
@@ -51,13 +50,7 @@ type FlowTarget = {
   open: () => OpenedListing
 }
 
-function AddTarget({
-  entry,
-  children,
-}: {
-  entry: Extract<SubmitEntry, { kind: 'add' }>
-  children: (target: FlowTarget) => ReactNode
-}) {
+function AddFlow({ entry }: { entry: Extract<SubmitEntry, { kind: 'add' }> }) {
   const { locale, languageCode } = useLocale()
   // Only for where the address search starts: a miss costs the flow nothing.
   const { data: region } = useQuery({
@@ -65,30 +58,32 @@ function AddTarget({
     enabled: entry.regionSlug !== null,
   })
 
-  return children({
-    key: `add:${entry.path}`,
-    path: entry.path,
-    region,
-    // Held in the language the visitor is reading, which most classes share with their visitors.
-    open: () => openListing({ timeZone: viewerTimeZone(), languages: [languageCode] }),
-  })
+  return (
+    <Flow
+      target={{
+        key: `add:${entry.path}`,
+        path: entry.path,
+        region,
+        // Held in the language the visitor is reading, which most classes share with their visitors.
+        open: () => openListing({ timeZone: viewerTimeZone(), languages: [languageCode] }),
+      }}
+    />
+  )
 }
 
-function CorrectionTarget({
-  entry,
-  children,
-}: {
-  entry: Extract<SubmitEntry, { kind: 'correct' }>
-  children: (target: FlowTarget) => ReactNode
-}) {
+function CorrectionFlow({ entry }: { entry: Extract<SubmitEntry, { kind: 'correct' }> }) {
   const { data: event } = useEventFromPath(entry.eventPath)
 
-  return children({
-    key: `correct:${event.id}`,
-    path: entry.path,
-    event,
-    open: () => openListing({ event }),
-  })
+  return (
+    <Flow
+      target={{
+        key: `correct:${event.id}`,
+        path: entry.path,
+        event,
+        open: () => openListing({ event }),
+      }}
+    />
+  )
 }
 
 /**
@@ -219,11 +214,7 @@ export function SubmitView({ entry }: { entry: SubmitEntry }) {
   return (
     <>
       <NavHeader close title={t(submitPanelTitleKey(entry.kind, step))} />
-      {entry.kind === 'correct' ? (
-        <CorrectionTarget entry={entry}>{(target) => <Flow target={target} />}</CorrectionTarget>
-      ) : (
-        <AddTarget entry={entry}>{(target) => <Flow target={target} />}</AddTarget>
-      )}
+      {entry.kind === 'correct' ? <CorrectionFlow entry={entry} /> : <AddFlow entry={entry} />}
     </>
   )
 }

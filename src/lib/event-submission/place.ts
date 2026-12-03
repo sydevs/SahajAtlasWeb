@@ -5,6 +5,7 @@ import type { EventAddress, EventSubmissionLocation } from '@/types'
 import { compact } from './shared'
 
 import { geocodeCountryCode } from '@/lib/geocode'
+import { streetAndCity } from '@/lib/shape'
 
 /**
  * The place a listing is anchored to, in the two ways the flow can learn one: picked from the
@@ -85,7 +86,8 @@ export const searchProximity = (
 /** The place a published class's stored address reads as, for a correction's base draft. */
 export const placeFromAddress = (address: EventAddress): PickedPlace => ({
   mapboxId: address.mapboxId ?? undefined,
-  label: [address.street, address.city].filter(Boolean).join(', '),
+  // As the class page reads it: a street already ending in its town does not repeat it.
+  label: streetAndCity(address.street, address.city),
   street: address.street ?? undefined,
   postCode: address.postCode ?? undefined,
   city: address.city ?? undefined,

@@ -97,10 +97,15 @@ const searchBias = (zoom: number | undefined, center: LngLatLike | undefined) =>
 
 // The geocoder draws its own border, so an invalid field takes `fieldChrome`'s danger border on
 // the field alone: the `border` variable would draw it round the suggestion list too.
-const fieldTheme = (theme: typeof controlTheme, isInvalid?: boolean) =>
-  isInvalid
-    ? { ...theme, cssText: `${theme.cssText} .Geocoder { border-color: var(--color-danger-7); }` }
-    : theme
+const invalid = (theme: typeof controlTheme) => ({
+  ...theme,
+  cssText: `${theme.cssText} .Geocoder { border-color: var(--color-danger-7); }`,
+})
+// Built once: the geocoder rewrites its styles whenever its theme object changes identity.
+const THEMES = {
+  floating: { valid: controlTheme, invalid: invalid(controlTheme) },
+  inline: { valid: inlineControlTheme, invalid: invalid(inlineControlTheme) },
+}
 
 // Long enough to span a typing pause, short enough to answer a finished query promptly.
 const NOT_FOUND_SETTLE_MS = 300
@@ -293,7 +298,7 @@ export function MapSearch({
             types: types ?? PLACE_TYPES,
           }}
           placeholder={fieldLabel}
-          theme={fieldTheme(inline ? inlineControlTheme : controlTheme, isInvalid)}
+          theme={THEMES[inline ? 'inline' : 'floating'][isInvalid ? 'invalid' : 'valid']}
           value={value}
           onChange={(text: string) => {
             onChange(text)

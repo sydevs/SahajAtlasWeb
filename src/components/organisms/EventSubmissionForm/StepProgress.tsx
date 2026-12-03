@@ -2,7 +2,7 @@ import type { TranslationKey } from '@/types/i18next'
 
 import { useTranslation } from 'react-i18next'
 
-import { LISTING_STEPS } from '@/lib/event-submission'
+import { type ListingStep, LISTING_STEPS } from '@/lib/event-submission'
 import { tv } from '@/styles/tv'
 
 const LABELS: Record<(typeof LISTING_STEPS)[number], TranslationKey> = {
@@ -36,7 +36,7 @@ export function StepProgress({
   current: number
   /** The furthest step the visitor may jump to. */
   reachable: number
-  onPick: (index: number) => void
+  onPick: (step: ListingStep) => void
 }) {
   const { t } = useTranslation()
 
@@ -59,7 +59,7 @@ export function StepProgress({
                 <button
                   className="touch-target relative block w-full rounded-lg pb-1 text-start focus-ring"
                   type="button"
-                  onClick={() => onPick(index)}
+                  onClick={() => onPick(step)}
                 >
                   {bar}
                 </button>

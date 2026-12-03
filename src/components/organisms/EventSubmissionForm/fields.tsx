@@ -2,6 +2,8 @@ import type { ListingDraft } from '@/lib/event-submission'
 import type { ListingErrors } from '@/lib/listing-checks'
 import type { ReactNode } from 'react'
 
+import { Button } from '@/components/atoms/Button'
+
 /** The Events title's own bound. */
 export const TITLE_MAX = 100
 /** The contact and room fields' bound on an Event. */
@@ -49,27 +51,31 @@ export function ListingPreview({ children }: { children?: ReactNode }) {
 }
 
 /**
- * Scrolls the flow's own panel body — never the host's page, which `scrollIntoView` would move
- * too — so `element` shows: from its top (`start`), or down to its last line (`end`), as far as
- * the panel's height allows.
+ * A quiet action at the end of a row — Edit, Add, Undo, Remove, Change. Its accessible name is the
+ * word it shows, then what it acts on ("Edit: Where"), so a speech-input visitor can say the word
+ * they see (WCAG 2.5.3) and a screen reader hears which row it belongs to.
  */
-export function scrollPanelTo(
-  element: HTMLElement,
-  edge: 'start' | 'end',
-  { smooth }: { smooth: boolean },
-) {
-  const body = element.closest<HTMLElement>('[data-band="body"]')
-
-  if (!body) return
-
-  const box = element.getBoundingClientRect()
-  const frame = body.getBoundingClientRect()
-  // The body's own padding keeps the edge off the panel's border.
-  const by =
-    edge === 'start'
-      ? box.top - frame.top - 8
-      : Math.min(box.bottom - frame.bottom + 24, box.top - frame.top - 8)
-
-  if (edge === 'end' && by <= 0) return
-  body.scrollTo({ top: body.scrollTop + by, behavior: smooth ? 'smooth' : 'auto' })
+export function RowAction({
+  word,
+  name,
+  className,
+  onClick,
+}: {
+  word: string
+  name: string
+  className?: string
+  onClick: () => void
+}) {
+  return (
+    <Button
+      aria-label={`${word}: ${name}`}
+      className={className}
+      color="primary"
+      size="sm"
+      variant="ghost"
+      onClick={onClick}
+    >
+      {word}
+    </Button>
+  )
 }
