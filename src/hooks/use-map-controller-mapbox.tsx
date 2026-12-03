@@ -187,6 +187,10 @@ export function MapboxControllerProvider({
       highlightEvent(event) {
         setHover(event ? eventPoint(event) : null)
       },
+      framePlace(point) {
+        setSelection(point)
+        flyTo([point.longitude, point.latitude], point.approximate ? ONLINE_ZOOM : EVENT_ZOOM)
+      },
       frameSearch({ bbox, center }) {
         // **The framing call owns the emphasized point, not a view's unmount.**
         // `EventView` used to clear the point from an effect cleanup instead.

@@ -128,10 +128,15 @@ export const useCameraTarget = create<{ target: CameraTarget | null }>(() => ({ 
  * So a later POP back to that entry can restore the camera.
  */
 export const rememberCamera = (key: string): void => {
+  useCameraHistory.getState().save(key, currentCamera())
+}
+
+/** The camera this screen is showing, as `rememberCamera` snapshots it. */
+export const currentCamera = (): CameraSnapshot => {
   const { zoom, latitude, longitude, selection, boundary } = useViewState.getState()
   const camera = useCameraTarget.getState().target ?? { zoom, latitude, longitude }
 
-  useCameraHistory.getState().save(key, { ...camera, selection, boundary })
+  return { ...camera, selection, boundary }
 }
 
 // ===== CAMERA SETTLED ===== //

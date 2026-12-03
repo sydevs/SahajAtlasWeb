@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 
 import { useFeedHints } from './use-feed-hints'
+import { usePickedPlaceOnMap } from './use-picked-place'
 
 import { type SubmitEntry, submitPanelTitleKey } from '@/lib/shape'
 import { useDrawerMode } from '@/components/atoms/Drawer'
@@ -162,6 +163,9 @@ function Flow({ target }: { target: FlowTarget }) {
   const base = session?.base ?? null
   const basePatch = useMemo(() => (base ? draftToPatch(base) : undefined), [base])
   const schedule = usePreviewSchedule(draft)
+
+  // Only a new class: a correction's page already shows the class it corrects.
+  usePickedPlaceOnMap(event ? null : draft)
   const listing = useMemo(
     () =>
       draft
