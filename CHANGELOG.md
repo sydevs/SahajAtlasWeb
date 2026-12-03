@@ -394,7 +394,7 @@ cover everything a host would notice since the widget was first deployed.
   - **In an iframe**, the widget opens inline and scrolls inside the frame; "Expand map" opens a
     new tab. Opened directly, `sahajatlas.com` keeps its map-first page.
 
-  **No parameter, origin, CSP, storage or Permissions-Policy change.**
+  **No origin, CSP, storage or Permissions-Policy change.**
 
 - **The map's buttons sit together in its top right corner.** ([#482]) Find my location, then
   settings, are two round buttons there — 40px, and 44px on a touch screen — with Mapbox's
