@@ -415,12 +415,17 @@ export function DayFilter({ value, patch, facets }: FilterBlockProps) {
         // name within reach of a pointer.
         // ⚠ Joined: seven gapped days measured 39px wide each at a 390px screen, under the
         // 44px tap floor (#432); flush, they keep it down to a 360px phone.
+        // ⚠ A grid track, not a natural width, so the item's own 45px floor must go: at 390px
+        // the track is 44.3px, the 45px item overruns it, and that overrun plus the `-ms-px`
+        // border collapse hands two columns to the neighbour — every day but Sunday then
+        // answers to 43px. The row claws back 4px of each gutter instead, so a track clears 45
+        // on a 360px phone and the collapse costs the one column the atom budgets for.
         <Choices
           hideCounts
           joined
-          className="grid grid-cols-7"
+          className="-mx-1 grid grid-cols-7"
           control={control}
-          itemClassName="min-w-0 px-0"
+          itemClassName="min-w-0 px-0 pointer-coarse:min-w-0"
           options={weekdays.map((day) => ({
             value: String(day.value),
             label: day.label,

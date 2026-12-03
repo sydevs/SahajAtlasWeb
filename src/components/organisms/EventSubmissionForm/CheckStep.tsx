@@ -146,6 +146,7 @@ export function CheckStep({
       <section className="flex flex-col gap-3">
         <GroupHeading
           help={t('submit.review.sender_email_help')}
+          level={4}
           title={t('submit.review.you_title')}
         />
         <FormField

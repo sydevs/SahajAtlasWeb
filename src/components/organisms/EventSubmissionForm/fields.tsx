@@ -25,11 +25,25 @@ export function StepHeading({ title, intro }: { title: string; intro?: string })
   )
 }
 
-/** A heading for a group of fields inside a step. */
-export function GroupHeading({ title, help }: { title: string; help?: string }) {
+/**
+ * A heading for a group of fields inside a step. `level` 4 sits under a `StepHeading`; 3 is for a
+ * step that opens on its first question and so carries no heading of its own, where a group at 4
+ * would be the step's first heading and skip a level (WCAG 1.3.1).
+ */
+export function GroupHeading({
+  title,
+  help,
+  level = 3,
+}: {
+  title: string
+  help?: string
+  level?: 3 | 4
+}) {
+  const Heading = level === 3 ? 'h3' : 'h4'
+
   return (
     <div className="flex flex-col gap-0.5">
-      <h4 className="text-base font-semibold">{title}</h4>
+      <Heading className="text-base font-semibold">{title}</Heading>
       {help && <p className="text-sm text-gray-11">{help}</p>}
     </div>
   )
