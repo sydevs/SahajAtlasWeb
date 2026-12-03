@@ -338,7 +338,7 @@ cover everything a host would notice since the widget was first deployed.
   and must not assume `[a-z0-9-]`. **No parameter, origin, CSP, storage or Permissions-Policy change.**
 
 - ⚠ **Every embed now opens inline, as part of your page, and the map opens over it on request.**
-  ([#466]) The widget shows a heading — "Free meditation classes in London" — above two
+  ([#592]) The widget shows a heading — "Free meditation classes in London" — above two
   columns: the classes on the left, and a square map on the right that stays in view below
   your header. A list takes 40% of the width and the map 60%; a class takes 60% and its map
   40%; neither column goes under 352px. What the column shows fills its width, the registration form
@@ -804,8 +804,8 @@ no-referrer`.
 ### Added
 
 - **Online classes show on the map, and classes with no exact place get a marker of their own.**
-  An online class stands at its city's own point, as SahajCloud geocodes it (or the nearest place
-  above it that has one); a place's online classes are one round marker with a screen glyph,
+  ([#592]) An online class stands at its city's own point, as SahajCloud geocodes it (or the
+  nearest place above it that has one); a place's online classes are one round marker with a screen glyph,
   opening the class, or the place's online classes where it holds several, and counted in the
   clusters by how many classes it holds. Where that point is also an in-person class's, the
   marker sits just under that pin. A resting class, or one whose address names no exact place,
@@ -813,7 +813,7 @@ no-referrer`.
   Selecting either fits its 3km area on the map, ringed under the pins, with the selected marker
   keeping its glyph. They follow the filters.
 
-- **"Show map" on a phone.** Where the widget is one column, a "Show map" button floats at the
+- **"Show map" on a phone.** ([#592]) Where the widget is one column, a "Show map" button floats at the
   bottom middle of a list once its map is out of view. Inline, it appears when the map strip has
   scrolled away above the list, sticks to the bottom of the screen while the list runs on, and
   stops where the widget ends; pressing it takes your page back to the widget's top and opens the
@@ -1695,7 +1695,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#538]: https://github.com/sydevs/SahajAtlasWeb/pull/538
 [#492]: https://github.com/sydevs/SahajAtlasWeb/pull/492
 [#485]: https://github.com/sydevs/SahajAtlasWeb/pull/485
-[#466]: https://github.com/sydevs/SahajAtlasWeb/pull/466
+[#592]: https://github.com/sydevs/SahajAtlasWeb/pull/592
 [#483]: https://github.com/sydevs/SahajAtlasWeb/pull/483
 [#478]: https://github.com/sydevs/SahajAtlasWeb/pull/478
 [#469]: https://github.com/sydevs/SahajAtlasWeb/pull/469
