@@ -48,7 +48,14 @@ describe('List', () => {
     it('centres its content beside the chevron, through the Link merge', () => {
       const row = firstClasses(html)
 
-      expect(row).toEqual(expect.arrayContaining(['flex', 'items-center', 'px-gutter', 'py-4']))
+      expect(row).toEqual(
+        expect.arrayContaining([
+          'flex',
+          'items-center',
+          'px-[max(var(--spacing-gutter),12px)]',
+          'py-4',
+        ]),
+      )
       // The row's `flex` must beat the Link atom's `inline-flex`.
       expect(row).not.toContain('inline-flex')
       expect(html).toContain('data-testid="row"')

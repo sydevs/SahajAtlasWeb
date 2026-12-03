@@ -11,10 +11,15 @@ import { tv } from '@/styles/tv'
 // `active:` press state. List's divider inset was a third copy of the
 // gutter, held in sync by a comment. One recipe, one constant. Change the
 // gutter here, and the divider follows.
+//
+// The row's inset is the gutter, but never under 12px: inline, the gutter is 0 so the widget's
+// text lines up with the host's, and a row whose hover reached its text would look cut off. Read
+// where the row is, as `max()` in an arbitrary value: a theme token built on the gutter would
+// resolve where `@theme` declares it, at 24px, whatever the inline box sets.
 
 const listRow = tv({
   slots: {
-    row: 'flex items-center px-gutter text-inherit transition-colors hover:bg-primary-2 active:bg-primary-3 dark:hover:bg-gray-3 dark:active:bg-gray-4',
+    row: 'flex items-center px-[max(var(--spacing-gutter),12px)] text-inherit transition-colors hover:bg-primary-2 active:bg-primary-3 dark:hover:bg-gray-3 dark:active:bg-gray-4',
     // The chevron only restates what tapping the row already does, so it
     // sits a step below the quietest text in any row (gray-11, #432).
     chevron: 'text-gray-9 rtl:-scale-x-100',
@@ -77,12 +82,12 @@ export function ListRow(props: ListRowProps) {
 // The divider draws here. Cards carry no border of their own, so mixed
 // region and event lists stay uniform. It is a ::before rule on every
 // child `<li>` EXCEPT the first, so it separates cards without trailing
-// after the last. `inset-x-gutter` matches the row's `px-gutter`, so
+// after the last. Its inset matches the row's, so
 // the line stops short of the edges, exactly as the per-card border it
 // replaced did, while each card's hover background still bleeds the full
 // width.
 const DIVIDER =
-  "[&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:inset-x-gutter [&>*+*]:before:top-0 [&>*+*]:before:border-t [&>*+*]:before:border-divider [&>*+*]:before:content-['']"
+  "[&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:inset-x-[max(var(--spacing-gutter),12px)] [&>*+*]:before:top-0 [&>*+*]:before:border-t [&>*+*]:before:border-divider [&>*+*]:before:content-['']"
 
 export type ListProps = {
   children: ReactNode
