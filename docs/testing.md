@@ -625,6 +625,15 @@ their first scenario, each after paying for a build.
 ⚠ **An `executablePath` overrides `channel: 'chromium'` outright**, so what the first two branches
 point at has to be the full browser rather than the headless shell beside it.
 
+**The two branches launch different builds, and neither moves the accessibility gate's verdict.**
+Measured 2026-12-03 in one container: `pnpm test:a11y` over `72747a2` and over `68f48bf`, each run
+twice — once on the image's Chrome for Testing 158 (branch 2) and once on Playwright 1.65.1's own
+revision 1255, Chrome for Testing 159 (branch 3). All four agreed exactly, down to the control
+count: 55 stories and 693 controls with one `views--filter` tap-target finding on the first commit,
+54 and 908 clean on the second — the second being what CI reported for that tree. So a cloud
+session and a CI runner disagreeing about this gate means their COMMITS differ, not their browsers,
+and a verification checklist may name the gate from either (#597).
+
 ### Running it locally
 
 ```bash
