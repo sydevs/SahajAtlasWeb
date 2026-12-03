@@ -28,6 +28,7 @@ import { useWidgetMode } from '@/config/mode'
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
+import { useFiltersLabel } from '@/hooks/use-filter-labels'
 import { InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
 import { useNearMe } from '@/hooks/use-near-me'
@@ -44,7 +45,6 @@ import {
 } from '@/lib/geolocation'
 import {
   type EventFilters,
-  activeFilterCount,
   ancestorSlugs,
   atlasDepth,
   cameFrom,
@@ -234,15 +234,13 @@ export function FilterButton({
   counted?: EventFilters
 }) {
   // Renders in the fallback chrome too, so it must not suspend (see `HEADER_CONTROL`).
-  const { t } = useTranslation()
   const navigate = useAtlasNavigate()
   const location = useLocation()
   const applied = useEventFilters()
-  const count = activeFilterCount(counted ?? applied)
+  const { count, label } = useFiltersLabel(counted ?? applied)
 
   const menusShown = useFilterButtonsShown()
 
-  const label = count > 0 ? `${t('filters.chrome.title')} (${count})` : t('filters.chrome.title')
   const to = `${location.pathname === '/' ? '' : location.pathname}/filters`
   const open = () => navigate({ pathname: to, search: location.search })
 

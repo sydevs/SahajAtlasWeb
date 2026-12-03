@@ -15,13 +15,12 @@ import {
 } from '@/components/organisms/SearchFilters'
 import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
-import { useFilterLabels } from '@/hooks/use-filter-labels'
+import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
 import { useFilterRecovery } from '@/hooks/use-filter-recovery'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
 import {
   type EventFilters,
-  activeFilterCount,
   hasActiveFilters,
   isDateRestricted,
   scopeOffers,
@@ -30,6 +29,14 @@ import {
 /** The parts of an answer that are set, as one line: "Tue, Wed · Evening". */
 const summarize = (parts: (string | null | undefined)[]): string =>
   parts.filter(Boolean).join(' · ')
+
+/**
+ * The answers these buttons count. The place a list is scoped to is not one: the place search
+ * asks it, and no filter offers to undo it.
+ */
+function useButtonFilters(): EventFilters {
+  return { ...useEventFilters(), region: null }
+}
 
 type Menu = 'when' | 'language'
 
@@ -159,7 +166,7 @@ function FilterPanelButton() {
   const { t } = useLocale()
   const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
   const [open, setOpen] = useState(false)
-  const { count, label } = useFiltersLabel()
+  const { count, label } = useFiltersLabel(useButtonFilters())
 
   return (
     <>
@@ -257,20 +264,6 @@ function FilterPanel({
 }
 
 /**
- * "Filters", counting the answers once there are some: "Filters (2)". The place a list is scoped
- * to is not one: the place search asks it, and no filter offers to undo it.
- */
-function useFiltersLabel() {
-  const { t } = useLocale()
-  const count = activeFilterCount({ ...useEventFilters(), region: null })
-
-  return {
-    count,
-    label: count > 0 ? `${t('filters.chrome.title')} (${count})` : t('filters.chrome.title'),
-  }
-}
-
-/**
  * Every filter question open at once over the inline map's right side, for a page that asks for
  * them there (`filters=panel`). Each tap applies at once, as the buttons' do, and the list beside
  * the map is what they narrow, so the foot only clears. With `onHide`, a quiet Hide in its corner folds it
@@ -334,7 +327,7 @@ export function FilterSideButton({
   onShow: () => void
   ref?: Ref<HTMLButtonElement>
 }) {
-  const { count, label } = useFiltersLabel()
+  const { count, label } = useFiltersLabel(useButtonFilters())
 
   return (
     <Button
