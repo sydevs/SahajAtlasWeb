@@ -187,6 +187,30 @@ describe('resolveRoute', () => {
     expect(routeOf(null, '?p=123&atlas=/fr/paris&utm=x')).toBe('/fr/paris')
   })
 
+  describe('an old #! link on the page', () => {
+    it('is a deep link when the page carries no ?atlas=', () => {
+      expect(resolveRoute('/nl', '', '#!/gb/london')).toEqual({
+        route: '/gb/london',
+        fromPage: true,
+      })
+    })
+
+    it('loses to ?atlas=, which is the newer address', () => {
+      expect(resolveRoute(null, '?atlas=/fr', '#!/gb/london').route).toBe('/fr')
+    })
+
+    it('is not a deep link when the guard refuses it, or for a host’s own anchor', () => {
+      expect(resolveRoute('/nl', '', '#!//evil.example')).toEqual({ route: '/nl', fromPage: false })
+      expect(resolveRoute('/nl', '', '#respond')).toEqual({ route: '/nl', fromPage: false })
+    })
+
+    it('reaches it through parseConfig', () => {
+      expect(parseConfig('https://atlas.example/auto.js?key=k', '', '#!/gb').routeFromPage).toBe(
+        true,
+      )
+    })
+  })
+
   // A route is a route wherever it came from. The page's copy is the MORE likely of the two to
   // be an attack, because it rides on a link somebody clicked. So it gets guarded just as hard.
   describe('both sources are guarded', () => {

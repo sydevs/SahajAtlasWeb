@@ -897,6 +897,12 @@ no-referrer`.
 
 ### Fixed
 
+- **Old `#!` links open the place they name again.** ([#596]) Links made before the route moved
+  into `atlas` — `classes#!/gb/london`, `map#!/search?q=London…` — opened the page's own route or
+  the world list, because the widget ignored every fragment. It now opens a `#!/…` route when your
+  URL names none of its own, and replaces the URL with today's shape (`?atlas=/gb/london`, or the
+  path under `routing=path`), dropping the `#!`. Any other fragment is left alone. No parameter,
+  origin or CSP change.
 - **The calendar's week view no longer jumps as its classes arrive.** ([#579]) Its loading screen
   drew the month view's shape: on a computer a full-width panel that then collapsed to the 352px
   side panel, and on a phone a header 40px short of the one that replaced it for any week carrying
@@ -1731,3 +1737,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#572]: https://github.com/sydevs/SahajAtlasWeb/issues/572
 [#588]: https://github.com/sydevs/SahajAtlasWeb/pull/588
 [#591]: https://github.com/sydevs/SahajAtlasWeb/pull/591
+[#596]: https://github.com/sydevs/SahajAtlasWeb/pull/596

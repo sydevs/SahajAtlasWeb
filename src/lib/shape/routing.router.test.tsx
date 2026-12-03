@@ -290,6 +290,40 @@ describe('the path router, against the real react-router', () => {
   })
 })
 
+/**
+ * An old `#!/…` link, adopted at boot. `mountDecision` picks the route (node lane); what only a
+ * real router can say is that the URL it then reads holds that route, and no `#!` any more.
+ */
+describe('an old #! link', () => {
+  it('moves into ?atlas= under query routing, keeping the host’s parameter', () => {
+    visit(`${ORIGIN}/classes?p=123#!/gb/london`)
+    render(<Probe />, '/gb/london')
+
+    expect(read('path')).toBe('/gb/london')
+    expect(routeInUrl()).toBe('/gb/london')
+    expect(new URLSearchParams(window.location.search).get('p')).toBe('123')
+    expect(window.location.hash).toBe('')
+  })
+
+  it('moves into the pathname under path routing, its query into ?atlas=', () => {
+    visit(`${ORIGIN}/map#!/search?q=London&center=-0.12,51.5`)
+    // ⚠ The pathname names the root here, so only the rewrite can make the path shape read this.
+    renderPath(<Probe />, '/search?q=London&center=-0.12,51.5', '/map')
+
+    expect(window.location.pathname).toBe('/map/search')
+    expect(window.location.hash).toBe('')
+    expect(read('path')).toBe('/search?q=London&center=-0.12,51.5')
+  })
+
+  it('leaves a host’s own anchor alone', () => {
+    visit(`${ORIGIN}/classes#respond`)
+    render(<Probe />, '/gb')
+
+    expect(window.location.hash).toBe('#respond')
+    expect(routeInUrl()).toBeUndefined()
+  })
+})
+
 /** jsdom traverses history in a task of its own, as a browser does. */
 const popped = () =>
   new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }))

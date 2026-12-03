@@ -6,7 +6,7 @@ import { Router } from 'react-router'
 import { useLayoutEffect, useMemo, useState } from 'react'
 
 import { RoutingContext } from './config/routing'
-import { createQueryHistory, pathShape, queryShape } from './lib/atlas-history'
+import { adoptLegacyFragment, createQueryHistory, pathShape, queryShape } from './lib/atlas-history'
 import { hrefFor, pathHrefFor } from './lib/shape/routing'
 
 /**
@@ -54,12 +54,13 @@ export default function AtlasRouter({ mode, path, prefix = '', children }: Atlas
   // locale changed — the failure the old `mount` ref existed to prevent, in a new place.
   // `path` is deliberately not a dependency: it is the boot route, and re-reading it would reset
   // the visitor on every re-render. `useState`'s initialiser is the honest expression of once.
-  const [history] = useState(() =>
-    createQueryHistory({
-      initialPath: path,
-      shape: mode === 'path' ? pathShape(prefix) : queryShape,
-    }),
-  )
+  const [history] = useState(() => {
+    const shape = mode === 'path' ? pathShape(prefix) : queryShape
+
+    if (mode !== 'memory') adoptLegacyFragment(window, shape, path)
+
+    return createQueryHistory({ initialPath: path, shape })
+  })
 
   const { action, location } = useHistoryState(history)
 

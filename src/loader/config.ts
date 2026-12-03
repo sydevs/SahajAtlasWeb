@@ -37,7 +37,7 @@
  *
  * There is exactly one way to configure each setting. Do not add a second.
  */
-import { safeLoaderPath } from './literals'
+import { legacyLoaderRoute, safeLoaderPath } from './literals'
 
 export type RoutingMode = 'query' | 'path'
 
@@ -138,10 +138,14 @@ const text = (value: string | null): string | undefined => value || undefined
  * Both sources pass through `safeLoaderPath`, including the page's. A route is a route wherever
  * it comes from. A hostile `?atlas=//evil.example` on a clicked link is the more likely of the
  * two to be an attack.
+ *
+ * An old `#!/…` link on the page is a deep link too, below `?atlas=`: the widget keeps the
+ * fragment while it writes the parameter, so beside one the fragment is the older address.
  */
 export function resolveRoute(
   scriptValue: string | null,
   pageSearch: string | null | undefined,
+  pageHash?: string | null,
 ): { route?: string; fromPage: boolean } {
   let raw: string | null = null
 
@@ -151,7 +155,7 @@ export function resolveRoute(
     raw = null
   }
 
-  const fromPage = safeLoaderPath(raw)
+  const fromPage = safeLoaderPath(raw) ?? legacyLoaderRoute(pageHash)
 
   // `fromPage` is the GUARDED value, not the raw presence of the parameter. A hostile
   // `?atlas=//evil.example` that `safeLoaderPath` rejects must not count as a deep link.
@@ -173,6 +177,7 @@ export function resolveRoute(
 export function parseConfig(
   scriptSrc: string | null | undefined,
   pageSearch: string | null | undefined = '',
+  pageHash: string | null | undefined = '',
 ): LoaderConfig {
   let params: URLSearchParams
 
@@ -182,7 +187,7 @@ export function parseConfig(
     params = new URLSearchParams()
   }
 
-  const { route, fromPage } = resolveRoute(params.get(ROUTE_PARAM), pageSearch)
+  const { route, fromPage } = resolveRoute(params.get(ROUTE_PARAM), pageSearch, pageHash)
 
   return {
     key: params.get('key') || null,

@@ -510,6 +510,7 @@ one forges further outputs on a fork's pull request.
 | browse in, then Back retraces it                                  | `full-map.html`        | Back climbing to the parent instead of going back                                          |
 | a deep link's Back climbs past the places holding only its class  | `full-map.html?atlas=` | Back going `navigate(-1)` at depth 0 (#89)                                                 |
 | a place holding one class opens it, and Back does not re-enter it | `full-map.html?atlas=` | a climb landing back in the class it left                                                  |
+| an old `#!` link opens the place it names, in today's URL         | `full-map.html#!/`     | the widget ignoring every fragment, so the link opened the world list                      |
 | `map=false` lists and draws no map                                | `sidebar-mapless.html` | the map rendered whatever `hasMap` said                                                    |
 | a slot too small renders the compact card                         | `sidebar-map.html`     | the slot decision never choosing the card                                                  |
 | the expanded card and the panel inside it are named apart         | `sidebar-map.html`     | the card's dialog taking the widget's own name, as the panel does                          |

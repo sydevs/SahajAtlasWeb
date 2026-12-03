@@ -55,3 +55,22 @@ export const GEO_WAIT_MS = 1500
  */
 export const safeLoaderPath = (path: string | null | undefined): string | undefined =>
   path && path.startsWith('/') && !/^[/\\\t\n\r]/.test(path.slice(1)) ? path : undefined
+
+/**
+ * What the widget's own links started with before #154. The widget's copy is
+ * `LEGACY_FRAGMENT_PREFIX` in `src/lib/shape/routing.ts`.
+ */
+export const LEGACY_FRAGMENT_PREFIX = '#!'
+
+/**
+ * The route an old `#!/…` link names, or `undefined`.
+ *
+ * The widget's `routeFromLegacyFragment` decodes the path before guarding it; this does not,
+ * because decoding per segment keeps any segment encoded that would decode to a slash, backslash
+ * or control character, so the two guards refuse exactly the same links. `literals.test.ts`
+ * holds them to that. The loader needs only the yes or no, to mount a deep link eagerly.
+ */
+export const legacyLoaderRoute = (hash: string | null | undefined): string | undefined =>
+  hash?.startsWith(`${LEGACY_FRAGMENT_PREFIX}/`)
+    ? safeLoaderPath(hash.slice(LEGACY_FRAGMENT_PREFIX.length))
+    : undefined
