@@ -137,7 +137,11 @@ test.describe('on a map-less embed', () => {
     const building = atlas.getByRole('option', { name: /Balham Library/ })
 
     await expect(building).toBeVisible()
-    await building.click()
+    // By the keyboard, not a click: a building sits in the geocoder's own listbox, so its arrow
+    // keys and Enter must reach one exactly as they reach an address.
+    await address.press('ArrowDown')
+    await expect(building).toHaveAttribute('aria-selected', 'true')
+    await address.press('Enter')
 
     // The card reads the STREET ADDRESS, never the building: Mapbox allows storing only what a
     // permanent Geocoding lookup answered.
