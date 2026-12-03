@@ -573,8 +573,8 @@ const tooSmallMessage = ({ width, height }: Box) =>
 /**
  * The inline box, which `InlineLayout` and the view stories' harness both draw. No padding: the
  * host pads its own content, and the widget's text lines up with the host's. The host's background
- * shows through wherever the widget's text reads on it, named for what must cover the rows
- * scrolling under it (`--sy-surface`); where it would not, the theme's own, rounded and padded
+ * shows through where it is near white (or near black in dark mode), named for what must cover the
+ * rows scrolling under it (`--sy-surface`); anywhere else, the theme's own, rounded and padded
  * apart from the page.
  */
 export function useInlineBox(box: HTMLElement | null) {

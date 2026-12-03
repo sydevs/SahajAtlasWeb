@@ -287,10 +287,12 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   band by `CalendarView`).
 - **Inline, the widget has no padding and, by default, no background.** The host pads its own
   content, so `--spacing-gutter` is 0 inside the inline box and the text lines up with the
-  host's; the columns keep their own gap. The host's background shows through wherever the
-  widget's text clears 4.5:1 on it (`useHostSurface`, `host-surface.ts`, reading every ancestor's
-  background out through the shadow root); what must cover scrolling rows, the sticky bands and
-  footer, paints in that color (`--sy-surface`). Where the text would not clear it, or the page
+  host's; the columns keep their own gap. The host's background shows through only where it is
+  near white in light mode or near black in dark, at least as far toward our background as our
+  step 2 (`nearOwnBackground`; `useHostSurface`, `host-surface.ts`, reading every ancestor's
+  background out through the shadow root): our fills are tuned on our own white and black, and
+  vanish into a tinted page. What must cover scrolling rows, the sticky bands and footer, paints
+  in that color (`--sy-surface`). Anywhere else, or where the page
   paints an image or gradient behind it, the box takes the theme's own background, rounded, with
   24px of padding to sit apart from the page. It is read again when the host restyles any element
   the widget sits in (an observer on each ancestor's class and style) or the OS colour scheme

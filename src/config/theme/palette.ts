@@ -192,13 +192,22 @@ const SELECTED_DELTA = 0.2
 // which is fixed rather than tenant-wired.
 const APP_BACKGROUND: Record<ThemeMode, string> = { light: '#ffffff', dark: '#121212' }
 
+// Radix sand-2 and sand-2 dark, our step-2 fills (`--gray-2` in `globals.css`).
+const STEP_2: Record<ThemeMode, string> = { light: '#f9f9f8', dark: '#191918' }
+
 /**
- * Whether `text` reads as body copy on `background`: WCAG AA, the panel text's own 4.5:1. Both are
- * any colour colord parses. For the inline embed's check of a host's page (`host-surface.ts`), so
- * colord stays in this file.
+ * Whether `page` (any colour colord parses) is near white in light mode or near black in dark: at
+ * least as far toward our own background as our step-2 fill, so `bg-gray-3` and the other fills
+ * still stand off it, and our text reads on it. For the inline embed's check of a host's page
+ * (`host-surface.ts`), so colord stays in this file.
  */
-export const readsOn = (text: string, background: string): boolean =>
-  colord(text).contrast(background) >= PANEL_TEXT_RATIO
+export const nearOwnBackground = (page: string, mode: ThemeMode): boolean => {
+  // Lightness, not `luminance()`: colord rounds that to two places, which joins #1a1a1a to sand-2.
+  const lightness = colord(page).toLab().l
+  const edge = colord(STEP_2[mode]).toLab().l
+
+  return mode === 'light' ? lightness >= edge : lightness <= edge
+}
 
 // Step 11 is panel text, and `text-*-11` on `bg-*-3` is its common pairing. Step 3
 // is the worst of the three in both modes, so checking all three costs nothing and
