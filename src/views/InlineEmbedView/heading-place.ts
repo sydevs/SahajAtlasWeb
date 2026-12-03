@@ -17,7 +17,7 @@ import {
  * `/united-kingdom/south-east/london` names London under the UK. A country takes the visitor's
  * own language for its name; anything else takes the tree's.
  *
- * A module of its own, like `DrawerStack/strip-label.ts`, so a spec need not load the map.
+ * A module of its own, so a spec need not load the map.
  */
 export function headingPlace(
   pathname: string,
