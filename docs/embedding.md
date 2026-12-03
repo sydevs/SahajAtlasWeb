@@ -450,9 +450,11 @@ to read it.
 **You do not size it. Every embed opens inline, as part of your page, as tall as what it shows.**
 
 **Pad it as you pad your own content.** The widget draws no padding at its edges, so its text
-lines up with yours, and no background of its own where your page is white or near white (near
-black when the widget is dark). On any other colour, or an image or gradient behind it, it takes
-its own white or black background, rounded, with padding.
+lines up with yours, and no background of its own where your page is white or a light, muted
+colour such as a warm grey (black or a dark, muted colour when the widget is dark): its own
+shades are adjusted to your background so everything still stands out. On a stronger colour, or
+an image or gradient behind it, it takes its own white or black background, rounded, with
+padding.
 
 | The widget is…                                             | What a visitor sees                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

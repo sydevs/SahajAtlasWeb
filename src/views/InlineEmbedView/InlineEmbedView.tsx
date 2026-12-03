@@ -61,7 +61,7 @@ import {
   useHeaderOffset,
   useTooSmall,
 } from '@/views/InlineEmbedView/host-page'
-import { useHostSurface } from '@/views/InlineEmbedView/host-surface'
+import { useHostRamps, useHostSurface } from '@/views/InlineEmbedView/host-surface'
 
 /**
  * What every embed is on load: the atlas in the host's own page. A heading names the place,
@@ -576,12 +576,14 @@ const tooSmallMessage = ({ width, height }: Box) =>
 /**
  * The inline box, which `InlineLayout` and the view stories' harness both draw. No padding: the
  * host pads its own content, and the widget's text lines up with the host's. The host's background
- * shows through where it is near white (or near black in dark mode), named for what must cover the
- * rows scrolling under it (`--sy-surface`); anywhere else, the theme's own, rounded and padded
- * apart from the page.
+ * shows through where it is a gentle step from our own white (or black in dark mode), named for
+ * what must cover the rows scrolling under it (`--sy-surface`), with the colour ramps rebuilt on it
+ * so the fills still stand off the page; anywhere else, the theme's own, rounded and padded apart
+ * from the page.
  */
 export function useInlineBox(box: HTMLElement | null) {
   const surface = useHostSurface(box)
+  const ramps = useHostRamps(surface)
 
   return {
     className: clsx(
@@ -590,7 +592,7 @@ export function useInlineBox(box: HTMLElement | null) {
       '@container isolate w-full text-foreground [--spacing-gutter:0px]',
       surface === undefined && 'rounded-2xl bg-background p-6',
     ),
-    style: { '--sy-surface': surface } as CSSProperties,
+    style: { ...ramps, '--sy-surface': surface } as CSSProperties,
   }
 }
 

@@ -389,16 +389,17 @@ describe('paletteReport', () => {
 })
 
 describe('nearOwnBackground', () => {
-  // The inline embed's test of a host's page: show it through only where our fills stand off it.
-  it('takes near white in light mode and near black in dark, up to our own step 2', () => {
-    for (const page of ['rgb(255 255 255)', '#fafafa', sand.sand2])
+  // The inline embed's test of a host's page: show it through, ramps rebuilt on it, only where it
+  // is a gentle step from our own background; frame a strong colour instead.
+  it('shows a page through near our white in light mode, and near our black in dark', () => {
+    for (const page of ['rgb(255 255 255)', '#fafafa', '#f5f5f5', '#f4f2ee', '#e0e0e0', sand.sand2])
       expect(nearOwnBackground(page, 'light')).toBe(true)
-    for (const page of ['#f5f5f5', '#f4f2ee', '#1e6c71', '#000000'])
+    for (const page of ['#f5e6c8', '#1e6c71', '#16181d', '#000000'])
       expect(nearOwnBackground(page, 'light')).toBe(false)
 
-    for (const page of ['#000000', '#121212', '#16181d', sandDark.sand2])
+    for (const page of ['#000000', '#121212', '#16181d', '#2a2a2a', sandDark.sand2])
       expect(nearOwnBackground(page, 'dark')).toBe(true)
-    for (const page of ['#1a1a1a', '#1e6c71', '#ffffff'])
+    for (const page of ['#0b1e33', '#1e6c71', '#f4f2ee', '#ffffff'])
       expect(nearOwnBackground(page, 'dark')).toBe(false)
   })
 })

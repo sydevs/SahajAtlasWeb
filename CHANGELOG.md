@@ -369,8 +369,9 @@ cover everything a host would notice since the widget was first deployed.
     class or a calendar keeps its heading.
   - **Inline, the widget draws no padding at its edges and, by default, no background**: your
     page's own background shows through, and its text lines up with yours, so pad the element's
-    container as you would your own content. That is where your background is white or near white
-    (near black when the widget is dark); on any other colour it takes its own white or black
+    container as you would your own content. That is where your background is white or a light,
+    muted colour such as a warm grey (black or a dark, muted colour when the widget is dark), with
+    the widget's own shades adjusted to it; on a stronger colour it takes its own white or black
     background, rounded, with padding.
   - **The map's "Find my location" button is gone.** The place search offers it when its field is
     focused, with the same `geolocation` permission.

@@ -1,11 +1,27 @@
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 
+import { useBrandPalette } from '@/config/theme/brand-palette'
+import { hostRamps } from '@/config/theme/host-ramps'
 import { nearOwnBackground } from '@/config/theme/palette'
 import { useTheme } from '@/hooks/use-theme'
 
 /**
+ * The widget's colour ramps rebuilt on `surface`, the host's page colour behind the inline box, as
+ * properties for the box's style; `undefined` where the widget paints its own background.
+ */
+export function useHostRamps(surface: string | undefined): Record<string, string> | undefined {
+  const { theme } = useTheme()
+  const palette = useBrandPalette()
+
+  return useMemo(
+    () => (surface ? hostRamps(surface, palette, theme) : undefined),
+    [surface, palette, theme],
+  )
+}
+
+/**
  * Whether the inline widget can show the host's page through: what the page paints behind it,
- * and whether that is near the widget's own white or black. Kept apart from `host-page.ts`, whose reads are
+ * and whether that is a gentle step from the widget's own white or black. Kept apart from `host-page.ts`, whose reads are
  * about the host's layout, not its colours. ⚠ Every read is guarded, as every host-DOM read is.
  */
 
@@ -86,8 +102,9 @@ function backgroundBehind(
 }
 
 /**
- * The host's background behind the inline box, where it is near the widget's own white or black
- * (`nearOwnBackground`): the colour for what must cover the rows scrolling under it to paint in.
+ * The host's background behind the inline box, where it is a gentle step from the widget's own
+ * white or black (`nearOwnBackground`): the colour for what must cover the rows scrolling under it
+ * to paint in, and the colour `useHostRamps` rebuilds the ramps on.
  * `undefined` anywhere else, or where it cannot be read, and the widget takes its own background.
  *
  * Read again when the widget's theme changes (white becomes black), when the host restyles any

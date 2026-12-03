@@ -288,11 +288,14 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
 - **Inline, the widget has no padding and, by default, no background.** The host pads its own
   content, so `--spacing-gutter` is 0 inside the inline box and the text lines up with the
   host's; the columns keep their own gap. The host's background shows through only where it is
-  near white in light mode or near black in dark, at least as far toward our background as our
-  step 2 (`nearOwnBackground`; `useHostSurface`, `host-surface.ts`, reading every ancestor's
-  background out through the shadow root): our fills are tuned on our own white and black, and
-  vanish into a tinted page. What must cover scrolling rows, the sticky bands and footer, paints
-  in that color (`--sy-surface`). Anywhere else, or where the page
+  a gentle step from our own white in light mode, or our black in dark: within ΔE2000 10 of our
+  step 1 (`nearOwnBackground`; `useHostSurface`, `host-surface.ts`, reading every ancestor's
+  background out through the shadow root). Warm grey shows through on the light theme; teal, and
+  warm grey on the dark theme, are framed. There the colour ramps are rebuilt on the page
+  (`hostRamps`, `config/theme/host-ramps.ts`, written as `--color-*` on the box), so the fills
+  still stand off it while text stays our own black or white; past that step, rebuilt fills grow
+  too strong. What must cover scrolling rows, the sticky bands and footer, paints in that color
+  (`--sy-surface`). Anywhere else, or where the page
   paints an image or gradient behind it, the box takes the theme's own background, rounded, with
   24px of padding to sit apart from the page. It is read again when the host restyles any element
   the widget sits in (an observer on each ancestor's class and style) or the OS colour scheme
