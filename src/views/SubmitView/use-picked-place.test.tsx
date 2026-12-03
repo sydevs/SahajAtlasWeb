@@ -84,6 +84,7 @@ describe('usePickedPlaceOnMap', () => {
       latitude: 48.85,
       longitude: 2.35,
       approximate: true,
+      kind: 'online',
     })
 
     unmount()

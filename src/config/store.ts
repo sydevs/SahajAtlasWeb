@@ -31,6 +31,12 @@ export type MapPoint = {
   approximate: boolean
   /** An in-person listing with no real place: a pin zoomed out, its area zoomed in (#15). */
   vague?: boolean
+  /**
+   * What a listing with no point of its own is: online, or in person with no real place —
+   * resting, or a street that names none, which the map treats alike. Selected or hovered, such a
+   * listing is its area marker with that glyph, and its ring.
+   */
+  kind?: 'online' | 'inactive'
 }
 
 type ViewState = {

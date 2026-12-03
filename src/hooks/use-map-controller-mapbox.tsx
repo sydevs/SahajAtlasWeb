@@ -1,13 +1,15 @@
 import type { EventSlim } from '@/types'
 import type { MapController } from './use-map-controller'
 
-import { type ReactNode, useEffect, useMemo } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo } from 'react'
 import { bboxPolygon } from '@turf/bbox-polygon'
 
 import { MapControllerContext } from './use-map-controller'
 
 import { useMapbox, usePaddingState } from '@/hooks/use-mapbox'
-import { useSheetCover, useViewState } from '@/config/store'
+import { type MapPoint, useSheetCover, useViewState } from '@/config/store'
+import { VAGUE_RADIUS_KM } from '@/components/organisms/Mapbox/layers'
+import { approxBounds } from '@/lib/geo'
 import { MIN_MAP_STRIP_PX, SHEET_OPEN_PX, WidgetWidthContext, useIsWide } from '@/config/responsive'
 import { eventFrameZoom, hasMapPoint, worldViewCamera } from '@/lib/camera'
 import { hasApproximatePlace, isOnline } from '@/lib/shape'
@@ -57,6 +59,10 @@ const REGION_FIT_PADDING = 48
 const ONLINE_ZOOM = 7
 // An in-person class with no real place frames its neighbourhood, with its whole area in view.
 const VAGUE_ZOOM = 11
+// Room past a selected ring's edge, on top of the panel's own padding.
+const RING_FIT_PADDING = 16
+
+type Bounds = [number, number, number, number]
 
 // This is the map point an event emphasizes: its stored coordinates.
 // It tags online events and in-person listings with no real place (`hasApproximatePlace`) as
@@ -75,8 +81,11 @@ const eventPoint = (event: Pick<EventSlim, 'address' | 'eventType' | 'inactive' 
   const { latitude, longitude } = event.address
 
   const vague = hasApproximatePlace(event)
+  const online = isOnline(event)
+  // A class resting and one whose street names no place are one kind on the map (owner, 2026-12-03).
+  const kind = online ? 'online' : vague ? 'inactive' : undefined
 
-  return { latitude, longitude, approximate: isOnline(event) || vague, vague }
+  return { latitude, longitude, approximate: online || vague, vague, kind } as const
 }
 
 /**
@@ -139,6 +148,16 @@ export function MapboxControllerProvider({
     return () => setPadding(usePaddingState.getInitialState().padding)
   }, [inline, setPadding])
 
+  // The selected ring (`selectedRingLayer`) with room around it, so its edge never meets the map's.
+  const frameRing = useCallback(
+    (point: MapPoint) =>
+      fitBounds(approxBounds([point.longitude, point.latitude], VAGUE_RADIUS_KM) as Bounds, {
+        maxZoom: EVENT_ZOOM,
+        padding: RING_FIT_PADDING,
+      }),
+    [fitBounds],
+  )
+
   const controller = useMemo<MapController>(
     () => ({
       hasMap: true,
@@ -180,16 +199,21 @@ export function MapboxControllerProvider({
           onlineZoom: ONLINE_ZOOM,
         })
 
+        if (zoom == null) return
+        // A class with no real place fits its ring, so the whole area it stands for is in view.
+        if (point.kind) frameRing(point)
         // This flies in as one smooth arc, through Mapbox's `flyTo`.
         // The zoom happens near the target, not while the event is still crossing the screen.
-        if (zoom != null) flyTo([point.longitude, point.latitude], zoom)
+        else flyTo([point.longitude, point.latitude], zoom)
       },
       highlightEvent(event) {
         setHover(event ? eventPoint(event) : null)
       },
       framePlace(point) {
         setSelection(point)
-        flyTo([point.longitude, point.latitude], point.approximate ? ONLINE_ZOOM : EVENT_ZOOM)
+        // A place with no venue frames its area, as a class with no real place does.
+        if (point.kind) frameRing(point)
+        else flyTo([point.longitude, point.latitude], point.approximate ? VAGUE_ZOOM : EVENT_ZOOM)
       },
       frameSearch({ bbox, center }) {
         // **The framing call owns the emphasized point, not a view's unmount.**
@@ -250,6 +274,7 @@ export function MapboxControllerProvider({
       setSelection,
       setHover,
       setBoundary,
+      frameRing,
     ],
   )
 

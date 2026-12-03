@@ -446,7 +446,8 @@ function addClass(n: number, country: Country, zone: string, region: DemoNode, c
     id,
     eventType: city ? 'offline' : 'online',
     languages: n % 4 === 0 && language !== 'en' ? [language, 'en'] : [language],
-    inactive: false,
+    // Every ninth in-person class is resting, so the map shows an inactive listing's marker.
+    inactive: Boolean(city) && n % 9 === 8,
     address: address ?? null,
     schedule: {
       firstDate: first.toUTC().toISO(),
@@ -489,6 +490,8 @@ for (const [index, country] of COUNTRIES.entries()) {
       const count = BUSY_CITIES[city[0]] ?? 2 + (n % 4)
 
       for (let i = 0; i < count; i++) addClass(n++, country, zone, cityNode, city)
+      // Some cities teach online too, so an online class stands at its city's centre on the map.
+      if (n % 5 === 0) addClass(n++, country, zone, cityNode)
     }
   }
 

@@ -16,7 +16,8 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   `Mapbox/layers.ts`, and spread it into `<Layer {...clusters} />`. Never
   inline paint/layout objects in JSX — React would recreate them every render and
   reflow the map. Existing layers: `clusterLayer`, `unclusteredPointLayer`,
-  `selectedPointLayer`, `selectedAreaLayer`, `boundsLayer`.
+  `vagueAreaLayer`, `onlineAreaLayer`, `selectedPointLayer`, `selectedAreaLayer`,
+  `selectedRingLayer`, `hoveredPointLayer`, `hoveredAreaLayer`, `boundsLayer`.
 - **Two of them are factories, because their paint follows the brand palette**
   (#17): `clusterLayer(palette, mode)` for the cluster count's color and
   `boundsLayer(palette, mode)` for the debug outline. `Map.tsx` memoises each
@@ -124,25 +125,28 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   meets only on request), or one whose street names no place — `hasVagueAddress` reads a
   placeholder, the town's own name, or a "city centre" word (#15). Those show only the
   town, offer no directions, and frame at `VAGUE_ZOOM`.
-- **On the map it is a pin, then a ring, then a dot — one of the three at every zoom.**
-  Below `RING_ZOOM` the listing is the ordinary pin (`vaguePinLayer`); from it, a soft
-  `VAGUE_RADIUS_KM` circle drawn to scale (`vagueRingLayer`); from
-  `RING_MAX_ZOOM`, a fixed-size dot (`vagueDotLayer`). `RING_ZOOM` is where the ring's
-  radius is as wide as the pin and `RING_MAX_ZOOM` where it is as wide as the narrowest map
-  the interface renders in, both at 45° — about zoom 9 and zoom 11.7 for 3km. The selection
-  and hover highlights hand over at `RING_ZOOM` (`MapPoint.vague`) and need no second bound,
-  since their sprite is a fixed size.
-  ⚠ **The ring needs that upper bound because its radius doubles per level.** Past it the
-  stroke is off screen, so an unselected listing was a flat tint carrying no marker — and a
-  tint that answered every click and hover across the map, stacked with its neighbours'. The
-  dot marks the stored point, which is the town's centre rather than the venue; what stops
-  that reading as a doorstep is the panel, which shows only the town and offers no directions.
-- ⚠ **All three read the clustering `events` source, behind `!has point_count`.** So the
-  listing joins a cluster like any other, and never shows a ring while it is counted in a
-  bubble beside it — which a separate, unclustered area source did. The ring is a `circle`
-  layer rather than a polygon: its radius interpolates `exponential` 2 on zoom, exactly
-  Mercator's doubling, divided by each feature's `cosLat`, which `toMapSource` precomputes
-  because an expression cannot read a point's latitude.
+- **The client treats the two alike, everywhere** (owner, 2026-12-03): a resting class and one
+  whose street names no place are one kind (`MapPoint.kind: 'inactive'`), with one look.
+- **On the map it is the area marker, at every zoom, never the ordinary pin** (`vagueAreaLayer`):
+  the cluster bubble, smaller, carrying a white moon glyph instead of a count (`AREA_MARKER_IDS`,
+  `markers.ts`). An online class is the same marker with a monitor glyph (below). The glyph is
+  always white; `darkenForWhite` deepens a fill too light to carry it at 3:1, which is why the
+  selected coral reads darker here than on a pin. It marks the stored point, the town's centre
+  rather than the venue; what stops that reading as a doorstep is the panel, which shows only the
+  town and offers no directions.
+- **The ring is the selection's alone** (`selectedRingLayer`): a soft `VAGUE_RADIUS_KM` circle,
+  to scale, under the selected area marker, at every zoom, in the selected colour with its own
+  colour as its translucent edge. Nothing unselected draws one. Selecting fits that ring with
+  `RING_FIT_PADDING` to spare (`use-map-controller-mapbox.tsx`), rather than flying to a zoom.
+  ⚠ **The ring reads the `selection` source, not the clustering one**, so it shows while the class
+  is still counted in a bubble. It is a `circle` layer rather than a polygon: its radius
+  interpolates `exponential` 2 on zoom, exactly Mercator's doubling, divided by the feature's
+  `cosLat`, which `PointSource` sets because an expression cannot read a point's latitude.
+  ⚠ `PointSource` keys each layer by id: react-map-gl reads a layer's id once, so swapping the
+  props alone left the last kind's layer drawing — a regular class came up as an area marker.
+- ⚠ **Every unselected marker reads the clustering `events` source, behind `!has point_count`.**
+  So the class joins a cluster like any other, and never shows a marker while it is counted in a
+  bubble beside it.
 - It's a text heuristic, because SahajCloud has no such field and requires a street. ⚠ The
   word list is load-bearing until the next Atlas sync: SahajCloud's importer rewrites each
   placeholder street it knows to the town's own name (`VENUE_FIELD_OVERRIDES` in
@@ -423,16 +427,16 @@ map's edges, and the credits, with no controls above them, sit on that inset too
 map's "Close map" floats at the bottom middle. `.mapboxgl-ctrl-top-right` takes the right-hand
 safe area, and moves the whole corner as one; it is not a per-layout rule.
 
-## Online classes are one marker per place, on a source of their own
+## Online classes stand at their city, and cluster like any class
 
-An online class has no point, so `onlinePlaces` (`lib/shape/online-places.ts`) stands it at its
+An online class has no point, so `onlineCentres` (`lib/shape/online-places.ts`) stands it at its
 city: the centre of the in-person classes under that region, read off the whole feed so a place
-never moves with the filters, or the nearest region above it with any. One marker per such place,
-in the unclustered `online` source under the pins (`onlineAreaLayer`): the area bubble, smaller and
-with no count, so it never reads as a cluster. A click opens the class, or `<region>/online` where
-the place holds several; it has no hover popover. ⚠ The centre is an estimate until SahajCloud
-serves a region's own coordinates: a city with only online classes shows at a parent, often its
-country.
+never moves with the filters, or the nearest region above it with any. `toMapSource` gives it that
+point in the clustering `events` source, so it is counted in the bubbles like any class, and drawn
+unclustered as the area marker with a monitor glyph (`onlineAreaLayer`); it has no hover popover.
+Its page frames it as a class with no real place (`useFrameEventOnTop`, `framePlace`): the
+selected area marker and its ring. ⚠ The centre is an estimate until SahajCloud serves a region's
+own coordinates: a city with only online classes shows at a parent, often its country.
 
 ## "Add a class" is a control of its own in the bottom right (#147)
 

@@ -32,7 +32,11 @@ export function usePickedPlaceOnMap(draft: ListingDraft | null) {
       return
     }
     before.current ??= currentCamera()
-    live.current.framePlace({ latitude, longitude, approximate: online })
+    live.current.framePlace(
+      online
+        ? { latitude, longitude, approximate: true, kind: 'online' }
+        : { latitude, longitude, approximate: false },
+    )
   }, [latitude, longitude, online])
 
   useEffect(

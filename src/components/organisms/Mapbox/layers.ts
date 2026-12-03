@@ -1,6 +1,13 @@
+import type { CircleLayerSpecification, ExpressionSpecification } from 'mapbox-gl'
 import type { LayerProps } from 'react-map-gl/mapbox'
 
-import { MARKER_IDS, MARKER_OUTLINE, markerColors, PIN_SIZE, PIN_WIDTH } from './markers'
+import {
+  AREA_MARKER_IDS,
+  MARKER_IDS,
+  markerColors,
+  PIN_SIZE,
+  SELECTED_AREA_MARKER_IDS,
+} from './markers'
 
 import {
   buildScale,
@@ -11,11 +18,7 @@ import {
   type PaletteRoles,
   type ThemeMode,
 } from '@/config/theme/palette'
-import { ringRadiusPx, ringZoom } from '@/lib/camera'
-
-// The narrowest map the interface is drawn at: the inline strip on a 320px phone, less its 16px
-// gutters.
-const NARROWEST_MAP_PX = 288
+import { ringRadiusPx } from '@/lib/camera'
 
 type Props = {
   id: string
@@ -43,11 +46,10 @@ export const LAYER_IDS = {
   selectedArea: 'selected-area',
   hoveredPoint: 'hovered-point',
   hoveredArea: 'hovered-area',
-  vaguePin: 'vague-pin',
-  vagueRing: 'vague-ring',
-  vagueDot: 'vague-dot',
+  vagueArea: 'vague-area',
   bounds: 'selected-bounds',
   onlineArea: 'online-area',
+  selectedRing: 'selected-ring',
 } as const
 
 // The layers that answer clicks and hover, as one stable array: `<ReactMapGL>`
@@ -56,9 +58,7 @@ export const LAYER_IDS = {
 export const INTERACTIVE_LAYER_IDS = [
   LAYER_IDS.cluster,
   LAYER_IDS.unclusteredPoint,
-  LAYER_IDS.vaguePin,
-  LAYER_IDS.vagueRing,
-  LAYER_IDS.vagueDot,
+  LAYER_IDS.vagueArea,
   LAYER_IDS.onlineArea,
 ]
 
@@ -96,12 +96,14 @@ const pinLayout = {
 
 const unclustered = ['!', ['has', 'point_count']]
 const isVague = ['==', ['get', 'vague'], true]
+// An online class, stood at its place's centre (`onlineCentres`): never a pin, as it has no venue.
+const isOnlineClass = ['==', ['get', 'online'], true]
 
 export const unclusteredPointLayer: Props = {
   id: LAYER_IDS.unclusteredPoint,
   type: 'symbol',
   source: 'events',
-  filter: ['all', unclustered, ['!', isVague]],
+  filter: ['all', unclustered, ['!', isVague], ['!', isOnlineClass]],
   layout: pinLayout,
 }
 
@@ -109,121 +111,73 @@ export const unclusteredPointLayer: Props = {
 export const VAGUE_RADIUS_KM = 3
 
 /**
- * Where a listing with no real place stops being a pin and becomes its ring: the zoom at which the
- * ring's radius is as wide as the pin, at a mid latitude. Below it the ring would be a speck, so
- * the listing is a pin like any other; above it a pin would claim a spot the ring says is not
- * known. ⚠ A latitude, not each listing's: a layer's zoom bounds are one number, so the ring
- * appears a little smaller near the equator and a little larger near the poles.
+ * A selected listing with no point of its own draws its area as a soft circle of
+ * `VAGUE_RADIUS_KM`, to scale (`selectedRingLayer`), and never unselected: one is a marker until
+ * the visitor picks it (owner, 2026-12-03). The radius doubles with each zoom, which `exponential`
+ * 2 interpolates exactly, and widens by `1 / cos(latitude)` as Mercator does — `cosLat` rides on
+ * the selection's feature, since an expression cannot read a point's latitude.
  */
-export const RING_ZOOM = ringZoom(VAGUE_RADIUS_KM, PIN_WIDTH * PIN_SIZE, 45)
-
-/**
- * Where the ring stops being a shape and becomes a wash: the zoom at which it is as wide as the
- * narrowest map the interface renders in, so one more level puts its outline off every screen.
- * The radius doubles per level, so without a bound the stroke leaves the viewport and an
- * unselected listing is a flat tint with no marker in it — and a tint that takes every click and
- * hover across the map, stacked with its neighbours'. Above it the ring hands over to a dot.
- */
-export const RING_MAX_ZOOM = ringZoom(VAGUE_RADIUS_KM, NARROWEST_MAP_PX / 2, 45)
-
-/**
- * A listing with no real place, zoomed out: the ordinary pin. It reads the clustering source, so it
- * joins a cluster exactly as any other listing does.
- */
-export const vaguePinLayer: Props = {
-  id: LAYER_IDS.vaguePin,
-  type: 'symbol',
-  source: 'events',
-  maxzoom: RING_ZOOM,
-  filter: ['all', unclustered, isVague],
-  layout: pinLayout,
-}
-
-/**
- * The same listing zoomed in: a soft circle of `VAGUE_RADIUS_KM`, to scale, between
- * `RING_ZOOM` and `RING_MAX_ZOOM`. Also read off the clustering source, so a listing still inside a
- * cluster draws no ring. The radius doubles with each zoom, which `exponential` 2 interpolates
- * exactly, and widens by `1 / cos(latitude)` as Mercator does — `cosLat` is precomputed per
- * feature, since an expression cannot read a point's latitude.
- * A factory, memoised like `clusterLayer`, because the colour follows the brand.
- */
-export const vagueRingLayer = (palette: PaletteRoles, mode: ThemeMode): Props => {
-  const color = markerColors(palette)[MARKER_IDS.point].fill
+// The ring's edge is its own colour, partly see-through, so it reads as the area's limit and not
+// as a second outline beside the pins' black or white one.
+const ringPaint = (color: string, opacity: number): CircleLayerSpecification['paint'] => {
   const atEquator = (zoom: number) => ringRadiusPx(VAGUE_RADIUS_KM, zoom, 0)
 
   return {
-    id: LAYER_IDS.vagueRing,
-    type: 'circle',
-    source: 'events',
-    minzoom: RING_ZOOM,
-    maxzoom: RING_MAX_ZOOM,
-    filter: ['all', unclustered, isVague],
-    paint: {
-      'circle-radius': [
-        'interpolate',
-        ['exponential', 2],
-        ['zoom'],
-        0,
-        ['/', atEquator(0), ['get', 'cosLat']],
-        24,
-        ['/', atEquator(24), ['get', 'cosLat']],
-      ],
-      'circle-color': color,
-      'circle-opacity': 0.14,
-      // The style's own fixed edge, like the pins and bubbles: the ring's fill is
-      // the brand colour, and only its edge changes between the two basemaps.
-      'circle-stroke-color': MARKER_OUTLINE[mode],
-      'circle-stroke-opacity': 0.6,
-      'circle-stroke-width': 1.5,
-      'circle-pitch-alignment': 'map',
-      'circle-pitch-scale': 'map',
-    },
+    'circle-radius': [
+      'interpolate',
+      ['exponential', 2],
+      ['zoom'],
+      0,
+      ['/', atEquator(0), ['get', 'cosLat']],
+      24,
+      ['/', atEquator(24), ['get', 'cosLat']],
+    ],
+    'circle-color': color,
+    'circle-opacity': opacity,
+    'circle-stroke-color': color,
+    'circle-stroke-opacity': 0.6,
+    'circle-stroke-width': 1.5,
+    'circle-pitch-alignment': 'map',
+    'circle-pitch-scale': 'map',
   }
 }
 
+// No `icon-size`: the area art is rasterised at the size it shows (`markers.ts`).
+const areaLayout = {
+  'icon-allow-overlap': true,
+  'icon-ignore-placement': true,
+} as const
+
 /**
- * The same listing zoomed past the ring: the ring's centre, at a fixed size. It keeps the
- * listing on the map, clickable and hoverable, at zooms where the area it stands for is wider
- * than the screen. ⚠ It marks the stored point, which is the town's centre and not the venue —
- * what stops that reading as a doorstep is the panel, which shows only the town and offers no
- * directions. Drawn in the ring's own colours at a fraction of its weight, so it reads as the
- * ring rather than as a second kind of pin. A factory, memoised like `clusterLayer`.
+ * A listing with no real place — resting, or at a street that names none, which the map treats
+ * alike — at every zoom: the area marker with its glyph, at the ring's centre where the ring shows
+ * (owner, 2026-12-03: never the ordinary pin). It keeps the listing clickable and hoverable past
+ * the zoom where the ring is wider than the screen. ⚠ It marks the stored point, the town's
+ * centre and not the venue; what stops that reading as a doorstep is the panel, which shows only
+ * the town and offers no directions.
  */
-export const vagueDotLayer = (palette: PaletteRoles, mode: ThemeMode): Props => {
-  const color = markerColors(palette)[MARKER_IDS.point].fill
-
-  return {
-    id: LAYER_IDS.vagueDot,
-    type: 'circle',
-    source: 'events',
-    minzoom: RING_MAX_ZOOM,
-    filter: ['all', unclustered, isVague],
-    paint: {
-      'circle-radius': 8,
-      'circle-color': color,
-      'circle-opacity': 0.3,
-      'circle-stroke-color': MARKER_OUTLINE[mode],
-      'circle-stroke-opacity': 0.8,
-      'circle-stroke-width': 2,
-    },
-  }
+export const vagueAreaLayer: SymbolLayerProps = {
+  id: LAYER_IDS.vagueArea,
+  type: 'symbol',
+  source: 'events',
+  filter: ['all', unclustered, isVague],
+  layout: {
+    ...areaLayout,
+    'icon-image': AREA_MARKER_IDS.inactive,
+  },
 }
 
 /**
- * A place holding online classes (`onlinePlaces`): the area marker, the bubble a selected online
- * class shows, unselected and smaller, with no count, so it never reads as a cluster. Its own
- * unclustered source: an online class has no point of its own to cluster on.
+ * An online class, at every zoom: the area marker with the online glyph, at its place's centre.
+ * It clusters with the classes around it, and zoomed in it takes the ring a listing with no real
+ * place takes, since its point is a place's centre and not a venue.
  */
 export const onlineAreaLayer: SymbolLayerProps = {
   id: LAYER_IDS.onlineArea,
   type: 'symbol',
-  source: 'online',
-  layout: {
-    'icon-image': MARKER_IDS.cluster,
-    'icon-size': 0.75,
-    'icon-allow-overlap': true,
-    'icon-ignore-placement': true,
-  },
+  source: 'events',
+  filter: ['all', unclustered, isOnlineClass],
+  layout: { ...areaLayout, 'icon-image': AREA_MARKER_IDS.online },
 }
 
 export const selectedPointLayer: SymbolLayerProps = {
@@ -237,6 +191,17 @@ export const selectedPointLayer: SymbolLayerProps = {
   },
 }
 
+// A selected or hovered listing with no point of its own keeps its glyph (`MapPoint.kind`).
+const selectedAreaImage: ExpressionSpecification = [
+  'match',
+  ['get', 'kind'],
+  'online',
+  SELECTED_AREA_MARKER_IDS.online,
+  'inactive',
+  SELECTED_AREA_MARKER_IDS.inactive,
+  MARKER_IDS.clusterSelected,
+]
+
 export const selectedAreaLayer: SymbolLayerProps = {
   id: LAYER_IDS.selectedArea,
   type: 'symbol',
@@ -244,9 +209,22 @@ export const selectedAreaLayer: SymbolLayerProps = {
   layout: {
     'icon-size': 1.25,
     'icon-ignore-placement': true,
-    'icon-image': MARKER_IDS.clusterSelected,
+    'icon-image': selectedAreaImage,
   },
 }
+
+/**
+ * The selected listing's ring, when it has no point of its own: drawn off the selection, so it
+ * shows while the listing is still counted in a cluster, and at every zoom — a selected area stays
+ * marked however close the visitor goes. In the selected colour. A factory, memoised like
+ * `clusterLayer`, because the colour follows the brand.
+ */
+export const selectedRingLayer = (palette: PaletteRoles): Props => ({
+  id: LAYER_IDS.selectedRing,
+  type: 'circle',
+  source: 'selection',
+  paint: ringPaint(markerColors(palette)[MARKER_IDS.pointSelected].fill, 0.2),
+})
 
 // This is the card-hover highlight (issue #44). It reuses the selected
 // marker images — larger and slightly translucent, so the hovered pin
@@ -279,7 +257,7 @@ export const hoveredAreaLayer: SymbolLayerProps = {
   layout: {
     'icon-size': 1.4,
     'icon-ignore-placement': true,
-    'icon-image': MARKER_IDS.clusterSelected,
+    'icon-image': selectedAreaImage,
   },
   paint: {
     'icon-opacity': 0.7,
