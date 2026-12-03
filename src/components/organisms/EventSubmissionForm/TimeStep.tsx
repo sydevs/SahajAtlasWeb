@@ -5,7 +5,7 @@ import type { TranslationKey } from '@/types/i18next'
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 
-import { type StepProps, ListingPreview } from './fields'
+import { type StepProps, DraftField, ListingPreview } from './fields'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Input } from '@/components/atoms/Input'
@@ -222,28 +222,22 @@ export function TimeStep({
             {t(repeating ? 'submit.when.ends_toggle' : 'submit.when.multi_day')}
           </Checkbox>
           {draft.endsOn && (
-            <FormField
+            <DraftField
+              draft={draft}
               error={
                 errors.endDate &&
                 t(repeating ? 'submit.errors.last_date' : 'submit.errors.last_day')
               }
-              htmlFor="submit-end-date"
+              field="endDate"
+              input={{
+                min: repeating
+                  ? draft.firstDate
+                  : DateTime.fromISO(draft.firstDate).plus({ days: 1 }).toISODate()!,
+                type: 'date',
+              }}
               label={t(repeating ? 'submit.when.last_class' : 'submit.when.last_day')}
-            >
-              {(control) => (
-                <Input
-                  {...control}
-                  min={
-                    repeating
-                      ? draft.firstDate
-                      : DateTime.fromISO(draft.firstDate).plus({ days: 1 }).toISODate()!
-                  }
-                  type="date"
-                  value={draft.endDate}
-                  onChange={(event) => onChange({ endDate: event.target.value })}
-                />
-              )}
-            </FormField>
+              onChange={onChange}
+            />
           )}
         </div>
       )}
@@ -269,20 +263,15 @@ export function TimeStep({
         </FormField>
       )}
 
-      <FormField
+      <DraftField
+        draft={draft}
         error={errors.startTime && t('submit.errors.start_time')}
-        htmlFor="submit-start-time"
+        field="startTime"
+        input={{ type: 'time' }}
         label={t('submit.when.start_time')}
-      >
-        {(control) => (
-          <Input
-            {...control}
-            type="time"
-            value={draft.startTime}
-            onChange={(event) => setStart(event.target.value)}
-          />
-        )}
-      </FormField>
+        onChange={onChange}
+        onSet={setStart}
+      />
 
       {/* How long it runs is measured from the start, so it waits for one. */}
       {draft.startTime && (
@@ -313,25 +302,19 @@ export function TimeStep({
           </FormField>
 
           {draft.customEnd && (
-            <FormField
+            <DraftField
+              draft={draft}
               error={errors.endTime && t('submit.errors.end_time')}
+              field="endTime"
               help={
                 minutes !== null && draft.endTime < draft.startTime
                   ? t('submit.when.overnight')
                   : undefined
               }
-              htmlFor="submit-end-time"
+              input={{ type: 'time' }}
               label={t('submit.when.end_time')}
-            >
-              {(control) => (
-                <Input
-                  {...control}
-                  type="time"
-                  value={draft.endTime}
-                  onChange={(event) => onChange({ endTime: event.target.value })}
-                />
-              )}
-            </FormField>
+              onChange={onChange}
+            />
           )}
         </>
       )}

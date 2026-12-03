@@ -7,11 +7,9 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MapPin, Monitor } from 'lucide-react'
 
-import { type StepProps, CONTACT_MAX, ListingPreview, RowAction } from './fields'
-import { useTextChecks } from './use-checks'
+import { type StepProps, CONTACT_MAX, DraftField, ListingPreview, RowAction } from './fields'
 
 import { reveal } from '@/components/atoms/Drawer/reveal'
-import { Input } from '@/components/atoms/Input'
 import { RadioGroup } from '@/components/atoms/RadioGroup'
 import { EventFacts } from '@/components/molecules/EventFacts'
 import { FormField } from '@/components/molecules/FormField'
@@ -48,8 +46,6 @@ export function PlaceStep({
   onPick: (key: 'address' | 'city') => (feature: GeocodingFeature) => void
 }) {
   const { t } = useTranslation()
-  const venueChecks = useTextChecks(checks, 'venueName', draft)
-  const roomChecks = useTextChecks(checks, 'room', draft)
   const strings = useEventDisplay(useMemo(() => placeReadBack(listing), [listing]))
   // An online line names its host city whatever is picked, so it waits for the pick, as an
   // address does.
@@ -104,39 +100,28 @@ export function PlaceStep({
               />
             )}
           </FormField>
-          <FormField
+          <DraftField
             optional
-            {...venueChecks}
+            checks={checks}
+            draft={draft}
+            field="venueName"
             help={t('submit.where.venue_name_help')}
-            htmlFor="submit-venue-name"
+            input={{
+              maxLength: CONTACT_MAX,
+              placeholder: t('submit.where.venue_name_placeholder'),
+            }}
             label={t('submit.where.venue_name_label')}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                maxLength={CONTACT_MAX}
-                placeholder={t('submit.where.venue_name_placeholder')}
-                value={draft.venueName}
-                onChange={(event) => onChange({ venueName: event.target.value })}
-              />
-            )}
-          </FormField>
-          <FormField
+            onChange={onChange}
+          />
+          <DraftField
             optional
-            {...roomChecks}
-            htmlFor="submit-room"
+            checks={checks}
+            draft={draft}
+            field="room"
+            input={{ maxLength: CONTACT_MAX, placeholder: t('submit.where.room_placeholder') }}
             label={t('submit.where.room_floor_label')}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                maxLength={CONTACT_MAX}
-                placeholder={t('submit.where.room_placeholder')}
-                value={draft.room}
-                onChange={(event) => onChange({ room: event.target.value })}
-              />
-            )}
-          </FormField>
+            onChange={onChange}
+          />
         </>
       ) : (
         <>
@@ -160,24 +145,16 @@ export function PlaceStep({
               />
             )}
           </FormField>
-          <FormField
+          <DraftField
+            draft={draft}
             error={errors.onlineUrl && t('submit.errors.online_url')}
+            field="onlineUrl"
             help={t(keepsLink ? 'submit.where.online_url_keep' : 'submit.where.online_url_help')}
-            htmlFor="submit-online-url"
+            input={{ inputMode: 'url', placeholder: 'https://', type: 'url' }}
             label={t('submit.where.online_url_label')}
             optional={keepsLink}
-          >
-            {(control) => (
-              <Input
-                {...control}
-                inputMode="url"
-                placeholder="https://"
-                type="url"
-                value={draft.onlineUrl}
-                onChange={(event) => onChange({ onlineUrl: event.target.value })}
-              />
-            )}
-          </FormField>
+            onChange={onChange}
+          />
         </>
       )}
 
