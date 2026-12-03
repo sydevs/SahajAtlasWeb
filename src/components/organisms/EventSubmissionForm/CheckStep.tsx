@@ -119,7 +119,7 @@ export function CheckStep({
 }: CheckStepProps) {
   const { t } = useTranslation()
   const strings = useEventDisplay(listing)
-  const lines = useLines()(draft, strings)
+  const lines = useLines(draft, strings)
 
   return (
     <div className="flex flex-col gap-6">
@@ -195,40 +195,37 @@ export function CheckStep({
 type Lines = Record<string, string>
 
 /** Each line of a listing as words, from a draft and the display strings of what it publishes. */
-function useLines() {
+function useLines(from: ListingDraft, display: EventDisplayStrings): Lines {
   const { t } = useTranslation()
   const { formatLocale, languageLabel } = useLocale()
+  const { primary, time } = display.surfaces.page.when
+  const online = from.eventType === 'online'
 
-  return (from: ListingDraft, display: EventDisplayStrings): Lines => {
-    const { primary, time } = display.surfaces.page.when
-    const online = from.eventType === 'online'
-
-    return {
-      title: from.title.trim(),
-      when: from.startTime ? [primary, time].filter(Boolean).join(' · ') : '',
-      last:
-        from.endsOn && from.endDate
-          ? formatDate(from.endDate, formatLocale)
-          : t('submit.summary.no_end'),
-      zone: zoneCity(from.timeZone),
-      where: online
-        ? from.city
-          ? t('submit.review.online_line', { city: from.city.city ?? from.city.label })
-          : ''
-        : (from.address?.label ?? ''),
-      venue: online ? '' : from.venueName.trim(),
-      room: online ? '' : from.room.trim(),
-      link: online ? from.onlineUrl.trim() : '',
-      languages: from.languages.map(languageLabel).join(', '),
-      contact: from.showContact
-        ? [from.contactName, from.contactPhone, from.contactEmail]
-            .map((part) => part.trim())
-            .filter(Boolean)
-            .join(' · ')
-        : '',
-      description: from.description.trim(),
-      website: from.website.trim(),
-    }
+  return {
+    title: from.title.trim(),
+    when: from.startTime ? [primary, time].filter(Boolean).join(' · ') : '',
+    last:
+      from.endsOn && from.endDate
+        ? formatDate(from.endDate, formatLocale)
+        : t('submit.summary.no_end'),
+    zone: zoneCity(from.timeZone),
+    where: online
+      ? from.city
+        ? t('submit.review.online_line', { city: from.city.city ?? from.city.label })
+        : ''
+      : (from.address?.label ?? ''),
+    venue: online ? '' : from.venueName.trim(),
+    room: online ? '' : from.room.trim(),
+    link: online ? from.onlineUrl.trim() : '',
+    languages: from.languages.map(languageLabel).join(', '),
+    contact: from.showContact
+      ? [from.contactName, from.contactPhone, from.contactEmail]
+          .map((part) => part.trim())
+          .filter(Boolean)
+          .join(' · ')
+      : '',
+    description: from.description.trim(),
+    website: from.website.trim(),
   }
 }
 
@@ -343,7 +340,7 @@ function Changes({
   const { formatLocale } = useLocale()
   const { baseDraft, report } = correction
   // Only a correction has a published class to read its Was lines from.
-  const baseLines = useLines()(baseDraft, useEventDisplay(correction.event))
+  const baseLines = useLines(baseDraft, useEventDisplay(correction.event))
   const blank = (value: string) => value || t('submit.changes.removed')
   const changes: SummaryListRow[] = CHANGE_ROWS.filter((row) => changed(row, draft, baseDraft)).map(
     (row) => {
@@ -360,29 +357,24 @@ function Changes({
     },
   )
   const day = (iso: string) => formatDate(iso, formatLocale)
-  const reports: [ReportIntent, string][] = [
-    ...(report.stopped
-      ? [
-          [
-            'stopped',
-            report.lastClass
-              ? t('submit.changes.report_last', { date: day(report.lastClass) })
-              : t('submit.changes.report_last_unknown'),
-          ] as [ReportIntent, string],
-        ]
-      : []),
-    ...(report.nobodyOn !== null
-      ? [
-          [
-            'nobody',
-            report.nobodyOn
-              ? t('submit.changes.nobody_on', { date: day(report.nobodyOn) })
-              : t('submit.changes.report_info'),
-          ] as [ReportIntent, string],
-        ]
-      : []),
-    ...(report.other !== null ? [['other', report.other] as [ReportIntent, string]] : []),
-  ]
+  // One entry per answer, in the order Check lists them; `null` is an answer not given.
+  const reported: Record<ReportIntent, string | null> = {
+    stopped: report.stopped
+      ? report.lastClass
+        ? t('submit.changes.report_last', { date: day(report.lastClass) })
+        : t('submit.changes.report_last_unknown')
+      : null,
+    nobody:
+      report.nobodyOn !== null
+        ? report.nobodyOn
+          ? t('submit.changes.nobody_on', { date: day(report.nobodyOn) })
+          : t('submit.changes.report_info')
+        : null,
+    other: report.other,
+  }
+  const reports = Object.entries(reported).filter(
+    (entry): entry is [ReportIntent, string] => entry[1] !== null,
+  )
   const rows: SummaryListRow[] = [
     ...changes,
     ...reports.map(([intent, value]): SummaryListRow => {
