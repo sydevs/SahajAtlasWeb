@@ -122,6 +122,10 @@ const toMapSource = (features: Geojson['features']): FeatureCollection<Geometry>
 const DEBUG_BOUNDARY = false
 const DEBUG_PADDING = false
 
+// Under the 38px bubble on purpose, so more separate clusters show at once; neighbouring
+// bubbles may touch. The owner picked it by eye over 35px and 15px.
+const CLUSTER_RADIUS_PX = 25
+
 // This renders a single emphasized point — the committed `selection` or the
 // transient card `hover` — as its own GeoJSON source. This way, the sprite
 // shows even when the base pin sits inside a cluster. `MapPoint.approximate`
@@ -599,7 +603,7 @@ export function Mapbox({
           <Source
             cluster={true}
             clusterMaxZoom={14}
-            clusterRadius={50}
+            clusterRadius={CLUSTER_RADIUS_PX}
             data={filtered}
             id="events"
             type="geojson"

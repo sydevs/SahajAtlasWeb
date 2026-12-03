@@ -64,30 +64,42 @@ export function FixStep({ onAnswer }: { onAnswer: (intent: FixIntent) => void })
   )
 }
 
-const TITLES: Record<ReportIntent, TranslationKey> = {
-  stopped: 'submit.note.stopped_title',
-  nobody: 'submit.note.nobody_title',
-  other: 'submit.note.other_title',
-}
-
-const PLACEHOLDERS: Record<ReportIntent, TranslationKey> = {
-  stopped: 'submit.note.stopped_placeholder',
-  nobody: 'submit.note.nobody_placeholder',
-  other: 'submit.note.other_placeholder',
-}
-
-/** Each report keeps its own words, so answering a second one starts it blank. */
-const NOTE_FIELDS = {
-  stopped: 'stoppedNote',
-  nobody: 'nobodyNote',
-  other: 'other',
-} as const satisfies Record<ReportIntent, keyof ListingReport>
-
-const INTROS: Record<ReportIntent, TranslationKey | undefined> = {
-  stopped: 'submit.note.stopped_intro',
-  nobody: 'submit.note.nobody_intro',
-  other: undefined,
-}
+/**
+ * What each report asks and where its words go. `field` is its own, so answering a second report
+ * starts blank; `changeTitle` is the line Check reads it back on.
+ */
+export const REPORTS = {
+  stopped: {
+    title: 'submit.note.stopped_title',
+    placeholder: 'submit.note.stopped_placeholder',
+    intro: 'submit.note.stopped_intro',
+    changeTitle: 'submit.changes.stopped',
+    field: 'stoppedNote',
+  },
+  nobody: {
+    title: 'submit.note.nobody_title',
+    placeholder: 'submit.note.nobody_placeholder',
+    intro: 'submit.note.nobody_intro',
+    changeTitle: 'submit.changes.nobody',
+    field: 'nobodyNote',
+  },
+  other: {
+    title: 'submit.note.other_title',
+    placeholder: 'submit.note.other_placeholder',
+    intro: undefined,
+    changeTitle: 'submit.changes.other',
+    field: 'other',
+  },
+} as const satisfies Record<
+  ReportIntent,
+  {
+    title: TranslationKey
+    placeholder: TranslationKey
+    intro: TranslationKey | undefined
+    changeTitle: TranslationKey
+    field: keyof ListingReport
+  }
+>
 
 /**
  * A report no field holds: the class has stopped, nobody was there, or something else. What it
@@ -108,11 +120,11 @@ export function NoteStep({
   onReport: (patch: Partial<ListingReport>) => void
 }) {
   const { t } = useTranslation()
-  const intro = INTROS[intent]
+  const { title, placeholder, intro, field } = REPORTS[intent]
 
   return (
     <div className="flex flex-col gap-5">
-      <StepHeading intro={intro && t(intro)} title={t(TITLES[intent])} />
+      <StepHeading intro={intro && t(intro)} title={t(title)} />
 
       {intent === 'stopped' && (
         <FormField as="fieldset" label={t('submit.note.last_question')} name="submit-last-known">
@@ -166,10 +178,10 @@ export function NoteStep({
           <Textarea
             {...control}
             maxLength={userSubmissionValueMax('note')}
-            placeholder={t(PLACEHOLDERS[intent])}
+            placeholder={t(placeholder)}
             rows={3}
-            value={report[NOTE_FIELDS[intent]] ?? ''}
-            onChange={(event) => onReport({ [NOTE_FIELDS[intent]]: event.target.value })}
+            value={report[field] ?? ''}
+            onChange={(event) => onReport({ [field]: event.target.value })}
           />
         )}
       </FormField>

@@ -504,24 +504,25 @@ job's `--no-shell`.
 refuses a pin that is not an exact version: a step output is repository text, and a newline inside
 one forges further outputs on a fork's pull request.
 
-| scenario (`tests/browser/`)                                       | host page              | watched failing against                                                                    |
-| ----------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
-| the map embed boots, lists, draws its map                         | `full-map.html`        | no Mapbox token passed to the map                                                          |
-| expanded: browse in, then Back retraces it                        | `full-map.html`        | Back climbing to the parent instead of going back                                          |
-| a deep link opens inline; Back climbs past places holding only it | `full-map.html?atlas=` | Back going `navigate(-1)` at depth 0 (#89)                                                 |
-| a place holding one class opens it, and Back does not re-enter it | `full-map.html?atlas=` | a climb landing back in the class it left                                                  |
-| `map=false` lists and draws no map                                | `sidebar-mapless.html` | the map rendered whatever `hasMap` said                                                    |
-| a sized slot opens inline, grows, and expands                     | `sidebar-map.html`     | the compact card the inline embed replaced                                                 |
-| a box too small shows "Expand map" alone                          | `too-narrow.html`      | the full inline atlas rendered in a 220px column                                           |
-| the expanded map and the panel inside it are named apart          | `sidebar-map.html`     | the map's dialog taking the widget's own name, as the panel does                           |
-| host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped                       |
-| registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)                           |
-| a place's calendar, its Week by name, and List back to the place  | `full-map.html?atlas=` | the List switch stacking the place again instead of stepping back                          |
-| Escape collapses the phone sheet, and Show more reopens it        | the standalone page    | the sheet machine's toggle leaving the sheet at its peek                                   |
-| Escape back from a country leaves the first screen open           | the standalone page    | vaul's post-close reset taken as a stop, collapsing the landed view                        |
-| Escape closes the expanded map rather than going back             | `full-map.html`        | the Escape ladder dismissing the stack before closing the map                              |
-| a place's own subtitle holds its band while its classes arrive    | `full-map.html?atlas=` | the loading chrome drawing no subtitle, leaving the header band 20px short (#494)          |
-| the calendar's Week loads in the panel and the shape it opens in  | `full-map.html?atlas=` | the chrome standing for the Month: the wide panel, one control row and a month grid (#576) |
+| scenario (`tests/browser/`)                                                       | host page                     | watched failing against                                                                                |
+| --------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------ |
+| the map embed boots, lists, draws its map                                         | `full-map.html`               | no Mapbox token passed to the map                                                                      |
+| expanded: browse in, then Back retraces it                                        | `full-map.html`               | Back climbing to the parent instead of going back                                                      |
+| a deep link opens inline; Back climbs past places holding only it                 | `full-map.html?atlas=`        | Back going `navigate(-1)` at depth 0 (#89)                                                             |
+| a place holding one class opens it, and Back does not re-enter it                 | `full-map.html?atlas=`        | a climb landing back in the class it left                                                              |
+| `map=false` lists and draws no map                                                | `sidebar-mapless.html`        | the map rendered whatever `hasMap` said                                                                |
+| a sized slot opens inline, grows, and expands                                     | `sidebar-map.html`            | the compact card the inline embed replaced                                                             |
+| a box too small shows "Expand map" alone                                          | `too-narrow.html`             | the full inline atlas rendered in a 220px column                                                       |
+| the expanded map and the panel inside it are named apart                          | `sidebar-map.html`            | the map's dialog taking the widget's own name, as the panel does                                       |
+| host CSS does not reach the widget                                                | `hostile-css.html`            | no shadow root (#236); the baseline's `letter-spacing` reset dropped                                   |
+| registration accepted, and failing with a 500                                     | `sidebar-mapless.html`        | a drifted create envelope; the thank-you shown on failure (#103)                                       |
+| a place's calendar, its Week by name, and List back to the place                  | `full-map.html?atlas=`        | the List switch stacking the place again instead of stepping back                                      |
+| Escape collapses the phone sheet, and Show more reopens it                        | the standalone page           | the sheet machine's toggle leaving the sheet at its peek                                               |
+| Escape back from a country leaves the first screen open                           | the standalone page           | vaul's post-close reset taken as a stop, collapsing the landed view                                    |
+| Escape closes the expanded map rather than going back                             | `full-map.html`               | the Escape ladder dismissing the stack before closing the map                                          |
+| a place's own subtitle holds its band while its classes arrive                    | `full-map.html?atlas=`        | the loading chrome drawing no subtitle, leaving the header band 20px short (#494)                      |
+| the calendar's Week loads in the panel and the shape it opens in                  | `full-map.html?atlas=`        | the chrome standing for the Month: the wide panel, one control row and a month grid (#576)             |
+| `map=false` asks Mapbox nothing until an address is typed in the add-a-class flow | `sidebar-mapless.html?atlas=` | a lookup fired on the field's mount; the geocoder falling back, so typing reaches Mapbox at all (#147) |
 
 ### Why hermetic: it answers the missing-backend problem
 

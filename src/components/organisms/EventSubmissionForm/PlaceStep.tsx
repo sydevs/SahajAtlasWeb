@@ -18,7 +18,7 @@ import { FormField } from '@/components/molecules/FormField'
 import { MapSearch, type MapSearchProps } from '@/components/organisms/Mapbox/MapSearch'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
-import { placeReadBack } from '@/lib/event-submission'
+import { draftPlace, placeReadBack } from '@/lib/event-submission'
 
 /**
  * Place: in person or online, then where. In person asks the address, the building's own name
@@ -53,7 +53,7 @@ export function PlaceStep({
   const strings = useEventDisplay(useMemo(() => placeReadBack(listing), [listing]))
   // An online line names its host city whatever is picked, so it waits for the pick, as an
   // address does.
-  const placed = draft.eventType === 'online' ? draft.city : draft.address
+  const placed = draftPlace(draft)
 
   return (
     <div className="flex flex-col gap-5">
