@@ -1,6 +1,7 @@
 import type { AttributionControl, IControl, Map as MapboxMap } from 'mapbox-gl'
+import type { ControlPosition } from 'react-map-gl/mapbox'
 
-import { memo, type ReactNode, useEffect } from 'react'
+import { memo, type ReactNode, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useControl } from 'react-map-gl/mapbox'
 
@@ -20,8 +21,7 @@ class ControlCorner implements IControl {
   private readonly root = document.createElement('div')
 
   constructor(private readonly attribution: AttributionControl) {
-    // 12px in from the edges, as the action across the map is (`ActionSlot`): change the two
-    // together. The top inset also clears a phone's status bar where `viewport-fit=cover` runs
+    // 12px in from the edges, as every `MapSlot` corner is: change them together. The top inset also clears a phone's status bar where `viewport-fit=cover` runs
     // the map beneath it. ⚠ The 10px gap is the credits' 44px tap area overhanging its 24px
     // button on a touch screen: any less and the button above it takes the shared pixels.
     this.root.className =
@@ -67,13 +67,12 @@ export const MapCorner = memo(function MapCorner({ children }: { children?: Reac
   return children ? createPortal(children, corner.slot) : null
 })
 
-/** The map's one action, in the bottom-left corner: the inline map's "Expand map". */
-class ActionSlot implements IControl {
+/** An empty Mapbox control: a box in one of the map's corners that React portals into. */
+class Slot implements IControl {
   readonly slot = document.createElement('div')
 
-  constructor() {
-    // The corner's own 12px inset (`ControlCorner`).
-    this.slot.className = 'pointer-events-auto mb-3 ml-3'
+  constructor(className: string) {
+    this.slot.className = className
   }
 
   onAdd() {
@@ -86,11 +85,39 @@ class ActionSlot implements IControl {
 }
 
 /**
- * Places `children` in the map's bottom-left corner through Mapbox's own control placement, the
- * same inset in from the edges as the top-right corner's.
+ * Places `children` in one of the map's corners through Mapbox's own control placement, so
+ * Mapbox's corner stacks it with whatever else it holds and no stylesheet rule moves it
+ * (`docs/rules/mapbox.md`). Every corner of ours but the top right is one of these.
+ *
+ * ⚠ `position` and `className` are read once, when the control is constructed: Mapbox exposes no
+ * setter for a control's corner, so neither follows a later render.
+ *
+ * Memoised, as the top-right corner is: the map re-renders on every hover and camera write, and
+ * what sits in these corners is the heaviest thing it would otherwise redraw each time.
  */
-export const MapAction = memo(function MapAction({ children }: { children: ReactNode }) {
-  const action = useControl(() => new ActionSlot(), { position: 'bottom-left' })
+export const MapSlot = memo(function MapSlot({
+  position,
+  className,
+  children,
+}: {
+  position: ControlPosition
+  /** The inset in from the map's edges, 12px like the top-right corner's unless something else
+   *  in that corner says otherwise. */
+  className: string
+  children: ReactNode
+}) {
+  const [slot] = useState(() => new Slot(`pointer-events-auto ${className}`))
 
-  return createPortal(children, action.slot)
+  useControl(() => slot, { position })
+
+  return createPortal(children, slot.slot)
+})
+
+/** The map's one action, in the bottom-left corner: the inline map's "Expand map". */
+export const MapAction = memo(function MapAction({ children }: { children: ReactNode }) {
+  return (
+    <MapSlot className="mb-3 ml-3" position="bottom-left">
+      {children}
+    </MapSlot>
+  )
 })

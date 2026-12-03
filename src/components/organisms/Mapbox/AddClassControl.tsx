@@ -1,29 +1,10 @@
-import type { IControl } from 'mapbox-gl'
-
-import { createPortal } from 'react-dom'
-import { useControl } from 'react-map-gl/mapbox'
 import { Plus } from 'lucide-react'
+
+import { MapSlot } from './MapCorner'
 
 import { Button } from '@/components/atoms/Button'
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useAddClassButton } from '@/hooks/use-add-class-link'
-
-/** An empty Mapbox control: a slot in a corner that React portals the button into. */
-class ControlSlot implements IControl {
-  readonly slot = document.createElement('div')
-
-  constructor() {
-    this.slot.className = 'pointer-events-auto mr-4 mb-2'
-  }
-
-  onAdd() {
-    return this.slot
-  }
-
-  onRemove() {
-    this.slot.remove()
-  }
-}
 
 /**
  * "Add a class" at the map's bottom right, on a wide map (#147): a host on a computer finds the
@@ -40,20 +21,20 @@ export function AddClassControl() {
 // Mounted only while the button shows, so the control leaves the map's corner with it.
 function AddClassButton({ href, label, name }: { href: string; label: string; name: string }) {
   const navigate = useAtlasNavigate()
-  const control = useControl(() => new ControlSlot(), { position: 'bottom-right' })
 
-  return createPortal(
-    <Button
-      aria-label={name}
-      className="shadow-lg"
-      color="primary"
-      radius="full"
-      variant="solid"
-      onClick={() => navigate(href)}
-    >
-      <Plus aria-hidden size={20} />
-      {label}
-    </Button>,
-    control.slot,
+  return (
+    <MapSlot className="mr-3 mb-3" position="bottom-right">
+      <Button
+        aria-label={name}
+        className="shadow-lg"
+        color="primary"
+        radius="full"
+        variant="solid"
+        onClick={() => navigate(href)}
+      >
+        <Plus aria-hidden size={20} />
+        {label}
+      </Button>
+    </MapSlot>
   )
 }

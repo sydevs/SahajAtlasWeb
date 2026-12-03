@@ -416,16 +416,18 @@ collapsed form — its own information button, which `compact` renders — and s
 any other placement must be reviewed and approved by Mapbox, so the credits
 cannot move into a menu of ours, and cannot be redrawn as one of our Buttons.
 
-⚠ The top-right corner is `MapCorner`'s, so nothing else of ours may sit there. The inline
-map's "Expand map" is the map's one action, bottom LEFT, and Mapbox places it too: `MapAction`
-is a `useControl` in that corner, so no stylesheet rule positions it. Both sit 12px in from the
-map's edges, and the credits, with no controls above them, sit on that inset too. The expanded
+⚠ The top-right corner is `MapCorner`'s, so nothing else of ours may sit there. Every other
+corner of ours is a `MapSlot` (`MapCorner.tsx`), one empty `IControl` taking the corner and the
+inset: the inline map's "Expand map" is the map's one action, bottom LEFT (`MapAction`), and "Add
+a class" is the bottom right. So Mapbox places each and no stylesheet rule positions one. All of
+them sit 12px in from the map's edges, and the credits, with no controls above them, sit on that
+inset too. The expanded
 map's "Close map" floats at the bottom middle. `.mapboxgl-ctrl-top-right` takes the right-hand
 safe area, and moves the whole corner as one; it is not a per-layout rule.
 
 ## "Add a class" is a control of its own in the bottom right (#147)
 
-`AddClassControl` is one more `useControl`, at `position: 'bottom-right'`: Mapbox's corner stacks
+`AddClassControl` is one more `MapSlot`, at `position: 'bottom-right'`: Mapbox's corner stacks
 it above the wordmark, so no stylesheet rule places it, as for the corner above. It shows on a
 wide map only (`useAddClassButton`, `hooks/use-add-class-link.ts`): the phone sheet's peek covers
 that corner, and it steps aside while the flow is open, and under the full-width calendar and the
