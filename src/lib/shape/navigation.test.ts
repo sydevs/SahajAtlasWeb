@@ -180,6 +180,22 @@ describe('backStep — closing the filters', () => {
     })
   })
 
+  // The Week is the calendar on a second route (#576), and its own list is the filtered classes
+  // just as the Month's is — a path comparison sent these answers to `/search` instead.
+  it('returns to the Week the overlay covers, not to the search', () => {
+    expect(backStep({ pathname: '/calendar/week/filters', search: '?days=2' })).toEqual({
+      to: '/calendar/week?days=2',
+      how: 'replace',
+    })
+    expect(
+      backStep({
+        pathname: '/calendar/week/filters',
+        search: '?days=2&week=2026-12-29',
+        state: { depth: 2, from: '/calendar/week?week=2026-12-29' },
+      }),
+    ).toEqual({ to: '/calendar/week?days=2&week=2026-12-29', how: 'history' })
+  })
+
   it('closes like any view with nothing answered', () => {
     expect(backStep({ pathname: '/gb/filters', state: { depth: 1, from: '/gb' } })).toEqual({
       to: '/gb',
@@ -318,7 +334,10 @@ describe('cameFrom', () => {
     const from = (state: unknown) => ({ state })
 
     expect(
-      cameFrom(from({ depth: 1, from: '/calendar?region=gb&view=week' }), '/calendar?region=gb'),
+      cameFrom(
+        from({ depth: 1, from: '/calendar?region=gb&week=2026-12-04' }),
+        '/calendar?region=gb',
+      ),
     ).toBe(true)
     expect(cameFrom(from({ depth: 1, from: '/gb' }), '/calendar')).toBe(false)
     // A fresh deep link has no step to go back to, and a host's own state is not ours.

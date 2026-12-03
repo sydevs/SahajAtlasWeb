@@ -5,6 +5,7 @@ import { test as base, expect } from '@playwright/test'
 
 import { CHALLENGE_PAGE, CHALLENGE_PATH } from '../../src/mocks/challenge-page'
 import { answerSahajCloud } from '../../src/mocks/sahajcloud'
+import { routeToParam } from '../../src/lib/shape/routing'
 
 import { LANE_API_ORIGIN, LANE_PORT } from './lane.mjs'
 
@@ -17,9 +18,13 @@ export const widget = (page: Page) => page.locator('sahaj-atlas')
 /** The widget's route, off the host page's own URL — `null` when the widget has none there. */
 export const atlasRoute = (page: Page) => new URL(page.url()).searchParams.get('atlas')
 
-/** One of the review server's host pages (`scripts/serve-embed-review.mjs`), at a route. */
+/**
+ * One of the review server's host pages (`scripts/serve-embed-review.mjs`), at a route. Encoded
+ * through the app's own `routeToParam`, so a route carrying its own query reaches the widget as
+ * the address a real host page would carry rather than as a second top-level parameter.
+ */
 export const hostPage = (name: string, route?: string) =>
-  `/__review/${name}${route ? `?atlas=${route}` : ''}`
+  `/__review/${name}${route ? `?atlas=${routeToParam(route)}` : ''}`
 
 /**
  * Fills a snapshot string the way i18next does for this widget (`%{name}`), so a spec reads the

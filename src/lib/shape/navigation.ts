@@ -233,9 +233,18 @@ export const loneClassExit = (
   return undefined
 }
 
-/** Whether a view's own list is the filtered classes, so answers rewrite its query in place. */
-export const listsFilteredClasses = (pathname: string): boolean =>
-  pathname === '/search' || pathname === '/calendar'
+/**
+ * Whether a view's own list is the filtered classes, so answers rewrite its query in place.
+ *
+ * Read off the stack rather than compared against a path, because the calendar has two routes
+ * since #576 and `/calendar/week` is as much the calendar as `/calendar` is. Equality here sent
+ * the Week's filter answers to `/search` instead of back to the Week.
+ */
+export const listsFilteredClasses = (pathname: string): boolean => {
+  const kind = resolveStack(pathname).at(-1)?.kind
+
+  return kind === 'search' || kind === 'calendar'
+}
 
 /**
  * The region a path is about, or `null` off one: `/gb/south-east/london` → `london`.

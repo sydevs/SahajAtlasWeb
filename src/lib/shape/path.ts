@@ -6,7 +6,9 @@
  * back-navigation.
  */
 import type { BBox } from 'geojson'
+import type { CalendarViewName } from './calendar-view'
 
+import { WEEK_SEGMENT, isFullWidthCalendarView } from './calendar-view'
 import { type EventFilters, filtersFromParams, filtersToParams } from './filters'
 
 /**
@@ -296,7 +298,8 @@ export const resolvePath = (pathname: string): ResolvedPath => {
 /**
  * Words that are never a region slug. `search` / `calendar` / `filters` / `register`
  * / `online` are our own routed views (a CMS region slug can never silently shadow
- * them — this guard prevents that). `share` was one, and stays so an old share link
+ * them — this guard prevents that). `week` is the calendar's second view, a segment
+ * under `/calendar` alone and no drawer of its own. `share` was one, and stays so an old share link
  * opens its class rather than a region called "share". `preview` is the live-preview
  * boot route, now kept for `user-submissions` alone — every other document previews at
  * its own page (issue #40, and `config/live-preview/protocol.ts`). It carries no drawer.
@@ -306,6 +309,7 @@ export const resolvePath = (pathname: string): ResolvedPath => {
 export const RESERVED_SLUGS = new Set([
   'search',
   'calendar',
+  WEEK_SEGMENT,
   'filters',
   'register',
   'share',
@@ -320,7 +324,7 @@ export const RESERVED_SLUGS = new Set([
 /** One open drawer, derived from a path prefix. The DrawerStack renders one per entry. */
 export type StackEntry =
   | { kind: 'search'; path: string }
-  | { kind: 'calendar'; path: string }
+  | { kind: 'calendar'; path: string; view: CalendarViewName }
   | { kind: 'filters'; path: string }
   | { kind: 'region'; slug: string; path: string }
   | { kind: 'event'; id: number; path: string }
@@ -349,8 +353,19 @@ export const resolveStack = (pathname: string): StackEntry[] => {
     const word = decoded.toLowerCase()
 
     if (word === 'search') entries.push({ kind: 'search', path })
-    else if (word === 'calendar') entries.push({ kind: 'calendar', path })
-    else if (word === 'filters') entries.push({ kind: 'filters', path })
+    else if (word === 'calendar') entries.push({ kind: 'calendar', path, view: 'month' })
+    else if (word === WEEK_SEGMENT) {
+      // The Week is the calendar's own second route, not a drawer over it, so it moves the
+      // calendar entry rather than adding one. Anywhere else the word names nothing.
+      const calendar = entries.at(-1)
+
+      if (calendar?.kind === 'calendar') {
+        calendar.view = 'week'
+        calendar.path = path
+      }
+
+      return
+    } else if (word === 'filters') entries.push({ kind: 'filters', path })
     else if (word === 'register') entries.push({ kind: 'register', eventPath: parentPath, path })
     else if (word === 'online')
       entries.push({ kind: 'online', regionSlug: safeDecode(segments[i - 1] ?? ''), path })
@@ -459,6 +474,29 @@ export const isFilterOverlay = (entries: StackEntry[], hasMap = true): boolean =
   hasMap && entries.at(-1)?.kind === 'filters' && entries.at(-2)?.kind === 'calendar'
 
 /**
+ * Whether the calendar on top fills the widget rather than the 384px panel: its Month, above the
+ * wide crossing (#331). Its Week is one column and keeps the panel. The drawer's size, the boot
+ * panel standing in for it, and the calendar's own header row all read this.
+ *
+ * It takes the entry, not a kind and a view, so a full-width Week cannot be asked for. The rule
+ * is `isFullWidthCalendarView`'s; this adds the gate that the calendar is the view on top.
+ */
+export const isCalendarFullWidth = (top: StackEntry | null | undefined, isWide: boolean): boolean =>
+  top?.kind === 'calendar' && isFullWidthCalendarView(isWide, top.view)
+
+/**
+ * Which view an entry shows, as an identity rather than an address: its path, except where two
+ * routes are one view.
+ *
+ * The calendar's Month and Week are that case — one drawer the visitor switches inside, on two
+ * routes since #576. Keyed apart, each switch would read as a view change: the drawer would
+ * cross-fade and `useFrameOnTop` would re-frame the camera, which is the carve-out `filters`
+ * already carries for its overlay.
+ */
+const viewIdentity = (entry: StackEntry | null | undefined): string | undefined =>
+  entry?.kind === 'calendar' ? '/calendar' : entry?.path
+
+/**
  * The entry the BASE drawer is showing — the stack's last entry, unless that is a
  * filter overlay.
  *
@@ -492,4 +530,4 @@ export const baseStackEntry = (entries: StackEntry[], hasMap = true): StackEntry
  * one definition, the same reason `isFilterOverlay` does.
  */
 export const topViewKey = (pathname: string, hasMap = true): string =>
-  baseStackEntry(resolveStack(pathname), hasMap)?.path ?? '/'
+  viewIdentity(baseStackEntry(resolveStack(pathname), hasMap)) ?? '/'

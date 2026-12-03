@@ -3,7 +3,7 @@ import { useLocation } from 'react-router'
 // ⚠ By leaf path throughout: this renders before the interface's code has arrived, so it sits in
 // the eager graph, and a barrel here would carry the whole interface into it.
 import { drawer, inPlaceTransform } from '@/components/atoms/Drawer/drawer-style'
-import { Skeleton, skeletonShape } from '@/components/organisms/Skeleton/Skeleton'
+import { Skeleton } from '@/components/organisms/Skeleton/Skeleton'
 import {
   SHEET_OPEN_PX,
   WIDE_SNAP,
@@ -12,7 +12,7 @@ import {
   useIsShortViewport,
   useIsWide,
 } from '@/config/responsive'
-import { baseStackEntry, resolveStack } from '@/lib/shape/path'
+import { baseStackEntry, isCalendarFullWidth, resolveStack } from '@/lib/shape/path'
 
 /**
  * What the full-window map form shows before its code has arrived: the drawer, from the drawer's
@@ -30,10 +30,14 @@ export function BootFallback() {
   const { pathname } = useLocation()
   const entry = baseStackEntry(resolveStack(pathname))
   const direction = isWide ? 'left' : 'bottom'
-  // The calendar opens full width on a computer and near full on a phone; every other view at
-  // the sheet's open stop, capped on a short window as the sheet is.
+  // Near full on a phone, for either view, as `sheetOpening` opens it; every other view at the
+  // sheet's open stop, capped on a short window as the sheet is.
   const calendar = entry?.kind === 'calendar'
-  const slots = drawer({ direction, mode: 'anchored', wide: calendar })
+  // The calendar's Month opens full width on a computer; its Week is one column and keeps the
+  // 384px panel, as `DrawerStack` gives it. The entry carries the view, because the panel this
+  // stands in for is already decided by the route — drawing the wide one for a Week deep link
+  // loaded a 1248px panel and handed over to a 352px one.
+  const slots = drawer({ direction, mode: 'anchored', wide: isCalendarFullWidth(entry, isWide) })
   const stop = calendar
     ? WIDE_SNAP
     : capStop(`${SHEET_OPEN_PX}px`, shortViewport ? shortSheetCap() : null)
@@ -48,7 +52,7 @@ export function BootFallback() {
         {/* vaul's own handle styling (`styles/vaul.css`), on the element it would draw. */}
         {!isWide && <div aria-hidden className={slots.handle()} data-vaul-handle="" />}
         {/* The phone sheet pins Register to its foot once the class arrives. */}
-        <Skeleton cta={isWide} direction={direction} shape={skeletonShape(entry)} />
+        <Skeleton cta={isWide} direction={direction} entry={entry} />
       </div>
     </div>
   )

@@ -9,6 +9,6 @@ export {
   SkeletonGroup,
   SkeletonHeader,
   SkeletonLine,
-  skeletonShape,
 } from './Skeleton'
-export type { SkeletonBodyKind, SkeletonHeaderKind, SkeletonProps, SkeletonShape } from './Skeleton'
+export type { SkeletonProps } from './Skeleton'
+export type { SkeletonBodyKind } from './shape'

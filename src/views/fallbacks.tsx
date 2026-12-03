@@ -1,6 +1,6 @@
 import type { FallbackProps } from 'react-error-boundary'
 import type { FallbackAlign, FallbackKind } from '@/components/molecules'
-import type { SkeletonBodyKind } from '@/components/organisms/Skeleton/Skeleton'
+import type { SkeletonBodyKind } from '@/components/organisms/Skeleton/shape'
 import type { StackEntry } from '@/lib/shape'
 
 import { useEffect, useMemo } from 'react'
@@ -19,13 +19,13 @@ import { useMapController } from '@/hooks/use-map-controller'
 import { classifyError, errorMessage } from '@/lib/report'
 import { baseStackEntry, calendarPath, nearestKnownRegion, resolveStack } from '@/lib/shape'
 import {
-  CALENDAR_HEADER,
   LOADING_BODY_CLIP,
   SkeletonBody,
   SkeletonCalendarControls,
   SkeletonField,
-  skeletonShape,
 } from '@/components/organisms/Skeleton/Skeleton'
+import { skeletonShape } from '@/components/organisms/Skeleton/shape'
+import { CALENDAR_HEADER } from '@/views/CalendarView/calendar-chrome'
 import { BackButton, NavHeader, NavRow } from '@/views/nav'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useInlineAbove, useInlineAside } from '@/hooks/use-inline-aside'
@@ -206,12 +206,17 @@ export function DrawerChrome({
     )
   }
 
-  // The calendar's header is its controls, not a title.
+  // The calendar's header is its controls, not a title. Its Week lays them out differently, and
+  // the address says which view is on its way.
   if (loading && entry.kind === 'calendar') {
     return (
       <DrawerHeader className={CALENDAR_HEADER}>
         {above && <BackButton />}
-        <SkeletonCalendarControls backRow={!(above && menusShown)} title={!above} />
+        <SkeletonCalendarControls
+          backRow={!(above && menusShown)}
+          title={!above}
+          view={entry.view}
+        />
       </DrawerHeader>
     )
   }
@@ -286,7 +291,7 @@ export function DrawerLoading() {
   const location = useLocation()
   const entry = baseStackEntry(resolveStack(location.pathname), hasMap)
   const region = useCachedRegion(entry?.kind === 'region' ? entry.slug : undefined)
-  const shape = skeletonShape(entry, region.node?.level)
+  const shape = skeletonShape({ entry, level: region.node?.level })
 
   return (
     <>
