@@ -128,7 +128,7 @@ free, and their values hold as you move between views.
 - **Host background**, inline only: the host page's own colours, `White` by default
   (`HOST_BACKGROUNDS`, `src/views/story-controls.ts`, which the Full widget story shares).
   The widget shows the page through where its text reads on it, and takes its own background
-  and padding where it would not, as `InlineLayout` does (`surfaceProps`).
+  and padding where it would not, as `InlineLayout` does (`useInlineBox`).
 
 All three read from the address too, so a link opens in its form:
 `?story=views--event&arg-form=Expanded`.

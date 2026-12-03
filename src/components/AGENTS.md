@@ -288,10 +288,13 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
 - **Inline, the widget has no padding and, by default, no background.** The host pads its own
   content, so `--spacing-gutter` is 0 inside the inline box and the text lines up with the
   host's; the columns keep their own gap. The host's background shows through wherever the
-  widget's text clears 4.5:1 on it (`useHostSurface`, `host-page.ts`, reading every ancestor's
+  widget's text clears 4.5:1 on it (`useHostSurface`, `host-surface.ts`, reading every ancestor's
   background out through the shadow root); what must cover scrolling rows, the sticky bands and
-  footer, paints in that color (`--sy-surface`). Where the text would not clear it, the box takes
-  the theme's own background, rounded, with 24px of padding to sit apart from the page.
+  footer, paints in that color (`--sy-surface`). Where the text would not clear it, or the page
+  paints an image or gradient behind it, the box takes the theme's own background, rounded, with
+  24px of padding to sit apart from the page. It is read again when the host restyles its root
+  or the OS colour scheme flips. `useInlineBox` is that box, for `InlineLayout` and the view
+  stories alike.
 - **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
   z-index inside it — a sticky band, a pressed toggle — paints over the host's sticky header.
   Keep in-flow z-indexes to the few levels they need (`z-[1]`, `z-[2]`); overlays portal to the
