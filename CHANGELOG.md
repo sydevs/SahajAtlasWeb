@@ -61,6 +61,11 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **More separate cluster bubbles show on the map at once.** ([#591]) Classes now merge into one
+  bubble only when they sit much closer together on screen, so neighbouring towns stay apart until
+  the map is zoomed further out. Bubbles that sit close may now touch. No parameter, origin or CSP
+  change.
+
 - **The calendar's week has its own URL: `/calendar/week`.** ([#579]) The month stays `/calendar`.
   Each view is now a distinct, indexable address instead of one route with a `?view=week`
   parameter on it, so a search engine can list the week and a visitor can link straight to it.
@@ -1725,3 +1730,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#579]: https://github.com/sydevs/SahajAtlasWeb/pull/579
 [#572]: https://github.com/sydevs/SahajAtlasWeb/issues/572
 [#588]: https://github.com/sydevs/SahajAtlasWeb/pull/588
+[#591]: https://github.com/sydevs/SahajAtlasWeb/pull/591
