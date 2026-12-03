@@ -2,7 +2,7 @@ import type { RegionNode } from '@/types'
 
 import {
   indexRegions,
-  isoCountryCode,
+  placeName,
   placePathsOf,
   placedPathname,
   resolveStack,
@@ -37,8 +37,12 @@ export function headingPlace(
 
     // Only a country's slug is its code: a city slugged `as` is not American Samoa
     // (`lib/shape/country.ts`). Before the tree arrives, a two-letter slug is the best guess.
-    const code = !node || node.level === 'country' ? isoCountryCode(entry.slug) : undefined
-
-    return (code && countryName(code)) || node?.name || undefined
+    return placeName(
+      {
+        countryCode: !node || node.level === 'country' ? entry.slug : undefined,
+        name: node?.name,
+      },
+      countryName,
+    )
   }
 }
