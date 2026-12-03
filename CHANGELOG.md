@@ -61,6 +61,18 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The calendar's week has its own URL: `/calendar/week`.** ([#579]) The month stays `/calendar`.
+  Each view is now a distinct, indexable address instead of one route with a `?view=week`
+  parameter on it, so a search engine can list the week and a visitor can link straight to it.
+  **The old spelling keeps working**: `/calendar?view=week` still opens the week, and the widget
+  rewrites it to `/calendar/week` in your page's URL the first time the visitor navigates inside
+  it — so a saved link, a shared URL, or an `atlas` attribute carrying it behaves as before.
+  Update yours when convenient. Which week is still a parameter (`?week=2026-12-29`): the
+  segment names the view, the parameter names the date. If you rewrite, match or log widget paths
+  in `routing=path` mode, `week` joins the reserved segments that never name a place, so
+  `/calendar/week` is the calendar and not a region called "week". No parameter, origin or CSP
+  change.
+
 - **A few sentences read the same wherever they appear, and say "class".** ([#566]) The widget's
   copy held several near-duplicate sentences, one per screen; each pair is now one sentence, so a
   form's email error, its security-check messages and the "see other classes nearby" link read
@@ -895,6 +907,14 @@ no-referrer`.
 
 ### Fixed
 
+- **The calendar's week view no longer jumps as its classes arrive.** ([#579]) Its loading screen
+  drew the month view's shape: on a computer a full-width panel that then collapsed to the 352px
+  side panel, and on a phone a header 40px short of the one that replaced it for any week carrying
+  a year — so everything below the header moved. The week's dates now sit on their own line, under
+  the Month / Week / List switch rather than beside it, at every width, which is 40px taller than
+  before for weeks that used to fit one line and the same height for every other week. No
+  parameter, origin or CSP change.
+
 - **A country is named in your visitor's language everywhere, not only on its own page.** ([#572])
   The calendar's title, the Where button, the applied-filter chip, the place scope pill and the
   dead-link recovery offer each named a place for themselves. A Czech visitor browsing the UK read
@@ -1718,5 +1738,6 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#529]: https://github.com/sydevs/SahajAtlasWeb/pull/529
 [#542]: https://github.com/sydevs/SahajAtlasWeb/pull/542
 [#565]: https://github.com/sydevs/SahajAtlasWeb/pull/565
+[#579]: https://github.com/sydevs/SahajAtlasWeb/pull/579
 [#572]: https://github.com/sydevs/SahajAtlasWeb/issues/572
 [#588]: https://github.com/sydevs/SahajAtlasWeb/pull/588

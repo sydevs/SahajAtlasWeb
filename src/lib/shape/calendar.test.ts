@@ -2,17 +2,14 @@ import { describe, it, expect } from 'vitest'
 import { DateTime } from 'luxon'
 
 import {
-  isCalendarFullWidth,
   type CalendarEntry,
   type CalendarSourceEvent,
-  calendarViewFromParams,
   calendarWindow,
   daysBetween,
   entriesByDay,
   eventsToCalendarEntries,
   monthGrid,
   shiftWeek,
-  calendarViewToParams,
   entryDay,
   entryTime,
   weekFrom,
@@ -275,9 +272,7 @@ describe('the Week', () => {
     expect(shiftWeek(at(`week=${next}`), -1, today)).toBeNull()
   })
 
-  it('takes its view from the address', () => {
-    expect(calendarViewFromParams(new URLSearchParams('view=week'))).toBe('week')
-    expect(calendarViewFromParams(new URLSearchParams('view=list'))).toBe('month')
+  it('lists every day it spans, across a month', () => {
     expect(daysBetween('2026-11-30', '2026-12-02')).toEqual([
       '2026-11-30',
       '2026-12-01',
@@ -321,38 +316,8 @@ describe('the calendar’s own rules', () => {
     expect(weekFrom('2026-11-20', today)).toBeNull()
   })
 
-  it('writes the view and its week into the address, and leaves the dates filter alone', () => {
-    const params = 'region=gb&dates=2026-12-01%2C2026-12-31'
-
-    expect(calendarViewToParams('week', '2026-12-04', new URLSearchParams(params)).toString()).toBe(
-      `${params}&view=week&week=2026-12-04`,
-    )
-    expect(
-      calendarViewToParams('week', null, new URLSearchParams('week=2026-12-04')).toString(),
-    ).toBe('view=week')
-    expect(
-      calendarViewToParams(
-        'month',
-        null,
-        new URLSearchParams(`${params}&view=week&week=2026-12-04`),
-      ).toString(),
-    ).toBe(params)
-  })
-
   it('reads an entry’s day and its wall clock off its start', () => {
     expect(entryDay({ start: '2026-11-27 19:45' })).toBe('2026-11-27')
     expect(entryTime('2026-11-27 19:45').toFormat('HH:mm')).toBe('19:45')
-  })
-})
-
-describe('isCalendarFullWidth', () => {
-  it('is the calendar on top, wide, in its Month', () => {
-    expect(isCalendarFullWidth('calendar', true, 'month')).toBe(true)
-  })
-
-  it('keeps the Week, a narrow widget and every other view at the panel width', () => {
-    expect(isCalendarFullWidth('calendar', true, 'week')).toBe(false)
-    expect(isCalendarFullWidth('calendar', false, 'month')).toBe(false)
-    expect(isCalendarFullWidth('region', true, 'month')).toBe(false)
   })
 })

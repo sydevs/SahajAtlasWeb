@@ -177,9 +177,9 @@ Eleven stores, each the single source of truth for its own slice:
   like the history it feeds.
 - **`useCalendarPosition`** — the day the calendar's Month has in view: its month, and on a
   phone the day whose classes it lists, so a filter apply or returning from a class does not
-  reset the Month to today. Session-scoped. The view itself is not here: it rides in the URL
-  (`?view=week`, and `week` for a Week that does not start today), so a shared link opens the view
-  and the week it was sent from.
+  reset the Month to today. Session-scoped. The view itself is not here: it is the route
+  (`/calendar/week`, with `week` for a Week that does not start today), so a shared link opens the
+  view and the week it was sent from.
 - **`useReportModal`** — whether the report-issue modal is open, plus the thrown
   message when an error CTA opened it. A store, not local state, because its
   two triggers (`ErrorFallback`, `DrawerErrorFallback`) sit

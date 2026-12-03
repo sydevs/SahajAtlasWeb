@@ -1,4 +1,4 @@
-import { useLocation, useSearchParams } from 'react-router'
+import { useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
@@ -9,7 +9,6 @@ import { useMapController } from '@/hooks/use-map-controller'
 import {
   addClassPath,
   baseStackEntry,
-  calendarViewFromParams,
   isCalendarFullWidth,
   isFilterOverlay,
   isSubmitEntry,
@@ -59,15 +58,13 @@ export function useAddClassButton(): { href: string; label: string; name: string
   const isWide = useIsWideWidget()
   const { hasMap } = useMapController()
   const { pathname } = useLocation()
-  const [params] = useSearchParams()
   const entries = resolveStack(pathname)
   const place = placeInStack(entries)
   const link = useAddClassLink(place)
-  const top = baseStackEntry(entries, hasMap)?.kind
   const covered =
     isSubmitEntry(entries.at(-1)) ||
     isFilterOverlay(entries, hasMap) ||
-    isCalendarFullWidth(top, isWide, calendarViewFromParams(params))
+    isCalendarFullWidth(baseStackEntry(entries, hasMap), isWide)
 
   if (!isWide || !hasMap || covered) return null
 

@@ -2,43 +2,15 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
-import { SkeletonBody, skeletonShape } from './Skeleton'
+import { SkeletonBody } from './Skeleton'
 
 import { BootFallback } from '@/views/BootFallback'
-import { resolveStack } from '@/lib/shape/path'
+import { calendarControls } from '@/views/CalendarView/calendar-chrome'
 
 // Node-only SSR assertions (see `docs/testing.md`). Every key renders as itself.
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-const shapeAt = (path: string) => skeletonShape(resolveStack(path).at(-1))
-
-describe('skeletonShape', () => {
-  it.each([
-    ['/', { header: 'home', body: 'places' }],
-    ['/search', { header: 'search', body: 'classes' }],
-    ['/gb', { header: 'titled-field', body: 'places' }],
-    ['/gb/south-east', { header: 'titled-field', body: 'places' }],
-    ['/gb/south-east/london', { header: 'titled-field', body: 'classes' }],
-    ['/gb/online', { header: 'titled', body: 'classes' }],
-    ['/gb/south-east/london/1817', { header: 'class', body: 'class' }],
-    ['/calendar', { header: 'calendar', body: 'calendar' }],
-    ['/filters', { header: 'closable', body: 'filters' }],
-    ['/gb/south-east/london/1817/register', { header: 'titled-subtitle', body: 'form' }],
-    // A retired share link opens its class.
-    ['/gb/south-east/london/1817/share', { header: 'class', body: 'class' }],
-  ])('%s loads as %o', (path, shape) => {
-    expect(shapeAt(path)).toEqual(shape)
-  })
-
-  it('trusts the region tree over the route once it has the level', () => {
-    const prague = resolveStack('/cz/prague').at(-1)
-
-    expect(skeletonShape(prague).body).toBe('places')
-    expect(skeletonShape(prague, 'city').body).toBe('classes')
-  })
-})
-
 describe('SkeletonBody', () => {
-  it.each(['places', 'classes', 'class', 'form', 'filters', 'calendar'] as const)(
+  it.each(['places', 'classes', 'class', 'form', 'filters', 'month', 'week'] as const)(
     'says it is loading once, hides its shapes, and holds the sheet (%s)',
     (body) => {
       const html = renderToStaticMarkup(<SkeletonBody body={body} />)
@@ -70,6 +42,16 @@ describe('BootFallback', () => {
 
     expect(city).toContain('common.a11y.finding_classes')
     expect(city).toContain('py-4')
+  })
+
+  // The two views lay their controls out differently, and the chrome drawing the other one's is
+  // a 40px step under everything below it (#576). The browser lane measures the step; this holds
+  // which layout each view's route asks for.
+  it.each([
+    ['/calendar/week', true],
+    ['/calendar', false],
+  ])('draws %s with the controls that view lays out', (path, week) => {
+    expect(boot(path)).toContain(calendarControls({ week }))
   })
 
   it('clips its placeholder body, in place of the body slot’s own scrolling', () => {

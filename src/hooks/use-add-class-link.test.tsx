@@ -116,6 +116,6 @@ describe('useAddClassButton', () => {
     expect(render(() => useAddClassButton(), '/gb/oxford/507/correct')).toBeNull()
     expect(render(() => useAddClassButton(), '/calendar/filters')).toBeNull()
     expect(render(() => useAddClassButton(), '/calendar')).toBeNull()
-    expect(render(() => useAddClassButton(), '/calendar?view=week')).not.toBeNull()
+    expect(render(() => useAddClassButton(), '/calendar/week')).not.toBeNull()
   })
 })

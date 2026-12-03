@@ -455,6 +455,28 @@ Both costs were measured first. A merge waits one queue run — 2m23s to 2m50s a
 that site's Workers Builds branch rules take a literal branch name or a lone `*` and cannot exclude
 the prefix (`docs/rules/deployment.md`).
 
+## Both browser gates read the calendar date, so a check can red with nothing pushed
+
+⚠ **The section above is not the explanation for a check green yesterday and red today.** A stale
+base needs two branches; a date needs neither. The fixtures derive every date from
+`DateTime.now()` — deliberately, and `src/mocks/events.ts`'s own header owns why — and the views
+read the real clock through `todayISO()`, so `Browser lane` and `pnpm test:a11y` both take today's
+date as an input. Ask what changed about the date before reasoning about the queue.
+
+Two came due together at **2026-12-01 00:00 UTC** on `main`, from one month rolling over — the
+calendar skeleton case in `Browser lane` and `views--calendar`'s `color-contrast` in
+`pnpm test:a11y`. #574 fixed both, and its body holds the measurements.
+
+⚠ **Its account of the accessibility half does not hold.** It recorded that November's grid
+carried no day from the months either side; `monthGrid` (`lib/shape/calendar.ts`) pads every week
+to seven, so November's carries trailing December days and did draw them. Why that story passed in
+November is **not established** — measure rather than build on either account.
+
+Both fixes removed a dependence rather than pinning a clock, and that is the order to try them in:
+a pinned clock would cost the fixtures the clock-relative states several stories exist to show.
+**A gate green on every date is a property to measure, not to assume** — which is why
+`skeleton.spec.ts`'s Week rows derive their week from the clock rather than naming a date.
+
 ## The browser lane
 
 `pnpm test:browser` builds the widget into `dist-browser/` (`tests/browser/build.mjs`: the
@@ -482,21 +504,22 @@ job's `--no-shell`.
 refuses a pin that is not an exact version: a step output is repository text, and a newline inside
 one forges further outputs on a fork's pull request.
 
-| scenario (`tests/browser/`)                                       | host page              | watched failing against                                                           |
-| ----------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------- |
-| the map embed boots, lists, draws its map                         | `full-map.html`        | no Mapbox token passed to the map                                                 |
-| browse in, then Back retraces it                                  | `full-map.html`        | Back climbing to the parent instead of going back                                 |
-| a deep link's Back climbs past the places holding only its class  | `full-map.html?atlas=` | Back going `navigate(-1)` at depth 0 (#89)                                        |
-| a place holding one class opens it, and Back does not re-enter it | `full-map.html?atlas=` | a climb landing back in the class it left                                         |
-| `map=false` lists and draws no map                                | `sidebar-mapless.html` | the map rendered whatever `hasMap` said                                           |
-| a slot too small renders the compact card                         | `sidebar-map.html`     | the slot decision never choosing the card                                         |
-| the expanded card and the panel inside it are named apart         | `sidebar-map.html`     | the card's dialog taking the widget's own name, as the panel does                 |
-| host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped              |
-| registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)                  |
-| a place's calendar, its Week by name, and List back to the place  | `full-map.html?atlas=` | the List switch stacking the place again instead of stepping back                 |
-| Escape collapses the phone sheet, and Show more reopens it        | `full-map.html`        | the sheet machine's toggle leaving the sheet at its peek                          |
-| Escape back from a country leaves the first screen open           | `full-map.html`        | vaul's post-close reset taken as a stop, collapsing the landed view               |
-| a place's own subtitle holds its band while its classes arrive    | `full-map.html?atlas=` | the loading chrome drawing no subtitle, leaving the header band 20px short (#494) |
+| scenario (`tests/browser/`)                                       | host page              | watched failing against                                                                    |
+| ----------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| the map embed boots, lists, draws its map                         | `full-map.html`        | no Mapbox token passed to the map                                                          |
+| browse in, then Back retraces it                                  | `full-map.html`        | Back climbing to the parent instead of going back                                          |
+| a deep link's Back climbs past the places holding only its class  | `full-map.html?atlas=` | Back going `navigate(-1)` at depth 0 (#89)                                                 |
+| a place holding one class opens it, and Back does not re-enter it | `full-map.html?atlas=` | a climb landing back in the class it left                                                  |
+| `map=false` lists and draws no map                                | `sidebar-mapless.html` | the map rendered whatever `hasMap` said                                                    |
+| a slot too small renders the compact card                         | `sidebar-map.html`     | the slot decision never choosing the card                                                  |
+| the expanded card and the panel inside it are named apart         | `sidebar-map.html`     | the card's dialog taking the widget's own name, as the panel does                          |
+| host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped                       |
+| registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)                           |
+| a place's calendar, its Week by name, and List back to the place  | `full-map.html?atlas=` | the List switch stacking the place again instead of stepping back                          |
+| Escape collapses the phone sheet, and Show more reopens it        | `full-map.html`        | the sheet machine's toggle leaving the sheet at its peek                                   |
+| Escape back from a country leaves the first screen open           | `full-map.html`        | vaul's post-close reset taken as a stop, collapsing the landed view                        |
+| a place's own subtitle holds its band while its classes arrive    | `full-map.html?atlas=` | the loading chrome drawing no subtitle, leaving the header band 20px short (#494)          |
+| the calendar's Week loads in the panel and the shape it opens in  | `full-map.html?atlas=` | the chrome standing for the Month: the wide panel, one control row and a month grid (#576) |
 
 ### Why hermetic: it answers the missing-backend problem
 

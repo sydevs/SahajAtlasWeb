@@ -1,13 +1,8 @@
-import { useLocation, useSearchParams } from 'react-router'
+import { useLocation } from 'react-router'
 
 import { useIsWideWidget } from '@/config/responsive'
 import { useMapController } from '@/hooks/use-map-controller'
-import {
-  baseStackEntry,
-  calendarViewFromParams,
-  isCalendarFullWidth,
-  resolveStack,
-} from '@/lib/shape'
+import { baseStackEntry, isCalendarFullWidth, resolveStack } from '@/lib/shape'
 
 /**
  * Whether the filter buttons show over the map, the one rule every surface reads: wherever the
@@ -20,13 +15,7 @@ export const useFilterButtonsShown = (): boolean => {
   const isWide = useIsWideWidget()
   const { hasMap } = useMapController()
   const { pathname } = useLocation()
-  const [params] = useSearchParams()
-  const top = baseStackEntry(resolveStack(pathname), hasMap)?.kind
+  const top = baseStackEntry(resolveStack(pathname), hasMap)
 
-  return (
-    isWide &&
-    hasMap &&
-    top !== 'filters' &&
-    !isCalendarFullWidth(top, isWide, calendarViewFromParams(params))
-  )
+  return isWide && hasMap && top?.kind !== 'filters' && !isCalendarFullWidth(top, isWide)
 }

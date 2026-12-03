@@ -92,6 +92,16 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
+//   355/356  352.2/353.6  #318  re-measured over #576 below, whose +0.4 KiB on both graphs it
+//                           takes as it stands; this flow's checks load in chunks of their
+//                           own. Standalone keeps 1.2 KiB spare, embed 0.7
+//   350/352  348.0/349.4  #576  The boot panel reads the calendar's view off the address, so a
+//                           deep-linked Week loads in the 352px panel it opens in rather than
+//                           the full-width one. `lib/shape/calendar-view` is the leaf split
+//                           off for it, holding the view parameter and no luxon; +0.4 KiB on
+//                           both graphs, over `main` at 1e9c63a measured at 347.6/349.0.
+//                           `embed` had 0.3 KiB spare there, so the split overruns it by 0.1
+//                           and `embed` takes 352; `standalone` keeps 350, on 0.4 spare
 //   355/356  351.5/352.9  #318  the rebuilt add-a-class flow: its copy in the English boot
 //                           resource (~2.5 KiB gz of `submit`, every key the four steps,
 //                           Check and the six correction answers read) and the map's Add a

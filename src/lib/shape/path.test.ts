@@ -208,6 +208,34 @@ describe('resolveStack', () => {
     expect(resolveStack('/search')).toEqual([{ kind: 'search', path: '/search' }])
   })
 
+  // The calendar's two views are two routes since #576, so nothing has to detect which one an
+  // address means: the entry carries it, and every reader of the stack already holds the answer.
+  it('owns /calendar, carrying the view the route names', () => {
+    expect(resolveStack('/calendar')).toEqual([
+      { kind: 'calendar', path: '/calendar', view: 'month' },
+    ])
+    expect(resolveStack('/calendar/week')).toEqual([
+      { kind: 'calendar', path: '/calendar/week', view: 'week' },
+    ])
+  })
+
+  // The Week moves the calendar's own entry rather than adding one, so a filter overlay still
+  // finds the calendar beneath it (`isFilterOverlay` reads `at(-2)`).
+  it('stacks filters over the Week without a drawer of its own', () => {
+    expect(resolveStack('/calendar/week/filters')).toEqual([
+      { kind: 'calendar', path: '/calendar/week', view: 'week' },
+      { kind: 'filters', path: '/calendar/week/filters' },
+    ])
+  })
+
+  // `week` is the calendar's word alone. Anywhere else it names nothing, and `RESERVED_SLUGS`
+  // keeps it from reading as a region slug on either side of the wire.
+  it('resolves no drawer for the word anywhere but under the calendar', () => {
+    expect(resolveStack('/week')).toEqual([])
+    expect(resolveStack('/gb/week')).toEqual([{ kind: 'region', slug: 'gb', path: '/gb' }])
+    expect(resolveStack('/search/week')).toEqual([{ kind: 'search', path: '/search' }])
+  })
+
   it('owns /filters, stacking it over the search view when nested', () => {
     expect(resolveStack('/filters')).toEqual([{ kind: 'filters', path: '/filters' }])
     expect(resolveStack('/search/filters')).toEqual([
@@ -492,6 +520,15 @@ describe('topViewKey', () => {
   // Filters over anything else is a stacked view, not an overlay, in either build.
   it('does not peel filters that are not over the calendar', () => {
     expect(topViewKey('/search/filters')).toBe('/search/filters')
+  })
+
+  // The calendar's two views are one drawer the visitor switches inside, so the key must not
+  // move with them — a changed key cross-fades the drawer and re-frames the camera (#576).
+  it('is the calendar for either of its views, and for a filter overlay over the Week', () => {
+    expect(topViewKey('/calendar/week')).toBe('/calendar')
+    expect(topViewKey('/calendar')).toBe('/calendar')
+    expect(topViewKey('/calendar/week')).toBe(topViewKey('/calendar'))
+    expect(topViewKey('/calendar/week/filters')).toBe('/calendar')
   })
 
   // The property the camera guard rests on: leaving a view changes the key, so an exiting
