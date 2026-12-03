@@ -95,6 +95,28 @@ function seedExpanded(scope: HTMLElement): void {
  * living `MapSearch` therefore leaves its predecessor in the host's body until `MapSearch`
  * itself unmounts — hidden and empty, but there.
  */
+export function repairGeocoderDom(scope: HTMLElement): () => void {
+  const hoisted = new Set<Element>()
+  const repair = () => {
+    const region = hoist(scope)
+
+    if (region) hoisted.add(region)
+
+    seedExpanded(scope)
+  }
+
+  repair()
+
+  const observer = new MutationObserver(repair)
+
+  observer.observe(scope, { childList: true, subtree: true })
+
+  return () => {
+    observer.disconnect()
+    hoisted.forEach((region) => region.remove())
+  }
+}
+
 /**
  * The geocoder custom element, as far as this repo reaches into it.
  *
@@ -135,27 +157,5 @@ export function offerGeocoderSuggestions(
 
   return () => {
     node.componentOptions = {}
-  }
-}
-
-export function repairGeocoderDom(scope: HTMLElement): () => void {
-  const hoisted = new Set<Element>()
-  const repair = () => {
-    const region = hoist(scope)
-
-    if (region) hoisted.add(region)
-
-    seedExpanded(scope)
-  }
-
-  repair()
-
-  const observer = new MutationObserver(repair)
-
-  observer.observe(scope, { childList: true, subtree: true })
-
-  return () => {
-    observer.disconnect()
-    hoisted.forEach((region) => region.remove())
   }
 }
