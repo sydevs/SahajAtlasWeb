@@ -133,14 +133,11 @@ export const createScanner = ({
   }
 }
 
-const streetOf = (draft: ListingDraft) => foldAccents(draft.address?.street).replace(/\s+/g, ' ')
-const postCodeOf = (draft: ListingDraft) => foldAccents(draft.address?.postCode).replace(/\s/g, '')
-
 /** Whether `text` repeats the picked street, with its number, or the postcode. */
 const repeatsAddress = (text: string, draft: ListingDraft): boolean => {
   const folded = foldAccents(text).replace(/\s+/g, ' ')
-  const street = streetOf(draft)
-  const postCode = postCodeOf(draft)
+  const street = foldAccents(draft.address?.street).replace(/\s+/g, ' ')
+  const postCode = foldAccents(draft.address?.postCode).replace(/\s/g, '')
 
   return Boolean(
     (street && /\d/.test(street) && folded.includes(street)) ||
