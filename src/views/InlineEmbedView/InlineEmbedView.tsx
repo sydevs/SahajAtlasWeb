@@ -437,7 +437,9 @@ export function InlineColumns({
         // The heading runs across the top, and the content and the toolbar start level under it.
         // ⚠ The rows' gap is the sticky search's own strip (`sticky-search`), which covers it and
         // nothing more: a taller strip painted over the heading's descenders.
-        'grid gap-y-4 @min-sy-cols:gap-x-6',
+        // The columns' gap is kept small: a list row's own 12px inset (`ListRow`) already holds
+        // its text off the map.
+        'grid gap-y-4 @min-sy-cols:gap-x-3',
         // The heading's row hugs it: a map column taller than the content would otherwise share
         // its spare height into that row, opening a gap under the heading.
         hasMap && '@min-sy-cols:grid-rows-[auto_1fr]',
