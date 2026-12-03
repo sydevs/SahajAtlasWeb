@@ -43,7 +43,6 @@ import { useBrowsedCountry, useMapControls, useSheetCover } from '@/config/store
 import { frameElement, overlayContainer } from '@/lib/overlay'
 import {
   type StackEntry,
-  calendarViewFromParams,
   backStep,
   baseStackEntry,
   isCalendarFullWidth,
@@ -129,7 +128,7 @@ function TopView({ entry, secondary }: { entry: StackEntry | null; secondary: Se
     case 'search':
       return <SearchView />
     case 'calendar':
-      return <secondary.CalendarView />
+      return <secondary.CalendarView view={entry.view} />
     case 'filters':
       return <FilterView />
     case 'region':
@@ -266,11 +265,7 @@ export function DrawerStack({
   // margins, instead of the 384px left panel (the Drawer `wide` variant). Its Week is one column
   // and keeps the panel, so the map stays in view. `isWide` is here because the wide panel exists
   // only above the crossing (#331).
-  const wide = isCalendarFullWidth(
-    top?.kind,
-    isWide,
-    calendarViewFromParams(new URLSearchParams(location.search)),
-  )
+  const wide = isCalendarFullWidth(top, isWide)
   // What Back does, worked out once for its label and its press. A fresh deep link's climb follows
   // the region tree, not the words typed: `/united-kingdom/south-east/london` shows London, and
   // Back must lead to the UK at `/gb`, not a `/united-kingdom` that doesn't exist. It also passes

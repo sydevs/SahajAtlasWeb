@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { DrawerErrorFallback, DrawerLoading } from './fallbacks'
 
+import { calendarControls } from '@/views/CalendarView/calendar-chrome'
 import { atlasError } from '@/lib/report'
 
 // The chrome a view keeps while it loads or after it threw mirrors the loaded view's header,
@@ -151,5 +152,22 @@ describe("a place page's loading and error chrome", () => {
     expect(at('/', error('server'))).toMatch(
       /^<header><h2>title<\/h2><div[^>]*><i>filter-button<\/i><\/div><\/header><aside>field-toolbar:<i>search-field<\/i><\/aside><section>body:<i>panel<\/i>/,
     )
+  })
+})
+
+describe("the calendar's loading chrome", () => {
+  // The calendar's view is its route, so the chrome draws it from the entry it already holds.
+  // Drawing the Month's controls and grid for the Week steps everything below them by 40px and
+  // again by 36px (#576).
+  it.each([
+    ['/calendar/week', true],
+    ['/calendar', false],
+  ])('draws %s with that view’s controls', (path, week) => {
+    expect(at(path, <DrawerLoading />)).toContain(calendarControls({ week }))
+  })
+
+  it('lists the Week’s days where the Month draws its grid of them', () => {
+    expect(at('/calendar/week', <DrawerLoading />)).not.toContain('grid-cols-7')
+    expect(at('/calendar', <DrawerLoading />)).toContain('grid-cols-7')
   })
 })

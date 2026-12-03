@@ -20,7 +20,7 @@ test('a place opens its calendar, the Week lists its classes by name, and List g
 
   // The fixture class meets four days out, so this week holds it, under its own name.
   await sheet.getByRole('radio', { name: en.calendar.view_week, exact: true }).click()
-  await expect.poll(() => atlasRoute(page)).toContain('view=week')
+  await expect.poll(() => atlasRoute(page)).toMatch(/^\/calendar\/week\b/)
   await expect(sheet.getByRole('link', { name: new RegExp(SAHAJCLOUD_EVENT.title) })).toBeVisible()
 
   // List leads back to the place the calendar was opened from, rather than stacking it again.

@@ -1,15 +1,9 @@
-import { useLocation, useSearchParams } from 'react-router'
+import { useLocation } from 'react-router'
 
 import { useDrawerMode } from '@/components/atoms/Drawer'
 import { useIsWideWidget } from '@/config/responsive'
 import { useMapController } from '@/hooks/use-map-controller'
-import {
-  type StackEntry,
-  baseStackEntry,
-  calendarViewFromParams,
-  isCalendarFullWidth,
-  resolveStack,
-} from '@/lib/shape'
+import { type StackEntry, baseStackEntry, isCalendarFullWidth, resolveStack } from '@/lib/shape'
 
 // The views the buttons step aside on: the filters' own drawer, which asks the same questions,
 // and a class and its sign-up, which filter nothing.
@@ -30,13 +24,12 @@ export const useFilterButtonsShown = (): boolean => {
   const inline = useDrawerMode() === 'inline'
   const { hasMap } = useMapController()
   const { pathname } = useLocation()
-  const [params] = useSearchParams()
-  const top = baseStackEntry(resolveStack(pathname), hasMap)?.kind
+  const top = baseStackEntry(resolveStack(pathname), hasMap)
 
   return (
     (isWide || inline) &&
     hasMap &&
-    !NO_BUTTONS.has(top ?? '') &&
-    !isCalendarFullWidth(top, isWide, calendarViewFromParams(params))
+    !NO_BUTTONS.has(top?.kind ?? '') &&
+    !isCalendarFullWidth(top, isWide)
   )
 }
