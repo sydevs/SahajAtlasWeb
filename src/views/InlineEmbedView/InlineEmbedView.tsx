@@ -2,9 +2,7 @@ import {
   type CSSProperties,
   type ReactNode,
   Activity,
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -288,10 +286,9 @@ export function ExpandButton({ className }: { className?: string }) {
  * what "Expand map" does: a map that looks tappable and does nothing reads as broken. The button
  * stays on both, and is the keyboard's way in to the still one.
  */
-function InlineMap() {
+function InlineMap({ controls }: { controls: ReactNode }) {
   const action = useExpandMap()
   const pointer = useHasRealPointer()
-  const corner = useContext(InlineMapCorner)
   const onTap = () => {
     if ('href' in action) window.open(action.href, '_blank', 'noopener')
     else action.expand()
@@ -301,7 +298,7 @@ function InlineMap() {
     <MapLayer
       action={<ExpandButton />}
       addClass={false}
-      controls={corner}
+      controls={controls}
       cooperative={pointer}
       onTap={pointer ? undefined : onTap}
     />
@@ -313,13 +310,6 @@ const CLASS_VIEWS = new Set<string>(['event', 'register', 'correct'] satisfies S
 // The side panel's 240px and its 16px inset from the map's edge (`w-[240px] end-4` below), which
 // the camera's padding and the map's corners keep clear of.
 const SIDE_PANEL_SPACE_PX = 256
-
-/**
- * What the inline map's top-right corner holds above its credits: nothing, or the folded side
- * filters' Filters button. The map is the size container there, so it cannot ask the widget's
- * width in CSS; `InlineColumns` decides.
- */
-const InlineMapCorner = createContext<ReactNode>(null)
 
 /**
  * The filters open on the inline map's right side, where a page asks for them there
@@ -378,7 +368,12 @@ export function InlineColumns({
   children,
 }: {
   heading: ReactNode
-  map: ReactNode
+  /**
+   * The map column, given what its top-right corner holds above the credits: nothing, or the
+   * folded side filters' Filters button. The map is the size container there, so it cannot ask
+   * the widget's width in CSS, and only `InlineColumns` knows. `null` where there is no map.
+   */
+  map: ((corner: ReactNode) => ReactNode) | null
   top?: number
   children: ReactNode
 }) {
@@ -512,14 +507,11 @@ export function InlineColumns({
                 sidePanel && !folded && '@min-sy-panel:[--sy-map-end:256px]',
               )}
             >
-              <InlineMapCorner
-                value={
-                  panelShown &&
-                  folded && <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
-                }
-              >
-                {map}
-              </InlineMapCorner>
+              {map?.(
+                panelShown && folded && (
+                  <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
+                ),
+              )}
               {map && panelShown && !folded && (
                 <SideFilters hideRef={takeFocus} onHide={() => fold(true)} />
               )}
@@ -643,16 +635,13 @@ function InlineLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- each path change is read once, with the navigation that made it
   }, [pathname])
 
-  useEffect(() => {
-    if (pathname !== lastPath.current && navigationType !== 'REPLACE') opened.current = true
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- each path change is read once, with the navigation that made it
-  }, [pathname])
-
   // A new view starts at its own top: opening a city from the bottom of a long list would
   // otherwise leave the visitor looking at the middle of the next page. A view reached in the
-  // expanded map is waiting when it closes.
+  // expanded map is waiting when it closes, so the path is held until then.
   useEffect(() => {
-    if (pathname === lastPath.current || expanded) return
+    if (pathname === lastPath.current) return
+    if (navigationType !== 'REPLACE') opened.current = true
+    if (expanded) return
     lastPath.current = pathname
     if (!opened.current) return
     opened.current = false
@@ -687,7 +676,7 @@ function InlineLayout() {
                 }
                 // The expanded dialog runs its own map, and two maps would fight over the one
                 // camera-settled flag; this one comes back, and re-frames, on collapse.
-                map={!expanded && <InlineMap />}
+                map={expanded ? null : (corner) => <InlineMap controls={corner} />}
                 top={top}
               >
                 {/* Hidden while the expanded map shows the same view: its effects would frame a
