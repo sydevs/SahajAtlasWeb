@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 
 import { getThemeRoot } from '@/hooks/use-theme'
 import { framed } from '@/lib/overlay'
@@ -70,15 +70,12 @@ export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck'): n
 }
 
 /**
- * `headerOffset`, while `active`, measured again — once a frame at most — after the first paint
- * (a header the page commits beside the widget, or lays out after it, is not there when the render
- * reads it) and when the window's width changes, since a header's height moves at the host's own
- * breakpoints. A height-only resize — a phone's address bar collapsing mid-scroll — re-reads only
- * while no header has been found yet, as in a frame its page has not sized. It re-renders only
- * when the answer moves.
- *
- * Measured in render, so the expanded map's first frame already starts below the header, rather
- * than covering the point the search reads.
+ * `headerOffset`, while `active`, read before the first paint — so the expanded map's first frame
+ * already starts below the header rather than covering the point the search reads — then again,
+ * once a frame at most, after that paint (a header the page commits beside the widget, or lays out
+ * after it, is not there yet when the widget mounts) and on every resize, since a header's height
+ * moves at the host's own breakpoints. React bails out on an unchanged number, so a re-read that
+ * finds the same offset re-renders nothing.
  *
  * shortcut: a header that changes height without a resize (hiding on scroll, a dismissed promo
  * bar) keeps its old offset; a host with one states `--sahaj-atlas-header`. Observe the header
@@ -89,37 +86,35 @@ export function useHeaderOffset(
   when: 'now' | 'stuck',
   active = true,
 ): number {
-  const [moved, setMoved] = useState(0)
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `moved` re-runs the read once the answer has changed
-  const offset = useMemo(() => (active ? headerOffset(host, when) : 0), [host, when, active, moved])
+  const [offset, setOffset] = useState(0)
 
-  useEffect(() => {
-    if (!active) return
+  useLayoutEffect(() => {
+    if (!active) {
+      setOffset(0)
+
+      return
+    }
 
     const { win } = widgetPage(host)
-    let width = win.innerWidth
     let frame = 0
+    const read = () => setOffset(headerOffset(host, when))
     const measure = () => {
       if (frame) return
       frame = win.requestAnimationFrame(() => {
         frame = 0
-        if (headerOffset(host, when) !== offset) setMoved((count) => count + 1)
+        read()
       })
     }
-    const resized = () => {
-      if (win.innerWidth === width && offset > 0) return
-      width = win.innerWidth
-      measure()
-    }
 
+    read()
     measure()
-    win.addEventListener('resize', resized)
+    win.addEventListener('resize', measure)
 
     return () => {
       win.cancelAnimationFrame(frame)
-      win.removeEventListener('resize', resized)
+      win.removeEventListener('resize', measure)
     }
-  }, [active, host, when, offset])
+  }, [active, host, when])
 
   return offset
 }
