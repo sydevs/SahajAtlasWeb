@@ -17,7 +17,7 @@ import type { Event } from '@/types'
 import type { TranslationKey } from '@/types/i18next'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { type Ref, useLayoutEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
@@ -126,21 +126,26 @@ export function EventSubmissionForm({
   const body = useRef<HTMLDivElement>(null)
 
   const inline = useDrawerMode() === 'inline'
-  const opened = useRef(false)
+  // Every screen's body — the steps, Check and the receipt — takes the ref and this class.
+  const bodyScroll = inline ? 'scroll-mt-[var(--sy-stick-top,0px)]' : ''
+  const shown = useRef<string | null>(null)
 
-  // Each step opens at its top: the panel keeps one scrolling body across steps, so it would
+  // Each screen opens at its top: the panel keeps one scrolling body across steps, so it would
   // otherwise open the next one wherever the last was left. Inline the page scrolls instead, so a
-  // step whose top has gone above the screen brings it back, below the host's header.
+  // screen whose top has gone above the screen brings it back, below the host's header. Keyed on
+  // the screen, so an effect re-run with none changed — the inline column shown again after the
+  // expanded map closes — moves nothing.
   useLayoutEffect(() => {
     const node = body.current
+    const screen = `${sent ? 'sent' : step}:${intent ?? ''}`
+    const first = shown.current === null
+    const moved = shown.current !== screen
 
-    if (!node) return
+    shown.current = screen
+    if (!node || !moved) return
     if (!inline) node.scrollTop = 0
-    else if (opened.current && node.getBoundingClientRect().top < 0) {
-      node.scrollIntoView({ block: 'start' })
-    }
-    opened.current = true
-  }, [step, intent, inline])
+    else if (!first && node.getBoundingClientRect().top < 0) node.scrollIntoView({ block: 'start' })
+  }, [step, intent, inline, sent])
   const checksReady = useChecksReady()
   const index = LISTING_STEPS.indexOf(step as (typeof LISTING_STEPS)[number])
   const errors: ListingErrors =
@@ -216,6 +221,8 @@ export function EventSubmissionForm({
 
     return (
       <Done
+        bodyClassName={bodyScroll}
+        bodyRef={body}
         correction={Boolean(correction)}
         draft={draft}
         reportOnly={reportOnly}
@@ -227,6 +234,8 @@ export function EventSubmissionForm({
   if (step === 'review') {
     return (
       <Review
+        bodyClassName={bodyScroll}
+        bodyRef={body}
         checksReady={checksReady}
         context={context}
         correction={correction}
@@ -261,10 +270,7 @@ export function EventSubmissionForm({
         if (step !== 'fix') void advance()
       }}
     >
-      <DrawerBody
-        ref={body}
-        className={`flex flex-col gap-5 px-gutter pt-2 pb-6 ${inline ? 'scroll-mt-[var(--sy-stick-top,0px)]' : ''}`}
-      >
+      <DrawerBody ref={body} className={`flex flex-col gap-5 px-gutter pt-2 pb-6 ${bodyScroll}`}>
         {!correction && index >= 0 && (
           <StepProgress
             current={index}
@@ -405,6 +411,9 @@ function StepProgress({
   )
 }
 
+/** The form's hold on each screen's body, to bring its top into view (`EventSubmissionForm`). */
+type ScreenBody = { bodyRef: Ref<HTMLDivElement>; bodyClassName: string }
+
 type ReviewProps = Pick<
   EventSubmissionFormProps,
   | 'correction'
@@ -426,7 +435,7 @@ type ReviewProps = Pick<
   onRemoveReport: (intent: ReportIntent) => void
   /** The form's checks, so Send refuses what Continue would. */
   checksReady: () => Promise<ListingChecks>
-}
+} & ScreenBody
 
 /**
  * Check and its Send. It holds the security check, so the challenge mounts only here: each visit
@@ -448,6 +457,8 @@ function Review({
   onRemoveReport,
   context,
   initialRefusal,
+  bodyRef,
+  bodyClassName,
 }: ReviewProps) {
   const { t } = useTranslation()
   const { formatLocale } = useLocale()
@@ -555,7 +566,10 @@ function Review({
         void send()
       }}
     >
-      <DrawerBody className="flex flex-col gap-5 px-gutter pt-2 pb-6">
+      <DrawerBody
+        ref={bodyRef}
+        className={`flex flex-col gap-5 px-gutter pt-2 pb-6 ${bodyClassName}`}
+      >
         {!correction && (
           <StepProgress
             current={LISTING_STEPS.length - 1}
@@ -642,12 +656,14 @@ function Done({
   draft,
   reportOnly,
   onClose,
+  bodyRef,
+  bodyClassName,
 }: {
   correction: boolean
   draft: ListingDraft
   reportOnly: boolean
   onClose: () => void
-}) {
+} & ScreenBody) {
   const { t } = useTranslation()
   const city = draftPlace(draft)?.city
   const [heading, body, bodyNoCity]: TranslationKey[] = !correction
@@ -658,7 +674,10 @@ function Done({
 
   return (
     <>
-      <DrawerBody className="flex flex-col items-start gap-3 px-gutter pt-4 pb-6">
+      <DrawerBody
+        ref={bodyRef}
+        className={`flex flex-col items-start gap-3 px-gutter pt-4 pb-6 ${bodyClassName}`}
+      >
         <Check aria-hidden className="text-primary-11" size={32} />
         <h3 className="text-lg font-semibold">{t(heading)}</h3>
         <p className="text-sm">{city ? t(body, { city }) : t(bodyNoCity)}</p>

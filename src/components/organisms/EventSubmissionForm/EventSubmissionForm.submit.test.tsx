@@ -7,7 +7,7 @@
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 import type { FixIntent, ListingDraft, ListingReport, ListingStep } from '@/lib/event-submission'
 
-import { act, useState } from 'react'
+import { Activity, act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider, notifyManager } from '@tanstack/react-query'
@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EventSubmissionForm } from './EventSubmissionForm'
 
+import { DrawerSlotsProvider } from '@/components/atoms/Drawer'
 import { EMPTY_REPORT, emptyDraft, featureToPlace, previewEvent } from '@/lib/event-submission'
 import { mockEvent } from '@/mocks/events'
 import { challengeFrameStub, sendFromFrame } from '@/test-support/turnstile-frame'
@@ -525,6 +526,80 @@ describe('a correction', () => {
     await type('#submit-report-details', 'The phone number is wrong.')
     await submit()
     expect(container.textContent).toContain('submit.changes.title')
+
+    await act(async () => root.unmount())
+  })
+})
+
+// Inline, the page scrolls rather than the panel, so each new screen — a step, Check, the
+// receipt — brings its own top back into view, and nothing else does: not the screen the flow
+// opened on, and not the column shown again after the expanded map closes.
+describe('inline, a new screen', () => {
+  let scrolled: ReturnType<typeof vi.fn>
+  const original = {
+    scrollIntoView: (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView,
+    rect: Element.prototype.getBoundingClientRect,
+  }
+
+  beforeEach(() => {
+    scrolled = vi.fn()
+    ;(Element.prototype as { scrollIntoView?: unknown }).scrollIntoView = scrolled
+    // The page has scrolled every screen's top above the window.
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      const top = this.getAttribute('data-band') === 'body' ? -200 : 0
+
+      return { top, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0 } as DOMRect
+    }
+  })
+
+  afterEach(() => {
+    ;(Element.prototype as { scrollIntoView?: unknown }).scrollIntoView = original.scrollIntoView
+    Element.prototype.getBoundingClientRect = original.rect
+  })
+
+  const inline = (visible = true) => (
+    <MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <DrawerSlotsProvider mode="inline">
+          <Activity mode={visible ? 'visible' : 'hidden'}>
+            <Harness initial={inPerson} startAt="where" />
+          </Activity>
+        </DrawerSlotsProvider>
+      </QueryClientProvider>
+    </MemoryRouter>
+  )
+
+  it('comes into view, Check included, but not the screen the flow opened on', async () => {
+    const root = createRoot(container)
+
+    await act(async () => root.render(inline()))
+    expect(scrolled).not.toHaveBeenCalled()
+
+    await submit()
+    expect(container.textContent).toContain('submit.when.how_often')
+    expect(scrolled).toHaveBeenCalledTimes(1)
+
+    await submit()
+    expect(container.textContent).toContain('submit.details.intro')
+    expect(scrolled).toHaveBeenCalledTimes(2)
+
+    await submit()
+    expect(container.textContent).toContain('submit.review.title')
+    expect(scrolled).toHaveBeenCalledTimes(3)
+
+    await act(async () => root.unmount())
+  })
+
+  it('leaves the page alone when the column is shown again after the expanded map', async () => {
+    const root = createRoot(container)
+
+    await act(async () => root.render(inline()))
+    await submit()
+    const before = scrolled.mock.calls.length
+
+    await act(async () => root.render(inline(false)))
+    await act(async () => root.render(inline(true)))
+    expect(scrolled).toHaveBeenCalledTimes(before)
 
     await act(async () => root.unmount())
   })

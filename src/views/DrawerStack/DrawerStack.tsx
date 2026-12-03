@@ -108,8 +108,8 @@ const loadSecondaryViews = () => ({
       default: m.RegistrationView,
     })),
   ),
-  // The add-a-class and correction flows (#147): a panel of its own over the page with a map,
-  // the drawer's view without one.
+  // The add-a-class and correction flows (#147): a panel of its own over a sheet, the inline
+  // column's view without one.
   SubmitView: lazy(() =>
     import('@/views/SubmitView/SubmitView').then((m) => ({ default: m.SubmitView })),
   ),
@@ -269,8 +269,8 @@ export function DrawerStack({
   // either way, but stated in the shared vocabulary, so `top.path` is provably
   // `topViewKey(location.pathname, hasMap)`. `useFrameOnTop` compares itself against
   // that key to tell whether it is still the view on top, and the two agreeing is what
-  // makes the comparison mean anything. Inline, they part only on a filters route, and
-  // neither the calendar nor the filters view frames the map.
+  // makes the comparison mean anything. Inline, they part only on a filters, add or correct
+  // route, and none of those views frames the map through `useFrameOnTop`.
   const top = baseStackEntry(entries, sheeted) ?? null
   // The calendar's Month is the one full-width view: it fills the widget, minus the floating
   // margins, instead of the 384px left panel (the Drawer `wide` variant). Its Week is one column

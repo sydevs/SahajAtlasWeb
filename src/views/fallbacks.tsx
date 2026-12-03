@@ -131,8 +131,8 @@ export function DrawerChrome({
   // The same peel DrawerStack applies: a trailing `filters` over a `calendar` is a
   // separate overlay drawer, so the BASE drawer's chrome must still name the
   // calendar. Without this, a calendar that fails underneath an open filter overlay
-  // titles itself "Filters".
-  const entry = baseStackEntry(resolveStack(location.pathname), hasMap)
+  // titles itself "Filters". Only a sheet peels (`sheeted`): the inline column has none.
+  const entry = baseStackEntry(resolveStack(location.pathname), hasMap && !inline)
   // The online roll-up is about a place too: its page names that region under its own title.
   const region = useCachedRegion(
     entry?.kind === 'region' ? entry.slug : entry?.kind === 'online' ? entry.regionSlug : undefined,
@@ -289,7 +289,9 @@ export function DrawerLoading() {
   const isWide = useIsWideWidget()
   const aside = useInlineAside() !== null
   const location = useLocation()
-  const entry = baseStackEntry(resolveStack(location.pathname), hasMap)
+  const inline = useDrawerMode() === 'inline'
+  const sheeted = hasMap && !inline
+  const entry = baseStackEntry(resolveStack(location.pathname), sheeted)
   const region = useCachedRegion(entry?.kind === 'region' ? entry.slug : undefined)
   const shape = skeletonShape({ entry, level: region.node?.level })
 
@@ -382,10 +384,12 @@ export function ErrorPanel({ error, resetErrorBoundary }: FallbackProps) {
   const { hasMap } = useWidgetMode()
   const location = useLocation()
   const kind = classifyError(error)
+  const inline = useDrawerMode() === 'inline'
+  const sheeted = hasMap && !inline
   // The SAME entry the chrome above it names (`baseStackEntry`, not a raw `.at(-1)`)
   // — otherwise a calendar failing underneath an open filter overlay gets a header
   // saying "Calendar" over a body reasoning about "Filters".
-  const entry = baseStackEntry(resolveStack(location.pathname), hasMap)
+  const entry = baseStackEntry(resolveStack(location.pathname), sheeted)
 
   return (
     <FallbackPanel

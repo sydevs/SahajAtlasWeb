@@ -36,8 +36,8 @@ const SHEET_OPENING: Record<StackEntry['kind'], SheetOpening> = {
   calendar: 'tall',
   // The fields and Register show without a drag.
   register: 'tall',
-  // The add-a-class flow is a panel over the page with a map, so it is never the sheet's own
-  // view there (`isSubmitOverlay`); this answers only for completeness.
+  // The add-a-class flow is a panel over the sheet, so it is never the sheet's own view
+  // (`isSubmitOverlay`); this answers only for completeness.
   add: 'open',
   correct: 'open',
   // Content and footer, up to near full. At the open stop the sticky Register bar covered the

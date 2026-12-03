@@ -340,8 +340,8 @@ list and the libraries behind it, never from a grep.**
 
 That list is two: `GeolocateControl` (its button hidden, driven by our own)
 and `AttributionControl`. The second reaches for nothing — a button and links — so it
-added no row to that table. Our own controls (`MapControls`' column and `AddClassControl`) are
-slots for our Buttons and reach for nothing either.
+added no row to that table. Our own controls (`MapCorner`, `MapAction` and `AddClassControl`)
+are slots for our Buttons and reach for nothing either.
 
 ## The wordmark and the attribution sit in TWO fixed corners — no placement CSS, no measurement
 
@@ -426,10 +426,12 @@ safe area, and moves the whole corner as one; it is not a per-layout rule.
 ## "Add a class" is a control of its own in the bottom right (#147)
 
 `AddClassControl` is one more `useControl`, at `position: 'bottom-right'`: Mapbox's corner stacks
-it above the wordmark, so no stylesheet rule places it, as for the column above. It shows on a
+it above the wordmark, so no stylesheet rule places it, as for the corner above. It shows on a
 wide map only (`useAddClassButton`, `hooks/use-add-class-link.ts`): the phone sheet's peek covers
 that corner, and it steps aside while the flow is open, and under the full-width calendar and the
-filters' drawer. It mounts and unmounts with that rule, so the control leaves the corner with it.
+filters' drawer. Never on the inline map (`Mapbox addClass={false}`, owner decision 2026-12-02):
+there the list's row is the way in, and the expanded map keeps the button. It mounts and unmounts
+with that rule, so the control leaves the corner with it.
 
 ## A geocoder lookup whose answer is STORED asks for `permanent`
 

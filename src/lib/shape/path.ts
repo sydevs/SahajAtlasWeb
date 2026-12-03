@@ -503,10 +503,9 @@ export const nearestKnownRegion = (pathname: string, known: Set<string>): string
  *
  * A trailing `filters` over a `calendar` is not a nested drawer: DrawerStack renders
  * it as a separate modal drawer OVER the still-mounted calendar, so the base drawer
- * is still the calendar. The map-less build keeps the plain replace-stack behaviour,
- * where the trailing entry IS the view — hence `hasMap`, which DrawerStack passes and
- * the fallback chrome does not need (a chrome with no map is a map-less build by
- * definition).
+ * is still the calendar. The inline column, which has no sheet, keeps the plain replace-stack
+ * behaviour, where the trailing entry IS the view — hence the flag, which DrawerStack and the
+ * fallback chrome pass as whether a sheet holds the view (`sheeted`).
  *
  * This is the one definition of the rule. It was briefly two — this predicate and an
  * inline copy in DrawerStack — and they had already drifted on the `hasMap` gate.
@@ -515,12 +514,12 @@ export const isFilterOverlay = (entries: StackEntry[], hasMap = true): boolean =
   hasMap && entries.at(-1)?.kind === 'filters' && entries.at(-2)?.kind === 'calendar'
 
 /**
- * Whether the stack ends in the add-a-class flow (#147) over a map. Like the filter overlay, the
- * flow opens as a panel of its own over the page it was opened on, which the base drawer keeps
- * showing. Map-less there is room for one drawer only, and the flow is its view.
+ * Whether the stack ends in the add-a-class flow (#147) over a sheet. Like the filter overlay, the
+ * flow opens as a panel of its own over the page it was opened on, which the base sheet keeps
+ * showing. The inline column has no sheet, and there the flow is its view.
  */
-export const isSubmitOverlay = (entries: StackEntry[], hasMap = true): boolean =>
-  hasMap && isSubmitEntry(entries.at(-1))
+export const isSubmitOverlay = (entries: StackEntry[], sheeted = true): boolean =>
+  sheeted && isSubmitEntry(entries.at(-1))
 
 /**
  * Whether the calendar on top fills the widget rather than the 384px panel: its Month, above the
