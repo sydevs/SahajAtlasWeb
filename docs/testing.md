@@ -1063,8 +1063,11 @@ their merge 25, and `src/hooks/use-locale.ts` passed `repo-source.ts` as the wid
 `typecheck-coverage.test.ts` from 23 to 24 (measured 2.0–2.9s against `i18n.ts`'s 2.6s,
 2026-11-26, 11 cores), the #556/#555 merge from 24 to 25 (measured 8.8s against `i18n.ts`'s
 8.8s, 2026-11-28, 4 cores), #572's `place-naming.test.ts` from 25 to 26 (measured 9.0s against
-`i18n.ts`'s 9.1s, medians of three, 2026-12-01, 4 cores), and #318's add-a-class specs from 26 to
-28 on the merge (measured 9.6s against `i18n.ts`'s 10.6s, medians of three, 2026-12-01, 4 cores). ⚠ Width is not time, and which of
+`i18n.ts`'s 9.1s, medians of three, 2026-12-01, 4 cores), #318's add-a-class specs from 26 to
+28 on the merge (measured 9.6s against `i18n.ts`'s 10.6s, medians of three, 2026-12-01, 4 cores),
+and #587's `MapSearch.buildings.test.tsx` from 28 to 29, for the `@/hooks/use-locale` mock every
+spec mounting the field needs (measured 9.2s against `i18n.ts`'s 11.4s, medians of three,
+2026-12-03, 4 cores). ⚠ Width is not time, and which of
 the pair is slower has flipped across machines — `i18n.ts` selects 12, four of them jsdom, and
 measured 6.0s against the widest's 4.4s at twenty-three (2026-11-24, 4 cores), 6.2s against 5.5s
 at nineteen, having been the faster

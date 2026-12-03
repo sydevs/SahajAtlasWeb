@@ -483,6 +483,32 @@ and `?cc`, never a stored row.
 country, region, place and locality, for a neighbourhood's and a postcode's `context.place`, and
 for a place asked in three languages (2026-11-27).
 
+### Search Box suggests; only Geocoding is stored (#587)
+
+The venue field also offers buildings a visitor would name the place by. Geocoding v6 has none —
+measured 2026-12-02, `types=address` answers `[]` for "Vancouver Central Library" and `types=poi`
+is refused as an unknown type — so they come from the **Search Box API**, whose answers Mapbox's
+terms allow for display only.
+
+So the two APIs have fixed, separate jobs, and `lib/geocode.ts` is where both live:
+
+- **Search Box suggests, and nothing it answers is kept.** `buildingSuggestions` carries only the
+  name and place the list draws, plus the address text the pick looks up — never the building's
+  `mapbox_id`, context or coordinates. It bills per SESSION, so one token covers every keystroke
+  from a focus to the pick that ends it.
+- **Geocoding answers the pick, permanently.** `buildingStreetAddress` is one `permanent=true`
+  forward lookup, `types=address`, on the building's own `full_address`. Only that result reaches
+  `featureToPlace` and SahajCloud. No street address, no pick — the field says so and keeps
+  nothing.
+
+⚠ **They share one field and one suggestion list**, through the geocoder element's own
+`componentOptions.customSearch`, which merges supplemental features into its listbox. That is why
+the buildings keep its keyboard navigation, its Escape and the inline look, and why no second
+combobox exists. `@mapbox/search-js-react` forwards no prop for it, so `MapSearch` sets it on the
+element — the same reach `geocoder-dom.ts` makes, and for the same reason.
+⚠ **A building suggestion has no coordinates**, so `MapSearch` turns the element's `flyTo` off for
+that one pick: left on, a bound map flies to null island before the lookup has run.
+
 ⚠ **An option that may be absent is spread conditionally, and a spec is the only thing holding
 it.** `GeocodingCore` drops a `null` or `undefined` option but serializes a `false`, so `country`
 and `permanent` are both spread rather than passed as themselves — and a spread's keys escape
