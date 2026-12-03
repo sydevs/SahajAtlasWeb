@@ -454,6 +454,19 @@ TypeScript's excess-property check, which a plainly written key does not. Give e
 spread a case in `MapSearch.options.test.tsx`, which asserts what each mount hands
 `<Geocoder options>`.
 
+## A form's place field opens its answers in the page
+
+`MapSearch`'s `inline` mode is for a field inside a form, in a panel that scrolls: the suggestion
+list, and the "couldn't find that place" line, sit in the page under the field and push what
+follows down, where a floating list low in the panel was clipped. Only the position changes
+(`inlineControlTheme`, `themes.ts`), and the shadow, which lifts a layer this list is not.
+
+The not-found line is ours, not Mapbox's, so `MapSearch` puts it away itself on blur and on
+Escape, as Mapbox does its list. ⚠ **While it shows, the field carries `data-sy-search-open`,
+and the add-a-class panel's Escape reads it** (`DrawerStack`), beside Mapbox's own
+`aria-expanded`, so the first Escape closes the answer rather than the panel. Renaming either side
+breaks that silently.
+
 ## Geo helpers
 
 Use `@turf/*` (`bbox`, `bbox-polygon`, `circle`) for geometry math — bounding
