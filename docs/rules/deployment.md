@@ -53,7 +53,8 @@ move ran one site at a time, and the app's own cutover was split from building i
   `not_found_handling: "single-page-application"`, previews on. Workers Builds holds the
   build command and the trigger's branch and path rules.
   The Workers build image honours `.node-version` and `packageManager`: the first build
-  (2026-10-13) reported `nodejs@22.17.0, pnpm@9.15.0`, though its own defaults are newer.
+  (2026-10-13) reported the two this repo pinned that day, `nodejs@22.17.0, pnpm@9.15.0`,
+  though its own defaults are newer.
   ⚠ **Its branch rules take only a literal branch name or a lone `*`.** The API refuses
   `gh-readonly-queue/*` and `mockup/*` with `12002 Invalid request body`, although the docs
   show prefix wildcards — so merge-queue and mockup branches do start preview builds here, which

@@ -760,6 +760,8 @@ This mirrors WeMeditateWeb. The unit lane runs in the `node` environment by defa
 `jsdom` **is** a devDependency, pinned to the `27.x` line (30+ needs Node
 `^22.22.2 || ^24.15.0 || >=26.0.0`, above this repo's `engines.node` floor of `22.22.0`). The
 lane's default environment stays `node` regardless.
+⚠ **`.node-version` sits inside that range since #593**, so what holds the `27.x` line is the
+declared floor every contributor's engine has to satisfy, not the engine CI happens to run.
 
 A spec opts in per file with a `// @vitest-environment jsdom` docblock on line 1, keeping the fast
 path fast. ⚠ **Re-measure before quoting either half of this trade — nothing checks these two
