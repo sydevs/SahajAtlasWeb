@@ -342,14 +342,14 @@ cover everything a host would notice since the widget was first deployed.
     element cannot grow, the widget scrolls inside it.
   - **`gestures=cooperative` is ignored.** The inline map takes no gestures, so your page always
     scrolls past it; you can drop the parameter.
-  - **A new, optional parameter, `filters=side`**, shows every filter question at once, open on
-    the right of the map, instead of the Online, When and Language buttons above it;
-    `filters=column` puts the same questions in a column of their own after the map. The list
-    narrows to 30% of the widget's width (288–400px) to give the map room. Either takes a widget
+  - **A new, optional parameter, `filters=panel`**, shows every filter question at once, open on
+    the right of the map, instead of the Online, When and Language buttons above it. The list
+    narrows to 30% of the widget's width (288–400px) to give the map room. It takes a widget
     960px wide or more; a narrower one keeps the buttons. Mapbox's credits and wordmark move in
     beside the side panel. **No origin, CSP, storage or Permissions-Policy change.**
-  - **A new, optional parameter, `heading=false`**, leaves out the widget's own heading on the
-    place the page opens on, for a page that titles that place itself.
+  - **On a page with its own `<h1>`, the widget leaves its heading out on the view it opens on**,
+    which your title already names, and shows it as an `<h2>` once a visitor moves elsewhere. A
+    class or a calendar keeps its heading.
   - **Inline, the widget draws no padding at its edges and, by default, no background**: your
     page's own background shows through, and its text lines up with yours, so pad the element's
     container as you would your own content. Where the widget's text would not read on your

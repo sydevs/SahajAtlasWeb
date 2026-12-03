@@ -22,7 +22,7 @@ export type { SearchFiltersProps } from './SearchFilters'
 
 // FilterMenus — the filters on a computer: Online, When and Language as buttons over the map, or
 // in the calendar's header, each opening a menu of the same blocks. They read and write the URL.
-// FilterSidePanel asks the same questions all at once, open on the inline map (`filters=side`).
+// FilterSidePanel asks the same questions all at once, open on the inline map (`filters=panel`).
 export { FilterMenus, FilterSidePanel } from './FilterMenus'
 export type { FilterMenusProps } from './FilterMenus'
 

@@ -12,7 +12,7 @@ const at = (query: string, pageSearch = '') =>
 describe('parseConfig', () => {
   it('reads every documented parameter off the script URL', () => {
     const config = at(
-      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&atlas=/gb/london&filters=side&heading=false',
+      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&atlas=/gb/london&filters=panel',
     )
 
     expect(config).toEqual({
@@ -23,21 +23,8 @@ describe('parseConfig', () => {
       routing: 'path',
       route: '/gb/london',
       routeFromPage: false,
-      pageRoute: '/gb/london',
-      filters: 'side',
-      heading: false,
+      filters: 'panel',
     })
-  })
-
-  // A visitor's link opens elsewhere, while the host's page is still about the script's place.
-  it("keeps the script's own place when the page's ?atlas= wins the route", () => {
-    const config = parseConfig(
-      'https://sahajatlas.com/loader.js?key=abc123&atlas=/gb',
-      '?atlas=/gb/south-east/london',
-    )
-
-    expect(config.route).toBe('/gb/south-east/london')
-    expect(config.pageRoute).toBe('/gb')
   })
 
   it('defaults every optional parameter to the permissive answer', () => {
@@ -48,7 +35,6 @@ describe('parseConfig', () => {
       routing: 'query',
       routeFromPage: false,
       filters: 'buttons',
-      heading: true,
     })
     expect(config.locale).toBeUndefined()
     expect(config.theme).toBeUndefined()
@@ -87,31 +73,20 @@ describe('parseConfig', () => {
       route: undefined,
       routeFromPage: false,
       filters: 'buttons',
-      heading: true,
     })
   })
 
-  it('reads filters=column, the panel in a column of its own', () => {
-    expect(at('?filters=column').filters).toBe('column')
+  it('reads filters=panel, every question open on the map', () => {
+    expect(at('?filters=panel').filters).toBe('panel')
   })
 
   // Only the named values ask for a panel: a misspelt or empty one keeps the buttons a host had.
-  it.each(['Side', 'sidebar', 'panel', 'Column', 'columns', 'buttons', '', 'true'])(
+  it.each(['Panel', 'side', 'sidebar', 'column', 'buttons', '', 'true'])(
     'keeps the filter buttons for filters=%s',
     (value) => {
       expect(at(`?filters=${value}`).filters).toBe('buttons')
     },
   )
-
-  // Booleans share `map`'s spelling rule: only `false` and `0` switch the heading off.
-  it.each([
-    ['false', false],
-    ['0', false],
-    ['no', true],
-    ['', true],
-  ])('reads heading=%s as %s', (value, expected) => {
-    expect(at(`?heading=${value}`).heading).toBe(expected)
-  })
 
   // The rule that exists so a typo can never silently switch off a flow the host relies on.
   describe('boolean parameters', () => {

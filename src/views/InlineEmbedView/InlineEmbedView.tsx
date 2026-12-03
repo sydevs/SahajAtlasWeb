@@ -47,7 +47,7 @@ import {
   useInterfaceBoot,
 } from '@/views/FullInterface'
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
-import { headingPlace, namesPagePlace } from '@/views/InlineEmbedView/heading-place'
+import { headingPlace } from '@/views/InlineEmbedView/heading-place'
 import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
 import {
   InlineAboveProvider,
@@ -84,11 +84,12 @@ import { useHostSurface } from '@/views/InlineEmbedView/host-surface'
  * world's own title. On a class and its sign-up, the class's own name in its town instead
  * ("Friday Morning Meditation in Cambridge"), so the page has one title for it; a venue keeps its
  * own name as the panel's smaller heading below. On a calendar, the calendar of its place ("Upcoming free meditation classes in London"), which the
- * view's own title gives way to. It is the page's main heading only where the host's page has
- * none of its own. `heading=false` drops it while it names the place the host's page titles itself
- * (`namesPagePlace`), never a class's or a calendar's.
+ * view's own title gives way to. It is the page's `h1` only where the host's page has none of its
+ * own. Where it has one, that one titles the view the widget opened on (`initialView`), so the
+ * heading is left out there and is an `h2` everywhere else; a class and a calendar keep theirs,
+ * which the host's title does not name.
  */
-export function PlaceHeading() {
+export function PlaceHeading({ initialView }: { initialView?: string }) {
   const { t, countryName, locale } = useLocale()
   const { pathname } = useLocation()
   const { data: tree } = useQuery(regionsQuery())
@@ -108,16 +109,8 @@ export function PlaceHeading() {
     () => headingPlace(pathname, tree, countryName),
     [pathname, tree, countryName],
   )
-  const hidden = useMemo(
-    () =>
-      !embed.config.heading &&
-      !classId &&
-      !calendar &&
-      namesPagePlace(pathname, embed.config.pageRoute, tree),
-    [classId, calendar, pathname, tree],
-  )
 
-  if (hidden) return null
+  if (Heading === 'h2' && pathname === initialView && !classId && !calendar) return null
 
   let title: string
 
@@ -329,7 +322,7 @@ const InlineMapCorner = createContext<ReactNode>(null)
 
 /**
  * The filters open on the inline map's right side, where a page asks for them there
- * (`filters=side`) and the map is wide enough to spare them; narrower, the toolbar's buttons stand
+ * (`filters=panel`) and the map is wide enough to spare them; narrower, the toolbar's buttons stand
  * in. Mounted only while it shows (`InlineColumns`), so its live counts are never taken off
  * screen.
  *
@@ -369,8 +362,7 @@ function SideFilters({
  *
  * Side by side, a list gives the map 60% and a class takes 60% itself. Neither column goes under
  * 352px, so at the crossing (two of them and the gap) both start out even. With the filters open
- * beside the list, on the map (`SideFilters`) or in a column of their own after it, a list takes
- * 30%, from 288px to 400px, to give the map their room.
+ * on the map (`SideFilters`), a list takes 30%, from 288px to 400px, to give the map their room.
  *
  * The map's controls sit in a toolbar above it, not on it (under it, stacked): a list's Calendar
  * and the filter buttons, in their inline look (`FilterMenus fit`), on the views whose results
@@ -396,10 +388,8 @@ export function InlineColumns({
   const classPage = CLASS_VIEWS.has(topKind ?? '')
   const filtering = !NO_BUTTONS.has(topKind ?? '')
   const layout = hasMap && filtering ? embed.config.filters : 'buttons'
-  // Every filter question open beside the list: on the map's right, or in a column after it.
-  const sidePanel = layout !== 'buttons'
-  const panelColumn = layout === 'column'
-  const sideOnMap = layout === 'side'
+  // Every filter question open on the map's right.
+  const sidePanel = layout === 'panel'
   // Folded, the side filters leave a Filters button in the map's corner to open them again. Held
   // here, so the fold outlives a class page, where the panel is not shown.
   const [folded, setFolded] = useState(false)
@@ -459,12 +449,7 @@ export function InlineColumns({
         // widget, between 288px and 400px. The calendar keeps its share for the month's grid.
         sidePanel &&
           topKind !== 'calendar' &&
-          (panelColumn
-            ? '@min-sy-panel:grid-cols-[clamp(288px,30%,400px)_1fr_calc(240px_+_var(--spacing-gutter))]'
-            : '@min-sy-panel:grid-cols-[clamp(288px,30%,400px)_1fr]'),
-        panelColumn &&
-          topKind === 'calendar' &&
-          '@min-sy-panel:grid-cols-[minmax(352px,2fr)_3fr_calc(240px_+_var(--spacing-gutter))]',
+          '@min-sy-panel:grid-cols-[clamp(288px,30%,400px)_1fr]',
       )}
       // Where the host's header ends, and 16px under it, where everything that sticks stops.
       style={{ '--sy-inline-top': `${top}px`, '--sy-stick-top': `${top + 16}px` } as CSSProperties}
@@ -518,30 +503,22 @@ export function InlineColumns({
                   // ⚠ `w-full`: with an auto width, the square carries the height cap over to the
                   // width and the map shrinks back into a smaller square.
                   '@min-sy-panel:max-h-[calc(100vh-var(--sy-inline-top,0px)-32px-var(--sy-beside-h,0px))] @min-sy-panel:w-full',
-                sideOnMap && !folded && '@min-sy-panel:[--sy-map-end:256px]',
+                sidePanel && !folded && '@min-sy-panel:[--sy-map-end:256px]',
               )}
             >
               <InlineMapCorner
                 value={
-                  sideOnMap &&
                   panelShown &&
                   folded && <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
                 }
               >
                 {map}
               </InlineMapCorner>
-              {map && sideOnMap && panelShown && !folded && (
+              {map && panelShown && !folded && (
                 <SideFilters hideRef={takeFocus} onHide={() => fold(true)} />
               )}
             </div>
             <div ref={setAside} className="flex flex-col gap-4 pt-4 empty:hidden" />
-          </div>
-        </div>
-      )}
-      {panelColumn && panelShown && (
-        <div className="pe-gutter @min-sy-panel:col-start-3 @min-sy-panel:row-start-2">
-          <div className="sticky top-[var(--sy-stick-top,16px)] flex max-h-[calc(100vh-var(--sy-inline-top,0px)-32px)] flex-col">
-            <FilterSidePanel bare />
           </div>
         </div>
       )}
@@ -630,6 +607,10 @@ function InlineLayout() {
   const inlineBox = useInlineBox(box)
   const heading = useRef<HTMLDivElement>(null)
   const lastPath = useRef(pathname)
+  // The view the widget opened on, which a host's own `h1` titles (`PlaceHeading`): followed
+  // through the replaces that settle it (the home redirect) until the visitor first moves.
+  const [initialView, setInitialView] = useState(pathname)
+  const moved = useRef(false)
   // Whether a navigation since the heading was last placed opened a view. A replace — the home
   // redirect, a filter — opens none, but one after a push in the expanded map must not hide it.
   const opened = useRef(false)
@@ -645,6 +626,13 @@ function InlineLayout() {
     if (small) reportIntegrationWarning(tooSmallMessage(small))
   }, [small])
   useEffect(() => () => publishFit(undefined), [])
+
+  useLayoutEffect(() => {
+    if (moved.current || pathname === initialView) return
+    if (navigationType === 'REPLACE') setInitialView(pathname)
+    else moved.current = true
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- each path change is read once, with the navigation that made it
+  }, [pathname])
 
   useEffect(() => {
     if (pathname !== lastPath.current && navigationType !== 'REPLACE') opened.current = true
@@ -676,7 +664,7 @@ function InlineLayout() {
         {small ? (
           // Too small to browse in: the place, and the way to an atlas that fits.
           <div ref={setContent} className="flex flex-col items-start gap-3">
-            <PlaceHeading />
+            <PlaceHeading initialView={initialView} />
             <ExpandButton />
           </div>
         ) : (
@@ -685,7 +673,7 @@ function InlineLayout() {
               <InlineColumns
                 heading={
                   <div ref={heading} className="px-gutter" style={{ scrollMarginTop: top + 16 }}>
-                    <PlaceHeading />
+                    <PlaceHeading initialView={initialView} />
                   </div>
                 }
                 // The expanded dialog runs its own map, and two maps would fight over the one

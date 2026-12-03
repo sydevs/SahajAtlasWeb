@@ -21,7 +21,7 @@ const hrefOnHostPage = (route: string) => hrefFor(HOST_PAGE, route)
  * A stand-in for the page an embed sits in. Raw markup and the host's own colors on purpose: this
  * is the host's page, not ours, so it pads its own content and keeps its colors whatever theme the
  * widget takes. Its sticky header is what the inline map sticks below and the expanded map opens
- * under, and its `h1` is why the widget's own heading is an `h2`. The widget shows the page's
+ * under, and its `h1` is why the widget's own heading is an `h2`, left out on the view it opens on. The widget shows the page's
  * background through it wherever its text reads on it, and takes its own where it would not (a
  * dark page under the light theme, say).
  */
@@ -57,8 +57,7 @@ export const Default: Story<{
   map: boolean
   background: HostBackground
   filters: FilterLayout
-  heading: boolean
-}> = ({ map, background, filters, heading }) => {
+}> = ({ map, background, filters }) => {
   // Map-less without a token, as the view stories are: a canvas with no tiles previews nothing.
   const hasMap = map && Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
   // App's own `BrandTheme` shadows the decorator's palette, so the preset goes in as SahajCloud's
@@ -66,9 +65,8 @@ export const Default: Story<{
   // shows through.
   const brand = { primary: null, secondary: null, contrast: null, ...useBrandPalette() }
 
-  // What the loader would read off `filters=` and `heading=` on the script URL. Boot state, so
-  // the App remounts.
-  embed.config = { ...embed.config, filters, heading }
+  // What the loader would read off `filters=` on the script URL. Boot state, so the App remounts.
+  embed.config = { ...embed.config, filters }
 
   return (
     <HostPage background={background}>
@@ -77,7 +75,7 @@ export const Default: Story<{
           on HOST_PAGE would, through the real query-mode builder. */}
       <RoutingContext.Provider value={hrefOnHostPage}>
         <App
-          key={`${hasMap}-${filters}-${heading}`}
+          key={`${hasMap}-${filters}`}
           inline
           apiKey={SAHAJCLOUD_API_KEY}
           brand={brand}
@@ -89,23 +87,16 @@ export const Default: Story<{
 }
 
 Default.storyName = 'Full Widget'
-Default.args = { map: true, background: 'Warm grey', filters: 'buttons', heading: true }
+Default.args = { map: true, background: 'Warm grey', filters: 'buttons' }
 Default.argTypes = {
   filters: {
     name: 'Filters',
-    options: ['buttons', 'side', 'column'],
+    options: ['buttons', 'panel'],
     control: { type: 'radio' },
     defaultValue: 'buttons',
-    description:
-      'side is a filters=side embed: every question open on the map, from 960px wide; column puts the same panel in its own column beside the map',
+    description: 'panel is a filters=panel embed: every question open on the map, from 960px wide',
   },
-  heading: {
-    name: 'Heading',
-    control: { type: 'boolean' },
-    defaultValue: true,
-    description:
-      'Off is a heading=false embed: no heading on the place the host page titles (here the world), back once the visitor moves on; a class keeps its title',
-  },
+
   map: {
     name: 'Map',
     control: { type: 'boolean' },

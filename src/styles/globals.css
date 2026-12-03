@@ -142,7 +142,7 @@
      drawer's shape (`config/responsive.ts`). Named here so its call sites in one component
      cannot drift apart. */
   --container-sy-cols: 720px;
-  /* Where a page asks for the filters on the side (`filters=side`), the width from which the
+  /* Where a page asks for the filters on the side (`filters=panel`), the width from which the
      inline map is wide enough to hold them open on its right: about 550px of map at the crossing,
      260px of it left in view. A 1020px content column, a common theme's, clears it. */
   --container-sy-panel: 960px;

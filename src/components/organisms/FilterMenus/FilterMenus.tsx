@@ -271,18 +271,15 @@ function useFiltersLabel() {
 }
 
 /**
- * Every filter question open at once beside the inline list, for a page that asks for them there:
- * framed over the map's right side (`filters=side`), or `bare` in a column of its own
- * (`filters=column`). Each tap applies at once, as the buttons' do, and the list beside the map is
- * what they narrow, so the foot only clears. With `onHide`, a quiet Hide in its corner folds it
+ * Every filter question open at once over the inline map's right side, for a page that asks for
+ * them there (`filters=panel`). Each tap applies at once, as the buttons' do, and the list beside
+ * the map is what they narrow, so the foot only clears. With `onHide`, a quiet Hide in its corner folds it
  * away (`FilterSideButton` brings it back).
  */
 export function FilterSidePanel({
-  bare,
   onHide,
   hideRef,
 }: {
-  bare?: boolean
   onHide?: () => void
   hideRef?: Ref<HTMLButtonElement>
 }) {
@@ -294,19 +291,13 @@ export function FilterSidePanel({
   return (
     <aside
       aria-labelledby={titleId}
-      className={clsx(
-        // `min-h-0`, so its questions scroll inside whatever caps its height.
-        'flex min-h-0 flex-col text-foreground',
-        // Bare, the questions keep the inset their scroll box needs to show a focus ring, and
-        // bleed it back out so their text lines up with the column's edges.
-        bare ? '-mx-4' : 'rounded-2xl border border-divider bg-background shadow-lg',
-      )}
+      // `min-h-0`, so its questions scroll inside whatever caps its height.
+      className="flex min-h-0 flex-col rounded-2xl border border-divider bg-background text-foreground shadow-lg"
     >
       <div
         className={clsx(
           'flex shrink-0 items-center justify-between gap-2 ps-4 pb-1',
-          onHide ? 'pe-2 pt-2' : 'pe-4',
-          !bare && !onHide && 'pt-3',
+          onHide ? 'pe-2 pt-2' : 'pe-4 pt-3',
         )}
       >
         <p className="text-base font-semibold" id={titleId}>

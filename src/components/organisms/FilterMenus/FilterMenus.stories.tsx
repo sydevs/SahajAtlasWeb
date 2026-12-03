@@ -85,16 +85,13 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="filters=side: every question open at once beside the inline list, over the map's right (framed, with Hide) or in a column of its own (bare). Each tap applies at once, so the foot only clears. Folded, one Filters button over the map brings the panel back."
+        description="filters=panel: every question open at once over the inline map's right, with Hide. Each tap applies at once, so the foot only clears. Folded, one Filters button over the map brings the panel back."
         title="The side panel"
       >
         <StoryAddress path="/search?days=2&time=evening">
           <div className="flex flex-wrap items-start gap-6">
             <div className="w-[240px]">
               <FilterSidePanel onHide={() => {}} />
-            </div>
-            <div className="w-[240px]">
-              <FilterSidePanel bare />
             </div>
             <div className="rounded-lg bg-gray-4 p-4">
               <FilterSideButton onShow={() => {}} />

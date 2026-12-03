@@ -90,9 +90,9 @@ function backgroundBehind(
  * `readsOn`): the colour for what must cover the rows scrolling under it to paint in. `undefined`
  * where it would not read, or cannot be read, and the widget takes its own background.
  *
- * Read again when the widget's theme changes (its text colour moves), when the host restyles its
- * root (a class or style on `<html>` or `<body>`, as a site's own dark mode does), and when the
- * operating system's colour scheme flips (a host's own `prefers-color-scheme` rules).
+ * Read again when the widget's theme changes (its text colour moves), when the host restyles any
+ * element the widget sits in (a class or style on it, as a site's own dark mode does on its root),
+ * and when the operating system's colour scheme flips (a host's own `prefers-color-scheme` rules).
  */
 export function useHostSurface(box: HTMLElement | null): string | undefined {
   const { theme } = useTheme()
@@ -127,8 +127,10 @@ export function useHostSurface(box: HTMLElement | null): string | undefined {
     }
     const observer = new win.MutationObserver(reread)
 
-    for (const root of [doc.documentElement, doc.body])
-      if (root) observer.observe(root, { attributeFilter: ['class', 'style', 'data-theme'] })
+    // Every ancestor, out through the shadow root: a site's dark mode restyles its root, and a
+    // section or a page builder repaints the element the widget sits in.
+    for (let at = parentAcross(box); at; at = parentAcross(at))
+      observer.observe(at, { attributeFilter: ['class', 'style', 'data-theme'] })
     const scheme = win.matchMedia?.('(prefers-color-scheme: dark)')
 
     scheme?.addEventListener('change', reread)

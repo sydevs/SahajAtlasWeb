@@ -292,8 +292,9 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   background out through the shadow root); what must cover scrolling rows, the sticky bands and
   footer, paints in that color (`--sy-surface`). Where the text would not clear it, or the page
   paints an image or gradient behind it, the box takes the theme's own background, rounded, with
-  24px of padding to sit apart from the page. It is read again when the host restyles its root
-  or the OS colour scheme flips. `useInlineBox` is that box, for `InlineLayout` and the view
+  24px of padding to sit apart from the page. It is read again when the host restyles any element
+  the widget sits in (an observer on each ancestor's class and style) or the OS colour scheme
+  flips. `useInlineBox` is that box, for `InlineLayout` and the view
   stories alike.
 - **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
   z-index inside it — a sticky band, a pressed toggle — paints over the host's sticky header.
@@ -303,7 +304,7 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   `calendar.place_title`, off the `region` filter), and the view's own title gives way to it, as
   a place page's does. An inline header band left holding only such a title is hidden with it
   (`place-only-hidden`), so the band under it starts level with the toolbar.
-- **`filters=side` puts every filter question open on the inline map's right**
+- **`filters=panel` puts every filter question open on the inline map's right**
   (`FilterSidePanel`, through `SideFilters` in `InlineColumns`), from `@min-sy-panel:` (960px of
   widget), where the toolbar's buttons step aside in CSS and the list column narrows to
   `clamp(288px,30%,400px)` (the calendar keeps its share). The panel is mounted only where the
@@ -343,7 +344,8 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   `useGrowHost` overrides the element's height rule and gives it back; `boxed` is its answer where
   an ancestor clips what grows, and WeMeditate's `/map` shell is the case that exists for.
   `headerOffset` says where the host's header ends, and `pageHasHeading` makes the page heading an
-  `h2` under a host `h1`. `useTooSmall` answers whether the box is too small to browse in (`fit.ts`
+  `h2` under a host `h1`, left out on the view the widget opened on (`InlineLayout`'s
+  `initialView`, followed through the home redirect's replace) but on a class or a calendar. `useTooSmall` answers whether the box is too small to browse in (`fit.ts`
   holds the floor): then the view shows its heading and "Expand map" alone, and the box goes on
   the readiness marker for SahajCloud's verifier. A frame counts as a box that cannot grow.
 - **The expanded dialog is module-private in `InlineEmbedView`.** It publishes itself as the
