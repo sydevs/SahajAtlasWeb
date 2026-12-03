@@ -1,5 +1,5 @@
 import type { SummaryListRow } from '@/components/molecules/SummaryList'
-import type { EventDisplayStrings } from '@/hooks/use-event-display'
+import type { DisplayableEvent, EventDisplayStrings } from '@/hooks/use-event-display'
 import type {
   ListingDraft,
   ListingReport,
@@ -12,6 +12,7 @@ import type { TranslationKey } from '@/types/i18next'
 import type { ReactNode, Ref } from 'react'
 
 import { useTranslation } from 'react-i18next'
+import { ChevronRight } from 'lucide-react'
 
 import { GroupHeading, RowAction, StepHeading } from './fields'
 import { REPORTS } from './FixStep'
@@ -19,6 +20,7 @@ import { REPORTS } from './FixStep'
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
+import { Link } from '@/components/atoms/Link'
 import { Textarea } from '@/components/atoms/Textarea'
 import { EventFacts } from '@/components/molecules/EventFacts'
 import { FormField } from '@/components/molecules/FormField'
@@ -79,6 +81,17 @@ export const revertRow = (rowId: string, from: ListingDraft): Partial<ListingDra
 const changed = (row: ChangeRow, draft: ListingDraft, base: ListingDraft) =>
   row.fields.some((field) => !same(draft[field], base[field]))
 
+/** A listed class a new listing may duplicate, as the view found it in the feed. */
+export type PossibleDuplicate = {
+  id: number
+  /** Empty where the titles sliver has not been loaded; the row then names the place instead. */
+  title: string
+  /** The class's own page. */
+  path: string
+  /** The feed event, for the timing line. */
+  event: DisplayableEvent
+}
+
 export type CheckStepProps = {
   draft: ListingDraft
   /** The draft as it will publish, for the schedule's words. */
@@ -92,6 +105,10 @@ export type CheckStepProps = {
   onUndo: (rowId: string) => void
   onRemoveReport: (intent: ReportIntent) => void
   onMore: () => void
+  /** Listed classes this new one may duplicate, unanswered — a new listing's, never a correction's. */
+  duplicates?: PossibleDuplicate[]
+  /** The sender says the new class is none of `ids`, the ones on screen. */
+  onDistinct?: (ids: number[]) => void
   /** Where the security check renders, and what it says while it holds Send back. */
   challenge: { ref: Ref<HTMLDivElement>; waiting: boolean; blocked: ReactNode }
   /** Copy for a refusal or a correction with nothing in it, shown above Send. */
@@ -114,6 +131,8 @@ export function CheckStep({
   onUndo,
   onRemoveReport,
   onMore,
+  duplicates = [],
+  onDistinct,
   challenge,
   problem,
 }: CheckStepProps) {
@@ -140,6 +159,7 @@ export function CheckStep({
       ) : (
         <>
           <StepHeading intro={t('submit.review.intro')} title={t('submit.review.title')} />
+          {onDistinct && <DuplicateNotice classes={duplicates} onDistinct={onDistinct} />}
           <Listing draft={draft} lines={lines} strings={strings} onEdit={onEdit} />
         </>
       )}
@@ -319,6 +339,76 @@ function Listing({
           : []),
       ]}
     />
+  )
+}
+
+// Enough to recognise one's own class without burying Send. A sender answers for the classes
+// shown only, so a longer list shows its rest after each answer.
+const SHOWN = 3
+
+/**
+ * "Is this class already listed?" — when a class at about the same place already meets at the
+ * same time (`possibleDuplicates`). It names each one with a link to its page, and takes "It's a
+ * different class" as an answer. A suggestion, not a stop: Send stays available.
+ */
+function DuplicateNotice({
+  classes,
+  onDistinct,
+}: {
+  classes: PossibleDuplicate[]
+  onDistinct: (ids: number[]) => void
+}) {
+  const { t } = useTranslation()
+
+  if (classes.length === 0) return null
+
+  const shown = classes.slice(0, SHOWN)
+
+  return (
+    <Alert
+      align="start"
+      color="neutral"
+      description={t('submit.duplicate.body')}
+      title={t('submit.duplicate.title')}
+    >
+      <ul className="mt-3 flex flex-col gap-1.5">
+        {shown.map((listed) => (
+          <li key={listed.id}>
+            <DuplicateRow listed={listed} />
+          </li>
+        ))}
+      </ul>
+      <Button
+        className="mt-3"
+        color="primary"
+        size="sm"
+        variant="flat"
+        onClick={() => onDistinct(shown.map(({ id }) => id))}
+      >
+        {t('submit.duplicate.distinct')}
+      </Button>
+    </Alert>
+  )
+}
+
+/** One listed class: its name, and when it meets — the reason it is named. */
+function DuplicateRow({ listed }: { listed: PossibleDuplicate }) {
+  const strings = useEventDisplay(listed.event)
+  const { primary, time } = strings.surfaces.card.when
+  // A class whose title never loaded is named by where it meets, which is why it is listed here.
+  const name = listed.title || strings.whereLine
+
+  return (
+    <Link
+      className="flex w-full items-center justify-between gap-2 rounded-lg bg-background px-3 py-2 text-foreground"
+      href={listed.path}
+    >
+      <span className="flex min-w-0 flex-col">
+        <span className="line-clamp-2 text-sm font-medium">{name}</span>
+        <span className="text-xs text-gray-11">{[primary, time].filter(Boolean).join(' · ')}</span>
+      </span>
+      <ChevronRight aria-hidden className="shrink-0 text-gray-9 rtl:-scale-x-100" size={18} />
+    </Link>
   )
 }
 

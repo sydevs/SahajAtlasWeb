@@ -1850,6 +1850,28 @@
           },
           "additionalProperties": false
         },
+        "duplicate": {
+          "type": "object",
+          "description": "The notice on Check naming a listed class the new one may duplicate.",
+          "properties": {
+            "title": {
+              "type": "string",
+              "default": "Is this class already listed?",
+              "description": "Heading of the possible-duplicate notice on Check."
+            },
+            "body": {
+              "type": "string",
+              "default": "A class at about the same place already meets at the same time. Please open it and check it is not the same one.",
+              "description": "Line under the possible-duplicate heading, above the listed classes."
+            },
+            "distinct": {
+              "type": "string",
+              "default": "It’s a different class",
+              "description": "Button dismissing the notice: the sender says the new class is not one of those shown."
+            }
+          },
+          "additionalProperties": false
+        },
         "fix": {
           "type": "object",
           "description": "“What needs fixing?”: the first screen of a correction.",
@@ -1990,6 +2012,16 @@
               "type": "string",
               "default": "Write a few words about what’s wrong.",
               "description": "Error when the something-else box is empty."
+            },
+            "distinct": {
+              "type": "string",
+              "default": "The sender checked %{classes} and says this is a different class.",
+              "description": "Line in the note our admins receive when the sender ruled out the possible duplicates shown on Check. `%{classes}` = the listed classes, joined as a list."
+            },
+            "distinct_class": {
+              "type": "string",
+              "default": "“%{title}” (#%{id})",
+              "description": "One ruled-out class inside `submit.note.distinct`. `%{title}` = its name, `%{id}` = its id."
             }
           },
           "additionalProperties": false

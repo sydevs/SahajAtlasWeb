@@ -9,6 +9,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { useFeedHints } from './use-feed-hints'
 import { usePickedPlaceOnMap } from './use-picked-place'
+import { usePossibleDuplicates } from './use-possible-duplicates'
 
 import { type SubmitEntry, submitPanelTitleKey } from '@/lib/shape'
 import { useDrawerMode } from '@/components/atoms/Drawer'
@@ -100,6 +101,7 @@ function useListingSession(target: FlowTarget) {
       reviewed: state.reviewed,
       intent: state.intent,
       report: state.report,
+      distinct: state.distinct,
       sent: state.sent,
     })),
   )
@@ -159,6 +161,12 @@ function Flow({ target }: { target: FlowTarget }) {
 
   // Only a new class: a correction's page already shows the class it corrects.
   usePickedPlaceOnMap(event ? null : draft)
+  // Only a new in-person class can duplicate a listed one: an online class meets nowhere, and a
+  // correction already names the class it corrects.
+  const duplicates = usePossibleDuplicates(
+    !event && draft?.eventType === 'offline' ? draft.address : null,
+    schedule,
+  )
   const listing = useMemo(
     () =>
       draft
@@ -174,13 +182,16 @@ function Flow({ target }: { target: FlowTarget }) {
 
   if (!session?.draft || !listing) return null
 
-  const { update, setSender, setStep, answer, setReport, markSent } = useListingDraft.getState()
+  const { update, setSender, setStep, answer, setReport, markDistinct, markSent } =
+    useListingDraft.getState()
 
   return (
     <EventSubmissionForm
       context={buildReportContext({ path: location.pathname, locale })}
       correction={event && session.base ? { event, baseDraft: session.base } : undefined}
+      distinct={session.distinct}
       draft={session.draft}
+      duplicates={duplicates}
       intent={session.intent}
       languageOptions={hints.languages}
       listing={listing}
@@ -194,6 +205,7 @@ function Flow({ target }: { target: FlowTarget }) {
       onAnswer={answer}
       onChange={update}
       onClose={dismiss}
+      onDistinct={markDistinct}
       onReport={setReport}
       onSender={setSender}
       onSent={markSent}
