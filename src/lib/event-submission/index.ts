@@ -44,6 +44,5 @@ export {
   resolvedMonthlyBy,
   sessionMinutes,
   todayIn,
-  weekdayCode,
 } from './schedule'
 export { nearestTimeZone, type ZonedPoint } from './timezone'

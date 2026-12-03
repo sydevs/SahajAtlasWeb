@@ -1,9 +1,15 @@
-import type { EventSchedule, Weekday } from '@/types'
+import type { EventSchedule } from '@/types'
 
 import { DateTime } from 'luxon'
 
 import { fileStem } from './download'
-import { DEFAULT_DURATION, scheduleStart, scheduleTimeZone, withEndTime } from './shape/event'
+import {
+  DEFAULT_DURATION,
+  isoWeekday,
+  scheduleStart,
+  scheduleTimeZone,
+  withEndTime,
+} from './shape/event'
 import { validateWebUrl } from './url'
 
 /**
@@ -90,16 +96,6 @@ export type IcsEventInput = {
    * one has no anchor to move.
    */
   from?: Date | null
-}
-
-const WEEKDAY_TO_LUXON: Record<Weekday, number> = {
-  MO: 1,
-  TU: 2,
-  WE: 3,
-  TH: 4,
-  FR: 5,
-  SA: 6,
-  SU: 7,
 }
 
 // The schedule time primitives are shared with the display resolver
@@ -203,9 +199,7 @@ const occursOn = (day: DateTime, schedule: EventSchedule): boolean => {
   }
 
   if (type === 'WEEKLY') {
-    const weekdays = schedule.weekdays?.length
-      ? schedule.weekdays.map((wd) => WEEKDAY_TO_LUXON[wd])
-      : [first.weekday]
+    const weekdays = schedule.weekdays?.length ? schedule.weekdays.map(isoWeekday) : [first.weekday]
 
     if (!weekdays.includes(day.weekday)) return false
 
@@ -220,7 +214,7 @@ const occursOn = (day: DateTime, schedule: EventSchedule): boolean => {
   if (months % interval !== 0) return false
 
   if (schedule.monthlyMode === 'weekday' && schedule.weekNumber && schedule.weekdayOfMonth) {
-    if (day.weekday !== WEEKDAY_TO_LUXON[schedule.weekdayOfMonth]) return false
+    if (day.weekday !== isoWeekday(schedule.weekdayOfMonth)) return false
     if (schedule.weekNumber === '-1') return day.plus({ weeks: 1 }).month !== day.month
 
     return Math.ceil(day.day / 7) === Number(schedule.weekNumber)

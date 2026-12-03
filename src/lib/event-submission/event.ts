@@ -3,9 +3,9 @@ import type { ListingDraft, ListingRepeats, ListingStep, MonthlyBy } from './dra
 
 import { emptyDraft } from './draft'
 import { placeFromAddress } from './place'
-import { SESSION_LENGTHS, sessionMinutes, untilDay, weekdayCode } from './schedule'
+import { SESSION_LENGTHS, sessionMinutes, untilDay } from './schedule'
 
-import { lexicalToText, scheduleStart, scheduleTimeZone } from '@/lib/shape'
+import { lexicalToText, scheduleStart, scheduleTimeZone, weekdayCode } from '@/lib/shape'
 import { WeekdaySchema } from '@/types/event'
 
 /** A published class, read back as a draft — where a correction starts, and its diff's base. */

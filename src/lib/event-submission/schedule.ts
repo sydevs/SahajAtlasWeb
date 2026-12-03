@@ -5,14 +5,9 @@ import { DateTime } from 'luxon'
 
 import { DATE, HHMM } from './shared'
 
-import { WeekdaySchema } from '@/types/event'
+import { isoWeekday } from '@/lib/shape'
 
 /** How a host thinks about a schedule — "every Tuesday, for an hour" — read onto a draft's fields. */
-
-/** The Events weekday code for an ISO weekday (1 = Monday … 7 = Sunday), and back. */
-export const weekdayCode = (isoWeekday: number): Weekday => WeekdaySchema.options[isoWeekday - 1]
-
-export const isoWeekday = (code: Weekday): number => WeekdaySchema.options.indexOf(code) + 1
 
 /** Today, as an ISO date in `timeZone` — where "starting this week" counts from. */
 export const todayIn = (timeZone: string, now: DateTime = DateTime.now()): string =>

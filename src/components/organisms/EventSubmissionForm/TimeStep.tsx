@@ -25,8 +25,8 @@ import {
   resolvedMonthlyBy,
   sessionMinutes,
   todayIn,
-  weekdayCode,
 } from '@/lib/event-submission'
+import { weekdayCode } from '@/lib/shape'
 import { firstWeekday, formatDate, weekdayNames, zoneCity } from '@/lib/time'
 import { monthWeekNumber } from '@/lib/event-submission/schedule'
 import { DATE } from '@/lib/event-submission/shared'

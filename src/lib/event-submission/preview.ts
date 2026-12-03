@@ -5,8 +5,10 @@ import type { DraftSchedule, ScheduleFields } from './patch'
 import { DateTime } from 'luxon'
 
 import { draftSchedule, draftStart, draftToPatch } from './patch'
-import { isoWeekday, monthWeekNumber, ruleDay } from './schedule'
+import { monthWeekNumber, ruleDay } from './schedule'
 import { DATE, same } from './shared'
+
+import { isoWeekday } from '@/lib/shape'
 
 /** The listing a draft previews as, in the shape `EventDetails` renders. */
 

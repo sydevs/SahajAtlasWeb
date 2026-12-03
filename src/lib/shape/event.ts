@@ -4,11 +4,12 @@ import type {
   EventType,
   RegistrationQuestionName,
   RegistrationQuestions,
+  Weekday,
 } from '@/types'
 
 import { DateTime, IANAZone } from 'luxon'
 
-import { REGISTRATION_QUESTION_NAMES, UNVERIFIED_STAGE } from '@/types'
+import { REGISTRATION_QUESTION_NAMES, UNVERIFIED_STAGE, WeekdaySchema } from '@/types'
 import { viewerTimeZone } from '@/lib/time'
 
 /**
@@ -257,6 +258,14 @@ export const scheduleNamesZone = (schedule: EventSchedule | null | undefined): b
 /** The series' first session as an instant in the schedule's own zone. */
 export const scheduleStart = (schedule: EventSchedule): DateTime =>
   DateTime.fromJSDate(schedule.firstDate).setZone(scheduleTimeZone(schedule))
+
+/**
+ * The Events weekday code for a Luxon/ISO weekday (1 = Monday … 7 = Sunday), and back. Derived
+ * from the enum's own order, so the mapping cannot drift from the codes the wire carries.
+ */
+export const weekdayCode = (isoWeekday: number): Weekday => WeekdaySchema.options[isoWeekday - 1]
+
+export const isoWeekday = (code: Weekday): number => WeekdaySchema.options.indexOf(code) + 1
 
 /** `start` moved to the "HH:MM" `endTime`, or null when unset or malformed. This
  *  is the one place the endTime wire format is parsed. An end strictly before
