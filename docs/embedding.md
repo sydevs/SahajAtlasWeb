@@ -671,15 +671,14 @@ search engine can index. Every event and every city is a distinct URL on **your*
 - **Your other query parameters survive.** We set and read exactly one, `atlas`, and leave the
   rest alone, in both routing modes. WordPress's `/?p=123` permalinks keep working.
 - **Your page's `#anchor` is none of our business.** The widget never reads or writes the
-  fragment: a page loading at `#respond` scrolls where you expect, anything reading
+  fragment, bar its own old links (next): a page loading at `#respond` scrolls where you expect, anything reading
   `location.hash` still works, and the widget routes normally alongside it. (Before this, it
   routed off the fragment and had to guess whether it or you owned it.)
-- **Old links still open where they point.** The one fragment the widget reads is its own former
-  route, `#!/gb/london`, which links made before the URL moved into `atlas` still carry. It opens
-  that route when your URL names none of its own, then rewrites the URL into today's shape and
-  drops the `#!` — `classes#!/gb/london` becomes `classes?atlas=/gb/london`, and under
-  `routing=path` `map#!/gb/london` becomes `map/gb/london`. A fragment that does not start with
-  `#!/` is never touched.
+- **Old links still open where they point.** Links made before the route moved into `atlas`
+  carry it in the fragment, as `#!/gb/london` or `#/!/gb/london`. The widget opens that route when
+  your URL names none of its own, then rewrites the URL into today's shape and drops the old
+  fragment — `classes#/!/gb/london` becomes `classes?atlas=/gb/london`, and under `routing=path`
+  `map#!/gb/london` becomes `map/gb/london`. Any other fragment is never touched.
 - **In-widget links are real links.** Middle-click, "copy link address," and open-in-new-tab all
   give somebody a working URL on your site, because every href the widget renders is absolute and
   on your origin.
@@ -1192,8 +1191,8 @@ Nine honest exceptions, none of them styling your content:
 - It writes to your page's query string, to exactly one parameter: **`atlas`**, carrying the
   widget's route (see [The URL](#the-url)), through `history.replaceState` or `pushState`. It reads
   `locale` and reads-then-removes `feedback`, and writes neither. Your own parameters, path, and
-  fragment are preserved, and the widget never reads or writes your `#anchor` — only an old
-  `#!/…` link of its own, which it replaces with today's URL (see [The URL](#the-url)).
+  fragment are preserved, and the widget never reads or writes your `#anchor` — bar an old
+  `#!/…` link of its own (see [The URL](#the-url)).
 - It sets one attribute, `data-sahaj-atlas-ready`, on your `<html>` element once mounted, and
   removes it again on unmount. See [the readiness marker](#the-readiness-marker) for what it is
   for. No styling, no classes, nothing else of yours is touched.

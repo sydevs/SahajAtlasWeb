@@ -140,6 +140,13 @@ describe('routeFromLegacyFragment', () => {
     expect(routeFromLegacyFragment('#!/')).toBe('/')
   })
 
+  // react-router normalised the basename on the first click, so this is the spelling most
+  // copied links carry.
+  it('reads the spelling the old router wrote after a click', () => {
+    expect(routeFromLegacyFragment('#/!/gb/london')).toBe('/gb/london')
+    expect(routeFromLegacyFragment('#/!/search?q=x')).toBe('/search?q=x')
+  })
+
   it('decodes the path, as a pathname route is decoded', () => {
     expect(routeFromLegacyFragment('#!/be/li%C3%A8ge')).toBe('/be/liège')
   })
@@ -150,6 +157,8 @@ describe('routeFromLegacyFragment', () => {
       '#respond',
       '#!',
       '#!gb',
+      '#/!',
+      '#/!gb',
       '#/gb/london',
       '#x/gb/london',
       undefined,
@@ -162,6 +171,7 @@ describe('routeFromLegacyFragment', () => {
   it('refuses what the path guard refuses, encoded or not', () => {
     expect(routeFromLegacyFragment('#!//evil.example')).toBeUndefined()
     expect(routeFromLegacyFragment('#!/\\evil.example')).toBeUndefined()
+    expect(routeFromLegacyFragment('#/!//evil.example')).toBeUndefined()
     // A segment that decodes to a slash stays encoded, so this is a slug, not a second slash.
     expect(routeFromLegacyFragment('#!/%2F%2Fevil.example')).toBe('/%2F%2Fevil.example')
   })

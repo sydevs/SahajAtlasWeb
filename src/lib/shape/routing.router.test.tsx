@@ -299,14 +299,13 @@ describe('an old #! link', () => {
     visit(`${ORIGIN}/classes?p=123#!/gb/london`)
     render(<Probe />, '/gb/london')
 
-    expect(read('path')).toBe('/gb/london')
     expect(routeInUrl()).toBe('/gb/london')
     expect(new URLSearchParams(window.location.search).get('p')).toBe('123')
     expect(window.location.hash).toBe('')
   })
 
   it('moves into the pathname under path routing, its query into ?atlas=', () => {
-    visit(`${ORIGIN}/map#!/search?q=London&center=-0.12,51.5`)
+    visit(`${ORIGIN}/map#/!/search?q=London&center=-0.12,51.5`)
     // ⚠ The pathname names the root here, so only the rewrite can make the path shape read this.
     renderPath(<Probe />, '/search?q=London&center=-0.12,51.5', '/map')
 

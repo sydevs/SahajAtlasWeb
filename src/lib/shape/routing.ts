@@ -29,10 +29,11 @@ import { safeDecode, safePath } from './path'
 import { encodeParamValue, searchWith, searchWithout } from './query'
 
 /**
- * What every route link this widget wrote before #154 starts with: `#!/gb/london`. The loader's
- * copy is in `src/loader/literals.ts`, pinned by `literals.test.ts`.
+ * The start of every route link this widget wrote before #154, in both spellings it wrote:
+ * `#!/gb/london` at boot, and `#/!/gb/london` once react-router had normalised its basename,
+ * after any click. The loader's copy is in `src/loader/literals.ts`, pinned by `literals.test.ts`.
  */
-export const LEGACY_FRAGMENT_PREFIX = '#!'
+export const LEGACY_FRAGMENT = /^#\/?!(?=\/)/
 
 /**
  * The query parameter the route rides on.
@@ -130,22 +131,18 @@ export function routeFromParam(search: string | null | undefined): string | unde
 /**
  * The route an old `#!/…` link names, or `undefined` for any other fragment.
  *
- * Links from before #154 are still out there — in emails, posters and bookmarks — and today's
- * grammar resolves them unchanged: `#!/search?q=…&center=…&bbox=…` is the current search route,
- * and `/events/507`'s prefix resolves no drawer (`resolveStack`). Ignored, such a link opens the
- * page's own route or the root, never the place it names.
- *
- * Only the path is decoded, as `routeFromPathname` decodes one, because a route holds its query
- * still encoded. Decoding comes before the guard (`safeDecode`).
+ * Today's grammar resolves these unchanged (`resolveStack` skips a legacy `/events/` prefix), so
+ * there is no translation. Only the path is decoded, as `routeFromPathname` decodes one: a route
+ * holds its query still encoded, and the decode comes before the guard (`safeDecode`).
  */
 export function routeFromLegacyFragment(hash: string | null | undefined): string | undefined {
-  if (!hash?.startsWith(`${LEGACY_FRAGMENT_PREFIX}/`)) return undefined
+  if (!hash || !LEGACY_FRAGMENT.test(hash)) return undefined
 
-  const raw = hash.slice(LEGACY_FRAGMENT_PREFIX.length)
-  const queryAt = raw.indexOf('?')
-  const path = safePath(safeDecode(queryAt === -1 ? raw : raw.slice(0, queryAt)))
+  const raw = hash.replace(LEGACY_FRAGMENT, '')
+  const [pathPart] = raw.split('?')
+  const path = safePath(safeDecode(pathPart))
 
-  return path && `${path}${queryAt === -1 ? '' : raw.slice(queryAt)}`
+  return path && `${path}${raw.slice(pathPart.length)}`
 }
 
 /**

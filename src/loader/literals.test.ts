@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   ELEMENT_NAME as LOADER_ELEMENT_NAME,
-  LEGACY_FRAGMENT_PREFIX as LOADER_LEGACY_PREFIX,
+  LEGACY_FRAGMENT as LOADER_LEGACY_FRAGMENT,
   legacyLoaderRoute,
   safeLoaderPath,
 } from './literals'
@@ -26,7 +26,7 @@ import { attributeEnabled } from '@/config/attributes'
 import { ELEMENT_NAME as WIDGET_ELEMENT_NAME } from '@/lib/element'
 import { safePath } from '@/lib/shape'
 import {
-  LEGACY_FRAGMENT_PREFIX as WIDGET_LEGACY_PREFIX,
+  LEGACY_FRAGMENT as WIDGET_LEGACY_FRAGMENT,
   ROUTE_PARAM as WIDGET_ROUTE_PARAM,
   routeFromLegacyFragment,
 } from '@/lib/shape/routing'
@@ -51,7 +51,7 @@ describe('the loader/widget duplication pins', () => {
   })
 
   it('agrees on the old link prefix', () => {
-    expect(LOADER_LEGACY_PREFIX).toBe(WIDGET_LEGACY_PREFIX)
+    expect(LOADER_LEGACY_FRAGMENT.source).toBe(WIDGET_LEGACY_FRAGMENT.source)
   })
 
   // The loader mounts eagerly on a link the widget will honour. One that only the loader
@@ -59,6 +59,9 @@ describe('the loader/widget duplication pins', () => {
   describe('legacyLoaderRoute accepts exactly the links routeFromLegacyFragment does', () => {
     it.each([
       '#!/gb/london',
+      '#/!/gb/london',
+      '#/!//evil.example',
+      '#/!',
       '#!/search?q=London%2C%20UK&center=-0.12,51.5',
       '#!/',
       '#!/be/li%C3%A8ge',

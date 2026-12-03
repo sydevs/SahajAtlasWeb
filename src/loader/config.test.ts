@@ -193,6 +193,7 @@ describe('resolveRoute', () => {
         route: '/gb/london',
         fromPage: true,
       })
+      expect(resolveRoute('/nl', '', '#/!/gb/london').route).toBe('/gb/london')
     })
 
     it('loses to ?atlas=, which is the newer address', () => {

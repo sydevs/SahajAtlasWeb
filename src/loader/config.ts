@@ -176,8 +176,8 @@ export function resolveRoute(
  */
 export function parseConfig(
   scriptSrc: string | null | undefined,
-  pageSearch: string | null | undefined = '',
-  pageHash: string | null | undefined = '',
+  pageSearch?: string | null,
+  pageHash?: string | null,
 ): LoaderConfig {
   let params: URLSearchParams
 

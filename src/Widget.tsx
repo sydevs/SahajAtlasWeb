@@ -292,7 +292,7 @@ function Atlas({ prefix }: { prefix?: string }) {
   // which the loader has already probed. ⚠ A sandboxed iframe is not that case: it still
   // permits the write (`src/components/AGENTS.md`). The widget no longer routes through
   // the fragment, so a host's `#respond` anchor is simply none of its business (the whole
-  // of #92 goes with it). Only its own old `#!/…` links are read, and the router drops one
+  // of #92 goes with it). Only its own old `#!/…` links are read, and the history drops one
   // at boot (`adoptLegacyFragment`).
   //
   // Memory mode still costs the two things it always did, and `linkable` is how the

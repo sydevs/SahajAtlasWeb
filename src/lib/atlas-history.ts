@@ -4,7 +4,7 @@ import { createPath, parsePath } from 'react-router'
 
 import { canonicalCalendarRoute } from './shape/calendar-view'
 import {
-  LEGACY_FRAGMENT_PREFIX,
+  LEGACY_FRAGMENT,
   ROUTE_PARAM,
   hrefFor,
   pathHrefFor,
@@ -107,27 +107,24 @@ export const pathShape = (prefix: string): RouteShape => ({
 })
 
 /**
- * Moves the boot route into the URL's current shape and drops an old `#!/…` link, once.
+ * Moves the boot route into the URL's current shape and drops an old `#!/…` link.
  *
- * ⚠ Reading the link is not enough. The widget keeps the host's fragment on every write, so a
- * `#!` left in place would outrank a URL with no route of its own on every later reload, and
- * ride along on every link copied from the address bar. In path mode it must also land before
- * the history first reads, which takes its route from the pathname. A `#!/` fragment was only
- * ever this widget's, so it is ours to remove.
- *
- * Safe to repeat: a discarded render that already wrote this finds no fragment the second time.
+ * ⚠ The widget keeps the host's fragment on every write, so a `#!` left in place would outrank a
+ * URL with no route of its own on every reload. In path mode this must also land before the
+ * history's first read, which takes the route from the pathname. A `#!/` fragment was only ever
+ * this widget's, so it is ours to remove.
  */
-export function adoptLegacyFragment(win: Window, shape: RouteShape, route: string): void {
-  if (!win.location.hash.startsWith(`${LEGACY_FRAGMENT_PREFIX}/`)) return
+function adoptLegacyFragment(win: Window, shape: RouteShape, route: string): void {
+  if (!LEGACY_FRAGMENT.test(win.location.hash)) return
 
   try {
     const url = new URL(shape.href(win, route))
 
     url.hash = ''
-    win.history.replaceState(win.history.state, '', url.toString())
+    win.history.replaceState(win.history.state, '', url)
   } catch {
-    // An empty href (a route the shape refused) or a refused write: the boot still reads the
-    // route it was given, and only the address bar keeps the old link.
+    // An empty href (a route the shape refused), or a refused write in memory mode: only the
+    // address bar keeps the old link.
   }
 }
 
@@ -152,6 +149,8 @@ export function createQueryHistory({
   initialPath,
   shape = queryShape,
 }: QueryHistoryOptions): AtlasHistory {
+  adoptLegacyFragment(win, shape, initialPath)
+
   let index = 0
   let listener: ((update: { action: NavigationType; location: Location }) => void) | null = null
 
