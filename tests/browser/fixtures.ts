@@ -124,6 +124,51 @@ const GEOCODE_ADDRESS = {
   ],
 }
 
+/**
+ * One Search Box POI suggestion, for the buildings the venue field offers beside the addresses.
+ * Shaped as the `suggest` response `SearchBoxCore` parses — `name` and `place_formatted` are what
+ * the geocoder's list draws, `full_address` is what the storable lookup below is run on.
+ */
+const SEARCHBOX_BUILDING = {
+  suggestions: [
+    {
+      name: 'Balham Library',
+      place_formatted: 'London SW12 9BS, United Kingdom',
+      full_address: '16 Ramsden Road, London SW12 9BS, United Kingdom',
+      mapbox_id: 'dXJuOm1ieHBvaTpiYWxoYW0tbGlicmFyeQ',
+      feature_type: 'poi',
+    },
+  ],
+}
+
+/**
+ * The storable street address that building resolves to. Deliberately a different street from
+ * `GEOCODE_ADDRESS`, so a scenario can tell the building's own lookup from the address search's.
+ */
+const GEOCODE_LIBRARY = {
+  type: 'FeatureCollection',
+  features: [
+    {
+      type: 'Feature',
+      id: 'dXJuOm1ieGFkcjo5OTk5',
+      geometry: { type: 'Point', coordinates: [-0.1521, 51.4448] },
+      properties: {
+        mapbox_id: 'dXJuOm1ieGFkcjo5OTk5',
+        feature_type: 'address',
+        name: '16 Ramsden Road',
+        full_address: '16 Ramsden Road, London SW12 9BS, United Kingdom',
+        coordinates: { longitude: -0.1521, latitude: 51.4448 },
+        context: {
+          postcode: { name: 'SW12 9BS' },
+          place: { mapbox_id: 'dXJuOm1ieHBsYzpBUVRC', name: 'London' },
+          region: { mapbox_id: 'dXJuOm1ieHBsYzpBVFk=', region_code_full: 'GB-ENG' },
+          country: { mapbox_id: 'dXJuOm1ieHBsYzpJdTA', country_code: 'GB' },
+        },
+      },
+    },
+  ],
+}
+
 const MAP_STYLE = {
   version: 8,
   name: 'Browser lane',
@@ -165,7 +210,14 @@ const answerMapbox: Answer = (url) => {
     return { contentType: 'application/x-protobuf', body: Buffer.alloc(0) }
   }
   if (url.pathname.startsWith('/map-sessions/v1')) return json({})
-  if (url.pathname.startsWith('/search/geocode/v6/')) return json(GEOCODE_ADDRESS)
+  if (url.pathname.startsWith('/search/searchbox/v1/')) return json(SEARCHBOX_BUILDING)
+  // A picked building is looked up by its own address text, so the query says which lookup this
+  // is — the address search's, or the one answering a building pick.
+  if (url.pathname.startsWith('/search/geocode/v6/')) {
+    const query = url.searchParams.get('q') ?? ''
+
+    return json(query.includes('SW12 9BS') ? GEOCODE_LIBRARY : GEOCODE_ADDRESS)
+  }
 
   return undefined
 }
