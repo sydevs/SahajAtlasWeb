@@ -6,7 +6,7 @@ import { useLocale } from '@/hooks/use-locale'
 /**
  * The room a list leaves at its foot while "Show map" floats over it, as `--sy-float-h`: the
  * button's 40px and 16px either side. The Drawer body's trailing spacer reads it
- * (`drawer-style.ts`); the inline column pads by it.
+ * (`drawer-style.ts`).
  */
 export const SHOW_MAP_CLEARANCE = '[--sy-float-h:72px]'
 
@@ -16,12 +16,26 @@ export const SHOW_MAP_CLEARANCE = '[--sy-float-h:72px]'
  * decides when, and what it does: inline it opens the map over the page; over the map it lowers
  * the sheet.
  */
-export function ShowMapButton({ onClick }: { onClick: () => void }) {
+export function ShowMapButton({
+  onClick,
+  sticky = false,
+}: {
+  onClick: () => void
+  /**
+   * In the page's flow, at the end of the inline column: it sticks to the bottom of the screen
+   * while the column runs on below, and stops where the column ends rather than following the
+   * visitor past the widget. Otherwise it floats fixed, over the expanded map's sheet.
+   */
+  sticky?: boolean
+}) {
   const { t } = useLocale()
-
-  return (
+  const button = (
     <Button
-      className="fixed start-1/2 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-[45] -translate-x-1/2 shadow-lg rtl:translate-x-1/2"
+      className={
+        sticky
+          ? 'pointer-events-auto shadow-lg'
+          : 'fixed start-1/2 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-[45] -translate-x-1/2 shadow-lg rtl:translate-x-1/2'
+      }
       color="primary"
       radius="full"
       variant="solid"
@@ -30,5 +44,15 @@ export function ShowMapButton({ onClick }: { onClick: () => void }) {
       <MapIcon aria-hidden size={18} />
       {t('common.map.show')}
     </Button>
+  )
+
+  return sticky ? (
+    // Its own 40px and the 16px under it are the room it takes at the column's foot, so the list
+    // above it needs no padding of its own.
+    <div className="pointer-events-none sticky bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-[2] mt-4 flex justify-center">
+      {button}
+    </div>
+  ) : (
+    button
   )
 }

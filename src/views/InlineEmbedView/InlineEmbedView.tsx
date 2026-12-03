@@ -30,7 +30,7 @@ import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { useElementHeight } from '@/hooks/use-element-height'
 import { useEventFilters } from '@/hooks/use-filters'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
-import { SHOW_MAP_CLEARANCE, ShowMapButton } from '@/views/ShowMapButton'
+import { ShowMapButton } from '@/views/ShowMapButton'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
 import { publishFit } from '@/lib/readiness'
@@ -534,11 +534,8 @@ export function InlineColumns({
       <div
         ref={setColumn}
         // The place search is where a visitor says where, so it stays in view while the list
-        // scrolls. While "Show map" floats over the list, the list's foot clears it.
-        className={clsx(
-          'sticky-search flex min-w-0 flex-col pt-2 [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2 @min-sy-cols:pt-0',
-          mapAway && `${SHOW_MAP_CLEARANCE} pb-(--sy-float-h)`,
-        )}
+        // scrolls.
+        className="sticky-search flex min-w-0 flex-col pt-2 [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2 @min-sy-cols:pt-0"
       >
         <InlineAboveProvider value={above}>
           <InlineAsideProvider value={sideBySide ? aside : null}>
@@ -547,8 +544,8 @@ export function InlineColumns({
             </InlineToolsProvider>
           </InlineAsideProvider>
         </InlineAboveProvider>
+        {mapAway && <ShowMapButton sticky onClick={() => openExpanded(expandMap)} />}
       </div>
-      {mapAway && <ShowMapButton onClick={() => openExpanded(expandMap)} />}
     </div>
   )
 }
