@@ -546,7 +546,7 @@ export function Mapbox({
           <Source
             cluster={true}
             clusterMaxZoom={14}
-            clusterRadius={50}
+            clusterRadius={25}
             data={filtered}
             id="events"
             type="geojson"
