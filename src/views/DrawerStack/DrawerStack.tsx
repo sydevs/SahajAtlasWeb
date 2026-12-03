@@ -57,7 +57,7 @@ import {
   submitTitleKey,
 } from '@/lib/shape'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
-import { SHOW_MAP_CLEARANCE, ShowMapButton } from '@/views/ShowMapButton'
+import { SHOW_MAP_CLEARANCE, ShowMapButton, useFocusOnHide } from '@/views/ShowMapButton'
 import { wakesSheetLoop } from '@/views/DrawerStack/sheet-wake'
 import { submitSheetChrome } from '@/views/DrawerStack/submit-panel'
 import { ViewLayer } from '@/views/DrawerStack/ViewLayer'
@@ -383,6 +383,13 @@ export function DrawerStack({
   // the filters or the add-a-class flow, whose own footers hold the bottom of the screen.
   const showMap = cornerHidden && !NO_BUTTONS.has(top?.kind ?? '')
   const setCornerHidden = useMapCorner((s) => s.setHidden)
+  // A keyboard press of "Show map" lands on "Close map" once the sheet is down, or on the sheet.
+  const armShowMapFocus = useFocusOnHide(
+    showMap,
+    () =>
+      floatRef.current?.querySelector<HTMLElement>('button') ??
+      overlayContainer()?.querySelector<HTMLElement>('[data-vaul-drawer]'),
+  )
 
   useEffect(() => {
     setCornerHidden(cornerHidden)
@@ -793,7 +800,8 @@ export function DrawerStack({
             )}
             {showMap && (
               <ShowMapButton
-                onClick={() => {
+                onClick={(event) => {
+                  armShowMapFocus(event.currentTarget)
                   // The list starts again at its top, so the sheet lowers onto what heads it.
                   target
                     ?.querySelector('[data-vaul-drawer]')

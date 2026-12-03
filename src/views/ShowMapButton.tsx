@@ -1,3 +1,4 @@
+import { type MouseEvent, useCallback, useEffect, useEffectEvent, useRef } from 'react'
 import { MapIcon } from 'lucide-react'
 
 import { Button } from '@/components/atoms/Button'
@@ -20,7 +21,7 @@ export function ShowMapButton({
   onClick,
   sticky = false,
 }: {
-  onClick: () => void
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void
   /**
    * In the page's flow, at the end of the inline column: it sticks to the bottom of the screen
    * while the column runs on below, and stops where the column ends rather than following the
@@ -55,4 +56,25 @@ export function ShowMapButton({
   ) : (
     button
   )
+}
+
+/**
+ * Hands focus on when pressing "Show map" takes it away: over the phone sheet the press lowers
+ * the sheet, which hides the button that held focus and would leave it on the dialog. Call the
+ * returned `arm` with the pressed button; once `shown` goes false, focus moves to `next()`. Only a
+ * focused button arms it, so a tap that focused nothing moves nothing.
+ */
+export function useFocusOnHide(shown: boolean, next: () => HTMLElement | null | undefined) {
+  const armed = useRef(false)
+  const handOff = useEffectEvent(() => next()?.focus())
+
+  useEffect(() => {
+    if (shown || !armed.current) return
+    armed.current = false
+    handOff()
+  }, [shown])
+
+  return useCallback((button: HTMLElement) => {
+    armed.current = button.matches(':focus')
+  }, [])
 }

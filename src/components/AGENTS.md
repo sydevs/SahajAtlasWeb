@@ -374,7 +374,8 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   `Modal` stays the generic dialog. It starts below the host's header rather than over it, and
   its visible exit is `DrawerStack`'s "Close map", floating above the sheet's live top; it hides
   while the phone sheet stands tall over the map (`cornerHidden`), where "Show map" lowers the
-  sheet to its peek and its list to its top instead. Closing the dialog focuses its opener, or
+  sheet to its peek and its list to its top instead, handing keyboard focus to "Close map"
+  (`useFocusOnHide`). Closing the dialog focuses its opener, or
   the page heading where that is gone (`fallbackFocus`), as "Show map" is. Behind
   it, the inline column sits in a hidden `<Activity>`: its effects would otherwise frame a map
   that is not there and write the stores the expanded map reads, and Radix's `hideOthers` skips
