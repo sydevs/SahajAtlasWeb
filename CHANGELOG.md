@@ -803,6 +803,14 @@ no-referrer`.
 
 ### Added
 
+- **"Show map" on a phone.** Where the widget is one column, a "Show map" button floats at the
+  bottom middle of a list once its map is out of view. Inline, it appears when the map strip has
+  scrolled away above the list, sticks to the bottom of the screen while the list runs on, and
+  stops where the widget ends; pressing it takes your page back to the widget's top and opens the
+  map over it. Over the full map, it appears while the list covers the map, and lowers the list
+  to show it; "Close map" steps aside meanwhile. Not on a class, its sign-up, the filters or the
+  add-a-class flow, whose own buttons hold the bottom of the screen.
+
 - **`theme` on the script URL.** ([#588]) `theme=light` or `theme=dark` forces the colour scheme, in
   any case; `auto`, the default, follows the visitor's system setting. ⚠ **Visible change: until now
   every visitor saw the light theme unless they chose otherwise, and a visitor whose system is set

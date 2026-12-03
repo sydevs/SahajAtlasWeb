@@ -56,6 +56,8 @@ import {
   resolveStack,
   submitTitleKey,
 } from '@/lib/shape'
+import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
+import { SHOW_MAP_CLEARANCE, ShowMapButton } from '@/views/ShowMapButton'
 import { wakesSheetLoop } from '@/views/DrawerStack/sheet-wake'
 import { submitSheetChrome } from '@/views/DrawerStack/submit-panel'
 import { ViewLayer } from '@/views/DrawerStack/ViewLayer'
@@ -377,6 +379,9 @@ export function DrawerStack({
   // also dim what is left of the map above them.
   const dimmed = canCollapse && sheetTall && top?.kind === 'filters'
   const cornerHidden = canCollapse && sheetTall
+  // On a list the sheet covers, "Show map" lowers it to its peek. Not on a class, its sign-up,
+  // the filters or the add-a-class flow, whose own footers hold the bottom of the screen.
+  const showMap = cornerHidden && !NO_BUTTONS.has(top?.kind ?? '')
   const setCornerHidden = useMapCorner((s) => s.setHidden)
 
   useEffect(() => {
@@ -633,6 +638,7 @@ export function DrawerStack({
   const sheet = (
     <DrawerContent
       aria-label={t('countries.title')}
+      className={showMap ? SHOW_MAP_CLEARANCE : undefined}
       /**
        * Escape inside the inline embed's expanded map is "Close map", whatever the stack holds
        * (owner, 2026-12-01): the map was opened over the page, and the key puts it away, as it
@@ -779,9 +785,25 @@ export function DrawerStack({
             />
             {dimmed && <div aria-hidden className="fixed inset-0 z-30 bg-black/50" />}
             {expanded && (
-              <div ref={floatRef} className="contents">
+              // A sheet standing tall over the map hides "Close map" with the map's own corner:
+              // there is no map left on screen for it to close, and "Show map" takes the bottom.
+              <div ref={floatRef} className={cornerHidden ? 'hidden' : 'contents'}>
                 <CloseMapButton beside={isWide && !wide} />
               </div>
+            )}
+            {showMap && (
+              <ShowMapButton
+                onClick={() => {
+                  // The list starts again at its top, so the sheet lowers onto what heads it.
+                  target
+                    ?.querySelector('[data-vaul-drawer]')
+                    ?.querySelectorAll<HTMLElement>('[data-band="body"]')
+                    .forEach((body) => body.scrollTo({ top: 0 }))
+                  // To the peek, whatever stop the machine last recorded: the button shows off the
+                  // sheet's live height, which a drag can move before the snap settles.
+                  sheetStore.send({ type: 'COLLAPSE' })
+                }}
+              />
             )}
           </>,
           target,

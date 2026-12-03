@@ -30,6 +30,8 @@ import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { useElementHeight } from '@/hooks/use-element-height'
 import { useEventFilters } from '@/hooks/use-filters'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
+import { ShowMapButton } from '@/views/ShowMapButton'
+import { useMapScrolledAway } from '@/views/InlineEmbedView/map-away'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
 import { publishFit } from '@/lib/readiness'
@@ -156,7 +158,17 @@ const contentClass = `fixed inset-x-0 bottom-0 ${aboveHost} overflow-clip bg-bac
  * **Every portal in the app redirects inside it while it is open** (`setFrame`), because a
  * modal traps focus in its own content and hides everything else from assistive technology.
  */
-function ExpandedDialog({ children }: { children: ReactNode }) {
+function ExpandedDialog({
+  children,
+  fallbackFocus,
+}: {
+  children: ReactNode
+  /**
+   * Where focus goes on close when the control that opened the map is gone: "Show map" unmounts
+   * as the page scrolls back to the map strip it stood in for.
+   */
+  fallbackFocus: () => HTMLElement | null
+}) {
   const { t } = useLocale()
   const { expanded: open, collapse } = useExpansion()
   // Read when the map opens, not at mount: a header can scroll away, or wrap to two lines.
@@ -201,7 +213,15 @@ function ExpandedDialog({ children }: { children: ReactNode }) {
         <Primitive.Content
           asChild
           aria-describedby={undefined}
-          onCloseAutoFocus={restoreFocus}
+          onCloseAutoFocus={(event) => {
+            restoreFocus(event)
+            if (event.defaultPrevented) return
+            const fallback = fallbackFocus()
+
+            if (!fallback) return
+            event.preventDefault()
+            fallback.focus({ preventScroll: true })
+          }}
           // Focuses the container, not the first control inside it. Radix's default sends
           // focus to the first tabbable, announced with no word about what just opened.
           onOpenAutoFocus={(event) => {
@@ -241,6 +261,12 @@ function ExpandedDialog({ children }: { children: ReactNode }) {
  * in a new tab. A frame cannot grow where it is — the standalone page framed, or a host page that
  * is itself framed — and a map-less atlas has no map of its own to expand.
  */
+/** Opens the map over the page, or a new tab where the embed cannot expand (`useExpandMap`). */
+const openExpanded = (action: ReturnType<typeof useExpandMap>) => {
+  if ('href' in action) window.open(action.href, '_blank', 'noopener')
+  else action.expand()
+}
+
 function useExpandMap(): { href: string } | { expand: () => void } {
   const { standalone, hasMap } = useWidgetMode()
   const { expand } = useExpansion()
@@ -289,10 +315,7 @@ export function ExpandButton({ className }: { className?: string }) {
 function InlineMap({ controls }: { controls: ReactNode }) {
   const action = useExpandMap()
   const pointer = useHasRealPointer()
-  const onTap = () => {
-    if ('href' in action) window.open(action.href, '_blank', 'noopener')
-    else action.expand()
-  }
+  const onTap = () => openExpanded(action)
 
   return (
     <MapLayer
@@ -420,6 +443,11 @@ export function InlineColumns({
   // Under the map only beside it: a narrow page stacks the map above the content, where a
   // class's Register pins to the screen's bottom and its actions follow its details instead.
   const sideBySide = useTwoColumns(grid)
+  // One column only, on a list: "Show map" while the map strip has scrolled out of view above it.
+  const [mapBox, setMapBox] = useState<HTMLDivElement | null>(null)
+  const [column, setColumn] = useState<HTMLDivElement | null>(null)
+  const mapAway = useMapScrolledAway(mapBox, column, top, hasMap && filtering && !sideBySide)
+  const expandMap = useExpandMap()
   // The toolbar's row is laid out: a view it filters, and no side panel wide enough to take its
   // place (`@min-sy-panel:hidden` below). Where it is not, a view's Calendar or List stays in its
   // own row, and a side layout's panel shows instead.
@@ -435,7 +463,8 @@ export function InlineColumns({
         // nothing more: a taller strip painted over the heading's descenders.
         // The columns' gap is kept small: a list row's own 12px inset (`ListRow`) already holds
         // its text off the map.
-        'grid gap-y-4 @min-sy-cols:gap-x-3',
+        // Its top stops below the host's header when "Show map" scrolls the page back to it.
+        'grid scroll-mt-[var(--sy-inline-top,0px)] gap-y-4 @min-sy-cols:gap-x-3',
         // The heading's row hugs it: a map column taller than the content would otherwise share
         // its spare height into that row, opening a gap under the heading.
         hasMap && '@min-sy-cols:grid-rows-[auto_1fr]',
@@ -495,6 +524,7 @@ export function InlineColumns({
               </div>
             )}
             <div
+              ref={setMapBox}
               // ⚠ `contain: layout` makes this box the containing block for the canvas, which is
               // fixed. `transform-gpu` gives WebKit's compositor the same box to clip it to (#424).
               className={clsx(
@@ -522,6 +552,7 @@ export function InlineColumns({
       )}
       {/* The page heading sets the width here, so the bands' own cap is lifted. */}
       <div
+        ref={setColumn}
         // The place search is where a visitor says where, so it stays in view while the list
         // scrolls.
         className="sticky-search flex min-w-0 flex-col pt-2 [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2 @min-sy-cols:pt-0"
@@ -533,6 +564,18 @@ export function InlineColumns({
             </InlineToolsProvider>
           </InlineAsideProvider>
         </InlineAboveProvider>
+        {mapAway && (
+          <ShowMapButton
+            sticky
+            onClick={() => {
+              // The page goes back to the widget's top first, so closing the map lands on the
+              // place's heading, with the map strip in view, rather than deep in the list. Not
+              // where the map opens in a new tab instead: the page has nothing to come back to.
+              if ('expand' in expandMap) grid?.scrollIntoView({ block: 'start' })
+              openExpanded(expandMap)
+            }}
+          />
+        )}
       </div>
     </div>
   )
@@ -670,7 +713,13 @@ function InlineLayout() {
             <MapProviders inline>
               <InlineColumns
                 heading={
-                  <div ref={heading} className="px-gutter" style={{ scrollMarginTop: top + 16 }}>
+                  // `tabIndex={-1}`: the expanded map's fallback focus target on close.
+                  <div
+                    ref={heading}
+                    className="px-gutter outline-none"
+                    style={{ scrollMarginTop: top + 16 }}
+                    tabIndex={-1}
+                  >
                     <PlaceHeading initialView={initialView} />
                   </div>
                 }
@@ -692,7 +741,7 @@ function InlineLayout() {
         )}
       </div>
       {hasMap && (
-        <ExpandedDialog>
+        <ExpandedDialog fallbackFocus={() => heading.current}>
           <MapInterface />
         </ExpandedDialog>
       )}

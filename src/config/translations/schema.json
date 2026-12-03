@@ -307,6 +307,11 @@
               "default": "Expand map",
               "description": "Button on the inline map that opens the full map over the host’s page."
             },
+            "show": {
+              "type": "string",
+              "default": "Show map",
+              "description": "Floating button where the widget is one column (a phone, or a narrow embed), at the bottom of a list whose map has scrolled away or is covered by the list. Opens or uncovers the map."
+            },
             "close": {
               "type": "string",
               "default": "Close map",
