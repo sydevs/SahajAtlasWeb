@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
 
 import { useBrandPalette } from '@/config/theme/brand-palette'
+import { cssRgb, over, type Rgba, toRgba } from '@/config/theme/host-color'
 import { hostRamps } from '@/config/theme/host-ramps'
 import { nearOwnBackground } from '@/config/theme/palette'
 import { useTheme } from '@/hooks/use-theme'
@@ -19,52 +20,9 @@ export function useHostRamps(surface: string | undefined): Record<string, string
   )
 }
 
-/**
- * Whether the inline widget can show the host's page through: what the page paints behind it,
- * and whether that is a gentle step from the widget's own white or black. Kept apart from `host-page.ts`, whose reads are
- * about the host's layout, not its colours. ⚠ Every read is guarded, as every host-DOM read is.
- */
-
-type Rgba = [number, number, number, number]
-
-// A computed colour in sRGB, as `getComputedStyle` writes one: `rgb(1, 2, 3)`, `rgba(1, 2, 3, 0.5)`
-// or the space-separated form.
-const RGB = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)$/
-
-/**
- * Any CSS colour the browser resolves, as sRGB channels (0–255) and an alpha (0–1). The common
- * `rgb()` is parsed; anything else (`oklch()`, `color()`) is painted onto a canvas made only then,
- * which costs the page's first 2D context.
- */
-function toRgba(color: string, paint: () => CanvasRenderingContext2D | null): Rgba | null {
-  const rgb = RGB.exec(color)
-
-  if (rgb) {
-    const alpha = rgb[4] === undefined ? 1 : Number(rgb[4]) / (rgb[5] ? 100 : 1)
-
-    return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3]), alpha]
-  }
-
-  const canvas = paint()
-
-  if (!canvas) return null
-  canvas.clearRect(0, 0, 1, 1)
-  canvas.fillStyle = '#000'
-  canvas.fillStyle = color
-  canvas.fillRect(0, 0, 1, 1)
-  const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data
-
-  return [r, g, b, a / 255]
-}
-
-/** `top` laid over `bottom`, as the page paints a translucent background over what is behind it. */
-const over = (top: Rgba, bottom: Rgba): Rgba => {
-  const mix = (i: number) => Math.round(top[i] * top[3] + bottom[i] * (1 - top[3]))
-
-  return [mix(0), mix(1), mix(2), 1]
-}
-
-const css = ([r, g, b]: Rgba) => `rgb(${r} ${g} ${b})`
+// What the host's page paints behind the inline box. Kept apart from `host-page.ts`, whose reads
+// are about the host's layout, not its colours; the colour maths itself is `theme/host-color.ts`,
+// where colord lives. ⚠ Every read is guarded, as every host-DOM read is.
 
 /** The element's parent, stepping out of a shadow root to its host. */
 const parentAcross = (element: Element): Element | null => {
@@ -127,7 +85,7 @@ export function useHostSurface(box: HTMLElement | null): string | undefined {
       try {
         const behind = backgroundBehind(box, paint)
 
-        setSurface(behind && nearOwnBackground(css(behind), theme) ? css(behind) : undefined)
+        setSurface(behind && nearOwnBackground(cssRgb(behind), theme) ? cssRgb(behind) : undefined)
       } catch {
         setSurface(undefined)
       }
