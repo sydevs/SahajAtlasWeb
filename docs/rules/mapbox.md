@@ -542,10 +542,11 @@ follows down, where a floating list low in the panel was clipped. Only the posit
 (`inlineControlTheme`, `themes.ts`), and the shadow, which lifts a layer this list is not.
 
 The not-found line is ours, not Mapbox's, so `MapSearch` puts it away itself on blur and on
-Escape, as Mapbox does its list. ⚠ **While it shows, the field carries `data-sy-search-open`,
-and the add-a-class panel's Escape reads it** (`DrawerStack`), beside Mapbox's own
-`aria-expanded`, so the first Escape closes the answer rather than the panel. Renaming either side
-breaks that silently.
+Escape, as Mapbox does its list. A caller's own `note` shares that one region and that dismissal,
+and outranks the not-found line while it is set. ⚠ **While either shows, the field carries
+`data-sy-search-open`, and the add-a-class panel's Escape reads it** (`DrawerStack`), beside
+Mapbox's own `aria-expanded`, so the first Escape closes the answer rather than the panel.
+Renaming either side breaks that silently.
 
 ## Geo helpers
 
