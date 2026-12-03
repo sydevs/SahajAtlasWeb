@@ -1,5 +1,5 @@
 import type { TextField, TextVerdict } from './detect'
-import type { ListingErrors, ScheduleWarnings } from './validate'
+import type { ListingErrors } from './validate'
 import type {
   ListingDraft,
   ListingReport,
@@ -19,7 +19,7 @@ import { loadScanLibraries } from './libraries'
  */
 
 export type { Issue as ListingIssue, TextField, TextVerdict } from './detect'
-export type { ListingErrors, ListingField, ScheduleWarnings } from './validate'
+export type { ListingErrors, ListingField } from './validate'
 
 export type ListingChecks = {
   /** What `field` holds that belongs elsewhere: errors stop the step at once, warnings never. */
@@ -36,14 +36,6 @@ export type ListingChecks = {
   /** What stops a correction's report. */
   report: (report: ListingReport) => ListingErrors
   isEmail: (value: string) => boolean
-  /** What in a schedule is allowed but rarely meant. It never stops a step. */
-  schedule: (
-    draft: Pick<
-      ListingDraft,
-      'firstDate' | 'startTime' | 'endTime' | 'customEnd' | 'repeats' | 'endsOn'
-    >,
-    context: { today: string; isNew: boolean },
-  ) => ScheduleWarnings
 }
 
 export type ListingChecksOptions = {

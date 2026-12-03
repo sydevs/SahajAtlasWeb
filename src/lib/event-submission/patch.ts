@@ -4,10 +4,10 @@ import type { ListingDraft } from './draft'
 import { DateTime } from 'luxon'
 
 import { draftLocation, draftPlace } from './draft'
-import { monthWeekNumber, untilInstant, weekdayCode } from './schedule'
+import { monthWeekNumber, untilInstant } from './schedule'
 import { DATE, HHMM, compact, isGroup, same, text } from './shared'
 
-import { plainTextToLexical } from '@/lib/shape'
+import { plainTextToLexical, weekdayCode } from '@/lib/shape'
 import { isWebUrl } from '@/lib/url'
 
 /** The Events patch a draft becomes, and the one a correction sends: only what changed. */

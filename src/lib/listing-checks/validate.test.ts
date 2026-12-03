@@ -4,7 +4,6 @@ import type { ListingDraft } from '@/lib/event-submission'
 import { describe, expect, it } from 'vitest'
 
 import { createListingChecks } from './checks'
-import { scheduleWarnings, stepChanged } from './validate'
 
 import { emptyDraft, featureToPlace } from '@/lib/event-submission'
 
@@ -190,69 +189,19 @@ describe('stepErrors', () => {
     expect(firstInvalidStep(inPerson())).toBeNull()
   })
 
-  it('holds a correction only to the steps it touched', () => {
+  it('holds a correction only to what its own edit refused', () => {
     // A published class with no schedule can still have its phone number fixed.
     const base = inPerson({ firstDate: '', startTime: '' })
 
     expect(firstInvalidStep({ ...base, contactPhone: '020 7946 0000' }, base)).toBeNull()
-    expect(stepChanged('details', { ...base, contactPhone: '1' }, base)).toBe(true)
-    expect(stepChanged('when', { ...base, contactPhone: '1' }, base)).toBe(false)
-  })
-})
-
-describe('a schedule that is allowed but rarely meant', () => {
-  const at = {
-    firstDate: '2026-12-08',
-    startTime: '19:00',
-    endTime: '20:00',
-    customEnd: false,
-    repeats: 'weekly' as const,
-    endsOn: false,
-  }
-  const today = '2026-12-02'
-
-  it("warns of a new class's first date in the past or over a year ahead", () => {
-    expect(scheduleWarnings({ ...at, firstDate: '2026-11-30' }, { today, isNew: true })).toEqual({
-      firstDate: 'past',
-    })
-    expect(scheduleWarnings({ ...at, firstDate: '2028-01-04' }, { today, isNew: true })).toEqual({
-      firstDate: 'far',
-    })
-    expect(scheduleWarnings({ ...at, firstDate: '2020-01-07' }, { today, isNew: false })).toEqual(
-      {},
+    expect(firstInvalidStep({ ...base, showContact: true, contactName: 'Ada' }, base)).toBe(
+      'details',
     )
   })
 
-  it('warns of a session that ends as it starts, or runs past four hours', () => {
-    expect(
-      scheduleWarnings({ ...at, endTime: '19:00', customEnd: true }, { today, isNew: true }),
-    ).toEqual({ length: 'none' })
-    expect(scheduleWarnings({ ...at, endTime: '23:30' }, { today, isNew: true })).toEqual({
-      length: 'long',
-    })
-    expect(scheduleWarnings(at, { today, isNew: true })).toEqual({})
-    // A day of a retreat runs long on purpose.
-    expect(
-      scheduleWarnings(
-        { ...at, endTime: '17:00', startTime: '10:00', repeats: 'once', endsOn: true },
-        { today, isNew: true },
-      ),
-    ).toEqual({})
-  })
-})
+  it('refuses a correction that turns the end time on and leaves it empty', () => {
+    const base = inPerson({ customEnd: false, endTime: '' })
 
-describe("a one-off's last day", () => {
-  const once = (endDate: string) =>
-    inPerson({ repeats: 'once', weekdays: [], firstDate: '2027-01-08', endsOn: true, endDate })
-
-  it('comes after its first, where a repeating class may end the day it starts', () => {
-    expect(stepErrors('when', once('2027-01-08'))).toEqual({ endDate: true })
-    expect(stepErrors('when', once('2027-01-09'))).toEqual({})
-    expect(
-      stepErrors(
-        'when',
-        inPerson({ firstDate: '2027-01-08', endsOn: true, endDate: '2027-01-08' }),
-      ),
-    ).toEqual({})
+    expect(firstInvalidStep({ ...base, customEnd: true }, base)).toBe('when')
   })
 })

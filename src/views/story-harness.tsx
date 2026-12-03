@@ -363,7 +363,9 @@ function InlineForm({ host, children }: { host: HostBackground; children: ReactN
               <PlaceHeading />
             </div>
           }
-          map={<MapLayer action={<ExpandButton />} addClass={false} controls={false} />}
+          map={(corner) => (
+            <MapLayer action={<ExpandButton />} addClass={false} controls={corner} />
+          )}
         >
           <WidgetWidthContext.Provider value={isWide}>
             <div ref={setColumn} className="flex flex-col">

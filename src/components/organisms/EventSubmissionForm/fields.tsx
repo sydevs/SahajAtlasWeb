@@ -1,8 +1,17 @@
 import type { ListingDraft } from '@/lib/event-submission'
-import type { ListingErrors } from '@/lib/listing-checks'
-import type { ReactNode } from 'react'
+import type { ListingChecks, ListingErrors, TextField } from '@/lib/listing-checks'
+import type { ComponentProps, ElementType, ReactNode } from 'react'
+
+import { useTextChecks } from './use-checks'
 
 import { Button } from '@/components/atoms/Button'
+import { Input } from '@/components/atoms/Input'
+import { Textarea } from '@/components/atoms/Textarea'
+import {
+  type FieldControlProps,
+  type FormFieldProps,
+  FormField,
+} from '@/components/molecules/FormField'
 
 /** The Events title's own bound. */
 export const TITLE_MAX = 100
@@ -14,6 +23,12 @@ export type StepProps = {
   errors?: ListingErrors
   onChange: (patch: Partial<ListingDraft>) => void
 }
+
+/**
+ * The flow's checks, or null while their chunk loads. A step that asks for free text takes them
+ * and hands them to each {@link DraftField}; one that asks for none does not take them at all.
+ */
+export type ChecksProp = { checks: ListingChecks | null }
 
 /** A step's own heading, with the one line under it that says what the step is for. */
 export function StepHeading({ title, intro }: { title: string; intro?: string }) {
@@ -91,5 +106,87 @@ export function RowAction({
     >
       {word}
     </Button>
+  )
+}
+
+/** The draft's plain-string fields: the ones a single text control owns end to end. */
+type DraftTextField = {
+  [K in keyof ListingDraft]: string extends ListingDraft[K] ? K : never
+}[keyof ListingDraft]
+
+/**
+ * Which field, and whether the checks reach it: passing `checks` narrows the field to one they
+ * cover, so no other field can be scanned by the rules for a title or a room.
+ */
+type DraftFieldTarget =
+  { field: DraftTextField; checks?: never } | { field: TextField; checks: ListingChecks | null }
+
+type DraftControl =
+  | { input?: ControlAttributes<typeof Input>; textarea?: never }
+  | { textarea: ControlAttributes<typeof Textarea>; input?: never }
+
+/** A control's own attributes: everything but the wiring the field hands it and the value it holds. */
+type ControlAttributes<C extends ElementType> = Omit<
+  ComponentProps<C>,
+  keyof FieldControlProps | 'value' | 'onChange'
+>
+
+/**
+ * One draft field, label to control: the shell, the control's id, what belongs elsewhere
+ * (`useTextChecks`), and the write back into the draft. Every text field in the flow goes through
+ * it, so the id convention and the check's place in the shell are each defined once.
+ *
+ * The id is `submit-` plus the field in kebab case, which is what the flow's specs and SahajCloud
+ * both key on. An `error` passed in takes the check's place, so a needed field left empty reads as
+ * that rather than as a misplaced detail.
+ */
+export function DraftField({
+  checks,
+  draft,
+  field,
+  input,
+  textarea,
+  error,
+  onChange,
+  onSet,
+  ...shell
+}: Omit<FormFieldProps, 'as' | 'children' | 'filter' | 'htmlFor' | 'name'> &
+  DraftFieldTarget &
+  DraftControl & {
+    draft: ListingDraft
+    onChange: (patch: Partial<ListingDraft>) => void
+    /** Writes more than the field — TimeStep's start time, which moves the end with it. */
+    onSet?: (value: string) => void
+  }) {
+  const htmlFor = `submit-${field.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
+  // Only a covered field is given `checks`, and with none the field never reaches the rules.
+  const checked = useTextChecks(checks ?? null, field as TextField, draft)
+  const write = onSet ?? ((value: string) => onChange({ [field]: value }))
+
+  return (
+    <FormField
+      {...shell}
+      error={error || checked.error}
+      htmlFor={htmlFor}
+      warning={shell.warning ?? checked.warning}
+    >
+      {(control) =>
+        textarea ? (
+          <Textarea
+            {...control}
+            {...textarea}
+            value={draft[field]}
+            onChange={(event) => write(event.target.value)}
+          />
+        ) : (
+          <Input
+            {...control}
+            {...input}
+            value={draft[field]}
+            onChange={(event) => write(event.target.value)}
+          />
+        )
+      }
+    </FormField>
   )
 }

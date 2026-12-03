@@ -8,6 +8,7 @@ import { HoverLabel } from '@/components/atoms/HoverLabel'
 import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/Modal'
 import {
   DayFilter,
+  FilterFoot,
   LanguageFilter,
   MoreFilters,
   SearchFilters,
@@ -16,22 +17,19 @@ import {
 import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
-import { useFilterRecovery } from '@/hooks/use-filter-recovery'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
-import { type EventFilters, hasActiveFilters, isDateRestricted, scopeOffers } from '@/lib/shape'
+import {
+  type EventFilters,
+  hasActiveFilters,
+  ignoringRegion,
+  isDateRestricted,
+  scopeOffers,
+} from '@/lib/shape'
 
 /** The parts of an answer that are set, as one line: "Tue, Wed · Evening". */
 const summarize = (parts: (string | null | undefined)[]): string =>
   parts.filter(Boolean).join(' · ')
-
-/**
- * The answers these buttons count. The place a list is scoped to is not one: the place search
- * asks it, and no filter offers to undo it.
- */
-function useButtonFilters(): EventFilters {
-  return { ...useEventFilters(), region: null }
-}
 
 type Menu = 'when' | 'language'
 
@@ -65,7 +63,7 @@ export type FilterMenusProps = {
    * start where the embed stacks (a phone), at the end beside a list.
    */
   fit?: boolean
-  /** With `fit`: the one Filters button whatever fits, as below the phone crossing (`WIDE_MIN_PX`). */
+  /** With `fit`: the one Filters button whatever fits, as where the inline embed is one column. */
   collapse?: boolean
 }
 
@@ -163,7 +161,7 @@ function FilterPanelButton() {
   const { t } = useLocale()
   const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
   const [open, setOpen] = useState(false)
-  const { count, label } = useFiltersLabel(useButtonFilters())
+  const { count, label } = useFiltersLabel(ignoringRegion(useEventFilters()))
 
   return (
     <>
@@ -204,58 +202,21 @@ function FilterPanel({
   onDone?: () => void
   compact?: boolean
 }) {
-  const { t } = useLocale()
   const facets = useFilterCounts(value)
-  const count = facets?.counts.total
-  const answered = hasActiveFilters({ ...value, region: null })
-  const removal = useFilterRecovery(value, count === 0 ? facets?.recovery : undefined, onChange)
-  // Nothing matches, and removing any one answer still finds nothing: Clear is the way out.
-  const clearLeads = count === 0 && !removal
-  // A removal or Clear is the way out of nothing matching; otherwise Done closes onto the classes.
-  const done = count !== 0 && onDone
 
   return (
     <>
       <ModalBody className="pb-4">
         <SearchFilters compact={compact} facets={facets} value={value} onChange={onChange} />
       </ModalBody>
-      {/* Beside the list, with nothing chosen and classes to show, the foot has nothing to say. */}
-      {(count === 0 || answered || done) && (
-        <ModalFooter className="flex-wrap items-center">
-          {count === 0 && (
-            <p className="w-full text-sm text-foreground" role="status">
-              {t('filters.chrome.no_match')}
-            </p>
-          )}
-          {answered && (
-            <Button
-              className={clearLeads ? 'flex-1' : undefined}
-              color={clearLeads ? 'primary' : 'neutral'}
-              variant={clearLeads ? 'solid' : 'flat'}
-              onClick={onClear}
-            >
-              {t('filters.chrome.clear')}
-            </Button>
-          )}
-          {removal && (
-            <Button className="min-w-0 flex-1" color="primary" onClick={removal.apply}>
-              <span className="truncate">{removal.label}</span>
-            </Button>
-          )}
-          {done && (
-            <Button
-              className="flex-1"
-              color={answered ? 'primary' : 'neutral'}
-              variant={answered ? 'solid' : 'flat'}
-              onClick={done}
-            >
-              {answered && count !== undefined
-                ? t('filters.chrome.show_classes', { count })
-                : t('common.chrome.close')}
-            </Button>
-          )}
-        </ModalFooter>
-      )}
+      <FilterFoot
+        facets={facets}
+        footer={(rows) => <ModalFooter className="flex-wrap items-center">{rows}</ModalFooter>}
+        value={value}
+        onChange={onChange}
+        onClear={onClear}
+        onDone={onDone}
+      />
     </>
   )
 }
@@ -324,7 +285,7 @@ export function FilterSideButton({
   onShow: () => void
   ref?: Ref<HTMLButtonElement>
 }) {
-  const { count, label } = useFiltersLabel(useButtonFilters())
+  const { count, label } = useFiltersLabel(ignoringRegion(useEventFilters()))
 
   return (
     <Button
@@ -378,7 +339,7 @@ export function FilterMenus({
   // already there (a button whose menu is open must not slide out from under the pointer), and in
   // a toolbar it is not read as the view's own close button in the corner. A fitted row starts on
   // the left where the embed stacks, so there Clear ends it instead, for the same reason.
-  const clear = hasActiveFilters({ ...value, region: null }) && (
+  const clear = hasActiveFilters(ignoringRegion(value)) && (
     <span className={clsx('flex', fit && '@max-sy-cols:order-last')}>
       <HoverLabel text={t('filters.chrome.clear')}>
         <Button
@@ -466,7 +427,7 @@ function FitOrCollapse({
   const [fits, setFits] = useState(true)
 
   useLayoutEffect(() => {
-    if (!box || !probe) return
+    if (collapse || !box || !probe) return
     const read = () => setFits(probe.offsetWidth <= box.clientWidth)
 
     read()
@@ -477,7 +438,7 @@ function FitOrCollapse({
     observer.observe(probe)
 
     return () => observer.disconnect()
-  }, [box, probe])
+  }, [collapse, box, probe])
 
   return (
     // ⚠ Inline-size containment, so the box's width is only what its parent leaves it: sized by
@@ -489,12 +450,16 @@ function FitOrCollapse({
       ref={setBox}
       className="relative flex min-w-0 flex-1 justify-start [contain:inline-size] @min-sy-cols:justify-end"
     >
-      {/* Clipped to the box, so a copy wider than the page cannot widen it. */}
-      <div aria-hidden inert className="invisible absolute inset-0 overflow-hidden">
-        <div ref={setProbe} className="w-max">
-          {row}
+      {/* Clipped to the box, so a copy wider than the page cannot widen it. Left unmounted while
+          collapsed: the button holds the row's place whatever the probe would answer, and under
+          the phone crossing that is every render. */}
+      {!collapse && (
+        <div aria-hidden inert className="invisible absolute inset-0 overflow-hidden">
+          <div ref={setProbe} className="w-max">
+            {row}
+          </div>
         </div>
-      </div>
+      )}
       {fits && !collapse ? row : collapsed}
     </div>
   )

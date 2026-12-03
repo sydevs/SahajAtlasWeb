@@ -1,9 +1,4 @@
-import type {
-  ListingDraft,
-  OpenedListing,
-  PickedPlace,
-  ScheduleFields,
-} from '@/lib/event-submission'
+import type { OpenedListing, PickedPlace, ScheduleFields } from '@/lib/event-submission'
 import type { Event, Region } from '@/types'
 
 import { useCallback, useDeferredValue, useLayoutEffect, useMemo, useRef } from 'react'
@@ -126,26 +121,6 @@ function useListingSession(target: FlowTarget) {
   return session.key === target.key ? session : null
 }
 
-/** The draft's schedule preview, rebuilt only when a field it reads changes. */
-function usePreviewSchedule(draft: ListingDraft | null) {
-  const fields: ScheduleFields | null = draft && {
-    firstDate: draft.firstDate,
-    startTime: draft.startTime,
-    endTime: draft.endTime,
-    repeats: draft.repeats,
-    weekdays: draft.weekdays,
-    interval: draft.interval,
-    monthlyBy: draft.monthlyBy,
-    endsOn: draft.endsOn,
-    endDate: draft.endDate,
-    timeZone: draft.timeZone,
-  }
-  const key = JSON.stringify(fields)
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the fields' values: the draft object is new on every keystroke
-  return useMemo(() => (fields ? draftPreviewSchedule(fields) : null), [key])
-}
-
 function Flow({ target }: { target: FlowTarget }) {
   const session = useListingSession(target)
   const { dismiss } = useDrawerControl()
@@ -162,7 +137,25 @@ function Flow({ target }: { target: FlowTarget }) {
   const draft = useDeferredValue(session?.draft ?? null)
   const base = session?.base ?? null
   const basePatch = useMemo(() => (base ? draftToPatch(base) : undefined), [base])
-  const schedule = usePreviewSchedule(draft)
+  // The schedule preview, rebuilt only when a field it reads changes.
+  const scheduleFields: ScheduleFields | null = draft && {
+    firstDate: draft.firstDate,
+    startTime: draft.startTime,
+    endTime: draft.endTime,
+    repeats: draft.repeats,
+    weekdays: draft.weekdays,
+    interval: draft.interval,
+    monthlyBy: draft.monthlyBy,
+    endsOn: draft.endsOn,
+    endDate: draft.endDate,
+    timeZone: draft.timeZone,
+  }
+  const scheduleKey = JSON.stringify(scheduleFields)
+  const schedule = useMemo(
+    () => (scheduleFields ? draftPreviewSchedule(scheduleFields) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the fields' values: the draft object is new on every keystroke
+    [scheduleKey],
+  )
 
   // Only a new class: a correction's page already shows the class it corrects.
   usePickedPlaceOnMap(event ? null : draft)

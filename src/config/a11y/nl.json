@@ -28,5 +28,9 @@
   "share": {
     "share_on": "Delen op %{platform}",
     "qr_code": "QR-code voor %{title}"
+  },
+  "submit": {
+    "progress_label": "Voortgang",
+    "last_date": "Laatste les"
   }
 }

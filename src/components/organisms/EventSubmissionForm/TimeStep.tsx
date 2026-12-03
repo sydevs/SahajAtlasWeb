@@ -1,12 +1,11 @@
 import type { ListingRepeats, MonthlyBy } from '@/lib/event-submission'
-import type { ListingChecks, ScheduleWarnings } from '@/lib/listing-checks'
 import type { Event } from '@/types'
 import type { TranslationKey } from '@/types/i18next'
 
 import { DateTime } from 'luxon'
 import { useTranslation } from 'react-i18next'
 
-import { type StepProps, ListingPreview } from './fields'
+import { type StepProps, DraftField, ListingPreview } from './fields'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Input } from '@/components/atoms/Input'
@@ -25,8 +24,8 @@ import {
   resolvedMonthlyBy,
   sessionMinutes,
   todayIn,
-  weekdayCode,
 } from '@/lib/event-submission'
+import { weekdayCode } from '@/lib/shape'
 import { firstWeekday, formatDate, weekdayNames, zoneCity } from '@/lib/time'
 import { monthWeekNumber } from '@/lib/event-submission/schedule'
 import { DATE } from '@/lib/event-submission/shared'
@@ -44,16 +43,6 @@ const LENGTH_KEYS = {
   120: 'submit.when.duration_120',
 } as const satisfies Record<(typeof SESSION_LENGTHS)[number], TranslationKey>
 
-const FIRST_DATE_WARNINGS = {
-  past: 'submit.when.first_past',
-  far: 'submit.when.first_far',
-} as const satisfies Record<NonNullable<ScheduleWarnings['firstDate']>, TranslationKey>
-
-const LENGTH_WARNINGS = {
-  none: 'submit.when.length_none',
-  long: 'submit.when.length_long',
-} as const satisfies Record<NonNullable<ScheduleWarnings['length']>, TranslationKey>
-
 /**
  * Time: how often, the day, the start, then how long. Under it the schedule reads back as the
  * class page's own when fact, and names the zone the times are in wherever that fact does not.
@@ -64,14 +53,11 @@ export function TimeStep({
   onChange,
   listing,
   correction,
-  checks,
 }: StepProps & {
   /** The draft as it will publish, read back in the summary line. */
   listing: Event
   /** A correction keeps the week the class started in when its day changes. */
   correction: boolean
-  /** The flow's checks, or null while they load. */
-  checks: ListingChecks | null
 }) {
   const { t } = useTranslation()
   const { formatLocale, formatRegion } = useLocale()
@@ -84,7 +70,6 @@ export function TimeStep({
   // The locale's own week order: Monday first in most of Europe, Sunday in the US.
   const days = WeekdaySchema.options.map((_, i) => WeekdaySchema.options[(i + weekStart - 1) % 7])
   const minutes = sessionMinutes(draft.startTime, draft.endTime)
-  const warnings = checks?.schedule(draft, { today, isNew: !correction }) ?? {}
   const length = draft.customEnd
     ? 'custom'
     : SESSION_LENGTHS.find((option) => option === minutes)?.toString()
@@ -193,7 +178,6 @@ export function TimeStep({
           help={draft.repeats === 'weekly' ? t('submit.when.first_help') : undefined}
           htmlFor="submit-first-date"
           label={t(repeating ? 'submit.when.first_class' : 'submit.when.date')}
-          warning={warnings.firstDate && t(FIRST_DATE_WARNINGS[warnings.firstDate])}
         >
           {(control) =>
             draft.repeats === 'weekly' ? (
@@ -238,28 +222,22 @@ export function TimeStep({
             {t(repeating ? 'submit.when.ends_toggle' : 'submit.when.multi_day')}
           </Checkbox>
           {draft.endsOn && (
-            <FormField
+            <DraftField
+              draft={draft}
               error={
                 errors.endDate &&
                 t(repeating ? 'submit.errors.last_date' : 'submit.errors.last_day')
               }
-              htmlFor="submit-end-date"
+              field="endDate"
+              input={{
+                min: repeating
+                  ? draft.firstDate
+                  : DateTime.fromISO(draft.firstDate).plus({ days: 1 }).toISODate()!,
+                type: 'date',
+              }}
               label={t(repeating ? 'submit.when.last_class' : 'submit.when.last_day')}
-            >
-              {(control) => (
-                <Input
-                  {...control}
-                  min={
-                    repeating
-                      ? draft.firstDate
-                      : DateTime.fromISO(draft.firstDate).plus({ days: 1 }).toISODate()!
-                  }
-                  type="date"
-                  value={draft.endDate}
-                  onChange={(event) => onChange({ endDate: event.target.value })}
-                />
-              )}
-            </FormField>
+              onChange={onChange}
+            />
           )}
         </div>
       )}
@@ -285,20 +263,15 @@ export function TimeStep({
         </FormField>
       )}
 
-      <FormField
+      <DraftField
+        draft={draft}
         error={errors.startTime && t('submit.errors.start_time')}
-        htmlFor="submit-start-time"
+        field="startTime"
+        input={{ type: 'time' }}
         label={t('submit.when.start_time')}
-      >
-        {(control) => (
-          <Input
-            {...control}
-            type="time"
-            value={draft.startTime}
-            onChange={(event) => setStart(event.target.value)}
-          />
-        )}
-      </FormField>
+        onChange={onChange}
+        onSet={setStart}
+      />
 
       {/* How long it runs is measured from the start, so it waits for one. */}
       {draft.startTime && (
@@ -329,26 +302,19 @@ export function TimeStep({
           </FormField>
 
           {draft.customEnd && (
-            <FormField
+            <DraftField
+              draft={draft}
               error={errors.endTime && t('submit.errors.end_time')}
+              field="endTime"
               help={
                 minutes !== null && draft.endTime < draft.startTime
                   ? t('submit.when.overnight')
                   : undefined
               }
-              htmlFor="submit-end-time"
+              input={{ type: 'time' }}
               label={t('submit.when.end_time')}
-              warning={warnings.length && t(LENGTH_WARNINGS[warnings.length])}
-            >
-              {(control) => (
-                <Input
-                  {...control}
-                  type="time"
-                  value={draft.endTime}
-                  onChange={(event) => onChange({ endTime: event.target.value })}
-                />
-              )}
-            </FormField>
+              onChange={onChange}
+            />
           )}
         </>
       )}

@@ -307,6 +307,11 @@
               "default": "Expand map",
               "description": "Button on the inline map that opens the full map over the host’s page."
             },
+            "show": {
+              "type": "string",
+              "default": "Show map",
+              "description": "Floating button where the widget is one column (a phone, or a narrow embed), at the bottom of a list whose map has scrolled away or is covered by the list. Opens or uncovers the map."
+            },
             "close": {
               "type": "string",
               "default": "Close map",
@@ -1393,11 +1398,6 @@
               "default": "Report incorrect class details",
               "description": "Panel heading while correcting a published class, after its first screen, which takes “What needs fixing?” instead. Matches the link that opens it, `event.display.report_details`."
             },
-            "progress_label": {
-              "type": "string",
-              "default": "Progress",
-              "description": "Screen-reader name of the step bar at the top of the add-a-class panel."
-            },
             "step_where": {
               "type": "string",
               "default": "Place",
@@ -1567,16 +1567,6 @@
               "default": "Change this if the class starts later.",
               "description": "Help under a weekly class’s first date, which the day choice fills in."
             },
-            "first_past": {
-              "type": "string",
-              "default": "This date has passed. Check it is when the class starts.",
-              "description": "Warning under a new class’s first date when it is in the past. It never blocks."
-            },
-            "first_far": {
-              "type": "string",
-              "default": "This is more than a year away. Check the year.",
-              "description": "Warning under a new class’s first date when it is more than a year ahead. It never blocks."
-            },
             "date": {
               "type": "string",
               "default": "Date",
@@ -1621,16 +1611,6 @@
               "type": "string",
               "default": "Ends at",
               "description": "Label of the end time field."
-            },
-            "length_none": {
-              "type": "string",
-              "default": "The class ends when it starts. Check the end time.",
-              "description": "Warning under the end time when it equals the start time. It never blocks."
-            },
-            "length_long": {
-              "type": "string",
-              "default": "That’s a session of over four hours. Check the times.",
-              "description": "Warning under the session length when it runs past four hours. It never blocks."
             },
             "overnight": {
               "type": "string",
@@ -1955,11 +1935,6 @@
               "type": "string",
               "default": "I know the date",
               "description": "Answer: shows a date field."
-            },
-            "last_date": {
-              "type": "string",
-              "default": "Last class",
-              "description": "Accessible name of the last class date field."
             },
             "nobody_title": {
               "type": "string",

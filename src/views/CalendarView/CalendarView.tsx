@@ -36,6 +36,7 @@ import {
   eventsToCalendarEntries,
   filtersKey,
   hasActiveFilters,
+  ignoringRegion,
   shiftWeek,
   slugPlaceName,
   todayISO,
@@ -51,9 +52,6 @@ import { FilterMenus } from '@/components/organisms/FilterMenus'
 const useFocusedDate = () => useCalendarPosition((s) => s.date) ?? todayISO()
 
 const setFocused = (day: string) => useCalendarPosition.getState().setDate(day)
-
-// The place is the calendar's title, not a filter the visitor added.
-const chosen = (filters: EventFilters): EventFilters => ({ ...filters, region: null })
 
 /** Switches the view in place, the Week opening on `week`, or on today without one. */
 function useSetCalendarView() {
@@ -169,7 +167,7 @@ function CalendarHeader({
           <FilterMenus />
         ) : (
           <div className="flex shrink-0 items-center gap-1">
-            <FilterButton iconOnly counted={chosen(filters)} />
+            <FilterButton iconOnly counted={ignoringRegion(filters)} />
           </div>
         )}
       </div>
@@ -289,7 +287,7 @@ export function CalendarView({ view }: { view: CalendarViewName }) {
         <CalendarHeader controlsRef={adoptControls} fullWidth={fullWidth} view={view} week={week} />
       </DrawerHeader>
       {/* Full width, the filter buttons in the header name every answer. */}
-      {!fullWidth && <ActiveFilterChips filters={chosen(filters)} />}
+      {!fullWidth && <ActiveFilterChips filters={ignoringRegion(filters)} />}
       {/* The body owns the `['calendar', …]` read, so a failed read keeps the working header
           above it rather than escalating to the drawer boundary (#89). `resetKeys` moves it on
           when the filters do (`listResetKey`, lib/shape/path.ts). */}
@@ -359,7 +357,7 @@ function CalendarBody({
         {view === 'week' ? (
           <WeekList
             entries={entries}
-            filtered={hasActiveFilters(chosen(filters))}
+            filtered={hasActiveFilters(ignoringRegion(filters))}
             locale={formatLocale}
             week={week}
             onWeekFrom={openWeek}

@@ -4,11 +4,12 @@ import type {
   EventType,
   RegistrationQuestionName,
   RegistrationQuestions,
+  Weekday,
 } from '@/types'
 
 import { DateTime, IANAZone } from 'luxon'
 
-import { REGISTRATION_QUESTION_NAMES, UNVERIFIED_STAGE } from '@/types'
+import { REGISTRATION_QUESTION_NAMES, UNVERIFIED_STAGE, WeekdaySchema } from '@/types'
 import { viewerTimeZone } from '@/lib/time'
 
 /**
@@ -257,6 +258,70 @@ export const scheduleNamesZone = (schedule: EventSchedule | null | undefined): b
 /** The series' first session as an instant in the schedule's own zone. */
 export const scheduleStart = (schedule: EventSchedule): DateTime =>
   DateTime.fromJSDate(schedule.firstDate).setZone(scheduleTimeZone(schedule))
+
+/**
+ * The Events weekday code for a Luxon/ISO weekday (1 = Monday … 7 = Sunday), and back. Derived
+ * from the enum's own order, so the mapping cannot drift from the codes the wire carries.
+ */
+export const weekdayCode = (isoWeekday: number): Weekday => WeekdaySchema.options[isoWeekday - 1]
+
+export const isoWeekday = (code: Weekday): number => WeekdaySchema.options.indexOf(code) + 1
+
+/**
+ * Whether the schedule's rule lands on `day`, read in the schedule's own zone: a per-day
+ * predicate, not a recurrence engine. A day before the first session never lands.
+ *
+ * Two surfaces walk days through this — the iCalendar export's EXDATE expansion, and the
+ * add-a-class flow's preview of the sessions a draft would produce — and a rule the two read
+ * differently would show a visitor sessions their download does not hold.
+ *
+ * A monthly day-of-month rule falls on a shorter month's last day: the 31st meets on 30 June.
+ * ⚠ The `RRULE` the export writes beside this says otherwise — RFC 5545's `BYMONTHDAY=31` simply
+ * does not occur in a 30-day month — so for such a class the clamp shows a session the downloaded
+ * file does not hold. The clamp is the flow's own reading, kept because it is what a visitor was
+ * shown; which of the two SahajCloud agrees with is not settled here.
+ */
+export const scheduleOccursOn = (day: DateTime, schedule: EventSchedule): boolean => {
+  const type = schedule.recurrenceType
+
+  if (!type) return false
+
+  const first = scheduleStart(schedule)
+
+  if (day.startOf('day') < first.startOf('day')) return false
+
+  const interval = schedule.interval ?? 1
+
+  if (type === 'DAILY') {
+    return Math.round(day.startOf('day').diff(first.startOf('day'), 'days').days) % interval === 0
+  }
+
+  if (type === 'WEEKLY') {
+    const weekdays = schedule.weekdays?.length ? schedule.weekdays.map(isoWeekday) : [first.weekday]
+
+    if (!weekdays.includes(day.weekday)) return false
+
+    const weeks = Math.round(day.startOf('week').diff(first.startOf('week'), 'weeks').weeks)
+
+    return weeks % interval === 0
+  }
+
+  // MONTHLY
+  const months = (day.year - first.year) * 12 + (day.month - first.month)
+
+  if (months % interval !== 0) return false
+
+  if (schedule.monthlyMode === 'weekday' && schedule.weekNumber && schedule.weekdayOfMonth) {
+    if (day.weekday !== isoWeekday(schedule.weekdayOfMonth)) return false
+    if (schedule.weekNumber === '-1') return day.plus({ weeks: 1 }).month !== day.month
+
+    return Math.ceil(day.day / 7) === Number(schedule.weekNumber)
+  }
+
+  const monthDay = schedule.monthDay ?? first.day
+
+  return day.day === Math.min(monthDay, day.daysInMonth ?? 31)
+}
 
 /** `start` moved to the "HH:MM" `endTime`, or null when unset or malformed. This
  *  is the one place the endTime wire format is parsed. An end strictly before

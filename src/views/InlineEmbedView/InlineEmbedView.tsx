@@ -2,9 +2,7 @@ import {
   type CSSProperties,
   type ReactNode,
   Activity,
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -22,7 +20,7 @@ import { Button } from '@/components/atoms/Button'
 import { eventQuery, regionsQuery } from '@/config/api'
 import embed from '@/config/embed'
 import { useWidgetMode } from '@/config/mode'
-import { useHasRealPointer, useIsWide } from '@/config/responsive'
+import { useHasRealPointer } from '@/config/responsive'
 import { useReportModal } from '@/config/store'
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
 import { usePaddingState } from '@/hooks/use-mapbox'
@@ -32,6 +30,8 @@ import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { useElementHeight } from '@/hooks/use-element-height'
 import { useEventFilters } from '@/hooks/use-filters'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
+import { ShowMapButton } from '@/views/ShowMapButton'
+import { useMapScrolledAway } from '@/views/InlineEmbedView/map-away'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
 import { publishFit } from '@/lib/readiness'
@@ -158,7 +158,17 @@ const contentClass = `fixed inset-x-0 bottom-0 ${aboveHost} overflow-clip bg-bac
  * **Every portal in the app redirects inside it while it is open** (`setFrame`), because a
  * modal traps focus in its own content and hides everything else from assistive technology.
  */
-function ExpandedDialog({ children }: { children: ReactNode }) {
+function ExpandedDialog({
+  children,
+  fallbackFocus,
+}: {
+  children: ReactNode
+  /**
+   * Where focus goes on close when the control that opened the map is gone: "Show map" unmounts
+   * as the page scrolls back to the map strip it stood in for.
+   */
+  fallbackFocus: () => HTMLElement | null
+}) {
   const { t } = useLocale()
   const { expanded: open, collapse } = useExpansion()
   // Read when the map opens, not at mount: a header can scroll away, or wrap to two lines.
@@ -203,7 +213,15 @@ function ExpandedDialog({ children }: { children: ReactNode }) {
         <Primitive.Content
           asChild
           aria-describedby={undefined}
-          onCloseAutoFocus={restoreFocus}
+          onCloseAutoFocus={(event) => {
+            restoreFocus(event)
+            if (event.defaultPrevented) return
+            const fallback = fallbackFocus()
+
+            if (!fallback) return
+            event.preventDefault()
+            fallback.focus({ preventScroll: true })
+          }}
           // Focuses the container, not the first control inside it. Radix's default sends
           // focus to the first tabbable, announced with no word about what just opened.
           onOpenAutoFocus={(event) => {
@@ -243,6 +261,12 @@ function ExpandedDialog({ children }: { children: ReactNode }) {
  * in a new tab. A frame cannot grow where it is — the standalone page framed, or a host page that
  * is itself framed — and a map-less atlas has no map of its own to expand.
  */
+/** Opens the map over the page, or a new tab where the embed cannot expand (`useExpandMap`). */
+const openExpanded = (action: ReturnType<typeof useExpandMap>) => {
+  if ('href' in action) window.open(action.href, '_blank', 'noopener')
+  else action.expand()
+}
+
 function useExpandMap(): { href: string } | { expand: () => void } {
   const { standalone, hasMap } = useWidgetMode()
   const { expand } = useExpansion()
@@ -288,20 +312,16 @@ export function ExpandButton({ className }: { className?: string }) {
  * what "Expand map" does: a map that looks tappable and does nothing reads as broken. The button
  * stays on both, and is the keyboard's way in to the still one.
  */
-function InlineMap() {
+function InlineMap({ controls }: { controls: ReactNode }) {
   const action = useExpandMap()
   const pointer = useHasRealPointer()
-  const corner = useContext(InlineMapCorner)
-  const onTap = () => {
-    if ('href' in action) window.open(action.href, '_blank', 'noopener')
-    else action.expand()
-  }
+  const onTap = () => openExpanded(action)
 
   return (
     <MapLayer
       action={<ExpandButton />}
       addClass={false}
-      controls={corner}
+      controls={controls}
       cooperative={pointer}
       onTap={pointer ? undefined : onTap}
     />
@@ -313,13 +333,6 @@ const CLASS_VIEWS = new Set<string>(['event', 'register', 'correct'] satisfies S
 // The side panel's 240px and its 16px inset from the map's edge (`w-[240px] end-4` below), which
 // the camera's padding and the map's corners keep clear of.
 const SIDE_PANEL_SPACE_PX = 256
-
-/**
- * What the inline map's top-right corner holds above its credits: nothing, or the folded side
- * filters' Filters button. The map is the size container there, so it cannot ask the widget's
- * width in CSS; `InlineColumns` decides.
- */
-const InlineMapCorner = createContext<ReactNode>(null)
 
 /**
  * The filters open on the inline map's right side, where a page asks for them there
@@ -378,7 +391,12 @@ export function InlineColumns({
   children,
 }: {
   heading: ReactNode
-  map: ReactNode
+  /**
+   * The map column, given what its top-right corner holds above the credits: nothing, or the
+   * folded side filters' Filters button. The map is the size container there, so it cannot ask
+   * the widget's width in CSS, and only `InlineColumns` knows. `null` where there is no map.
+   */
+  map: ((corner: ReactNode) => ReactNode) | null
   top?: number
   children: ReactNode
 }) {
@@ -425,9 +443,11 @@ export function InlineColumns({
   // Under the map only beside it: a narrow page stacks the map above the content, where a
   // class's Register pins to the screen's bottom and its actions follow its details instead.
   const sideBySide = useTwoColumns(grid)
-  // Under the phone crossing the toolbar always takes the one Filters button, even where the row
-  // would fit: a phone's toolbar stays one tap target, whatever the answers make the row.
-  const wide = useIsWide(grid)
+  // One column only, on a list: "Show map" while the map strip has scrolled out of view above it.
+  const [mapBox, setMapBox] = useState<HTMLDivElement | null>(null)
+  const [column, setColumn] = useState<HTMLDivElement | null>(null)
+  const mapAway = useMapScrolledAway(mapBox, column, top, hasMap && filtering && !sideBySide)
+  const expandMap = useExpandMap()
   // The toolbar's row is laid out: a view it filters, and no side panel wide enough to take its
   // place (`@min-sy-panel:hidden` below). Where it is not, a view's Calendar or List stays in its
   // own row, and a side layout's panel shows instead.
@@ -443,7 +463,8 @@ export function InlineColumns({
         // nothing more: a taller strip painted over the heading's descenders.
         // The columns' gap is kept small: a list row's own 12px inset (`ListRow`) already holds
         // its text off the map.
-        'grid gap-y-4 @min-sy-cols:gap-x-3',
+        // Its top stops below the host's header when "Show map" scrolls the page back to it.
+        'grid scroll-mt-[var(--sy-inline-top,0px)] gap-y-4 @min-sy-cols:gap-x-3',
         // The heading's row hugs it: a map column taller than the content would otherwise share
         // its spare height into that row, opening a gap under the heading.
         hasMap && '@min-sy-cols:grid-rows-[auto_1fr]',
@@ -495,11 +516,15 @@ export function InlineColumns({
                     every control. */}
                 <div className="flex items-start gap-2">
                   <div ref={setTools} className="flex shrink-0 empty:hidden" />
-                  <FilterMenus fit collapse={!wide} />
+                  {/* In one column the toolbar always takes the one Filters button, even where the
+                      row would fit: a phone's toolbar stays one tap target, whatever the answers
+                      make the row. */}
+                  <FilterMenus fit collapse={!sideBySide} />
                 </div>
               </div>
             )}
             <div
+              ref={setMapBox}
               // ⚠ `contain: layout` makes this box the containing block for the canvas, which is
               // fixed. `transform-gpu` gives WebKit's compositor the same box to clip it to (#424).
               className={clsx(
@@ -512,14 +537,11 @@ export function InlineColumns({
                 sidePanel && !folded && '@min-sy-panel:[--sy-map-end:256px]',
               )}
             >
-              <InlineMapCorner
-                value={
-                  panelShown &&
-                  folded && <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
-                }
-              >
-                {map}
-              </InlineMapCorner>
+              {map?.(
+                panelShown && folded && (
+                  <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
+                ),
+              )}
               {map && panelShown && !folded && (
                 <SideFilters hideRef={takeFocus} onHide={() => fold(true)} />
               )}
@@ -530,6 +552,7 @@ export function InlineColumns({
       )}
       {/* The page heading sets the width here, so the bands' own cap is lifted. */}
       <div
+        ref={setColumn}
         // The place search is where a visitor says where, so it stays in view while the list
         // scrolls.
         className="sticky-search flex min-w-0 flex-col pt-2 [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2 @min-sy-cols:pt-0"
@@ -541,6 +564,18 @@ export function InlineColumns({
             </InlineToolsProvider>
           </InlineAsideProvider>
         </InlineAboveProvider>
+        {mapAway && (
+          <ShowMapButton
+            sticky
+            onClick={() => {
+              // The page goes back to the widget's top first, so closing the map lands on the
+              // place's heading, with the map strip in view, rather than deep in the list. Not
+              // where the map opens in a new tab instead: the page has nothing to come back to.
+              if ('expand' in expandMap) grid?.scrollIntoView({ block: 'start' })
+              openExpanded(expandMap)
+            }}
+          />
+        )}
       </div>
     </div>
   )
@@ -643,16 +678,13 @@ function InlineLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- each path change is read once, with the navigation that made it
   }, [pathname])
 
-  useEffect(() => {
-    if (pathname !== lastPath.current && navigationType !== 'REPLACE') opened.current = true
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- each path change is read once, with the navigation that made it
-  }, [pathname])
-
   // A new view starts at its own top: opening a city from the bottom of a long list would
   // otherwise leave the visitor looking at the middle of the next page. A view reached in the
-  // expanded map is waiting when it closes.
+  // expanded map is waiting when it closes, so the path is held until then.
   useEffect(() => {
-    if (pathname === lastPath.current || expanded) return
+    if (pathname === lastPath.current) return
+    if (navigationType !== 'REPLACE') opened.current = true
+    if (expanded) return
     lastPath.current = pathname
     if (!opened.current) return
     opened.current = false
@@ -681,13 +713,19 @@ function InlineLayout() {
             <MapProviders inline>
               <InlineColumns
                 heading={
-                  <div ref={heading} className="px-gutter" style={{ scrollMarginTop: top + 16 }}>
+                  // `tabIndex={-1}`: the expanded map's fallback focus target on close.
+                  <div
+                    ref={heading}
+                    className="px-gutter outline-none"
+                    style={{ scrollMarginTop: top + 16 }}
+                    tabIndex={-1}
+                  >
                     <PlaceHeading initialView={initialView} />
                   </div>
                 }
                 // The expanded dialog runs its own map, and two maps would fight over the one
                 // camera-settled flag; this one comes back, and re-frames, on collapse.
-                map={!expanded && <InlineMap />}
+                map={expanded ? null : (corner) => <InlineMap controls={corner} />}
                 top={top}
               >
                 {/* Hidden while the expanded map shows the same view: its effects would frame a
@@ -703,7 +741,7 @@ function InlineLayout() {
         )}
       </div>
       {hasMap && (
-        <ExpandedDialog>
+        <ExpandedDialog fallbackFocus={() => heading.current}>
           <MapInterface />
         </ExpandedDialog>
       )}

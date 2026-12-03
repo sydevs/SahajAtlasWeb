@@ -304,7 +304,6 @@ export function EventSubmissionForm({
         )}
         {step === 'when' && (
           <TimeStep
-            checks={checks}
             correction={Boolean(correction)}
             draft={draft}
             errors={errors}
@@ -378,7 +377,7 @@ function StepProgress({
   const { t } = useTranslation()
 
   return (
-    <nav aria-label={t('submit.chrome.progress_label')}>
+    <nav aria-label={t('submit.a11y.progress_label')}>
       <ol className="grid grid-cols-4 gap-1.5">
         {LISTING_STEPS.map((step, index) => {
           const here = index === current

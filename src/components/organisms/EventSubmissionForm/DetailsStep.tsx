@@ -1,17 +1,19 @@
-import type { ListingChecks } from '@/lib/listing-checks'
-
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { type StepProps, CONTACT_MAX, GroupHeading, TITLE_MAX } from './fields'
-import { useTextChecks } from './use-checks'
+import {
+  type ChecksProp,
+  type StepProps,
+  CONTACT_MAX,
+  DraftField,
+  GroupHeading,
+  TITLE_MAX,
+} from './fields'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { reveal } from '@/components/atoms/Drawer/reveal'
 import { Dropdown } from '@/components/atoms/Dropdown'
-import { Input } from '@/components/atoms/Input'
 import { FieldTrigger } from '@/components/atoms/Select'
-import { Textarea } from '@/components/atoms/Textarea'
 import { CheckboxGroup } from '@/components/molecules/CheckboxGroup'
 import { FormField } from '@/components/molecules/FormField'
 import { USER_SUBMISSION_VALUE_MAX, userSubmissionValueMax } from '@/config/api/mutate'
@@ -33,14 +35,13 @@ export function DetailsStep({
   correction,
   checks,
   onChange,
-}: StepProps & {
-  /** Languages the classes nearby are held in, offered beside the ones already chosen. */
-  languageOptions: string[]
-  /** A correction can rename the class, and a blank name keeps the published one. */
-  correction: boolean
-  /** The flow's checks, or null while they load. */
-  checks: ListingChecks | null
-}) {
+}: StepProps &
+  ChecksProp & {
+    /** Languages the classes nearby are held in, offered beside the ones already chosen. */
+    languageOptions: string[]
+    /** A correction can rename the class, and a blank name keeps the published one. */
+    correction: boolean
+  }) {
   const { t } = useTranslation()
   const { languageLabel } = useLocale()
   const codes = useMemo(
@@ -59,49 +60,35 @@ export function DetailsStep({
     reveal(contact.current, { smooth: !reduceMotion, gap: 16 })
   }, [draft.showContact, reduceMotion])
 
-  const titleChecks = useTextChecks(checks, 'title', draft)
-  const descriptionChecks = useTextChecks(checks, 'description', draft)
-  const contactNameChecks = useTextChecks(checks, 'contactName', draft)
-
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm text-gray-11">{t('submit.details.intro')}</p>
 
-      <FormField
+      <DraftField
         optional
-        htmlFor="submit-description"
-        {...descriptionChecks}
+        checks={checks}
+        draft={draft}
+        field="description"
         label={t('submit.about.description_label')}
-      >
-        {(control) => (
-          <Textarea
-            {...control}
-            maxLength={userSubmissionValueMax('message')}
-            placeholder={t('submit.about.description_placeholder')}
-            rows={4}
-            value={draft.description}
-            onChange={(event) => onChange({ description: event.target.value })}
-          />
-        )}
-      </FormField>
+        textarea={{
+          maxLength: userSubmissionValueMax('message'),
+          placeholder: t('submit.about.description_placeholder'),
+          rows: 4,
+        }}
+        onChange={onChange}
+      />
 
       {correction && (
-        <FormField
+        <DraftField
           optional
-          {...titleChecks}
+          checks={checks}
+          draft={draft}
+          field="title"
           help={t('submit.details.title_keep')}
-          htmlFor="submit-title"
+          input={{ maxLength: TITLE_MAX }}
           label={t('submit.details.name_label')}
-        >
-          {(control) => (
-            <Input
-              {...control}
-              maxLength={TITLE_MAX}
-              value={draft.title}
-              onChange={(event) => onChange({ title: event.target.value })}
-            />
-          )}
-        </FormField>
+          onChange={onChange}
+        />
       )}
 
       <FormField
@@ -133,27 +120,23 @@ export function DetailsStep({
         </Dropdown>
       </FormField>
 
-      <FormField
+      <DraftField
         optional
+        draft={draft}
         error={
           (errors.website && t('submit.errors.website')) ||
           (errors.joinLink && t('submit.errors.join_link'))
         }
-        htmlFor="submit-website"
+        field="website"
+        input={{
+          inputMode: 'url',
+          maxLength: USER_SUBMISSION_VALUE_MAX,
+          placeholder: 'https://',
+          type: 'url',
+        }}
         label={t('submit.details.website_label')}
-      >
-        {(control) => (
-          <Input
-            {...control}
-            inputMode="url"
-            maxLength={USER_SUBMISSION_VALUE_MAX}
-            placeholder="https://"
-            type="url"
-            value={draft.website}
-            onChange={(event) => onChange({ website: event.target.value })}
-          />
-        )}
-      </FormField>
+        onChange={onChange}
+      />
 
       <section ref={contact} className="flex flex-col gap-3">
         <GroupHeading help={t('submit.details.contact_help')} title={t('submit.contact.title')} />
@@ -168,59 +151,35 @@ export function DetailsStep({
         </Checkbox>
         {draft.showContact && (
           <>
-            <FormField
-              {...contactNameChecks}
+            <DraftField
+              checks={checks}
+              draft={draft}
               error={
-                errors.contactName && !draft.contactName.trim()
-                  ? t('submit.errors.contact_name')
-                  : contactNameChecks.error
+                errors.contactName && !draft.contactName.trim() && t('submit.errors.contact_name')
               }
-              htmlFor="submit-contact-name"
+              field="contactName"
+              input={{ maxLength: CONTACT_MAX }}
               label={t('submit.contact.name_label')}
-            >
-              {(control) => (
-                <Input
-                  {...control}
-                  maxLength={CONTACT_MAX}
-                  value={draft.contactName}
-                  onChange={(event) => onChange({ contactName: event.target.value })}
-                />
-              )}
-            </FormField>
-            <FormField
+              onChange={onChange}
+            />
+            <DraftField
+              draft={draft}
               error={errors.contactPhone && t('submit.errors.contact_phone')}
-              htmlFor="submit-contact-phone"
+              field="contactPhone"
+              input={{ inputMode: 'tel', maxLength: CONTACT_MAX, type: 'tel' }}
               label={t('submit.contact.phone_label')}
-            >
-              {(control) => (
-                <Input
-                  {...control}
-                  inputMode="tel"
-                  maxLength={CONTACT_MAX}
-                  type="tel"
-                  value={draft.contactPhone}
-                  onChange={(event) => onChange({ contactPhone: event.target.value })}
-                />
-              )}
-            </FormField>
-            <FormField
+              onChange={onChange}
+            />
+            <DraftField
               optional
+              draft={draft}
               error={errors.contactEmail && t('common.form_errors.email')}
+              field="contactEmail"
               help={correction ? t('submit.contact.email_keep') : undefined}
-              htmlFor="submit-contact-email"
+              input={{ inputMode: 'email', maxLength: CONTACT_MAX, type: 'email' }}
               label={t('submit.contact.email_label')}
-            >
-              {(control) => (
-                <Input
-                  {...control}
-                  inputMode="email"
-                  maxLength={CONTACT_MAX}
-                  type="email"
-                  value={draft.contactEmail}
-                  onChange={(event) => onChange({ contactEmail: event.target.value })}
-                />
-              )}
-            </FormField>
+              onChange={onChange}
+            />
           </>
         )}
       </section>

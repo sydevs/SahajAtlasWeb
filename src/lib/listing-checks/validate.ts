@@ -6,13 +6,11 @@ import type {
   ListingStep,
 } from '@/lib/event-submission'
 
-import { DateTime } from 'luxon'
 import z from 'zod'
 
 import { isJoinLink } from './detect'
 
-import { sessionMinutes } from '@/lib/event-submission'
-import { DATE, HHMM, same } from '@/lib/event-submission/shared'
+import { DATE, HHMM } from '@/lib/event-submission/shared'
 import { isWebUrl } from '@/lib/url'
 
 /** What a step refuses to move on from, and which step a submit would be refused at. */
@@ -123,97 +121,28 @@ export const stepErrors = (
 export const reportErrors = (report: ListingReport): ListingErrors =>
   report.other !== null && !report.other.trim() ? { details: true } : {}
 
-/** The draft fields each step fills in, so a correction can tell which steps it touched. */
-const STEP_FIELDS: Record<ListingSection, (keyof ListingDraft)[]> = {
-  where: ['eventType', 'address', 'venueName', 'room', 'onlineUrl', 'city'],
-  when: [
-    'firstDate',
-    'startTime',
-    'endTime',
-    'repeats',
-    'weekdays',
-    'interval',
-    'monthlyBy',
-    'endsOn',
-    'endDate',
-    'timeZone',
-  ],
-  details: [
-    'languages',
-    'showContact',
-    'contactName',
-    'contactPhone',
-    'contactEmail',
-    'description',
-    'title',
-    'website',
-  ],
-}
-
-/** Whether `draft` differs from `base` in any field `step` fills in. */
-export const stepChanged = (
-  step: ListingSection,
-  draft: ListingDraft,
-  base: ListingDraft,
-): boolean => STEP_FIELDS[step].some((field) => !same(draft[field], base[field]))
-
 /**
  * The first step a submit would be refused at, so the form can send the visitor there. A
  * correction answers only for what it touches: a class with no schedule can still have its phone
  * number fixed.
+ *
+ * What a correction touched is read off the refusals themselves, by asking each step what it would
+ * say about the published class. A list of the fields each step fills in says the same thing until
+ * it drifts from what `stepErrors` reads, and silently answers "untouched" for the field it missed.
  */
 export const firstInvalidStep = (
   draft: ListingDraft,
   verdict: (field: TextField, draft: ListingDraft) => TextVerdict,
   base?: ListingDraft | null,
 ): ListingSection | null =>
-  (['where', 'when', 'details'] as const).find(
-    (step) =>
-      (!base || stepChanged(step, draft, base)) &&
-      Object.keys(stepErrors(step, draft, base, (field) => verdict(field, draft))).length > 0,
-  ) ?? null
+  (['where', 'when', 'details'] as const).find((step) => {
+    const refused = Object.keys(stepErrors(step, draft, base, (field) => verdict(field, draft)))
 
-/** A schedule that is allowed but rarely meant. Each only warns. */
-export type ScheduleWarnings = { firstDate?: 'past' | 'far'; length?: 'long' | 'none' }
+    if (!base) return refused.length > 0
 
-/** How far ahead a first date reads as meant, in days. */
-const FAR_DAYS = 365
-/** A session longer than this, in minutes, reads as a slip. A retreat day can be meant. */
-const LONG_MINUTES = 4 * 60
+    const published = new Set(
+      Object.keys(stepErrors(step, base, base, (field) => verdict(field, base))),
+    )
 
-/**
- * What in a schedule is allowed but rarely meant: a new class starting in the past or more than a
- * year ahead, and a session that ends when it starts or runs past four hours, except a day of a
- * one-off over several days. A correction's first
- * date is the class's real one, however long ago, so only a new listing's is checked.
- */
-export const scheduleWarnings = (
-  draft: Pick<
-    ListingDraft,
-    'firstDate' | 'startTime' | 'endTime' | 'customEnd' | 'repeats' | 'endsOn'
-  >,
-  { today, isNew }: { today: string; isNew: boolean },
-): ScheduleWarnings => {
-  const warnings: ScheduleWarnings = {}
-  const minutes = sessionMinutes(draft.startTime, draft.endTime)
-
-  if (isNew && DATE.test(draft.firstDate)) {
-    if (draft.firstDate < today) warnings.firstDate = 'past'
-    else if (
-      DateTime.fromISO(draft.firstDate).diff(DateTime.fromISO(today), 'days').days > FAR_DAYS
-    ) {
-      warnings.firstDate = 'far'
-    }
-  }
-  if (draft.customEnd && minutes === 0) warnings.length = 'none'
-  // A day of a retreat over several days is long by design.
-  else if (
-    minutes !== null &&
-    minutes > LONG_MINUTES &&
-    !(draft.repeats === 'once' && draft.endsOn)
-  ) {
-    warnings.length = 'long'
-  }
-
-  return warnings
-}
+    return refused.some((field) => !published.has(field))
+  }) ?? null

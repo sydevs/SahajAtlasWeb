@@ -6,6 +6,7 @@ import {
   type FilterableEvent,
   type TimePeriod,
   TIME_PERIODS,
+  ignoringRegion,
   isDateRestricted,
   isTimeless,
   matchesFilters,
@@ -47,7 +48,7 @@ export const facetCounts = (
   today: string = todayISO(),
 ): FacetCounts => {
   const count = (next: Partial<EventFilters>) => {
-    const candidate = { ...filters, ...next, region: null }
+    const candidate = ignoringRegion({ ...filters, ...next })
 
     return events.reduce(
       (sum, event) => (matchesFilters(event, candidate, today) ? sum + 1 : sum),
@@ -56,7 +57,7 @@ export const facetCounts = (
   }
 
   const codes = new Set(events.flatMap((event) => event.languages))
-  const anyTime = { ...filters, timeOfDay: [], region: null }
+  const anyTime = ignoringRegion({ ...filters, timeOfDay: [] })
 
   return {
     total: count({}),
@@ -108,7 +109,7 @@ export const bestRecovery = (
   ].filter((candidate) => candidate !== false)
 
   return candidates.reduce<FilterRecovery | null>((best, candidate) => {
-    const next = { ...filters, ...candidate.patch, region: null }
+    const next = ignoringRegion({ ...filters, ...candidate.patch })
     const count = events.reduce(
       (sum, event) => (matchesFilters(event, next, today) ? sum + 1 : sum),
       0,
@@ -127,7 +128,7 @@ export const hiddenInPerson = (
   filters: EventFilters,
   today: string = todayISO(),
 ): number => {
-  const applied = { ...filters, region: null }
+  const applied = ignoringRegion(filters)
 
   return events.reduce(
     (sum, event) => (!isOnline(event) && !matchesFilters(event, applied, today) ? sum + 1 : sum),

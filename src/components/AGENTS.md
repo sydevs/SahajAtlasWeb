@@ -268,8 +268,9 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   where the filter row would, it gives way to one Filters button opening every question in a
   `Modal`. That is measured, not a breakpoint, since the row's width follows its answers: a hidden
   copy of the row at its natural width is held against the room the toolbar leaves it
-  (`FilterMenus fit`, its story shows it). Under the phone crossing (`WIDE_MIN_PX`, measured on
-  `InlineColumns`' grid) it is always the Filters button, fit or not (`FilterMenus collapse`). Stacked (under `@min-sy-cols:`), the toolbar sits under
+  (`FilterMenus fit`, its story shows it). In one column (under `@min-sy-cols:`, the crossing that
+  stacks the map over the list, read off `InlineColumns`' grid) it is always the Filters button, fit
+  or not (`FilterMenus collapse`). Stacked (under `@min-sy-cols:`), the toolbar sits under
   the map strip, next to the list it narrows, and starts at the left edge, Clear ending the row;
   beside a list, it sits above the map, the buttons over the map's right.
 - **A list's Calendar leads the inline toolbar, and the calendar's List takes its place.** The
@@ -322,6 +323,12 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   shows, it adds its 256px to the camera's right padding, which the inline controller leaves at
   the store default, and `--sy-map-end` moves Mapbox's right-hand corners in beside it, so the
   credits and the wordmark stay in view. Read from `embed.config.filters`, set once by the loader.
+- **"Show map" floats over a list in one column** (`ShowMapButton`), on the views that filter
+  (not a class, its sign-up, the filters or the add-a-class flow). Inline it shows once the map
+  strip has scrolled out of view above the list (`useMapScrolledAway`, an IntersectionObserver
+  under the host's header); it is sticky at the column's foot, so it stops where the widget ends
+  and takes its own room there. Pressing it scrolls the page to the widget's top, then opens the
+  expanded map. Over a phone sheet, see the expanded dialog below.
 - **The inline map is a still picture** (`MapLayer onTap`): every gesture handler off, no pin
   hover, no tab stop, a `zoom-in` cursor, and a tap anywhere does what "Expand map" does, on every
   device. ⚠ Through
@@ -365,7 +372,10 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
 - **The expanded dialog is module-private in `InlineEmbedView`.** It publishes itself as the
   app's portal target, needs `contain: layout`, and has one caller, so it is not an atom;
   `Modal` stays the generic dialog. It starts below the host's header rather than over it, and
-  its visible exit is `DrawerStack`'s "Close map", floating above the sheet's live top. Behind
+  its visible exit is `DrawerStack`'s "Close map", floating above the sheet's live top; it hides
+  while the phone sheet stands tall over the map (`cornerHidden`), where "Show map" lowers the
+  sheet to its peek and its list to its top instead. Closing the dialog focuses its opener, or
+  the page heading where that is gone (`fallbackFocus`), as "Show map" is. Behind
   it, the inline column sits in a hidden `<Activity>`: its effects would otherwise frame a map
   that is not there and write the stores the expanded map reads, and Radix's `hideOthers` skips
   any subtree holding a live region. The content keeps its height while hidden, so the page

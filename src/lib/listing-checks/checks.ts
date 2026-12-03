@@ -2,7 +2,7 @@ import type { ListingChecks, ListingChecksOptions } from '.'
 import type { ScanLibraries } from './libraries'
 
 import { createScanner, textVerdict } from './detect'
-import { firstInvalidStep, isEmail, reportErrors, scheduleWarnings, stepErrors } from './validate'
+import { firstInvalidStep, isEmail, reportErrors, stepErrors } from './validate'
 
 /**
  * The checks, built synchronously from what is already loaded: `libraries` widen what the scanner
@@ -28,6 +28,5 @@ export const createListingChecks = ({
     firstInvalid: (draft, base) => firstInvalidStep(draft, verdict, base),
     report: reportErrors,
     isEmail,
-    schedule: scheduleWarnings,
   }
 }
