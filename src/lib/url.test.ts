@@ -71,7 +71,7 @@ describe('isWebUrl', () => {
     expect(isWebUrl(' http://www.example.co.uk/classes?day=2 ')).toBe(true)
     expect(isWebUrl('https://meet.google.com/abc-defg-hij')).toBe(true)
     expect(isWebUrl('https://xn--bcher-kva.example')).toBe(true)
-    // A punycode top-level domain (.рф), which Zod's own domain pattern refuses.
+    // A punycode top-level domain (.рф), which the common domain patterns refuse.
     expect(isWebUrl('https://xn--e1afmkfd.xn--p1ai')).toBe(true)
   })
 
