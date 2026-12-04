@@ -33,6 +33,10 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
+// The host's header covers HEADER_TOP px, so the screen the observer reports on is what is left.
+const HEADER_TOP = 64
+const SCREEN = window.innerHeight - HEADER_TOP
+
 const map = document.createElement('div')
 const list = document.createElement('div')
 const end = document.createElement('div')
@@ -51,7 +55,7 @@ const mapGone = [
 ]
 
 function Probe({ enabled }: { enabled: boolean }) {
-  away = useMapScrolledAway(map, list, end, 64, enabled)
+  away = useMapScrolledAway(map, list, end, HEADER_TOP, enabled)
 
   return null
 }
@@ -62,7 +66,7 @@ describe('useMapScrolledAway', () => {
 
     act(() => root.render(<Probe enabled />))
     // The host's header covers its own height: a map under it counts as gone.
-    expect(rootMargin).toBe('-64px 0px 0px 0px')
+    expect(rootMargin).toBe(`-${HEADER_TOP}px 0px 0px 0px`)
     expect(away).toBe(false)
 
     act(() => report(mapGone))
@@ -96,10 +100,23 @@ describe('useMapScrolledAway', () => {
   it('never shows on a list that ends within a screen of its map', () => {
     const root = createRoot(document.createElement('div'))
 
-    listRunsTo(300 + window.innerHeight - 1)
+    listRunsTo(300 + SCREEN - 1)
     act(() => root.render(<Probe enabled />))
     act(() => report(mapGone))
     expect(away).toBe(false)
+
+    act(() => root.unmount())
+  })
+
+  it('measures that screen as the part the host header leaves', () => {
+    const root = createRoot(document.createElement('div'))
+
+    // Between the screen the observer reports on and the window: this list scrolls its map fully
+    // under the header with its foot still below the fold, so the button has somewhere to go.
+    listRunsTo(300 + SCREEN + 1)
+    act(() => root.render(<Probe enabled />))
+    act(() => report(mapGone))
+    expect(away).toBe(true)
 
     act(() => root.unmount())
   })
