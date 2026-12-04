@@ -17,12 +17,12 @@ import type { Event } from '@/types'
 import type { TranslationKey } from '@/types/i18next'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 
-import { type Ref, useLayoutEffect, useRef, useState } from 'react'
+import { type Ref, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
 
-import { CheckStep, revertRow } from './CheckStep'
+import { type PossibleDuplicate, CheckStep, revertRow } from './CheckStep'
 import { DetailsStep } from './DetailsStep'
 import { useChecksReady, useListingChecks } from './use-checks'
 import { FixStep, NoteStep } from './FixStep'
@@ -33,7 +33,7 @@ import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { DrawerBody, DrawerFooter, useDrawerMode } from '@/components/atoms/Drawer'
 import eventSubmissionApi from '@/config/api/event-submission'
-import { refusalCopyKey } from '@/config/api/mutate'
+import { refusalCopyKey, userSubmissionValueMax } from '@/config/api/mutate'
 import { USER_SUBMISSION_REFUSAL_KEYS } from '@/components/organisms/ReportIssueForm/refusal-copy'
 import { useLocale } from '@/hooks/use-locale'
 import { useTurnstile } from '@/hooks/use-turnstile'
@@ -83,6 +83,14 @@ export type EventSubmissionFormProps = {
   timeZoneFor?: (place: PickedPlace) => string | undefined
   /** The languages offered on Details, beyond the ones already chosen. */
   languageOptions?: string[]
+  /**
+   * Listed classes this new one may duplicate — at about the same place, meeting at the same time
+   * (`possibleDuplicates`) — which Check names until the sender says it is a different class.
+   */
+  duplicates?: PossibleDuplicate[]
+  /** The ids the sender said are a different class; the admins' note says so. */
+  distinct?: number[]
+  onDistinct?: (ids: number[]) => void
   /** Story-only: open Check showing this refusal, without a real request. */
   initialRefusal?: UserSubmissionErrorCode | 'unknown'
 }
@@ -116,6 +124,9 @@ export function EventSubmissionForm({
   proximity,
   timeZoneFor,
   languageOptions = [],
+  duplicates = [],
+  distinct = [],
+  onDistinct = () => {},
   initialRefusal,
 }: EventSubmissionFormProps) {
   const { t } = useTranslation()
@@ -239,12 +250,15 @@ export function EventSubmissionForm({
         checksReady={checksReady}
         context={context}
         correction={correction}
+        distinct={distinct}
         draft={draft}
+        duplicates={duplicates}
         initialRefusal={initialRefusal}
         listing={listing}
         report={report}
         sender={sender}
         onChange={onChange}
+        onDistinct={onDistinct}
         onInvalid={(invalid) => {
           setAttempted(invalid)
           onStep(invalid)
@@ -425,6 +439,9 @@ type ReviewProps = Pick<
   | 'context'
   | 'initialRefusal'
 > & {
+  duplicates: PossibleDuplicate[]
+  distinct: number[]
+  onDistinct: (ids: number[]) => void
   report: ListingReport
   onStep: (step: ListingStep) => void
   /** A step a submit would be refused at: the form opens it, flagged. */
@@ -455,14 +472,37 @@ function Review({
   onInvalidReport,
   onRemoveReport,
   context,
+  duplicates,
+  distinct,
+  onDistinct,
   initialRefusal,
   bodyRef,
   bodyClassName,
 }: ReviewProps) {
   const { t } = useTranslation()
-  const { formatLocale } = useLocale()
+  const { formatLocale, locale } = useLocale()
   const [emailError, setEmailError] = useState(false)
   const base = correction?.baseDraft
+  const [unanswered, ruledOut] = useMemo(
+    () => [
+      duplicates.filter(({ id }) => !distinct.includes(id)),
+      duplicates.filter(({ id }) => distinct.includes(id)),
+    ],
+    [duplicates, distinct],
+  )
+  const compose = (written: string) =>
+    submissionNote({ t, locale, formatLocale, report, ruledOut, note: written })
+  // What the sender may still write. The collection bounds the whole note, and the report and the
+  // ruled-out classes are composed in front of theirs — so a long note is stopped at the field
+  // rather than losing the whole submission to a refusal that carries no code. The room is held
+  // against every duplicate on screen, never the answered ones: `ruledOut` grows as the sender
+  // answers, and a bound that shrank under an already-filled field would refuse that submission.
+  const noteMax = Math.max(
+    0,
+    userSubmissionValueMax('note') -
+      (submissionNote({ t, locale, formatLocale, report, ruledOut: duplicates, note: '.' }).length -
+        1),
+  )
   const {
     challengeRef,
     token,
@@ -521,7 +561,7 @@ function Review({
     if (captcha) {
       mutation.mutate({
         built,
-        note: submissionNote(t, formatLocale, report, sender.note),
+        note: compose(sender.note),
         captcha,
       })
     }
@@ -584,10 +624,13 @@ function Review({
           }}
           correction={correction && { ...correction, report }}
           draft={draft}
+          duplicates={unanswered}
           emailError={emailError}
           listing={listing}
+          noteMax={noteMax}
           problem={refusal && <Alert color="danger" description={refusal} role="alert" size="sm" />}
           sender={sender}
+          onDistinct={onDistinct}
           onEdit={onStep}
           onMore={() => onStep('fix')}
           onRemoveReport={onRemoveReport}
@@ -618,16 +661,27 @@ function Review({
 }
 
 /**
- * What reaches our admins beside the patch: the report, in the visitor's own language, then the
- * note they wrote on Check. A report is the one way a class that has stopped, or a wasted trip,
- * reaches anybody.
+ * What reaches our admins beside the patch: the report and the classes the sender ruled out, in
+ * the visitor's own language, then the note they wrote on Check. A report is the one way a class
+ * that has stopped, or a wasted trip, reaches anybody; the ruled-out classes stop an admin
+ * checking a possible duplicate the sender already has.
  */
-const submissionNote = (
-  t: TFunction,
-  formatLocale: string,
-  report: ListingReport,
-  note: string,
-): string => {
+const submissionNote = ({
+  t,
+  locale,
+  formatLocale,
+  report,
+  ruledOut,
+  note,
+}: {
+  t: TFunction
+  /** For the list of ruled-out classes, which each language joins its own way. */
+  locale: string
+  formatLocale: string
+  report: ListingReport
+  ruledOut: PossibleDuplicate[]
+  note: string
+}): string => {
   const day = (iso: string) => formatDate(iso, formatLocale)
 
   return [
@@ -643,6 +697,16 @@ const submissionNote = (
         : t('submit.note.nobody_default')),
     report.nobodyOn !== null && report.nobodyNote.trim(),
     report.other?.trim(),
+    ruledOut.length > 0 &&
+      t('submit.note.distinct', {
+        classes: new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(
+          // The punctuation around each class is the copy's; the list is the language's own. A
+          // class whose title never loaded is named by its id alone, which is what resolves it.
+          ruledOut.map(({ id, title }) =>
+            title ? t('submit.note.distinct_class', { title, id }) : `#${id}`,
+          ),
+        ),
+      }),
     note.trim(),
   ]
     .filter(Boolean)

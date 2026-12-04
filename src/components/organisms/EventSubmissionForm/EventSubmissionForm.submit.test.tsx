@@ -4,6 +4,7 @@
 // screen AFTER an async submit resolves or is refused, and the request that submit produced.
 // SSR markup can reach neither. The SDK is mocked at its boundary, so the real `sendEventSubmission`
 // body mapping and refusal re-cast run inside the system under test.
+import type { PossibleDuplicate } from './CheckStep'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 import type { FixIntent, ListingDraft, ListingReport, ListingStep } from '@/lib/event-submission'
 
@@ -18,6 +19,7 @@ import { EventSubmissionForm } from './EventSubmissionForm'
 import { DrawerSlotsProvider } from '@/components/atoms/Drawer'
 import { EMPTY_REPORT, emptyDraft, featureToPlace, previewEvent } from '@/lib/event-submission'
 import { mockEvent } from '@/mocks/events'
+import { userSubmissionValueMax } from '@/config/api/mutate'
 import { challengeFrameStub, sendFromFrame } from '@/test-support/turnstile-frame'
 
 const sdk = vi.hoisted(() => ({ find: vi.fn(), findByID: vi.fn(), request: vi.fn() }))
@@ -117,11 +119,20 @@ type HarnessProps = {
   correcting?: boolean
   startAt?: ListingStep
   reviewed?: boolean
+  /** Listed classes the view found at about this place, meeting at about this time. */
+  duplicates?: PossibleDuplicate[]
 }
 
 /** The view's part, reduced to state: the form edits a draft its owner holds. */
-function Harness({ initial, correcting = false, startAt = 'review', reviewed }: HarnessProps) {
+function Harness({
+  initial,
+  correcting = false,
+  startAt = 'review',
+  reviewed,
+  duplicates,
+}: HarnessProps) {
   const [draft, setDraft] = useState(initial)
+  const [distinct, setDistinct] = useState<number[]>([])
   const [step, setStep] = useState<ListingStep>(startAt)
   // The store's own rule: a session is reviewed once it has been at review.
   const [seenReview, setSeenReview] = useState(startAt === 'review')
@@ -144,7 +155,9 @@ function Harness({ initial, correcting = false, startAt = 'review', reviewed }: 
     <EventSubmissionForm
       context={context}
       correction={correcting ? { event, baseDraft: initial } : undefined}
+      distinct={distinct}
       draft={draft}
+      duplicates={duplicates}
       intent={intent}
       listing={listing}
       report={report}
@@ -158,6 +171,7 @@ function Harness({ initial, correcting = false, startAt = 'review', reviewed }: 
       }}
       onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
       onClose={() => {}}
+      onDistinct={(ids) => setDistinct((current) => [...new Set([...current, ...ids])])}
       onReport={(patch) => setReport((current) => ({ ...current, ...patch }))}
       onSender={(patch) => setSender((current) => ({ ...current, ...patch }))}
       onSent={() => setSent(true)}
@@ -226,6 +240,96 @@ const refuse = (code?: string) =>
   )
 
 const accept = () => sdk.request.mockResolvedValue({ json: async () => ({ doc: { id: 7 } }) })
+
+describe('a class that may already be listed', () => {
+  const listed: PossibleDuplicate[] = [
+    {
+      id: 404,
+      title: 'Wednesday evening meditation',
+      path: '/gb/london/404',
+      event: mockEvent,
+    },
+  ]
+  const noticed = () =>
+    [...container.querySelectorAll('a')].find((link) => link.getAttribute('href') === '/gb/london/404') // prettier-ignore
+
+  it('names the listed class on Check, with a link to its page', async () => {
+    const root = await mount({ initial: inPerson, duplicates: listed })
+
+    expect(container.textContent).toContain('submit.duplicate.title')
+    expect(noticed()?.textContent).toContain('Wednesday evening meditation')
+
+    await act(async () => root.unmount())
+  })
+
+  it('takes the notice away once the sender says it is a different class', async () => {
+    const root = await mount({ initial: inPerson, duplicates: listed })
+
+    await press('submit.duplicate.distinct')
+
+    expect(container.textContent).not.toContain('submit.duplicate.title')
+    expect(noticed()).toBeUndefined()
+
+    await act(async () => root.unmount())
+  })
+
+  it('tells our admins which classes the sender ruled out', async () => {
+    accept()
+
+    const root = await mount({ initial: inPerson, duplicates: listed })
+
+    await press('submit.duplicate.distinct')
+    await type('#submit-sender-email', 'ada@example.org')
+    await submit()
+
+    const { json } = sdk.request.mock.calls[0][0]
+    const note = json.submissionData.find((pair: { field: string }) => pair.field === 'note')
+
+    expect(note.value).toContain('submit.note.distinct')
+
+    await act(async () => root.unmount())
+  })
+
+  it('leaves the sender less room to write, and takes no more away as they answer', async () => {
+    const root = await mount({ initial: inPerson, duplicates: listed })
+    const field = () => Number(container.querySelector('#submit-note')?.getAttribute('maxlength'))
+    const whole = userSubmissionValueMax('note')
+    // Room for every class on screen is held before the first answer. A bound that shrank as
+    // `ruledOut` grew would let a sender fill the field, answer, and lose the submission to the
+    // code-less 400 this reservation exists to prevent — `maxLength` truncates nothing already typed.
+    const offered = field()
+
+    expect(offered).toBeLessThan(whole)
+    await press('submit.duplicate.distinct')
+    expect(field()).toBe(offered)
+
+    await act(async () => root.unmount())
+  })
+
+  it('is a suggestion, not a stop: Send goes through with the notice unanswered', async () => {
+    accept()
+
+    const root = await mount({ initial: inPerson, duplicates: listed })
+
+    await type('#submit-sender-email', 'ada@example.org')
+    await submit()
+
+    const { json } = sdk.request.mock.calls[0][0]
+
+    expect(json.type).toBe('proposal')
+    expect(json.submissionData.find((pair: { field: string }) => pair.field === 'note')).toBeUndefined() // prettier-ignore
+
+    await act(async () => root.unmount())
+  })
+
+  it('never shows the notice on a correction, which already names its class', async () => {
+    const root = await mount({ initial: inPerson, correcting: true, duplicates: listed })
+
+    expect(container.textContent).not.toContain('submit.duplicate.title')
+
+    await act(async () => root.unmount())
+  })
+})
 
 describe('a new listing', () => {
   it('sends the listing as a proposal, then says our admins check it', async () => {

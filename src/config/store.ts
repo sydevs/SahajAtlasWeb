@@ -341,6 +341,8 @@ type ListingDraftState = {
   intent: FixIntent | null
   /** A correction's report: what no field holds, for our admins. */
   report: ListingReport
+  /** Ids of the listed classes the sender said this new one is not, for the admins' note. */
+  distinct: number[]
   /** Set once a submission resolves. Nothing reads the row back, so this is the whole receipt. */
   sent: boolean
 }
@@ -353,6 +355,8 @@ type ListingDraftAction = {
   /** Records an answer to "What needs fixing?" and opens the step it names. */
   answer: (intent: FixIntent, step: ListingStep) => void
   setReport: (patch: Partial<ListingReport>) => void
+  /** Records that the new class is none of `ids`. Answering again adds to the answer. */
+  markDistinct: (ids: number[]) => void
   markSent: () => void
 }
 
@@ -366,6 +370,7 @@ export const useListingDraft = create<ListingDraftState & ListingDraftAction>((s
   reviewed: false,
   intent: null,
   report: EMPTY_REPORT,
+  distinct: [],
   sent: false,
   start: ({ key, entry }, { draft, base, step }) =>
     set(() => ({
@@ -378,6 +383,7 @@ export const useListingDraft = create<ListingDraftState & ListingDraftAction>((s
       reviewed: step === 'review',
       intent: null,
       report: EMPTY_REPORT,
+      distinct: [],
       sent: false,
     })),
   setSender: (patch) => set((state) => ({ sender: { ...state.sender, ...patch } })),
@@ -385,6 +391,7 @@ export const useListingDraft = create<ListingDraftState & ListingDraftAction>((s
   setStep: (step) => set((state) => ({ step, reviewed: state.reviewed || step === 'review' })),
   answer: (intent, step) => set(() => ({ intent, step })),
   setReport: (patch) => set((state) => ({ report: { ...state.report, ...patch } })),
+  markDistinct: (ids) => set((state) => ({ distinct: [...new Set([...state.distinct, ...ids])] })),
   markSent: () => set(() => ({ sent: true })),
 }))
 

@@ -75,6 +75,7 @@ function Panel({
   const [sender, setSender] = useState(EMPTY_SENDER)
   const [report, setReport] = useState<ListingReport>(rest.report ?? EMPTY_REPORT)
   const [intent, setIntent] = useState<FixIntent | null>(rest.intent ?? null)
+  const [distinct, setDistinct] = useState<number[]>([])
   const listing = previewEvent(draft, {
     path: '/add',
     title: draft.title || (correcting ? mockEvent.title : ''),
@@ -95,6 +96,7 @@ function Panel({
         correction={correcting ? { event: mockEvent, baseDraft: initial } : undefined}
         languageOptions={['en', 'fr', 'de', 'hi']}
         {...rest}
+        distinct={distinct}
         draft={draft}
         intent={intent}
         listing={listing}
@@ -109,6 +111,7 @@ function Panel({
         }}
         onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
         onClose={() => setSent(false)}
+        onDistinct={(ids) => setDistinct((current) => [...new Set([...current, ...ids])])}
         onReport={(patch) => setReport((current) => ({ ...current, ...patch }))}
         onSender={(patch) => setSender((current) => ({ ...current, ...patch }))}
         onSent={() => setSent(true)}
@@ -181,6 +184,17 @@ export const Default: Story = () => (
           step="note"
         />
       </div>
+    </StorySection>
+
+    <StorySection
+      description="A class at about the same place already meets at the same time. Naming it is a suggestion, not a stop: Send stays available, and “It’s a different class” takes the notice away."
+      title="May already be listed"
+    >
+      <Panel
+        duplicates={[{ id: 404, title: mockEvent.title, path: '/gb/london/404', event: mockEvent }]}
+        initial={filled}
+        step="review"
+      />
     </StorySection>
 
     <StorySection
