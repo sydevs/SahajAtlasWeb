@@ -103,9 +103,8 @@ export function PlaceHeading({ initialView }: { initialView?: string }) {
   // The calendar's place rides in its filters, not its path.
   const filters = useEventFilters()
   // The first screen's "Online classes" row opens the results narrowed to online, with no place
-  // searched. `<place>/online` is a region's own roll-up, which the drawer below already heads
-  // with that name over the place, so there the heading keeps naming the place.
-  const online = top?.kind === 'search' && isOnlineResults(new URLSearchParams(search))
+  // searched; `<place>/online` is a place's own roll-up, its drawer title giving way to this.
+  const onlineResults = top?.kind === 'search' && isOnlineResults(new URLSearchParams(search))
   const calendarPlace = usePlaceName(calendar ? filters.region : null)
   const { data: event } = useQuery({
     ...eventQuery(classId?.kind === 'event' ? classId.id : 0, locale),
@@ -129,8 +128,10 @@ export function PlaceHeading({ initialView }: { initialView?: string }) {
       : t('calendar.page_title')
   } else if (classId && event) {
     title = place ? t('event.display.title_in_place', { title: event.title, place }) : event.title
-  } else if (online) {
-    title = t('online.title')
+  } else if (onlineResults) {
+    title = t('online.page_title')
+  } else if (top?.kind === 'online') {
+    title = place ? t('online.place_title', { place }) : t('online.page_title')
   } else {
     title = place ? t('countries.place_title', { place }) : t('countries.title')
   }
@@ -515,7 +516,12 @@ export function InlineColumns({
         } as CSSProperties
       }
     >
-      <div ref={setHeadingRow} className="col-span-full min-w-0">
+      <div
+        ref={setHeadingRow}
+        className="col-span-full min-w-0"
+        data-sy-heading-row
+        style={{ scrollMarginTop: top + 16 }}
+      >
         <div ref={setAbove} className="px-gutter empty:hidden" />
         {heading}
       </div>
@@ -720,7 +726,8 @@ function InlineLayout() {
     if (!opened.current) return
     opened.current = false
 
-    const element = heading.current
+    // The whole row: the way back sits above the heading, and must come into view with it.
+    const element = heading.current?.closest('[data-sy-heading-row]')
 
     if (element && element.getBoundingClientRect().top < top) element.scrollIntoView()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a navigation, or closing the map after one, is the only trigger
@@ -756,7 +763,6 @@ function InlineLayout() {
                     <div
                       ref={heading}
                       className="px-gutter outline-none"
-                      style={{ scrollMarginTop: top + 16 }}
                       tabIndex={-1}
                     >
                       <PlaceHeading initialView={initialView} />

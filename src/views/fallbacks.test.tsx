@@ -120,16 +120,13 @@ describe("a place page's loading and error chrome", () => {
   it('gives the online classes page no search control, as its view has none', () => {
     const markup = at('/gb/east-sussex/online', <DrawerLoading />)
 
-    // OnlineView's own header: the roll-up's title over the region it rolls up.
-    expect(markup).toMatch(
-      /^<header><h2>online\.title<\/h2><p>East Sussex<\/p><\/header><section>body:/,
-    )
+    // OnlineView's own header: the roll-up's title, naming the region it rolls up.
+    expect(markup).toMatch(/^<header><h2>online\.place_title<\/h2><\/header><section>body:/)
   })
 
-  it('draws no line under the roll-up before the region tree names the place', () => {
-    // OnlineView's own header, so the roll-up's header is the same height either way.
+  it('names no place in the roll-up before the region tree names one', () => {
     expect(at('/gb/nowhere/online', <DrawerLoading />)).toMatch(
-      /^<header><h2>online\.title<\/h2><\/header>/,
+      /^<header><h2>online\.page_title<\/h2><\/header>/,
     )
   })
 
