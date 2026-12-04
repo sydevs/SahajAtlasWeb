@@ -27,7 +27,7 @@ import { usePaddingState } from '@/hooks/use-mapbox'
 import { useLocale } from '@/hooks/use-locale'
 import { usePlaceName } from '@/hooks/use-place-name'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
-import { useElementHeight } from '@/hooks/use-element-height'
+import { useElementHeight, useMeasured } from '@/hooks/use-measured'
 import { useEventFilters } from '@/hooks/use-filters'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
 import { ShowMapButton } from '@/views/ShowMapButton'
@@ -603,24 +603,11 @@ export function InlineColumns({
  * container query's own (`@min-sy-cols:`) rather than a second copy of its width.
  */
 function useTwoColumns(grid: HTMLElement | null) {
-  const [two, setTwo] = useState(false)
-
-  useLayoutEffect(() => {
-    if (!grid) return
-    const read = () =>
-      setTwo(getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length > 1)
-
-    read()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(read)
-
-    observer.observe(grid)
-
-    return () => observer.disconnect()
-  }, [grid])
-
-  return two
+  return useMeasured(grid, twoColumns, false)
 }
+
+const twoColumns = (grid: HTMLElement) =>
+  getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length > 1
 
 const tooSmallMessage = ({ width, height }: Box) =>
   `this embed has ${width}×${height}px, under the ${MIN_INLINE_WIDTH_PX}px width the atlas needs ` +

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from 'react'
 
+import { useMeasured } from '@/hooks/use-measured'
 import { getThemeRoot } from '@/hooks/use-theme'
 import { framed } from '@/lib/overlay'
 import { type Box, tooSmall } from '@/views/InlineEmbedView/fit'
@@ -206,26 +207,7 @@ export function hostHeading(host: HTMLElement | null): 'seen' | 'unseen' | null 
  * element's content runs to the window's left or right edge.
  */
 export function useHostGutter(host: HTMLElement | null): number {
-  const [gutter, setGutter] = useState(0)
-
-  useLayoutEffect(() => {
-    if (!host) return
-    const { win } = widgetPage(host)
-    const read = () => setGutter(gutterFor(host))
-
-    read()
-    win.addEventListener('resize', read)
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(read)
-
-    observer?.observe(host)
-
-    return () => {
-      win.removeEventListener('resize', read)
-      observer?.disconnect()
-    }
-  }, [host])
-
-  return gutter
+  return useMeasured(host, gutterFor, 0)
 }
 
 function gutterFor(host: HTMLElement): number {
