@@ -90,7 +90,7 @@ const uses = WORKFLOWS.flatMap((file) =>
     ...readRepoSource(file).matchAll(
       /^[ \t]*(?:-[ \t]+)?uses:[ \t]*['"]?([^'"\s#]+)['"]?[ \t]*(#.*)?$/gm,
     ),
-  ].map((m) => ({ file, ref: m[1], comment: m[2] ?? '' })),
+  ].map((m) => ({ ref: m[1], comment: m[2] ?? '' })),
 )
 
 describe('production-smoke.yml', () => {
