@@ -151,3 +151,33 @@ test('an old #! link opens the place it names, in today’s URL', async ({ page 
   await expect.poll(() => atlasRoute(page)).toBe(SAHAJCLOUD_EVENT.path)
   expect(new URL(page.url()).hash).toBe('')
 })
+
+// Inline, the first screen is the list of every class rather than a world map, and its "Online
+// classes" row opens a search that is named for what it holds, not for a place.
+test('the online classes are headed by their own name, and Back names where it lands', async ({
+  page,
+}) => {
+  await page.goto(hostPage('full-map.html'))
+
+  const atlas = widget(page)
+  const online = atlas.getByRole('heading', { name: en.online.title, exact: true })
+
+  await atlas.getByRole('link', { name: new RegExp(`^${en.online.title}`) }).click()
+  await expect.poll(() => atlasRoute(page)).toBe('/search?format=online')
+  await expect(online).toBeVisible()
+
+  await atlas
+    .getByRole('link', { name: new RegExp(en.common.format.online) })
+    .first()
+    .click()
+  await expect.poll(() => atlasRoute(page)).not.toContain('/search')
+
+  await backTo(atlas, en.online.title).click()
+  await expect(online).toBeVisible()
+
+  await atlas
+    .getByRole('button', { name: en.common.chrome.back_to_all_classes, exact: true })
+    .click()
+  await expect.poll(() => atlasRoute(page)).toBeNull()
+  await expect(atlas.getByRole('link', { name: COUNTRY.link })).toBeVisible()
+})

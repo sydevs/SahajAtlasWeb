@@ -519,3 +519,15 @@ export const filtersToParams = (filters: EventFilters, base?: URLSearchParams): 
 
   return params
 }
+
+/** The searched-place params (`?center`/`?q`): the place a results page is scoped to, if any. */
+export const hasActivePlaceSearch = (params: URLSearchParams): boolean =>
+  params.has('center') || params.has('q')
+
+/**
+ * Whether a results query is the online classes in their own right — narrowed to online, with no
+ * place searched — rather than a place's classes that happen to be online. The row that opens it,
+ * the heading over it and the Back label to it each ask this, so none can drift from the others.
+ */
+export const isOnlineResults = (params: URLSearchParams): boolean =>
+  params.get('format') === 'online' && !hasActivePlaceSearch(params)

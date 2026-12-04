@@ -526,6 +526,8 @@ one forges further outputs on a fork's pull request.
 | a place's own subtitle holds its band while its classes arrive                    | `full-map.html?atlas=`        | the loading chrome drawing no subtitle, leaving the header band 20px short (#494)                      |
 | the calendar's Week loads in the panel and the shape it opens in                  | `full-map.html?atlas=`        | the chrome standing for the Month: the wide panel, one control row and a month grid (#576)             |
 | `map=false` asks Mapbox nothing until an address is typed in the add-a-class flow | `sidebar-mapless.html?atlas=` | a lookup fired on the field's mount; the geocoder falling back, so typing reaches Mapbox at all (#147) |
+| one column, a long list: Show map once the map has gone, and gone only at the end | `full-map.html?atlas=`        | the button going a screen before the list ends                                                         |
+| the online classes are headed by name, and Back names where it lands              | `full-map.html`               | the search's own heading; "Back to Search"; "Back to the world map" inline                             |
 
 ### Why hermetic: it answers the missing-backend problem
 
