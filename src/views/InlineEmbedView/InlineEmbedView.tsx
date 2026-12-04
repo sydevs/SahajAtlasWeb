@@ -34,6 +34,7 @@ import { ShowMapButton } from '@/views/ShowMapButton'
 import { useMapScrolledAway } from '@/views/InlineEmbedView/map-away'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
+import { hasActivePlaceSearch } from '@/lib/geolocation'
 import { publishFit } from '@/lib/readiness'
 import { reportIntegrationWarning } from '@/lib/report'
 import { setFrame, widgetOverlayContainer } from '@/lib/overlay'
@@ -93,13 +94,21 @@ import { useHostRamps, useHostSurface } from '@/views/InlineEmbedView/host-surfa
  */
 export function PlaceHeading({ initialView }: { initialView?: string }) {
   const { t, countryName, locale } = useLocale()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { data: tree } = useQuery(regionsQuery())
   const stack = resolveStack(pathname)
+  const top = stack.at(-1)
   const classId = stack.filter((entry) => entry.kind === 'event').at(-1)
   const calendar = stack.some((entry) => entry.kind === 'calendar')
   // The calendar's place rides in its filters, not its path.
   const filters = useEventFilters()
+  // A place's online classes, or the world's: the home's "Online classes" row opens the results
+  // narrowed to online, with no place searched.
+  const online =
+    top?.kind === 'online' ||
+    (top?.kind === 'search' &&
+      filters.format === 'online' &&
+      !hasActivePlaceSearch(new URLSearchParams(search)))
   const calendarPlace = usePlaceName(calendar ? filters.region : null)
   const { data: event } = useQuery({
     ...eventQuery(classId?.kind === 'event' ? classId.id : 0, locale),
@@ -123,6 +132,8 @@ export function PlaceHeading({ initialView }: { initialView?: string }) {
       : t('calendar.page_title')
   } else if (classId && event) {
     title = place ? t('event.display.title_in_place', { title: event.title, place }) : event.title
+  } else if (online) {
+    title = t('online.title')
   } else {
     title = place ? t('countries.place_title', { place }) : t('countries.title')
   }
@@ -451,10 +462,18 @@ export function InlineColumns({
   // The square also leaves room for the heading row, so the whole of it — "Expand map" included —
   // is on screen where the widget starts at the top of the page. Stacked, nothing reads it.
   const headingHeight = useElementHeight(hasMap && sideBySide ? headingRow : null)
-  // One column only, on a list: "Show map" while the map strip has scrolled out of view above it.
+  // One column only, on a list: "Show map" while the map strip has scrolled out of view above it
+  // and until the list's foot comes on screen (`useMapScrolledAway`).
   const [mapBox, setMapBox] = useState<HTMLDivElement | null>(null)
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
-  const mapAway = useMapScrolledAway(mapBox, column, top, hasMap && filtering && !sideBySide)
+  const [columnEnd, setColumnEnd] = useState<HTMLDivElement | null>(null)
+  const mapAway = useMapScrolledAway(
+    mapBox,
+    column,
+    columnEnd,
+    top,
+    hasMap && filtering && !sideBySide,
+  )
   const expandMap = useExpandMap()
   // The toolbar's row is laid out: a view it filters, and no side panel wide enough to take its
   // place (`@min-sy-panel:hidden` below). Where it is not, a view's Calendar or List stays in its
@@ -585,6 +604,7 @@ export function InlineColumns({
             </InlineToolsProvider>
           </InlineAsideProvider>
         </InlineAboveProvider>
+        <div ref={setColumnEnd} aria-hidden />
         {mapAway && (
           <ShowMapButton
             sticky

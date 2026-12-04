@@ -2,6 +2,7 @@ import type { TranslationKey } from '@/types/i18next'
 import type { StackEntry } from '@/lib/shape'
 import type { RegionLevel } from '@/types'
 
+import { hasActivePlaceSearch } from '@/lib/geolocation'
 import {
   ownSubtitle,
   placeName,
@@ -45,6 +46,8 @@ export type NavNaming = {
    * shows, known before the region tree arrives, so a deep link never reads "GB" meanwhile.
    */
   countryName?: (code: string) => string | undefined
+  /** In the inline embed, whose first screen is the list of every class rather than a world map. */
+  inline?: boolean
 }
 
 /** The place a page is about, in whatever shape its caller already holds it: a node of the
@@ -130,12 +133,19 @@ export function backLabel(route: string, naming: NavNaming): string {
   const entry = resolveStack(pathname).at(-1)
   const { t } = naming
 
-  if (!entry) return t('common.chrome.back_to_world_map')
+  if (!entry)
+    return t(
+      naming.inline ? 'common.chrome.back_to_all_classes' : 'common.chrome.back_to_world_map',
+    )
 
   if (entry.kind === 'search') {
-    const place = searchedPlaceName(new URLSearchParams(query).get('q'))
+    const params = new URLSearchParams(query)
+    const place = searchedPlaceName(params.get('q'))
 
     if (place) return t('common.chrome.back_to_results_near', { place })
+    // The first screen's "Online classes" row opens the results narrowed to online.
+    if (params.get('format') === 'online' && !hasActivePlaceSearch(params))
+      return t('common.chrome.back_to', { title: t('online.title') })
   }
 
   // Only Register goes back to a class, which is still on screen behind it.
