@@ -96,14 +96,14 @@ test('a sized slot opens inline, grows to its content, and expands the map on re
     .poll(() => page.locator('sahaj-atlas').evaluate((element) => element.clientHeight))
     .toBeGreaterThan(520)
 
-  await atlas.getByRole('button', { name: en.common.map.expand, exact: true }).click()
+  await atlas.getByRole('button', { name: en.countries.expand_map, exact: true }).click()
 
   // The map's own dialog, named apart from the panel it holds (#560) — which carries the page's
   // name, so locating it by that would find the panel instead.
   const expanded = atlas.getByRole('dialog', { name: a11y.common.expanded_map, exact: true })
 
   await expect(expanded).toBeVisible()
-  await expanded.getByRole('button', { name: en.common.map.close, exact: true }).click()
+  await expanded.getByRole('button', { name: en.countries.close_map, exact: true }).click()
   await expect(expanded).toHaveCount(0)
 
   // Anywhere else, the widget's heading names the place, a level under the host's.
@@ -118,7 +118,7 @@ test('a box too small for the atlas shows "Expand map" alone', async ({ page }) 
   await page.goto(hostPage('too-narrow.html'))
 
   const atlas = widget(page)
-  const expand = atlas.getByRole('button', { name: en.common.map.expand, exact: true })
+  const expand = atlas.getByRole('button', { name: en.countries.expand_map, exact: true })
 
   await expect(expand).toBeVisible()
   await expect(atlas.getByRole('heading', { name: en.countries.title, exact: true })).toHaveCount(0)
@@ -194,7 +194,7 @@ test('the expanded map and the panel inside it are named apart', async ({ page }
 
   const atlas = widget(page)
 
-  await atlas.getByRole('button', { name: en.common.map.expand }).click()
+  await atlas.getByRole('button', { name: en.countries.expand_map }).click()
   await expect(
     atlas.getByRole('dialog', { name: a11y.common.expanded_map, exact: true }),
   ).toBeVisible()

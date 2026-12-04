@@ -17,9 +17,9 @@ vi.mock('react-i18next', () => ({
     t: (key: string, opts?: { country?: string; region?: string }) =>
       ({
         'search.country_site.cta': `Visit the ${opts?.country} website`,
-        'common.errors.see_region': `See classes in ${opts?.region}`,
-        'common.errors.retry': 'Try again',
-        'common.report.title': 'Report an issue',
+        'errors.page.see_region': `See classes in ${opts?.region}`,
+        'errors.page.retry': 'Try again',
+        'errors.report.title': 'Report an issue',
       })[key] ?? key,
     i18n: { resolvedLanguage: 'en', on: () => {}, off: () => {} },
   }),

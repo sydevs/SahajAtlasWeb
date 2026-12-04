@@ -45,7 +45,7 @@ test('browsing the expanded map moves the URL and the drawers, and Back retraces
   await page.goto(hostPage('full-map.html'))
 
   // The drawer stack lives in the expanded map; inline, the same views sit in the page.
-  await widget(page).getByRole('button', { name: en.common.map.expand, exact: true }).click()
+  await widget(page).getByRole('button', { name: en.countries.expand_map, exact: true }).click()
 
   // The map's own dialog, not the panel inside it: both are dialogs, and the panel carries the
   // page's name (#560).
@@ -86,7 +86,7 @@ test('browsing the expanded map moves the URL and the drawers, and Back retraces
 // the page, and leaves the visitor on the place they had reached.
 test('Escape closes the expanded map rather than going back', async ({ page }) => {
   await page.goto(hostPage('full-map.html'))
-  await widget(page).getByRole('button', { name: en.common.map.expand, exact: true }).click()
+  await widget(page).getByRole('button', { name: en.countries.expand_map, exact: true }).click()
 
   const expanded = widget(page).getByRole('dialog', {
     name: a11y.common.expanded_map,

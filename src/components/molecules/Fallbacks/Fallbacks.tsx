@@ -142,7 +142,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // This row also has no onward link and no geocoder. Both need the network that just
   // failed. Offering them would only produce the same failure one press later.
   offline: {
-    messageKey: 'common.errors.offline',
+    messageKey: 'errors.page.offline',
     color: 'danger',
     retry: true,
     onward: false,
@@ -151,7 +151,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
     report: false,
   },
   server: {
-    messageKey: 'common.errors.server',
+    messageKey: 'errors.page.server',
     color: 'danger',
     retry: true,
     onward: false,
@@ -163,13 +163,13 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // state's wording and its way out. `not-found` is the honest generic case. The
   // drawer usually knows more: the URL shows whether the viewer opened an event or
   // a place. `<event>/register` still counts as the event.
-  'not-found': { ...DEAD_END, messageKey: 'common.errors.not_found' },
-  'not-found-event': { ...DEAD_END, messageKey: 'common.errors.not_found_event' },
-  'not-found-region': { ...DEAD_END, messageKey: 'common.errors.not_found_region' },
+  'not-found': { ...DEAD_END, messageKey: 'errors.page.not_found' },
+  'not-found-event': { ...DEAD_END, messageKey: 'errors.page.not_found_event' },
+  'not-found-region': { ...DEAD_END, messageKey: 'errors.page.not_found_region' },
   // The embed is misconfigured, or SahajCloud's data shape drifted. Both need a
   // human to fix them. No button here fixes either one.
   config: {
-    messageKey: 'common.errors.config',
+    messageKey: 'errors.page.config',
     color: 'danger',
     retry: false,
     onward: false,
@@ -183,7 +183,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // which carries the thrown message. It does not belong on a screen where the
   // viewer can do nothing about it.
   unknown: {
-    messageKey: 'common.errors.generic',
+    messageKey: 'errors.page.generic',
     color: 'danger',
     retry: true,
     onward: false,
@@ -194,7 +194,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // This row used to offer no action, on the idea that an empty region is
   // nobody's mistake. That is true, but it still left one sentence and nothing to
   // press. That is the same dead end whether the URL was wrong or just empty.
-  empty: { ...DEAD_END, messageKey: 'common.errors.no_classes' },
+  empty: { ...DEAD_END, messageKey: 'errors.page.no_classes' },
   // A class that exists and runs, but cannot be joined: full, ended, or
   // registration closed. Not an error, and not empty. This is the one row whose
   // best next step is a PERSON. It leads with the organiser's number, and falls
@@ -207,7 +207,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // `event.test.ts` checks it. The text here shows only if that lookup ever comes
   // back empty.
   unavailable: {
-    messageKey: 'common.errors.unavailable',
+    messageKey: 'errors.page.unavailable',
     color: 'neutral',
     retry: false,
     onward: true,
@@ -364,13 +364,13 @@ export const visibleActions = (
 const offerLabel = (t: ReturnType<typeof useTranslation>['t'], offer: RecoveryOffer) => {
   switch (offer.kind) {
     case 'countries':
-      return t('common.errors.browse_countries')
+      return t('errors.page.browse_countries')
     case 'city':
       return t('countries.near_city', { city: offer.name })
     case 'country-site':
       return t('search.country_site.cta', { country: offer.name })
     default:
-      return t('common.errors.see_region', { region: offer.name })
+      return t('errors.page.see_region', { region: offer.name })
   }
 }
 
@@ -495,7 +495,7 @@ export function FallbackActions({
         // one more likely to help must carry more weight than the one of last
         // resort.
         <Button color="primary" variant="flat" onClick={resetErrorBoundary}>
-          {t('common.errors.retry')}
+          {t('errors.page.retry')}
         </Button>
       )}
       {actions.contact && contact && (
@@ -530,7 +530,7 @@ export function FallbackActions({
         // would read as disabled next to a filled one. `neutral` keeps its lower
         // weight instead.
         <Button color="neutral" variant="flat" onClick={() => openReport(reportContext)}>
-          {t('common.report.title')}
+          {t('errors.report.title')}
         </Button>
       )}
     </div>

@@ -383,7 +383,7 @@ export function SearchField({ label }: Pick<MapSearchProps, 'label'> = {}) {
         <LocateFixed aria-hidden className="shrink-0 text-primary-11" size={18} />
       )}
       <span className="truncate">
-        {t(locating ? 'countries.locating' : 'common.map.find_my_location')}
+        {t(locating ? 'countries.locating' : 'countries.find_my_location')}
       </span>
     </button>
   )
@@ -409,7 +409,7 @@ export function SearchField({ label }: Pick<MapSearchProps, 'label'> = {}) {
           className="mt-1.5"
           closeLabel={t('common.chrome.close')}
           color="neutral"
-          description={t('common.map.location_failed')}
+          description={t('countries.location_failed')}
           size="sm"
           onClose={() => setFailureClosed(true)}
         />
@@ -576,7 +576,7 @@ export function EmptyEventList() {
     <FallbackPanel align="start" kind="empty">
       {/* `label` is the field's accessible name AND its placeholder, so it does the whole
           job of prompting here, where the field stands alone in an empty page. */}
-      <SearchField label={t('common.errors.search_label')} />
+      <SearchField label={t('errors.page.search_label')} />
     </FallbackPanel>
   )
 }

@@ -12,9 +12,9 @@ const t = ((key: string, opts?: { title?: string; place?: string }) => {
     'common.chrome.back_to': `Back to ${opts?.title}`,
     'common.chrome.back_to_class': 'Back to class',
     'common.chrome.back_to_world_map': 'Back to the world map',
-    'common.chrome.back_to_results_near': `Back to results near ${opts?.place}`,
+    'search.results.back_to': `Back to results near ${opts?.place}`,
     'search.chrome.title': 'Search',
-    'online.title': 'Online classes',
+    'countries.online_title': 'Online classes',
     'calendar.title': 'Calendar',
     'filters.chrome.title': 'Filters',
     'registration.form.reassurance': 'No account needed',
@@ -73,7 +73,7 @@ describe('pageHeader', () => {
   // The drawer's loading header, so a deep link into the flow is titled before its chunk lands.
   it('titles each add-a-class flow by its kind', () => {
     expect(pageHeader('add', { t }).title).toBe(t('submit.chrome.title_add'))
-    expect(pageHeader('correct', { t }).title).toBe(t('submit.chrome.title_correct'))
+    expect(pageHeader('correct', { t }).title).toBe(t('correction.chrome.title'))
   })
 
   it('names a place and carries the subtitle the place page itself shows', () => {

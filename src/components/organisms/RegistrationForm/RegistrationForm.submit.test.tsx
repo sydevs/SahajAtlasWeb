@@ -144,7 +144,7 @@ describe('RegistrationForm refusals', () => {
     expect(document.activeElement).toBe(email)
     // Said once, on the field: the form-level alert would repeat the same sentence.
     expect(container.querySelectorAll('[role="alert"]')).toHaveLength(1)
-    expect(container.textContent).not.toContain('common.errors.generic')
+    expect(container.textContent).not.toContain('errors.page.generic')
     expect(container.textContent).not.toContain('English server prose')
 
     await act(async () => root.unmount())
@@ -225,7 +225,7 @@ describe('RegistrationForm refusals', () => {
     ['captcha_failed', 403, 'common.form_errors.captcha'],
     ['captcha_unavailable', 500, 'common.form_errors.captcha'],
     ['content_unscannable', 400, 'common.form_errors.captcha'],
-    ['event_not_found', 404, 'common.errors.unavailable'],
+    ['event_not_found', 404, 'errors.page.unavailable'],
     ['event_full', 409, 'event.display.class_full'],
     // A link refusal naming no field this form renders still gets its sentence.
     ['urls_not_allowed', 400, 'common.form_errors.urls_not_allowed'],
@@ -238,7 +238,7 @@ describe('RegistrationForm refusals', () => {
 
     expect(alertText()).toBe(key)
     expect(alertClass()).not.toContain('danger')
-    expect(container.textContent).not.toContain('common.errors.generic')
+    expect(container.textContent).not.toContain('errors.page.generic')
     expect(container.textContent).not.toContain('English server prose')
 
     await act(async () => root.unmount())
@@ -257,7 +257,7 @@ describe('RegistrationForm refusals', () => {
 
     await submitFilled()
 
-    expect(alertText()).toContain('common.errors.generic')
+    expect(alertText()).toContain('errors.page.generic')
     expect(alertText()).toContain('common.form_errors.captcha')
     expect(alertText()).not.toContain('Something went wrong.')
     expect(alertClass()).toContain('danger')
@@ -270,8 +270,8 @@ describe('RegistrationForm refusals', () => {
   // every atlas registration failed until SahajCloud allowed the token header — got no
   // response, so the captcha was never the problem and asking for it again cannot help.
   it.each([
-    [true, 'common.errors.server'],
-    [false, 'common.errors.offline'],
+    [true, 'errors.page.server'],
+    [false, 'errors.page.offline'],
   ])(
     'blames the connection, not the captcha, when nothing answered (online: %s)',
     async (online, key) => {
@@ -283,7 +283,7 @@ describe('RegistrationForm refusals', () => {
 
       await submitFilled()
 
-      expect(alertText()).toContain('common.errors.generic')
+      expect(alertText()).toContain('errors.page.generic')
       expect(alertText()).toContain(key)
       expect(alertText()).not.toContain('common.form_errors.captcha')
       expect(alertClass()).toContain('danger')
@@ -316,8 +316,8 @@ describe('RegistrationForm, submitted while the browser is offline', () => {
     await submitFilled()
 
     expect(sdk.request).toHaveBeenCalledTimes(1)
-    expect(alertText()).toContain('common.errors.generic')
-    expect(alertText()).toContain('common.errors.offline')
+    expect(alertText()).toContain('errors.page.generic')
+    expect(alertText()).toContain('errors.page.offline')
     expect(challenge.resetCount()).toBe(1)
 
     // Nothing is left queued to send by itself once the connection is back.

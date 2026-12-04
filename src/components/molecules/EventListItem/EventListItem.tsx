@@ -85,10 +85,12 @@ function EventListItemImpl({ event, searchedPlace, showDistance = true }: EventL
       : null
   const distanceText = distance
     ? searchedPlace
-      ? t('event.display.distance_from_place', { distance, place: searchedPlace })
-      : t('event.display.distance_away', { distance })
+      ? t('search.results.distance_from_place', { distance, place: searchedPlace })
+      : t('search.results.distance_away', { distance })
     : null
-  const distanceLabel = distance ? t('event.display.distance_from_search', { distance }) : undefined
+  const distanceLabel = distance
+    ? t('search.results.distance_from_search', { distance })
+    : undefined
 
   // Hover or focus: highlight this card's pin, AND warm its detail query,
   // so opening it becomes a cache hit. Pointer and keyboard entry share

@@ -32,7 +32,7 @@ describe('the add-a-class entry', () => {
 
   it('offers a correction on a class page, and the class page no other report', () => {
     expect(wiring('src/components/organisms/EventDetails/ReportDetailsLink.tsx')).toContain(
-      "href={correctionPath(basePath)}><Flagaria-hiddensize={16}/>{t('event.display.report_details')}",
+      "href={correctionPath(basePath)}><Flagaria-hiddensize={16}/>{t('correction.chrome.title')}",
     )
     expect(wiring('src/views/EventView/EventView.tsx')).toContain(
       '<ReportDetailsLinkbasePath={basePath}/>',

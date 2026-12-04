@@ -61,9 +61,7 @@ const blockedMessage = () =>
     node.textContent?.includes('common.form_errors.captcha_blocked'),
   )
 const tryAgain = () =>
-  [...container.querySelectorAll('button')].find(
-    (node) => node.textContent === 'common.errors.retry',
-  )
+  [...container.querySelectorAll('button')].find((node) => node.textContent === 'errors.page.retry')
 /** The line under Register, which says what the challenge is waiting for. */
 const registerNote = () => container.querySelector('p[aria-live="polite"]')?.textContent
 

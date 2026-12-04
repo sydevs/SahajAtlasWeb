@@ -81,7 +81,7 @@ export function pageHeader(
       return { title: placeName(place, countryName), subtitle: ownSubtitle(place) }
     case 'online':
       return {
-        title: t('online.title'),
+        title: t('countries.online_title'),
         subtitle: placeName(place, countryName),
       }
     case 'register':
@@ -135,7 +135,7 @@ export function backLabel(route: string, naming: NavNaming): string {
   if (entry.kind === 'search') {
     const place = searchedPlaceName(new URLSearchParams(query).get('q'))
 
-    if (place) return t('common.chrome.back_to_results_near', { place })
+    if (place) return t('search.results.back_to', { place })
   }
 
   // Only Register goes back to a class, which is still on screen behind it.

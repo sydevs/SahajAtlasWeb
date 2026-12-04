@@ -52,8 +52,8 @@ export function ReportIssueModal({ apiKey }: ReportIssueModalProps) {
       {open && (
         <ModalContent
           closeLabel={t('common.chrome.close')}
-          description={t('common.report.description')}
-          title={t('common.report.title')}
+          description={t('errors.report.description')}
+          title={t('errors.report.title')}
         >
           {/* The two states a read can be in, each answered by the mechanism built for it: the
               Suspense fallback covers "not here yet", the boundary covers "could not be read". The
@@ -132,7 +132,7 @@ function ReportUnavailable({ onClose }: { onClose: () => void }) {
   return (
     <>
       <ModalBody>
-        <Alert align="start" color="danger" description={t('common.errors.generic')} role="alert" />
+        <Alert align="start" color="danger" description={t('errors.page.generic')} role="alert" />
       </ModalBody>
       <ModalFooter>
         <Button color="primary" variant="flat" onClick={onClose}>

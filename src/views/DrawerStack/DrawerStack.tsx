@@ -179,7 +179,7 @@ function CloseMapButton({ beside }: { beside: boolean }) {
       onClick={collapse}
     >
       <X size={16} />
-      {t('common.map.close')}
+      {t('countries.close_map')}
     </Button>
   )
 }

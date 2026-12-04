@@ -291,7 +291,7 @@ export function ExpandButton({ className }: { className?: string }) {
   const label = (
     <>
       <Expand size={16} />
-      {t('common.map.expand')}
+      {t('countries.expand_map')}
     </>
   )
 

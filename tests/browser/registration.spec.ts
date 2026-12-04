@@ -61,7 +61,7 @@ test('a registration SahajCloud fails shows the failure, not the confirmation', 
 
   const alert = widget(page).getByRole('alert')
 
-  await expect(alert).toContainText(en.common.errors.generic)
+  await expect(alert).toContainText(en.errors.page.generic)
   await expect(alert).toContainText(en.common.form_errors.captcha)
   await expect(widget(page).getByText(CONFIRMED)).toHaveCount(0)
 })
