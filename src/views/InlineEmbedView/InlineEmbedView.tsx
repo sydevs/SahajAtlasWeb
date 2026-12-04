@@ -730,11 +730,11 @@ function InlineLayout() {
   const host = useMemo(hostElement, [])
   const gutter = useHostGutter(host)
   const [box, setBox] = useState<HTMLDivElement | null>(null)
-  // Without a host element (the standalone page framed, a component library's story), the header
-  // is looked for outside the widget's own box.
-  const stickTop = useHeaderOffset(host ?? box, 'stuck')
   const [content, setContent] = useState<HTMLDivElement | null>(null)
   const boxed = useGrowHost(host, content)
+  // Without a host element (the standalone page framed, a component library's story), the header
+  // is looked for outside the widget's own box. Boxed, nothing sticks below it.
+  const stickTop = useHeaderOffset(host ?? box, 'stuck', !boxed)
   const small = useTooSmall(box, boxed)
   const inlineBox = useInlineBox(box)
   const heading = useRef<HTMLDivElement>(null)

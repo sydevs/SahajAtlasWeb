@@ -536,7 +536,10 @@ any ancestor, in pixels, and the expanded map starts there, and the inline map s
 ```
 
 **Without it, the widget looks for your header itself**: a fixed, sticky or
-`<header>`/`role="banner"` bar across the top of the window. If it finds none, the expanded map
+`<header>`/`role="banner"` bar across the top of the window, or, at the very top of the page, an absolutely positioned one
+with a positive `z-index` (a theme that pins its header only once the page scrolls lays it out that
+way until then). Until it has found a header, the inline map looks again as the page scrolls, for
+one that pins itself later. If it finds none, the expanded map
 covers the whole screen. (The WordPress plugin's `--sahaj-atlas-top` is a different value — where
 the atlas starts on the page — and the widget does not read it.)
 
@@ -1163,8 +1166,11 @@ Nine honest exceptions, none of them styling your content:
   [`script-src`](#content-security-policy) admits that tag with no source of its own. It settles
   `script-src` only; every other directive in that section is owed as listed. It is the one
   element the widget leaves on your page for good; removing it does not unload the loader.
-- Opening a modal panel inside the widget sets `overflow: hidden` on your `<body>` while open —
-  standard scroll-lock, reverted on close.
+- Opening a modal panel inside the widget sets `overflow: hidden` **and `pointer-events: none`**
+  on your `<body>` while open — standard scroll-lock, and the modal layer's own pointer guard.
+  Both are reverted on close. While the widget is looking for your header it lifts that
+  `pointer-events` to `auto` for one hit test and puts it straight back, in the same frame — so a
+  host watching `<body>`'s `style` attribute sees it change and change back.
 - It writes to your page's query string, to exactly one parameter: **`atlas`**, carrying the
   widget's route (see [The URL](#the-url)), through `history.replaceState` or `pushState`. It reads
   `locale` and reads-then-removes `feedback`, and writes neither. Your own parameters, path, and

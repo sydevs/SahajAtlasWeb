@@ -830,8 +830,8 @@ more, opted in the same way (`grep -rl '@vitest-environment jsdom' src/`); this 
   state, it is covering the door.**
 - `src/views/InlineEmbedView/host-page.test.tsx` — what the inline embed reads and writes on the
   HOST's document: the element's inline height override and its restore, the page's own `h1`, the
-  `--sahaj-atlas-header` property. There is no pure half left; jsdom gives no layout, so the header
-  search across the top of the window is left to the browser lane.
+  `--sahaj-atlas-header` property. There is no pure half left; jsdom gives no layout, so a case that
+  needs a header found across the top of the window stubs the bar's box and the hit test.
 - `src/lib/overlay.test.ts` — the portal target, and its one piece of module state (#161). It
   tests whether the expanded surface stays connected to the theme root — a detached target
   silently swallows every portal in the app.
