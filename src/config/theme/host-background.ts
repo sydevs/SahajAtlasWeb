@@ -3,9 +3,15 @@
 // surface (`views/InlineEmbedView/host-surface.ts`), which rebuilds the colour ramps on it.
 // ⚠ Every host-DOM read here is guarded, as every host-DOM read is.
 
-import { colord } from 'colord'
+import { colord, extend } from 'colord'
+import oklchPlugin from 'colord/plugins/oklch'
 
 import { nearestTheme, type ThemeMode } from './palette'
+
+// `oklch()` is the form a host's computed background is most likely to be, since Tailwind 4 writes
+// every colour as one. `palette.ts` extends the same colord for the brand ladder; each call site
+// registers what it reads.
+extend([oklchPlugin])
 
 /** sRGB channels (0–255) and an alpha (0–1). */
 export type Rgba = [number, number, number, number]
@@ -58,39 +64,20 @@ function layersUnder(element: Element): Element[] | null {
   return at < 0 ? null : stack.slice(outer === element ? at + 1 : at)
 }
 
-// One 1×1 canvas a document, made the first time a colour needs it: making one costs the host's
-// page its first 2D context.
-const canvases = new WeakMap<Document, CanvasRenderingContext2D | null>()
-
 /**
- * A computed colour as sRGB channels and an alpha. colord reads the `rgb()` forms a browser
- * computes almost every colour to; anything else (`oklch()`, which Tailwind 4 writes every colour
- * as, or `color()`) is painted onto the canvas and read back. `null` where the page gives no 2D
- * context.
+ * A computed colour as sRGB channels and an alpha: the `rgb()` forms a browser computes almost
+ * every colour to, and `oklch()`. `null` for anything else (`color()`, `lab()`), so an unreadable
+ * colour leaves the theme unknown and the visitor's system setting decides.
+ * ⚠ Never a guess: painting the value onto a canvas instead reads an ignored `fillStyle` back as
+ * black, and black resolves to dark on a light page.
  */
-export function readColor(color: string, doc: Document): Rgba | null {
+export function readColor(color: string): Rgba | null {
   const parsed = colord(color)
 
-  if (parsed.isValid()) {
-    const { r, g, b, a } = parsed.toRgb()
+  if (!parsed.isValid()) return null
+  const { r, g, b, a } = parsed.toRgb()
 
-    return [r, g, b, a]
-  }
-
-  if (!canvases.has(doc))
-    canvases.set(doc, doc.createElement('canvas').getContext('2d', { willReadFrequently: true }))
-  const canvas = canvases.get(doc)
-
-  if (!canvas) return null
-  canvas.clearRect(0, 0, 1, 1)
-  // `#000` is the sentinel an unreadable value leaves standing: an invalid assignment to
-  // `fillStyle` is ignored rather than thrown.
-  canvas.fillStyle = '#000'
-  canvas.fillStyle = color
-  canvas.fillRect(0, 0, 1, 1)
-  const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data
-
-  return [r, g, b, a / 255]
+  return [r, g, b, a]
 }
 
 /**
@@ -107,7 +94,7 @@ export function hostBackground(element: Element): Rgba | null {
 
       // A backdrop painted by an element of its own, rather than as a background.
       if (style.backgroundImage !== 'none' || at.matches('img, video, canvas')) return null
-      const layer = readColor(style.backgroundColor, element.ownerDocument)
+      const layer = readColor(style.backgroundColor)
 
       if (!layer) return null
       if (layer[3] === 0) continue
