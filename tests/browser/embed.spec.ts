@@ -103,12 +103,49 @@ test('a sized slot opens inline, grows to its content, and expands the map on re
   const expanded = atlas.getByRole('dialog', { name: a11y.common.expanded_map, exact: true })
 
   await expect(expanded).toBeVisible()
-  await expanded.getByRole('button', { name: en.common.map.close, exact: true }).click()
+  // In the map's top-right corner, which Mapbox's own control placement holds.
+  await expanded
+    .locator('.mapboxgl-ctrl-top-right')
+    .getByRole('button', { name: en.common.map.close, exact: true })
+    .click()
   await expect(expanded).toHaveCount(0)
 
   // Anywhere else, the widget's heading names the place, a level under the host's.
   await atlas.getByRole('link', { name: UNITED_KINGDOM }).click()
   await expect(atlas.getByRole('heading', { level: 2, name: UNITED_KINGDOM }).first()).toBeVisible()
+})
+
+// The corner is the close button's alone, so the filter buttons centre on the map the panel leaves.
+test('the expanded map centres its filter buttons and keeps Clear from moving them', async ({
+  page,
+}) => {
+  await page.goto(hostPage('sidebar-map.html'))
+
+  const atlas = widget(page)
+
+  await atlas.getByRole('button', { name: en.common.map.expand, exact: true }).click()
+
+  const expanded = atlas.getByRole('dialog', { name: a11y.common.expanded_map, exact: true })
+  const panel = atlas.getByRole('dialog', { name: en.countries.title, exact: true })
+  const row = expanded.getByRole('group', { name: en.filters.chrome.title, exact: true })
+  const close = expanded.getByRole('button', { name: en.common.map.close, exact: true })
+  const online = row.getByRole('button', { name: en.common.format.online, exact: true })
+
+  await expect(row).toBeVisible()
+
+  const [map, side, buttons, corner] = await Promise.all(
+    [expanded, panel, row, close].map(async (l) => (await l.boundingBox())!),
+  )
+  const middle = (side.x + side.width + map.x + map.width) / 2
+
+  expect(Math.abs(buttons.x + buttons.width / 2 - middle)).toBeLessThan(2)
+  expect(buttons.x + buttons.width).toBeLessThan(corner.x)
+
+  const before = (await online.boundingBox())!
+
+  await online.click()
+  await expect(row.getByRole('button', { name: en.filters.chrome.clear })).toBeVisible()
+  expect((await online.boundingBox())!.x).toBe(before.x)
 })
 
 // Too narrow to browse in: the way to a map that fits, and the box on the readiness marker, where

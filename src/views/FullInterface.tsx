@@ -1,9 +1,12 @@
 import { type ReactNode, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import clsx from 'clsx'
 import * as Fathom from 'fathom-client'
 import { useLocation, useNavigate } from 'react-router'
-import { MapProvider } from 'react-map-gl/mapbox'
+import { MapProvider, useMap } from 'react-map-gl/mapbox'
+import { X } from 'lucide-react'
 
-import { useCameraSettled } from '@/config/store'
+import { useCameraSettled, useMapCorner } from '@/config/store'
 import { useWidgetMode } from '@/config/mode'
 import { Mapbox } from '@/components/organisms/Mapbox'
 import { LocatorProvider } from '@/hooks/use-locator'
@@ -13,6 +16,10 @@ import { useTurnstileGuard } from '@/hooks/use-turnstile-guard'
 import { DrawerStack } from '@/views'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
+import { useExpansion } from '@/hooks/use-expansion'
+import { useLocale } from '@/hooks/use-locale'
+import { Button } from '@/components/atoms/Button'
+import { HoverLabel } from '@/components/atoms/HoverLabel'
 import api from '@/config/api'
 
 /**
@@ -157,11 +164,64 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
 }
 
 /**
- * The full map's corner: the filter buttons, lifted off the map, while `useFilterButtonsShown`
- * holds — the panel beside the map, and no view on top that asks or needs no filters.
+ * The full map's filter buttons, across the top middle of the map the panel leaves, so the corner
+ * stays the close button's. Centred, and as wide as that map less the corner's column on each
+ * side, so the row wraps before it reaches "Close map" or the credits. In the map's own box rather
+ * than its corner, and hidden with the corner while a phone sheet stands tall over the map.
  */
-function CornerFilters() {
-  return useFilterButtonsShown() ? <FilterMenus variant="floating" /> : null
+function TopFilters() {
+  const map = useMap().current
+  const hidden = useMapCorner((s) => s.hidden)
+
+  if (!map) return null
+
+  return createPortal(
+    // Physical sides, as the panel's and the corner's are.
+    <div
+      className={clsx(
+        'pointer-events-none absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-0 left-[calc(var(--sy-drawer-w,384px)+16px)] z-[2] flex justify-center px-16',
+        hidden && 'invisible',
+      )}
+    >
+      <div className="pointer-events-auto">
+        <FilterMenus variant="floating" />
+      </div>
+    </div>,
+    map.getContainer(),
+  )
+}
+
+/**
+ * The full map's own controls: "Close map" in its top-right corner while the map is open over the
+ * page, and the filter buttons (`TopFilters`) while `useFilterButtonsShown` holds — the panel
+ * beside the map, and no view on top that asks or needs no filters. The corner hides while a phone
+ * sheet stands tall over the map, where "Show map" takes the bottom instead.
+ */
+function CornerControls() {
+  const { t } = useLocale()
+  const { expanded, collapse } = useExpansion()
+  const filters = useFilterButtonsShown()
+
+  return (
+    <>
+      {filters && <TopFilters />}
+      {expanded && (
+        <HoverLabel text={t('common.map.close')}>
+          <Button
+            data-sy-close-map
+            isIconOnly
+            aria-label={t('common.map.close')}
+            radius="full"
+            size="md"
+            variant="floating"
+            onClick={collapse}
+          >
+            <X aria-hidden size={20} />
+          </Button>
+        </HoverLabel>
+      )}
+    </>
+  )
 }
 
 /**
@@ -177,7 +237,7 @@ function CornerFilters() {
 export function MapLayer({
   onTap,
   cooperative,
-  controls = <CornerFilters />,
+  controls = <CornerControls />,
   action,
   addClass,
 }: {

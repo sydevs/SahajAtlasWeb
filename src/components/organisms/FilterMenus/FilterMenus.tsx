@@ -1,5 +1,5 @@
 import { type ReactNode, type Ref, useId, useLayoutEffect, useState } from 'react'
-import { ChevronDown, Funnel, PanelRightClose, X } from 'lucide-react'
+import { ChevronDown, Funnel, FunnelX, PanelRightClose } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
@@ -54,7 +54,7 @@ const MAX_NAMED = 2
 export type FilterMenusProps = {
   /**
    * `inline` (default): smaller bordered buttons in a view's toolbar, such as the calendar's.
-   * `floating`: buttons lifted off the map, in Mapbox's control corner (`MapCorner`).
+   * `floating`: buttons lifted off the map, across its top (`TopFilters`, `FullInterface`).
    */
   variant?: Variant
   /**
@@ -65,6 +65,29 @@ export type FilterMenusProps = {
   fit?: boolean
   /** With `fit`: the one Filters button whatever fits, as where the inline embed is one column. */
   collapse?: boolean
+}
+
+/**
+ * The switch at the end of the Online button, so it reads as on or off at a glance. A picture only:
+ * the button is the toggle, and says so with `aria-pressed`.
+ */
+function SwitchMark({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={clsx(
+        '-me-1 flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors motion-reduce:transition-none',
+        on ? 'bg-white/40' : 'bg-gray-6',
+      )}
+    >
+      <span
+        className={clsx(
+          'size-3 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none',
+          on && 'translate-x-3 rtl:-translate-x-3',
+        )}
+      />
+    </span>
+  )
 }
 
 /**
@@ -303,9 +326,9 @@ export function FilterSideButton({
 }
 
 /**
- * The filters on a computer: Online, pressed to show only online classes, then When and Language,
- * each a button whose menu asks the phone's own questions (`shownGroups`) from the same blocks.
- * Where is the place search's question, not theirs. They read and write the URL
+ * The filters on a computer: Online, a toggle with a switch at its end that shows only online
+ * classes, then When and Language, each a button whose menu asks the phone's own questions
+ * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs. They read and write the URL
  * (`useFilterEditor`), and every tap applies at once. A button with an answer is filled and names
  * it ("Tue · Evening").
  */
@@ -335,12 +358,18 @@ export function FilterMenus({
   // Online stays unpressed, and Clear undoes it.
   const online = value.format === 'online'
 
-  // Clear leads a row that ends on the right, in either variant, so its arrival moves nothing
-  // already there (a button whose menu is open must not slide out from under the pointer), and in
-  // a toolbar it is not read as the view's own close button in the corner. A fitted row starts on
-  // the left where the embed stacks, so there Clear ends it instead, for the same reason.
+  // Clear's arrival must move nothing already there: a button whose menu is open must not slide
+  // out from under the pointer. So it leads a row that ends on the right, and ends one that starts
+  // on the left (a fitted row where the embed stacks). On the map the row is centred, so Clear
+  // hangs off its start, outside it. Its funnel keeps it from reading as a close button.
   const clear = hasActiveFilters(ignoringRegion(value)) && (
-    <span className={clsx('flex', fit && '@max-sy-cols:order-last')}>
+    <span
+      className={clsx(
+        'flex',
+        fit && '@max-sy-cols:order-last',
+        variant === 'floating' && 'absolute end-full top-0 me-2',
+      )}
+    >
       <HoverLabel text={t('filters.chrome.clear')}>
         <Button
           isIconOnly
@@ -349,7 +378,7 @@ export function FilterMenus({
           radius="full"
           onClick={onClear}
         >
-          <X aria-hidden size={variant === 'floating' ? 18 : 16} />
+          <FunnelX aria-hidden size={variant === 'floating' ? 18 : 16} />
         </Button>
       </HoverLabel>
     </span>
@@ -358,14 +387,12 @@ export function FilterMenus({
   const row = (
     <div
       aria-label={t('filters.chrome.title')}
-      // On the map the row is part of Mapbox's control corner (`MapCorner`), which places it.
-      // ⚠ Its widest is the map (`100cqw`, the map is the size container) less the side panel
-      // (`DRAWER_W_PX`, its 16px inset and a 16px gap) and the control corner's own 16px margin,
-      // so it wraps rather than running under the panel. `font-sans` undoes the map's own Helvetica.
+      // On the map its caller places and sizes it (`CornerControls`). `font-sans` undoes the
+      // map's own Helvetica.
       className={clsx(
-        'flex items-center justify-end gap-2',
+        'flex items-center gap-2',
         fit ? 'flex-nowrap' : 'flex-wrap',
-        variant === 'floating' && 'max-w-[calc(100cqw-var(--sy-drawer-w,384px)-48px)] font-sans',
+        variant === 'floating' ? 'relative justify-center font-sans' : 'justify-end',
       )}
       role="group"
     >
@@ -374,10 +401,12 @@ export function FilterMenus({
         <Button
           {...buttonLook(variant, online)}
           aria-pressed={online}
+          className={clsx('gap-2', buttonLook(variant, online).className)}
           radius="full"
           onClick={() => onChange({ ...value, format: online ? 'any' : 'online' })}
         >
           {t('common.format.online')}
+          <SwitchMark on={online} />
         </Button>
       )}
       <FilterMenu label={t('filters.when.label')} summary={whenSummary} variant={variant}>

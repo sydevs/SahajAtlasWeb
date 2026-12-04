@@ -61,6 +61,11 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **"Close map" is a round × in the expanded map's top-right corner**, rather than a pill floating
+  at the bottom of the map. Hovering it shows its name. The filter buttons move to the top middle
+  of the map, and Clear shows a funnel, so it no longer looks like a close button.
+- **"Online" shows a small switch**, over the map and in the embed's toolbar, so it reads as on or
+  off at a glance.
 - **On a phone, a short list stops at its last row.** ([#607]) A country, region or area page, the online
   classes and search results used to open the bottom sheet at the same third-height stop whatever
   they held, so a page with two or three rows sat over a blank band of sheet. The sheet now opens
