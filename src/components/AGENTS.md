@@ -296,6 +296,11 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   on a class alike, and the content takes what it leaves. ⚠ **A class's aside caps the map's
   HEIGHT and never its track** (`--sy-aside-h`): the aside arrives with the class, and a track
   reading it would widen the content column under the reader as the class loaded.
+- **Under the host's header, the widget paints its own background once it has scrolled up there**
+  (`HeaderBackdrop`, `InlineEmbedView`, whose own JSDoc holds the mechanism). Two things the code
+  cannot say: the bands keep their place, because following the header live made them jump; and the
+  strip sits behind any header that sets a z-index, which the widget's `isolate` box cannot
+  outrank.
 - **Inline, the widget keeps 24px clear of what is above it**, a host header included, outside
   the box so its container queries still measure the box. Not where `boxed`, and not in a frame
   (no host element), which has no header to clear.
@@ -305,7 +310,7 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   runs to the window's left or right edge, as Wix and wemeditate.com's own page did — the box keeps 16px off
   the window's sides on a phone and 24px on a wider page (`useHostGutter`). The host's background shows through only where it is
   a gentle step from our own white in light mode, or our black in dark: within ΔE2000 10 of our
-  step 1 (`nearOwnBackground`; `useHostSurface`, `host-surface.ts`, reading what the page paints
+  step 1 (`nearOwnBackground`; `hostBackground`, `config/theme/host-background.ts`, reading what the page paints
   under the box's top with `elementsFromPoint`, which reaches the sibling layer a site builder paints
   its background in — Wix's `<wix-bg-image>` — and every ancestor out through the shadow root
   while the box is off screen). Warm grey shows through on the light theme; teal, and
@@ -316,8 +321,9 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   (`--sy-surface`). Anywhere else, or where the page
   paints an image or gradient behind it, the box takes the theme's own background, rounded, with
   24px of padding to sit apart from the page. It is read again when the host restyles any element
-  the widget sits in (an observer on each ancestor's class and style) or the OS colour scheme
-  flips. `useInlineBox` is that box, for `InlineLayout` and the view
+  the widget sits in (an observer on each ancestor's class, style and theme attributes) or the OS
+  colour scheme flips: `watchHostBackground`, which the embed's `auto` theme reads by too, so the
+  two cannot drift. `useInlineBox` is that box, for `InlineLayout` and the view
   stories alike.
 - **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
   z-index inside it — a sticky band, a pressed toggle — paints over the host's sticky header.
@@ -419,7 +425,10 @@ Mapbox's WebGL canvas is such a layer. On sahajayoga.bg's 640px embed, iOS Safar
 lagging its box, then vanishing, while the page scrolled. Layout was correct the whole time, so
 neither `getBoundingClientRect` nor a Playwright WebKit screenshot shows the bug. Only a real
 touch scroll on a device does. So the inline map's box carries it; the dialog is itself `fixed`,
-so the clip under it cannot go stale.
+so the clip under it cannot go stale. The inline map's own layer is also `absolute`, not `fixed`
+(`MapLayer inBox`): with the canvas fixed, the map's controls still vanished top first as
+sahajayoga.ca's page scrolled — the credits, then "Expand map" and the wordmark — so no fixed
+ancestor is left in a box that scrolls.
 
 ⚠ **`contain: layout` must never go on the scope root, and this rule does not
 change.** Same mechanism, opposite direction: on the root it would re-parent the

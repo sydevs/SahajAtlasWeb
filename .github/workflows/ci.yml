@@ -89,12 +89,11 @@ jobs:
         if: ${{ steps.scope.outputs.full == 'true' }}
       # The unit lane, run once, with coverage collected on that same run — smoke specs are
       # excluded in vitest.config.ts. A failing spec fails this step exactly as `pnpm test:run`
-      # would: coverage adds a report, never a second run and never a tolerance.
+      # would, and so does a figure under `vitest.config.ts`'s `thresholds`: one run, both gates.
       - run: pnpm test:coverage
         if: ${{ steps.scope.outputs.full == 'true' }}
-      # Measured, not gated: `vitest.config.ts` sets no threshold, so these figures inform a
-      # review and fail nothing. A missing report is annotated rather than failed for the same
-      # reason — the specs above already passed.
+      # This step only reports, so a missing report is annotated rather than failed: the specs
+      # passed.
       - name: Coverage summary
         if: ${{ steps.scope.outputs.full == 'true' }}
         run: |
@@ -104,7 +103,7 @@ jobs:
             exit 0
           fi
           {
-            echo "### Unit-lane coverage — measured, not gated"
+            echo "### Unit-lane coverage"
             echo ""
             echo "| | Covered | Of | |"
             echo "| --- | ---: | ---: | ---: |"

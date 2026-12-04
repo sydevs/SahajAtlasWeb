@@ -18,7 +18,7 @@ import { bootLocale } from './config/locale'
 import { bootApproxLocation } from './config/store'
 import { useLocale } from './hooks/use-locale'
 import { usePublishedNode } from './hooks/use-published-node'
-import { bindThemeRoot, resolveTheme, themeSetting } from './hooks/use-theme'
+import { bindThemeRoot, resolveTheme, setThemeHost, themeSetting } from './hooks/use-theme'
 import { ELEMENT_NAME } from './lib/element'
 import { releaseAnnouncement } from './lib/embed-announce'
 import { createOwnershipMachine } from './lib/ownership'
@@ -483,6 +483,7 @@ const currentOwner = () => ownership.getSnapshot().context.owner
 function releaseOwnership() {
   atlasAuth.apiKey = null
   queryClient.clear()
+  setThemeHost(null)
 
   // The attestation is page-global state like the rest of this: a host SPA that
   // unmounted the widget would otherwise leave a marker standing over a page with no
@@ -520,6 +521,8 @@ class SahajAtlasElement extends AtlasElementBase {
       adoptStyles(this.shadowRoot)
     }
 
+    // Before the first render too: `auto` reads the host's background behind this element.
+    setThemeHost(this)
     super.connectedCallback()
   }
 
