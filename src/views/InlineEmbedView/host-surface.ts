@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
 
 import { useBrandPalette } from '@/config/theme/brand-palette'
-import { cssRgb, over, type Rgba, toRgba } from '@/config/theme/host-color'
+import { ancestors, backgroundBehind } from '@/config/theme/host-background'
+import { cssRgb, toRgba } from '@/config/theme/host-color'
 import { hostRamps } from '@/config/theme/host-ramps'
 import { nearOwnBackground } from '@/config/theme/palette'
 import { useTheme } from '@/hooks/use-theme'
@@ -23,67 +24,6 @@ export function useHostRamps(surface: string | undefined): Record<string, string
 // What the host's page paints behind the inline box. Kept apart from `host-page.ts`, whose reads
 // are about the host's layout, not its colours; the colour maths itself is `theme/host-color.ts`,
 // where colord lives. ⚠ Every read is guarded, as every host-DOM read is.
-
-/** The element's parent, stepping out of a shadow root to its host. */
-const parentAcross = (element: Element): Element | null => {
-  if (element.parentElement) return element.parentElement
-  const root = element.getRootNode()
-
-  return root instanceof ShadowRoot ? root.host : null
-}
-
-function ancestors(element: Element): Element[] {
-  const found: Element[] = []
-
-  for (let at = parentAcross(element); at; at = parentAcross(at)) found.push(at)
-
-  return found
-}
-
-/**
- * What the page paints under `element`, topmost first, from its shadow host down: its
- * ancestors, and the layers beside them a site builder paints its backgrounds in, which no ancestor
- * walk reaches (Wix's `<wix-bg-image>`). `null` while its top is off screen. A layer that takes no
- * pointer events is not in the stack.
- */
-function layersUnder(element: Element): Element[] | null {
-  const root = element.getRootNode()
-  const outer = root instanceof ShadowRoot ? root.host : element
-  const { left, right, top } = element.getBoundingClientRect()
-  // Empty where the point is off screen.
-  const stack = outer.ownerDocument.elementsFromPoint((left + right) / 2, Math.max(top, 0) + 2)
-  const at = stack.indexOf(outer)
-
-  // ⚠ Never the element's own background, which is what the answer paints.
-  return at < 0 ? null : stack.slice(outer === element ? at + 1 : at)
-}
-
-/**
- * The colour the page shows behind `element`: what is painted under it, laid over the next, down
- * to the first opaque one, or over white, a canvas's default. `null` where it cannot be known: an
- * image or a gradient behind the widget has no one colour to read on.
- */
-function backgroundBehind(
-  element: Element,
-  paint: () => CanvasRenderingContext2D | null,
-): Rgba | null {
-  const layers: Rgba[] = []
-
-  for (const at of layersUnder(element) ?? ancestors(element)) {
-    const style = getComputedStyle(at)
-
-    // A backdrop painted by an element of its own, rather than as a background.
-    if (style.backgroundImage !== 'none' || at.matches('img, video, canvas')) return null
-    const layer = toRgba(style.backgroundColor, paint)
-
-    if (!layer) return null
-    if (layer[3] === 0) continue
-    layers.push(layer)
-    if (layer[3] === 1) break
-  }
-
-  return layers.reduceRight<Rgba>((under, layer) => over(layer, under), [255, 255, 255, 1])
-}
 
 /**
  * The host's background behind the inline box, where it is a gentle step from the widget's own
@@ -109,7 +49,7 @@ export function useHostSurface(box: HTMLElement | null): string | undefined {
       (canvas ??= doc.createElement('canvas').getContext('2d', { willReadFrequently: true }))
     const read = () => {
       try {
-        const behind = backgroundBehind(box, paint)
+        const behind = backgroundBehind(box, (color) => toRgba(color, paint))
 
         setSurface(behind && nearOwnBackground(cssRgb(behind), theme) ? cssRgb(behind) : undefined)
       } catch {

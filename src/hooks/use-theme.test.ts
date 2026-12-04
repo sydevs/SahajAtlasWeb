@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   applyTheme,
+  setThemeHost,
   bindThemeRoot,
   getThemeRoot,
   initTheme,
@@ -10,6 +11,14 @@ import {
   stopSystemWatch,
   themeSetting,
 } from './use-theme'
+
+// The host page's background, as `hostTheme` would read it behind the element.
+const host = vi.hoisted(() => ({ theme: null as 'light' | 'dark' | null }))
+
+vi.mock('@/config/theme/host-background', () => ({
+  ancestors: () => [],
+  hostTheme: () => host.theme,
+}))
 
 // The unit lane is node-only, with no jsdom. See `docs/testing.md`.
 // So this stubs the minimal classList surface and `matchMedia` that the theme helpers touch.
@@ -38,6 +47,8 @@ function stubDocument() {
 }
 
 afterEach(() => {
+  setThemeHost(null)
+  host.theme = null
   setThemeRoot(null) // reset the root override so tests don't leak into each other
   vi.unstubAllGlobals()
 })
@@ -223,4 +234,18 @@ describe('themeSetting', () => {
       expect(themeSetting(value)).toBe('auto')
     },
   )
+
+  it('resolves auto from the host page behind an embed, whatever the system says', () => {
+    stubSystem(true)
+    host.theme = 'light'
+    setThemeHost({} as Element)
+    expect(resolveTheme('auto')).toBe('light')
+    expect(resolveTheme('dark')).toBe('dark')
+  })
+
+  it('falls back to the system where the host page cannot be read', () => {
+    stubSystem(true)
+    setThemeHost({} as Element)
+    expect(resolveTheme('auto')).toBe('dark')
+  })
 })
