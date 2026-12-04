@@ -5,7 +5,7 @@ import type { DraftSchedule, ScheduleFields } from './patch'
 import { DateTime } from 'luxon'
 
 import { draftSchedule, draftStart, draftToPatch } from './patch'
-import { DATE, same } from './shared'
+import { isDate, same } from './shared'
 
 import { scheduleOccursOn } from '@/lib/shape'
 
@@ -41,7 +41,7 @@ export const previewSessions = (draft: ScheduleFields, now: DateTime = DateTime.
   if (!rule) return []
 
   const until =
-    draft.endsOn && DATE.test(draft.endDate)
+    draft.endsOn && isDate(draft.endDate)
       ? DateTime.fromISO(draft.endDate, { zone: draft.timeZone }).endOf('day')
       : null
   const today = now.startOf('day')

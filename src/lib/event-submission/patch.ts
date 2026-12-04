@@ -5,7 +5,7 @@ import { DateTime } from 'luxon'
 
 import { draftLocation, draftPlace } from './draft'
 import { monthWeekNumber, untilInstant } from './schedule'
-import { DATE, HHMM, compact, isGroup, same, text } from './shared'
+import { isDate, isTime, compact, isGroup, same, text } from './shared'
 
 import { plainTextToLexical, weekdayCode } from '@/lib/shape'
 import { isWebUrl } from '@/lib/url'
@@ -29,7 +29,7 @@ export type ScheduleFields = Pick<
 
 /** The first session, as the instant SahajCloud stores, read in the draft's zone. */
 export const draftStart = (draft: ScheduleFields): DateTime | null => {
-  if (!DATE.test(draft.firstDate) || !HHMM.test(draft.startTime)) return null
+  if (!isDate(draft.firstDate) || !isTime(draft.startTime)) return null
 
   const start = DateTime.fromISO(`${draft.firstDate}T${draft.startTime}`, { zone: draft.timeZone })
 
@@ -44,7 +44,7 @@ export const draftSchedule = (draft: ScheduleFields): DraftSchedule | undefined 
 
   if (!start) return undefined
 
-  const until = draft.endsOn && DATE.test(draft.endDate)
+  const until = draft.endsOn && isDate(draft.endDate)
   // A one-off over several days is a daily schedule to its last day, the same hours each day:
   // Events holds no end date for a single session.
   const daily = draft.repeats === 'once' && until
@@ -65,7 +65,7 @@ export const draftSchedule = (draft: ScheduleFields): DraftSchedule | undefined 
     // The draft's zone comes from the browser or a nearby listing; SahajCloud validates it
     // against its own list when the reviewer accepts.
     firstDate_tz: draft.timeZone as NonNullable<ProposedEventPatch['schedule']>['firstDate_tz'],
-    endTime: HHMM.test(draft.endTime) ? draft.endTime : null,
+    endTime: isTime(draft.endTime) ? draft.endTime : null,
     recurrenceType: daily
       ? 'DAILY'
       : draft.repeats === 'weekly'

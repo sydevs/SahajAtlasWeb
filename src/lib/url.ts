@@ -1,3 +1,5 @@
+import z from 'zod'
+
 /**
  * Returns `url` only if it is an http(s) absolute URL, else `undefined`. This
  * guards a server-provided `webUrl` before it reaches a `<link rel="canonical">`
@@ -9,33 +11,29 @@ export const validateWebUrl = (url: string | null | undefined): string | undefin
   url && /^https?:/i.test(url) ? url : undefined
 
 // A public host: labels of letters, digits and hyphens, ending in a top-level domain of two or
-// more letters ("example.org", "xn--…"). `new URL` alone accepts "https://meet", a bare word.
+// more letters ("example.org", "xn--…"). Zod's own `z.regexes.domain` refuses a punycode
+// top-level domain, and with it every .рф site.
 const PUBLIC_HOST =
   /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/i
+
+const WEB_URL = z
+  .string()
+  .trim()
+  .regex(/^\S+$/)
+  // `abort` stops here on a failed parse, so the refinement only ever reads a real URL.
+  .pipe(z.url({ protocol: /^https?$/, hostname: PUBLIC_HOST, abort: true }))
+  .refine((typed) => {
+    const url = new URL(typed)
+
+    return !url.username && !url.password
+  })
 
 /**
  * Whether a visitor-typed value is a real website address: an absolute http(s) URL with a public
  * host name, no credentials and no spaces. Typed into a listing, anything less would publish a
  * link nobody can open.
  */
-export const isWebUrl = (value: string): boolean => {
-  const typed = value.trim()
-
-  if (!typed || /\s/.test(typed)) return false
-
-  try {
-    const url = new URL(typed)
-
-    return (
-      /^https?:$/.test(url.protocol) &&
-      !url.username &&
-      !url.password &&
-      PUBLIC_HOST.test(url.hostname)
-    )
-  } catch {
-    return false
-  }
-}
+export const isWebUrl = (value: string): boolean => WEB_URL.safeParse(value).success
 
 /**
  * The URL an event's share / calendar-export surfaces should hand out, or `undefined` when there

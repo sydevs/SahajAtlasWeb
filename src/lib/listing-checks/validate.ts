@@ -10,7 +10,7 @@ import z from 'zod'
 
 import { isJoinLink } from './detect'
 
-import { DATE, HHMM } from '@/lib/event-submission/shared'
+import { isDate, isTime } from '@/lib/event-submission/shared'
 import { isWebUrl } from '@/lib/url'
 
 /** What a step refuses to move on from, and which step a submit would be refused at. */
@@ -80,11 +80,11 @@ export const stepErrors = (
   if (step === 'when') {
     if (draft.repeats === 'weekly' && draft.weekdays.length === 0) errors.weekdays = true
     // An end TIME before the start is an overnight session, so it is not checked.
-    if (!DATE.test(draft.firstDate)) errors.firstDate = true
-    if (!HHMM.test(draft.startTime)) errors.startTime = true
+    if (!isDate(draft.firstDate)) errors.firstDate = true
+    if (!isTime(draft.startTime)) errors.startTime = true
     // The length is optional, but an end time asked for is not.
     // Asked only once there is a start to measure from (TimeStep).
-    if (draft.customEnd && HHMM.test(draft.startTime) && !HHMM.test(draft.endTime)) {
+    if (draft.customEnd && isTime(draft.startTime) && !isTime(draft.endTime)) {
       errors.endTime = true
     }
 
@@ -92,7 +92,7 @@ export const stepErrors = (
     const tooEarly =
       draft.repeats === 'once' ? draft.endDate <= draft.firstDate : draft.endDate < draft.firstDate
 
-    if (draft.endsOn && (!DATE.test(draft.endDate) || tooEarly)) errors.endDate = true
+    if (draft.endsOn && (!isDate(draft.endDate) || tooEarly)) errors.endDate = true
   }
 
   if (step === 'details') {
