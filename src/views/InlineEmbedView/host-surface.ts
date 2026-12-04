@@ -32,7 +32,6 @@ const parentAcross = (element: Element): Element | null => {
   return root instanceof ShadowRoot ? root.host : null
 }
 
-/** Every ancestor of `element`, out through the shadow root to the host's page. */
 function ancestors(element: Element): Element[] {
   const found: Element[] = []
 
@@ -42,27 +41,24 @@ function ancestors(element: Element): Element[] {
 }
 
 /**
- * What the page paints under `element`, topmost first, read at a point of it on screen: its
- * ancestors, and the layers beside them that a page builder paints its backgrounds in — Wix puts a
- * section's image in a sibling `<wix-bg-image>`, which no ancestor walk reaches. `null` while no
- * part of it is on screen, or where the stack does not hold it (a layer above it that takes no
- * pointer events is skipped by the browser, and so would be the host's).
+ * What the page paints under `element`, topmost first, from its own outermost element down: its
+ * ancestors, and the layers beside them a site builder paints its backgrounds in, which no ancestor
+ * walk reaches (Wix's `<wix-bg-image>`). `null` while its top is off screen. A layer that takes no
+ * pointer events is not in the stack.
  */
 function layersUnder(element: Element): Element[] | null {
   const root = element.getRootNode()
   const outer = root instanceof ShadowRoot ? root.host : element
-  const doc = outer.ownerDocument
-  const { left, right, top, bottom } = element.getBoundingClientRect()
-  const win = doc.defaultView ?? window
-  const visibleTop = Math.max(top, 0)
-  const visibleBottom = Math.min(bottom, win.innerHeight)
-
-  if (right - left < 4 || visibleBottom - visibleTop < 4) return null
-  const stack = doc.elementsFromPoint(left + 2, (visibleTop + visibleBottom) / 2)
+  const { left, right, top } = element.getBoundingClientRect()
+  // An empty stack where the point is off screen, and one without `outer` where it is covered.
+  const stack = outer.ownerDocument.elementsFromPoint((left + right) / 2, Math.max(top, 0) + 2)
   const at = stack.indexOf(outer)
 
-  return at < 0 ? null : stack.slice(at + 1)
+  return at < 0 ? null : stack.slice(at)
 }
+
+// A backdrop painted by an element of its own, rather than as a background.
+const MEDIA = 'img, video, canvas'
 
 /**
  * The colour the page shows behind `element`: what is painted under it, laid over the next, down
@@ -78,7 +74,7 @@ function backgroundBehind(
   for (const at of layersUnder(element) ?? ancestors(element)) {
     const style = getComputedStyle(at)
 
-    if (style.backgroundImage !== 'none') return null
+    if (style.backgroundImage !== 'none' || at.matches(MEDIA)) return null
     const layer = toRgba(style.backgroundColor, paint)
 
     if (!layer) return null
@@ -129,19 +125,22 @@ export function useHostSurface(box: HTMLElement | null): string | undefined {
       if (!frame) frame = win.requestAnimationFrame(() => ((frame = 0), read()))
     }
     const observer = new win.MutationObserver(reread)
-    // Read again once the box comes on screen: off it, only its ancestors could be read.
+    // Read again once the box's top is on screen: off it, only its ancestors could be read.
     const sighted =
       typeof win.IntersectionObserver === 'undefined'
         ? undefined
-        : new win.IntersectionObserver((entries) => {
-            if (entries.some((entry) => entry.isIntersecting)) reread()
-          })
+        : new win.IntersectionObserver(
+            (entries) => {
+              if (entries.some((entry) => entry.isIntersecting)) reread()
+            },
+            { rootMargin: '0px 0px -8px 0px' },
+          )
 
     sighted?.observe(box)
 
     // Every ancestor, out through the shadow root: a site's dark mode restyles its root, and a
     // section or a page builder repaints the element the widget sits in.
-    for (let at = parentAcross(box); at; at = parentAcross(at))
+    for (const at of ancestors(box))
       observer.observe(at, { attributeFilter: ['class', 'style', 'data-theme'] })
     const scheme = win.matchMedia?.('(prefers-color-scheme: dark)')
 

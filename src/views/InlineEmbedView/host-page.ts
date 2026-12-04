@@ -186,9 +186,11 @@ export function hostHeading(host: HTMLElement | null): 'seen' | 'unseen' | null 
     let found: 'seen' | 'unseen' | null = null
 
     for (const heading of widgetPage().doc.querySelectorAll('h1')) {
-      if (host?.contains(heading) || hiddenFromAll(heading)) continue
+      if (host?.contains(heading) || getComputedStyle(heading).visibility !== 'visible') continue
       const { width, height } = heading.getBoundingClientRect()
 
+      // No box at all: `display: none`, on it or an ancestor.
+      if (!width && !height) continue
       if (width > 1 && height > 1) return 'seen'
       found = 'unseen'
     }
@@ -199,16 +201,9 @@ export function hostHeading(host: HTMLElement | null): 'seen' | 'unseen' | null 
   }
 }
 
-function hiddenFromAll(element: Element): boolean {
-  if ('checkVisibility' in element) return !element.checkVisibility({ visibilityProperty: true })
-
-  return getComputedStyle(element).visibility !== 'visible'
-}
-
 /**
- * The space the inline box keeps from the window's sides where the host gives it none — its element
- * runs to the window's left or right edge — in px: 24px on a wide page, 16px on a phone. 0 where
- * the host pads its own content, or without a host element.
+ * The space the inline box keeps from the window's sides where the host gives it none: its
+ * element's content runs to the window's left or right edge.
  */
 export function useHostGutter(host: HTMLElement | null): number {
   const [gutter, setGutter] = useState(0)
@@ -233,17 +228,25 @@ export function useHostGutter(host: HTMLElement | null): number {
   return gutter
 }
 
-// Where a page is wide enough for the inline columns to sit side by side, near enough.
-const WIDE_GUTTER_FROM_PX = 720
+// The inline columns' crossing (`--container-sy-cols`), and the gutter (`--spacing-gutter`) a wide
+// page gets from it. Copies: the gutter is a style on the element around the box, outside the box's
+// container queries.
+const WIDE_FROM_PX = 720
+const WIDE_GUTTER_PX = 24
+const NARROW_GUTTER_PX = 16
 
 function gutterFor(host: HTMLElement): number {
   try {
     const { left, right, width } = host.getBoundingClientRect()
+    const style = getComputedStyle(host)
+    const px = (value: string) => parseFloat(value) || 0
+    const start = left + px(style.borderLeftWidth) + px(style.paddingLeft)
+    const end = right - px(style.borderRightWidth) - px(style.paddingRight)
     const windowWidth = host.ownerDocument.documentElement.clientWidth
 
-    if (!width || (left > 1 && right < windowWidth - 1)) return 0
+    if (!width || (start > 1 && end < windowWidth - 1)) return 0
 
-    return width >= WIDE_GUTTER_FROM_PX ? 24 : 16
+    return width >= WIDE_FROM_PX ? WIDE_GUTTER_PX : NARROW_GUTTER_PX
   } catch {
     return 0
   }

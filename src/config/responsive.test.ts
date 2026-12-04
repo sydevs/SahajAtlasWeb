@@ -146,8 +146,6 @@ const RAW_VIEWPORT_READERS: Record<string, string> = {
   'hooks/use-map-controller-mapbox.tsx': 'caps camera padding for a short viewport',
   'views/InlineEmbedView/host-page.ts':
     "finds the host's header across the top of the window, and measures a frame's own height",
-  'views/InlineEmbedView/host-surface.ts':
-    "reads what the page paints under the inline box, at a point of it inside the window",
   // The height of the box the sheet slides in, when no frame owns it: to tell the peek, and to
   // keep a short window's stops clear of the top.
   'views/DrawerStack/DrawerStack.tsx': 'marks the sheet at its peek',
