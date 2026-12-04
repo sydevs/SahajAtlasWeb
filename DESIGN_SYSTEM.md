@@ -187,15 +187,16 @@ Folder-per-component, not re-exported through the component barrels.
   one primary + its `Props`):
   1. **`Mapbox/`** — sub-module exposing `Mapbox` + `MapSearch` (layers/themes stay internal).
   2. **`Button/`** — `Button` + the `controlSurface` recipe it shares with the Fallbacks call link.
-  3. **`ToggleGroup/`** — the `ToggleGroup` + `ToggleGroupItem` compound.
-  4. **`Select/`** — `Select` + `SelectItem` + the `FieldTrigger` part, plus the `fieldChrome`
+  3. **`Checkbox/`** — `Checkbox` + the `switchSurface` recipe the Online button's switch picture draws from.
+  4. **`ToggleGroup/`** — the `ToggleGroup` + `ToggleGroupItem` compound.
+  5. **`Select/`** — `Select` + `SelectItem` + the `FieldTrigger` part, plus the `fieldChrome`
      recipe every field-like control shares. Nothing outside `atoms/` calls that recipe: a field
      renders `Input`, `Textarea` or `Select`, and a field-shaped trigger renders `FieldTrigger`.
-  5. **`Drawer/`** — `Drawer` + the `DrawerContent`/`DrawerHeader`/`DrawerToolbar`/
+  6. **`Drawer/`** — `Drawer` + the `DrawerContent`/`DrawerHeader`/`DrawerToolbar`/
      `DrawerBody`/`DrawerFooter` layout parts + `DrawerClose`. The single surface abstraction: a
      `Drawer` is `open`/`onOpenChange` controlled, and every View composes it.
-  6. **`List/`** — `List` + `ListRow`, the shell its card children render into.
-  7. **`Fallbacks/`** (molecules) — `LoadingFallback` + `ErrorFallback` + `FallbackPanel`
+  7. **`List/`** — `List` + `ListRow`, the shell its card children render into.
+  8. **`Fallbacks/`** (molecules) — `LoadingFallback` + `ErrorFallback` + `FallbackPanel`
      - `ResetErrorBoundary`, over one shared policy every no-content state renders from
        (issue #89). The loading half is pending a split into its own folder. The rest belongs
        together — a second copy of the policy is exactly the drift #89 removed, and it is why
@@ -203,7 +204,7 @@ Folder-per-component, not re-exported through the component barrels.
        and `CountrySiteOffer` were folded in: an empty list and a dead link are the same
        screen with a different sentence). The policy machinery itself is **not** exported.
        The barrel lists only what a caller outside the folder actually mounts.
-  8. **`Menu/`** — `Menu` alone, with every part hanging off it (`Menu.Content`,
+  9. **`Menu/`** — `Menu` alone, with every part hanging off it (`Menu.Content`,
      `Menu.Item`, `Menu.RadioItem`, and the rest). One export rather than seven is what keeps a
      menu from importing Radix beside it. The `menuChrome` recipe is **not** exported: a menu
      reads the skin by rendering a part.
