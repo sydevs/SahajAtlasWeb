@@ -34,10 +34,10 @@ import { ShowMapButton } from '@/views/ShowMapButton'
 import { useMapScrolledAway } from '@/views/InlineEmbedView/map-away'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
-import { hasActivePlaceSearch } from '@/lib/geolocation'
 import { publishFit } from '@/lib/readiness'
 import { reportIntegrationWarning } from '@/lib/report'
 import { setFrame, widgetOverlayContainer } from '@/lib/overlay'
+import { isOnlineResults } from '@/lib/shape/filters'
 import { resolveStack, type StackEntry } from '@/lib/shape/path'
 import { DrawerStack } from '@/views/DrawerStack/DrawerStack'
 import {
@@ -105,10 +105,7 @@ export function PlaceHeading({ initialView }: { initialView?: string }) {
   // The first screen's "Online classes" row opens the results narrowed to online, with no place
   // searched. `<place>/online` is a region's own roll-up, which the drawer below already heads
   // with that name over the place, so there the heading keeps naming the place.
-  const online =
-    top?.kind === 'search' &&
-    filters.format === 'online' &&
-    !hasActivePlaceSearch(new URLSearchParams(search))
+  const online = top?.kind === 'search' && isOnlineResults(new URLSearchParams(search))
   const calendarPlace = usePlaceName(calendar ? filters.region : null)
   const { data: event } = useQuery({
     ...eventQuery(classId?.kind === 'event' ? classId.id : 0, locale),

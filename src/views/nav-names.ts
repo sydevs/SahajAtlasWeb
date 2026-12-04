@@ -2,8 +2,8 @@ import type { TranslationKey } from '@/types/i18next'
 import type { StackEntry } from '@/lib/shape'
 import type { RegionLevel } from '@/types'
 
-import { hasActivePlaceSearch } from '@/lib/geolocation'
 import {
+  isOnlineResults,
   ownSubtitle,
   placeName,
   resolveStack,
@@ -144,8 +144,7 @@ export function backLabel(route: string, naming: NavNaming): string {
 
     if (place) return t('common.chrome.back_to_results_near', { place })
     // The first screen's "Online classes" row opens the results narrowed to online.
-    if (params.get('format') === 'online' && !hasActivePlaceSearch(params))
-      return t('common.chrome.back_to', { title: t('online.title') })
+    if (isOnlineResults(params)) return t('common.chrome.back_to', { title: t('online.title') })
   }
 
   // Only Register goes back to a class, which is still on screen behind it.
