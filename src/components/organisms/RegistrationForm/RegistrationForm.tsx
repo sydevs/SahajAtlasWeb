@@ -594,15 +594,16 @@ function InviteFriend({ children }: { children: ReactNode }) {
   )
 }
 
-/**
- * A field's error sentence: a refusal's own copy, which travels as its key,
- * or else the schema's sentence for that field.
- */
 // Why the name was refused, which the schema names (`NameRefusal`), in the visitor's words.
 const NAME_ERRORS: Record<NameRefusal, TranslationKey> = {
   short: 'registration.errors.name',
   symbols: 'registration.errors.name_symbols',
 }
+
+/**
+ * A field's error sentence: a refusal's own copy, which travels as its key,
+ * or else the schema's sentence for that field.
+ */
 
 const errorCopy = (
   error: FieldError | undefined,

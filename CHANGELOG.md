@@ -74,9 +74,8 @@ cover everything a host would notice since the widget was first deployed.
   meditation classes" where none is chosen. The rows that lead to them still say "Online classes".
 - **The registration form says why it refused a name**: that it holds something other than
   letters, spaces, hyphens, apostrophes and full stops (a number included), or that it is too
-  short. Names in any
-  script are now accepted — a name written in Cyrillic or Devanagari, or "O'Brien", was refused
-  before.
+  short. Letters in any script are accepted now — a name written in Cyrillic or Devanagari, or
+  "O'Brien", was refused before. A name still needs three characters, one of them a letter.
 - **"Close map" is a round × in the expanded map's top-right corner.** ([#610]) It used to be a
   pill floating at the bottom of the map. Hovering it shows its name. The filter buttons move to the
   top middle of the map, and Clear shows a funnel, so it no longer looks like a close button.

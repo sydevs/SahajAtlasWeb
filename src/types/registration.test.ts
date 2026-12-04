@@ -30,6 +30,8 @@ describe('RegistrationSchema', () => {
     ['Jane @ Doe', 'symbols'],
     ['Jo', 'short'],
     ['  ', 'short'],
+    ['...', 'short'],
+    ['- -', 'short'],
   ])('refuses %j as %s, and says only that', (name, reason) => {
     const result = RegistrationSchema.safeParse({ ...base, name })
 
