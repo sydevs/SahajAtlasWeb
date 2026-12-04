@@ -364,7 +364,7 @@ export function DrawerBody({
 }: {
   children: ReactNode
   className?: string
-  /** Marks the body whose content a phone sheet opens tall enough to show (`use-fit-snap.ts`). */
+  /** Marks the body whose content a phone sheet sizes itself to (`use-fit-snap.ts`). */
   fitSheet?: boolean
   /** The scrolling element, for a view that moves its own scroll (a step that opens at its top). */
   ref?: Ref<HTMLDivElement>
