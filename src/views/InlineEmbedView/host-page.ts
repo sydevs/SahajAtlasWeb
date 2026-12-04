@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from 'react'
 
+import { useMeasured } from '@/hooks/use-measured'
 import { getThemeRoot } from '@/hooks/use-theme'
 import { framed } from '@/lib/overlay'
 import { type Box, tooSmall } from '@/views/InlineEmbedView/fit'
@@ -175,14 +176,60 @@ function coversStuck(element: Element): number {
 }
 
 /**
- * Whether the host's page already has a main heading of its own, outside this element. A
- * server-rendered fallback inside `<sahaj-atlas>` is replaced by the widget, so it does not count.
+ * The host page's own main heading, outside this element: `seen` on screen, `unseen` where it is
+ * only visually hidden (an `sr-only` title still names the page to a screen reader), or `null`.
+ * A server-rendered fallback inside `<sahaj-atlas>` is replaced by the widget, and an `h1` hidden
+ * from everyone (`display: none`, `visibility: hidden` — Wix hides an element that way) titles
+ * nothing, so neither counts.
  */
-export function pageHasHeading(host: HTMLElement | null): boolean {
+export function hostHeading(host: HTMLElement | null): 'seen' | 'unseen' | null {
   try {
-    return [...widgetPage().doc.querySelectorAll('h1')].some((heading) => !host?.contains(heading))
+    let found: 'seen' | 'unseen' | null = null
+
+    for (const heading of widgetPage().doc.querySelectorAll('h1')) {
+      if (host?.contains(heading) || getComputedStyle(heading).visibility !== 'visible') continue
+      const { width, height } = heading.getBoundingClientRect()
+
+      // No box at all: `display: none`, on it or an ancestor.
+      if (!width && !height) continue
+      if (width > 1 && height > 1) return 'seen'
+      found = 'unseen'
+    }
+
+    return found
   } catch {
-    return false
+    return null
+  }
+}
+
+/**
+ * The space the inline box keeps from the window's sides where the host gives it none: its
+ * element's content runs to the window's left or right edge.
+ */
+export function useHostGutter(host: HTMLElement | null): number {
+  return useMeasured(host, gutterFor, 0)
+}
+
+function gutterFor(host: HTMLElement): number {
+  try {
+    const { left, right, width } = host.getBoundingClientRect()
+    const style = getComputedStyle(host)
+    const px = (value: string) => parseFloat(value) || 0
+    const start = left + px(style.borderLeftWidth) + px(style.paddingLeft)
+    const end = right - px(style.borderRightWidth) - px(style.paddingRight)
+    const windowWidth = host.ownerDocument.documentElement.clientWidth
+
+    if (!width || (start > 1 && end < windowWidth - 1)) return 0
+
+    // The crossing and the wide page's gutter are the theme root's own tokens, read rather than
+    // copied: this gutter is a style on the element AROUND the box, outside the box's container
+    // queries, so nothing else would hold the two in step. A phone's 16px answers to no token.
+    const theme = getComputedStyle(getThemeRoot())
+    const token = (name: string) => px(theme.getPropertyValue(name))
+
+    return width >= token('--container-sy-cols') ? token('--spacing-gutter') : 16
+  } catch {
+    return 0
   }
 }
 
