@@ -92,9 +92,8 @@ jobs:
       # would: coverage adds a report, never a second run and never a tolerance.
       - run: pnpm test:coverage
         if: ${{ steps.scope.outputs.full == 'true' }}
-      # Measured, not gated: `vitest.config.ts` sets no threshold, so these figures inform a
-      # review and fail nothing. A missing report is annotated rather than failed for the same
-      # reason — the specs above already passed.
+      # The floor itself is `vitest.config.ts`'s `thresholds`, enforced by the step above. This one
+      # only reports, so a missing report is annotated rather than failed: the specs passed.
       - name: Coverage summary
         if: ${{ steps.scope.outputs.full == 'true' }}
         run: |
@@ -104,7 +103,7 @@ jobs:
             exit 0
           fi
           {
-            echo "### Unit-lane coverage — measured, not gated"
+            echo "### Unit-lane coverage"
             echo ""
             echo "| | Covered | Of | |"
             echo "| --- | ---: | ---: | ---: |"
