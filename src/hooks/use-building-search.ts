@@ -61,7 +61,15 @@ export function useBuildingSearch({ proximity, onSelect }: BuildingSearchOptions
     // ⚠ Never let this reject. The geocoder awaits it before rendering any suggestion, so a
     // throw here takes its own street addresses off the list too.
     try {
-      session.current ??= searchSession()
+      if (!session.current) {
+        // ⚠ Dynamic, like every other reach for this package: a static import lands in the eager
+        // bundle, which `pnpm size` gates. Mapbox mints the id from `Math.random` and `Date.now`,
+        // so a host page served over plain http — no secure context, no `crypto.randomUUID` —
+        // opens a session like any other.
+        const { SessionToken } = await import('@mapbox/search-js-core')
+
+        session.current ??= new SessionToken().id
+      }
 
       return await buildingSuggestions(text, {
         ...within,
@@ -102,15 +110,3 @@ export function useBuildingSearch({ proximity, onSelect }: BuildingSearchOptions
 
   return { suggest, select, noStreetAddress, clearNote }
 }
-
-/**
- * A Search Box session token.
- *
- * ⚠ `crypto.randomUUID` is undefined outside a secure context, and a host page served over plain
- * http is one — so calling it bare would throw where the widget is merely embedded badly, and
- * that throw would reach the geocoder and empty the suggestion list. Mapbox only needs the value
- * to group requests for billing, so any opaque string will do.
- */
-const searchSession = () =>
-  globalThis.crypto?.randomUUID?.() ??
-  `sy-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
