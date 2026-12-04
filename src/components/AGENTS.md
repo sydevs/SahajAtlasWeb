@@ -296,6 +296,12 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   on a class alike, and the content takes what it leaves. ⚠ **A class's aside caps the map's
   HEIGHT and never its track** (`--sy-aside-h`): the aside arrives with the class, and a track
   reading it would widen the content column under the reader as the class loaded.
+- **Under the host's header, the widget paints its own background once it has scrolled up there**
+  (`HeaderBackdrop`, `InlineEmbedView`): a sticky strip as tall as the header and the 16px under
+  it, across the box, so a header that fades out on scroll (Wix's "Fades out" stays sticky at
+  opacity 0) uncovers our surface rather than rows passing above the sticky bands. The bands keep
+  their place either way; following the header live made them jump. It sits behind any header
+  that sets a z-index, which the widget's `isolate` box cannot outrank.
 - **Inline, the widget keeps 24px clear of what is above it**, a host header included, outside
   the box so its container queries still measure the box. Not where `boxed`, and not in a frame
   (no host element), which has no header to clear.

@@ -673,6 +673,70 @@ export function useInlineBox(box: HTMLElement | null) {
   }
 }
 
+/**
+ * The widget's own background under the host's header, across the box, once the box has scrolled
+ * up under it. A header that fades out on scroll (Wix's "Fades out") would otherwise leave the
+ * sticky bands floating below a strip of the list scrolling past; behind a header that shows, it is
+ * never seen. It sits just above its own place, so it takes no room, and it stays invisible until
+ * it sticks: at rest it would paint over the host's page above the widget.
+ * ⚠ Its parent must contain its margin (`flow-root`), or it collapses through and the content
+ * measures short of the element, which `useGrowHost` reads as a host that clips.
+ */
+function HeaderBackdrop({ box, top }: { box: HTMLElement | null; top: number }) {
+  const [stuck, setStuck] = useState(false)
+  // As tall as what sticks stands below: the header, and the 16px under it.
+  const height = top + 16
+
+  useEffect(() => {
+    if (!box || !top) return
+    const win = box.ownerDocument.defaultView ?? window
+    let frame = 0
+    const read = () => {
+      frame = 0
+      try {
+        const contentTop =
+          box.getBoundingClientRect().top + parseFloat(getComputedStyle(box).paddingTop)
+
+        setStuck(contentTop < height)
+      } catch {
+        setStuck(false)
+      }
+    }
+    const measure = () => {
+      if (!frame) frame = win.requestAnimationFrame(read)
+    }
+
+    read()
+    win.addEventListener('scroll', measure, { passive: true })
+    win.addEventListener('resize', measure)
+
+    return () => {
+      win.cancelAnimationFrame(frame)
+      win.removeEventListener('scroll', measure)
+      win.removeEventListener('resize', measure)
+    }
+  }, [box, top, height])
+
+  if (!top) return null
+
+  return (
+    <div
+      aria-hidden
+      className={clsx(
+        // `z-[2]`: over the rows scrolling under it, level with the sticky bands that follow it.
+        'pointer-events-none sticky top-0 z-[2] bg-(--sy-surface,var(--color-background))',
+        !stuck && 'invisible',
+      )}
+      style={{
+        height,
+        marginTop: -height,
+        // Across a framed box's padding too.
+        marginInline: 'calc(var(--sy-box-pad, 0px) * -1)',
+      }}
+    />
+  )
+}
+
 function InlineLayout() {
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
@@ -757,7 +821,10 @@ function InlineLayout() {
               <ExpandButton />
             </div>
           ) : (
-            <div ref={setContent} style={{ minHeight: pinnedHeight }}>
+            // `flow-root`: the backdrop's negative margin stays inside, rather than collapsing
+            // through and shrinking the content `useGrowHost` measures against the element.
+            <div ref={setContent} className="flow-root" style={{ minHeight: pinnedHeight }}>
+              {!expanded && <HeaderBackdrop box={box} top={top} />}
               <MapProviders inline>
                 <InlineColumns
                   heading={

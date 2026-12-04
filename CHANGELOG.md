@@ -1032,6 +1032,12 @@ no-referrer`.
 
 ### Fixed
 
+- **Your header no longer leaves a gap above the atlas's sticky bars when it hides on scroll.** Once
+  the atlas has scrolled up under your header, it paints its own background behind it, so a header
+  that fades or slides away (Wix's "Fades out") uncovers that background rather than the list
+  scrolling past above the search bar and the map.
+- **The inline map's picture fills its box.** It could stay at the size it was first drawn at,
+  short of the box or past its rounded corner, until the window was resized.
 - **The inline map keeps its controls as the page scrolls in Safari.** The credits, then "Expand
   map" and the Mapbox wordmark, could vanish from the map while it stayed on screen.
 - **Back stays in view when you move between places inline.** Opening a place from further down a

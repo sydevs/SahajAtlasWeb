@@ -271,6 +271,29 @@ export function Mapbox({
     syncMapLanguage(mapbox, locale)
   }, [mapbox, locale])
 
+  // ⚠ mapbox-gl 3.35 resizes its canvas on a WINDOW resize only. The inline map's box changes size
+  // without one (the heading, the toolbar and a class's aside settle the square's cap after the
+  // map is built), which left the canvas at its first size: short of the box, or past its rounded
+  // corner. So the container's own size drives it.
+  useEffect(() => {
+    if (!mapbox || typeof ResizeObserver === 'undefined') return
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          mapbox.resize()
+        })
+    })
+
+    observer.observe(mapbox.getContainer())
+
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [mapbox])
+
   // These are the active filters (stable identity — this is the hot render
   // path). They apply to the feed below, so the pins and cluster counts
   // match the list.
