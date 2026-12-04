@@ -47,6 +47,8 @@ export default [
       'src/types/payload/**', // generated/synced from SahajCloud via `pnpm types:cms`
     ],
   },
+  // shortcut: eslint-plugin-react 7.37.5 and eslint-plugin-jsx-a11y 6.10.2 declare `eslint` ^9.7
+  // and ^9, so both run outside their declared range here — upgrade once each declares 10.
   {
     settings: {
       react: {
