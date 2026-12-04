@@ -3,7 +3,6 @@ import type { Rgba } from './host-background'
 import { colord, extend } from 'colord'
 import oklchPlugin from 'colord/plugins/oklch'
 
-
 export { over, type Rgba } from './host-background'
 
 // `oklch` is the one modern colour function a host's computed background is likely to be, since
