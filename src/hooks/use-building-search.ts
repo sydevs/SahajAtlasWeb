@@ -31,31 +31,25 @@ export function useBuildingSearch({ proximity, onSelect }: BuildingSearchOptions
   // A picked building whose street address Geocoding does not know. Nothing is picked then, so
   // the field stays and this says why under it.
   const [noStreetAddress, setNoStreetAddress] = useState(false)
-  const latest = useRef({ proximity, onSelect })
-
-  latest.current = { proximity, onSelect }
   // The language and country the field last searched in, which it hands `suggest`. The pick's
   // own lookup takes them too, so the address stored is worded and scoped like the row it came
   // from — the field resolves this scope and nothing else can.
   const scope = useRef<GeocodeScope>({})
-
   // Search Box bills per session, so one token covers every keystroke from the first search to
   // the pick that ends it. Minted on that first search, so a visitor who never types opens none.
   const session = useRef<string | undefined>(undefined)
   // Which lookup is the live one. A pick that has been superseded — by a second building, by an
   // ordinary address, or by the field going away — must not answer for the one that replaced it.
   const pick = useRef(0)
-  const inFlight = useRef<AbortController | undefined>(undefined)
 
   useEffect(
     () => () => {
       pick.current += 1
-      inFlight.current?.abort()
     },
     [],
   )
 
-  const suggest = useCallback(async (text: string, within: GeocodeScope) => {
+  const suggest = async (text: string, within: GeocodeScope) => {
     scope.current = within
 
     // ⚠ Never let this reject. The geocoder awaits it before rendering any suggestion, so a
@@ -73,38 +67,29 @@ export function useBuildingSearch({ proximity, onSelect }: BuildingSearchOptions
 
       return await buildingSuggestions(text, {
         ...within,
-        proximity: latest.current.proximity,
+        proximity,
         sessionToken: session.current,
       })
     } catch {
       return []
     }
-  }, [])
+  }
 
-  const select = useCallback((feature: GeocodingFeature) => {
-    const { onSelect: pass } = latest.current
+  const select = (feature: GeocodingFeature) => {
     const ticket = (pick.current += 1)
 
-    inFlight.current?.abort()
-
-    if (!isBuildingFeature(feature)) return pass(feature)
+    if (!isBuildingFeature(feature)) return onSelect(feature)
 
     // The pick closes the billable session; the next search opens a new one.
     session.current = undefined
     setNoStreetAddress(false)
 
-    const controller = new AbortController()
-
-    inFlight.current = controller
-
-    void buildingStreetAddress(feature, { ...scope.current, signal: controller.signal }).then(
-      (address) => {
-        if (ticket !== pick.current) return
-        if (address) pass(address)
-        else setNoStreetAddress(true)
-      },
-    )
-  }, [])
+    void buildingStreetAddress(feature, scope.current).then((address) => {
+      if (ticket !== pick.current) return
+      if (address) onSelect(address)
+      else setNoStreetAddress(true)
+    })
+  }
 
   const clearNote = useCallback(() => setNoStreetAddress(false), [])
 

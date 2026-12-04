@@ -139,7 +139,6 @@ export type GeocodeScope = {
   locale?: string
   /** The ISO country the field is searching in, as `searchCountryScope` resolved it. */
   country?: string
-  signal?: AbortSignal
 }
 
 type BuildingSearch = GeocodeScope & {
@@ -201,7 +200,7 @@ const buildingFeature = (suggestion: {
  */
 export const buildingSuggestions = async (
   text: string,
-  { proximity, locale, country, sessionToken, signal }: BuildingSearch,
+  { proximity, locale, country, sessionToken }: BuildingSearch,
 ): Promise<BuildingFeature[]> => {
   const accessToken = import.meta.env.VITE_MAPBOX_ACCESSTOKEN
 
@@ -211,7 +210,6 @@ export const buildingSuggestions = async (
     const { SearchBoxCore } = await import('@mapbox/search-js-core')
     const { suggestions } = await new SearchBoxCore({ accessToken }).suggest(text, {
       sessionToken,
-      signal,
       language: locale,
       limit: BUILDING_LIMIT,
       types: 'poi',
@@ -248,7 +246,7 @@ export const buildingSuggestions = async (
  */
 export const buildingStreetAddress = async (
   feature: BuildingFeature,
-  { locale, country, signal }: GeocodeScope,
+  { locale, country }: GeocodeScope,
 ): Promise<GeocodingFeature | null> => {
   const accessToken = import.meta.env.VITE_MAPBOX_ACCESSTOKEN
   const query = feature.properties?.full_address
@@ -258,7 +256,6 @@ export const buildingStreetAddress = async (
   try {
     const { GeocodingCore } = await import('@mapbox/search-js-core')
     const response = await new GeocodingCore({ accessToken }).forward(query, {
-      signal,
       language: locale,
       limit: 1,
       permanent: true,
