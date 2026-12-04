@@ -61,6 +61,15 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The inline atlas keeps clear of your header and, where your page gives it no room, of the
+  window's sides.** ([#PR]) It leaves 24px above itself, and where its element runs to the window's
+  edge it keeps 16px off the sides on a phone and 24px on a wider page. A page that pads its own
+  content sees no change at the sides.
+- **The inline atlas grows no wider than 1280px (was 1440px), and its map fits on one screen.**
+  ([#PR]) Beside a list, the square map is capped below your header, the heading and the filter
+  buttons, and at three quarters of the screen's height, so "Expand map" is in view where the
+  widget starts at the top of the page; the list takes the width the map leaves.
+
 - **More separate cluster bubbles show on the map at once.** ([#591]) Classes now merge into one
   bubble only when they sit much closer together on screen, so neighbouring towns stay apart until
   the map is zoomed further out. Bubbles that sit close may now touch. No parameter, origin or CSP
@@ -990,6 +999,17 @@ no-referrer`.
   opens — so there was no way to discover this from the widget. See [Permissions Policy].
 
 ### Fixed
+
+- **A hidden `<h1>` on your page no longer hides the atlas's heading.** ([#PR]) An `<h1>` hidden
+  from everyone (`display: none` or `visibility: hidden`, as a site builder's hidden element is)
+  no longer counts as your page's title, so the atlas's own heading shows, as the `<h1>`. One
+  hidden only visually (`sr-only`) still titles the page, and the atlas's heading then always
+  shows, as an `<h2>`.
+- **The inline atlas reads a background your page paints in a layer of its own.** ([#PR]) Wix and
+  similar builders paint a section's background beside the widget's containers rather than on
+  one, so the atlas took the page for white and painted white bands over the texture behind its
+  search field and filter buttons. It now frames itself on such a background, as it does on any
+  image.
 
 - **The calendar's week view no longer jumps as its classes arrive.** ([#579]) Its loading screen
   drew the month view's shape: on a computer a full-width panel that then collapsed to the 352px

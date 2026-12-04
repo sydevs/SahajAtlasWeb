@@ -287,14 +287,23 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   that scrolls away with the list. The calendar's switch and dates stick the same way
   (`data-sy-sticky`), and its day headings stick under them (`DayHeadingTop`, measured off the
   band by `CalendarView`).
-- **Inline, the box is at most 1440px wide, centred**, for a host that leaves the element
-  unconstrained across a wide screen.
-- **Inline, the widget has no padding and, by default, no background.** The host pads its own
-  content, so `--spacing-gutter` is 0 inside the inline box and the text lines up with the
-  host's; the columns keep their own gap. The host's background shows through only where it is
+- **Inline, the box is at most 1280px wide, centred**, for a host that leaves the element
+  unconstrained across a wide screen. Side by side, the map's square is capped to fit one screen
+  under the host's header, the heading and the toolbar, and never over 75vh (`--sy-map-cap`, CSS
+  only, so a widget that starts far down a page can still meet the fold before it sticks); a
+  list's map track stops at that cap, and the list takes what it leaves.
+- **Inline, the widget keeps 24px clear of what is above it**, a host header included, outside
+  the box so its container queries still measure the box. Not where `boxed`.
+- **Inline, the widget has no padding of its own and, by default, no background.** The host pads
+  its own content, so `--spacing-gutter` is 0 inside the inline box and the text lines up with the
+  host's; the columns keep their own gap. **Where the host pads nothing** — its element runs to the
+  window's left or right edge, as Wix and wemeditate.com's own page did — the box keeps 16px off
+  the window's sides on a phone and 24px on a wider page (`useHostGutter`). The host's background shows through only where it is
   a gentle step from our own white in light mode, or our black in dark: within ΔE2000 10 of our
-  step 1 (`nearOwnBackground`; `useHostSurface`, `host-surface.ts`, reading every ancestor's
-  background out through the shadow root). Warm grey shows through on the light theme; teal, and
+  step 1 (`nearOwnBackground`; `useHostSurface`, `host-surface.ts`, reading what the page paints
+  under the box with `elementsFromPoint`, which reaches the sibling layer a site builder paints
+  its background in — Wix's `<wix-bg-image>` — and every ancestor out through the shadow root
+  while the box is off screen). Warm grey shows through on the light theme; teal, and
   warm grey on the dark theme, are framed. There the colour ramps are rebuilt on the page
   (`hostRamps`, `config/theme/host-ramps.ts`, written as `--color-*` on the box), so the fills
   still stand off it while text stays our own black or white; past that step, rebuilt fills grow
@@ -364,9 +373,11 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   `getBoundingClientRect` and friends, and a throw would take the embed down with it.
   `useGrowHost` overrides the element's height rule and gives it back; `boxed` is its answer where
   an ancestor clips what grows, and WeMeditate's `/map` shell is the case that exists for.
-  `headerOffset` says where the host's header ends, and `pageHasHeading` makes the page heading an
+  `headerOffset` says where the host's header ends, and `hostHeading` makes the page heading an
   `h2` under a host `h1`, left out on the view the widget opened on (`InlineLayout`'s
-  `initialView`, followed through the home redirect's replace) but on a class or a calendar. `useTooSmall` answers whether the box is too small to browse in (`fit.ts`
+  `initialView`, followed through the home redirect's replace) but on a class or a calendar. A
+  host `h1` hidden from everyone (Wix hides one with `visibility: hidden`) does not count; one
+  hidden only visually (`sr-only`) keeps ours an `h2`, but never left out. `useTooSmall` answers whether the box is too small to browse in (`fit.ts`
   holds the floor): then the view shows its heading and "Expand map" alone, and the box goes on
   the readiness marker for SahajCloud's verifier. A frame counts as a box that cannot grow.
 - **The expanded dialog is module-private in `InlineEmbedView`.** It publishes itself as the
