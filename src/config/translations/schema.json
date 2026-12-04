@@ -2432,10 +2432,10 @@
     },
     "emails": {
       "type": "object",
-      "description": "Emails sent to registrants, and the page for stopping reminders. Class details come from the class itself.",
+      "description": "Emails sent to registrants, and the page for stopping reminders. The preview shows all three emails with a sample class. Class details come from the class itself.",
       "reader": "sahajcloud",
       "preview": {
-        "page": "emails"
+        "adminPage": "emails"
       },
       "properties": {
         "confirmation_subject": {
