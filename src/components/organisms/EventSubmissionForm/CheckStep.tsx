@@ -16,7 +16,6 @@ import type { TranslationKey } from '@/types/i18next'
 import type { ReactNode, Ref } from 'react'
 
 import { useTranslation } from 'react-i18next'
-import { ChevronRight } from 'lucide-react'
 
 import { GroupHeading, RowAction, StepHeading } from './fields'
 import { REPORTS } from './FixStep'
@@ -24,10 +23,10 @@ import { REPORTS } from './FixStep'
 import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
-import { Link } from '@/components/atoms/Link'
 import { Textarea } from '@/components/atoms/Textarea'
 import { EventFacts } from '@/components/molecules/EventFacts'
 import { FormField } from '@/components/molecules/FormField'
+import { ListRow } from '@/components/molecules/List/List'
 import { SummaryList } from '@/components/molecules/SummaryList'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { useLocale } from '@/hooks/use-locale'
@@ -382,9 +381,7 @@ function DuplicateNotice({
     >
       <ul className="mt-3 flex flex-col gap-1.5">
         {shown.map((listed) => (
-          <li key={listed.id}>
-            <DuplicateRow listed={listed} />
-          </li>
+          <DuplicateRow key={listed.id} listed={listed} />
         ))}
       </ul>
       <Button
@@ -407,16 +404,13 @@ function DuplicateRow({ listed }: { listed: PossibleDuplicate }) {
   const name = listed.title || strings.whereLine
 
   return (
-    <Link
-      className="flex w-full items-center justify-between gap-2 rounded-lg bg-background px-3 py-2 text-foreground"
-      href={listed.path}
-    >
-      <span className="flex min-w-0 flex-col">
+    <ListRow className="rounded-lg bg-background px-3 py-2 text-foreground" href={listed.path}>
+      {/* `min-w-0` lets a long title shrink instead of pushing the chevron out. */}
+      <span className="flex min-w-0 flex-1 flex-col">
         <span className="line-clamp-2 text-sm font-medium">{name}</span>
         <span className="text-xs text-gray-11">{whenLine(strings.surfaces.card.when)}</span>
       </span>
-      <ChevronRight aria-hidden className="shrink-0 text-gray-9 rtl:-scale-x-100" size={18} />
-    </Link>
+    </ListRow>
   )
 }
 
