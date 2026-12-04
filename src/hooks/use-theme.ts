@@ -4,7 +4,7 @@
 
 import { useSyncExternalStore } from 'react'
 
-import { ancestors, hostTheme } from '@/config/theme/host-background'
+import { hostTheme, watchHostBackground } from '@/config/theme/host-background'
 
 const ThemeProps = {
   light: 'light',
@@ -93,7 +93,10 @@ const getServerSnapshot = (): Theme => ThemeProps.light
 // `initTheme`, the system watcher, live preview and the Ladle decorator all use it, so the mechanism never drifts.
 export const applyTheme = (theme: Theme) => {
   const root = getThemeRoot()
+  const other = theme === ThemeProps.dark ? ThemeProps.light : ThemeProps.dark
 
+  // Unchanged: a rewrite would still notify every `useTheme` and, dark, restyle the whole tree.
+  if (root.classList.contains(theme) && !root.classList.contains(other)) return
   root.classList.remove(ThemeProps.light, ThemeProps.dark)
   root.classList.add(theme)
   // NB: this deliberately does NOT write the style scope class. See issue #91.
@@ -125,9 +128,11 @@ let themeHost: Element | null = null
 /** Points `auto` at the host page behind `element`; `null` returns it to the system setting. */
 export const setThemeHost = (element: Element | null) => {
   themeHost = element
+  // A live watcher moves with it, onto the ancestors of where the element now stands.
+  if (stopAuto) watchAuto(true)
 }
 
-/** The theme a setting paints right now, resolved without touching the DOM. */
+/** The theme a setting paints right now. Reads the host page's layout under `auto`; writes nothing. */
 export const resolveTheme = (setting: ThemeSetting): Theme => {
   if (setting !== ThemeProps.auto) return setting
   // Unreadable (an image behind the widget): the system decides.
@@ -137,44 +142,27 @@ export const resolveTheme = (setting: ThemeSetting): Theme => {
 }
 
 // While the preference is `'auto'`, this re-applies the resolved theme whenever its inputs move:
-// the system's scheme, and with a host, the host restyling anything the widget sits in (a site's
-// own dark mode toggles a class on its root) or the element first coming on screen, where the
-// layers a site builder paints beside it become readable. Idempotent, and a no-op without a DOM.
+// the system's scheme, or with a host, whatever `watchHostBackground` watches. Restarts on every
+// call, and a no-op without a DOM.
 let stopAuto: (() => void) | null = null
 
-const watchAuto = (enabled: boolean) => {
+function watchAuto(enabled: boolean) {
   if (typeof window === 'undefined' || !window.matchMedia) return
-  if (!enabled) {
-    stopAuto?.()
-    stopAuto = null
+  stopAuto?.()
+  stopAuto = null
+  if (!enabled) return
+
+  const reapply = () => applyTheme(resolveTheme(ThemeProps.auto))
+
+  if (themeHost) {
+    stopAuto = watchHostBackground(themeHost, reapply)
 
     return
   }
-  if (stopAuto) return
-
-  const reapply = () => applyTheme(resolveTheme(ThemeProps.auto))
   const media = window.matchMedia('(prefers-color-scheme: dark)')
-  const host = themeHost
-  const mutations = host ? new MutationObserver(reapply) : null
-  const sighted =
-    host && typeof IntersectionObserver !== 'undefined'
-      ? new IntersectionObserver((entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) reapply()
-        })
-      : null
 
   media.addEventListener('change', reapply)
-  if (host) {
-    for (const at of ancestors(host))
-      mutations?.observe(at, { attributeFilter: ['class', 'style', 'data-theme'] })
-    sighted?.observe(host)
-  }
-
-  stopAuto = () => {
-    media.removeEventListener('change', reapply)
-    mutations?.disconnect()
-    sighted?.disconnect()
-  }
+  stopAuto = () => media.removeEventListener('change', reapply)
 }
 
 // `bindThemeRoot` calls this where the wrapper's callback ref releases the theme root.

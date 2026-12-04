@@ -82,11 +82,8 @@ export function pageHeader(
   switch (kind) {
     case 'region':
       return { title: placeName(place, countryName), subtitle: ownSubtitle(place) }
-    case 'online': {
-      const name = placeName(place, countryName)
-
-      return { title: name ? t('online.place_title', { place: name }) : t('online.page_title') }
-    }
+    case 'online':
+      return { title: onlineTitle(t, placeName(place, countryName)) }
     case 'register':
       return {
         title: t('registration.form.title'),
@@ -107,6 +104,10 @@ export function pageHeader(
       return {}
   }
 }
+
+/** An online page's heading, naming its place where it has one. The inline heading says it too. */
+export const onlineTitle = (t: NavTranslate, place?: string) =>
+  place ? t('online.place_title', { place }) : t('online.page_title')
 
 /** The name of one stack entry, or `undefined` where nothing true is known. */
 function entryName(entry: StackEntry, naming: NavNaming): string | undefined {

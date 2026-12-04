@@ -49,6 +49,7 @@ import {
 } from '@/views/FullInterface'
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
 import { headingPlace } from '@/views/InlineEmbedView/heading-place'
+import { onlineTitle } from '@/views/nav-names'
 import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
 import {
   InlineAboveProvider,
@@ -128,10 +129,8 @@ export function PlaceHeading({ initialView }: { initialView?: string }) {
       : t('calendar.page_title')
   } else if (classId && event) {
     title = place ? t('event.display.title_in_place', { title: event.title, place }) : event.title
-  } else if (onlineResults) {
-    title = t('online.page_title')
-  } else if (top?.kind === 'online') {
-    title = place ? t('online.place_title', { place }) : t('online.page_title')
+  } else if (onlineResults || top?.kind === 'online') {
+    title = onlineTitle(t, place)
   } else {
     title = place ? t('countries.place_title', { place }) : t('countries.title')
   }
@@ -520,8 +519,7 @@ export function InlineColumns({
       <div
         ref={setHeadingRow}
         data-sy-heading-row
-        className="col-span-full min-w-0"
-        style={{ scrollMarginTop: top + 16 }}
+        className="col-span-full min-w-0 scroll-mt-[var(--sy-stick-top,0px)]"
       >
         <div ref={setAbove} className="px-gutter empty:hidden" />
         {heading}
@@ -566,9 +564,8 @@ export function InlineColumns({
             )}
             <div
               ref={setMapBox}
-              // ⚠ `contain: layout` makes this box the containing block for whatever is fixed in the
-              // map, whose own layer fills it (`MapLayer inBox`). `transform-gpu` gives WebKit's
-              // compositor the same box to clip it to (#424).
+              // ⚠ `contain: layout` and `transform-gpu` give WebKit's compositor this box to clip the
+              // map's composited layers to, beside its layer being absolute (`MapLayer inBox`, #424).
               className={clsx(
                 // ⚠ `w-full`: with an auto width, the box carries the height cap over to the width
                 // and shrinks back into a smaller square, leaving its track half empty. So the aside
@@ -682,45 +679,32 @@ export function useInlineBox(box: HTMLElement | null) {
  * ⚠ Its parent must contain its margin (`flow-root`), or it collapses through and the content
  * measures short of the element, which `useGrowHost` reads as a host that clips.
  */
-function HeaderBackdrop({ box, top }: { box: HTMLElement | null; top: number }) {
+function HeaderBackdrop({ top }: { top: number }) {
+  const [strip, setStrip] = useState<HTMLDivElement | null>(null)
   const [stuck, setStuck] = useState(false)
   // As tall as what sticks stands below: the header, and the 16px under it.
   const height = top + 16
 
   useEffect(() => {
-    if (!box || !top) return
-    const win = box.ownerDocument.defaultView ?? window
-    let frame = 0
-    const read = () => {
-      frame = 0
-      try {
-        const contentTop =
-          box.getBoundingClientRect().top + parseFloat(getComputedStyle(box).paddingTop)
+    const win = strip?.ownerDocument.defaultView
 
-        setStuck(contentTop < height)
-      } catch {
-        setStuck(false)
-      }
-    }
-    const measure = () => {
-      if (!frame) frame = win.requestAnimationFrame(read)
-    }
+    if (!strip || !win?.IntersectionObserver) return
+    // Stuck at the window's top edge, the margin clips its first pixel; at rest it is whole.
+    const observer = new win.IntersectionObserver(
+      ([entry]) => setStuck(entry.intersectionRatio < 1 && entry.boundingClientRect.top < 1),
+      { rootMargin: '-1px 0px 0px 0px', threshold: 1 },
+    )
 
-    read()
-    win.addEventListener('scroll', measure, { passive: true })
-    win.addEventListener('resize', measure)
+    observer.observe(strip)
 
-    return () => {
-      win.cancelAnimationFrame(frame)
-      win.removeEventListener('scroll', measure)
-      win.removeEventListener('resize', measure)
-    }
-  }, [box, top, height])
+    return () => observer.disconnect()
+  }, [strip])
 
   if (!top) return null
 
   return (
     <div
+      ref={setStrip}
       aria-hidden
       className={clsx(
         // `z-[2]`: over the rows scrolling under it, level with the sticky bands that follow it.
@@ -824,7 +808,7 @@ function InlineLayout() {
             // `flow-root`: the backdrop's negative margin stays inside, rather than collapsing
             // through and shrinking the content `useGrowHost` measures against the element.
             <div ref={setContent} className="flow-root" style={{ minHeight: pinnedHeight }}>
-              {!expanded && <HeaderBackdrop box={box} top={top} />}
+              {!expanded && <HeaderBackdrop top={top} />}
               <MapProviders inline>
                 <InlineColumns
                   heading={

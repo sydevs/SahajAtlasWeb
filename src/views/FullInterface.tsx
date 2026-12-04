@@ -227,9 +227,9 @@ function CornerControls() {
 }
 
 /**
- * The canvas and its curtain, filling whichever box takes the fixed layer: the viewport, the
- * expanded dialog, or the inline embed's map box. Inline fixed/inset, so the map always fills
- * its box behind the drawers, independent of Tailwind viewport-unit utility generation.
+ * The canvas and its curtain, filling their box behind the drawers: fixed over the viewport or the
+ * expanded dialog, or `inBox`, absolute in the inline embed's map box. Positioned inline,
+ * independent of Tailwind viewport-unit utility generation.
  *
  * `onTap` makes it a still picture that answers any tap (the inline map's expand).
  * `controls` stands in for the map's own controls in its corner, above the credits: the inline map,

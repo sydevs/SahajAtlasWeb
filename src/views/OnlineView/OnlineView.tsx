@@ -64,7 +64,6 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
 
   return (
     <>
-      {/* The region the roll-up belongs to. */}
       <NavHeader isPlace actions={<CalendarButton inlineOnly to={calendarPath} />} title={title} />
       <DrawerBody fitSheet>
         <ActiveFilterChips />

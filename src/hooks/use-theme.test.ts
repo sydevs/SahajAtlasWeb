@@ -16,8 +16,8 @@ import {
 const host = vi.hoisted(() => ({ theme: null as 'light' | 'dark' | null }))
 
 vi.mock('@/config/theme/host-background', () => ({
-  ancestors: () => [],
   hostTheme: () => host.theme,
+  watchHostBackground: () => () => {},
 }))
 
 // The unit lane is node-only, with no jsdom. See `docs/testing.md`.
