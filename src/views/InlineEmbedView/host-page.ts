@@ -79,9 +79,14 @@ export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck'): n
  * moves at the host's own breakpoints. React bails out on an unchanged number, so a re-read that
  * finds the same offset re-renders nothing.
  *
- * shortcut: a header that changes height without a resize (hiding on scroll, a dismissed promo
- * bar) keeps its old offset; a host with one states `--sahaj-atlas-header`. Observe the header
- * found, if a host ever needs more.
+ * `stuck` is re-read on scroll too, because a theme can pin its header from script only once the
+ * page scrolls (Mesmerize's fixto on shrimataji.org): at mount it is not stuck yet. On scroll the
+ * offset only grows, so the inline map's bands never follow a header that hides (which made them
+ * jump); a resize reads it afresh.
+ *
+ * shortcut: a header that changes height without a resize or a scroll (a dismissed promo bar)
+ * keeps its old offset; a host with one states `--sahaj-atlas-header`. Observe the header found,
+ * if a host ever needs more.
  */
 export function useHeaderOffset(
   host: HTMLElement | null,
@@ -99,22 +104,33 @@ export function useHeaderOffset(
 
     const { win } = widgetPage(host)
     let frame = 0
-    const read = () => setOffset(headerOffset(host, when))
-    const measure = () => {
+    let growOnly = false
+    const read = () => {
+      const next = headerOffset(host, when)
+
+      setOffset((previous) => (growOnly ? Math.max(previous, next) : next))
+    }
+    const schedule = (grow: boolean) => {
+      // A resize in the same frame as a scroll wins: it may shrink the header.
+      growOnly = frame ? growOnly && grow : grow
       if (frame) return
       frame = win.requestAnimationFrame(() => {
         frame = 0
         read()
       })
     }
+    const measure = () => schedule(false)
+    const scrolled = () => schedule(true)
 
     read()
     measure()
     win.addEventListener('resize', measure)
+    if (when === 'stuck') win.addEventListener('scroll', scrolled, { passive: true })
 
     return () => {
       win.cancelAnimationFrame(frame)
       win.removeEventListener('resize', measure)
+      win.removeEventListener('scroll', scrolled)
     }
   }, [active, host, when])
 
@@ -134,8 +150,21 @@ function headerCandidates(host: HTMLElement | null): Element[] {
       found.add(element)
   }
 
-  for (const fraction of [0.25, 0.5, 0.75])
-    climb(doc.elementFromPoint(win.innerWidth * fraction, 1))
+  // ⚠ The open dialog's modal layer sets `pointer-events: none` on the host's body, and a hit
+  // test skips what takes no pointer, so the read after the map opens found no header and moved
+  // the map back under it. Lifted for the synchronous hit test only, so nothing paints or fires.
+  const { body } = doc
+  const pointerEvents = body.style.getPropertyValue('pointer-events')
+  const priority = body.style.getPropertyPriority('pointer-events')
+
+  body.style.setProperty('pointer-events', 'auto', 'important')
+  try {
+    for (const fraction of [0.25, 0.5, 0.75])
+      climb(doc.elementFromPoint(win.innerWidth * fraction, 1))
+  } finally {
+    if (pointerEvents) body.style.setProperty('pointer-events', pointerEvents, priority)
+    else body.style.removeProperty('pointer-events')
+  }
   for (const landmark of doc.querySelectorAll('header, [role="banner"]')) climb(landmark)
 
   return [...found].filter(

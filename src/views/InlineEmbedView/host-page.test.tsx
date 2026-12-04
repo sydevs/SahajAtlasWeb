@@ -10,7 +10,14 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { headerOffset, hostHeading, useGrowHost, useHostGutter, useTooSmall } from './host-page'
+import {
+  headerOffset,
+  hostHeading,
+  useGrowHost,
+  useHeaderOffset,
+  useHostGutter,
+  useTooSmall,
+} from './host-page'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -93,6 +100,21 @@ describe('where the host says its header ends', () => {
       expect(headerOffset(host(), 'now')).toBe(82)
     })
 
+    it('is still found while the open map’s modal layer takes pointers off the page', () => {
+      const element = bar('100')
+
+      // A hit test skips what takes no pointer, as a browser's does.
+      document.elementFromPoint = () =>
+        getComputedStyle(document.body).pointerEvents === 'none'
+          ? document.documentElement
+          : element
+      document.body.style.pointerEvents = 'none'
+
+      expect(headerOffset(host(), 'now')).toBe(82)
+      expect(document.body.style.pointerEvents).toBe('none')
+      document.body.style.removeProperty('pointer-events')
+    })
+
     it('is not, unlayered: a hero or a slide placed at the top', () => {
       bar('auto')
 
@@ -104,6 +126,76 @@ describe('where the host says its header ends', () => {
 
       expect(headerOffset(host(), 'stuck')).toBe(0)
     })
+  })
+})
+
+describe('where the inline map sticks, once the page scrolls', () => {
+  // A theme that pins its header from script only once the page scrolls: absolute at mount.
+  let bar: HTMLElement
+  let read = -1
+
+  beforeEach(() => {
+    bar = document.createElement('div')
+    bar.style.position = 'absolute'
+    bar.style.top = '0px'
+    bar.getBoundingClientRect = () =>
+      ({ top: 0, bottom: 82, width: window.innerWidth, height: 82 }) as DOMRect
+    document.body.append(bar)
+    document.elementFromPoint = () => bar
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0)
+
+      return 0
+    })
+  })
+
+  afterEach(() => {
+    delete (document as { elementFromPoint?: unknown }).elementFromPoint
+    vi.restoreAllMocks()
+  })
+
+  function Stuck({ element }: { element: HTMLElement }) {
+    read = useHeaderOffset(element, 'stuck')
+
+    return null
+  }
+
+  const mount = (element: HTMLElement) => {
+    const root = createRoot(document.createElement('div'))
+
+    act(() => root.render(<Stuck element={element} />))
+
+    return root
+  }
+  const scroll = () => act(() => window.dispatchEvent(new Event('scroll')))
+
+  it('sticks below the header once it is pinned, and stays there as it lets go', () => {
+    const root = mount(host())
+
+    expect(read).toBe(0)
+
+    bar.style.position = 'fixed'
+    scroll()
+    expect(read).toBe(82)
+
+    // Back at the top the theme unpins it; the bands keep their place rather than jump.
+    bar.style.position = 'absolute'
+    scroll()
+    expect(read).toBe(82)
+
+    act(() => root.unmount())
+  })
+
+  it('reads it afresh on a resize', () => {
+    const root = mount(host())
+
+    bar.style.position = 'fixed'
+    scroll()
+    bar.style.position = 'absolute'
+    act(() => window.dispatchEvent(new Event('resize')))
+    expect(read).toBe(0)
+
+    act(() => root.unmount())
   })
 })
 

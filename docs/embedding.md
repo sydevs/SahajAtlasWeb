@@ -528,7 +528,8 @@ any ancestor, in pixels, and the expanded map starts there, and the inline map s
 **Without it, the widget looks for your header itself**: a fixed, sticky or
 `<header>`/`role="banner"` bar across the top of the window, or an absolutely positioned one with a
 `z-index` (a theme that pins its header only once the page scrolls lays it out that way until
-then). If it finds none, the expanded map
+then). The inline map looks again as the page scrolls, so a header that pins itself later is
+still cleared. If it finds none, the expanded map
 covers the whole screen. (The WordPress plugin's `--sahaj-atlas-top` is a different value — where
 the atlas starts on the page — and the widget does not read it.)
 
