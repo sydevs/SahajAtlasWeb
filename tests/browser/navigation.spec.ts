@@ -160,7 +160,7 @@ test('the online classes are headed by their own name, and Back names where it l
   await page.goto(hostPage('full-map.html'))
 
   const atlas = widget(page)
-  const online = atlas.getByRole('heading', { name: en.online.title, exact: true })
+  const online = atlas.getByRole('heading', { name: en.online.page_title, exact: true })
 
   await atlas.getByRole('link', { name: new RegExp(`^${en.online.title}`) }).click()
   await expect.poll(() => atlasRoute(page)).toBe('/search?format=online')

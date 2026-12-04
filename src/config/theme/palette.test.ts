@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest'
 
 import {
   nearOwnBackground,
+  nearestTheme,
   buildPalette,
   buildScale,
   applyPalette,
@@ -422,5 +423,18 @@ describe('darkenForWhite', () => {
 
     expect(onWhite(colord({ l: l + 1, a, b }).toHex())).toBeLessThan(3)
     expect(Math.abs(colord(darker).hue() - colord('#e08e79').hue())).toBeLessThan(10)
+  })
+})
+
+describe('nearestTheme', () => {
+  it.each([
+    ['#ffffff', 'light'],
+    ['#f4f2ee', 'light'],
+    ['rgb(150 150 150)', 'light'],
+    ['rgb(100 100 100)', 'dark'],
+    ['#1e6c71', 'dark'],
+    ['#000000', 'dark'],
+  ] as const)('%s → %s', (page, theme) => {
+    expect(nearestTheme(page)).toBe(theme)
   })
 })

@@ -1,10 +1,4 @@
-/**
- * The primitives the rest of the flow shares: the two formats a draft's own date and time
- * fields are written in, and the leaf algebra the patch and the live preview both compare with.
- */
-
-export const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
-export const DATE = /^\d{4}-\d{2}-\d{2}$/
+/** The leaf algebra the patch and the live preview both compare with. */
 
 /** A blank optional field is `null`, which is how a correction clears a value. */
 export const text = (value: string): string | null => value.trim() || null

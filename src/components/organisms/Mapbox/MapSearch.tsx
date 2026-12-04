@@ -225,6 +225,20 @@ export function MapSearch({
     return offerGeocoderSuggestions(node, merge)
   }, [!suggest, merge]) // eslint-disable-line react-hooks/exhaustive-deps -- only whether a caller offers any, never which function: `merge` reads the latest off a ref, so rewiring the element on a new callback identity would be churn with no effect.
 
+  // `searchBias` reads the camera at render, and nothing else re-renders this field when the map
+  // stops, so a pan would leave suggestions biased toward wherever the field last rendered.
+  const [, cameraStopped] = React.useReducer((stops: number) => stops + 1, 0)
+
+  React.useEffect(() => {
+    const map = mapbox?.getMap()
+
+    map?.on('moveend', cameraStopped)
+
+    return () => {
+      map?.off('moveend', cameraStopped)
+    }
+  }, [mapbox])
+
   React.useEffect(() => {
     if (!foundNothing) return setSettledNothing(false)
 
@@ -307,7 +321,8 @@ export function MapSearch({
       setReleased({ country: scope, query: value })
       setFoundNothing(false)
       // The geocoder searches on input, so wait for it to take the wider options, then repeat the
-      // query.
+      // query. Re-fired on the field rather than through the ref's `search(text)`, which writes
+      // the text it is given: a keystroke landing in this frame would be undone.
       requestAnimationFrame(() => {
         field.current?.querySelector('input')?.dispatchEvent(new Event('input', { bubbles: true }))
       })
@@ -377,10 +392,11 @@ export function MapSearch({
           />
         }
       >
-        {/* @ts-expect-error: @mapbox/search-js-react's `Geocoder` is typed against its own React types, so TS rejects it as a JSX component. */}
+        {/* No `map`: bound to one, the element flies the camera itself on a pick, ahead of the
+            framing the pick navigates to, and rewrites `proximity` by its own zoom rule on every
+            camera stop. The camera is `MapController`'s, and the bias is `searchBias`'s. */}
         <Geocoder
           accessToken={import.meta.env.VITE_MAPBOX_ACCESSTOKEN}
-          map={mapbox?.getMap()}
           options={{
             // Follows a locale switch: this object is rebuilt every render, and the React wrapper
             // re-applies `options` to the element whenever it changes.

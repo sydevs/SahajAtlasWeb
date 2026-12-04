@@ -20,8 +20,13 @@ const label = tv({
       left: { pill: 'right-0 pr-12 pl-4' },
       right: { pill: 'left-0 pr-4 pl-12' },
     },
+    // ⚠ `z-[1]`: the pill grows over its neighbours, and a later one that is positioned (a
+    // `touch-target` button is `relative`) would otherwise paint over it, text through text.
     open: {
-      true: { root: '[&>button]:border-transparent [&>button]:shadow-none', pill: 'opacity-100' },
+      true: {
+        root: 'z-[1] [&>button]:border-transparent [&>button]:shadow-none',
+        pill: 'opacity-100',
+      },
     },
   },
 })

@@ -22,6 +22,7 @@ import { AnimatePresence } from 'framer-motion'
 import { geojsonQuery, regionsQuery } from '@/config/api'
 import { useActorSelector } from '@/hooks/use-actor-selector'
 import { useExpansion } from '@/hooks/use-expansion'
+import { useLandingView } from '@/hooks/use-landing-view'
 import { useLocale } from '@/hooks/use-locale'
 import { Drawer, DrawerContent, DrawerSlotsProvider } from '@/components/atoms/Drawer'
 import { ResetErrorBoundary } from '@/components/molecules'
@@ -283,7 +284,8 @@ export function DrawerStack({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `cachesFilled` is the re-read trigger for caches nothing here observes
   }, [queryClient, cachesFilled])
-  const step = useMemo(() => backStep(location, climb), [location, climb])
+  const landing = useLandingView()
+  const step = useMemo(() => backStep(location, { ...climb, landing }), [location, climb, landing])
   // The country on screen, kept through the routes that name none (search, calendar), so the
   // place search a country page opens stays in that country. The world view clears it.
   const setBrowsedCountry = useBrowsedCountry((s) => s.setCode)

@@ -3,9 +3,7 @@ import type { MonthlyBy } from './draft'
 
 import { DateTime } from 'luxon'
 
-import { DATE, HHMM } from './shared'
-
-import { isoWeekday } from '@/lib/shape'
+import { isDate, isTime, isoWeekday } from '@/lib/shape'
 
 /** How a host thinks about a schedule — "every Tuesday, for an hour" — read onto a draft's fields. */
 
@@ -29,7 +27,7 @@ export const firstDateOnDays = (
 ): string => {
   if (days.length === 0) return firstDate
 
-  const dated = DATE.test(firstDate)
+  const dated = isDate(firstDate)
   const week = dated ? weekStart(firstDate) : weekStart(today)
   const from = (keepStart && dated) || week > weekStart(today) ? week : weekStart(today)
   const monday = DateTime.fromISO(from)
@@ -48,7 +46,7 @@ export const firstDateOnDays = (
  * which the schedule already reads as an overnight session. Empty while there is no start.
  */
 export const endAfter = (start: string, minutes: number): string => {
-  if (!HHMM.test(start)) return ''
+  if (!isTime(start)) return ''
 
   const [hours, mins] = start.split(':').map(Number)
   const total = (hours * 60 + mins + minutes) % (24 * 60)
@@ -58,7 +56,7 @@ export const endAfter = (start: string, minutes: number): string => {
 
 /** How long a session runs, in minutes, from two `HH:MM` times — null until both are set. */
 export const sessionMinutes = (start: string, end: string): number | null => {
-  if (!HHMM.test(start) || !HHMM.test(end)) return null
+  if (!isTime(start) || !isTime(end)) return null
 
   const at = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 
@@ -85,9 +83,9 @@ const isLastWeekday = (date: DateTime): boolean => date.plus({ days: 7 }).month 
  * unless that is a fifth week, and "the last Tuesday" when it is the month's last.
  */
 export const monthlyOptions = (firstDate: string): MonthlyBy[] => {
-  const date = DATE.test(firstDate) ? DateTime.fromISO(firstDate) : null
+  if (!isDate(firstDate)) return ['date']
 
-  if (!date?.isValid) return ['date']
+  const date = DateTime.fromISO(firstDate)
 
   return [
     'date',
@@ -135,7 +133,7 @@ export const firstDateOptions = (
     .filter((date) => on.has(date.weekday))
     .map((date) => date.toISODate()!)
 
-  if (current && DATE.test(current) && !dates.includes(current)) {
+  if (current && isDate(current) && !dates.includes(current)) {
     const at = DateTime.fromISO(current)
 
     if (on.has(at.weekday) && current > today) dates.push(current)

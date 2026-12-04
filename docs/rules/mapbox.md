@@ -550,6 +550,21 @@ and outranks the not-found line while it is set. ⚠ **While either shows, the f
 Mapbox's own `aria-expanded`, so the first Escape closes the answer rather than the panel.
 Renaming either side breaks that silently.
 
+## The place search is bound to no map
+
+`MapSearch` never hands `<Geocoder>` its `map`. Bound to one, the element does two things of its
+own: on a pick it flies the camera, ahead of the framing the pick navigates to, and on every
+camera stop it rewrites `proximity` by its own rule (the map's centre past zoom 9, none below).
+The camera is `MapController`'s, and the bias is `searchBias`'s, so neither is left to the element.
+Measured in the browser lane on 1.6.0 before the unbinding: a pick ran the element's `flyTo`, then
+our own `jumpTo` about 340ms later. ⚠ Its `componentOptions={{ flyTo: false }}` stops the first and
+not the second, which is why the element gets no map rather than that option.
+
+`searchBias` reads the camera at render, so `MapSearch` re-renders on the map's `moveend` itself:
+nothing else re-renders the field when the map stops. `MapSearch.camera.test.tsx` holds both
+halves. What the unbinding gives up is the map context Mapbox's own telemetry attaches to an
+event, which nothing of ours reads.
+
 ## Geo helpers
 
 Use `@turf/*` (`bbox`, `bbox-polygon`, `circle`) for geometry math — bounding
@@ -716,9 +731,10 @@ version, because the folklore on this is older than the code.
   **country** code: Japanese sat under `jp` and never matched, since its locale is `ja`.
   `map-language.test.ts` refuses a key ICU cannot name as a language. `worldview` is read once,
   at construction, like `locale`.
-- **One type suppression is left here**: a `@ts-expect-error` on `<Geocoder>` in
-  `MapSearch.tsx`, which is typed against its own React types and so is refused
-  as a JSX component. react-map-gl's own type gaps are covered without one:
+- **No type suppression is left here.** `<Geocoder>` carried a `@ts-expect-error`
+  until `@mapbox/search-js-react` 1.6.0, whose beta brought its own React 17 types
+  and was refused as a JSX component; with it gone, every prop on that element is
+  checked. react-map-gl's own type gaps are covered without one:
   `pointCoordinates` (`lib/geo.ts`) narrows a rendered feature's geometry, and
   `SymbolLayerProps` (`layers.ts`) narrows the highlight layers `PointSource`
   bounds by zoom, which `LayerProps` alone refuses because it also admits a
