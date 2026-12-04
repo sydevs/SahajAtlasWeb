@@ -13,7 +13,9 @@ experience, with a country → region → area → venue → event hierarchy.
 
 - **Package manager**: `pnpm` (`pnpm@9.15.0`). Do not use `npm` or `yarn` to install, run,
   or execute packages — a hook blocks them. `npm view` and `npm why` are fine. They only
-  read the registry.
+  read the registry. `.npmrc` sets `engine-strict=true`, so an install on a Node release that
+  any `engines.node` in the tree refuses fails, naming the package, instead of warning (#598).
+  The install is that gate, so no spec duplicates it. ⚠ `pnpm install --force` skips the check.
 - **Run `git` from the project root.** Do not chain `cd <project> && git …` or use
   `git -C <path> …`. A hook blocks both forms.
 - **Prefer an MCP tool over `WebFetch`** when an MCP server covers the source. Use the
