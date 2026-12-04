@@ -6,7 +6,7 @@ import { DECLARED_ENGLISH, englishDefaults } from './translations'
 import declaration from './translations/schema.json'
 
 import { REGISTRATION_QUESTION_NAMES } from '@/types'
-import { EVENT_CADENCES, SORT_ORDERS, TIME_PERIODS } from '@/lib/shape'
+import { EVENT_CADENCES, TIME_PERIODS } from '@/lib/shape'
 import { readSource, sourceFiles } from '@/test-support/source-tree'
 
 /**
@@ -30,7 +30,7 @@ import { readSource, sourceFiles } from '@/test-support/source-tree'
  * literal, so a referenced-key sweep that only reads `t('…')` would call every one of them dead
  * and delete perfectly live copy. Each family below reads the OPTIONS out of the constant that
  * generates them, either by import or out of the source of the module that holds them, so
- * adding a filter format, a sort order or a registration question keeps the two sides in step
+ * adding a filter format or a registration question keeps the two sides in step
  * with no edit here.
  *
  * ⚠ **The fixed chrome each group also owns — its `label`, and the `any` that clears it — used to
@@ -125,8 +125,8 @@ const arrayLiterals = (source: string, name: string): string[] => {
 
 // `FORMAT_OPTIONS` is module-local to the component that renders it — exporting a list only a
 // spec reads would be the wrong trade — so it is read out of its source, the way `WEEK_NUMBERS`
-// reads `use-event-display.ts`. `EVENT_CADENCES`, `TIME_PERIODS` and `SORT_ORDERS` are already
-// exported from `lib/shape`, so those import.
+// reads `use-event-display.ts`. `EVENT_CADENCES` and `TIME_PERIODS` are already exported from
+// `lib/shape`, so those import.
 const filtersSource = readSource('components/organisms/SearchFilters/filter-blocks.tsx')
 
 const FORMATS = arrayLiterals(filtersSource, 'const FORMAT_OPTIONS[^=]*=')
@@ -140,8 +140,6 @@ const FILTER_OPTIONS = [
   ...TIME_PERIODS.map((o) => `filters.time.${o}`),
 ]
 
-const SORT_KEYS = SORT_ORDERS.map((o) => `search.sort.${o}`)
-
 const QUESTIONS = REGISTRATION_QUESTION_NAMES.map((name) => `registration.questions.${name}`)
 
 const WEEK_NUMBERS = literalOptions(
@@ -154,7 +152,11 @@ const POLICY_KEYS = [...allSource.matchAll(/messageKey: '([a-z_][a-zA-Z0-9_.]*)'
 )
 
 const REFUSAL_KEYS = [
-  ...['ReportIssueForm/ReportIssueForm', 'RegistrationForm/RegistrationForm'].flatMap((file) => {
+  ...[
+    'ReportIssueForm/ReportIssueForm',
+    'RegistrationForm/RegistrationForm',
+    'EventSubmissionForm/EventSubmissionForm',
+  ].flatMap((file) => {
     const source = readSource(`components/organisms/${file}.tsx`)
 
     return [
@@ -166,7 +168,6 @@ const REFUSAL_KEYS = [
 
 const DYNAMIC_KEYS = [
   ...FILTER_OPTIONS,
-  ...SORT_KEYS,
   ...QUESTIONS,
   ...WEEK_NUMBERS,
   ...POLICY_KEYS,
@@ -277,8 +278,8 @@ describe('the declaration', () => {
   it('marks every node SahajCloud reads for itself, and names the one reader', () => {
     // These keys are declared here and rendered by nothing in this repo (sydevs/SahajCloud#1324):
     // `emails` is the registrant mail SahajCloud sends, `seo` the atlas landing page's `<head>`,
-    // `event.auto_title` its auto-titles, `common.chrome.widget_label` that page's fallback `<title>`,
-    // and `submit` the flow #318 will render. The mark is what keeps them out of the boot
+    // `event.auto_title` its auto-titles, and `common.chrome.widget_label` that page's fallback
+    // `<title>`. The mark is what keeps them out of the boot
     // English, the `t()` key type and the widget's `select` — so a mark that goes missing ships
     // email copy to every visitor, and one whose value is misspelled excuses a key from BOTH
     // directions of this file while reading as if it had not.
@@ -287,7 +288,7 @@ describe('the declaration', () => {
     expect(
       marked.map(([key]) => key),
       'a node SahajCloud reads, and only those',
-    ).toEqual(['common.chrome.widget_label', 'event.auto_title', 'submit', 'seo', 'emails'])
+    ).toEqual(['common.chrome.widget_label', 'event.auto_title', 'seo', 'emails'])
 
     expect(
       [...new Set(marked.map(([, node]) => node.reader))],
@@ -304,11 +305,11 @@ describe('the declaration', () => {
 
   it('keeps every marked key out of the boot English', () => {
     // The mark's whole effect, asserted on the BUILT tree rather than on `englishDefaults`'
-    // argument: 101 keys of email templates and landing-page copy in a public bundle is the cost
+    // argument: 40 keys of email templates and landing-page copy in a public bundle is the cost
     // of reading it wrong, and `pnpm size` would not call that a regression.
     const marked = nodes.filter(([, node]) => node.reader).map(([key]) => key)
 
-    expect(marked.length).toBeGreaterThan(4)
+    expect(marked.length).toBeGreaterThan(3)
 
     expect(
       [...keys].filter((key) => marked.some((mark) => key === mark || key.startsWith(`${mark}.`))),

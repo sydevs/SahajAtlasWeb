@@ -28,5 +28,9 @@
   "share": {
     "share_on": "Կիսվել՝ %{platform}",
     "qr_code": "QR կոդ՝ %{title}"
+  },
+  "submit": {
+    "progress_label": "Առաջընթաց",
+    "last_date": "Վերջին դաս"
   }
 }

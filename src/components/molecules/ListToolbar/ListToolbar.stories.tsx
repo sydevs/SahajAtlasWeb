@@ -3,7 +3,6 @@ import type { Story, StoryDefault } from '@ladle/react'
 import { Funnel } from 'lucide-react'
 
 import { StorySection, StoryWrapper } from '../../ladle'
-import { SortMenu } from '../SortMenu'
 
 import { ListToolbar } from './ListToolbar'
 
@@ -22,42 +21,16 @@ const FiltersButton = () => (
 )
 
 /**
- * ListToolbar — the controls row above a results list. The Filters button
- * sits at the start, and the optional SortMenu (`end`) at the end, even where
- * the Filters button steps aside. On the root Countries list, only the
- * Filters button shows, since sorting a country index has no meaning. The
- * search results add the SortMenu.
+ * ListToolbar — the controls row above a results list: the Filters button
+ * at the start. Where the filter buttons show, the view leaves it out.
  */
 export const Default: Story = () => (
   <StoryWrapper>
-    <StorySection
-      description="Search results: Filters at the start, Sort at the end."
-      title="With sort (search results)"
-    >
-      <div className="w-full max-w-sm rounded-lg border border-divider">
-        <ListToolbar end={<SortMenu />}>
-          <FiltersButton />
-        </ListToolbar>
-      </div>
-    </StorySection>
-
-    <StorySection
-      description="Countries list: a single Filters button, left-aligned (no sort menu)."
-      title="Filters only (countries)"
-    >
+    <StorySection description="A single Filters button, left-aligned." title="Filters">
       <div className="w-full max-w-sm rounded-lg border border-divider">
         <ListToolbar>
           <FiltersButton />
         </ListToolbar>
-      </div>
-    </StorySection>
-
-    <StorySection
-      description="On a computer the filter buttons take the Filters button's place: Sort keeps the end."
-      title="Sort only (filter buttons showing)"
-    >
-      <div className="w-full max-w-sm rounded-lg border border-divider">
-        <ListToolbar end={<SortMenu />} />
       </div>
     </StorySection>
 

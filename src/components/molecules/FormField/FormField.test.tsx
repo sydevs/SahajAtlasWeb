@@ -85,7 +85,7 @@ describe('FormField error semantics', () => {
 describe('the control wiring a field hands its control', () => {
   it('passes the id, the describedby ids, the required flag and the error state', () => {
     const html = renderToStaticMarkup(
-      <FormField required error="Enter a date" help="Any day" htmlFor="date" label="Date">
+      <FormField error="Enter a date" help="Any day" htmlFor="date" label="Date">
         {({ isInvalid, ...control }) => <input aria-invalid={isInvalid} {...control} />}
       </FormField>,
     )
@@ -101,7 +101,7 @@ describe('the control wiring a field hands its control', () => {
     let wired: FieldControlProps | undefined
 
     renderToStaticMarkup(
-      <FormField help="Any day" htmlFor="date" label="Date">
+      <FormField optional help="Any day" htmlFor="date" label="Date">
         {(control) => {
           wired = control
 
@@ -124,7 +124,7 @@ describe('a field for a group of controls', () => {
   it('is a fieldset named by its legend, which its control points back at', () => {
     let wired: FieldControlProps | undefined
     const html = renderToStaticMarkup(
-      <FormField required as="fieldset" error="Choose a day" label="On which day?" name="day">
+      <FormField as="fieldset" error="Choose a day" label="On which day?" name="day">
         {(control) => {
           wired = control
 
@@ -198,7 +198,41 @@ describe('the optional Clear', () => {
   })
 })
 
-describe('FormField optional marker', () => {
+describe('needed or optional: every field is needed unless it says otherwise', () => {
+  const wiring = (props: { optional?: boolean } | { filter: true }) => {
+    let wired: FieldControlProps | undefined
+    const html = renderToStaticMarkup(
+      <FormField {...props} htmlFor="question" label="Your question">
+        {(control) => {
+          wired = control
+
+          return <textarea {...control} />
+        }}
+      </FormField>,
+    )
+
+    return { html, wired }
+  }
+
+  it('marks a needed field nowhere on screen, and requires its control', () => {
+    const { html, wired } = wiring({})
+
+    expect(html).toMatch(/<label[^>]*for="question"[^>]*>Your question<\/label>/)
+    expect(html).not.toContain('*')
+    expect(wired?.['aria-required']).toBe(true)
+  })
+
+  it('leaves an optional field unrequired', () => {
+    expect(wiring({ optional: true }).wired?.['aria-required']).toBeUndefined()
+  })
+
+  it('neither marks nor requires a filter question, which narrows a search', () => {
+    const { html, wired } = wiring({ filter: true })
+
+    expect(html).not.toContain('common.chrome.optional')
+    expect(wired?.['aria-required']).toBeUndefined()
+  })
+
   it('puts the translated word in brackets inside the label, after its text', () => {
     const html = renderToStaticMarkup(
       <FormField optional htmlFor="question" label="Your question">
@@ -210,14 +244,29 @@ describe('FormField optional marker', () => {
       /<label[^>]*for="question"[^>]*>Your question<span[^>]*> \(common\.chrome\.optional\)<\/span><\/label>/,
     )
   })
+})
 
-  it('marks nothing without the word', () => {
-    const html = renderToStaticMarkup(
-      <FormField htmlFor="question" label="Your question">
-        <textarea id="question" />
+describe('FormField warnings', () => {
+  const field = (props: { error?: string; warning?: string }) =>
+    renderToStaticMarkup(
+      <FormField help="Help" htmlFor="room" label="Room" {...props}>
+        {(control) => <input {...control} />}
       </FormField>,
     )
 
-    expect(html).not.toContain('(')
+  it('takes the help’s place in the contrast colour, never the error’s', () => {
+    const html = field({ warning: 'Check the day' })
+
+    expect(html).toContain('Check the day')
+    expect(html).not.toContain('>Help<')
+    expect(html).toContain('text-contrast-11')
+    expect(html).not.toContain('text-danger-11')
+  })
+
+  it('stands beside an error, the error first, and both describe the control', () => {
+    const html = field({ error: 'Put the time in the Time step.', warning: 'Check the day' })
+
+    expect(html.indexOf('Put the time')).toBeLessThan(html.indexOf('Check the day'))
+    expect(html).toContain('aria-describedby="room-help room-error"')
   })
 })

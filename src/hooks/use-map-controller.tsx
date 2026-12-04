@@ -1,10 +1,10 @@
 // ⚠ **This module must stay free of `react-map-gl`.**
-// The chain App → DrawerStack → the views imports this module EAGERLY, so an import here puts react-map-gl in every embed's eager payload, a collapsed compact card's included.
+// The chain App → DrawerStack → the views imports this module EAGERLY, so an import here puts react-map-gl in every embed's eager payload, a map-less one's included.
 // `pnpm size` counts that, because react-map-gl 8 is static code: it has no module-scope `import('mapbox-gl')`.
 // react-map-gl 7 fired that `import()` at MODULE scope instead, which the budget never counts, so one import here fetched the whole library on every page view.
 // The Mapbox provider, and every react-map-gl edge with it, lives in `use-map-controller-mapbox.tsx`, behind the lazy `FullInterface` boundary.
 
-import type { CameraSnapshot } from '@/config/store'
+import type { CameraSnapshot, MapPoint } from '@/config/store'
 import type { Event, EventSlim, Region } from '@/types'
 
 import { type ReactNode, createContext, useContext } from 'react'
@@ -28,6 +28,11 @@ export type MapController = {
   frameEvent: (event: Event, opts?: { isEntry: boolean }) => void
   /** This emphasizes an event's pin without moving the camera, for a card hover. Null clears it. */
   highlightEvent: (event: EventSlim | null) => void
+  /**
+   * This selects a place that is no published class yet — the add-a-class flow's picked address,
+   * or an online class's city as an online class's marker — and flies to it (#147).
+   */
+  framePlace: (point: MapPoint) => void
   /** This frames the search view. It fits a bbox, moves to a geocoded center, or resets. */
   frameSearch: (opts: {
     bbox?: [number, number, number, number]
@@ -47,6 +52,7 @@ const NOOP: MapController = {
   frameRegion: () => {},
   frameEvent: () => {},
   highlightEvent: () => {},
+  framePlace: () => {},
   frameSearch: () => {},
   restore: () => {},
   reset: () => {},

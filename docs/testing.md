@@ -504,23 +504,26 @@ job's `--no-shell`.
 refuses a pin that is not an exact version: a step output is repository text, and a newline inside
 one forges further outputs on a fork's pull request.
 
-| scenario (`tests/browser/`)                                       | host page              | watched failing against                                                                    |
-| ----------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
-| the map embed boots, lists, draws its map                         | `full-map.html`        | no Mapbox token passed to the map                                                          |
-| browse in, then Back retraces it                                  | `full-map.html`        | Back climbing to the parent instead of going back                                          |
-| a deep link's Back climbs past the places holding only its class  | `full-map.html?atlas=` | Back going `navigate(-1)` at depth 0 (#89)                                                 |
-| a place holding one class opens it, and Back does not re-enter it | `full-map.html?atlas=` | a climb landing back in the class it left                                                  |
-| an old `#!` link opens the place it names, in today's URL         | `full-map.html#!/`     | the widget ignoring every fragment, so the link opened the world list                      |
-| `map=false` lists and draws no map                                | `sidebar-mapless.html` | the map rendered whatever `hasMap` said                                                    |
-| a slot too small renders the compact card                         | `sidebar-map.html`     | the slot decision never choosing the card                                                  |
-| the expanded card and the panel inside it are named apart         | `sidebar-map.html`     | the card's dialog taking the widget's own name, as the panel does                          |
-| host CSS does not reach the widget                                | `hostile-css.html`     | no shadow root (#236); the baseline's `letter-spacing` reset dropped                       |
-| registration accepted, and failing with a 500                     | `sidebar-mapless.html` | a drifted create envelope; the thank-you shown on failure (#103)                           |
-| a place's calendar, its Week by name, and List back to the place  | `full-map.html?atlas=` | the List switch stacking the place again instead of stepping back                          |
-| Escape collapses the phone sheet, and Show more reopens it        | `full-map.html`        | the sheet machine's toggle leaving the sheet at its peek                                   |
-| Escape back from a country leaves the first screen open           | `full-map.html`        | vaul's post-close reset taken as a stop, collapsing the landed view                        |
-| a place's own subtitle holds its band while its classes arrive    | `full-map.html?atlas=` | the loading chrome drawing no subtitle, leaving the header band 20px short (#494)          |
-| the calendar's Week loads in the panel and the shape it opens in  | `full-map.html?atlas=` | the chrome standing for the Month: the wide panel, one control row and a month grid (#576) |
+| scenario (`tests/browser/`)                                                       | host page                     | watched failing against                                                                                |
+| --------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------ |
+| the map embed boots, lists, draws its map                                         | `full-map.html`               | no Mapbox token passed to the map                                                                      |
+| expanded: browse in, then Back retraces it                                        | `full-map.html`               | Back climbing to the parent instead of going back                                                      |
+| a deep link opens inline; Back climbs past places holding only it                 | `full-map.html?atlas=`        | Back going `navigate(-1)` at depth 0 (#89)                                                             |
+| a place holding one class opens it, and Back does not re-enter it                 | `full-map.html?atlas=`        | a climb landing back in the class it left                                                              |
+| an old `#!` link opens the place it names, in today's URL                         | `full-map.html#!/`            | the widget ignoring every fragment, so the link opened the world list                                  |
+| `map=false` lists and draws no map                                                | `sidebar-mapless.html`        | the map rendered whatever `hasMap` said                                                                |
+| a sized slot opens inline, grows, and expands                                     | `sidebar-map.html`            | the compact card the inline embed replaced                                                             |
+| a box too small shows "Expand map" alone                                          | `too-narrow.html`             | the full inline atlas rendered in a 220px column                                                       |
+| the expanded map and the panel inside it are named apart                          | `sidebar-map.html`            | the map's dialog taking the widget's own name, as the panel does                                       |
+| host CSS does not reach the widget                                                | `hostile-css.html`            | no shadow root (#236); the baseline's `letter-spacing` reset dropped                                   |
+| registration accepted, and failing with a 500                                     | `sidebar-mapless.html`        | a drifted create envelope; the thank-you shown on failure (#103)                                       |
+| a place's calendar, its Week by name, and List back to the place                  | `full-map.html?atlas=`        | the List switch stacking the place again instead of stepping back                                      |
+| Escape collapses the phone sheet, and Show more reopens it                        | the standalone page           | the sheet machine's toggle leaving the sheet at its peek                                               |
+| Escape back from a country leaves the first screen open                           | the standalone page           | vaul's post-close reset taken as a stop, collapsing the landed view                                    |
+| Escape closes the expanded map rather than going back                             | `full-map.html`               | the Escape ladder dismissing the stack before closing the map                                          |
+| a place's own subtitle holds its band while its classes arrive                    | `full-map.html?atlas=`        | the loading chrome drawing no subtitle, leaving the header band 20px short (#494)                      |
+| the calendar's Week loads in the panel and the shape it opens in                  | `full-map.html?atlas=`        | the chrome standing for the Month: the wide panel, one control row and a month grid (#576)             |
+| `map=false` asks Mapbox nothing until an address is typed in the add-a-class flow | `sidebar-mapless.html?atlas=` | a lookup fired on the field's mount; the geocoder falling back, so typing reaches Mapbox at all (#147) |
 
 ### Why hermetic: it answers the missing-backend problem
 
@@ -622,6 +625,17 @@ their first scenario, each after paying for a build.
 
 ⚠ **An `executablePath` overrides `channel: 'chromium'` outright**, so what the first two branches
 point at has to be the full browser rather than the headless shell beside it.
+
+**The two branches launch different builds, and the accessibility gate's verdict does not follow
+them.** Measured 2026-12-03 in one container: `pnpm test:a11y` over `72747a2` and over `68f48bf`,
+each run twice — once on the image's Chrome for Testing 158, and once pointed through branch 1 at
+Playwright 1.65.1's own revision 1255, Chrome for Testing 159, the build branch 3 resolves on a CI
+runner. All four agreed: 55 stories and 693 controls with one `views--filter` tap-target finding on
+the first commit, 54 and 908 clean on the second, which is what CI reported for that tree. So a
+cloud session and a CI runner disagreeing here differ by COMMIT, not by browser, and a verification
+checklist may name the gate from either. ⚠ Compare the verdict, never the control count: a story
+read before it settles contributes fewer, and that same first commit has also measured 660 with an
+`unsettled` story beside the finding (#597).
 
 ### Running it locally
 
@@ -792,13 +806,10 @@ more, opted in the same way (`grep -rl '@vitest-environment jsdom' src/`); this 
   sibling spec reaches that screen through a story prop instead, which short-circuits the check —
   **a spec that can only reach a state through the door the story uses is not covering the
   state, it is covering the door.**
-- `src/lib/slot-decision.test.ts` — the composed slot decision reads `window.innerWidth`,
-  `outerWidth`, `screen.avail*`, and an element's box, so it is DOM by definition. The pure halves
-  stay table-driven with no DOM, in `embed-slot.test.ts`.
-- `src/views/MapFrame.test.tsx` — the frame a contained map lives in (#169). It tests a **timing**
-  property: the frame publishes itself in a callback ref and holds children back until it has,
-  because `overlayContainer()` reads in render bodies, and `renderToStaticMarkup` runs no refs or
-  effects.
+- `src/views/InlineEmbedView/host-page.test.tsx` — what the inline embed reads and writes on the
+  HOST's document: the element's inline height override and its restore, the page's own `h1`, the
+  `--sahaj-atlas-header` property. There is no pure half left; jsdom gives no layout, so the header
+  search across the top of the window is left to the browser lane.
 - `src/lib/overlay.test.ts` — the portal target, and its one piece of module state (#161). It
   tests whether the expanded surface stays connected to the theme root — a detached target
   silently swallows every portal in the app.
@@ -851,7 +862,7 @@ Escape pass.
 
 ### A CLOSED portal renders nothing under SSR — an "absence" assertion proves nothing
 
-This app is portal-dense — every vaul drawer, every Radix overlay, `CompactEmbedView`'s expanded
+This app is portal-dense — every vaul drawer, every Radix overlay, the inline embed's expanded
 dialog — and the node lane relates to them in two opposite ways, depending on one bit:
 
 | under `renderToStaticMarkup`       | what happens                                                                                          |
@@ -863,8 +874,8 @@ So the trap is narrow: an **absence** assertion about a closed portal's contents
 reason that has nothing to do with the property under test. Issue #161 wrote exactly that spec —
 "a collapsed card does not render the interface" — watched it pass, and it kept passing with the
 regression reintroduced, because the dialog was closed either way and there was never any markup
-for `not.toContain` to find. `CompactEmbedView.mount.test.tsx` is the jsdom version that actually
-holds.
+for `not.toContain` to find. The jsdom version of that spec held (it went with the compact card);
+a closed-portal absence needs a DOM, or the browser lane.
 
 ⚠ **Do not over-generalize this into "the node lane can never assert a portal."** It does so
 loudly: a portal that renders when it should not makes SSR **throw** rather than pass quietly.
@@ -993,9 +1004,9 @@ sits at about half the bound, and has in every re-measurement since, on 4 cores 
 widest selection grew. Time the hook (below) rather than quoting a figure: the ceiling is the
 narrower constraint of the two — a slot is spent long before a second is.
 ⚠ **The 0.12s class is smaller than #289 found it**: `src/views/FullInterface.tsx` selected
-nothing until `MapFrame.test.tsx` named it as a quoted repo-relative path, and now costs **2.2s**
-per edit for the wiring pin it previously had no per-edit coverage from at all. A quoted literal
-buys selection, and selection is what the budget is spent on.
+nothing until a spec named it as a quoted path (`MapFrame.test.tsx` then, since deleted;
+`App.standalone-title.test.tsx` now), and cost **2.2s** per edit as measured then. A quoted
+literal buys selection, and selection is what the budget is spent on.
 Re-measure by timing the hook itself, since the command it builds is the thing under budget:
 
 ```bash
@@ -1051,8 +1062,8 @@ to select from. The full lane still runs in the lean gate (`.claude/skills/pr-pr
 in CI, so this narrows the inner loop, not the gate.
 
 **What holds the budget is the selection's width, and `scripts/select-unit-specs.test.ts` pins
-that**: the widest edit in the tree, exhaustively through the real composition, at 25 against a
-ceiling of 25 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
+that**: the widest edit in the tree, exhaustively through the real composition, at 27 against a
+ceiling of 27 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
 and the answer is to time the hook and ratchet, never to drop a spec. ⚠ **Two PRs can trip it
 without either one doing so alone**: #322's `mobile-zoom.test.ts` and #324's `attribution.test.ts`
 each took a slot, and the pin went red on the merge rather than on either branch, as #556's
@@ -1063,8 +1074,9 @@ their merge 25, and `src/hooks/use-locale.ts` passed `repo-source.ts` as the wid
 `assert-classic-bridge.test.ts` from 21 to 22, `gutter.test.tsx` from 22 to 23, and
 `typecheck-coverage.test.ts` from 23 to 24 (measured 2.0–2.9s against `i18n.ts`'s 2.6s,
 2026-11-26, 11 cores), the #556/#555 merge from 24 to 25 (measured 8.8s against `i18n.ts`'s
-8.8s, 2026-11-28, 4 cores), and #572's `place-naming.test.ts` from 25 to 26 (measured 9.0s
-against `i18n.ts`'s 9.1s, medians of three, 2026-12-01, 4 cores). ⚠ Width is not time, and which of
+8.8s, 2026-11-28, 4 cores), #572's `place-naming.test.ts` from 25 to 26 (measured 9.0s against
+`i18n.ts`'s 9.1s, medians of three, 2026-12-01, 4 cores), and #318's add-a-class specs from 26 to
+28 on the merge (measured 9.6s against `i18n.ts`'s 10.6s, medians of three, 2026-12-01, 4 cores). ⚠ Width is not time, and which of
 the pair is slower has flipped across machines — `i18n.ts` selects 12, four of them jsdom, and
 measured 6.0s against the widest's 4.4s at twenty-three (2026-11-24, 4 cores), 6.2s against 5.5s
 at nineteen, having been the faster

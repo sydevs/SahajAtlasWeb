@@ -1,10 +1,10 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router'
 
 import { Alert } from '@/components/atoms/Alert'
-import { Link } from '@/components/atoms/Link'
 import { DrawerBody, DrawerToolbar } from '@/components/atoms/Drawer'
 import {
   ActiveFilterChips,
@@ -16,12 +16,15 @@ import {
 import { FilterNotice } from '@/components/organisms'
 import { regionQuery } from '@/config/api'
 import { useEventFilters, useFilterSearch } from '@/hooks/use-filters'
+import { Link } from '@/components/atoms/Link'
+import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { usePostEventFeedback } from '@/hooks/use-post-event-feedback'
 import { usePrefetchEvents } from '@/hooks/use-prefetch-event'
 import { useWidgetMode } from '@/config/mode'
 import {
+  calendarPath,
   childRoute,
   climbDestination,
   hasActiveFilters,
@@ -35,6 +38,7 @@ import { pageHeader } from '@/views/nav-names'
 import {
   CalendarButton,
   FilterButton,
+  LocationLine,
   SearchField,
   useFrameOnTop,
   useFrameableRegion,
@@ -65,6 +69,7 @@ export function RegionView({ slug }: { slug: string }) {
   const filters = useEventFilters()
   const filterSearch = useFilterSearch()
   const { data: region } = useSuspenseQuery(regionQuery(slug, locale, filters))
+  const addClass = useAddClassLink({ slug, path: region.path })
 
   // A place with one class opens it: a list of one is an extra tap. Only while this view is the
   // page the URL names — DrawerStack keeps an exiting view mounted under the new one, and router
@@ -120,12 +125,6 @@ export function RegionView({ slug }: { slug: string }) {
   // no button on an error page could help here (issue #89). So the drawer says so plainly,
   // instead of rendering an empty <List>.
   const isEmpty = region.subregions.length === 0 && !hasEventList
-  // "All events are free" is the subtitle FALLBACK. It states this once per list — no Free
-  // chip repeats on cards — but only where events are actually listed. A city's own subtitle
-  // takes the slot when present. The place rows dropped that same field because a row
-  // annotated one child while the reader was still choosing a region. Here they have arrived
-  // at the place it names; the loading chrome draws the same line, off `pageHeader` (#494).
-  const subheader = ownLine ?? (hasEventList ? t('common.chrome.all_classes_free') : undefined)
 
   if (redirect) return <Navigate replace state={redirect.state} to={redirect.to} />
 
@@ -141,20 +140,22 @@ export function RegionView({ slug }: { slug: string }) {
       <NavHeader
         actions={
           <>
-            <CalendarButton regionSlug={region.slug} />
+            <CalendarButton to={calendarPath(region.slug)} />
             <FilterButton iconOnly />
           </>
         }
-        subtitle={subheader}
+        isPlace={region.level !== 'venue'}
+        subtitle={ownLine}
         title={header}
       />
       {/* A field, not an icon, so a visitor who landed in the wrong place can search again from
           here. */}
       <DrawerToolbar field>
-        {/* A place page's own search, with the location line its region allows. Not while
-            the acknowledgement is up: two prompts are more than the screen can carry. */}
-        <SearchField near={feedback ? undefined : region} />
+        <SearchField />
       </DrawerToolbar>
+      {/* The location line this region allows. Not while the acknowledgement is up: two prompts
+          are more than the screen can carry. */}
+      {!feedback && <LocationLine near={region} />}
       <DrawerBody>
         <ActiveFilterChips />
         {/* Above the region's own content, which IS the "other classes near them" the
@@ -235,6 +236,12 @@ export function RegionView({ slug }: { slug: string }) {
               ))}
           </List>
         )}
+        {/* A place opens the flow over itself, so its address search starts near it (#147). */}
+        <div data-sy-add-class>
+          <List>
+            <ListItem {...addClass} action icon={<Plus aria-hidden size={18} />} />
+          </List>
+        </div>
       </DrawerBody>
     </>
   )

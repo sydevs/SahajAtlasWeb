@@ -7,7 +7,7 @@ import { widgetOverlayContainer } from '@/lib/overlay'
  * Who a dialog gives focus back to when it closes (#432).
  *
  * **Radix restores focus to a `Dialog.Trigger`, and neither of this app's dialogs has one.**
- * `Modal` is controlled through `open`; the compact embed's surface is opened through the
+ * `Modal` is controlled through `open`; the inline embed's expanded map is opened through the
  * `useExpansion` seam, from a control that may be anywhere. Radix's own handler then calls
  * `preventDefault()` and focuses the trigger it does not have, so closing dropped a keyboard
  * viewer on `<body>` — the top of the HOST's page, not the control they pressed. Measured in
@@ -17,7 +17,7 @@ import { widgetOverlayContainer } from '@/lib/overlay'
  * trigger renders inside `Dialog.Root`, and none of the three does: `Map.tsx`'s failure dialog
  * is opened by mapbox-gl's own locate button, from an async `onError`; `ReportIssueModal`'s
  * openers are error fallbacks in other subtrees, which `openReport` reaches through a store;
- * and the compact embed is expanded through the `useExpansion` seam, from a control
+ * and the inline embed is expanded through the `useExpansion` seam, from a control
  * in another subtree. Radix's `FocusScope` does hold the right node — the #236 patch resolves
  * that read through the shadow boundary — but `DialogContent` composes
  * `event.preventDefault(); triggerRef.current?.focus()` after the caller's handler, so without
@@ -46,9 +46,9 @@ import { widgetOverlayContainer } from '@/lib/overlay'
  *
  * ⚠ **A caller with a better answer takes `onCloseAutoFocus` instead.** `ModalContent` runs the
  * caller's handler first and this one only if that handler left the default alone, so the two are
- * a chain rather than a duplicate. ⚠ **An opener that unmounts before the dialog mounts is the one
- * case the recorder cannot see**, and nothing in the app has one: every opener stays mounted
- * behind the dialog it opened.
+ * a chain rather than a duplicate. ⚠ **An opener that unmounts is the one case the recorder cannot
+ * see.** The inline embed's "Show map" is one — it goes as the page scrolls back to the map strip
+ * — so the expanded map falls back to the page heading when this stands down (`ExpandedDialog`).
  *
  * @param open Whether the dialog is open. The recorder runs only while it is not.
  */

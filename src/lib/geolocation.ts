@@ -189,10 +189,11 @@ export const guessedPlace = (
 
 /**
  * Where a located visitor is, in the terms a typed search uses, for both ways in: the map's
- * "find my location" and the filters' Near me. The point and its frame are rounded at once; the
- * place's name and country follow from the reverse lookup, or `null` without one (`naming` is
- * off for a map-less embed, which promises no Mapbox calls). Each caller decides when to
- * navigate: the map moves first and names after, Near me waits briefly for the name.
+ * "Find my location" and the place search's option of that name. The point and its frame are
+ * rounded at once; the place's name and country follow from the reverse lookup, or `null`
+ * without one (`naming` is off for a map-less embed, which promises no Mapbox calls). Each caller
+ * decides when to navigate: the map moves first and names after, the place search waits briefly
+ * for the name.
  */
 export const locatedPlace = (
   coords: { longitude: number; latitude: number },

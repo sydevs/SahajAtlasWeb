@@ -1,7 +1,14 @@
 import type { TranslationKey } from '@/types/i18next'
 
+import { useTranslation } from 'react-i18next'
+
 import { useLocale } from '@/hooks/use-locale'
-import { type EventFilters, type FilterRecovery, isDateRestricted } from '@/lib/shape'
+import {
+  type EventFilters,
+  type FilterRecovery,
+  activeFilterCount,
+  isDateRestricted,
+} from '@/lib/shape'
 import { weekdayNames } from '@/lib/time'
 
 /**
@@ -33,5 +40,23 @@ export function useFilterLabels(
         : t(`filters.cadence.${filters.cadence.toLowerCase()}` as TranslationKey),
     languages: filters.languages.map(languageLabel).join(', '),
     dates: isDateRestricted(filters.dateRange) ? t('filters.dates.label') : '',
+  }
+}
+
+/**
+ * "Filters", counting the answers once there are some: "Filters (2)". Two surfaces name that
+ * button — the inline toolbar's collapsed form and the header's — and each counts its own
+ * answers: the side filters leave the place out, since the place search asks it and no filter
+ * offers to undo it, while the header counts whatever the view hands it.
+ */
+export function useFiltersLabel(filters: EventFilters): { count: number; label: string } {
+  // `useTranslation` rather than `useLocale`: the header's filter button renders in the loading
+  // and error chrome, where a suspend blanks the widget (`views/shared.tsx`, `HEADER_CONTROL`).
+  const { t } = useTranslation()
+  const count = activeFilterCount(filters)
+
+  return {
+    count,
+    label: count > 0 ? `${t('filters.chrome.title')} (${count})` : t('filters.chrome.title'),
   }
 }

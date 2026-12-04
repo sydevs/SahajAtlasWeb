@@ -28,5 +28,9 @@
   "share": {
     "share_on": "Megosztás: %{platform}",
     "qr_code": "QR-kód: %{title}"
+  },
+  "submit": {
+    "progress_label": "Folyamat",
+    "last_date": "Utolsó foglalkozás"
   }
 }

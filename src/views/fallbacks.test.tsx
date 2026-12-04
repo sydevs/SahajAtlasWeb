@@ -51,6 +51,7 @@ vi.mock('@/components/atoms/Drawer', () => ({
       {field ? 'field-toolbar' : 'toolbar'}:{children}
     </aside>
   ),
+  useDrawerMode: () => 'anchored',
 }))
 vi.mock('@/components/molecules', () => ({
   CENTERED_BODY: '',
@@ -58,7 +59,6 @@ vi.mock('@/components/molecules', () => ({
     <i>{hasSearchChrome ? 'panel' : 'panel-with-search-field'}</i>
   ),
   ListToolbar: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  SortMenu: () => <i>sort-menu</i>,
 }))
 vi.mock('@/views/nav', () => ({
   BackButton: () => <i>back</i>,
@@ -79,6 +79,7 @@ vi.mock('@/views/shared', () => ({
   FilterButton: () => <i>filter-button</i>,
   SearchField: () => <i>search-field</i>,
   useDrawerControl: () => ({ collapsed: false }),
+  useRootHeader: () => true,
 }))
 
 const at = (path: string, view: ReactNode) =>
@@ -125,10 +126,10 @@ describe("a place page's loading and error chrome", () => {
     )
   })
 
-  it('offers the free line under the roll-up before the region tree names the place', () => {
-    // OnlineView's own fallback, so the roll-up's header is the same height either way.
+  it('draws no line under the roll-up before the region tree names the place', () => {
+    // OnlineView's own header, so the roll-up's header is the same height either way.
     expect(at('/gb/nowhere/online', <DrawerLoading />)).toMatch(
-      /^<header><h2>online\.title<\/h2><p>common\.chrome\.all_classes_free<\/p><\/header>/,
+      /^<header><h2>online\.title<\/h2><\/header>/,
     )
   })
 
@@ -141,8 +142,7 @@ describe("a place page's loading and error chrome", () => {
   })
 
   it('withholds a subtitle the place page itself would not show', () => {
-    // Only a city page shows the node's own subtitle. A region page shows "All classes are free",
-    // or nothing, and the tree cannot say which.
+    // Only a city page shows the node's own subtitle.
     expect(at('/gb/east-sussex', <DrawerLoading />)).not.toContain('The South East')
   })
 

@@ -28,5 +28,9 @@
   "share": {
     "share_on": "Names one share button. `%{platform}` = the platform’s name, e.g. WhatsApp.",
     "qr_code": "Names the QR code image of the class link, which hosts print on posters. `%{title}` = the class title, e.g. “Evening Meditation at The Hut”."
+  },
+  "submit": {
+    "progress_label": "Names the step bar at the top of the add-a-class flow (Place · Time · Details · Check). Only spoken: each step's own name is drawn beside it.",
+    "last_date": "Names the date field that appears when someone reporting a stopped class says they know the date of its last class. The field shows no visible label."
   }
 }

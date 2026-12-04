@@ -1,45 +1,43 @@
-import { type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
-import { ChevronDown, X } from 'lucide-react'
+import { type ReactNode, type Ref, useId, useLayoutEffect, useState } from 'react'
+import { ChevronDown, Funnel, PanelRightClose, X } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
 import { Dropdown } from '@/components/atoms/Dropdown'
 import { HoverLabel } from '@/components/atoms/HoverLabel'
+import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/Modal'
 import {
   DayFilter,
-  FormatFilter,
+  FilterFoot,
   LanguageFilter,
   MoreFilters,
+  SearchFilters,
   TimeFilter,
 } from '@/components/organisms/SearchFilters'
-import { WhereFilter, type WhereFilterProps } from '@/components/organisms/WhereFilter'
-import { useSearchFocus } from '@/config/store'
 import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
-import { useFilterLabels } from '@/hooks/use-filter-labels'
+import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
+import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
-import { useNearVisitor } from '@/hooks/use-near-me'
-import { usePlaceName } from '@/hooks/use-place-name'
 import {
   type EventFilters,
   hasActiveFilters,
+  ignoringRegion,
   isDateRestricted,
-  parseCenter,
   scopeOffers,
-  searchedPlaceName,
 } from '@/lib/shape'
 
 /** The parts of an answer that are set, as one line: "Tue, Wed · Evening". */
 const summarize = (parts: (string | null | undefined)[]): string =>
   parts.filter(Boolean).join(' · ')
 
-type Menu = 'where' | 'when' | 'language'
+type Menu = 'when' | 'language'
 
 type Variant = 'inline' | 'floating'
 
 // Floating over the map, a button is lifted off it; inline in a toolbar it sits with the toolbar's
-// own controls, smaller and unlifted. Filled, it takes the primary fill either way.
+// own controls, smaller and unlifted, its border a step darker while unfilled. Filled, it takes
+// the primary fill either way.
 const buttonLook = (variant: Variant, filled: boolean) =>
   variant === 'floating'
     ? ({ variant: 'floating', size: 'md', color: filled ? 'primary' : 'neutral' } as const)
@@ -47,6 +45,7 @@ const buttonLook = (variant: Variant, filled: boolean) =>
         variant: filled ? 'solid' : 'bordered',
         size: 'sm',
         color: filled ? 'primary' : 'neutral',
+        className: filled ? undefined : 'border-gray-6',
       } as const)
 
 // How many answers a button names before it counts them instead.
@@ -55,18 +54,17 @@ const MAX_NAMED = 2
 export type FilterMenusProps = {
   /**
    * `inline` (default): smaller bordered buttons in a view's toolbar, such as the calendar's.
-   * `floating`: buttons lifted off the map, in find-me's place in Mapbox's control corner.
+   * `floating`: buttons lifted off the map, in Mapbox's control corner (`MapCorner`).
    */
   variant?: Variant
-}
-
-// Focuses the list's search box beside the buttons, and leaves no request behind where none is
-// on screen to take it.
-const focusSearch = () => {
-  const { request, consume } = useSearchFocus.getState()
-
-  request()
-  consume()
+  /**
+   * Inline only, the inline embed's toolbar row (`InlineColumns`): on one line where it fits its
+   * box, and one Filters button opening every question in a modal where it would wrap. At the
+   * start where the embed stacks (a phone), at the end beside a list.
+   */
+  fit?: boolean
+  /** With `fit`: the one Filters button whatever fits, as where the inline embed is one column. */
+  collapse?: boolean
 }
 
 /**
@@ -77,12 +75,10 @@ function MenuBody({
   menu,
   value,
   onChange,
-  where,
 }: {
   menu: Menu
   value: EventFilters
   onChange: (next: EventFilters) => void
-  where: Omit<WhereFilterProps, 'counts' | 'onSearchInstead'>
 }) {
   const facets = useFilterCounts(value)
   const block = {
@@ -93,12 +89,6 @@ function MenuBody({
 
   return (
     <>
-      {menu === 'where' && (
-        <>
-          <WhereFilter {...where} counts={facets?.counts.format} onSearchInstead={focusSearch} />
-          <FormatFilter {...block} />
-        </>
-      )}
       {menu === 'when' && (
         <>
           <DayFilter {...block} />
@@ -138,7 +128,7 @@ function FilterMenu({
         <Button
           {...props}
           {...buttonLook(variant, filled)}
-          className={clsx('max-w-56', variant === 'inline' && !filled && 'border-gray-6')}
+          className={clsx('max-w-56', buttonLook(variant, filled).className)}
           radius="full"
         >
           <span className="min-w-0 truncate">
@@ -163,29 +153,173 @@ function FilterMenu({
 }
 
 /**
- * The filters on a computer: Where, When and Language, each a button whose menu asks the phone's
- * own questions (`shownGroups`) from the same blocks. They read and write the URL
- * (`useFilterEditor`), and every tap applies at once. A button with an answer is filled and names
- * it ("Tue · Evening"); Where names the place in scope, as an answer where a place was searched.
+ * The Filters button a toolbar shows where the row would not fit, and the modal it opens: the
+ * filter drawer's questions and footer, writing the URL on every tap as the row does. Closing
+ * leaves the visitor on the list the answers already narrowed.
  */
-export function FilterMenus({ variant = 'inline' }: FilterMenusProps) {
+function FilterPanelButton() {
   const { t } = useLocale()
-  const { filters: value, write: onChange, clear: onClear, where } = useFilterEditor('buttons')
-  const [searchParams] = useSearchParams()
-  const center = parseCenter(searchParams.get('center'))
-  const nearMe = useNearVisitor(center)
+  const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
+  const [open, setOpen] = useState(false)
+  const { count, label } = useFiltersLabel(ignoringRegion(useEventFilters()))
+
+  return (
+    <>
+      <Button {...buttonLook('inline', count > 0)} radius="full" onClick={() => setOpen(true)}>
+        <Funnel aria-hidden size={16} />
+        <span className="literal-count">{label}</span>
+      </Button>
+      <Modal open={open} onOpenChange={setOpen}>
+        <ModalContent closeLabel={t('common.chrome.close')} title={t('filters.chrome.title')}>
+          {/* Mounted only while open, so the live counts are taken only while someone chooses. */}
+          <FilterPanel
+            value={value}
+            onChange={onChange}
+            onClear={onClear}
+            onDone={() => setOpen(false)}
+          />
+        </ModalContent>
+      </Modal>
+    </>
+  )
+}
+
+/**
+ * Every question at once, over a foot that clears them or names the answer to remove. With
+ * `onDone` the foot also closes onto the classes; the side panel has none, since the list it
+ * narrows is already beside it. `compact` is the side panel's narrower form (`SearchFilters`).
+ */
+function FilterPanel({
+  value,
+  onChange,
+  onClear,
+  onDone,
+  compact,
+}: {
+  value: EventFilters
+  onChange: (next: EventFilters) => void
+  onClear: () => void
+  onDone?: () => void
+  compact?: boolean
+}) {
+  const facets = useFilterCounts(value)
+
+  return (
+    <>
+      <ModalBody className="pb-4">
+        <SearchFilters compact={compact} facets={facets} value={value} onChange={onChange} />
+      </ModalBody>
+      <FilterFoot
+        facets={facets}
+        footer={(rows) => <ModalFooter className="flex-wrap items-center">{rows}</ModalFooter>}
+        value={value}
+        onChange={onChange}
+        onClear={onClear}
+        onDone={onDone}
+      />
+    </>
+  )
+}
+
+/**
+ * Every filter question open at once over the inline map's right side, for a page that asks for
+ * them there (`filters=panel`). Each tap applies at once, as the buttons' do, and the list beside
+ * the map is what they narrow, so the foot only clears. With `onHide`, a quiet Hide in its corner folds it
+ * away (`FilterSideButton` brings it back).
+ */
+export function FilterSidePanel({
+  onHide,
+  hideRef,
+}: {
+  onHide?: () => void
+  hideRef?: Ref<HTMLButtonElement>
+}) {
+  const { t } = useLocale()
+  const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
+  const titleId = useId()
+  const hideId = useId()
+
+  return (
+    <aside
+      aria-labelledby={titleId}
+      // `min-h-0`, so its questions scroll inside whatever caps its height.
+      className="flex min-h-0 flex-col rounded-2xl border border-divider bg-background text-foreground shadow-lg"
+    >
+      <div
+        className={clsx(
+          'flex shrink-0 items-center justify-between gap-2 ps-4 pb-1',
+          onHide ? 'pe-2 pt-2' : 'pe-4 pt-3',
+        )}
+      >
+        <p className="text-base font-semibold" id={titleId}>
+          {t('filters.chrome.title')}
+        </p>
+        {onHide && (
+          <Button
+            ref={hideRef}
+            // "Hide Filters": the word alone would not say what goes.
+            aria-labelledby={`${hideId} ${titleId}`}
+            color="neutral"
+            size="sm"
+            variant="ghost"
+            onClick={onHide}
+          >
+            <PanelRightClose aria-hidden className="rtl:-scale-x-100" size={16} />
+            <span id={hideId}>{t('filters.chrome.hide')}</span>
+          </Button>
+        )}
+      </div>
+      <FilterPanel compact value={value} onChange={onChange} onClear={onClear} />
+    </aside>
+  )
+}
+
+/**
+ * The side panel folded away: a Filters button over the map, counting the answers, that opens it
+ * again. In the map's control corner, so the credits stay under it.
+ */
+export function FilterSideButton({
+  onShow,
+  ref,
+}: {
+  onShow: () => void
+  ref?: Ref<HTMLButtonElement>
+}) {
+  const { count, label } = useFiltersLabel(ignoringRegion(useEventFilters()))
+
+  return (
+    <Button
+      ref={ref}
+      color={count > 0 ? 'primary' : 'neutral'}
+      radius="full"
+      size="sm"
+      variant="floating"
+      onClick={onShow}
+    >
+      <Funnel aria-hidden size={16} />
+      <span className="literal-count">{label}</span>
+    </Button>
+  )
+}
+
+/**
+ * The filters on a computer: Online, pressed to show only online classes, then When and Language,
+ * each a button whose menu asks the phone's own questions (`shownGroups`) from the same blocks.
+ * Where is the place search's question, not theirs. They read and write the URL
+ * (`useFilterEditor`), and every tap applies at once. A button with an answer is filled and names
+ * it ("Tue · Evening").
+ */
+export function FilterMenus({
+  variant = 'inline',
+  fit = false,
+  collapse = false,
+}: FilterMenusProps) {
+  const { t } = useLocale()
+  const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
   const scope = useFilterScope(value)
   const labels = useFilterLabels(value)
-  const regionName = usePlaceName(value.region)
-  const menu = { value, onChange, where }
+  const menu = { value, onChange }
 
-  // A searched place or Near me is an answer; a place page names its place without being one.
-  const place = center
-    ? nearMe
-      ? t('filters.where.near_me')
-      : searchedPlaceName(searchParams.get('q'))
-    : regionName
-  const whereSummary = summarize([place, labels.format])
   const whenCount =
     value.daysOfWeek.length +
     value.timeOfDay.length +
@@ -197,48 +331,54 @@ export function FilterMenus({ variant = 'inline' }: FilterMenusProps) {
       ? t('filters.when.count', { count: whenCount })
       : summarize([labels.days, labels.time, labels.cadence, labels.dates])
   const offers = scopeOffers(value, scope ?? [])
+  // In person is not offered here, though a link or the phone's Filters can ask for it: then
+  // Online stays unpressed, and Clear undoes it.
+  const online = value.format === 'online'
 
   // Clear leads a row that ends on the right, in either variant, so its arrival moves nothing
   // already there (a button whose menu is open must not slide out from under the pointer), and in
-  // a toolbar it is not read as the view's own close button in the corner.
-  const clear = hasActiveFilters({ ...value, region: null }) && (
-    <HoverLabel text={t('filters.chrome.clear')}>
-      <Button
-        isIconOnly
-        {...buttonLook(variant, false)}
-        aria-label={t('filters.chrome.clear')}
-        className={clsx(variant === 'inline' && 'border-gray-6')}
-        radius="full"
-        onClick={onClear}
-      >
-        <X aria-hidden size={variant === 'floating' ? 18 : 16} />
-      </Button>
-    </HoverLabel>
+  // a toolbar it is not read as the view's own close button in the corner. A fitted row starts on
+  // the left where the embed stacks, so there Clear ends it instead, for the same reason.
+  const clear = hasActiveFilters(ignoringRegion(value)) && (
+    <span className={clsx('flex', fit && '@max-sy-cols:order-last')}>
+      <HoverLabel text={t('filters.chrome.clear')}>
+        <Button
+          isIconOnly
+          {...buttonLook(variant, false)}
+          aria-label={t('filters.chrome.clear')}
+          radius="full"
+          onClick={onClear}
+        >
+          <X aria-hidden size={variant === 'floating' ? 18 : 16} />
+        </Button>
+      </HoverLabel>
+    </span>
   )
 
-  return (
+  const row = (
     <div
       aria-label={t('filters.chrome.title')}
-      // On the map the row is part of Mapbox's control corner (`MapControls`), which places it.
+      // On the map the row is part of Mapbox's control corner (`MapCorner`), which places it.
       // ⚠ Its widest is the map (`100cqw`, the map is the size container) less the side panel
       // (`DRAWER_W_PX`, its 16px inset and a 16px gap) and the control corner's own 16px margin,
       // so it wraps rather than running under the panel. `font-sans` undoes the map's own Helvetica.
       className={clsx(
-        'flex flex-wrap items-center justify-end gap-2',
-        variant === 'floating' && 'max-w-[calc(100cqw-var(--sy-drawer-w,352px)-48px)] font-sans',
+        'flex items-center justify-end gap-2',
+        fit ? 'flex-nowrap' : 'flex-wrap',
+        variant === 'floating' && 'max-w-[calc(100cqw-var(--sy-drawer-w,384px)-48px)] font-sans',
       )}
       role="group"
     >
       {clear}
-      {(where.searchable || offers.format || value.region) && (
-        <FilterMenu
-          filled={Boolean(center) || value.format !== 'any'}
-          label={t('filters.where.label')}
-          summary={whereSummary}
-          variant={variant}
+      {offers.format && (
+        <Button
+          {...buttonLook(variant, online)}
+          aria-pressed={online}
+          radius="full"
+          onClick={() => onChange({ ...value, format: online ? 'any' : 'online' })}
         >
-          <MenuBody {...menu} menu="where" />
-        </FilterMenu>
+          {t('common.format.online')}
+        </Button>
       )}
       <FilterMenu label={t('filters.when.label')} summary={whenSummary} variant={variant}>
         <MenuBody {...menu} menu="when" />
@@ -256,6 +396,71 @@ export function FilterMenus({ variant = 'inline' }: FilterMenusProps) {
           <MenuBody {...menu} menu="language" />
         </FilterMenu>
       )}
+    </div>
+  )
+
+  return fit ? (
+    <FitOrCollapse collapse={collapse} collapsed={<FilterPanelButton />} row={row} />
+  ) : (
+    row
+  )
+}
+
+/**
+ * The row where it fits its box on one line, and the one Filters button where it would not, so
+ * the toolbar never wraps. What fits is a question of the row's own width, which its answers
+ * change ("Tue, Wed · Evening"), so no container breakpoint can ask it: a hidden copy of the row,
+ * at its natural width, is measured against the box, and says when there is room again once the
+ * button has taken the row's place. Measured in a layout effect, so no frame shows the wrong one.
+ */
+function FitOrCollapse({
+  row,
+  collapsed,
+  collapse,
+}: {
+  row: ReactNode
+  collapsed: ReactNode
+  collapse: boolean
+}) {
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const [probe, setProbe] = useState<HTMLDivElement | null>(null)
+  const [fits, setFits] = useState(true)
+
+  useLayoutEffect(() => {
+    if (collapse || !box || !probe) return
+    const read = () => setFits(probe.offsetWidth <= box.clientWidth)
+
+    read()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(read)
+
+    observer.observe(box)
+    observer.observe(probe)
+
+    return () => observer.disconnect()
+  }, [collapse, box, probe])
+
+  return (
+    // ⚠ Inline-size containment, so the box's width is only what its parent leaves it: sized by
+    // its content, the one-line row would be the toolbar's narrowest width, and the page would
+    // widen to hold it. Not `contain: layout`, which would re-parent the fixed layer. Over a map
+    // strip as wide as the page, on a phone, it starts at its left edge, where the list below
+    // starts; beside a list, it ends over the map's right.
+    <div
+      ref={setBox}
+      className="relative flex min-w-0 flex-1 justify-start [contain:inline-size] @min-sy-cols:justify-end"
+    >
+      {/* Clipped to the box, so a copy wider than the page cannot widen it. Left unmounted while
+          collapsed: the button holds the row's place whatever the probe would answer, and under
+          the phone crossing that is every render. */}
+      {!collapse && (
+        <div aria-hidden inert className="invisible absolute inset-0 overflow-hidden">
+          <div ref={setProbe} className="w-max">
+            {row}
+          </div>
+        </div>
+      )}
+      {fits && !collapse ? row : collapsed}
     </div>
   )
 }

@@ -28,5 +28,9 @@
   "share": {
     "share_on": "Distribuie pe %{platform}",
     "qr_code": "Cod QR pentru %{title}"
+  },
+  "submit": {
+    "progress_label": "Progres",
+    "last_date": "Ultimul curs"
   }
 }

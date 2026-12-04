@@ -1556,7 +1556,7 @@ export interface Region {
    */
   parent?: (number | null) | Region;
   /**
-   * Managers responsible for this region.
+   * Managers responsible for this region. Type an email address to invite someone who has no account yet.
    */
   managers?: (number | Manager)[] | null;
   /**
@@ -1608,7 +1608,7 @@ export interface Region {
    */
   generateSlug?: boolean | null;
   /**
-   * Stable identifier for Atlas routing (auto-generated from name).
+   * Stable identifier for Atlas routing (auto-generated from name). A country must use its two-letter ISO code.
    */
   slug: string;
   breadcrumbs?:
@@ -1952,7 +1952,7 @@ export interface Event {
     questions?: boolean | null;
   };
   /**
-   * Manager responsible for verifying this event. Assigning one to an unverified or denied event adopts it: that verifies the listing and publishes it.
+   * Manager responsible for verifying this event. Type an email address to invite someone who has no account yet. Assigning a manager to an unverified or denied event adopts it: that verifies the listing and publishes it.
    */
   manager?: (number | null) | Manager;
   verificationStage:
@@ -2775,6 +2775,10 @@ export interface ClientCanonicalVerification {
     mount: string;
     widgetVersion: number;
     at: string;
+    tooSmall?: {
+      width: number;
+      height: number;
+    };
   } | null;
   failureCount: number;
   releasedAt?: string;
@@ -3049,7 +3053,7 @@ export interface Meditation {
   /**
    * Choose an image tagged “meditation”.
    */
-  thumbnail: number | Image;
+  thumbnail?: (number | null) | Image;
   type: 'daily' | 'lesson';
   /**
    * Shows which categories use this meditation for each time of day. Managed from the Categories collection.
@@ -8879,7 +8883,6 @@ export interface SyAtlasTranslation {
   id: number;
   common?: {
     chrome?: SyAtlasTranslationsCommonChromeStrings;
-    settings?: SyAtlasTranslationsCommonSettingsStrings;
     format?: SyAtlasTranslationsCommonFormatStrings;
     form?: SyAtlasTranslationsCommonFormStrings;
     form_errors?: SyAtlasTranslationsCommonFormErrorsStrings;
@@ -8993,21 +8996,6 @@ export interface SyAtlasTranslationsCommonChromeStrings {
   widget_label?: string;
   [k: string]: unknown;
 }
-export interface SyAtlasTranslationsCommonSettingsStrings {
-  /**
-   * Theme row: follow the operating system’s light/dark setting.
-   */
-  theme_auto?: string;
-  /**
-   * Theme row: always dark.
-   */
-  theme_dark?: string;
-  /**
-   * Theme row: always light.
-   */
-  theme_light?: string;
-  [k: string]: unknown;
-}
 export interface SyAtlasTranslationsCommonFormatStrings {
   /**
    * Format word for a class held online: the Online filter option, the where-line badge on a class, and the badge on a calendar entry.
@@ -9114,7 +9102,7 @@ export interface SyAtlasTranslationsCommonErrorsStrings {
 }
 export interface SyAtlasTranslationsCommonReportStrings {
   /**
-   * Settings row, error-fallback action, and the report modal’s heading.
+   * Error-fallback action, and the report modal’s heading.
    */
   title?: string;
   /**
@@ -10664,7 +10652,6 @@ export interface SyAtlasTranslationsSelect<T extends boolean = true> {
     | T
     | {
         chrome?: T;
-        settings?: T;
         format?: T;
         form?: T;
         form_errors?: T;
@@ -11246,4 +11233,24 @@ export interface SplashBlock {
  */
 export interface Auth {
   [k: string]: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ReadinessMarker".
+ */
+export interface ReadinessMarker {
+  /**
+   * Contract version of this JSON's shape — stored as `widgetVersion`.
+   */
+  v: number;
+  routing: 'query' | 'path';
+  topLevel: boolean;
+  urlWritable: boolean;
+  /**
+   * The element's box, in whole pixels, while it is too small for the inline atlas to browse in; `null` while it fits, and **absent** until the widget has measured it.
+   */
+  tooSmall?: {
+    width: number;
+    height: number;
+  } | null;
 }

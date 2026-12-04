@@ -1,13 +1,17 @@
 import type { EventSlim } from '@/types'
+import type { OnlinePlace } from '@/lib/shape'
 import type { MapController } from './use-map-controller'
 
-import { type ReactNode, useEffect, useMemo } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react'
 import { bboxPolygon } from '@turf/bbox-polygon'
 
 import { MapControllerContext } from './use-map-controller'
 
 import { useMapbox, usePaddingState } from '@/hooks/use-mapbox'
-import { useSheetCover, useViewState } from '@/config/store'
+import { useOnlinePlaces } from '@/hooks/use-online-places'
+import { type MapPoint, useSheetCover, useViewState } from '@/config/store'
+import { VAGUE_RADIUS_KM } from '@/components/organisms/Mapbox/layers'
+import { approxBounds } from '@/lib/geo'
 import { MIN_MAP_STRIP_PX, SHEET_OPEN_PX, WidgetWidthContext, useIsWide } from '@/config/responsive'
 import { eventFrameZoom, hasMapPoint, worldViewCamera } from '@/lib/camera'
 import { hasApproximatePlace, isOnline } from '@/lib/shape'
@@ -19,8 +23,8 @@ import { frameElement } from '@/lib/overlay'
 // `DrawerStack` resolves from its active snap and hands over (`useSheetCover`).
 //
 // **`DRAWER_W_PX` is one half of a pair. See the other half before you change it.**
-// The drawer's actual width comes from a `352px` fallback baked into its Tailwind classes.
-// That fallback is `w-[var(--sy-drawer-w,352px)]`, in `components/atoms/Drawer/Drawer.tsx`.
+// The drawer's actual width comes from a `384px` fallback baked into its Tailwind classes.
+// That fallback is `w-[var(--sy-drawer-w,384px)]`, in `components/atoms/Drawer/Drawer.tsx`.
 // A class string cannot read a value from this file, because the Tailwind JIT scanner needs a literal.
 // So you must keep the two values in step by hand.
 // Moving only one value throws no error.
@@ -35,7 +39,7 @@ import { frameElement } from '@/lib/overlay'
 // Reading the resolved variable at runtime would cover that case.
 // This code rejects that approach, because it would put a DOM read in the map's hot path, to serve an override that is not a supported feature yet.
 // If a host is ever invited to set that variable, this is the constant that must start resolving it.
-const DRAWER_W_PX = 352
+const DRAWER_W_PX = 384
 // The phone sheet's open height is only a fallback (`SHEET_OPEN_PX`): the stack publishes what
 // the sheet actually covers. Padding for the peek alone centred a framed place on map the open
 // sheet hides, and on /fr/paris the classes listed first sat under it.
@@ -52,41 +56,61 @@ const EVENT_ZOOM = 15
 const VENUE_MAX_ZOOM = 13
 const AREA_MAX_ZOOM = 11.5
 const REGION_FIT_PADDING = 48
-// An online event has only an approximate location.
-// This frames it wide, at city or area level, when a deep link makes it the session entry point.
-const ONLINE_ZOOM = 7
-// An in-person class with no real place frames its neighbourhood, with its whole area in view.
-const VAGUE_ZOOM = 11
+// Room past a selected ring's edge, on top of the panel's own padding.
+const RING_FIT_PADDING = 16
 
-// This is the map point an event emphasizes: its stored coordinates.
-// It tags online events and in-person listings with no real place (`hasApproximatePlace`) as
-// `approximate`, which gives them a softer area sprite, and the second kind as `vague` too,
-// which is the only one with a neighbourhood to fly to.
-// It returns null when the event has no coordinates, since there is nothing to frame or highlight.
-// `frameEvent` and `highlightEvent` share this function, so both derive the point identically.
-// `frameEvent` commits the point to `selection` and moves the camera. `highlightEvent` only sets `hover`.
+type Bounds = [number, number, number, number]
+
+type PointedEvent = Pick<EventSlim, 'id' | 'address' | 'eventType' | 'inactive' | 'schedule'>
+
+// This is the map point an event emphasizes. `frameEvent` and `highlightEvent` share it, so both
+// derive the point identically: `frameEvent` commits it to `selection` and moves the camera,
+// `highlightEvent` only sets `hover`. It returns null when there is nothing to frame or highlight.
 //
-// `hasMapPoint` is the one test for whether those coordinates are there.
-// `useFrameEventOnTop` reads the same verdict to decide whether to fall back to the region.
-// A second test here could disagree with it, and then `frameEvent` would run and frame nothing.
-const eventPoint = (event: Pick<EventSlim, 'address' | 'eventType' | 'inactive' | 'schedule'>) => {
+// An online class stands at its place (`onlinePlaces`), whatever address it may still carry: the
+// map draws it there, so its selection must be there too. A class with a venue stands at its
+// stored point, and `hasMapPoint` is the one test for whether that is there — `useFrameEventOnTop`
+// reads the same verdict, and a second test here could disagree with it.
+const eventPoint = (
+  event: PointedEvent,
+  places: ReadonlyMap<number, OnlinePlace> | null | undefined,
+): MapPoint | null => {
+  if (isOnline(event)) {
+    const place = places?.get(event.id)
+
+    if (!place) return null
+    const [longitude, latitude] = place.point
+
+    return { latitude, longitude, kind: 'online', onVenue: place.onVenue }
+  }
   if (!hasMapPoint(event)) return null
 
   const { latitude, longitude } = event.address
 
-  const vague = hasApproximatePlace(event)
-
-  return { latitude, longitude, approximate: isOnline(event) || vague, vague }
+  // A class resting and one whose street names no place are one kind on the map (owner, 2026-12-03).
+  return hasApproximatePlace(event)
+    ? { latitude, longitude, kind: 'inactive' }
+    : { latitude, longitude }
 }
 
 /**
  * This is the Mapbox-backed camera provider.
  * It is split out of `use-map-controller.tsx`, so that module can stay free of `react-map-gl`.
  * See the warning at the top of that module.
- * The app reaches this provider only through the lazy `FullInterface`.
- * So a compact embed never loads this provider or mapbox-gl.
+ * The app reaches this provider only through the lazy interface modules, so the eager graph
+ * never loads this provider or mapbox-gl.
+ *
+ * `inline` is the inline embed's own map, which no drawer covers, so it writes no drawer padding:
+ * the store's margin-only default is its padding. A drawer's provider gives that default back
+ * when it unmounts or turns inline, so the expanded map's drawer padding cannot outlive it.
  */
-export function MapboxControllerProvider({ children }: { children: ReactNode }) {
+export function MapboxControllerProvider({
+  children,
+  inline = false,
+}: {
+  children: ReactNode
+  inline?: boolean
+}) {
   const { mapbox, padding, moveMap, fitBounds, isPointVisible, flyTo } = useMapbox()
   const setPadding = usePaddingState((s) => s.setPadding)
   const setSelection = useViewState((s) => s.setSelection)
@@ -94,21 +118,26 @@ export function MapboxControllerProvider({ children }: { children: ReactNode }) 
   const setBoundary = useViewState((s) => s.setBoundary)
   const sheetCover = useSheetCover((s) => s.bottom)
   // This is the box the map actually occupies.
-  // It is the frame when a contained embed, or the compact card's expanded dialog, has taken the containing block. See issue #169.
+  // It is the frame when the expanded dialog has taken the containing block. See issue #169.
   // Otherwise it is the viewport, which is what this value computed before frames existed.
   //
   // **This must be the same box `DrawerStack` measures.** This value pads the camera around the panel that box decides.
-  // Before #169, the viewport was that box by construction, because map mode spanned it.
-  // So reading `useIsWideViewport` agreed with it only by luck of a shared crossing.
-  // A contained 600px map breaks that agreement.
-  // The drawer becomes a bottom sheet, while a viewport read would still reserve 352px of camera on the left for a panel that is not there.
+  // A viewport read agrees with it only by luck of a shared crossing, and a frame breaks that agreement.
   //
   // So this provider is the one that measures it on a map, and provides the answer as `WidgetWidthContext` to the map and to `DrawerStack`, which reads it rather than measuring again.
-  // `MapFrame` publishes the frame in the layout phase, so the first render already measures it.
+  // The expanded dialog publishes the frame in the layout phase, so the first render already measures it.
+  // Inline it provides nothing: the inline column is the box there, and `DrawerStack` measures it.
   const isWide = useIsWide(frameElement())
+  // A ref, not a dependency: the controller's identity is what every view's framing effect keys
+  // on, so the places arriving must not re-frame them. `useFrameEventOnTop` keys on its own place.
+  const places = useRef<ReadonlyMap<number, OnlinePlace> | null | undefined>(undefined)
+
+  places.current = useOnlinePlaces()
 
   // Keep the drawer's known footprint out of the usable camera area.
   useEffect(() => {
+    if (inline) return
+
     const boxHeight = frameElement()?.clientHeight ?? window.innerHeight
     const sheet = Math.max(0, Math.min(sheetCover ?? SHEET_OPEN_PX, boxHeight - MIN_MAP_STRIP_PX))
 
@@ -118,7 +147,26 @@ export function MapboxControllerProvider({ children }: { children: ReactNode }) 
       top: MAP_MARGIN,
       bottom: MAP_MARGIN + (isWide ? 0 : sheet),
     })
-  }, [isWide, sheetCover, setPadding])
+  }, [inline, isWide, sheetCover, setPadding])
+
+  // Its own effect, so the default comes back when the drawer padding stops and at no other time.
+  // Sharing the effect above restored it on every `isWide` and `sheetCover` change — twice per
+  // sheet drag.
+  useEffect(() => {
+    if (inline) return
+
+    return () => setPadding(usePaddingState.getInitialState().padding)
+  }, [inline, setPadding])
+
+  // The selected ring (`selectedRingLayer`) with room around it, so its edge never meets the map's.
+  const frameRing = useCallback(
+    (point: MapPoint) =>
+      fitBounds(approxBounds([point.longitude, point.latitude], VAGUE_RADIUS_KM) as Bounds, {
+        maxZoom: EVENT_ZOOM,
+        padding: RING_FIT_PADDING,
+      }),
+    [fitBounds],
+  )
 
   const controller = useMemo<MapController>(
     () => ({
@@ -143,7 +191,7 @@ export function MapboxControllerProvider({ children }: { children: ReactNode }) 
         }
       },
       frameEvent(event, opts) {
-        const point = eventPoint(event)
+        const point = eventPoint(event, places.current)
 
         if (!point) return
 
@@ -153,20 +201,27 @@ export function MapboxControllerProvider({ children }: { children: ReactNode }) 
         // So a genuine pin click at a detail zoom keeps that zoom.
         // A deep link, a wide-view click, or an off-screen click still eases in.
         const zoom = eventFrameZoom({
-          online: isOnline(event),
           visible: isPointVisible(point.longitude, point.latitude),
           atDetailZoom: (mapbox?.getZoom() ?? 0) >= VENUE_MAX_ZOOM,
           isEntry: opts?.isEntry ?? false,
-          eventZoom: point.approximate ? VAGUE_ZOOM : EVENT_ZOOM,
-          onlineZoom: ONLINE_ZOOM,
+          eventZoom: EVENT_ZOOM,
         })
 
+        if (zoom == null) return
+        // A class with no real place fits its ring, so the whole area it stands for is in view.
+        if (point.kind) frameRing(point)
         // This flies in as one smooth arc, through Mapbox's `flyTo`.
         // The zoom happens near the target, not while the event is still crossing the screen.
-        if (zoom != null) flyTo([point.longitude, point.latitude], zoom)
+        else flyTo([point.longitude, point.latitude], zoom)
       },
       highlightEvent(event) {
-        setHover(event ? eventPoint(event) : null)
+        setHover(event ? eventPoint(event, places.current) : null)
+      },
+      framePlace(point) {
+        setSelection(point)
+        // A place with no venue frames its area, as a class with no real place does.
+        if (point.kind) frameRing(point)
+        else flyTo([point.longitude, point.latitude], EVENT_ZOOM)
       },
       frameSearch({ bbox, center }) {
         // **The framing call owns the emphasized point, not a view's unmount.**
@@ -227,12 +282,17 @@ export function MapboxControllerProvider({ children }: { children: ReactNode }) 
       setSelection,
       setHover,
       setBoundary,
+      frameRing,
     ],
   )
 
-  return (
-    <WidgetWidthContext.Provider value={isWide}>
-      <MapControllerContext.Provider value={controller}>{children}</MapControllerContext.Provider>
-    </WidgetWidthContext.Provider>
+  const provided = (
+    <MapControllerContext.Provider value={controller}>{children}</MapControllerContext.Provider>
+  )
+
+  return inline ? (
+    provided
+  ) : (
+    <WidgetWidthContext.Provider value={isWide}>{provided}</WidgetWidthContext.Provider>
   )
 }

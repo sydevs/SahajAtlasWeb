@@ -164,8 +164,7 @@ or HTML descriptions — the client derives all of these:
 - **`getEvents`** → the whole matching set from the feed, sorted by
   `@turf/distance`, **uncapped** (like `getCalendarEvents`). Do not reintroduce a
   `.slice()` here: an earlier cap truncated the pool _before_ the client-side sort,
-  so `?sort=soonest` only ranked within the nearest 50 and match #51 was
-  permanently unreachable. Treat paging as a render budget, not a network one — the
+  so the order ranked only the nearest 50 and match #51 was permanently unreachable. Treat paging as a render budget, not a network one — the
   feed fetches once and the results list reveals it a page at a time
   (`revealRows`, `src/lib/shape/reveal.ts`).
 - **`getEvent`** → raw `/api/events/:id` (depth 1, region plus images populated).

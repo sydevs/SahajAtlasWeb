@@ -95,6 +95,35 @@ const PIXEL = Buffer.from(
  * the cluster counts. The app adds its own source and registers its own marker images, so
  * nothing here stands in for anything a spec asserts on.
  */
+/**
+ * One address suggestion, for the add-a-class flow's place field. Shaped as the Geocoding v6
+ * `forward` response `@mapbox/search-js-core` parses, so a pick reaches `featureToPlace` as a
+ * real one would.
+ */
+const GEOCODE_ADDRESS = {
+  type: 'FeatureCollection',
+  features: [
+    {
+      type: 'Feature',
+      id: 'dXJuOm1ieGFkcjoxMjM0',
+      geometry: { type: 'Point', coordinates: [-0.1515, 51.4452] },
+      properties: {
+        mapbox_id: 'dXJuOm1ieGFkcjoxMjM0',
+        feature_type: 'address',
+        name: '17 Ramsden Road',
+        full_address: '17 Ramsden Road, London SW12 8QX, United Kingdom',
+        coordinates: { longitude: -0.1515, latitude: 51.4452 },
+        context: {
+          postcode: { name: 'SW12 8QX' },
+          place: { mapbox_id: 'dXJuOm1ieHBsYzpBUVRC', name: 'London' },
+          region: { mapbox_id: 'dXJuOm1ieHBsYzpBVFk=', region_code_full: 'GB-ENG' },
+          country: { mapbox_id: 'dXJuOm1ieHBsYzpJdTA', country_code: 'GB' },
+        },
+      },
+    },
+  ],
+}
+
 const MAP_STYLE = {
   version: 8,
   name: 'Browser lane',
@@ -126,6 +155,8 @@ const answerSahajCloudRoute: Answer = async (url, request) => {
 
 const answerMapbox: Answer = (url) => {
   if (url.hostname === 'events.mapbox.com') return { status: 204 }
+  // The place-search element posts its own telemetry here, not to `events.mapbox.com`.
+  if (url.pathname.startsWith('/events/v2')) return { status: 204 }
   if (url.hostname !== 'api.mapbox.com') return undefined
   if (url.pathname.startsWith('/styles/v1/')) return json(MAP_STYLE)
   // An empty protobuf is a valid glyph range with no glyphs in it: counts render blank, and
@@ -134,6 +165,7 @@ const answerMapbox: Answer = (url) => {
     return { contentType: 'application/x-protobuf', body: Buffer.alloc(0) }
   }
   if (url.pathname.startsWith('/map-sessions/v1')) return json({})
+  if (url.pathname.startsWith('/search/geocode/v6/')) return json(GEOCODE_ADDRESS)
 
   return undefined
 }

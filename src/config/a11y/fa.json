@@ -28,5 +28,9 @@
   "share": {
     "share_on": "اشتراک‌گذاری در %{platform}",
     "qr_code": "کد QR برای %{title}"
+  },
+  "submit": {
+    "progress_label": "پیشرفت",
+    "last_date": "آخرین کلاس"
   }
 }

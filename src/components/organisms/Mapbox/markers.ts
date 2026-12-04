@@ -2,6 +2,7 @@ import type { MapRef } from 'react-map-gl/mapbox'
 
 import {
   buildPalette,
+  darkenForWhite,
   DEFAULT_SEEDS,
   HOVER_STEP,
   scaleHex,
@@ -131,6 +132,57 @@ const cluster = (fill: string, ring: string, ratio: number): MarkerImage =>
     ratio,
   )
 
+// The area marker: a listing with no point of its own — a place's online classes, or one with no
+// real place — as the cluster bubble, smaller and carrying a glyph rather than a count,
+// so it never reads as a cluster. Lucide's own paths (ISC), stroked as the interface draws them.
+const AREA_SIZE = 0.8
+// The glyph is always white, a graphic needing WCAG's 3:1, so a fill too light for it is darkened
+// to carry it. ⚠ The ladder's bubble fills all reach 3:1 today (`markers.test.ts` holds that for
+// pale brands too), so this guards a palette change rather than changing any fill now.
+const GLYPH_CONTRAST = 3
+
+const AREA_GLYPHS = {
+  // Lucide `monitor`: a class you join from a screen.
+  online:
+    '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+  // Lucide `moon`: a class with no real place — resting, meeting only on request, or at a street
+  // that names no place, which the map treats alike.
+  inactive: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+} as const
+
+// A selected area marker draws at full size: its layer scales it up as the selected bubble's does.
+const area = (
+  fill: string,
+  ring: string,
+  glyph: string,
+  ratio: number,
+  size = AREA_SIZE,
+): MarkerImage =>
+  svg(
+    38,
+    38,
+    `<circle cx="19" cy="19" r="19" fill="${ring}" fill-opacity="${RING_OPACITY}"/>
+  <circle cx="19" cy="19" r="13.8" fill="${darkenForWhite(fill, GLYPH_CONTRAST)}"/>
+  <g transform="translate(10 10) scale(0.75)" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>`,
+    ratio,
+    size,
+  )
+
+/** What a listing with no point of its own is, which its area marker's glyph says. */
+export type AreaKind = keyof typeof AREA_GLYPHS
+
+/** The area markers' image ids, by what the listing is (`layers.ts`). */
+export const AREA_MARKER_IDS = {
+  online: 'sy-area-online',
+  inactive: 'sy-area-inactive',
+} as const satisfies Record<AreaKind, string>
+
+/** The same, selected and hovered: the selected bubble's colours, the glyph kept. */
+export const SELECTED_AREA_MARKER_IDS = {
+  online: 'sy-area-online-selected',
+  inactive: 'sy-area-inactive-selected',
+} as const satisfies Record<AreaKind, string>
+
 /** Marker image ids — referenced by `icon-image` in `layers.ts`. */
 export const MARKER_IDS = {
   point: 'sy-point',
@@ -232,6 +284,23 @@ export function markerImages(
     [pointSelected, pin(colors[pointSelected].fill, edge, ratio)],
     [bubble, cluster(colors[bubble].fill, colors[bubble].ring, ratio)],
     [clusterSelected, cluster(colors[clusterSelected].fill, colors[clusterSelected].ring, ratio)],
+    // The bubble's own colours: a listing with no point is a lighter mark of the same kind.
+    ...(Object.keys(AREA_GLYPHS) as AreaKind[]).flatMap((kind) => [
+      [
+        AREA_MARKER_IDS[kind],
+        area(colors[bubble].fill, colors[bubble].ring, AREA_GLYPHS[kind], ratio),
+      ] as const,
+      [
+        SELECTED_AREA_MARKER_IDS[kind],
+        area(
+          colors[clusterSelected].fill,
+          colors[clusterSelected].ring,
+          AREA_GLYPHS[kind],
+          ratio,
+          1,
+        ),
+      ] as const,
+    ]),
   ])
 }
 

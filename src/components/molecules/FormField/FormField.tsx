@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react'
 import clsx from 'clsx'
 import { useTranslation } from 'react-i18next'
+import { TriangleAlert } from 'lucide-react'
 
 /**
  * The `aria-describedby` target for a field's error text. The id
@@ -49,48 +50,60 @@ type FieldTarget =
   | { as?: undefined; htmlFor?: string; name?: string }
   | { as: 'fieldset'; name: string; htmlFor?: never }
 
-export type FormFieldProps = FieldTarget & {
-  label: ReactNode
-  /** Appends the required marker to the label. The caller still marks the control. */
-  required?: boolean
-  /** Marks a field that may be left empty, "(optional)" after its label, in a form where every
-   *  unmarked field is needed. */
-  optional?: boolean
-  /** Supporting copy under the control. The error replaces it while one is showing. */
-  help?: ReactNode
-  error?: ReactNode
-  /**
-   * Whether the error announces itself when it appears (`role="alert"`).
-   * This is on by default, because the failure this exists to prevent is
-   * silence.
-   *
-   * Turn it OFF for a form that validates as the viewer types. A live
-   * region speaks on mutation. So under `mode: 'onChange'`, the first
-   * character of an email address summons an assertive "Enter a valid
-   * email address" over whatever the reader was doing, an interruption
-   * that reports nothing but a half-typed field. Such a form needs no
-   * announcement anyway, if it gates its submit on validity, because it
-   * has no failed submit to announce (`ReportIssueForm` is exactly that
-   * shape).
-   */
-  announceError?: boolean
-  /**
-   * A small "Clear" link at the end of the label row, which resets just this field. Absent by
-   * default. While `active` is false it is hidden but keeps its place, so it cannot move the row.
-   */
-  clear?: { label: string; active: boolean; onClear: () => void }
-  /**
-   * The control, or a function that receives its wiring ({@link FieldControlProps}) — the id,
-   * `aria-labelledby`, `aria-describedby`, `aria-required` and `isInvalid` — so no caller
-   * assembles them by hand.
-   */
-  children: ReactNode | ((control: FieldControlProps) => ReactNode)
-}
+/**
+ * Every form field is needed unless it says otherwise, so a needed field carries no marker and
+ * its control is `aria-required`, while one that may be left empty says "(optional)" after its
+ * label. ⚠ Whichever it says, the form's own validation must agree: a field without `optional`
+ * that may be sent empty, or one with it that refuses empty, tells the viewer something false.
+ *
+ * A filter's question narrows a search rather than asking for an answer, so it is `filter`:
+ * never marked and never required.
+ */
+type FieldNeed = { optional?: boolean; filter?: never } | { filter: true; optional?: never }
+
+export type FormFieldProps = FieldTarget &
+  FieldNeed & {
+    label: ReactNode
+    /** Supporting copy under the control. The error replaces it while one is showing. */
+    help?: ReactNode
+    /**
+     * A caution that never blocks — a detail that looks misplaced, a date that looks unlikely. It
+     * takes the help's place, in the warning colour, and an error takes its place in turn.
+     */
+    warning?: ReactNode
+    error?: ReactNode
+    /**
+     * Whether the error announces itself when it appears (`role="alert"`).
+     * This is on by default, because the failure this exists to prevent is
+     * silence.
+     *
+     * Turn it OFF for a form that validates as the viewer types. A live
+     * region speaks on mutation. So under `mode: 'onChange'`, the first
+     * character of an email address summons an assertive "Enter a valid
+     * email address" over whatever the reader was doing, an interruption
+     * that reports nothing but a half-typed field. Such a form needs no
+     * announcement anyway, if it gates its submit on validity, because it
+     * has no failed submit to announce (`ReportIssueForm` is exactly that
+     * shape).
+     */
+    announceError?: boolean
+    /**
+     * A small "Clear" link at the end of the label row, which resets just this field. Absent by
+     * default. While `active` is false it is hidden but keeps its place, so it cannot move the row.
+     */
+    clear?: { label: string; active: boolean; onClear: () => void }
+    /**
+     * The control, or a function that receives its wiring ({@link FieldControlProps}) — the id,
+     * `aria-labelledby`, `aria-describedby`, `aria-required` and `isInvalid` — so no caller
+     * assembles them by hand.
+     */
+    children: ReactNode | ((control: FieldControlProps) => ReactNode)
+  }
 
 /**
  * Label, control, and help or error: the shared shell for every form in the app — the
  * registration form, the report-issue form and adding or correcting a class. It exists as a
- * molecule, instead of a copy per form, so the required marker, the help-or-error precedence,
+ * molecule, instead of a copy per form, so the optional marker, the help-or-error precedence,
  * and above all the `aria-describedby` id convention are defined once.
  *
  * A single control is labelled by a `<label>`; a group (`as="fieldset"`) by a `<legend>`. Pass
@@ -104,9 +117,10 @@ export type FormFieldProps = FieldTarget & {
  */
 export function FormField({
   label,
-  required,
   optional,
+  filter,
   help,
+  warning,
   error,
   htmlFor,
   as,
@@ -118,7 +132,10 @@ export function FormField({
   const { t } = useTranslation()
   const group = as === 'fieldset'
   const key = htmlFor ?? name
-  const showHelp = Boolean(help) && !error
+  // A warning stands beside an error, which only replaces the help: each says something the other
+  // does not.
+  const note = warning ?? (error ? null : help)
+  const showHelp = Boolean(note)
   const control: FieldControlProps = {
     id: group ? undefined : htmlFor,
     'aria-labelledby': group ? fieldLabelId(key) : undefined,
@@ -126,13 +143,12 @@ export function FormField({
       [showHelp && fieldHelpId(key), Boolean(error) && fieldErrorId(key)]
         .filter(Boolean)
         .join(' ') || undefined,
-    'aria-required': required || undefined,
+    'aria-required': optional || filter ? undefined : true,
     isInvalid: Boolean(error),
   }
   const caption = (
     <>
       {label}
-      {required && ' *'}
       {optional && (
         <span className="font-normal text-gray-11"> ({t('common.chrome.optional')})</span>
       )}
@@ -203,11 +219,6 @@ export function FormField({
           </label>
         ))}
       {typeof children === 'function' ? children(control) : children}
-      {showHelp && (
-        <span className="text-xs text-gray-11" id={fieldHelpId(key)}>
-          {help}
-        </span>
-      )}
       {/* Two jobs sit here, and they are not the same one (issue #102).
 
           `id` is the aria-describedby target. So the error announces WITH the
@@ -237,6 +248,19 @@ export function FormField({
           role={announceError ? 'alert' : undefined}
         >
           {error}
+        </span>
+      )}
+      {/* Polite, so a warning that appears as the visitor types is heard once they pause. A
+          warning takes the contrast colour and a mark, never the error's red: it never stops the
+          form. */}
+      {showHelp && (
+        <span
+          aria-live="polite"
+          className={clsx('text-xs', warning ? 'flex gap-1 text-contrast-11' : 'text-gray-11')}
+          id={fieldHelpId(key)}
+        >
+          {warning && <TriangleAlert aria-hidden className="mt-px shrink-0" size={13} />}
+          {note}
         </span>
       )}
     </Root>

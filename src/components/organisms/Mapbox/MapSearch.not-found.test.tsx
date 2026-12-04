@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { GeocodingResponse } from '@mapbox/search-js-core'
 
-import { act } from 'react'
+import { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -45,6 +45,14 @@ const nothing = { features: [] } as unknown as GeocodingResponse
 let host: HTMLElement
 const status = () => host.querySelector('[role="status"]')?.textContent ?? ''
 
+// The field's text lives with its owner, so the test owns it the way `SearchField` and the Where
+// step do. Without that the typing below would never reach the field.
+function Host() {
+  const [text, setText] = useState('')
+
+  return <MapSearch value={text} onChange={setText} onSelect={() => {}} />
+}
+
 beforeEach(() => {
   vi.useFakeTimers()
   host = document.createElement('div')
@@ -52,7 +60,7 @@ beforeEach(() => {
   act(() =>
     createRoot(host).render(
       <MemoryRouter>
-        <MapSearch onSelect={() => {}} />
+        <Host />
       </MemoryRouter>,
     ),
   )
@@ -95,5 +103,43 @@ describe('MapSearch — "We couldn\'t find that place"', () => {
     type('Xqzvy')
 
     expect(status()).toBe('')
+  })
+})
+
+describe('MapSearch — putting the answer away', () => {
+  const wrapper = () => host.querySelector('[role="status"]')?.parentElement as HTMLElement
+  const settle = () => {
+    type('Xqzv')
+    answerNothing()
+    wait(300)
+  }
+
+  it('puts it away when focus leaves the field, and shows it again on return', () => {
+    settle()
+    expect(wrapper().hasAttribute('data-sy-search-open')).toBe(true)
+
+    act(() => {
+      wrapper().dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+    })
+    expect(status()).toBe('')
+    expect(wrapper().hasAttribute('data-sy-search-open')).toBe(false)
+
+    act(() => {
+      wrapper().dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    })
+    expect(status()).toBe(NOT_FOUND)
+  })
+
+  it('puts it away on Escape, and brings it back on the next keystroke that still finds nothing', () => {
+    settle()
+    act(() => {
+      wrapper().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(status()).toBe('')
+
+    type('Xqzvy')
+    answerNothing()
+    wait(300)
+    expect(status()).toBe(NOT_FOUND)
   })
 })

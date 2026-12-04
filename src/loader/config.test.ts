@@ -12,7 +12,7 @@ const at = (query: string, pageSearch = '') =>
 describe('parseConfig', () => {
   it('reads every documented parameter off the script URL', () => {
     const config = at(
-      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&atlas=/gb/london&gestures=cooperative',
+      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&atlas=/gb/london&filters=panel',
     )
 
     expect(config).toEqual({
@@ -23,7 +23,7 @@ describe('parseConfig', () => {
       routing: 'path',
       route: '/gb/london',
       routeFromPage: false,
-      cooperative: true,
+      filters: 'panel',
     })
   })
 
@@ -34,7 +34,7 @@ describe('parseConfig', () => {
       map: true,
       routing: 'query',
       routeFromPage: false,
-      cooperative: false,
+      filters: 'buttons',
     })
     expect(config.locale).toBeUndefined()
     expect(config.theme).toBeUndefined()
@@ -59,6 +59,8 @@ describe('parseConfig', () => {
     'secondary-color=%2300ff00',
     'mount=/map',
     'base-path=/gb/london',
+    // The inline map is a still picture since #466, so there is no gesture to share with the page.
+    'gestures=cooperative',
   ])('ignores the removed parameter %s', (param) => {
     const config = at(`?key=abc123&${param}`)
 
@@ -70,15 +72,19 @@ describe('parseConfig', () => {
       routing: 'query',
       route: undefined,
       routeFromPage: false,
-      cooperative: false,
+      filters: 'buttons',
     })
   })
 
-  // Opt-in by exact name, like `routing=path`: anything else leaves the map taking every gesture.
-  it.each(['', 'true', 'Cooperative', 'greedy', '1'])(
-    'reads gestures=%s as not cooperative',
+  it('reads filters=panel, every question open on the map', () => {
+    expect(at('?filters=panel').filters).toBe('panel')
+  })
+
+  // Only the named values ask for a panel: a misspelt or empty one keeps the buttons a host had.
+  it.each(['Panel', 'side', 'sidebar', 'column', 'buttons', '', 'true'])(
+    'keeps the filter buttons for filters=%s',
     (value) => {
-      expect(at(`?gestures=${value}`).cooperative).toBe(false)
+      expect(at(`?filters=${value}`).filters).toBe('buttons')
     },
   )
 
