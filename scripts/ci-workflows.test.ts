@@ -10,6 +10,7 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { satisfies } from 'semver'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { REPO_ROOT, readRepoSource } from '../src/test-support/repo-source'
@@ -78,6 +79,20 @@ const a11yGate = readRepoSource('scripts/check-a11y.mjs')
 
 /** The wrangler this repo pins, with any range prefix stripped. Two blocks below read it. */
 const pinnedWrangler = readPackage().devDependencies.wrangler.replace(/^[^\d]*/, '')
+
+/** Every workflow, by path from the repo root. Two blocks below walk all of them. */
+const WORKFLOWS = readdirSync(join(REPO_ROOT, '.github/workflows'))
+  .filter((name) => /\.ya?ml$/.test(name))
+  .map((name) => `.github/workflows/${name}`)
+
+/** Every `uses:` across them, with the comment beside it. Two blocks below read it. */
+const uses = WORKFLOWS.flatMap((file) =>
+  [
+    ...readRepoSource(file).matchAll(
+      /^[ \t]*(?:-[ \t]+)?uses:[ \t]*['"]?([^'"\s#]+)['"]?[ \t]*(#.*)?$/gm,
+    ),
+  ].map((m) => ({ ref: m[1], comment: m[2] ?? '' })),
+)
 
 describe('production-smoke.yml', () => {
   const lane = readRepoSource('.github/workflows/production-smoke.yml')
@@ -571,21 +586,46 @@ describe("ci.yml's gate job, on formatting", () => {
   })
 })
 
+// Nothing couples `.node-version` to the floor `package.json` declares, so CI installed an engine
+// this repo itself called unsupported for months — visible only as a `WARN Unsupported engine`
+// line in a green job nobody opens (#593). The Workers build image reads the same file
+// (`docs/rules/deployment.md`), so the pin is the whole lever and nothing else names a version.
+describe('the Node release every lane installs', () => {
+  const pinned = match(readRepoSource('.node-version'), /^(\d+\.\d+\.\d+)\s*$/)
+
+  // ⚠ This holds the pin against THIS repo's own declaration, whatever form it takes, and pnpm
+  // warns against every `engines.node` in the installed tree. What nothing here holds is the
+  // declaration against those: it is `payload@3.92.1`'s `^22.23.4 || >=24.22.1`, the tree's
+  // strictest range, copied across by hand. Re-read that range when either value moves — a
+  // declaration wider than it admits an engine a dependency refuses, and the warning returns.
+  it('names a release that satisfies the engines.node package.json declares', () => {
+    const declared: string = readPackage().engines.node
+
+    // An absent declaration is an empty range, which every version satisfies.
+    expect(declared, 'package.json declares no engines.node').toBeTruthy()
+
+    expect(satisfies(pinned, declared), `${pinned} does not satisfy ${declared}`).toBe(true)
+  })
+
+  // A step naming a version inline would take that one and leave the file behind, so the
+  // assertion above would hold while the lane ran something else. Counted, not read per step:
+  // keys come in any order, and a per-step filter drops what it cannot parse.
+  it('is the only place a workflow here names a Node version', () => {
+    const yaml = WORKFLOWS.map(readRepoSource).join('\n')
+    const setups = uses.filter(({ ref }) => ref.startsWith('actions/setup-node@')).length
+
+    // Zero would pass the equality below on nothing.
+    expect(setups).toBeGreaterThan(0)
+
+    expect([...yaml.matchAll(/^\s*node-version-file: \.node-version$/gm)]).toHaveLength(setups)
+    expect([...yaml.matchAll(/^\s*node-version:/gm)]).toHaveLength(0)
+  })
+})
+
 // A tag is a name its owner can move, and a workflow that names one runs whatever the tag points
 // at on the day — with this repository's secrets in reach. A commit SHA cannot move, so a new
 // release arrives only as a pull request somebody reads (`.github/dependabot.yml` opens it).
 describe('every workflow', () => {
-  const DIR = '.github/workflows'
-  const uses = readdirSync(join(REPO_ROOT, DIR))
-    .filter((name) => /\.ya?ml$/.test(name))
-    .flatMap((name) =>
-      [
-        ...readRepoSource(`${DIR}/${name}`).matchAll(
-          /^[ \t]*(?:-[ \t]+)?uses:[ \t]*['"]?([^'"\s#]+)['"]?[ \t]*(#.*)?$/gm,
-        ),
-      ].map((m) => ({ file: name, ref: m[1], comment: m[2] ?? '' })),
-    )
-
   // `sydevs/` is this organisation's own shared workflow, followed at `@main` on purpose, and a
   // `./` path is this repository at the commit under test. Everything else is somebody else's.
   const thirdParty = uses.filter(({ ref }) => !/^(sydevs\/|\.\/)/.test(ref))
@@ -633,6 +673,7 @@ describe('ci.yml light lane', () => {
       'docs/rules/deployment.md',
       'src/App.tsx',
       'package.json',
+      '.node-version',
       '.github/workflows/ci.yml',
       'scripts/ci-workflows.test.ts',
       'public/_headers',

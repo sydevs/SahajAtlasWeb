@@ -32,11 +32,36 @@ const parentAcross = (element: Element): Element | null => {
   return root instanceof ShadowRoot ? root.host : null
 }
 
+function ancestors(element: Element): Element[] {
+  const found: Element[] = []
+
+  for (let at = parentAcross(element); at; at = parentAcross(at)) found.push(at)
+
+  return found
+}
+
 /**
- * The colour the page shows behind `element`: every ancestor's background, out through the shadow
- * root to the host's page, laid over the next, down to the first opaque one, or over white, a
- * canvas's default. `null` where it cannot be known: an image or a gradient behind the widget has
- * no one colour to read on.
+ * What the page paints under `element`, topmost first, from its shadow host down: its
+ * ancestors, and the layers beside them a site builder paints its backgrounds in, which no ancestor
+ * walk reaches (Wix's `<wix-bg-image>`). `null` while its top is off screen. A layer that takes no
+ * pointer events is not in the stack.
+ */
+function layersUnder(element: Element): Element[] | null {
+  const root = element.getRootNode()
+  const outer = root instanceof ShadowRoot ? root.host : element
+  const { left, right, top } = element.getBoundingClientRect()
+  // Empty where the point is off screen.
+  const stack = outer.ownerDocument.elementsFromPoint((left + right) / 2, Math.max(top, 0) + 2)
+  const at = stack.indexOf(outer)
+
+  // ⚠ Never the element's own background, which is what the answer paints.
+  return at < 0 ? null : stack.slice(outer === element ? at + 1 : at)
+}
+
+/**
+ * The colour the page shows behind `element`: what is painted under it, laid over the next, down
+ * to the first opaque one, or over white, a canvas's default. `null` where it cannot be known: an
+ * image or a gradient behind the widget has no one colour to read on.
  */
 function backgroundBehind(
   element: Element,
@@ -44,10 +69,11 @@ function backgroundBehind(
 ): Rgba | null {
   const layers: Rgba[] = []
 
-  for (let at = parentAcross(element); at; at = parentAcross(at)) {
+  for (const at of layersUnder(element) ?? ancestors(element)) {
     const style = getComputedStyle(at)
 
-    if (style.backgroundImage !== 'none') return null
+    // A backdrop painted by an element of its own, rather than as a background.
+    if (style.backgroundImage !== 'none' || at.matches('img, video, canvas')) return null
     const layer = toRgba(style.backgroundColor, paint)
 
     if (!layer) return null
@@ -98,10 +124,22 @@ export function useHostSurface(box: HTMLElement | null): string | undefined {
       if (!frame) frame = win.requestAnimationFrame(() => ((frame = 0), read()))
     }
     const observer = new win.MutationObserver(reread)
+    // Read again once the box's top is on screen: off it, only its ancestors could be read.
+    const sighted =
+      typeof win.IntersectionObserver === 'undefined'
+        ? undefined
+        : new win.IntersectionObserver(
+            (entries) => {
+              if (entries.some((entry) => entry.isIntersecting)) reread()
+            },
+            { rootMargin: '0px 0px -8px 0px' },
+          )
+
+    sighted?.observe(box)
 
     // Every ancestor, out through the shadow root: a site's dark mode restyles its root, and a
     // section or a page builder repaints the element the widget sits in.
-    for (let at = parentAcross(box); at; at = parentAcross(at))
+    for (const at of ancestors(box))
       observer.observe(at, { attributeFilter: ['class', 'style', 'data-theme'] })
     const scheme = win.matchMedia?.('(prefers-color-scheme: dark)')
 
@@ -110,6 +148,7 @@ export function useHostSurface(box: HTMLElement | null): string | undefined {
     return () => {
       win.cancelAnimationFrame(frame)
       observer.disconnect()
+      sighted?.disconnect()
       scheme?.removeEventListener('change', reread)
     }
   }, [box, theme])

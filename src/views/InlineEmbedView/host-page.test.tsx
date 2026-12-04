@@ -10,7 +10,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { headerOffset, pageHasHeading, useGrowHost, useTooSmall } from './host-page'
+import { headerOffset, hostHeading, useGrowHost, useHostGutter, useTooSmall } from './host-page'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -68,13 +68,46 @@ describe('where the host says its header ends', () => {
   })
 })
 
-describe('whether the page has a main heading of its own', () => {
-  it('counts the host page’s own h1', () => {
+describe("the host page's own main heading", () => {
+  const heading = (width: number, height: number) => {
+    const element = Object.assign(document.createElement('h1'), { textContent: 'Classes' })
+
+    element.getBoundingClientRect = () => ({ width, height }) as DOMRect
+    document.body.prepend(element)
+
+    return element
+  }
+
+  it('counts an h1 on screen', () => {
     const element = host()
 
-    document.body.prepend(Object.assign(document.createElement('h1'), { textContent: 'Classes' }))
+    heading(320, 40)
 
-    expect(pageHasHeading(element)).toBe(true)
+    expect(hostHeading(element)).toBe('seen')
+  })
+
+  it('counts a visually hidden h1, which still names the page to a screen reader', () => {
+    const element = host()
+
+    heading(1, 1)
+
+    expect(hostHeading(element)).toBe('unseen')
+  })
+
+  it('ignores an h1 hidden from everyone', () => {
+    const element = host()
+
+    heading(0, 4664).style.visibility = 'hidden'
+
+    expect(hostHeading(element)).toBeNull()
+  })
+
+  it('ignores an h1 with no box, under display: none', () => {
+    const element = host()
+
+    heading(0, 0)
+
+    expect(hostHeading(element)).toBeNull()
   })
 
   it('ignores a server-rendered h1 inside the element, which the widget replaces', () => {
@@ -82,7 +115,70 @@ describe('whether the page has a main heading of its own', () => {
 
     element.append(Object.assign(document.createElement('h1'), { textContent: 'London' }))
 
-    expect(pageHasHeading(element)).toBe(false)
+    expect(hostHeading(element)).toBeNull()
+  })
+})
+
+describe("the space kept from the window's sides", () => {
+  // `globals.css` declares both on the theme root, and the gutter reads them there rather than
+  // carrying its own copy, so without them there is nothing to read and no gutter to keep.
+  beforeEach(() => {
+    document.documentElement.style.setProperty('--container-sy-cols', '720px')
+    document.documentElement.style.setProperty('--spacing-gutter', '24px')
+  })
+
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--container-sy-cols')
+    document.documentElement.style.removeProperty('--spacing-gutter')
+  })
+
+  function Gutter({ element, onRead }: { element: HTMLElement; onRead: (gutter: number) => void }) {
+    onRead(useHostGutter(element))
+
+    return null
+  }
+
+  function gutterOf(element: HTMLElement, left: number, right: number) {
+    let gutter = -1
+
+    Object.defineProperty(document.documentElement, 'clientWidth', {
+      configurable: true,
+      value: 1000,
+    })
+    element.getBoundingClientRect = () => ({ left, right, width: right - left }) as DOMRect
+    const root = createRoot(document.createElement('div'))
+
+    act(() => root.render(<Gutter element={element} onRead={(read) => (gutter = read)} />))
+    act(() => root.unmount())
+
+    return gutter
+  }
+
+  it('keeps 24px off a wide page whose element runs to the window’s edge', () => {
+    expect(gutterOf(host(), 0, 1000)).toBe(24)
+  })
+
+  it('keeps 16px off a phone-width one', () => {
+    expect(gutterOf(host(), 0, 390)).toBe(16)
+  })
+
+  it('follows the sheet rather than a copy of its two tokens', () => {
+    document.documentElement.style.setProperty('--container-sy-cols', '500px')
+    document.documentElement.style.setProperty('--spacing-gutter', '30px')
+
+    expect(gutterOf(host(), 0, 600)).toBe(30)
+  })
+
+  it('keeps none where the host pads its page', () => {
+    expect(gutterOf(host(), 32, 968)).toBe(0)
+  })
+
+  it('keeps none where the host pads its own element', () => {
+    const element = host()
+
+    element.style.padding = '0 20px'
+
+    expect(gutterOf(element, 0, 1000)).toBe(0)
   })
 })
 

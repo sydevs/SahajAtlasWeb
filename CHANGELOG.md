@@ -61,6 +61,18 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The inline atlas keeps clear of your header and, where your page gives it no room, of the
+  window's sides.** ([#603]) It leaves 24px above itself, and where its element runs to the window's
+  edge it keeps 16px off the sides on a phone and 24px on a wider page. A page that pads its own
+  content, or the element itself, sees no change at the sides. A frame gets no space above, and
+  nor does an element you give a height it cannot grow past.
+- **The inline atlas grows no wider than 1280px (was 1440px), and its map fits on one screen.**
+  ([#603]) Beside a list, the square map is capped below your header, the heading and the filter
+  buttons, and at three quarters of the screen's height, so "Expand map" is in view where the
+  widget starts at the top of the page; the list takes the width the map leaves. Beside a class
+  the map keeps its width and gives up height instead, so Register and the actions under it stay
+  in view and the class's column does not change width as it arrives.
+
 - **More separate cluster bubbles show on the map at once.** ([#591]) Classes now merge into one
   bubble only when they sit much closer together on screen, so neighbouring towns stay apart until
   the map is zoomed further out. Bubbles that sit close may now touch. No parameter, origin or CSP
@@ -993,6 +1005,23 @@ no-referrer`.
 
 ### Fixed
 
+- **A hidden `<h1>` on your page no longer hides the atlas's heading.** ([#603]) An `<h1>` hidden
+  from everyone (`display: none` or `visibility: hidden`, as a site builder's hidden element is)
+  no longer counts as your page's title, so the atlas's own heading shows, as the `<h1>`. One
+  hidden only visually (`sr-only`) still titles the page, and the atlas's heading then always
+  shows, as an `<h2>`.
+- **The inline atlas reads a background your page paints in a layer of its own.** ([#603]) Wix and
+  similar builders paint a section's background beside the widget's containers rather than on
+  one, so the atlas took the page for white and painted white bands over the texture behind its
+  search field and filter buttons. It now frames itself on such a background, as it does on any
+  image.
+
+- **Old `#!` links open the place they name again.** ([#599]) Links made before the route moved
+  into `atlas` — `classes#!/gb/london`, or `classes#/!/gb/london` after a click — opened the page's
+  own route or the world list, because the widget ignored every fragment. It now opens such a
+  route when your URL names none of its own, and replaces the URL with today's shape
+  (`?atlas=/gb/london`, or the path under `routing=path`), dropping the old fragment. Any other
+  fragment is left alone. No parameter, origin or CSP change.
 - **The calendar's week view no longer jumps as its classes arrive.** ([#579]) Its loading screen
   drew the month view's shape: on a computer a full-width panel that then collapsed to the 352px
   side panel, and on a phone a header 40px short of the one that replaced it for any week carrying
@@ -1829,3 +1858,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#572]: https://github.com/sydevs/SahajAtlasWeb/issues/572
 [#588]: https://github.com/sydevs/SahajAtlasWeb/pull/588
 [#591]: https://github.com/sydevs/SahajAtlasWeb/pull/591
+[#599]: https://github.com/sydevs/SahajAtlasWeb/pull/599
+[#603]: https://github.com/sydevs/SahajAtlasWeb/pull/603
