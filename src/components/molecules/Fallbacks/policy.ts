@@ -128,11 +128,9 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
     contact: false,
     report: true,
   },
-  // The catch-all row. A zod parse failure lands here too. SahajCloud's data shape
-  // drifting from ours used to have its own `contract` row, which only withheld the
-  // retry. That row named a CAUSE, not a recovery. The cause belongs in the report,
-  // which carries the thrown message. It does not belong on a screen where the
-  // viewer can do nothing about it.
+  // The catch-all row. A zod parse failure lands here too: a drifted data shape is a
+  // CAUSE, and a row names a recovery, so the thrown message rides in the report
+  // rather than onto a screen where the viewer can do nothing about it.
   unknown: {
     messageKey: 'common.errors.generic',
     color: 'danger',
@@ -142,9 +140,8 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
     contact: false,
     report: true,
   },
-  // This row used to offer no action, on the idea that an empty region is
-  // nobody's mistake. That is true, but it still left one sentence and nothing to
-  // press. That is the same dead end whether the URL was wrong or just empty.
+  // An empty region is nobody's mistake, but one sentence and nothing to press is the
+  // same dead end whether the URL was wrong or the region is simply empty.
   empty: { ...DEAD_END, messageKey: 'common.errors.no_classes' },
   // A class that exists and runs, but cannot be joined: full, ended, or
   // registration closed. Not an error, and not empty. This is the one row whose
@@ -196,9 +193,9 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
 export type FallbackValues = Record<string, string | number>
 
 /**
- * The copy and policy for one state. Split out of `useErrorDisplay` so the empty
- * states, which have nothing to classify, can reach the same table by naming their kind
- * directly.
+ * The copy and policy for one state. The empty states have nothing to classify, so they
+ * reach the same table by naming their kind directly instead of through
+ * `useErrorDisplay`.
  *
  * The read cannot suspend: the English boot resource is bundled and i18next initialises
  * synchronously (`config/i18n.ts`). That has to hold, because this can render before

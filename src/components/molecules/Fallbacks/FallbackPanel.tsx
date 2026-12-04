@@ -143,8 +143,7 @@ export type FallbackPanelProps = {
 /**
  * The one body every state with no content renders: a dead link, a broken query, an
  * empty list (issue #89). What it says, and what it offers, come entirely from
- * `ERROR_POLICY`. Three components used to agree on this by hand. Now one component
- * reads one table instead.
+ * `ERROR_POLICY`, so those three cannot drift apart.
  *
  * This is built in layers, because THE FALLBACK MUST NEVER THROW. It runs where a
  * throw would escape to the app-level boundary, and blank the whole widget inside

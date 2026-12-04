@@ -35,12 +35,7 @@ export type ResetErrorBoundaryProps = ErrorBoundaryProps & {
  * in `App.tsx` and `FallbackPanel`'s floor are bare `ErrorBoundary`s that report by
  * hand. The one inside `ReportIssueModal` and `MapSearch`'s `GeocoderBoundary` report
  * nothing. A hand-written `onError` prop per call site would instead drift the moment
- * one call site got copied without it. Before this component
- * existed, the seam had five callers. Every one of them was a failure the code had
- * already caught and worked around by hand: a refused href, an unclaimable fragment, a
- * recovery ladder that could not resolve a rung, the fallback-of-the-fallback. Not one
- * was an ordinary boundary trip. So the failures a viewer actually sees produced no
- * signal at all.
+ * one call site got copied without it.
  */
 export function ResetErrorBoundary({
   children,
