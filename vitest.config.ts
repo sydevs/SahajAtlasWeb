@@ -41,8 +41,7 @@ export default defineConfig({
     // spec the whole tree is related to is paid on every one of them.
     // This ceiling exists so a slow spec fails for a real reason.
     testTimeout: 20_000,
-    // Collected only by `pnpm test:coverage`. It measures and gates nothing: there are no
-    // `thresholds`, so a run never fails on a figure.
+    // Collected only by `pnpm test:coverage`, which CI's gate job runs as the unit lane itself.
     coverage: {
       provider: 'v8',
       // Named outright, so a source file no spec loads still counts as uncovered. Left to its
@@ -62,6 +61,11 @@ export default defineConfig({
       ],
       // The terminal headline, and the file `ci.yml` turns into the job summary.
       reporter: ['text-summary', 'json-summary'],
+      // A floor that only rises: each sits a point under the whole figure below a measured run
+      // (82.98 / 77.30 / 77.96 / 84.45, 2026-12-04). The point of headroom is for the specs that
+      // read the real clock: the floor catches a slide, not a figure that moves with the date.
+      // Raise it in the pull request that lifts a figure; never lower it to pass one.
+      thresholds: { statements: 81, branches: 76, functions: 76, lines: 83 },
     },
   },
 })

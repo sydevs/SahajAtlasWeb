@@ -520,10 +520,16 @@ describe("ci.yml's gate job, on the unit lane", () => {
     expect(readRepoSource('.gitignore').split('\n')).toContain(directory)
   })
 
-  // The step above is also the unit lane, so one threshold turns a coverage figure into a red
-  // gate that no spec caused — and one set under today's figures does it on a later pull request.
-  it('fails on no coverage figure', () => {
-    expect(readRepoSource('vitest.config.ts')).not.toMatch(/['"]?thresholds['"]?\s*:/)
+  // The floor fails that same step. `autoUpdate` would rewrite the config from whichever run
+  // made it, CI's included, so a floor could fall without a reviewer seeing it move.
+  it('gates every figure on a floor that only a commit moves', () => {
+    const config = readRepoSource('vitest.config.ts')
+    const floor = match(config, /thresholds: \{([^}]*)\}/)
+
+    for (const metric of ['statements', 'branches', 'functions', 'lines']) {
+      expect(floor).toMatch(new RegExp(`\\b${metric}: \\d+\\b`))
+    }
+    expect(config).not.toContain('autoUpdate')
   })
 })
 
