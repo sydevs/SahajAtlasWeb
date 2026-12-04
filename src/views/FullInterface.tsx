@@ -13,6 +13,7 @@ import { LocatorProvider } from '@/hooks/use-locator'
 import { NoopMapControllerProvider } from '@/hooks/use-map-controller'
 import { MapboxControllerProvider } from '@/hooks/use-map-controller-mapbox'
 import { useTurnstileGuard } from '@/hooks/use-turnstile-guard'
+import { LandingViewContext, useTrackLandingView } from '@/hooks/use-landing-view'
 import { DrawerStack } from '@/views'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
@@ -312,8 +313,13 @@ export function MapInterface() {
 /** The map-first interface: the standalone page opened directly. */
 function FullInterface(props: InterfaceProps) {
   useInterfaceBoot(props)
+  const landing = useTrackLandingView()
 
-  return <MapInterface />
+  return (
+    <LandingViewContext.Provider value={landing}>
+      <MapInterface />
+    </LandingViewContext.Provider>
+  )
 }
 
 export default FullInterface

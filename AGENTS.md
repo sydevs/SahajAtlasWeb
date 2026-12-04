@@ -143,8 +143,9 @@ pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
   which drawers are open, and there is no drawer-stack store. Dismissal is history-aware: it
   goes chronologically back when in-widget history exists, and climbs only for a fresh deep
   link — never popping the host page's history. Every page below the root says "Back to …"
-  where it lands; an X is left to a panel covering a view that stays live behind it — the
-  filters, and the add-a-class step panel. The mechanism is in
+  where it lands, and the view the host opened the widget on (`useLandingView`) is a root too,
+  which Back never climbs out of. An X is left to a panel covering a view that stays live behind
+  it — the filters, and the add-a-class step panel. The mechanism is in
   `docs/rules/i18n-and-state.md`.
 - **Inline embed, layout, responsive**: every embed opens inline in the host's page, the map
   opens over it on request, and the widget adapts to its own box, not the window. Detail and

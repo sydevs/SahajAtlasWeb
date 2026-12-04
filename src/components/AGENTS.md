@@ -387,8 +387,10 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   `useGrowHost` overrides the element's height rule and gives it back; `boxed` is its answer where
   an ancestor clips what grows, and WeMeditate's `/map` shell is the case that exists for.
   `headerOffset` says where the host's header ends, and `hostHeading` makes the page heading an
-  `h2` under a host `h1`, left out on the view the widget opened on (`InlineLayout`'s
-  `initialView`, followed through the home redirect's replace) but on a class or a calendar. A
+  `h2` under a host `h1`, left out on the view the HOST opened the widget on (`useLandingView`,
+  followed through the home redirect's replace; null for a visitor's link, which is any first
+  route but the root and the host's own `atlas` default) but on a class or a calendar. `backStep`
+  treats that view as a root, so Back is left out there too. A
   host `h1` hidden from everyone (Wix hides one with `visibility: hidden`) does not count; one
   hidden only visually (`sr-only`) keeps ours an `h2`, but never left out. `useTooSmall` answers whether the box is too small to browse in (`fit.ts`
   holds the floor): then the view shows its heading and "Expand map" alone, and the box goes on
