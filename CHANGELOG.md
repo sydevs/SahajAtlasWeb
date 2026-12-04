@@ -61,6 +61,11 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **"Close map" is a round × in the expanded map's top-right corner.** ([#610]) It used to be a
+  pill floating at the bottom of the map. Hovering it shows its name. The filter buttons move to the
+  top middle of the map, and Clear shows a funnel, so it no longer looks like a close button.
+- **"Online" shows a small switch,** ([#610]) over the map and in the embed's toolbar, so it reads
+  as on or off at a glance.
 - **On a phone, a short list stops at its last row.** ([#607]) A country, region or area page, the online
   classes and search results used to open the bottom sheet at the same third-height stop whatever
   they held, so a page with two or three rows sat over a blank band of sheet. The sheet now opens
@@ -1020,6 +1025,16 @@ no-referrer`.
 
 ### Fixed
 
+- **"Show map" no longer covers the end of a list on a phone.** ([#609]) It shows once the map
+  has scrolled away and goes when the end of the list comes on screen, and a list that ends within
+  a screen of its map never shows it.
+- **No stray "…" after the Online tag in Safari.** ([#609]) Safari drew an ellipsis after the tag at
+  the end of a class's title, though nothing was cut.
+- **The online classes are headed "Online classes".** ([#609]) Back from a class opened there says
+  "Back to Online classes".
+- **Back says "Back to all classes" on the atlas's first screen.** ([#609]) In an embed, Back from a
+  country, the online classes or the add-a-class form said "Back to the world map", but the first
+  screen there is the list of every class, not a map.
 - **On a phone, a class opened from a map pin shows its whole page.** ([#607]) Tapping a class's pin moved
   the bottom sheet to the class's own height, but the widget kept laying out the page for the stop
   it had left. Coming from a short stop, the class showed only its header and "Show more" over an
@@ -1027,12 +1042,13 @@ no-referrer`.
   over Directions, Contact and Share. The same happened whenever the sheet moved without a touch
   on it — content arriving on a deep link, or Escape. The page now follows the sheet wherever it
   moves. No parameter, origin or CSP change.
-
 - **A hidden `<h1>` on your page no longer hides the atlas's heading.** ([#603]) An `<h1>` hidden
   from everyone (`display: none` or `visibility: hidden`, as a site builder's hidden element is)
   no longer counts as your page's title, so the atlas's own heading shows, as the `<h1>`. One
   hidden only visually (`sr-only`) still titles the page, and the atlas's heading then always
   shows, as an `<h2>`.
+- **In a right-to-left language, a switch's knob stays on its track.** ([#610]) It used to sit off
+  the track's edge.
 - **The inline atlas reads a background your page paints in a layer of its own.** ([#603]) Wix and
   similar builders paint a section's background beside the widget's containers rather than on
   one, so the atlas took the page for white and painted white bands over the texture behind its
@@ -1886,3 +1902,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#599]: https://github.com/sydevs/SahajAtlasWeb/pull/599
 [#603]: https://github.com/sydevs/SahajAtlasWeb/pull/603
 [#607]: https://github.com/sydevs/SahajAtlasWeb/pull/607
+[#609]: https://github.com/sydevs/SahajAtlasWeb/pull/609
+[#610]: https://github.com/sydevs/SahajAtlasWeb/pull/610

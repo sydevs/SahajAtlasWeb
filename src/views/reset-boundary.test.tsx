@@ -19,12 +19,11 @@ import { ErrorBoundary } from 'react-error-boundary'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { listResetKey } from '@/lib/shape'
-import { ResetErrorBoundary } from '@/components/molecules/Fallbacks/Fallbacks'
+import { ResetErrorBoundary } from '@/components/molecules/Fallbacks/ResetErrorBoundary'
 
 // The seam itself is covered in `src/lib/report*.test.ts`. Here it is mocked, so the
-// question is only whether the boundary CALLS it. This mock is partial, because
-// `Fallbacks.tsx` imports `classifyError`/`errorMessage` from the same module, and those must
-// stay real.
+// question is only whether the boundary CALLS it. The mock is partial, so only the seam is
+// replaced and anything else this graph reads from `@/lib/report` stays real.
 const reported = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/report', async (importOriginal) => ({

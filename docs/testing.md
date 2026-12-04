@@ -42,10 +42,14 @@ browser lane" below. The **accessibility** gate is `pnpm test:a11y` (`scripts/ch
 Chromium, keyed on the pinned `playwright` devDependency, and one warmed cache serves both —
 see "The browser lane" below.
 
-**Coverage is measured, not gated.** `pnpm test:coverage` is the unit lane with V8 coverage on,
-and `vitest.config.ts` sets no threshold, so a run never fails on a figure. The config names
-`src/**` outright, so a source file no spec loads counts as uncovered, and its `exclude` list
-leaves out what never ships.
+**Coverage is gated on a floor that only rises.** `pnpm test:coverage` is the unit lane with V8
+coverage on, and `vitest.config.ts`'s `thresholds` fail it under the floor, so a pull request
+that lands a view with no spec reds the gate. Each figure sits a point under the whole number
+below a measured run: the specs that read the real clock move a figure without a commit, and the
+floor is there to catch a slide, not that jitter. `scripts/ci-workflows.test.ts` pins a floor on
+all four figures and refuses `autoUpdate`; the rule for moving one sits with the numbers in
+`vitest.config.ts`. The config names `src/**` outright, so a source file no spec loads counts as
+uncovered, and its `exclude` list leaves out what never ships.
 `ci.yml`'s gate job runs the lane through this script, once, and writes the totals to the job
 summary; the per-edit hook and the lean gate stay on `pnpm test:run`. ⚠ `@vitest/coverage-v8`
 is pinned exactly, because its peer range is one exact `vitest` version: bump the two together.
@@ -512,7 +516,8 @@ one forges further outputs on a fork's pull request.
 | a place holding one class opens it, and Back does not re-enter it                  | `full-map.html?atlas=`        | a climb landing back in the class it left                                                              |
 | an old `#!` link opens the place it names, in today's URL                          | `full-map.html#!/`            | the widget ignoring every fragment, so the link opened the world list                                  |
 | `map=false` lists and draws no map                                                 | `sidebar-mapless.html`        | the map rendered whatever `hasMap` said                                                                |
-| a sized slot opens inline, grows, and expands                                      | `sidebar-map.html`            | the compact card the inline embed replaced                                                             |
+| a sized slot opens inline, grows, and expands                                      | `sidebar-map.html`            | the compact card the inline embed replaced; Close map outside the map's corner                         |
+| expanded: the filter buttons centred on the map, and Clear moving none of them     | `sidebar-map.html`            | the buttons in the map's corner; Clear inside the centred row, sliding Online 24px                     |
 | a box too small shows "Expand map" alone                                           | `too-narrow.html`             | the full inline atlas rendered in a 220px column                                                       |
 | the expanded map and the panel inside it are named apart                           | `sidebar-map.html`            | the map's dialog taking the widget's own name, as the panel does                                       |
 | host CSS does not reach the widget                                                 | `hostile-css.html`            | no shadow root (#236); the baseline's `letter-spacing` reset dropped                                   |
@@ -526,6 +531,8 @@ one forges further outputs on a fork's pull request.
 | the calendar's Week loads in the panel and the shape it opens in                   | `full-map.html?atlas=`        | the chrome standing for the Month: the wide panel, one control row and a month grid (#576)             |
 | `map=false` asks Mapbox nothing until an address is typed in the add-a-class flow  | `sidebar-mapless.html?atlas=` | a lookup fired on the field's mount; the geocoder falling back, so typing reaches Mapbox at all (#147) |
 | a building is offered in the venue field, and its street address is what is stored | `sidebar-mapless.html?atlas=` | the element's `componentOptions` never set, so no building is listed at all (#587)                     |
+| one column, a long list: Show map once the map has gone, and gone only at the end  | `full-map.html?atlas=`        | the button going a screen before the list ends                                                         |
+| the online classes are headed by name, and Back names where it lands               | `full-map.html`               | the search's own heading; "Back to Search"; "Back to the world map" inline                             |
 
 ### Why hermetic: it answers the missing-backend problem
 

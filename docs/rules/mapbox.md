@@ -381,15 +381,20 @@ mount order with Mapbox's own margins, and lining them up with a control of ours
 exactly the stylesheet rules above. So `MapCorner` is a single `useControl` whose element lays
 out its own children: a slot the map's `controls` prop portals into, then the credits.
 
-- **The controls are the floating filter buttons (`FilterMenus variant="floating"`), and
-  nothing else.** The full and expanded maps hand them to the corner (`CornerFilters`,
-  `FullInterface`). The inline map hands the corner nothing: its toolbar (`InlineColumns`) sits above
-  that map, and its corner holds the credits alone.
-- **The filter buttons show in the corner while `useFilterButtonsShown` holds** (the rule the
-  Filters button and the list's filter tags read too): the panel sits beside the map, and
+- **The controls are the expanded map's "Close map", a round ×, and nothing else.** The full and
+  expanded maps hand the corner `CornerControls` (`FullInterface`). The inline map hands it
+  nothing, or the folded side filters' way back: its toolbar (`InlineColumns`) sits above that
+  map, and its corner holds the credits alone.
+- **The floating filter buttons (`FilterMenus variant="floating"`) sit across the top middle of
+  the map, not in the corner** (`TopFilters`, `FullInterface`), so the corner stays the close
+  button's and the two never read as one set. They show while `useFilterButtonsShown` holds (the
+  rule the Filters button and the list's filter tags read too): the panel sits beside the map, and
   neither the full-width calendar, the filters' own drawer, nor a class or its sign-up is on top.
-  They cap their width against the map, which `globals.css` makes the size container, so they
-  wrap rather than run under the side panel, and the credits move down under them as they do.
+  They are not a Mapbox control, since Mapbox has no top-middle position: `TopFilters` portals
+  them into the map's container, positioned against the map the panel leaves. They centre there,
+  as wide as that map less the corner's column on each side, so they wrap before they reach the
+  corner. Clear hangs off the row's start, outside it, so its arrival moves no button. They hide
+  with the corner.
 - **The whole corner hides on `useMapCorner().hidden`.** Today only the phone sheet's near-full
   stop sets it, since there the sheet covers all of the corner but a sliver of its top; a drawer
   elsewhere leaves it clear or covers it whole. Anything else that covers the map, or takes these
@@ -407,7 +412,7 @@ out its own children: a slot the map's `controls` prop portals into, then the cr
 - **The credits are Mapbox's own compact `AttributionControl`, in Mapbox's own look**, created
   inside the corner's element, under the controls, rather than added to the map, so nothing else
   on the map has to clear it sideways. Opened, it grows leftward from there. `globals.css` only
-  resets Mapbox's corner margin and float inside our element, centres it under the 40px buttons,
+  resets Mapbox's corner margin and float inside our element, centres it under the 40px button above it,
   adds the 44px touch tap area, and carries #370's dark-theme fix. `attribution.test.ts` pins the
   corner literals, the single attribution, and that the stylesheet still names the classes it
   targets.
@@ -423,13 +428,13 @@ collapsed form — its own information button, which `compact` renders — and s
 any other placement must be reviewed and approved by Mapbox, so the credits
 cannot move into a menu of ours, and cannot be redrawn as one of our Buttons.
 
-⚠ The top-right corner is `MapCorner`'s, so nothing else of ours may sit there. Every other
+⚠ The top-right corner is `MapCorner`'s, so nothing else of ours may sit there: the expanded
+map's "Close map" goes in through its slot (`CornerControls`, `FullInterface.tsx`). Every other
 corner of ours is a `MapSlot` (`MapCorner.tsx`), one empty `IControl` taking the corner and the
 inset: the inline map's "Expand map" is the map's one action, bottom LEFT (`MapAction`), and "Add
 a class" is the bottom right. So Mapbox places each and no stylesheet rule positions one. All of
 them sit 12px in from the map's edges, and the credits, with no controls above them, sit on that
-inset too. The expanded
-map's "Close map" floats at the bottom middle. `.mapboxgl-ctrl-top-right` takes the right-hand
+inset too. `.mapboxgl-ctrl-top-right` takes the right-hand
 safe area, and moves the whole corner as one; it is not a per-layout rule.
 
 ## Online classes stand at their city's point, one marker per place

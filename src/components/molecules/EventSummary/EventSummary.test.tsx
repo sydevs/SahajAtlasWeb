@@ -45,6 +45,15 @@ describe('EventSummary', () => {
     )
   })
 
+  // Safari's line clamp draws "…" after an atomic inline box that ends the last line.
+  it('flows the Online tag as text, so a clamped title draws no stray ellipsis', () => {
+    const html = renderToStaticMarkup(<Summary event={mockEventSlimOnline} />)
+    const tag = /<span class="([^"]*)"><span[^>]*>common\.format\.online</.exec(html)?.[1]
+
+    expect(tag?.split(' ')).toContain('inline')
+    expect(tag?.split(' ')).not.toContain('inline-flex')
+  })
+
   // The list card's facts, boxed or not: no "Next session" line, which the class page carries.
   it('reads the list card facts', () => {
     expect(renderToStaticMarkup(<PageFacts />)).toContain('event.display.next_session')

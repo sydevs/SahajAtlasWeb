@@ -13,7 +13,9 @@ experience, with a country → region → area → venue → event hierarchy.
 
 - **Package manager**: `pnpm` (`pnpm@9.15.0`). Do not use `npm` or `yarn` to install, run,
   or execute packages — a hook blocks them. `npm view` and `npm why` are fine. They only
-  read the registry.
+  read the registry. `.npmrc` sets `engine-strict=true`, so an install on a Node release that
+  any `engines.node` in the tree refuses fails, naming the package, instead of warning (#598).
+  The install is that gate, so no spec duplicates it. ⚠ `pnpm install --force` skips the check.
 - **Run `git` from the project root.** Do not chain `cd <project> && git …` or use
   `git -C <path> …`. A hook blocks both forms.
 - **Prefer an MCP tool over `WebFetch`** when an MCP server covers the source. Use the
@@ -81,7 +83,7 @@ Permissions Policy table holds the specifics.
 pnpm build:worker # the app Worker's Builds command (#280) — pnpm build, plus a dormant rm -f
 pnpm test:smoke   # smoke specs vs a deployed preview (needs PREVIEW_URL)
 pnpm test:browser # build for the browser lane, then Playwright against fixtures (CI gate)
-pnpm test:coverage # the unit lane with coverage — measured, not gated (CI's gate job runs this one)
+pnpm test:coverage # the unit lane with coverage, failing under its floor (CI's gate job runs this one)
 pnpm size         # eager-payload budget (CI gate — run after pnpm build)
 pnpm review:embed # serve dist/ as REAL host-page embeds for browser review (after pnpm build)
 pnpm check:wrangler # both Worker configs, dry run (CI gate — after pnpm build + ladle:build)
