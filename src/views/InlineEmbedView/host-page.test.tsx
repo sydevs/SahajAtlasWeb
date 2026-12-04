@@ -120,6 +120,18 @@ describe("the host page's own main heading", () => {
 })
 
 describe("the space kept from the window's sides", () => {
+  // `globals.css` declares both on the theme root, and the gutter reads them there rather than
+  // carrying its own copy, so without them there is nothing to read and no gutter to keep.
+  beforeEach(() => {
+    document.documentElement.style.setProperty('--container-sy-cols', '720px')
+    document.documentElement.style.setProperty('--spacing-gutter', '24px')
+  })
+
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--container-sy-cols')
+    document.documentElement.style.removeProperty('--spacing-gutter')
+  })
+
   function Gutter({ element, onRead }: { element: HTMLElement; onRead: (gutter: number) => void }) {
     onRead(useHostGutter(element))
 
@@ -148,6 +160,13 @@ describe("the space kept from the window's sides", () => {
 
   it('keeps 16px off a phone-width one', () => {
     expect(gutterOf(host(), 0, 390)).toBe(16)
+  })
+
+  it('follows the sheet rather than a copy of its two tokens', () => {
+    document.documentElement.style.setProperty('--container-sy-cols', '500px')
+    document.documentElement.style.setProperty('--spacing-gutter', '30px')
+
+    expect(gutterOf(host(), 0, 600)).toBe(30)
   })
 
   it('keeps none where the host pads its page', () => {

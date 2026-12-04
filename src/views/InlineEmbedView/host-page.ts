@@ -228,13 +228,6 @@ export function useHostGutter(host: HTMLElement | null): number {
   return gutter
 }
 
-// The inline columns' crossing (`--container-sy-cols`), and the gutter (`--spacing-gutter`) a wide
-// page gets from it. Copies: the gutter is a style on the element around the box, outside the box's
-// container queries.
-const WIDE_FROM_PX = 720
-const WIDE_GUTTER_PX = 24
-const NARROW_GUTTER_PX = 16
-
 function gutterFor(host: HTMLElement): number {
   try {
     const { left, right, width } = host.getBoundingClientRect()
@@ -246,7 +239,13 @@ function gutterFor(host: HTMLElement): number {
 
     if (!width || (start > 1 && end < windowWidth - 1)) return 0
 
-    return width >= WIDE_FROM_PX ? WIDE_GUTTER_PX : NARROW_GUTTER_PX
+    // The crossing and the wide page's gutter are the theme root's own tokens, read rather than
+    // copied: this gutter is a style on the element AROUND the box, outside the box's container
+    // queries, so nothing else would hold the two in step. A phone's 16px answers to no token.
+    const theme = getComputedStyle(getThemeRoot())
+    const token = (name: string) => px(theme.getPropertyValue(name))
+
+    return width >= token('--container-sy-cols') ? token('--spacing-gutter') : 16
   } catch {
     return 0
   }
