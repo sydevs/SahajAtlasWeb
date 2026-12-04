@@ -78,9 +78,9 @@ export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck'): n
  * moves at the host's own breakpoints. React bails out on an unchanged number, so a re-read that
  * finds the same offset re-renders nothing.
  *
- * And again whenever a possible header restyles itself or ends a transition: a header that hides
- * on scroll (Wix fades its own out and back, sticky the whole time) covers nothing while hidden,
- * and what sticks moves up into its room.
+ * shortcut: a header that changes height without a resize (hiding on scroll, a dismissed promo
+ * bar) keeps its old offset; a host with one states `--sahaj-atlas-header`. Observe the header
+ * found, if a host ever needs more.
  */
 export function useHeaderOffset(
   host: HTMLElement | null,
@@ -96,9 +96,9 @@ export function useHeaderOffset(
       return
     }
 
-    const { doc, win } = widgetPage(host)
+    const { win } = widgetPage(host)
     let frame = 0
-    let watched = new Set<Element>()
+    const read = () => setOffset(headerOffset(host, when))
     const measure = () => {
       if (frame) return
       frame = win.requestAnimationFrame(() => {
@@ -106,36 +106,14 @@ export function useHeaderOffset(
         read()
       })
     }
-    const restyled = new MutationObserver(measure)
-    const read = () => {
-      setOffset(headerOffset(host, when))
-      // The candidates move as the page scrolls (what sits across the top), so they are found anew.
-      try {
-        restyled.disconnect()
-        watched = new Set(headerCandidates(host))
-        for (const element of watched)
-          restyled.observe(element, { attributeFilter: ['class', 'style', 'hidden'] })
-      } catch {
-        watched = new Set()
-      }
-    }
-    // A fade or a slide is only over once its transition ends; read mid-way, it still covers.
-    const settled = (event: Event) => {
-      if (watched.has(event.target as Element)) measure()
-    }
 
     read()
     measure()
     win.addEventListener('resize', measure)
-    doc.addEventListener('transitionend', settled, true)
-    doc.addEventListener('animationend', settled, true)
 
     return () => {
       win.cancelAnimationFrame(frame)
       win.removeEventListener('resize', measure)
-      doc.removeEventListener('transitionend', settled, true)
-      doc.removeEventListener('animationend', settled, true)
-      restyled.disconnect()
     }
   }, [active, host, when])
 
@@ -171,22 +149,7 @@ const isBar = (rect: DOMRect, element: Element) => {
   return rect.width >= win.innerWidth / 2 && rect.height < win.innerHeight * 0.4
 }
 
-/**
- * Whether a header is out of sight while it keeps its place: faded out (Wix's "Fades out" header
- * stays `position: sticky` at opacity 0) or hidden. It covers nothing then.
- */
-function outOfSight(element: Element): boolean {
-  if (getComputedStyle(element).visibility !== 'visible') return true
-  const { body } = widgetPage(element).doc
-
-  for (let at: Element | null = element; at && at !== body; at = at.parentElement)
-    if (parseFloat(getComputedStyle(at).opacity) < 0.05) return true
-
-  return false
-}
-
 function coversNow(element: Element): number {
-  if (outOfSight(element)) return 0
   const rect = element.getBoundingClientRect()
   const { position } = getComputedStyle(element)
   const header =
@@ -203,15 +166,13 @@ function coversStuck(element: Element): number {
   const { position, top } = getComputedStyle(element)
   const rect = element.getBoundingClientRect()
 
-  if ((position !== 'fixed' && position !== 'sticky') || outOfSight(element)) return 0
+  if (position !== 'fixed' && position !== 'sticky') return 0
 
   // `top: auto` pins nothing for a sticky element, and leaves a fixed one where it sits.
   const pinnedAt = top === 'auto' ? (position === 'fixed' ? rect.top : NaN) : parseFloat(top)
-  // Above its pin, a header has been slid away (a transform): only what shows of it covers.
-  const bottom = rect.top < pinnedAt - 1 ? rect.bottom : pinnedAt + rect.height
 
   // A header pinned partly above the window (one that retracts) covers only what shows of it.
-  return pinnedAt <= 1 && isBar(rect, element) ? Math.max(0, bottom) : 0
+  return pinnedAt <= 1 && isBar(rect, element) ? Math.max(0, pinnedAt + rect.height) : 0
 }
 
 /**

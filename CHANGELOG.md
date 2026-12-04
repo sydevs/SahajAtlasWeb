@@ -1032,9 +1032,6 @@ no-referrer`.
 
 ### Fixed
 
-- **What sticks inline moves up when your header hides on scroll.** A header that fades or slides
-  away as the page scrolls (Wix's "Fades out" and "Disappears") left the search bar and the map
-  stuck below an empty band where it had been. They now follow the header out and back.
 - **The inline map keeps its controls as the page scrolls in Safari.** The credits, then "Expand
   map" and the Mapbox wordmark, could vanish from the map while it stayed on screen.
 - **Back stays in view when you move between places inline.** Opening a place from further down a

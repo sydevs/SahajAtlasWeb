@@ -10,14 +10,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  headerOffset,
-  hostHeading,
-  useGrowHost,
-  useHeaderOffset,
-  useHostGutter,
-  useTooSmall,
-} from './host-page'
+import { headerOffset, hostHeading, useGrowHost, useHostGutter, useTooSmall } from './host-page'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -33,90 +26,6 @@ const host = () => {
 
   return element
 }
-
-// A sticky site header, laid out by hand: jsdom has no layout of its own.
-const stickyHeader = (rect: { top: number; height: number }) => {
-  const header = document.createElement('header')
-
-  header.style.position = 'sticky'
-  header.style.top = '0px'
-  header.getBoundingClientRect = () =>
-    ({
-      top: rect.top,
-      bottom: rect.top + rect.height,
-      height: rect.height,
-      width: window.innerWidth,
-      left: 0,
-      right: window.innerWidth,
-    }) as DOMRect
-  document.body.prepend(header)
-
-  return header
-}
-
-describe('a header that hides itself on scroll', () => {
-  // jsdom has no hit testing: nothing sits across the top but the landmark itself.
-  beforeEach(() => {
-    document.elementFromPoint = () => null
-  })
-  afterEach(() => {
-    delete (document as Partial<Document>).elementFromPoint
-  })
-
-  it('covers its height while it shows', () => {
-    stickyHeader({ top: 0, height: 69 })
-
-    expect(headerOffset(host(), 'stuck')).toBe(69)
-    expect(headerOffset(host(), 'now')).toBe(69)
-  })
-
-  // Wix's "Fades out" header: still sticky at the top, at opacity 0.
-  it('covers nothing while faded out or hidden', () => {
-    const header = stickyHeader({ top: 0, height: 69 })
-
-    header.style.opacity = '0'
-    expect(headerOffset(host(), 'stuck')).toBe(0)
-    expect(headerOffset(host(), 'now')).toBe(0)
-
-    header.style.opacity = ''
-    header.style.visibility = 'hidden'
-    expect(headerOffset(host(), 'stuck')).toBe(0)
-  })
-
-  it('covers only what shows of it once slid above its pin', () => {
-    stickyHeader({ top: -69, height: 69 })
-    expect(headerOffset(host(), 'stuck')).toBe(0)
-
-    document.body.replaceChildren()
-    stickyHeader({ top: -40, height: 69 })
-    expect(headerOffset(host(), 'stuck')).toBe(29)
-  })
-
-  it('is read again when the header restyles itself', async () => {
-    const header = stickyHeader({ top: 0, height: 69 })
-    const element = host()
-    let offset = -1
-    const Probe = () => ((offset = useHeaderOffset(element, 'stuck')), null)
-    const root = createRoot(document.createElement('div'))
-
-    act(() => root.render(<Probe />))
-    expect(offset).toBe(69)
-
-    await act(async () => {
-      header.classList.add('faded')
-      header.style.opacity = '0'
-      await new Promise((done) => requestAnimationFrame(() => done(null)))
-    })
-    expect(offset).toBe(0)
-
-    await act(async () => {
-      header.style.opacity = '1'
-      await new Promise((done) => requestAnimationFrame(() => done(null)))
-    })
-    expect(offset).toBe(69)
-    act(() => root.unmount())
-  })
-})
 
 describe('where the host says its header ends', () => {
   it('reads --sahaj-atlas-header off the element', () => {
