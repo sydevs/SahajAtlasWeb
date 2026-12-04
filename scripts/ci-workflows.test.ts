@@ -10,6 +10,7 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { satisfies } from 'semver'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { REPO_ROOT, readRepoSource } from '../src/test-support/repo-source'
@@ -592,16 +593,18 @@ describe("ci.yml's gate job, on formatting", () => {
 describe('the Node release every lane installs', () => {
   const pinned = match(readRepoSource('.node-version'), /^(\d+\.\d+\.\d+)\s*$/)
 
-  // ⚠ The floor is this repo's own declaration, and pnpm warns against every `engines.node` in
-  // the installed tree. Keep the declaration at or above the strictest one — `payload@3.92.1`'s
-  // `^22.23.4` today — or a pin that clears this assertion reprints the warning anyway.
-  it('clears the floor package.json declares', () => {
-    const floor = match(readPackage().engines.node, /^>=(\d+\.\d+\.\d+)$/)
+  // ⚠ This holds the pin against THIS repo's own declaration, whatever form it takes, and pnpm
+  // warns against every `engines.node` in the installed tree. What nothing here holds is the
+  // declaration against those: `payload@3.92.1` takes `^22.23.4 || >=24.22.1`, which a bare
+  // `>=22.23.4` is wider than, not above — Node 23, and 24 under 24.22.1, satisfy the floor and
+  // reprint the warning. Re-read the strictest range in the tree when either value moves.
+  it('names a release that satisfies the engines.node package.json declares', () => {
+    const declared: string = readPackage().engines.node
 
-    expect(
-      pinned.localeCompare(floor, undefined, { numeric: true }),
-      `${pinned} is under the ${floor} floor`,
-    ).toBeGreaterThanOrEqual(0)
+    // An absent declaration is an empty range, which every version satisfies.
+    expect(declared, 'package.json declares no engines.node').toBeTruthy()
+
+    expect(satisfies(pinned, declared), `${pinned} does not satisfy ${declared}`).toBe(true)
   })
 
   // A step naming a version inline would take that one and leave the file behind, so the
