@@ -601,7 +601,6 @@ function InviteFriend({ children }: { children: ReactNode }) {
 // Why the name was refused, which the schema names (`NameRefusal`), in the visitor's words.
 const NAME_ERRORS: Record<NameRefusal, TranslationKey> = {
   short: 'registration.errors.name',
-  digits: 'registration.errors.name_digits',
   symbols: 'registration.errors.name_symbols',
 }
 

@@ -25,8 +25,8 @@ describe('RegistrationSchema', () => {
   )
 
   it.each([
-    ['Agent007', 'digits'],
-    ['A1', 'digits'],
+    ['Agent007', 'symbols'],
+    ['A1', 'symbols'],
     ['Jane @ Doe', 'symbols'],
     ['Jo', 'short'],
     ['  ', 'short'],

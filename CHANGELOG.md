@@ -70,8 +70,9 @@ cover everything a host would notice since the widget was first deployed.
   `theme=dark` still force one.
 - **Online classes are headed "Online meditation classes in …"**, naming the place, or "Online
   meditation classes" where none is chosen. The rows that lead to them still say "Online classes".
-- **The registration form says why it refused a name**: that it contains a number, or a symbol
-  other than a space, hyphen, apostrophe or full stop, or that it is too short. Names in any
+- **The registration form says why it refused a name**: that it holds something other than
+  letters, spaces, hyphens, apostrophes and full stops (a number included), or that it is too
+  short. Names in any
   script are now accepted — a name written in Cyrillic or Devanagari, or "O'Brien", was refused
   before.
 - **"Close map" is a round × in the expanded map's top-right corner.** ([#610]) It used to be a
