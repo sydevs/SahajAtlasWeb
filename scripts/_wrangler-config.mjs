@@ -64,6 +64,7 @@ export function readWranglerConfig(file) {
  * @typedef {object} PackageJson
  * @property {Record<string, string>} scripts
  * @property {Record<string, string>} devDependencies
+ * @property {{ node: string }} engines
  */
 
 /** @returns {PackageJson} */

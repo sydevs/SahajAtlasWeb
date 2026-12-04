@@ -281,7 +281,11 @@ function whenIdle(run: () => void): void {
 
 /** Boots from a script element. */
 function start(script: HTMLScriptElement | null): void {
-  const config = parseConfig(script?.getAttribute('src'), window.location.search)
+  const config = parseConfig(
+    script?.getAttribute('src'),
+    window.location.search,
+    window.location.hash,
+  )
 
   if (!config.key) {
     error('no `key` parameter on the embed script URL — the widget cannot load any data.')

@@ -138,3 +138,16 @@ test('a link to a place with one class opens it, and Back does not bounce into i
   await expect.poll(() => atlasRoute(page)).toBe(COUNTRY.route)
   await expect(placeHeading(atlas, COUNTRY.title)).toBeVisible()
 })
+
+// Links from before the route moved into `?atlas=` (#154) carry it in the fragment. The loader
+// must count one as a deep link and the widget must open it; the URL then says it the current way.
+// ⚠ A class, not a country: the fixture client's home region opens `/gb` from the root anyway.
+test('an old #! link opens the place it names, in today’s URL', async ({ page }) => {
+  await page.goto(`${hostPage('full-map.html')}#!${SAHAJCLOUD_EVENT.path}`)
+
+  const atlas = widget(page)
+
+  await expect(classHeading(atlas, SAHAJCLOUD_EVENT.title)).toBeVisible()
+  await expect.poll(() => atlasRoute(page)).toBe(SAHAJCLOUD_EVENT.path)
+  expect(new URL(page.url()).hash).toBe('')
+})
