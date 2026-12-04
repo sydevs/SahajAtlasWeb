@@ -25,10 +25,9 @@ import {
   sessionMinutes,
   todayIn,
 } from '@/lib/event-submission'
-import { weekdayCode } from '@/lib/shape'
+import { isDate, weekdayCode } from '@/lib/shape'
 import { firstWeekday, formatDate, weekdayNames, zoneCity } from '@/lib/time'
 import { monthWeekNumber } from '@/lib/event-submission/schedule'
-import { DATE } from '@/lib/event-submission/shared'
 import { WeekdaySchema, type Weekday } from '@/types/event'
 
 const REPEATS: { value: ListingRepeats; key: TranslationKey }[] = [
@@ -212,7 +211,7 @@ export function TimeStep({
 
       {/* How long it runs, or for a one-off how many days, reads from its first date, so it waits
           for one and follows it. */}
-      {DATE.test(draft.firstDate) && (
+      {isDate(draft.firstDate) && (
         <div className="flex flex-col gap-3">
           <Checkbox
             appearance="checkbox"
@@ -324,7 +323,7 @@ export function TimeStep({
           <>
             <EventFacts preview only="when" strings={strings} />
             {/* The when fact names the first session only, so the last one follows, as on Check. */}
-            {draft.endsOn && DATE.test(draft.endDate) && (
+            {draft.endsOn && isDate(draft.endDate) && (
               <p className="text-sm text-gray-11">
                 {t(repeating ? 'submit.summary.last_line' : 'submit.summary.last_day_line', {
                   date: formatDate(draft.endDate, formatLocale),

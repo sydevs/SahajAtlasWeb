@@ -71,6 +71,8 @@ describe('isWebUrl', () => {
     expect(isWebUrl(' http://www.example.co.uk/classes?day=2 ')).toBe(true)
     expect(isWebUrl('https://meet.google.com/abc-defg-hij')).toBe(true)
     expect(isWebUrl('https://xn--bcher-kva.example')).toBe(true)
+    // A punycode top-level domain (.рф), which the common domain patterns refuse.
+    expect(isWebUrl('https://xn--e1afmkfd.xn--p1ai')).toBe(true)
   })
 
   // Each of these parsed as a URL, so each used to pass, and published a link nobody can open.
@@ -80,7 +82,11 @@ describe('isWebUrl', () => {
     expect(isWebUrl('https://example.o')).toBe(false)
     expect(isWebUrl('https://user:pass@example.org')).toBe(false)
     expect(isWebUrl('https://exa mple.org')).toBe(false)
+    // `new URL` would quietly encode this space as %20.
+    expect(isWebUrl('https://example.org/a b')).toBe(false)
     expect(isWebUrl('ftp://example.org')).toBe(false)
+    // A scheme with no `//` is a path relative to the host page, not a website.
+    expect(isWebUrl('http:example.org')).toBe(false)
     expect(isWebUrl('example.org')).toBe(false)
     expect(isWebUrl('https://192.168.1.1')).toBe(false)
     expect(isWebUrl('')).toBe(false)

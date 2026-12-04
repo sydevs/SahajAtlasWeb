@@ -73,6 +73,8 @@ export type ClimbInputs = {
   passable?: ReadonlySet<string>
   /** Each place's own address, so a typed or old address climbs the real ancestry. */
   pathOf?: PlacePathOf
+  /** The view the host opened the widget on (`useLandingView`), which nothing climbs out of. */
+  landing?: string | null
 }
 
 /**
@@ -143,7 +145,9 @@ export const sameRoute = (a: string, b: string): boolean => {
  * What Back does from this location, or `undefined` at the root, which has nothing to go back
  * to. With in-widget history it steps back to the entry the push stamped as `from`. Otherwise
  * (a fresh deep link, or an entry stamped before `from` existed) it climbs, so it can never
- * pop the host page's history. Back's label and its press both read this one answer.
+ * pop the host page's history — except from the view the host opened the widget on, which is the
+ * root there: a climb would lead out of the place the host chose. Back's label and its press both
+ * read this one answer.
  */
 export const backStep = (
   location: { pathname: string; search?: string; state?: unknown },
@@ -191,6 +195,7 @@ export const backStep = (
   const from = stamp(location, 'from')
 
   if (atlasDepth(location) > 0 && from) return { to: from, how: 'history' }
+  if (location.pathname === climb?.landing) return undefined
 
   const parent = climbDestination(location.pathname, climb)
 

@@ -62,7 +62,8 @@ import {
 // every transition.
 export type DrawerControl = {
   /**
-   * Where `dismiss()` lands, as a route with its query, for Back to name. Unset at the root,
+   * Where `dismiss()` lands, as a route with its query, for Back to name. Unset at the root, and
+   * on the view the host opened the widget on unless in-widget history leads back (`backStep`),
    * where there is nowhere to go and `navigate(-1)` would take the HOST page back, so the
    * error/loading chrome offers no dead control (issue #89). Unset under the filter overlay too,
    * whose X is the way out until it closes.

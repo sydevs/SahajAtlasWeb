@@ -710,7 +710,7 @@ Seven things about it are deliberate:
 - **Nor can it close while a loading placeholder (`data-sy-loading`) is on the page, and a
   recount checks the read was whole** (#515). React holds a Suspense boundary's content back at
   least 300ms after its fallback commits (react-dom 19's `FALLBACK_THROTTLE_MS`), so a view that
-  draws a skeleton first goes quiet for longer than the 250ms window: `views--event` and its
+  draws a skeleton first goes quiet for longer than the quiet window: `views--event` and its
   sticky-register sibling were audited on the skeleton — 2 tab stops on one run, 12 on the next,
   one build (#509). The tab stops are counted before axe runs, after the probe, and again 100ms
   later; a changed count, a control the audit never stamped, or a placeholder still on the
@@ -722,6 +722,15 @@ Seven things about it are deliberate:
   Measured 2026-11-26 on 11 cores: five full runs measured 689 controls each, about 49s against
   41s before. With the placeholder wait off and a 50ms window, the recount reported the
   skeleton read on every run.
+  ⚠ **The window is 500ms since 2026-12-04, and the placeholder is asked for again after the
+  wait for paint** (#620's red check). Both are the same gap read the other way round: the
+  widget's own boot goes quiet before its placeholder commits, so on a CPU with more work than
+  cores the gate audited the boot panel — `interactive--full-widget` at 1 of its 34 controls, 6
+  of 6 runs with the CPU oversubscribed, against 0 of 8 once the window was 500ms. It costs
+  about 250ms a story, 54s against 67s over the 54 (4 cores). ⚠ **A late control the audit never
+  stamped is a residue of this, not a story it covers**: that same story read 33 of 34 in 1 of 8
+  runs under the same load, so an `unsettled` verdict naming one control is not yet measured
+  away.
 - **The keyboard walk starts from an anchor it focuses at the top of the body, and an empty walk
   is a finding** (#515). `document.body.focus()` is a no-op, so the walk used to start wherever
   the page had put focus — Schedule-X's month agenda focuses its day cell on any attribute change

@@ -24,6 +24,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DrawerStack } from './DrawerStack'
 
 import { useBrowsedCountry } from '@/config/store'
+import { LandingViewContext } from '@/hooks/use-landing-view'
 import { mockRegionNodes } from '@/mocks/regions'
 import { useDrawerControl } from '@/views/shared'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -52,12 +53,15 @@ let root: ReturnType<typeof createRoot>
 
 type Entry = string | { pathname: string; search?: string; state?: unknown }
 
-const mount = (path: string, entries: Entry[]) =>
+/** The stack at `path`, over `entries`, on a widget the host opened on `landing`. */
+const mount = (path: string, entries: Entry[], landing: string | null = null) =>
   act(async () =>
     root.render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
-          <DrawerStack inline view={{ path, node: <ViewProbe /> }} />
+          <LandingViewContext.Provider value={landing}>
+            <DrawerStack inline view={{ path, node: <ViewProbe /> }} />
+          </LandingViewContext.Provider>
           <RouterProbe />
         </MemoryRouter>
       </QueryClientProvider>,
@@ -150,6 +154,22 @@ describe('Back', () => {
     await dismiss()
 
     expect(seen.location.pathname).toBe('/')
+  })
+
+  it('has nowhere to go from the view the host opened the widget on, and leaves it there', async () => {
+    await mount(LONDON, [LONDON], LONDON)
+
+    expect(control.backTo).toBeUndefined()
+
+    await dismiss()
+
+    expect(seen.location.pathname).toBe(LONDON)
+  })
+
+  it('still steps back from that view to wherever the visitor was', async () => {
+    await mount(LONDON, ['/gb', { pathname: LONDON, state: { depth: 1, from: '/gb' } }], LONDON)
+
+    expect(control.backTo).toBe('/gb')
   })
 })
 

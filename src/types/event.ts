@@ -187,12 +187,11 @@ export type LexicalDocument = z.infer<typeof LexicalDocumentSchema>
 // the DOMPurify path). Reject non-http(s) schemes so a `javascript:`/`data:`
 // value cannot reach an href. Drop the offending value rather than failing the
 // whole event read.
-const SafeUrlSchema = z
-  .string()
-  .url()
-  .refine((url) => /^https?:/i.test(url), 'must be an http(s) URL')
-  .nullish()
-  .catch(null)
+//
+// Naming Zod's own http(s) pattern also demands the `//`, so `http:example.org` and
+// `https:/classes` — a path relative to the host page, which `new URL` parses happily —
+// drop to null instead of rendering as a link nobody can open.
+const SafeUrlSchema = z.url({ protocol: z.regexes.httpProtocol }).nullish().catch(null)
 
 // Deliberately not an enum: a live-preview proposal for a NEW event carries no stage
 // (#163), and SahajCloud can add one, so a strict enum would fail the whole event read
