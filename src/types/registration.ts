@@ -13,7 +13,7 @@ const refuse = (message: NameRefusal) => ({ message, abort: true })
 const NAME = z
   .string()
   .refine((name) => /^[\p{L}\p{M}\s'’.-]*$/u.test(name), refuse('symbols'))
-  .refine((name) => /\p{L}/u.test(name) && name.trim().length >= 3, refuse('short'))
+  .refine((name) => /\p{L}/u.test(name) && name.trim().length >= 2, refuse('short'))
 
 export const RegistrationSchema = z.object({
   startingAt: z.coerce.date(),

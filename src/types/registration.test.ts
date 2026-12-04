@@ -17,7 +17,7 @@ describe('RegistrationSchema', () => {
     expect(parsed.name).toBe('José Müller')
   })
 
-  it.each(['Анна Петрова', 'अनिल कुमार', "Seán O'Brien", 'Martin Luther King Jr.'])(
+  it.each(['Анна Петрова', 'अनिल कुमार', "Seán O'Brien", 'Martin Luther King Jr.', '李明', 'Li'])(
     'accepts %s',
     (name) => {
       expect(RegistrationSchema.parse({ ...base, name }).name).toBe(name)
@@ -28,7 +28,7 @@ describe('RegistrationSchema', () => {
     ['Agent007', 'symbols'],
     ['A1', 'symbols'],
     ['Jane @ Doe', 'symbols'],
-    ['Jo', 'short'],
+    ['J', 'short'],
     ['  ', 'short'],
     ['...', 'short'],
     ['- -', 'short'],
