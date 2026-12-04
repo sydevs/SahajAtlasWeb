@@ -65,8 +65,9 @@ cover everything a host would notice since the widget was first deployed.
   reads the colour your page paints behind `<sahaj-atlas>` and takes whichever of its two themes is
   nearer, so a white page gets the light atlas whatever the visitor's system setting. It reads the
   page again when your site restyles anything the atlas sits in, as a site's own dark mode does.
-  Where it cannot read one colour (an image or a gradient behind it), and in an iframe, which
-  cannot see your page, it still follows the visitor's system setting. `theme=light` and
+  Where it cannot read one colour — an image or a gradient behind it, or a colour written in a
+  form it does not parse — and in an iframe, which cannot see your page, it still follows the
+  visitor's system setting. `theme=light` and
   `theme=dark` still force one.
 - **A class card's language chip names every language the class is held in**, the visitor's own
   included. It is left off only where the class is held in the visitor's language alone.
