@@ -24,7 +24,7 @@ import { useReportModal } from '@/config/store'
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
 import { usePaddingState } from '@/hooks/use-mapbox'
 import { useLocale } from '@/hooks/use-locale'
-import { LandingViewContext, useLandingView } from '@/hooks/use-landing-view'
+import { LandingViewContext, useLandingView, useTrackLandingView } from '@/hooks/use-landing-view'
 import { usePlaceName } from '@/hooks/use-place-name'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { useElementHeight, useMeasured } from '@/hooks/use-measured'
@@ -835,7 +835,8 @@ function InlineLayout() {
 }
 
 function InlineEmbedView(props: InterfaceProps) {
-  const landing = useInterfaceBoot(props)
+  useInterfaceBoot(props)
+  const landing = useTrackLandingView()
 
   return (
     <LandingViewContext.Provider value={landing}>

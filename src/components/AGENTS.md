@@ -243,8 +243,8 @@ once: every `<sahaj-atlas>`, and the standalone build when framed. Only the stan
 opened directly — and a SahajCloud live-preview session — renders the map-first
 `FullInterface`, and only with a map: `App` makes every map-less atlas inline, so no drawer
 ever renders without a map behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph, and both
-run `useInterfaceBoot` (the pageview, the landing view, the captcha guard, the home redirect, the
-cache warm) once. The expanded map is `MapInterface`, the same interface without that boot.
+run `useInterfaceBoot` (the pageview, the captcha guard, the home redirect, the cache warm)
+once. The expanded map is `MapInterface`, the same interface without that boot.
 
 - **The content column is the same `DrawerStack`, `inline`.** It renders the top view inside
   `DrawerSlotsProvider mode="inline"` with no vaul root: the body does not scroll, a sticky

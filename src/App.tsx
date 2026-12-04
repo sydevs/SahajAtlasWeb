@@ -297,8 +297,6 @@ function AppShell({
       (client?.region && typeof client.region === 'object' && safePath(client.region.webPath)) ||
       undefined,
   })
-  // The route the host's own embed opens on: one from the page is a visitor's link.
-  const hostRoute = embed.config.routeFromPage ? undefined : embed.config.route
 
   /**
    * Attests that the widget booted, and tells SahajCloud what it found (#153).
@@ -415,14 +413,12 @@ function AppShell({
           <InlineEmbedView
             clientLoaded={clientLoaded}
             homePath={homePath}
-            hostRoute={hostRoute}
             primaryDomain={primaryDomain}
           />
         ) : (
           <FullInterface
             clientLoaded={clientLoaded}
             homePath={homePath}
-            hostRoute={hostRoute}
             primaryDomain={primaryDomain}
           />
         )}

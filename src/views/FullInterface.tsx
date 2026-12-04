@@ -127,29 +127,20 @@ export type InterfaceProps = {
   /** Whether `homePath` is known yet: the interface mounts before the client record arrives. */
   clientLoaded: boolean
   homePath?: string
-  /** The route the host's own embed opens on (its `atlas` default), never a visitor's link. */
-  hostRoute?: string
   primaryDomain?: string
 }
 
 /**
- * What an interface does once it is on screen: the pageview, the landing view, the captcha guard,
- * the home redirect, and the cache warm. Called once per interface module, and never by the
- * expanded map an inline embed opens, which is the same interface over the page rather than a
- * second one. Returns the landing view, for the interface to provide (`LandingViewContext`).
+ * What an interface does once it is on screen: the pageview, the captcha guard, the home
+ * redirect, and the cache warm. Called once per interface module, and never by the expanded map
+ * an inline embed opens, which is the same interface over the page rather than a second one.
  */
-export function useInterfaceBoot({
-  clientLoaded,
-  homePath,
-  hostRoute,
-  primaryDomain = '',
-}: InterfaceProps) {
+export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }: InterfaceProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const didInit = useRef(false)
 
   useAnalytics(primaryDomain, location.pathname)
-  const landing = useTrackLandingView(hostRoute)
 
   // Turnstile injects a third-party script into the host's page. Nothing waits on it — it fails
   // the widget only if it comes back blocked (issue #182).
@@ -171,8 +162,6 @@ export function useInterfaceBoot({
   useEffect(() => {
     api.warmCaches()
   }, [])
-
-  return landing
 }
 
 /**
@@ -323,7 +312,8 @@ export function MapInterface() {
 
 /** The map-first interface: the standalone page opened directly. */
 function FullInterface(props: InterfaceProps) {
-  const landing = useInterfaceBoot(props)
+  useInterfaceBoot(props)
+  const landing = useTrackLandingView()
 
   return (
     <LandingViewContext.Provider value={landing}>
