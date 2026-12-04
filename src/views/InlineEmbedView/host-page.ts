@@ -175,14 +175,77 @@ function coversStuck(element: Element): number {
 }
 
 /**
- * Whether the host's page already has a main heading of its own, outside this element. A
- * server-rendered fallback inside `<sahaj-atlas>` is replaced by the widget, so it does not count.
+ * The host page's own main heading, outside this element: `seen` on screen, `unseen` where it is
+ * only visually hidden (an `sr-only` title still names the page to a screen reader), or `null`.
+ * A server-rendered fallback inside `<sahaj-atlas>` is replaced by the widget, and an `h1` hidden
+ * from everyone (`display: none`, `visibility: hidden` — Wix hides an element that way) titles
+ * nothing, so neither counts.
  */
-export function pageHasHeading(host: HTMLElement | null): boolean {
+export function hostHeading(host: HTMLElement | null): 'seen' | 'unseen' | null {
   try {
-    return [...widgetPage().doc.querySelectorAll('h1')].some((heading) => !host?.contains(heading))
+    let found: 'seen' | 'unseen' | null = null
+
+    for (const heading of widgetPage().doc.querySelectorAll('h1')) {
+      if (host?.contains(heading) || hiddenFromAll(heading)) continue
+      const { width, height } = heading.getBoundingClientRect()
+
+      if (width > 1 && height > 1) return 'seen'
+      found = 'unseen'
+    }
+
+    return found
   } catch {
-    return false
+    return null
+  }
+}
+
+function hiddenFromAll(element: Element): boolean {
+  if ('checkVisibility' in element) return !element.checkVisibility({ visibilityProperty: true })
+
+  return getComputedStyle(element).visibility !== 'visible'
+}
+
+/**
+ * The space the inline box keeps from the window's sides where the host gives it none — its element
+ * runs to the window's left or right edge — in px: 24px on a wide page, 16px on a phone. 0 where
+ * the host pads its own content, or without a host element.
+ */
+export function useHostGutter(host: HTMLElement | null): number {
+  const [gutter, setGutter] = useState(0)
+
+  useLayoutEffect(() => {
+    if (!host) return
+    const { win } = widgetPage(host)
+    const read = () => setGutter(gutterFor(host))
+
+    read()
+    win.addEventListener('resize', read)
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(read)
+
+    observer?.observe(host)
+
+    return () => {
+      win.removeEventListener('resize', read)
+      observer?.disconnect()
+    }
+  }, [host])
+
+  return gutter
+}
+
+// Where a page is wide enough for the inline columns to sit side by side, near enough.
+const WIDE_GUTTER_FROM_PX = 720
+
+function gutterFor(host: HTMLElement): number {
+  try {
+    const { left, right, width } = host.getBoundingClientRect()
+    const windowWidth = host.ownerDocument.documentElement.clientWidth
+
+    if (!width || (left > 1 && right < windowWidth - 1)) return 0
+
+    return width >= WIDE_GUTTER_FROM_PX ? 24 : 16
+  } catch {
+    return 0
   }
 }
 

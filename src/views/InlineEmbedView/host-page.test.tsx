@@ -10,7 +10,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { headerOffset, pageHasHeading, useGrowHost, useTooSmall } from './host-page'
+import { headerOffset, hostHeading, useGrowHost, useTooSmall } from './host-page'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -68,13 +68,38 @@ describe('where the host says its header ends', () => {
   })
 })
 
-describe('whether the page has a main heading of its own', () => {
-  it('counts the host page’s own h1', () => {
+describe("the host page's own main heading", () => {
+  const heading = (width: number, height: number) => {
+    const element = Object.assign(document.createElement('h1'), { textContent: 'Classes' })
+
+    element.getBoundingClientRect = () => ({ width, height }) as DOMRect
+    document.body.prepend(element)
+
+    return element
+  }
+
+  it('counts an h1 on screen', () => {
     const element = host()
 
-    document.body.prepend(Object.assign(document.createElement('h1'), { textContent: 'Classes' }))
+    heading(320, 40)
 
-    expect(pageHasHeading(element)).toBe(true)
+    expect(hostHeading(element)).toBe('seen')
+  })
+
+  it('counts a visually hidden h1, which still names the page to a screen reader', () => {
+    const element = host()
+
+    heading(1, 1)
+
+    expect(hostHeading(element)).toBe('unseen')
+  })
+
+  it('ignores an h1 hidden from everyone', () => {
+    const element = host()
+
+    heading(0, 4664).style.visibility = 'hidden'
+
+    expect(hostHeading(element)).toBeNull()
   })
 
   it('ignores a server-rendered h1 inside the element, which the widget replaces', () => {
@@ -82,7 +107,7 @@ describe('whether the page has a main heading of its own', () => {
 
     element.append(Object.assign(document.createElement('h1'), { textContent: 'London' }))
 
-    expect(pageHasHeading(element)).toBe(false)
+    expect(hostHeading(element)).toBeNull()
   })
 })
 
