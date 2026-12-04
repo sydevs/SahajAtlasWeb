@@ -25,10 +25,9 @@ import {
   sessionMinutes,
   todayIn,
 } from '@/lib/event-submission'
-import { weekdayCode } from '@/lib/shape'
+import { isDate, weekdayCode } from '@/lib/shape'
 import { firstWeekday, formatDate, weekdayNames, zoneCity } from '@/lib/time'
 import { monthWeekNumber } from '@/lib/event-submission/schedule'
-import { isDate } from '@/lib/event-submission/shared'
 import { WeekdaySchema, type Weekday } from '@/types/event'
 
 const REPEATS: { value: ListingRepeats; key: TranslationKey }[] = [

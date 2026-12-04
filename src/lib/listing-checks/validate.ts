@@ -10,7 +10,7 @@ import z from 'zod'
 
 import { isJoinLink } from './detect'
 
-import { isDate, isTime } from '@/lib/event-submission/shared'
+import { isDate, isTime } from '@/lib/shape'
 import { isWebUrl } from '@/lib/url'
 
 /** What a step refuses to move on from, and which step a submit would be refused at. */

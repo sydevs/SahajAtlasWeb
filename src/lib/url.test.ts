@@ -85,6 +85,8 @@ describe('isWebUrl', () => {
     // `new URL` would quietly encode this space as %20.
     expect(isWebUrl('https://example.org/a b')).toBe(false)
     expect(isWebUrl('ftp://example.org')).toBe(false)
+    // A scheme with no `//` is a path relative to the host page, not a website.
+    expect(isWebUrl('http:example.org')).toBe(false)
     expect(isWebUrl('example.org')).toBe(false)
     expect(isWebUrl('https://192.168.1.1')).toBe(false)
     expect(isWebUrl('')).toBe(false)

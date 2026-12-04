@@ -3,9 +3,7 @@ import type { MonthlyBy } from './draft'
 
 import { DateTime } from 'luxon'
 
-import { isDate, isTime } from './shared'
-
-import { isoWeekday } from '@/lib/shape'
+import { isDate, isTime, isoWeekday } from '@/lib/shape'
 
 /** How a host thinks about a schedule — "every Tuesday, for an hour" — read onto a draft's fields. */
 
@@ -85,9 +83,9 @@ const isLastWeekday = (date: DateTime): boolean => date.plus({ days: 7 }).month 
  * unless that is a fifth week, and "the last Tuesday" when it is the month's last.
  */
 export const monthlyOptions = (firstDate: string): MonthlyBy[] => {
-  const date = isDate(firstDate) ? DateTime.fromISO(firstDate) : null
+  if (!isDate(firstDate)) return ['date']
 
-  if (!date?.isValid) return ['date']
+  const date = DateTime.fromISO(firstDate)
 
   return [
     'date',

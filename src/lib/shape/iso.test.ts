@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isDate, isTime } from './shared'
+import { isDate, isTime } from './iso'
 
 describe('isDate', () => {
   it('takes a real calendar day written YYYY-MM-DD', () => {

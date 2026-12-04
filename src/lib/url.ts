@@ -21,7 +21,7 @@ const WEB_URL = z
   .trim()
   .regex(/^\S+$/)
   // `abort` stops here on a failed parse, so the refinement only ever reads a real URL.
-  .pipe(z.url({ protocol: /^https?$/, hostname: PUBLIC_HOST, abort: true }))
+  .pipe(z.url({ protocol: z.regexes.httpProtocol, hostname: PUBLIC_HOST, abort: true }))
   .refine((typed) => {
     const url = new URL(typed)
 

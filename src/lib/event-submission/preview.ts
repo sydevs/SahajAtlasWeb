@@ -5,9 +5,9 @@ import type { DraftSchedule, ScheduleFields } from './patch'
 import { DateTime } from 'luxon'
 
 import { draftSchedule, draftStart, draftToPatch } from './patch'
-import { isDate, same } from './shared'
+import { same } from './shared'
 
-import { scheduleOccursOn } from '@/lib/shape'
+import { isDate, scheduleOccursOn } from '@/lib/shape'
 
 /** The listing a draft previews as, in the shape `EventDetails` renders. */
 

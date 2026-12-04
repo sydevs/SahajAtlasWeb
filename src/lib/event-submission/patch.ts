@@ -5,9 +5,9 @@ import { DateTime } from 'luxon'
 
 import { draftLocation, draftPlace } from './draft'
 import { monthWeekNumber, untilInstant } from './schedule'
-import { compact, isDate, isGroup, isTime, same, text } from './shared'
+import { compact, isGroup, same, text } from './shared'
 
-import { plainTextToLexical, weekdayCode } from '@/lib/shape'
+import { isDate, isTime, plainTextToLexical, weekdayCode } from '@/lib/shape'
 import { isWebUrl } from '@/lib/url'
 
 /** The Events patch a draft becomes, and the one a correction sends: only what changed. */
