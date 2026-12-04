@@ -58,9 +58,6 @@ function layersUnder(element: Element): Element[] | null {
   return at < 0 ? null : stack.slice(outer === element ? at + 1 : at)
 }
 
-// A backdrop painted by an element of its own, rather than as a background.
-const MEDIA = 'img, video, canvas'
-
 /**
  * The colour the page shows behind `element`: what is painted under it, laid over the next, down
  * to the first opaque one, or over white, a canvas's default. `null` where it cannot be known: an
@@ -75,7 +72,8 @@ function backgroundBehind(
   for (const at of layersUnder(element) ?? ancestors(element)) {
     const style = getComputedStyle(at)
 
-    if (style.backgroundImage !== 'none' || at.matches(MEDIA)) return null
+    // A backdrop painted by an element of its own, rather than as a background.
+    if (style.backgroundImage !== 'none' || at.matches('img, video, canvas')) return null
     const layer = toRgba(style.backgroundColor, paint)
 
     if (!layer) return null
