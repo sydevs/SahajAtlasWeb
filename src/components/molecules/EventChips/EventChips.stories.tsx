@@ -58,8 +58,9 @@ const Samples = ({ surface }: { surface: 'page' | 'card' }) => (
 /**
  * EventChips — the shared triage chips (type, language(s), Today).
  * The class page names the type and every language. The list card trims to what
- * is not already on the card: it drops the plain weekly-class type and the
- * viewer's own language, and it is the only surface that carries "Today". A full
+ * is not already on the card: it drops the plain weekly-class type, and the
+ * language chip where the class's one language is the viewer's own; a class in
+ * several names them all. It is the only surface that carries "Today". A full
  * class carries no Today chip.
  */
 export const Default: Story = () => (
@@ -72,7 +73,7 @@ export const Default: Story = () => (
     </StorySection>
 
     <StorySection
-      description="The list card drops the plain weekly-class type and the viewer's own language (viewer language = en)."
+      description="The list card drops the plain weekly-class type, and the language chip only where English is the class's one language (viewer language = en)."
       title="Card"
     >
       <Samples surface="card" />

@@ -17,8 +17,25 @@ describe('RegistrationSchema', () => {
     expect(parsed.name).toBe('José Müller')
   })
 
-  it('rejects a name containing digits', () => {
-    expect(() => RegistrationSchema.parse({ ...base, name: 'Agent007' })).toThrow()
+  it.each(['Анна Петрова', 'अनिल कुमार', "Seán O'Brien", 'Martin Luther King Jr.', '李明', 'Li'])(
+    'accepts %s',
+    (name) => {
+      expect(RegistrationSchema.parse({ ...base, name }).name).toBe(name)
+    },
+  )
+
+  it.each([
+    ['Agent007', 'symbols'],
+    ['A1', 'symbols'],
+    ['Jane @ Doe', 'symbols'],
+    ['J', 'short'],
+    ['  ', 'short'],
+    ['...', 'short'],
+    ['- -', 'short'],
+  ])('refuses %j as %s, and says only that', (name, reason) => {
+    const result = RegistrationSchema.safeParse({ ...base, name })
+
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual([reason])
   })
 
   it('rejects an invalid email', () => {

@@ -1,9 +1,11 @@
 import type { Story, StoryDefault } from '@ladle/react'
-import type { FallbackKind, FallbackPanelProps } from './Fallbacks'
+import type { FallbackPanelProps } from './FallbackPanel'
+import type { FallbackKind } from './policy'
 
 import { StoryWrapper, StorySection } from '../../ladle'
 
-import { LoadingFallback, ErrorFallback, FallbackPanel } from './Fallbacks'
+import { LoadingFallback, ErrorFallback } from './Fallbacks'
+import { FallbackPanel } from './FallbackPanel'
 
 import { countrySite } from '@/lib/country-sites'
 import { mockErrorKinds, mockErrorNotes, mockErrors } from '@/mocks/errors'
