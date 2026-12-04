@@ -419,7 +419,10 @@ Mapbox's WebGL canvas is such a layer. On sahajayoga.bg's 640px embed, iOS Safar
 lagging its box, then vanishing, while the page scrolled. Layout was correct the whole time, so
 neither `getBoundingClientRect` nor a Playwright WebKit screenshot shows the bug. Only a real
 touch scroll on a device does. So the inline map's box carries it; the dialog is itself `fixed`,
-so the clip under it cannot go stale.
+so the clip under it cannot go stale. The inline map's own layer is also `absolute`, not `fixed`
+(`MapLayer inBox`): with the canvas fixed, the map's controls still vanished top first as
+sahajayoga.ca's page scrolled — the credits, then "Expand map" and the wordmark — so no fixed
+ancestor is left in a box that scrolls.
 
 ⚠ **`contain: layout` must never go on the scope root, and this rule does not
 change.** Same mechanism, opposite direction: on the root it would re-parent the

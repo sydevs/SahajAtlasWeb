@@ -242,6 +242,7 @@ export function MapLayer({
   controls = <CornerControls />,
   action,
   addClass,
+  inBox = false,
 }: {
   onTap?: () => void
   /** Leave the wheel to the page (`Mapbox`'s `cooperative`). */
@@ -251,9 +252,16 @@ export function MapLayer({
   action?: ReactNode
   /** The "Add a class" button (`Mapbox`'s `addClass`). */
   addClass?: boolean
+  /**
+   * The map fills a box that scrolls with the page (the inline map's), so it is laid out against
+   * that box rather than as the fixed layer. ⚠ WebKit clips a composited layer under a `fixed`
+   * ancestor in screen coordinates and does not refresh that clip on scroll (#424), and the map's
+   * controls, laid over its composited canvas, are composited too.
+   */
+  inBox?: boolean
 }) {
   return (
-    <div style={{ position: 'fixed', inset: 0 }}>
+    <div style={{ position: inBox ? 'absolute' : 'fixed', inset: 0 }}>
       <Mapbox
         action={action}
         addClass={addClass}

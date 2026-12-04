@@ -331,6 +331,7 @@ function InlineMap({ controls }: { controls: ReactNode }) {
 
   return (
     <MapLayer
+      inBox
       action={<ExpandButton />}
       addClass={false}
       controls={controls}
@@ -565,8 +566,9 @@ export function InlineColumns({
             )}
             <div
               ref={setMapBox}
-              // ⚠ `contain: layout` makes this box the containing block for the canvas, which is
-              // fixed. `transform-gpu` gives WebKit's compositor the same box to clip it to (#424).
+              // ⚠ `contain: layout` makes this box the containing block for whatever is fixed in the
+              // map, whose own layer fills it (`MapLayer inBox`). `transform-gpu` gives WebKit's
+              // compositor the same box to clip it to (#424).
               className={clsx(
                 // ⚠ `w-full`: with an auto width, the box carries the height cap over to the width
                 // and shrinks back into a smaller square, leaving its track half empty. So the aside
