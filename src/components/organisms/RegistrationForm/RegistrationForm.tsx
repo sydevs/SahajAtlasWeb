@@ -604,7 +604,6 @@ const NAME_ERRORS: Record<NameRefusal, TranslationKey> = {
  * A field's error sentence: a refusal's own copy, which travels as its key,
  * or else the schema's sentence for that field.
  */
-
 const errorCopy = (
   error: FieldError | undefined,
   t: (key: TranslationKey) => string,
