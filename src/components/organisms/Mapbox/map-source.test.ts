@@ -40,6 +40,7 @@ describe('toMapSource', () => {
       online: false,
       vague: false,
       onVenue: false,
+      inside: 1,
     })
   })
 

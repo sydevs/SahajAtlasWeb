@@ -13,6 +13,8 @@ export type MapSourceProperties = {
   online: boolean
   vague: boolean
   onVenue: boolean
+  /** 1 inside the region in focus (and everywhere while nothing is), else 0; bubbles add it up. */
+  inside: number
 }
 
 // Mapbox renders geometry and injects its own cluster properties. The click handler needs only
@@ -26,7 +28,9 @@ export type MapSourceProperties = {
 export function toMapSource(
   features: Geojson['features'],
   places: ReadonlyMap<number, OnlinePlace>,
+  inFocus?: (feature: Geojson['features'][number]) => boolean,
 ): FeatureCollection<Point, MapSourceProperties> {
+  const inside = (feature: Geojson['features'][number]) => (!inFocus || inFocus(feature) ? 1 : 0)
   const out: Feature<Point, MapSourceProperties>[] = []
   const online = new Map<OnlinePlace, Geojson['features']>()
 
@@ -50,6 +54,7 @@ export function toMapSource(
         online: false,
         vague: hasApproximatePlace(feature.properties),
         onVenue: false,
+        inside: inside(feature),
       },
     })
   }
@@ -68,6 +73,7 @@ export function toMapSource(
         online: true,
         vague: false,
         onVenue: place.onVenue,
+        inside: Math.max(...classes.map(inside)),
       },
     })
   }

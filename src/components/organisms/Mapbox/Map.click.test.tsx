@@ -96,6 +96,12 @@ vi.mock('@/hooks/use-locale', () => ({ useLocale: () => harness.locale }))
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme: 'light' }) }))
 vi.mock('@/hooks/use-filters', () => ({ useEventFilters: () => harness.filters }))
 vi.mock('@/hooks/use-region-matcher', () => ({ useRegionMatcher: () => undefined }))
+vi.mock('@/hooks/use-region-focus', () => ({
+  useRegionFocus: () => null,
+  useRegionFocusOptions: (select: (s: { markers: string }) => unknown) =>
+    select({ markers: 'normal' }),
+}))
+vi.mock('./RegionFocus', () => ({ RegionFocusLayers: () => null }))
 vi.mock('@/hooks/use-geolocate', () => ({ useGeolocateToSearch: () => harness.geolocate }))
 vi.mock('@/hooks/use-event-display', () => ({
   useEventDisplay: () => ({ surfaces: { card: { when: {} } } }),

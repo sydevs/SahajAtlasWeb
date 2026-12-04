@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
 import type { Story, StoryDefault } from '@ladle/react'
 import type { FilterLayout } from '@/loader/config'
+
+import { type ReactNode, useLayoutEffect } from 'react'
 
 import App from '@/App'
 import embed from '@/config/embed'
@@ -9,6 +10,11 @@ import { useBrandPalette } from '@/config/theme/brand-palette'
 import { hrefFor } from '@/lib/shape/routing'
 import { HOST_BACKGROUNDS, type HostBackground } from '@/views/story-controls'
 import { SAHAJCLOUD_API_KEY } from '@/mocks/sahajcloud'
+import {
+  REGION_FOCUS_OFF,
+  type RegionFocusOptions,
+  useRegionFocusOptions,
+} from '@/hooks/use-region-focus'
 
 export default { title: 'Interactive' } satisfies StoryDefault
 
@@ -110,5 +116,119 @@ Default.argTypes = {
     defaultValue: 'Warm grey',
     description:
       "The host page's own background. The widget shows it through where its text reads on it, and takes its own background and padding where it would not",
+  },
+}
+
+// ===== REGION FOCUS (prototype) ===== //
+
+const HIGHLIGHTS = {
+  None: 'none',
+  Tint: 'tint',
+  Outline: 'outline',
+  'Tint + Outline': 'both',
+} as const satisfies Record<string, RegionFocusOptions['highlight']>
+
+const OUTSIDE = {
+  normal: 'normal',
+  'subtle fade': 'subtle',
+  fade: 'fade',
+  'strong fade': 'strong',
+} as const satisfies Record<string, RegionFocusOptions['outside']>
+
+/**
+ * Region focus, a prototype to compare treatments: what the map does to keep a visitor's eye on
+ * the country or state the widget is showing. Browse as in the Full Widget story, and expand the
+ * map to judge it at size; every switch below is live.
+ *
+ * - **Region highlighting** marks the place itself, and **Map outside region** and **Markers
+ *   outside region** quieten everything else. Countries come from Mapbox's free
+ *   `country-boundaries-v1` tileset, which washes other countries but not the sea, or from the
+ *   Natural Earth stand-in, which washes everything outside. States always use the stand-in:
+ *   Mapbox's state shapes are the paid Boundaries product.
+ * - **Keep region highlight on city/class pages** keeps the country's or state's focus while a
+ *   city or class inside it is open. A city never takes a focus of its own.
+ * - **Frame region by** fits a country's or state's page to its classes, as today, or to its
+ *   whole shape (the parts of it its classes reach).
+ */
+// Ladle lists a story's controls sorted by key, so the keys carry their order.
+export const RegionFocus: Story<{
+  c1Highlight: keyof typeof HIGHLIGHTS
+  c2Carry: boolean
+  c3Markers: RegionFocusOptions['markers']
+  c4Outside: keyof typeof OUTSIDE
+  c5Frame: RegionFocusOptions['frame']
+  c6CountryShapes: RegionFocusOptions['countryShapes']
+}> = ({
+  c1Highlight: highlight,
+  c2Carry: carry,
+  c3Markers: markers,
+  c4Outside: outside,
+  c5Frame: frame,
+  c6CountryShapes: countryShapes,
+}) => {
+  const brand = { primary: null, secondary: null, contrast: null, ...useBrandPalette() }
+
+  useLayoutEffect(() => {
+    useRegionFocusOptions.setState({
+      highlight: HIGHLIGHTS[highlight],
+      carry,
+      markers,
+      outside: OUTSIDE[outside],
+      frame,
+      countryShapes,
+    })
+  }, [highlight, carry, markers, outside, frame, countryShapes])
+  // Hand the next story the switches off, as it would find them.
+  useLayoutEffect(() => () => useRegionFocusOptions.setState(REGION_FOCUS_OFF), [])
+
+  return (
+    <HostPage background="Warm grey">
+      <RoutingContext.Provider value={hrefOnHostPage}>
+        <App
+          inline
+          apiKey={SAHAJCLOUD_API_KEY}
+          brand={brand}
+          hasMap={Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)}
+        />
+      </RoutingContext.Provider>
+    </HostPage>
+  )
+}
+
+RegionFocus.storyName = 'Region Focus'
+RegionFocus.args = {
+  c1Highlight: 'Outline',
+  c2Carry: true,
+  c3Markers: 'normal',
+  c4Outside: 'subtle fade',
+  c5Frame: 'events',
+  c6CountryShapes: 'mapbox',
+}
+RegionFocus.argTypes = {
+  c1Highlight: {
+    name: 'Region highlighting',
+    options: Object.keys(HIGHLIGHTS),
+    control: { type: 'radio' },
+  },
+  c2Carry: { name: 'Keep region highlight on city/class pages', control: { type: 'boolean' } },
+  c3Markers: {
+    name: 'Markers outside region',
+    options: ['normal', 'dim', 'hide'],
+    control: { type: 'radio' },
+  },
+  c4Outside: {
+    name: 'Map outside region',
+    options: Object.keys(OUTSIDE),
+    control: { type: 'radio' },
+  },
+  c5Frame: {
+    name: 'Frame region by',
+    options: ['events', 'shape'],
+    control: { type: 'radio' },
+  },
+  c6CountryShapes: {
+    name: 'Country shapes',
+    options: ['mapbox', 'natural-earth'],
+    control: { type: 'radio' },
   },
 }

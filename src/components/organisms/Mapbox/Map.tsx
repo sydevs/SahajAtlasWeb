@@ -24,12 +24,14 @@ import {
   hoveredPointLayer,
   hoveredAreaLayer,
   boundsLayer,
+  dimOutside,
   onlineAreaLayer,
   INTERACTIVE_LAYER_IDS,
   LAYER_IDS,
   type SymbolLayerProps,
 } from './layers'
 import { AddClassControl } from './AddClassControl'
+import { RegionFocusLayers } from './RegionFocus'
 import { MapAction, MapCorner } from './MapCorner'
 import { mapWorldview, syncMapLanguage } from './map-language'
 import { loadMapLib } from './map-lib'
@@ -45,6 +47,7 @@ import { useEventFilters } from '@/hooks/use-filters'
 import { useGeolocateToSearch } from '@/hooks/use-geolocate'
 import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { useRegionMatcher } from '@/hooks/use-region-matcher'
+import { useRegionFocus, useRegionFocusOptions } from '@/hooks/use-region-focus'
 import { eventTitlesQuery, geojsonQuery } from '@/config/api'
 import { useHasRealPointer } from '@/config/responsive'
 import { useBrandPalette } from '@/config/theme/brand-palette'
@@ -80,7 +83,10 @@ const REVEAL_TIMEOUT_MS = 1500
 const NO_PLACES = new Map()
 
 // Each bubble's class count (`clusterLayer`): a feature can stand for several (`toMapSource`).
-const CLUSTER_PROPERTIES = { classes: ['+', ['get', 'count']] }
+const CLUSTER_PROPERTIES = {
+  classes: ['+', ['get', 'count']],
+  inside: ['+', ['get', 'inside']],
+}
 
 const DEBUG_BOUNDARY = false
 const DEBUG_PADDING = false
@@ -405,7 +411,37 @@ export function Mapbox({
       ? data.features.filter((f) => matchesFilters(f.properties, filters, today, matchesRegion))
       : data.features
   }, [data, filters, matchesRegion])
-  const filtered = useMemo(() => shown && toMapSource(shown, places ?? NO_PLACES), [shown, places])
+  // The region-focus prototype: the markers outside the focused country or state dim or go.
+  const focus = useRegionFocus()
+  const outsideMarkers = useRegionFocusOptions((s) => s.markers)
+  const inFocus = useRegionMatcher(outsideMarkers === 'normal' ? null : (focus?.slug ?? null))
+  const focused = useMemo(
+    () =>
+      shown && inFocus && outsideMarkers === 'hide'
+        ? shown.filter((feature) => inFocus(feature.properties))
+        : shown,
+    [shown, inFocus, outsideMarkers],
+  )
+  const filtered = useMemo(
+    () =>
+      focused &&
+      toMapSource(
+        focused,
+        places ?? NO_PLACES,
+        inFocus && ((feature) => inFocus(feature.properties)),
+      ),
+    [focused, places, inFocus],
+  )
+  const dim = outsideMarkers === 'dim' && !!inFocus
+  const markerLayers = useMemo(
+    () => ({
+      clusters: dimOutside(clusters, dim),
+      pins: dimOutside(unclusteredPointLayer, dim),
+      vague: dimOutside(vagueAreaLayer, dim),
+      online: dimOutside(onlineAreaLayer, dim),
+    }),
+    [clusters, dim],
+  )
   // The selected ring, in a source of its own drawn before the pins', so it lies under every pin
   // and bubble. Always mounted: a layer added later would draw over them.
   const ring = useMemo<FeatureCollection<Point>>(
@@ -586,6 +622,7 @@ export function Mapbox({
             style={padding}
           />
         )}
+        <RegionFocusLayers focus={focus} worldview={mapWorldview(languageCode)} />
         <Source data={ring} id="selection-ring" type="geojson">
           <Layer {...selectedRing} />
         </Source>
@@ -599,10 +636,10 @@ export function Mapbox({
             id="events"
             type="geojson"
           >
-            <Layer {...clusters} />
-            <Layer {...unclusteredPointLayer} />
-            <Layer {...vagueAreaLayer} />
-            <Layer {...onlineAreaLayer} />
+            <Layer {...markerLayers.clusters} />
+            <Layer {...markerLayers.pins} />
+            <Layer {...markerLayers.vague} />
+            <Layer {...markerLayers.online} />
           </Source>
         )}
         {DEBUG_BOUNDARY && boundary && (

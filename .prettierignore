@@ -23,3 +23,6 @@ pnpm-lock.yaml
 # reads there as drift. Formatting this file means formatting all four copies and the canonical
 # source in one change. SahajCloud's own entry ignores it whole for the same reason.
 docs/rules/code-comments.md
+
+# A generated Natural Earth stand-in for the region-focus prototype; one line keeps it small.
+src/mocks/region-shapes.json

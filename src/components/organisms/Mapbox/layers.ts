@@ -1,5 +1,6 @@
 import type { CircleLayerSpecification, ExpressionSpecification } from 'mapbox-gl'
 import type { LayerProps } from 'react-map-gl/mapbox'
+import type { RegionFocusOptions } from '@/hooks/use-region-focus'
 
 import {
   AREA_MARKER_IDS,
@@ -307,3 +308,179 @@ export const boundsLayer = (palette: PaletteRoles, mode: ThemeMode): LayerProps 
     'line-width': 4,
   },
 })
+
+// ===== REGION FOCUS (prototype) ===== //
+
+/** The region-focus layers' ids: one set over the vector tileset, one over the stand-in shapes. */
+export const FOCUS_LAYER_IDS = {
+  tiles: {
+    wash: 'focus-tiles-wash',
+    fill: 'focus-tiles-fill',
+    glow: 'focus-tiles-glow',
+    outline: 'focus-tiles-outline',
+  },
+  shape: {
+    wash: 'focus-shape-wash',
+    fill: 'focus-shape-fill',
+    glow: 'focus-shape-glow',
+    outline: 'focus-shape-outline',
+  },
+} as const
+
+/** Mapbox's free country polygons: every account can read them (Boundaries v4 answers 402). */
+export const COUNTRY_TILESET = 'mapbox://mapbox.country-boundaries-v1'
+
+export type FocusStyle = Pick<RegionFocusOptions, 'highlight' | 'outside'>
+
+/** Where the focused shape comes from: the tileset, filtered to one country, or our own GeoJSON. */
+export type FocusSource =
+  { kind: 'tiles'; iso: string | null; worldview: string } | { kind: 'shape' }
+
+type Washed = Exclude<FocusStyle['outside'], 'normal'>
+
+const WASH: Record<ThemeMode, { color: string } & Record<Washed, number>> = {
+  // A white wash lightens and greys what is under it, which reads as faded: Mapbox GL has no
+  // per-area saturation for a vector basemap.
+  light: { color: '#ffffff', subtle: 0.3, fade: 0.5, strong: 0.72 },
+  dark: { color: '#0b0b0b', subtle: 0.28, fade: 0.45, strong: 0.65 },
+}
+
+const shown = (on: boolean) => ({ visibility: on ? 'visible' : 'none' }) as const
+
+/**
+ * The four focus layers for one source: the wash outside, the tint inside, a soft glow and the
+ * line. Always all four, hidden when off, so they keep the place `Map.tsx` mounted them in — under
+ * every marker — rather than landing on top when switched on.
+ */
+export const focusLayers = (
+  palette: PaletteRoles,
+  mode: ThemeMode,
+  style: FocusStyle,
+  source: FocusSource,
+  active: boolean,
+): Record<'wash' | 'fill' | 'glow' | 'outline', LayerProps> => {
+  const brand = scaleHex(buildScale(seedOrDefault('primary', palette.primary), mode), SOLID_STEP)
+  const tint = style.highlight === 'tint' || style.highlight === 'both'
+  const line = style.highlight === 'outline' || style.highlight === 'both'
+  const washed = style.outside !== 'normal'
+  const washPaint = {
+    'fill-color': WASH[mode].color,
+    'fill-opacity': washed ? WASH[mode][style.outside as Washed] : 0,
+  }
+  const ids = FOCUS_LAYER_IDS[source.kind]
+  const base =
+    source.kind === 'tiles'
+      ? ({ source: 'focus-tiles', 'source-layer': 'country_boundaries' } as const)
+      : ({ source: 'focus-shape' } as const)
+  // The tileset holds each country once per worldview it differs in, so only the map's own counts.
+  const inWorldview: ExpressionSpecification | null =
+    source.kind === 'tiles'
+      ? ['any', ['==', ['get', 'worldview'], 'all'], ['in', source.worldview, ['get', 'worldview']]]
+      : null
+  const isFocus: ExpressionSpecification | null =
+    source.kind === 'tiles'
+      ? ['all', inWorldview!, ['==', ['get', 'iso_3166_1'], source.iso ?? '']]
+      : null
+  const tilesOn = source.kind === 'shape' || !!source.iso
+
+  return {
+    wash:
+      source.kind === 'tiles'
+        ? {
+            id: ids.wash,
+            type: 'fill',
+            ...base,
+            // Every other country; the sea is `focusWaterLayer`'s.
+            filter: ['all', inWorldview!, ['!=', ['get', 'iso_3166_1'], source.iso ?? '']],
+            layout: shown(active && tilesOn && washed),
+            paint: washPaint,
+          }
+        : {
+            id: ids.wash,
+            type: 'fill',
+            source: 'focus-mask',
+            layout: shown(active && washed),
+            paint: washPaint,
+          },
+    fill: {
+      id: ids.fill,
+      type: 'fill',
+      ...base,
+      ...(isFocus && { filter: isFocus }),
+      layout: shown(active && tilesOn && tint),
+      paint: { 'fill-color': brand, 'fill-opacity': 0.07 },
+    },
+    glow: {
+      id: ids.glow,
+      type: 'line',
+      ...base,
+      ...(isFocus && { filter: isFocus }),
+      layout: { ...shown(active && tilesOn && line), 'line-join': 'round' },
+      paint: { 'line-color': brand, 'line-width': 8, 'line-blur': 4, 'line-opacity': 0.25 },
+    },
+    outline: {
+      id: ids.outline,
+      type: 'line',
+      ...base,
+      ...(isFocus && { filter: isFocus }),
+      layout: {
+        ...shown(active && tilesOn && line),
+        'line-join': 'round',
+        'line-cap': 'round',
+      },
+      paint: {
+        'line-color': brand,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1.5, 8, 2.5],
+      },
+    },
+  }
+}
+
+/**
+ * The sea and every lake under the tiles' wash, which covers only land: the country tileset has no
+ * ocean. It reads the basemap's own streets tiles (`composite`, both styles), so it costs no extra
+ * source. shortcut: a lake inside the focused country fades too; cut it out with a finer shape.
+ */
+export const focusWaterLayer = (
+  mode: ThemeMode,
+  style: FocusStyle,
+  active: boolean,
+): LayerProps => ({
+  id: 'focus-tiles-water',
+  type: 'fill',
+  source: 'composite',
+  'source-layer': 'water',
+  layout: shown(active && style.outside !== 'normal'),
+  paint: {
+    'fill-color': WASH[mode].color,
+    'fill-opacity': style.outside === 'normal' ? 0 : WASH[mode][style.outside],
+  },
+})
+
+/** How faint a marker outside the focus is, when the markers dim. */
+export const OUTSIDE_MARKER_OPACITY = 0.3
+
+// `inside` is 1 on every feature in the focus (`toMapSource`), and a bubble's is the sum of its
+// classes' (`Map.tsx`'s cluster properties), so one test reads pins and bubbles alike.
+const insideOpacity: ExpressionSpecification = [
+  'case',
+  ['>', ['coalesce', ['get', 'inside'], 1], 0],
+  1,
+  OUTSIDE_MARKER_OPACITY,
+]
+
+/** A marker layer that fades its features outside the focus; the layer itself when `on` is off. */
+export function dimOutside<T extends LayerProps>(layer: T, on: boolean): T {
+  if (!on) return layer
+  const paint = (layer as { paint?: Record<string, unknown> }).paint ?? {}
+  const text = (layer as { layout?: Record<string, unknown> }).layout?.['text-field'] !== undefined
+
+  return {
+    ...layer,
+    paint: {
+      ...paint,
+      'icon-opacity': insideOpacity,
+      ...(text && { 'text-opacity': insideOpacity }),
+    },
+  } as T
+}

@@ -16,6 +16,12 @@ import { MIN_MAP_STRIP_PX, SHEET_OPEN_PX, WidgetWidthContext, useIsWide } from '
 import { eventFrameZoom, hasMapPoint, worldViewCamera } from '@/lib/camera'
 import { hasApproximatePlace, isOnline } from '@/lib/shape'
 import { frameElement } from '@/lib/overlay'
+import {
+  shapeFrame,
+  shapeOf,
+  useRegionFocusOptions,
+  useRegionShapes,
+} from '@/hooks/use-region-focus'
 
 // These are the fixed left-drawer footprint and the mobile sheet's open height.
 // The code feeds them to map padding directly, so the camera and controls stay unoccluded.
@@ -133,6 +139,10 @@ export function MapboxControllerProvider({
   const places = useRef<ReadonlyMap<number, OnlinePlace> | null | undefined>(undefined)
 
   places.current = useOnlinePlaces()
+  // The region-focus prototype's "frame by shape": a country or state fits its own shape, not
+  // just its classes. Loaded shapes change the controller, so every view re-frames once they land.
+  const byShape = useRegionFocusOptions((s) => s.frame === 'shape')
+  const shapes = useRegionShapes(byShape)
 
   // Keep the drawer's known footprint out of the usable camera area.
   useEffect(() => {
@@ -180,12 +190,25 @@ export function MapboxControllerProvider({
         if (region.level === 'venue') {
           setBoundary(undefined)
           if (region.center) flyTo(region.center, VENUE_MAX_ZOOM)
-        } else if (region.bounds) {
-          setBoundary(bboxPolygon(region.bounds))
+
+          return
+        }
+        const shape =
+          shapes && (region.level === 'country' || region.level === 'region')
+            ? shapeOf(shapes, {
+                countryCode: (region.countryCode ?? region.path.split('/')[1] ?? '').toUpperCase(),
+                level: region.level,
+                name: region.name,
+              })
+            : undefined
+        const bounds = shape ? shapeFrame(shape, region.bounds) : region.bounds
+
+        if (bounds) {
+          setBoundary(bboxPolygon(bounds))
           // This caps the fit and pads the edges.
           // A single-event or tight-event region cannot zoom past `AREA_MAX_ZOOM`. This cap has no effect on a large region that already fits wider.
           // The padding keeps events clear of the border.
-          fitBounds(region.bounds, { maxZoom: AREA_MAX_ZOOM, padding: REGION_FIT_PADDING })
+          fitBounds(bounds, { maxZoom: AREA_MAX_ZOOM, padding: REGION_FIT_PADDING })
         } else {
           setBoundary(undefined)
         }
@@ -283,6 +306,7 @@ export function MapboxControllerProvider({
       setHover,
       setBoundary,
       frameRing,
+      shapes,
     ],
   )
 
