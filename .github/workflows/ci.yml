@@ -89,11 +89,11 @@ jobs:
         if: ${{ steps.scope.outputs.full == 'true' }}
       # The unit lane, run once, with coverage collected on that same run — smoke specs are
       # excluded in vitest.config.ts. A failing spec fails this step exactly as `pnpm test:run`
-      # would: coverage adds a report, never a second run and never a tolerance.
+      # would, and so does a figure under `vitest.config.ts`'s `thresholds`: one run, both gates.
       - run: pnpm test:coverage
         if: ${{ steps.scope.outputs.full == 'true' }}
-      # The floor itself is `vitest.config.ts`'s `thresholds`, enforced by the step above. This one
-      # only reports, so a missing report is annotated rather than failed: the specs passed.
+      # This step only reports, so a missing report is annotated rather than failed: the specs
+      # passed.
       - name: Coverage summary
         if: ${{ steps.scope.outputs.full == 'true' }}
         run: |
