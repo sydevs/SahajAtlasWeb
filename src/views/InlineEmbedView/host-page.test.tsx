@@ -182,28 +182,29 @@ describe('whether the atlas fits its box', () => {
     act(() => root.unmount())
   })
 
-  it('publishes a too-small box as its first answer, never a fit it never measured', () => {
-    const { seen, root } = measure(sized(240, 800), false)
+  // A host that has not laid the element out measures 0, which `fit.ts` answers nothing for. It
+  // must not collapse to `null`, or the marker says "has room" about a box with no layout.
+  it('answers nothing for a box the host has not laid out', () => {
+    const { seen, root } = measure(sized(0, 0), false)
 
-    expect(seen[0]).toBeUndefined()
-    expect(seen).not.toContain(null)
+    expect(seen.at(-1)).toBeUndefined()
     act(() => root.unmount())
   })
 
-  // The nullness collapse below keeps the box a resize did not move. It must not swallow the
-  // first measurement of a box that fits, or the key never arrives for a healthy embed.
+  // The collapse below keeps the box a resize did not move. It must not swallow the first
+  // measurement of a box that fits, or the key never arrives for a healthy embed.
   it('lands the first measurement of a box with room', () => {
     const { seen, root } = measure(sized(600, 800), false)
 
-    expect(seen[0]).toBeUndefined()
     expect(seen.at(-1)).toBeNull()
     act(() => root.unmount())
   })
 
-  it('is too small under the width floor', () => {
+  it('is too small under the width floor, and says so without claiming room first', () => {
     const { seen, root } = measure(sized(240, 800), false)
 
     expect(seen.at(-1)).toEqual({ width: 240, height: 800 })
+    expect(seen).not.toContain(null)
     act(() => root.unmount())
   })
 

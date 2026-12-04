@@ -288,12 +288,11 @@ export function useGrowHost(host: HTMLElement | null, content: HTMLElement | nul
 
 /**
  * The widget's box while it is too small for the inline atlas (`fit.ts`), `null` while it fits,
- * and `undefined` until there is a box to measure.
+ * and `undefined` until a box with layout has been measured — before the ref attaches, and for as
+ * long as `fit.ts` answers that a zero-sided box is no measurement.
  *
- * ⚠ **The third state is the whole point of the seed.** The verifier waits for the marker's
- * `tooSmall` key (`lib/readiness.ts`), so an answer given before the ref attaches records a
- * too-small embed as fitting — `null` is a well-formed "has room" and the reader cannot tell it
- * from a measurement.
+ * ⚠ **`null` is an answer, not a default.** It reaches the readiness marker, where SahajCloud's
+ * verifier reads it as "has room" (`lib/readiness.ts`).
  *
  * `box` is the widget's outermost element, which fills the host element when `boxed`. A framed
  * document cannot grow past its frame either, so there the window's height is the box's height.
@@ -316,9 +315,7 @@ export function useTooSmall(box: HTMLElement | null, boxed: boolean): Box | null
           !boxed && !inFrame,
         )
 
-        setSmall((previous) =>
-          previous !== undefined && (previous === null) === (next === null) ? previous : next,
-        )
+        setSmall((previous) => (previous != null && next != null ? previous : next))
       } catch {
         // A host that broke the measurement keeps the atlas it had.
       }

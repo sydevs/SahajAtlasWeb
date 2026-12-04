@@ -41,6 +41,11 @@ export const READY_ATTR = 'data-sahaj-atlas-ready'
  */
 export const READY_CONTRACT_VERSION = 3
 
+/**
+ * ⚠ **`undefined` leaves the key off, and that is load-bearing.** The verifier waits for
+ * `tooSmall` to appear, so a key present with `null` says "has room" about a box that may never
+ * have been measured (#581). Only a measurement reaches the second branch.
+ */
 export function readinessMarker(marker: MountAttestation, tooSmall?: Fit): ReadinessMarker {
   return tooSmall === undefined
     ? { v: READY_CONTRACT_VERSION, ...marker }

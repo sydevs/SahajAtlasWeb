@@ -26,9 +26,11 @@ describe('tooSmall', () => {
     expect(tooSmall({ width: MIN_INLINE_WIDTH_PX, height: MIN_INLINE_HEIGHT_PX }, false)).toBeNull()
   })
 
-  it('waits for a box that is not laid out yet', () => {
-    expect(tooSmall({ width: 0, height: 0 }, false)).toBeNull()
-    expect(tooSmall({ width: 120, height: 0 }, false)).toBeNull()
+  // Not `null`: that is published as "has room" on the readiness marker, about a box the host
+  // never laid out.
+  it('answers nothing for a box that is not laid out yet', () => {
+    expect(tooSmall({ width: 0, height: 0 }, false)).toBeUndefined()
+    expect(tooSmall({ width: 120, height: 0 }, false)).toBeUndefined()
   })
 
   it('reports whole pixels', () => {

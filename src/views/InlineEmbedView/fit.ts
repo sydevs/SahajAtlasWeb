@@ -16,11 +16,15 @@ export type Box = { width: number; height: number }
 
 /**
  * The box, rounded to whole pixels, when it is too small for the inline atlas; `null` when it
- * fits. A zero side is a box not laid out yet — a host's closed tab panel, say — and fits, so the
- * atlas never gives up on a measurement that is not one.
+ * fits; `undefined` for a zero side, which is a box not laid out yet — a host's closed tab panel,
+ * say — so the atlas never gives up on a measurement that is not one.
+ *
+ * ⚠ **A box with no layout is unknown, not fitting.** The readiness marker publishes this answer
+ * for SahajCloud's verifier, which reads the `tooSmall` key's arrival as proof the box was
+ * measured, so a `null` here would record a too-small embed as having room (#581).
  */
-export function tooSmall(box: Box, canGrow: boolean): Box | null {
-  if (box.width <= 0 || box.height <= 0) return null
+export function tooSmall(box: Box, canGrow: boolean): Box | null | undefined {
+  if (box.width <= 0 || box.height <= 0) return undefined
 
   const narrow = box.width < MIN_INLINE_WIDTH_PX
   const short = !canGrow && box.height < MIN_INLINE_HEIGHT_PX
