@@ -83,10 +83,7 @@ export function pageHeader(
     case 'region':
       return { title: placeName(place, countryName), subtitle: ownSubtitle(place) }
     case 'online':
-      return {
-        title: t('online.title'),
-        subtitle: placeName(place, countryName),
-      }
+      return { title: onlineTitle(t, placeName(place, countryName)) }
     case 'register':
       return {
         title: t('registration.form.title'),
@@ -108,6 +105,10 @@ export function pageHeader(
   }
 }
 
+/** An online page's heading, naming its place where it has one. The inline heading says it too. */
+export const onlineTitle = (t: NavTranslate, place?: string) =>
+  place ? t('online.place_title', { place }) : t('online.page_title')
+
 /** The name of one stack entry, or `undefined` where nothing true is known. */
 function entryName(entry: StackEntry, naming: NavNaming): string | undefined {
   const { t, regionNode, countryName } = naming
@@ -118,6 +119,8 @@ function entryName(entry: StackEntry, naming: NavNaming): string | undefined {
   // A class is named by `backLabel`, and `register` is a leaf, so neither can be somewhere to
   // go back to.
   if (entry.kind === 'event' || entry.kind === 'register') return undefined
+  // Back names the short form its row on the list did, not the page's full heading.
+  if (entry.kind === 'online') return t('online.title')
 
   return pageHeader(entry.kind, { t }).title
 }

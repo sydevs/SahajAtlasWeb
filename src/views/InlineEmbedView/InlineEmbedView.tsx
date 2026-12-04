@@ -49,6 +49,7 @@ import {
 } from '@/views/FullInterface'
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
 import { headingPlace } from '@/views/InlineEmbedView/heading-place'
+import { onlineTitle } from '@/views/nav-names'
 import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
 import {
   InlineAboveProvider,
@@ -103,9 +104,8 @@ export function PlaceHeading({ initialView }: { initialView?: string }) {
   // The calendar's place rides in its filters, not its path.
   const filters = useEventFilters()
   // The first screen's "Online classes" row opens the results narrowed to online, with no place
-  // searched. `<place>/online` is a region's own roll-up, which the drawer below already heads
-  // with that name over the place, so there the heading keeps naming the place.
-  const online = top?.kind === 'search' && isOnlineResults(new URLSearchParams(search))
+  // searched; `<place>/online` is a place's own roll-up, its drawer title giving way to this.
+  const onlineResults = top?.kind === 'search' && isOnlineResults(new URLSearchParams(search))
   const calendarPlace = usePlaceName(calendar ? filters.region : null)
   const { data: event } = useQuery({
     ...eventQuery(classId?.kind === 'event' ? classId.id : 0, locale),
@@ -129,8 +129,8 @@ export function PlaceHeading({ initialView }: { initialView?: string }) {
       : t('calendar.page_title')
   } else if (classId && event) {
     title = place ? t('event.display.title_in_place', { title: event.title, place }) : event.title
-  } else if (online) {
-    title = t('online.title')
+  } else if (onlineResults || top?.kind === 'online') {
+    title = onlineTitle(t, place)
   } else {
     title = place ? t('countries.place_title', { place }) : t('countries.title')
   }
@@ -330,6 +330,7 @@ function InlineMap({ controls }: { controls: ReactNode }) {
 
   return (
     <MapLayer
+      inBox
       action={<ExpandButton />}
       addClass={false}
       controls={controls}
@@ -515,7 +516,10 @@ export function InlineColumns({
         } as CSSProperties
       }
     >
-      <div ref={setHeadingRow} className="col-span-full min-w-0">
+      <div
+        ref={setHeadingRow}
+        className="col-span-full min-w-0 scroll-mt-[var(--sy-stick-top,0px)]"
+      >
         <div ref={setAbove} className="px-gutter empty:hidden" />
         {heading}
       </div>
@@ -559,8 +563,8 @@ export function InlineColumns({
             )}
             <div
               ref={setMapBox}
-              // ⚠ `contain: layout` makes this box the containing block for the canvas, which is
-              // fixed. `transform-gpu` gives WebKit's compositor the same box to clip it to (#424).
+              // ⚠ `contain: layout` and `transform-gpu` give WebKit's compositor this box to clip the
+              // map's composited layers to, beside its layer being absolute (`MapLayer inBox`, #424).
               className={clsx(
                 // ⚠ `w-full`: with an auto width, the box carries the height cap over to the width
                 // and shrinks back into a smaller square, leaving its track half empty. So the aside
@@ -665,6 +669,57 @@ export function useInlineBox(box: HTMLElement | null) {
   }
 }
 
+/**
+ * The widget's own background under the host's header, across the box, once the box has scrolled
+ * up under it. A header that fades out on scroll (Wix's "Fades out") would otherwise leave the
+ * sticky bands floating below a strip of the list scrolling past; behind a header that shows, it is
+ * never seen. It sits just above its own place, so it takes no room, and it stays invisible until
+ * it sticks: at rest it would paint over the host's page above the widget.
+ * ⚠ Its parent must contain its margin (`flow-root`), or it collapses through and the content
+ * measures short of the element, which `useGrowHost` reads as a host that clips.
+ */
+function HeaderBackdrop({ top }: { top: number }) {
+  const [strip, setStrip] = useState<HTMLDivElement | null>(null)
+  const [stuck, setStuck] = useState(false)
+  // As tall as what sticks stands below: the header, and the 16px under it.
+  const height = top + 16
+
+  useEffect(() => {
+    const win = strip?.ownerDocument.defaultView
+
+    if (!strip || !win?.IntersectionObserver) return
+    // Stuck at the window's top edge, the margin clips its first pixel; at rest it is whole.
+    const observer = new win.IntersectionObserver(
+      ([entry]) => setStuck(entry.intersectionRatio < 1 && entry.boundingClientRect.top < 1),
+      { rootMargin: '-1px 0px 0px 0px', threshold: 1 },
+    )
+
+    observer.observe(strip)
+
+    return () => observer.disconnect()
+  }, [strip])
+
+  if (!top) return null
+
+  return (
+    <div
+      ref={setStrip}
+      aria-hidden
+      className={clsx(
+        // `z-[2]`: over the rows scrolling under it, level with the sticky bands that follow it.
+        'pointer-events-none sticky top-0 z-[2] bg-(--sy-surface,var(--color-background))',
+        !stuck && 'invisible',
+      )}
+      style={{
+        height,
+        marginTop: -height,
+        // Across a framed box's padding too.
+        marginInline: 'calc(var(--sy-box-pad, 0px) * -1)',
+      }}
+    />
+  )
+}
+
 function InlineLayout() {
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
@@ -720,7 +775,8 @@ function InlineLayout() {
     if (!opened.current) return
     opened.current = false
 
-    const element = heading.current
+    // The heading's own row, which the way back shares: both must come into view together.
+    const element = heading.current?.parentElement
 
     if (element && element.getBoundingClientRect().top < top) element.scrollIntoView()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a navigation, or closing the map after one, is the only trigger
@@ -748,17 +804,15 @@ function InlineLayout() {
               <ExpandButton />
             </div>
           ) : (
-            <div ref={setContent} style={{ minHeight: pinnedHeight }}>
+            // `flow-root`: the backdrop's negative margin stays inside, rather than collapsing
+            // through and shrinking the content `useGrowHost` measures against the element.
+            <div ref={setContent} className="flow-root" style={{ minHeight: pinnedHeight }}>
+              {!expanded && <HeaderBackdrop top={top} />}
               <MapProviders inline>
                 <InlineColumns
                   heading={
                     // `tabIndex={-1}`: the expanded map's fallback focus target on close.
-                    <div
-                      ref={heading}
-                      className="px-gutter outline-none"
-                      style={{ scrollMarginTop: top + 16 }}
-                      tabIndex={-1}
-                    >
+                    <div ref={heading} className="px-gutter outline-none" tabIndex={-1}>
                       <PlaceHeading initialView={initialView} />
                     </div>
                   }

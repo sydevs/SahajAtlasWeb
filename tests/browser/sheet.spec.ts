@@ -72,7 +72,12 @@ test('a short list opens at its last row, and a long one at the open stop', asyn
 
   // The online roll-up runs past the open stop, so the map keeps its share above it.
   await sheet.getByRole('link', { name: /Online classes/ }).click()
-  await expect(atlas.getByRole('heading', { name: en.online.title, exact: true })).toBeVisible()
+  await expect(
+    atlas.getByRole('heading', {
+      name: en.online.place_title.replace('%{place}', 'United Kingdom'),
+      exact: true,
+    }),
+  ).toBeVisible()
   await expect.poll(shown).toBe(SHEET_OPEN_PX)
 })
 

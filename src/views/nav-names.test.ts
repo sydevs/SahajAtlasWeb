@@ -16,6 +16,8 @@ const t = ((key: string, opts?: { title?: string; place?: string }) => {
     'common.chrome.back_to_results_near': `Back to results near ${opts?.place}`,
     'search.chrome.title': 'Search',
     'online.title': 'Online classes',
+    'online.page_title': 'Online meditation classes',
+    'online.place_title': `Online meditation classes in ${opts?.place}`,
     'calendar.title': 'Calendar',
     'filters.chrome.title': 'Filters',
     'registration.form.reassurance': 'No account needed',
@@ -104,14 +106,15 @@ describe('pageHeader', () => {
     ).toBe('United Kingdom')
   })
 
-  it('puts the region under the roll-up, and nothing where no region is known yet', () => {
+  it('names the region in the roll-up, and no place where none is known yet', () => {
     const place = { name: 'East Sussex', level: 'region' } as const
 
     expect(pageHeader('online', { t, place, countryName })).toEqual({
-      title: 'Online classes',
-      subtitle: 'East Sussex',
+      title: 'Online meditation classes in East Sussex',
     })
-    expect(pageHeader('online', { t, countryName }).subtitle).toBeUndefined()
+    expect(pageHeader('online', { t, countryName })).toEqual({
+      title: 'Online meditation classes',
+    })
   })
 
   it('gives the register form its own reassurance', () => {
