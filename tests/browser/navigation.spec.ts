@@ -147,9 +147,7 @@ test('an old #! link opens the place it names, in today’s URL', async ({ page 
 
   const atlas = widget(page)
 
-  await expect(
-    atlas.getByRole('heading', { name: SAHAJCLOUD_EVENT.title, exact: true }),
-  ).toBeVisible()
+  await expect(classHeading(atlas, SAHAJCLOUD_EVENT.title)).toBeVisible()
   await expect.poll(() => atlasRoute(page)).toBe(SAHAJCLOUD_EVENT.path)
   expect(new URL(page.url()).hash).toBe('')
 })
