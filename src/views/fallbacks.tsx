@@ -8,8 +8,8 @@ import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 
-import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
-import { FallbackPanel, ListToolbar, SortMenu } from '@/components/molecules'
+import { DrawerBody, DrawerHeader, DrawerToolbar, useDrawerMode } from '@/components/atoms/Drawer'
+import { FallbackPanel, ListToolbar } from '@/components/molecules'
 import { EventHeader } from '@/components/organisms/EventDetails/EventHeader'
 import { eventTitlesQuery, regionQuery, regionsQuery } from '@/config/api'
 import { useWidgetMode } from '@/config/mode'
@@ -17,21 +17,23 @@ import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { classifyError, errorMessage } from '@/lib/report'
-import { baseStackEntry, nearestKnownRegion, resolveStack } from '@/lib/shape'
+import { baseStackEntry, calendarPath, nearestKnownRegion, resolveStack } from '@/lib/shape'
 import {
   LOADING_BODY_CLIP,
   SkeletonBody,
   SkeletonCalendarControls,
   SkeletonField,
-  SkeletonLocation,
 } from '@/components/organisms/Skeleton/Skeleton'
 import { skeletonShape } from '@/components/organisms/Skeleton/shape'
 import { CALENDAR_HEADER } from '@/views/CalendarView/calendar-chrome'
 import { BackButton, NavHeader, NavRow } from '@/views/nav'
+import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
+import { useInlineAbove, useInlineAside } from '@/hooks/use-inline-aside'
 import { pageHeader } from '@/views/nav-names'
 import {
   CalendarButton,
   DrawerTitle,
+  useRootHeader,
   ExpandSheetButton,
   FilterButton,
   SearchField,
@@ -119,14 +121,18 @@ export function DrawerChrome({
   const { locale, countryName } = useLocale()
   const { hasMap } = useWidgetMode()
   const { collapsed } = useDrawerControl()
+  const inline = useDrawerMode() === 'inline'
+  const rootHeader = useRootHeader()
+  const above = useInlineAbove() !== null
+  const menusShown = useFilterButtonsShown()
   const location = useLocation()
   const { data: titles } = useQuery({ ...eventTitlesQuery(locale), enabled: false })
 
   // The same peel DrawerStack applies: a trailing `filters` over a `calendar` is a
   // separate overlay drawer, so the BASE drawer's chrome must still name the
   // calendar. Without this, a calendar that fails underneath an open filter overlay
-  // titles itself "Filters".
-  const entry = baseStackEntry(resolveStack(location.pathname), hasMap)
+  // titles itself "Filters". Only a sheet peels (`sheeted`): the inline column has none.
+  const entry = baseStackEntry(resolveStack(location.pathname), hasMap && !inline)
   // The online roll-up is about a place too: its page names that region under its own title.
   const region = useCachedRegion(
     entry?.kind === 'region' ? entry.slug : entry?.kind === 'online' ? entry.regionSlug : undefined,
@@ -155,20 +161,19 @@ export function DrawerChrome({
     // field. There it is the escape hatch.
     const field = loading ? <SkeletonField /> : <SearchField />
 
-    // CountriesView's header, and its search band with the location line's room.
+    // CountriesView's header and its search band.
     if (!entry) {
       return (
         <>
-          <DrawerHeader className="justify-between">
-            <DrawerTitle title={t('countries.title')} />
-            <div className="flex min-h-8 items-center pointer-coarse:min-h-11">
-              {collapsed ? <ExpandSheetButton /> : <FilterButton iconOnly />}
-            </div>
-          </DrawerHeader>
-          <DrawerToolbar field>
-            {field}
-            {loading && <SkeletonLocation />}
-          </DrawerToolbar>
+          {rootHeader && (
+            <DrawerHeader className="justify-between">
+              <DrawerTitle isPlace title={t('countries.title')} />
+              <div className="flex min-h-8 items-center pointer-coarse:min-h-11">
+                {collapsed ? <ExpandSheetButton /> : <FilterButton iconOnly />}
+              </div>
+            </DrawerHeader>
+          )}
+          <DrawerToolbar field>{field}</DrawerToolbar>
         </>
       )
     }
@@ -182,7 +187,7 @@ export function DrawerChrome({
           <ExpandSheetButton />
         </DrawerHeader>
         <DrawerToolbar>
-          <ListToolbar end={<SortMenu />}>
+          <ListToolbar>
             <FilterButton />
           </ListToolbar>
         </DrawerToolbar>
@@ -190,9 +195,15 @@ export function DrawerChrome({
     )
   }
 
-  // A class loading takes EventView's own header, so the title lands where the real one will.
+  // A class loading takes EventView's own header, so the title lands where the real one will. A
+  // title fits one line in the inline column, wider than a panel, and wraps to two in a panel.
   if (loading && entry.kind === 'event') {
-    return <EventHeader nav={<NavRow />} title={title} />
+    // Inline, as EventView: the way back above the page heading, and no header here.
+    return above ? (
+      <NavRow />
+    ) : (
+      <EventHeader nav={<NavRow />} title={title} titleLines={inline ? 1 : 2} />
+    )
   }
 
   // The calendar's header is its controls, not a title. Its Week lays them out differently, and
@@ -200,7 +211,12 @@ export function DrawerChrome({
   if (loading && entry.kind === 'calendar') {
     return (
       <DrawerHeader className={CALENDAR_HEADER}>
-        <SkeletonCalendarControls view={entry.view} />
+        {above && <BackButton />}
+        <SkeletonCalendarControls
+          backRow={!(above && menusShown)}
+          title={!above}
+          view={entry.view}
+        />
       </DrawerHeader>
     )
   }
@@ -210,21 +226,23 @@ export function DrawerChrome({
   // place still loading draws its title's line instead, outside any heading.
   const header = (
     <NavHeader
+      // Both still work — they navigate rather than read — and are scoped to the region whose
+      // page failed, which is exactly where a viewer wanted to be. Not for a place that doesn't
+      // exist: there is nothing to scope them to. None at all leaves the inline row out.
       actions={
-        <>
-          {/* Both still work — they navigate rather than read — and are scoped to the region
-              whose page failed, which is exactly where a viewer wanted to be. Not for a place
-              that doesn't exist: there is nothing to scope them to. */}
-          {entry.kind === 'region' && !notFound && (
-            <>
-              <CalendarButton regionSlug={entry.slug} />
-              <FilterButton iconOnly />
-            </>
-          )}
-          {entry.kind === 'calendar' && <FilterButton iconOnly />}
-        </>
+        entry.kind === 'region' && !notFound ? (
+          <>
+            <CalendarButton to={calendarPath(entry.slug)} />
+            <FilterButton iconOnly />
+          </>
+        ) : entry.kind === 'calendar' ? (
+          <FilterButton iconOnly />
+        ) : undefined
       }
       close={entry.kind === 'filters'}
+      // A region is a place unless the tree says it is a venue, whose page heading names its
+      // city instead (`heading-place.ts`).
+      isPlace={entry.kind === 'region' && region.node?.level !== 'venue'}
       pendingTitle={loading && entry.kind === 'region' && !title}
       subtitle={subtitle}
       title={title}
@@ -269,16 +287,20 @@ function useCachedRegion(slug: string | undefined) {
 export function DrawerLoading() {
   const { hasMap } = useWidgetMode()
   const isWide = useIsWideWidget()
+  const aside = useInlineAside() !== null
   const location = useLocation()
-  const entry = baseStackEntry(resolveStack(location.pathname), hasMap)
+  const inline = useDrawerMode() === 'inline'
+  const sheeted = hasMap && !inline
+  const entry = baseStackEntry(resolveStack(location.pathname), sheeted)
   const region = useCachedRegion(entry?.kind === 'region' ? entry.slug : undefined)
   const shape = skeletonShape({ entry, level: region.node?.level })
 
   return (
     <>
       <DrawerChrome loading />
-      {/* The phone sheet pins Register to its foot once the class arrives. */}
-      <DrawerLoadingBody body={shape.body} cta={!hasMap || isWide} />
+      {/* The phone sheet pins Register to its foot once the class arrives, and the inline embed
+          puts it under its map. */}
+      <DrawerLoadingBody body={shape.body} cta={!aside && (!hasMap || isWide)} />
     </>
   )
 }
@@ -335,6 +357,7 @@ const notFoundKind = (kind: StackEntry['kind'] | undefined): FallbackKind => {
   switch (kind) {
     case 'event':
     case 'register':
+    case 'correct':
       return 'not-found-event'
     case 'region':
     case 'online':
@@ -361,10 +384,12 @@ export function ErrorPanel({ error, resetErrorBoundary }: FallbackProps) {
   const { hasMap } = useWidgetMode()
   const location = useLocation()
   const kind = classifyError(error)
+  const inline = useDrawerMode() === 'inline'
+  const sheeted = hasMap && !inline
   // The SAME entry the chrome above it names (`baseStackEntry`, not a raw `.at(-1)`)
   // — otherwise a calendar failing underneath an open filter overlay gets a header
   // saying "Calendar" over a body reasoning about "Filters".
-  const entry = baseStackEntry(resolveStack(location.pathname), hasMap)
+  const entry = baseStackEntry(resolveStack(location.pathname), sheeted)
 
   return (
     <FallbackPanel

@@ -27,17 +27,25 @@ describe('the panel gutter', () => {
         field
       </DrawerToolbar>,
     ],
-    [
-      'a list row',
-      <MemoryRouter key="r">
-        <ListItem count={3} href="/gb" label="United Kingdom" />
-      </MemoryRouter>,
-    ],
     ['the class page header', <EventHeader key="e" title={mockEvent.title} />],
   ])('insets %s by it', (_, element) => {
     const classes = firstClasses(renderToStaticMarkup(element))
 
     expect(classes).toContain('px-gutter')
+    expect(classes.filter((name) => /^px-\d/.test(name))).toEqual([])
+  })
+
+  // Inline the gutter is 0, and a row keeps 12px so its hover never reaches its text.
+  it('insets a list row by it, never under 12px', () => {
+    const classes = firstClasses(
+      renderToStaticMarkup(
+        <MemoryRouter>
+          <ListItem count={3} href="/gb" label="United Kingdom" />
+        </MemoryRouter>,
+      ),
+    )
+
+    expect(classes).toContain('px-[max(var(--spacing-gutter),12px)]')
     expect(classes.filter((name) => /^px-\d/.test(name))).toEqual([])
   })
 

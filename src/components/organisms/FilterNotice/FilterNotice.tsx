@@ -30,7 +30,7 @@ export type FilterNoticeProps = {
  *   here, so an empty set is reached by moving somewhere else after choosing.
  * - `hidden`: one line after the list, "4 more classes in this area. Clear filters".
  *
- * Clear resets the answers, not the Where: the visitor is still looking in the same place.
+ * Clear resets the answers, not the place: the visitor is still looking in the same place.
  */
 export function FilterNotice(props: FilterNoticeProps) {
   const applied = useEventFilters()

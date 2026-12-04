@@ -28,5 +28,9 @@
   "share": {
     "share_on": "Compartilhar no %{platform}",
     "qr_code": "Código QR de %{title}"
+  },
+  "submit": {
+    "progress_label": "Progresso",
+    "last_date": "Última aula"
   }
 }

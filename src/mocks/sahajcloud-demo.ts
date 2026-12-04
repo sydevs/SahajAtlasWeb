@@ -9,6 +9,7 @@ import type { Json } from './sahajcloud'
 import { DateTime } from 'luxon'
 
 import { WEEKDAY_CODES, mockEventImages } from './events'
+import { mockReportForm } from './report-form'
 import {
   SAHAJCLOUD_EVENT,
   onePage,
@@ -374,6 +375,8 @@ function place(
   level: DemoNode['level'],
   parent: DemoNode | null,
   slug = kebab(name),
+  // SahajCloud's own point for the place, where its online classes stand on the map.
+  point?: readonly [latitude: number, longitude: number],
 ): DemoNode {
   const existing = regionNodes.find(
     (node) => node.slug === slug && node.level === level && node.parent === (parent?.id ?? null),
@@ -395,6 +398,8 @@ function place(
     parent: parent?.id ?? null,
     webPath: `${parent?.webPath ?? ''}/${unique}`,
     webUrl: null,
+    latitude: point?.[0] ?? null,
+    longitude: point?.[1] ?? null,
   }
 
   nodes.push(node)
@@ -445,7 +450,8 @@ function addClass(n: number, country: Country, zone: string, region: DemoNode, c
     id,
     eventType: city ? 'offline' : 'online',
     languages: n % 4 === 0 && language !== 'en' ? [language, 'en'] : [language],
-    inactive: false,
+    // Every ninth in-person class is resting, so the map shows an inactive listing's marker.
+    inactive: Boolean(city) && n % 9 === 8,
     address: address ?? null,
     schedule: {
       firstDate: first.toUTC().toISO(),
@@ -478,16 +484,23 @@ function addClass(n: number, country: Country, zone: string, region: DemoNode, c
 let n = 0
 
 for (const [index, country] of COUNTRIES.entries()) {
-  const countryNode = place(country.name, 'country', null, country.code.toLowerCase())
+  // A country's point stands in as its first city's, near enough for a story.
+  const [, latitude, longitude] = country.areas[0][1][0]
+  const countryNode = place(country.name, 'country', null, country.code.toLowerCase(), [
+    latitude,
+    longitude,
+  ])
 
   for (const [areaName, cities, zone = country.zone] of country.areas) {
     const area = place(areaName, 'region', countryNode)
 
     for (const city of cities) {
-      const cityNode = place(city[0], 'city', area)
+      const cityNode = place(city[0], 'city', area, undefined, [city[1], city[2]])
       const count = BUSY_CITIES[city[0]] ?? 2 + (n % 4)
 
       for (let i = 0; i < count; i++) addClass(n++, country, zone, cityNode, city)
+      // Some cities teach online too, so an online class stands at its city's centre on the map.
+      if (n % 5 === 0) addClass(n++, country, zone, cityNode)
     }
   }
 
@@ -512,6 +525,10 @@ const withStoryImages = (doc: Json) =>
 /** The SahajCloud fixtures, with the bigger atlas in place of its tree, its feed and its classes. */
 export const demo: typeof sahajCloud = {
   ...sahajCloud,
+  // A report form, so the stories show every way into it: an error screen's "Report an issue" and
+  // a class page's "Report incorrect class details".
+  atlasConfig: toJson({ id: 1, availableLocales: ['en'], reportIssueForm: mockReportForm.id }),
+  forms: { [mockReportForm.id]: toJson(mockReportForm) },
   regions: paginated(nodes),
   feed: toJson({
     type: 'FeatureCollection',

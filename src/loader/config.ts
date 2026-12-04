@@ -41,6 +41,12 @@ import { safeLoaderPath } from './literals'
 
 export type RoutingMode = 'query' | 'path'
 
+/**
+ * How the inline embed asks its filter questions on a wide box: `buttons`, a row of questions over
+ * the map; or `panel`, every question open at once in a panel on the map's right.
+ */
+export type FilterLayout = 'buttons' | 'panel'
+
 /** The query parameter the widget's route rides on, and the name of the boot-route setting. */
 export const ROUTE_PARAM = 'atlas'
 
@@ -75,19 +81,15 @@ export type LoaderConfig = {
    * Did that route come from the PAGE's `?atlas=`, rather than the script URL's?
    *
    * The two mean opposite things, and `route` above cannot tell them apart once resolved. A page
-   * route means a visitor followed a link, so the widget mounts **eagerly** and opens straight
-   * onto it. A script route is the host's default view, so the widget stays lazy and opens
-   * nothing. This same boolean feeds `MountDecision.fromPage`, so the eager decision and the
-   * auto-open decision cannot disagree.
+   * route means a visitor followed a link, so the widget mounts **eagerly**. A script route is
+   * the host's default view, so the widget stays lazy.
    */
   routeFromPage: boolean
   /**
-   * `gestures=cooperative`: a contained map leaves one-finger and wheel scrolling to the page, and
-   * moves only on two fingers or Ctrl/⌘ + wheel. For a map partway down a page the visitor must
-   * be able to scroll past. A full-window map and the compact card's overlay ignore it — there
-   * is no page to scroll there.
+   * `filters=panel`. A page's own layout, not the tenant's identity, so it is per embed: a site
+   * whose visitors know a filter sidebar can ask for one on the page that shows them.
    */
-  cooperative: boolean
+  filters: FilterLayout
 }
 
 /**
@@ -116,11 +118,8 @@ const enabled = (value: string | null): boolean => value !== 'false' && value !=
  */
 const routingMode = (value: string | null): RoutingMode => (value === 'path' ? 'path' : 'query')
 
-/**
- * `cooperative` only when asked for by name, like `routing=path`. The default is the map taking
- * every gesture, which is right for the full-page embeds that existed before this parameter.
- */
-const cooperativeGestures = (value: string | null): boolean => value === 'cooperative'
+/** A panel only when asked for by name, like `routing=path`; anything else keeps the buttons. */
+const filterLayout = (value: string | null): FilterLayout => (value === 'panel' ? value : 'buttons')
 
 /** Absent and empty are the same answer — an empty `locale=` is not a language, nor `theme=` a theme. */
 const text = (value: string | null): string | undefined => value || undefined
@@ -192,6 +191,6 @@ export function parseConfig(
     routing: routingMode(params.get('routing')),
     route,
     routeFromPage: fromPage,
-    cooperative: cooperativeGestures(params.get('gestures')),
+    filters: filterLayout(params.get('filters')),
   }
 }

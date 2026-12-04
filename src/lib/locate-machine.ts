@@ -28,8 +28,8 @@ type LocateContext = {
 export const SETTLE_MS = (LOCATE_POSITION_OPTIONS.timeout ?? 30_000) + 5_000
 
 /**
- * One position request at a time, shared by the map's "find my location" and the filters' Near
- * me (`hooks/use-locator.tsx`). `request` while `locating` is ignored, so two controls never
+ * One position request at a time: the place search's "Find my location", through the map's
+ * control where one is mounted (`hooks/use-locator.tsx`). `request` while `locating` is ignored, so two controls never
  * start two permission prompts. Leaving `locating` stops the `ask` actor, so an answer from a
  * request the backstop already failed is dropped instead of settling the next one.
  *

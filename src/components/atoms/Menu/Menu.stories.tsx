@@ -21,8 +21,8 @@ const SORTS = [
 ]
 
 /**
- * Menu — the dropdown menu every menu in the app renders (SortMenu, AddToCalendar and an event's
- * action menus). Open each one: the surface portals into the theme root, so it
+ * Menu — the dropdown menu every menu in the app renders (AddToCalendar and an event's action
+ * menus). Open each one: the surface portals into the theme root, so it
  * draws outside this section's box.
  *
  * The two live menus below are the two shapes the app asks for — a radio group, and a column of
@@ -86,7 +86,7 @@ export const Default: Story = () => {
       >
         <div className="flex flex-wrap items-start gap-6">
           <figure className="flex flex-col gap-2">
-            <figcaption className="text-xs text-gray-11">menuChrome() — the sort menu</figcaption>
+            <figcaption className="text-xs text-gray-11">menuChrome() — a radio group</figcaption>
             <div className={inline.surface()}>
               <div className={inline.row()}>
                 <span className="flex w-4 shrink-0 justify-center">

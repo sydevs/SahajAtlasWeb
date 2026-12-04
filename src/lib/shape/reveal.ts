@@ -124,24 +124,22 @@ export const MAX_NEARBY_REVEAL = PAGE_SIZE * 12
 
 /**
  * The identity of a result set, for `useResultsReveal`. A reveal belongs to the set it
- * was made against. When this changes — a new place, an edited filter, a re-sort, a
- * language switch — the stored count no longer describes anything, and the list goes
+ * was made against. When this changes — a new place, an edited filter, a language
+ * switch — the stored count no longer describes anything, and the list goes
  * back to its first page. This value is derived, not reset imperatively, so no call
  * site that changes one of these inputs can forget to clear the reveal.
  *
  * This builds from the events query key, instead of re-deriving its parts, so the two
  * notions of "the same search" cannot drift. That key already quantizes the centre
  * (small map moves must not count as a new search), and folds in the filters and
- * locale. Only the sort has to be added. It reorders the fetched list, so it is
- * deliberately absent from the query key, but it does change which events the
- * revealed rows are.
+ * locale.
  */
-export const revealKey = (queryKey: readonly unknown[], sort: string): string =>
+export const revealKey = (queryKey: readonly unknown[]): string =>
   // This uses `JSON.stringify`, not `join`. The key carries `filtersKey`, which embeds
   // raw URL values (a region slug, language tokens). Any separator those can contain
   // would let two different result sets collide on one key, and a collision hands one
   // search's reveal count to another. Structural encoding has no separator to forge.
-  JSON.stringify([...queryKey, sort])
+  JSON.stringify(queryKey)
 
 /**
  * The minimum an event needs for the distance segmentation below: its distance from
@@ -213,8 +211,8 @@ export type Reveal<T> = {
  * next.
  *
  * The order of operations is filter, then sort, then **segment, then slice**. The
- * caller sorts the full matching set (so `?sort=soonest` means soonest of the matches,
- * not of an arbitrary nearest-N). This function then splits the result into the
+ * caller sorts the full matching set (so its order ranks all the matches, not an
+ * arbitrary nearest-N). This function then splits the result into the
  * nearby segment and the far one, preserving that order within each. Paging is
  * clamped at the segment boundary, so a press can never roll silently past "nearby"
  * into events a thousand km away.

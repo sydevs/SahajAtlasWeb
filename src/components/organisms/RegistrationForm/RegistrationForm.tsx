@@ -22,6 +22,7 @@ import { createPortal } from 'react-dom'
 
 import { Button } from '@/components/atoms/Button'
 import { Alert } from '@/components/atoms/Alert'
+import { Checkbox } from '@/components/atoms/Checkbox'
 import { Link } from '@/components/atoms/Link'
 import { Input } from '@/components/atoms/Input'
 import { Select, SelectItem } from '@/components/atoms/Select'
@@ -221,6 +222,12 @@ export type RegistrationFormProps = {
    *  starting-date labels read in the class's own cadence ("Next week" and
    *  "Next month," for example). */
   recurrenceType?: RecurrenceType | null
+  /**
+   * Whether this event's region, an ancestor of it, or the atlas fallback offers a mailing list.
+   * The opt-in box renders only when this is `true` — never where no list would receive the
+   * subscription.
+   */
+  hasMailingList?: boolean
   /** Called once the registration is accepted, so the view can retitle its header. */
   onSubmitted?: () => void
   /**
@@ -260,6 +267,7 @@ export function RegistrationForm({
   eventTitle,
   eventUrl,
   calendar,
+  hasMailingList = false,
   onSubmitted,
   registerSlot,
   initialSubmitted = false,
@@ -449,7 +457,7 @@ export function RegistrationForm({
   return (
     <form
       noValidate
-      className="mx-auto flex w-full max-w-md flex-col gap-4"
+      className="form-column flex flex-col gap-4"
       id={formId}
       onSubmit={handleSubmit((data) => {
         // `token` gates the submit button; this covers the Enter-key path, and two submits that
@@ -508,6 +516,7 @@ export function RegistrationForm({
           <RegistrationFields
             control={control}
             errors={errors}
+            hasMailingList={hasMailingList}
             questions={questions}
             recurrenceType={recurrenceType}
             register={register}
@@ -525,17 +534,22 @@ export function RegistrationForm({
           />
 
           {challengeStatus === 'blocked' && !isPreview && (
-            <div className="flex flex-col items-start gap-3">
-              <Alert
-                className="w-full"
+            <Alert
+              className="w-full"
+              color="secondary"
+              description={t('common.form_errors.captcha_blocked')}
+              role="alert"
+            >
+              <Button
+                className="mt-2"
                 color="secondary"
-                description={t('common.form_errors.captcha_blocked')}
-                role="alert"
-              />
-              <Button variant="flat" onClick={retryChallenge}>
+                size="sm"
+                variant="bordered"
+                onClick={retryChallenge}
+              >
                 {t('common.errors.retry')}
               </Button>
-            </div>
+            </Alert>
           )}
 
           {/* A refusal is not a malfunction, so it states its reason on its
@@ -599,7 +613,6 @@ function LabeledInput({
   autoComplete,
   label,
   maxLength,
-  required,
   error,
   type = 'text',
   registration,
@@ -608,13 +621,12 @@ function LabeledInput({
   autoComplete?: string
   label: ReactNode
   maxLength?: number
-  required?: boolean
   error?: ReactNode
   type?: string
   registration: UseFormRegisterReturn
 }) {
   return (
-    <FormField error={error} htmlFor={registration.name} label={label} required={required}>
+    <FormField error={error} htmlFor={registration.name} label={label}>
       {(control) => (
         <Input
           {...control}
@@ -653,6 +665,7 @@ type RegistrationFieldsProps = {
   timeZone?: string
   recurrenceType?: RecurrenceType | null
   questions: RegistrationQuestionName[]
+  hasMailingList: boolean
   register: UseFormRegister<RegistrationInput>
   trigger: UseFormTrigger<RegistrationInput>
   control: Control<RegistrationInput, unknown, Registration>
@@ -664,6 +677,7 @@ function RegistrationFields({
   timeZone,
   recurrenceType,
   questions,
+  hasMailingList,
   register,
   trigger,
   control,
@@ -696,7 +710,6 @@ function RegistrationFields({
         name="startingAt"
         render={({ field }) => (
           <FormField
-            required
             error={errors.startingAt && t('registration.errors.first_class')}
             htmlFor={field.name}
             label={t('registration.form.first_class')}
@@ -726,7 +739,6 @@ function RegistrationFields({
       />
 
       <LabeledInput
-        required
         autoComplete="name"
         error={errorCopy(errors.name, t, 'registration.errors.name')}
         label={t('registration.form.name')}
@@ -736,7 +748,6 @@ function RegistrationFields({
       />
 
       <LabeledInput
-        required
         autoComplete="email"
         error={errorCopy(errors.email, t, 'common.form_errors.email')}
         label={t('common.form.your_email')}
@@ -764,6 +775,24 @@ function RegistrationFields({
           registration={register(`questions.${question}`)}
         />
       ))}
+
+      {hasMailingList && (
+        <Controller
+          control={control}
+          name="subscribe"
+          render={({ field }) => (
+            <Checkbox
+              appearance="checkbox"
+              checked={field.value === true}
+              className="text-sm"
+              id={field.name}
+              onCheckedChange={field.onChange}
+            >
+              {t('registration.form.subscribe')}
+            </Checkbox>
+          )}
+        />
+      )}
 
       <ConsentNote text={t('registration.form.privacy_policy')} />
     </div>

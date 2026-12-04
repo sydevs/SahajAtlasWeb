@@ -9,7 +9,7 @@ import { slugPlaceName } from '@/lib/shape'
 /**
  * What the place a region slug names is CALLED, from the cache-once region tree and the
  * visitor's language. This is the one layer over `slugPlaceName`, for a surface that holds a
- * slug and no place: the applied-filter chips, the Where button and the scope pill.
+ * slug and no place: the applied-filter chips, the calendar's heading and the scope pill.
  *
  * A surface already holding the node calls `slugPlaceName` itself: it needs the node for a
  * route, a subtitle or a level anyway. `place-naming.test.ts` holds which ones.

@@ -17,7 +17,6 @@ const t = ((key: string, opts?: { title?: string; place?: string }) => {
     'online.title': 'Online classes',
     'calendar.title': 'Calendar',
     'filters.chrome.title': 'Filters',
-    'common.chrome.all_classes_free': 'All classes are free',
     'registration.form.reassurance': 'No account needed',
   }
 
@@ -71,6 +70,12 @@ describe('pageHeader', () => {
   const countryName = (code: string) => (code === 'GB' ? 'United Kingdom' : undefined)
   const brighton = { name: 'Brighton', level: 'city', subtitle: 'East Sussex' } as const
 
+  // The drawer's loading header, so a deep link into the flow is titled before its chunk lands.
+  it('titles each add-a-class flow by its kind', () => {
+    expect(pageHeader('add', { t }).title).toBe(t('submit.chrome.title_add'))
+    expect(pageHeader('correct', { t }).title).toBe(t('submit.chrome.title_correct'))
+  })
+
   it('names a place and carries the subtitle the place page itself shows', () => {
     expect(pageHeader('region', { t, place: brighton, countryName })).toEqual({
       title: 'Brighton',
@@ -79,7 +84,6 @@ describe('pageHeader', () => {
   })
 
   it('withholds a subtitle only a city page shows', () => {
-    // A region page shows "All classes are free", or nothing, and only the page knows which.
     const eastSussex = { name: 'East Sussex', level: 'region', subtitle: 'The South East' } as const
 
     expect(pageHeader('region', { t, place: eastSussex, countryName }).subtitle).toBeUndefined()
@@ -91,14 +95,14 @@ describe('pageHeader', () => {
     ).toBe('United Kingdom')
   })
 
-  it('puts the region under the roll-up, and the free line where no region is known yet', () => {
+  it('puts the region under the roll-up, and nothing where no region is known yet', () => {
     const place = { name: 'East Sussex', level: 'region' } as const
 
     expect(pageHeader('online', { t, place, countryName })).toEqual({
       title: 'Online classes',
       subtitle: 'East Sussex',
     })
-    expect(pageHeader('online', { t, countryName }).subtitle).toBe('All classes are free')
+    expect(pageHeader('online', { t, countryName }).subtitle).toBeUndefined()
   })
 
   it('gives the register form its own reassurance', () => {

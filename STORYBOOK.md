@@ -109,16 +109,53 @@ controls panel alphabetically by arg key, ignoring declaration order —
 first on every story. Only Ladle's global "Brand palette" control sorts
 higher.
 
+**Every view also has three global controls**, `Form`, `Map` and `Host background`. The decorator
+adds them to every `views--` story (`.ladle/components.tsx`) and `ViewHarness`
+reads them, so a view story writes nothing for them, a new one gets them for
+free, and their values hold as you move between views.
+
+- **Form**: `Inline`, the view in the inline embed's page (its heading, and
+  `InlineColumns` with the map beside it), or `Expanded`, the expanded map's
+  frame with the real `DrawerStack` over the map, showing the story's view at
+  its `path` — a side panel where the frame is wide, a bottom sheet where it is
+  not, which drags and snaps as the app's does. Back and the view's links
+  navigate for real, into the routed views, so a view story passes the `path`
+  it lives at.
+- **Map**, on by default: the live map, with a real `MapController`, so a view
+  frames it as it does in the app. Off is a `map=false` embed, which is always
+  inline whatever **Form** says, since there is no map to expand. It needs
+  `VITE_MAPBOX_ACCESSTOKEN`, and without one every view renders map-less.
+- **Host background**, inline only: the host page's own colours, `White` by default
+  (`HOST_BACKGROUNDS`, `src/views/story-controls.ts`, which the Full widget story shares).
+  The widget shows the page through where its text reads on it, and takes its own background
+  and padding where it would not, as `InlineLayout` does (`useInlineBox`).
+
+All three read from the address too, so a link opens in its form:
+`?story=views--event&arg-form=Expanded`.
+
+A view sets no viewport of its own, so it fills Ladle's main area, with
+Ladle's padding taken away (`.ladle/components.tsx`); narrow the window or
+pick a viewport to see the narrow forms. The map draws at any viewport width:
+`.ladle/react-map-gl.tsx` bridges its container check across Ladle's viewport
+iframe, and resizes the canvas with its box.
+
+⚠ **With a token, the accessibility gate fails every view story on the map's
+own controls** — the locate button and the Mapbox wordmark measure under the
+44px floor, as `organisms--mapbox` already did. CI's library build carries no
+token, so its gate renders the views map-less and does not see them.
+
 ### The whole widget (`Interactive / Full Widget`)
 
-`src/App.stories.tsx` renders the real `App` on a stand-in host page: browse,
-open a class and register, search, filter. Its data is the SahajCloud
-fixtures, through the app's real fetchers, with a bigger atlas of real places
-on top (`src/mocks/sahajcloud-demo.ts`) so every list scrolls. A fixture the
-widget newly needs goes in `src/mocks/sahajcloud.ts`, where the browser lane
-reads it too. **Map** off is a `map=false` embed. **Brand palette** themes
-the widget as a tenant's embed is themed, markers included. Its default
-preset shows the built-in colours, not the fixture client's.
+`src/App.stories.tsx` renders the real `App`, inline, on a stand-in host page:
+browse, open a class and register, search, filter, expand the map and close it.
+Its data is the SahajCloud fixtures, through the app's real fetchers, with a bigger
+atlas of real places on top (`src/mocks/sahajcloud-demo.ts`) so every list scrolls.
+A fixture the widget newly needs goes in `src/mocks/sahajcloud.ts`, where the browser
+lane reads it too. **Map** off is a `map=false` embed. **Host background** paints the
+host page in its own colours, which the widget shows through, or sits apart from where
+its text would not read. **Brand palette** themes the widget as a tenant's embed is
+themed, markers included. Its default preset shows the built-in colours, not the fixture
+client's.
 
 ### StoryGrid (matrices)
 

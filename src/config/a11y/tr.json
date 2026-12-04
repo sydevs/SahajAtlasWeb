@@ -28,5 +28,9 @@
   "share": {
     "share_on": "Paylaş: %{platform}",
     "qr_code": "%{title} için QR kodu"
+  },
+  "submit": {
+    "progress_label": "İlerleme",
+    "last_date": "Son ders"
   }
 }

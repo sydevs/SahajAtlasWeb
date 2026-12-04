@@ -1,11 +1,11 @@
-import type { Page, Route } from '@playwright/test'
+import type { Locator, Page, Route } from '@playwright/test'
 
 import { DateTime } from 'luxon'
 
 import { DECLARED_ENGLISH as en } from '../../src/config/translations'
-import { SAHAJCLOUD_EVENT, regionNodes } from '../../src/mocks/sahajcloud'
+import { SAHAJCLOUD_API_KEY, SAHAJCLOUD_EVENT, regionNodes } from '../../src/mocks/sahajcloud'
 
-import { expect, hostPage, test, widget } from './fixtures'
+import { copy, expect, hostPage, test, widget } from './fixtures'
 import { LANE_API_ORIGIN } from './lane.mjs'
 
 /**
@@ -56,8 +56,8 @@ const CITY = { route: cityNode.webPath, name: cityNode.name }
  * measured from the body's top. A placeholder and the view it stands for should draw the same
  * shape.
  */
-const shape = (page: Page) =>
-  widget(page).evaluate((host) => {
+const shape = (root: Locator) =>
+  root.evaluate((host) => {
     const root = host.shadowRoot ?? document
     const visible = (el: Element) => el.getBoundingClientRect().height > 0
     const body = [...root.querySelectorAll('[data-band="body"]')].filter(visible).at(-1)
@@ -75,8 +75,11 @@ const shape = (page: Page) =>
       ...from(panel.top, el),
     }))
     const bodyTop = body.getBoundingClientRect().top
-    // A Month day's classes are a list inside a grid cell, not a row of the panel's own list.
-    const rows = [...body.querySelectorAll('li:not(table li)')].filter(visible).slice(0, 2)
+    // A Month day's classes are a list inside a grid cell, not a row of the panel's own list, and
+    // the add-a-class row that ends a list is the way in, not one of its places or classes.
+    const rows = [...body.querySelectorAll('li:not(table li):not([data-sy-add-class] li)')]
+      .filter(visible)
+      .slice(0, 2)
 
     return { panel: Math.round(panel.width), bands, rows: rows.map((row) => from(bodyTop, row)) }
   })
@@ -137,7 +140,7 @@ const VIEWPORTS = [
 // are a name and a count. The first screen opens on the online-classes row, with its line under
 // the name, and the fixture classes carry chips.
 // `/calendar` is the Month. The Week differs from it in both measured ways — its label is a date
-// range no width bounds, where the Month's is one of twelve month names, and it keeps the 352px
+// range no width bounds, where the Month's is one of twelve month names, and it keeps the 384px
 // panel where the Month takes the whole widget — so both ends of that range are measured: this
 // week, named in words and the shortest label the Week draws, and December 29 a year out, which
 // crosses into January so its range names two years, the widest form there is, whenever this runs.
@@ -169,32 +172,42 @@ const ROUTES = [
   },
 ]
 
+// The boot panel stands in for the map-first interface alone, which only the standalone page opened
+// directly renders: every embed opens inline. The review server serves that page at `/` alone, with
+// no fallback for a deep link, so the map-first form is measured on the first screen.
+const STANDALONE = `/?key=${SAHAJCLOUD_API_KEY}`
+
 const STAGES = [
-  { stage: 'the boot panel', boot: true },
-  { stage: 'the drawer', boot: false },
+  { stage: 'the boot panel', boot: true, routes: ROUTES.slice(0, 1), standalone: true },
+  { stage: 'the drawer', boot: false, routes: ROUTES.slice(0, 1), standalone: true },
+  { stage: 'the inline column', boot: false, routes: ROUTES, standalone: false },
 ]
 
 for (const viewport of VIEWPORTS) {
-  for (const { stage, boot } of STAGES) {
-    for (const { name, route, exactRows, loaded: settled } of ROUTES) {
+  for (const { stage, boot, routes, standalone } of STAGES) {
+    for (const { name, route, exactRows, loaded: settled } of routes) {
       test(`${name}: ${stage} loads in the shape it arrives in (${viewport.name})`, async ({
         page,
       }) => {
         await page.setViewportSize(viewport)
         const release = await hold(page, { boot })
 
-        await page.goto(hostPage('full-map.html', route))
-        await expect(widget(page).locator('[data-sy-loading]').first()).toBeVisible()
+        await page.goto(standalone ? STANDALONE : hostPage('full-map.html', route))
+
+        // The standalone page renders into its own document, with no element around it.
+        const root = standalone ? page.locator('body') : widget(page)
+
+        await expect(root.locator('[data-sy-loading]').first()).toBeVisible()
         // The boot panel is no drawer: the interface, vaul and all, has not arrived.
-        if (boot) await expect(widget(page).locator('[data-vaul-drawer]')).toHaveCount(0)
-        const loading = await shape(page)
+        if (boot) await expect(root.locator('[data-vaul-drawer]')).toHaveCount(0)
+        const loading = await shape(root)
 
         release()
-        await expect(widget(page).locator('[data-sy-loading]')).toHaveCount(0)
+        await expect(root.locator('[data-sy-loading]')).toHaveCount(0)
         await settled?.(page)
         // The cross-fade's outgoing layer leaves after 150ms.
         await page.waitForTimeout(400)
-        const loaded = await shape(page)
+        const loaded = await shape(root)
 
         expect(loading, 'a loading panel').not.toBeNull()
         expect(loaded, 'a loaded panel').not.toBeNull()
@@ -217,18 +230,22 @@ for (const viewport of VIEWPORTS) {
 
     await page.goto(hostPage('full-map.html', CITY.route))
     // Awaited before anything is measured: the tree arrives on its own schedule, and reading the
-    // shape ahead of it would measure the cold chrome instead. Scoped to the open drawer's own
-    // header, as `shape` is — an ancestor's drawer names this place's parent, not this place.
+    // shape ahead of it would measure the cold chrome instead. The page heading is what names the
+    // place inline — the drawer's own header keeps its subtitle and hides its title there, so
+    // waiting on that title would wait for something this form never draws.
     await expect(
-      widget(page).locator('[data-band="header"]').last().getByText(CITY.name, { exact: true }),
+      widget(page).getByRole('heading', {
+        name: copy(en.countries.place_title, { place: CITY.name }),
+        exact: true,
+      }),
     ).toBeVisible()
     await expect(widget(page).locator('[data-sy-loading]').first()).toBeVisible()
-    const loading = await shape(page)
+    const loading = await shape(widget(page))
 
     release()
     await expect(widget(page).locator('[data-sy-loading]')).toHaveCount(0)
     await page.waitForTimeout(400)
-    const loaded = await shape(page)
+    const loaded = await shape(widget(page))
 
     expect(loading, 'a loading panel').not.toBeNull()
     expect(loaded, 'a loaded panel').not.toBeNull()

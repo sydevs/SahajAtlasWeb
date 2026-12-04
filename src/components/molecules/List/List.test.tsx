@@ -48,7 +48,14 @@ describe('List', () => {
     it('centres its content beside the chevron, through the Link merge', () => {
       const row = firstClasses(html)
 
-      expect(row).toEqual(expect.arrayContaining(['flex', 'items-center', 'px-gutter', 'py-4']))
+      expect(row).toEqual(
+        expect.arrayContaining([
+          'flex',
+          'items-center',
+          'px-[max(var(--spacing-gutter),12px)]',
+          'py-4',
+        ]),
+      )
       // The row's `flex` must beat the Link atom's `inline-flex`.
       expect(row).not.toContain('inline-flex')
       expect(html).toContain('data-testid="row"')
@@ -63,6 +70,37 @@ describe('List', () => {
       )
       expect(chevron?.[0]).toContain('width="20"')
       expect(html).toMatch(/content<svg[\s\S]*<\/svg><\/a><\/li>$/)
+    })
+
+    describe('as a button', () => {
+      const button = renderToStaticMarkup(
+        <ListRow className="py-4" onClick={() => {}}>
+          answer
+        </ListRow>,
+      )
+
+      it('answers in place: <li><button type="button">, with no router and no link', () => {
+        expect(button).toMatch(/^<li><button[^>]*type="button"/)
+        expect(button).not.toContain('<a')
+        expect(button.endsWith('</button></li>')).toBe(true)
+      })
+
+      it('keeps the same row chrome and chevron, drawn full width and focusable', () => {
+        const row = firstClasses(button)
+
+        expect(row).toEqual(
+          expect.arrayContaining([
+            'flex',
+            'items-center',
+            'px-[max(var(--spacing-gutter),12px)]',
+            'py-4',
+            'w-full',
+          ]),
+        )
+        expect(row).toContain('focus-ring')
+        expect(button).toContain('data-vaul-no-drag')
+        expect(button).toMatch(/answer<svg[^>]*class="[^"]*rtl:-scale-x-100[^"]*"/)
+      })
     })
   })
 })

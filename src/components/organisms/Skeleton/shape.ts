@@ -57,6 +57,10 @@ export function skeletonShape({ entry, level }: SkeletonRoute): SkeletonShape {
       return { header: 'titled', body: 'classes' }
     case 'event':
       return { header: 'class', body: 'class' }
+    // The add-a-class flow's panel: its title with the X, over a form (#147).
+    case 'add':
+    case 'correct':
+      return { header: 'closable', body: 'form' }
     case 'register':
       return { header: 'titled-subtitle', body: 'form' }
     case 'filters':

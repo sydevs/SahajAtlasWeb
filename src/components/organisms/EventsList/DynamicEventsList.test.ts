@@ -20,6 +20,6 @@ describe('DynamicEventsList', () => {
   it('sorts against the base language, never the resolved locale', () => {
     // A call this no longer finds is a failure, not an empty pass.
     expect(source.match(/sortEvents\(/g)).toHaveLength(1)
-    expect(source).toContain('sortEvents(events,order,languageCode)')
+    expect(source).toContain('sortEvents(events,languageCode)')
   })
 })

@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
 import { Helmet } from 'react-helmet-async'
 import { CircleFlag } from 'react-circle-flags'
 import { useTranslation } from 'react-i18next'
@@ -11,6 +12,7 @@ import { FilterNotice } from '@/components/organisms'
 import api, { clientQuery, countriesQuery } from '@/config/api'
 import atlasAuth from '@/config/api/auth'
 import { useEventFilters, useFilterSearch } from '@/hooks/use-filters'
+import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { useWidgetMode } from '@/config/mode'
@@ -22,8 +24,10 @@ import {
   DrawerTitle,
   ExpandSheetButton,
   FilterButton,
+  LocationLine,
   SearchField,
   useDrawerControl,
+  useRootHeader,
   useFrameOnTop,
 } from '@/views/shared'
 
@@ -35,9 +39,11 @@ import {
 // peek.
 export function CountriesView() {
   const { t } = useTranslation()
+  const addClass = useAddClassLink()
   const { countryName } = useLocale()
   const { standalone } = useWidgetMode()
   const { collapsed } = useDrawerControl()
+  const rootHeader = useRootHeader()
   const { reset } = useMapController()
   // A shared link can carry filters (`/?days=2`). The map already applies them to its pins, so
   // the counts and the onward links must too, or the two disagree.
@@ -95,19 +101,22 @@ export function CountriesView() {
         </Helmet>
       )}
       {/* The country list is a browse index, not a filterable results list. So its filter
-          access lives as an icon control in the header, not a list toolbar. Sorting a country
-          index is meaningless, so there is no sort menu here. */}
-      <DrawerHeader className="justify-between">
-        <DrawerTitle title={t('countries.title')} />
-        {/* A control's height even where the Filters button steps aside for the filter buttons,
-            so the header, and its loading chrome, keep one height. */}
-        <div className="flex min-h-8 items-center pointer-coarse:min-h-11">
-          {collapsed ? <ExpandSheetButton /> : <FilterButton iconOnly />}
-        </div>
-      </DrawerHeader>
+          access lives as an icon control in the header, not a list toolbar. */}
+      {rootHeader && (
+        <DrawerHeader className="justify-between">
+          {/* A place's title, so inline it gives way to the page heading, which reads the same. */}
+          <DrawerTitle isPlace title={t('countries.title')} />
+          {/* A control's height even where the Filters button steps aside for the filter
+              buttons, so the header, and its loading chrome, keep one height. */}
+          <div className="flex min-h-8 items-center pointer-coarse:min-h-11">
+            {collapsed ? <ExpandSheetButton /> : <FilterButton iconOnly />}
+          </div>
+        </DrawerHeader>
+      )}
       <DrawerToolbar field>
-        <SearchField near="home" />
+        <SearchField />
       </DrawerToolbar>
+      <LocationLine near="home" />
       <DrawerBody>
         <ActiveFilterChips />
         {/* Online classes belong to no country — a leading entry into the online-filtered search
@@ -119,15 +128,17 @@ export function CountriesView() {
               count={onlineCount}
               description={t('online.subtitle')}
               href={onlineSearch}
-              icon={<MeditateFigure size={24} />}
+              icon={<MeditateFigure className="text-contrast-10" size={24} />}
               label={t('online.title')}
             />
           </List>
         )}
+        {/* An `h2`, because inline the view's own title gives way: the inline embed's page
+            heading sits directly above it, and a skipped level fails the accessibility gate. */}
         {showBrowseHeading && (
-          <h3 className="px-gutter pt-4 pb-1 text-xs font-medium tracking-[0.08em] text-gray-11 uppercase">
+          <h2 className="px-gutter pt-4 pb-1 text-xs font-medium tracking-[0.08em] text-gray-11 uppercase">
             {t('countries.browse_heading')}
-          </h3>
+          </h2>
         )}
         {noMatches ? (
           <FilterNotice kind="no-match" />
@@ -155,6 +166,12 @@ export function CountriesView() {
             ))}
           </List>
         )}
+        {/* The world list names no place, so the flow opens with none (#147). */}
+        <div data-sy-add-class>
+          <List>
+            <ListItem {...addClass} action icon={<Plus aria-hidden size={18} />} />
+          </List>
+        </div>
       </DrawerBody>
     </>
   )

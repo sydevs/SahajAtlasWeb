@@ -13,6 +13,7 @@ import {
   bestRecovery,
   facetCounts,
   hasActiveFilters,
+  ignoringRegion,
   isNearby,
   isOnline,
   parseCenter,
@@ -34,7 +35,7 @@ export function useFilterCounts(filters: EventFilters): FilterFacets | undefined
   return useMemo(() => {
     if (!scope || !unfiltered) return undefined
     // The region is the scope itself, so filters with only a region picked count as the scope does.
-    if (!hasActiveFilters({ ...filters, region: null })) return unfiltered
+    if (!hasActiveFilters(ignoringRegion(filters))) return unfiltered
 
     const counts = facetCounts(scope, filters)
 

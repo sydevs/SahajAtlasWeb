@@ -34,7 +34,7 @@ export function BootFallback() {
   // sheet's open stop, capped on a short window as the sheet is.
   const calendar = entry?.kind === 'calendar'
   // The calendar's Month opens full width on a computer; its Week is one column and keeps the
-  // 352px panel, as `DrawerStack` gives it. The entry carries the view, because the panel this
+  // 384px panel, as `DrawerStack` gives it. The entry carries the view, because the panel this
   // stands in for is already decided by the route — drawing the wide one for a Week deep link
   // loaded a 1248px panel and handed over to a 352px one.
   const slots = drawer({ direction, mode: 'anchored', wide: isCalendarFullWidth(entry, isWide) })

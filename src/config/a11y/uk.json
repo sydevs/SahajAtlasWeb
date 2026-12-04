@@ -28,5 +28,9 @@
   "share": {
     "share_on": "Поділитися: %{platform}",
     "qr_code": "QR-код для %{title}"
+  },
+  "submit": {
+    "progress_label": "Прогрес",
+    "last_date": "Останнє заняття"
   }
 }

@@ -1,12 +1,18 @@
 import { describe, it, expect } from 'vitest'
 
 import {
+  RESERVED_SLUGS,
+  addClassPath,
   baseStackEntry,
-  noPlaceSearch,
-  placeFiltersPath,
   placePathsOf,
   placedPathname,
   childRoute,
+  correctionPath,
+  isSubmitEntry,
+  isSubmitOverlay,
+  placeInStack,
+  submitPanelTitleKey,
+  submitTitleKey,
   isCanonicalPath,
   listResetKey,
   nearestKnownRegion,
@@ -18,7 +24,6 @@ import {
   resolveStack,
   safePath,
   topViewKey,
-  viewLayerKey,
 } from './path'
 
 describe('safePath', () => {
@@ -80,6 +85,10 @@ describe('childRoute', () => {
     expect(childRoute('/belgium/flanders/antwerpen', 507)).toBe('/belgium/flanders/antwerpen/507')
     expect(childRoute('/belgium', 'flanders')).toBe('/belgium/flanders')
     expect(parentOf(childRoute('/india/pune', 507))).toBe('/india/pune')
+  })
+
+  it('nests under the root without writing a protocol-relative path', () => {
+    expect(childRoute('/', 507)).toBe('/507')
   })
 })
 
@@ -161,6 +170,35 @@ describe('resolveStack', () => {
   // The share drawer is gone, and an old `/share` link opens its class.
   it('resolves a retired share segment to its event', () => {
     expect(resolveStack('/507/share')).toEqual([{ kind: 'event', id: 507, path: '/507' }])
+  })
+
+  it('opens the add-a-class flow with no place, or over the region it was opened from', () => {
+    expect(resolveStack('/add')).toEqual([{ kind: 'add', regionSlug: null, path: '/add' }])
+    expect(resolveStack('/gb/london/add').at(-1)).toEqual({
+      kind: 'add',
+      regionSlug: 'london',
+      path: '/gb/london/add',
+    })
+    // Over anything but a region — the search list, say — there is no place in context.
+    expect(resolveStack('/search/add').at(-1)).toEqual({
+      kind: 'add',
+      regionSlug: null,
+      path: '/search/add',
+    })
+  })
+
+  it('opens a correction over the class it corrects', () => {
+    expect(resolveStack('/india/pune/507/correct').at(-1)).toEqual({
+      kind: 'correct',
+      eventPath: '/india/pune/507',
+      path: '/india/pune/507/correct',
+    })
+  })
+
+  it('never reads add or correct as a region slug', () => {
+    expect(RESERVED_SLUGS.has('add')).toBe(true)
+    expect(RESERVED_SLUGS.has('correct')).toBe(true)
+    expect(resolveStack('/ADD')[0]?.kind).toBe('add')
   })
 
   it('owns /search', () => {
@@ -379,13 +417,10 @@ describe('placeSearchPath', () => {
     expect(params.get('center')).toBe('4.9,52.37')
   })
 
-  it('carries the active filters and sort across the re-search', () => {
-    const params = query(
-      placeSearchPath(new URLSearchParams('format=online&sort=soonest'), { center: CENTRE }),
-    )
+  it('carries the active filters across the re-search', () => {
+    const params = query(placeSearchPath(new URLSearchParams('format=online'), { center: CENTRE }))
 
     expect(params.get('format')).toBe('online')
-    expect(params.get('sort')).toBe('soonest')
   })
 
   // This goes through `preserveSearchState`, instead of copying the
@@ -503,25 +538,52 @@ describe('topViewKey', () => {
   })
 })
 
-describe('viewLayerKey', () => {
-  it('keeps the filter drawer one layer when Near me moves it onto a search', () => {
-    const over = (pathname: string) => viewLayerKey(baseStackEntry(resolveStack(pathname), false))
-
-    expect(over('/filters')).toBe(over('/search/filters'))
-    expect(over('/search')).not.toBe(over('/search/filters'))
-  })
-})
-
-describe('the filter drawer over a place search', () => {
-  const params = new URLSearchParams('days=2&region=gb&q=Leeds&center=-1.5,53.8')
-
-  it('moves the drawer onto the new place, keeping the answers and dropping the region', () => {
-    expect(placeFiltersPath(params, { center: [-0.128, 51.507], q: 'London' })).toBe(
-      '/search/filters?days=2&q=London&center=-0.128%2C51.507',
-    )
+describe('the add-a-class routes', () => {
+  it('builds the add path under a region, or at the root', () => {
+    expect(addClassPath('/gb/london')).toBe('/gb/london/add')
+    expect(addClassPath()).toBe('/add')
+    expect(addClassPath('/')).toBe('/add')
   })
 
-  it('drops the place and the region, keeping the answers', () => {
-    expect(noPlaceSearch(params)).toBe('days=2')
+  it('builds the correction path over an event', () => {
+    expect(correctionPath('/gb/oxford/507')).toBe('/gb/oxford/507/correct')
+  })
+
+  it('tells the flow routes from every other entry', () => {
+    expect(isSubmitEntry(resolveStack('/add')[0])).toBe(true)
+    expect(isSubmitEntry(resolveStack('/507/correct').at(-1))).toBe(true)
+    expect(isSubmitEntry(resolveStack('/507/register').at(-1))).toBe(false)
+    expect(isSubmitEntry(undefined)).toBe(false)
+  })
+
+  it('keeps the page under the flow with a map, and makes the flow the view without one', () => {
+    const stack = resolveStack('/gb/london/add')
+
+    expect(isSubmitOverlay(stack, true)).toBe(true)
+    expect(baseStackEntry(stack, true)?.path).toBe('/gb/london')
+    expect(isSubmitOverlay(stack, false)).toBe(false)
+    expect(baseStackEntry(stack, false)?.kind).toBe('add')
+    expect(baseStackEntry(resolveStack('/add'), true)).toBeUndefined()
+    expect(baseStackEntry(resolveStack('/gb/oxford/507/correct'), true)?.kind).toBe('event')
+  })
+
+  it('finds the deepest place on screen, and none off a place', () => {
+    expect(placeInStack(resolveStack('/gb/south-east/london'))?.path).toBe('/gb/south-east/london')
+    expect(placeInStack(resolveStack('/gb/london/507'))?.path).toBe('/gb/london')
+    expect(placeInStack(resolveStack('/'))).toBeUndefined()
+    expect(placeInStack(resolveStack('/search'))).toBeUndefined()
+    expect(placeInStack(resolveStack('/calendar'))).toBeUndefined()
+  })
+
+  it('titles each flow by its kind', () => {
+    expect(submitTitleKey('add')).toBe('submit.chrome.title_add')
+    expect(submitTitleKey('correct')).toBe('submit.chrome.title_correct')
+  })
+
+  it("titles a correction's first screen with its question, and every other screen by the flow", () => {
+    expect(submitPanelTitleKey('correct', 'fix')).toBe('submit.fix.title')
+    expect(submitPanelTitleKey('correct', 'when')).toBe('submit.chrome.title_correct')
+    expect(submitPanelTitleKey('correct', null)).toBe('submit.chrome.title_correct')
+    expect(submitPanelTitleKey('add', 'fix')).toBe('submit.chrome.title_add')
   })
 })

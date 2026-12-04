@@ -9,8 +9,7 @@ import type { BBox } from 'geojson'
 import type { CalendarViewName } from './calendar-view'
 
 import { WEEK_SEGMENT, isFullWidthCalendarView } from './calendar-view'
-import { filtersFromParams, filtersToParams } from './filters'
-import { sortFromParams, sortToParams } from './sort'
+import { type EventFilters, filtersFromParams, filtersToParams, ignoringRegion } from './filters'
 
 /**
  * Decodes a pathname — or a single segment — to the raw Unicode a `webPath` carries, segment
@@ -67,10 +66,10 @@ export const parentOf = (path: string): string | undefined => {
  * `parentOf`: `childRoute('/india/pune', 507)` returns `/india/pune/507`. Region
  * events use this, so navigating to an event keeps the region ancestry in the URL (an
  * event's own `webPath` is flat, and often null), rather than composing the path
- * inline.
+ * inline. Under the root it writes `/507`, never the protocol-relative `//507`.
  */
 export const childRoute = (parentPath: string, child: string | number): string =>
-  `${parentPath}/${child}`
+  `${parentPath === '/' ? '' : parentPath}/${child}`
 
 /**
  * A server-provided route (`webPath`) is only trusted as a same-origin route when it
@@ -158,7 +157,7 @@ export const parseBounds = (value: string | null): [number, number, number, numb
  * everything except `?q`.
  *
  * SearchView's results boundary resets on this (issue #89). The place name is not part
- * of the query, so a change to it alone (Near me naming the place it found, just after
+ * of the query, so a change to it alone ("Find my location" naming the place it found, just after
  * navigating) must not retry a failing one. And it cannot reset on the
  * pathname, which the drawer boundary already keys on — every re-search and filter
  * change moves only the query string, so without a reset a single failure would pin
@@ -190,10 +189,10 @@ export const listResetKey = (params: URLSearchParams): string => {
 export const SEARCH_COUNTRY_PARAM = 'cc'
 
 /**
- * The URL-only state that survives a new place search: the applied filters and the
- * list sort, both presentation rather than location.
+ * The URL-only state that survives a new place search: the applied filters, which are
+ * presentation rather than location.
  *
- * Re-encoding through the two codecs from an EMPTY base drops the searched location
+ * Re-encoding through the filter codec from an EMPTY base drops the searched location
  * (`q`/`center`/`bbox`/`cc`) by construction. The caller then sets the new one. That
  * is what keeps the previous country's `?cc` out of the next search, where it would
  * offer the wrong country's website. A filter edit runs the other direction and
@@ -208,10 +207,7 @@ export const SEARCH_COUNTRY_PARAM = 'cc'
  * `revealKey`, so paging resets on its own (see `use-reveal`).
  */
 export const preserveSearchState = (params: URLSearchParams): URLSearchParams =>
-  sortToParams(
-    sortFromParams(params),
-    filtersToParams({ ...filtersFromParams(params), region: null }),
-  )
+  filtersToParams(ignoringRegion(filtersFromParams(params)))
 
 /** A searched place, in the terms the URL records it. */
 export type PlaceSearch = {
@@ -225,8 +221,7 @@ export type PlaceSearch = {
 }
 
 /**
- * The distance-ranked search route for a place, carrying the current filters and
- * sort across.
+ * The distance-ranked search route for a place, carrying the current filters across.
  *
  * This is one builder for the three things that can name a searched place — picking
  * one from the geocoder, accepting the IP suggestion, and pressing "find my
@@ -252,14 +247,6 @@ export const withQuery = (pathname: string, params: URLSearchParams | string): s
   return query ? `${pathname}?${query}` : pathname
 }
 
-/** The same place search, with the filter drawer still open over it. */
-export const placeFiltersPath = (params: URLSearchParams, place: PlaceSearch): string =>
-  placeSearchPath(params, place).replace('/search?', '/search/filters?')
-
-/** The current query with the searched place dropped, keeping the filters and sort. */
-export const noPlaceSearch = (params: URLSearchParams): string =>
-  preserveSearchState(params).toString()
-
 /**
  * The searched place as a short name — the leading part of `?q`, so "Prague, Czechia" reads
  * "Prague" — or `''` when nothing was searched. A whole address is noise in a one-line label.
@@ -273,6 +260,10 @@ export const searchedPlaceName = (q: string | null): string => (q ?? '').split('
  */
 export const calendarPath = (regionSlug?: string): string =>
   regionSlug ? `/calendar?region=${encodeURIComponent(regionSlug)}` : '/calendar'
+
+/** The calendar of what a filtered list shows: its filters, the region among them. */
+export const filteredCalendarPath = (filters: EventFilters): string =>
+  withQuery('/calendar', filtersToParams(filters))
 
 /** What an incoming pathname resolves to, keyed off its terminal segment. */
 export type ResolvedPath = { kind: 'region'; slug: string } | { kind: 'event'; id: number } | null
@@ -306,10 +297,10 @@ export const resolvePath = (pathname: string): ResolvedPath => {
 
 /**
  * Words that are never a region slug. `search` / `calendar` / `filters` / `register`
- * / `online` are our own routed views (a CMS region slug can never silently shadow
- * them — this guard prevents that). `week` is the calendar's second view, a segment
- * under `/calendar` alone and no drawer of its own. `share` was one, and stays so an old share link
- * opens its class rather than a region called "share". `preview` is the live-preview
+ * / `online` / `add` / `correct` are our own routed views (a CMS region slug can never
+ * silently shadow them — this guard prevents that). `week` is the calendar's second view, a
+ * segment under `/calendar` alone and no drawer of its own. `share` was one, and stays so an old
+ * share link opens its class rather than a region called "share". `preview` is the live-preview
  * boot route, now kept for `user-submissions` alone — every other document previews at
  * its own page (issue #40, and `config/live-preview/protocol.ts`). It carries no drawer.
  * `events` / `areas` / `regions` / `venues` are legacy URL prefixes that carry no
@@ -323,6 +314,8 @@ export const RESERVED_SLUGS = new Set([
   'register',
   'share',
   'online',
+  'add',
+  'correct',
   'preview',
   'events',
   'areas',
@@ -339,6 +332,35 @@ export type StackEntry =
   | { kind: 'event'; id: number; path: string }
   | { kind: 'register'; eventPath: string; path: string }
   | { kind: 'online'; regionSlug: string; path: string }
+  | { kind: 'add'; regionSlug: string | null; path: string }
+  | { kind: 'correct'; eventPath: string; path: string }
+
+/** The two routes of the add-a-class flow (#147): a new listing, and a correction to one. */
+export type SubmitEntry = Extract<StackEntry, { kind: 'add' | 'correct' }>
+
+export const isSubmitEntry = (entry: StackEntry | null | undefined): entry is SubmitEntry =>
+  entry?.kind === 'add' || entry?.kind === 'correct'
+
+/** The flow's title, which its panel, its listing and the drawer chrome all show. */
+export const submitTitleKey = (kind: SubmitEntry['kind']) =>
+  kind === 'correct' ? 'submit.chrome.title_correct' : 'submit.chrome.title_add'
+
+/**
+ * The panel's own heading, which on a correction's first screen is that screen's question, so
+ * the six answers fit without a heading of their own above them. `step` is the open session's,
+ * or null where none is open.
+ */
+export const submitPanelTitleKey = (kind: SubmitEntry['kind'], step: string | null) =>
+  kind === 'correct' && step === 'fix' ? 'submit.fix.title' : submitTitleKey(kind)
+
+/**
+ * Where "add a class" opens: under a region, so the address search starts near it, or at the
+ * root with no place in context.
+ */
+export const addClassPath = (regionPath = '/'): string => childRoute(regionPath, 'add')
+
+/** Where "suggest a correction" opens, over the class it corrects. */
+export const correctionPath = (eventPath: string): string => childRoute(eventPath, 'correct')
 
 /**
  * The full ancestor chain for a pathname — one entry per meaningful segment, in
@@ -378,6 +400,16 @@ export const resolveStack = (pathname: string): StackEntry[] => {
     else if (word === 'register') entries.push({ kind: 'register', eventPath: parentPath, path })
     else if (word === 'online')
       entries.push({ kind: 'online', regionSlug: safeDecode(segments[i - 1] ?? ''), path })
+    else if (word === 'add') {
+      // The place in context is the region the flow opened over, if it opened over one.
+      const parent = entries.at(-1)
+
+      entries.push({
+        kind: 'add',
+        regionSlug: parent?.kind === 'region' ? parent.slug : null,
+        path,
+      })
+    } else if (word === 'correct') entries.push({ kind: 'correct', eventPath: parentPath, path })
     else if (RESERVED_SLUGS.has(word))
       return // legacy prefix (events/areas/…) — no drawer
     else if (/^\d+$/.test(decoded)) entries.push({ kind: 'event', id: Number(decoded), path })
@@ -471,10 +503,9 @@ export const nearestKnownRegion = (pathname: string, known: Set<string>): string
  *
  * A trailing `filters` over a `calendar` is not a nested drawer: DrawerStack renders
  * it as a separate modal drawer OVER the still-mounted calendar, so the base drawer
- * is still the calendar. The map-less build keeps the plain replace-stack behaviour,
- * where the trailing entry IS the view — hence `hasMap`, which DrawerStack passes and
- * the fallback chrome does not need (a chrome with no map is a map-less build by
- * definition).
+ * is still the calendar. The inline column, which has no sheet, keeps the plain replace-stack
+ * behaviour, where the trailing entry IS the view — hence the flag, which DrawerStack and the
+ * fallback chrome pass as whether a sheet holds the view (`sheeted`).
  *
  * This is the one definition of the rule. It was briefly two — this predicate and an
  * inline copy in DrawerStack — and they had already drifted on the `hasMap` gate.
@@ -483,7 +514,15 @@ export const isFilterOverlay = (entries: StackEntry[], hasMap = true): boolean =
   hasMap && entries.at(-1)?.kind === 'filters' && entries.at(-2)?.kind === 'calendar'
 
 /**
- * Whether the calendar on top fills the widget rather than the 352px panel: its Month, above the
+ * Whether the stack ends in the add-a-class flow (#147) over a sheet. Like the filter overlay, the
+ * flow opens as a panel of its own over the page it was opened on, which the base sheet keeps
+ * showing. The inline column has no sheet, and there the flow is its view.
+ */
+export const isSubmitOverlay = (entries: StackEntry[], sheeted = true): boolean =>
+  sheeted && isSubmitEntry(entries.at(-1))
+
+/**
+ * Whether the calendar on top fills the widget rather than the 384px panel: its Month, above the
  * wide crossing (#331). Its Week is one column and keeps the panel. The drawer's size, the boot
  * panel standing in for it, and the calendar's own header row all read this.
  *
@@ -507,7 +546,7 @@ const viewIdentity = (entry: StackEntry | null | undefined): string | undefined 
 
 /**
  * The entry the BASE drawer is showing — the stack's last entry, unless that is a
- * filter overlay.
+ * filter overlay or the add-a-class flow's panel.
  *
  * Used by `DrawerChrome`, which would otherwise title the base drawer "Filters"
  * whenever the calendar fails underneath an open overlay (issue #89).
@@ -517,7 +556,9 @@ const viewIdentity = (entry: StackEntry | null | undefined): string | undefined 
  * entry IS the view, and peeling it would title the Filters drawer "Calendar".
  */
 export const baseStackEntry = (entries: StackEntry[], hasMap = true): StackEntry | undefined =>
-  isFilterOverlay(entries, hasMap) ? entries.at(-2) : entries.at(-1)
+  isFilterOverlay(entries, hasMap) || isSubmitOverlay(entries, hasMap)
+    ? entries.at(-2)
+    : entries.at(-1)
 
 /**
  * Which view the base drawer is actually showing, as a stable identity —
@@ -540,11 +581,3 @@ export const baseStackEntry = (entries: StackEntry[], hasMap = true): StackEntry
  */
 export const topViewKey = (pathname: string, hasMap = true): string =>
   viewIdentity(baseStackEntry(resolveStack(pathname), hasMap)) ?? '/'
-
-/**
- * The identity of the view layer on screen, which the drawer cross-fades on. The filter drawer
- * keeps one identity across its routes: Near me moves it from `/filters` to `/search/filters`
- * under an open form, and that must not fade the form out and back in.
- */
-export const viewLayerKey = (top: StackEntry | null | undefined): string =>
-  top?.kind === 'filters' ? 'filters' : (viewIdentity(top) ?? '/')

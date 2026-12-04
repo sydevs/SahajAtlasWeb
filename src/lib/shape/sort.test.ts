@@ -1,58 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { DateTime } from 'luxon'
 
-import {
-  DEFAULT_SORT,
-  SORT_ORDERS,
-  byDistance,
-  sortEvents,
-  sortFromParams,
-  sortToParams,
-} from '@/lib/shape'
+import { byDistance, sortEvents } from '@/lib/shape'
 import { mockEventSlim } from '@/mocks/events'
 import { EventSlim } from '@/types'
-
-describe('sortFromParams', () => {
-  it('defaults to recommended when the param is absent', () => {
-    expect(sortFromParams(new URLSearchParams())).toBe('recommended')
-    expect(sortFromParams(new URLSearchParams())).toBe(DEFAULT_SORT)
-  })
-
-  it('reads a valid order', () => {
-    expect(sortFromParams(new URLSearchParams('sort=closest'))).toBe('closest')
-    expect(sortFromParams(new URLSearchParams('sort=soonest'))).toBe('soonest')
-    expect(sortFromParams(new URLSearchParams('sort=recommended'))).toBe('recommended')
-  })
-
-  it('falls back to the default for an unknown value', () => {
-    expect(sortFromParams(new URLSearchParams('sort=alphabetical'))).toBe(DEFAULT_SORT)
-    expect(sortFromParams(new URLSearchParams('sort='))).toBe(DEFAULT_SORT)
-  })
-})
-
-describe('sortToParams', () => {
-  it('omits the default order so links stay clean', () => {
-    expect(sortToParams('recommended').toString()).toBe('')
-  })
-
-  it('serializes a non-default order', () => {
-    expect(sortToParams('closest').get('sort')).toBe('closest')
-    expect(sortToParams('soonest').get('sort')).toBe('soonest')
-  })
-
-  it('preserves other params and clears a stale sort when set back to default', () => {
-    const next = sortToParams('recommended', new URLSearchParams('q=paris&sort=closest'))
-
-    expect(next.get('q')).toBe('paris')
-    expect(next.has('sort')).toBe(false)
-  })
-
-  it('round-trips every order through the codec', () => {
-    for (const order of SORT_ORDERS) {
-      expect(sortFromParams(sortToParams(order))).toBe(order)
-    }
-  })
-})
 
 describe('byDistance', () => {
   it('orders ascending with placeless/online (no distance) last', () => {
@@ -78,7 +29,7 @@ const at = (id: number, distance: number, extra: Partial<EventSlim> = {}): Event
 })
 
 const ids = (events: EventSlim[]) => events.map((event) => event.id)
-const ranked = (events: EventSlim[]) => ids(sortEvents(events, 'recommended', 'en'))
+const ranked = (events: EventSlim[]) => ids(sortEvents(events, 'en'))
 
 /**
  * `nextOccurrence` reads `upcomingDates[0]` and nothing else (`./event`), so the rest of
@@ -97,7 +48,7 @@ const LATER = dueIn(24 * 14)
 describe('sortEvents', () => {
   // The pair is otherwise identical, so the stage is the only thing that can separate
   // them. Equal distance also keeps the assertion off the distance base it multiplies.
-  it('ranks an unverified listing below an identical verified one under recommended', () => {
+  it('ranks an unverified listing below an identical verified one', () => {
     const events = [
       at(1, 5, { verificationStage: 'unverified' }),
       at(2, 5, { verificationStage: 'verified' }),
@@ -120,7 +71,7 @@ describe('sortEvents', () => {
 
   // ⚠ Neither listing counts as starting soon, or the soon factor would land on one of
   // them and this would pass with the online weight gone.
-  it('ranks an online listing below an identical in-person one under recommended', () => {
+  it('ranks an online listing below an identical in-person one', () => {
     const events = [at(1, 5, { eventType: 'online', ...LATER }), at(2, 5, LATER)]
 
     expect(ranked(events)).toEqual([2, 1])
@@ -141,7 +92,7 @@ describe('sortEvents', () => {
     const events = [at(1, 30), at(2, 20, { languages: ['de'] })]
 
     expect(ranked(events)).toEqual([1, 2])
-    expect(ids(sortEvents(events, 'recommended', 'de'))).toEqual([2, 1])
+    expect(ids(sortEvents(events, 'de'))).toEqual([2, 1])
   })
 
   // ⚠ The parameter is a base subtag, and an event's language is always an ISO 639-1 code, so a
@@ -152,43 +103,7 @@ describe('sortEvents', () => {
   it('matches no event on a regional tag, leaving distance to decide alone', () => {
     const events = [at(1, 30, { languages: ['pt'] }), at(2, 20, { languages: ['de'] })]
 
-    expect(ids(sortEvents(events, 'recommended', 'pt-BR'))).toEqual([2, 1])
-    expect(ids(sortEvents(events, 'recommended', 'pt'))).toEqual([1, 2])
-  })
-
-  // ⚠ The relative assertion below cannot see a missing `.sort` — it mutates both of its
-  // lists the same way — so each literal ordering is also pinned against the field it
-  // orders by. Distance and time disagree here on purpose.
-  it('orders closest by ascending distance', () => {
-    const events = [at(2, 8), at(1, 2), at(3, 5)]
-
-    expect(ids(sortEvents(events, 'closest', 'en'))).toEqual([1, 3, 2])
-  })
-
-  it('orders soonest by next occurrence', () => {
-    const events = [at(1, 5, LATER), at(2, 5, dueIn(2)), at(3, 5, dueIn(48))]
-
-    expect(ids(sortEvents(events, 'soonest', 'en'))).toEqual([2, 3, 1])
-  })
-
-  // Neither literal ordering may acquire a verification-stage partition, asserted against
-  // a stage-blind copy of the same list rather than a hand-written expectation.
-  //
-  // ⚠ Both the nearest listing and the one due soonest are unverified on purpose. With a
-  // verified listing leading, a stage-aware ordering would return the same list as a
-  // stage-blind one, and this would pass against the very partition it exists to refuse.
-  // The schedules differ for the same reason: one shared schedule ties every pair under
-  // `byNextOccurrence`, which held for any implementation at all.
-  it.each(['closest', 'soonest'] as const)('ignores the verification stage for %s', (order) => {
-    const inHours = dueIn(2)
-    const inDays = dueIn(48)
-    const stages = [
-      at(1, 2, { ...inHours, verificationStage: 'unverified' }),
-      at(2, 5, { ...inDays, verificationStage: 'verified' }),
-      at(3, 8, { ...LATER, verificationStage: 'unverified' }),
-    ]
-    const without = [at(1, 2, inHours), at(2, 5, inDays), at(3, 8, LATER)]
-
-    expect(ids(sortEvents(stages, order, 'en'))).toEqual(ids(sortEvents(without, order, 'en')))
+    expect(ids(sortEvents(events, 'pt-BR'))).toEqual([2, 1])
+    expect(ids(sortEvents(events, 'pt'))).toEqual([1, 2])
   })
 })

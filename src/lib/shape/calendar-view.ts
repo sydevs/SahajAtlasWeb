@@ -27,7 +27,7 @@ export const calendarViewPath = (view: CalendarViewName): string =>
   view === 'week' ? CALENDAR_WEEK_PATH : CALENDAR_PATH
 
 /**
- * Whether a calendar in this view fills the widget rather than the 352px panel: the Month, above
+ * Whether a calendar in this view fills the widget rather than the 384px panel: the Month, above
  * the wide crossing (#331). The Week is one column and keeps the panel, so the map stays in view.
  *
  * The rule itself, for the view that has no stack entry to hand — the calendar's own header, which

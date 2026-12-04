@@ -28,5 +28,9 @@
   "share": {
     "share_on": "Споделяне: %{platform}",
     "qr_code": "QR код за %{title}"
+  },
+  "submit": {
+    "progress_label": "Напредък",
+    "last_date": "Последно занимание"
   }
 }

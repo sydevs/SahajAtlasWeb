@@ -18,6 +18,9 @@ describe('skeletonShape', () => {
     ['/calendar', { header: 'calendar', body: 'month' }],
     ['/filters', { header: 'closable', body: 'filters' }],
     ['/gb/south-east/london/1817/register', { header: 'titled-subtitle', body: 'form' }],
+    // The add-a-class flow's panel, and a correction to a class (#147).
+    ['/gb/add', { header: 'closable', body: 'form' }],
+    ['/gb/south-east/london/1817/correct', { header: 'closable', body: 'form' }],
     // A retired share link opens its class.
     ['/gb/south-east/london/1817/share', { header: 'class', body: 'class' }],
   ])('%s loads as %o', (path, shape) => {

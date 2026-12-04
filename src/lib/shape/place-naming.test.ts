@@ -21,11 +21,7 @@ const sources = sourceFiles({ includeDeclarations: false, includeGeneratedTypes:
  * The surfaces that hold a region slug and no place. Each must read the one layer rather than
  * resolve a name itself — the assertion per surface issue #572 asks for.
  */
-const SLUG_SURFACES = [
-  'components/molecules/ActiveFilterChips/ActiveFilterChips.tsx',
-  'components/organisms/FilterMenus/FilterMenus.tsx',
-  'components/organisms/WhereFilter/WhereFilter.tsx',
-] as const
+const SLUG_SURFACES = ['components/molecules/ActiveFilterChips/ActiveFilterChips.tsx'] as const
 
 /**
  * Every module that resolves a region slug against the tree. A tenth entry is a new surface
@@ -38,6 +34,8 @@ const SLUG_SURFACES = [
  *   can read a name-only hook. The first two read the tree cache-only, since they render on the
  *   failures a second read would amplify.
  * - `views/nav.tsx` — feeds `NavNaming.regionNode`, which `slugPlaceName` reads through Back.
+ * - `hooks/use-add-class-link.ts` — the way into the add-a-class flow names the town a venue
+ *   stands in, so it needs the node's level and parent, then hands that node to `slugPlaceName`.
  *
  * Reads that produce no name at all — the tree's own mechanics:
  * - `lib/shape/country.ts` — `countryHasPrograms`, a subtree membership test.
@@ -47,6 +45,7 @@ const SLUG_SURFACES = [
  */
 const TREE_LOOKUPS = [
   'config/api/fetch.ts',
+  'hooks/use-add-class-link.ts',
   'hooks/use-place-name.ts',
   'hooks/use-recovery-offer.ts',
   'lib/shape/country.ts',
