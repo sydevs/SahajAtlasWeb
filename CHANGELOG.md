@@ -833,7 +833,7 @@ no-referrer`.
   chunk on `sahajatlas.com`, fetched only when the row is opened, so a CSP that already allows
   the widget's `script-src` needs no change. On a phone, Share now opens as tall as its content.
 
-- **Adding a class says when one at that address already meets at that time.** ([#601]) Before
+- **Adding a class says when one at that address already meets at that time.** ([#602]) Before
   Send, the add-a-class flow's Check step names any listed class within about 150 m that also
   meets at an overlapping time, each linking to its own page, and takes "It's a different class"
   as an answer — which travels to our team in the submission, so they do not check the same pair
@@ -1837,4 +1837,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#572]: https://github.com/sydevs/SahajAtlasWeb/issues/572
 [#588]: https://github.com/sydevs/SahajAtlasWeb/pull/588
 [#591]: https://github.com/sydevs/SahajAtlasWeb/pull/591
-[#601]: https://github.com/sydevs/SahajAtlasWeb/pull/601
+[#602]: https://github.com/sydevs/SahajAtlasWeb/pull/602
