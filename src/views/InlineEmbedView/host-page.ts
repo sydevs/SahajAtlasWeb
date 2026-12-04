@@ -287,15 +287,21 @@ export function useGrowHost(host: HTMLElement | null, content: HTMLElement | nul
 }
 
 /**
- * The widget's box while it is too small for the inline atlas (`fit.ts`), else `null`.
+ * The widget's box while it is too small for the inline atlas (`fit.ts`), `null` while it fits,
+ * and `undefined` until there is a box to measure.
+ *
+ * ⚠ **The third state is the whole point of the seed.** The verifier waits for the marker's
+ * `tooSmall` key (`lib/readiness.ts`), so an answer given before the ref attaches records a
+ * too-small embed as fitting — `null` is a well-formed "has room" and the reader cannot tell it
+ * from a measurement.
  *
  * `box` is the widget's outermost element, which fills the host element when `boxed`. A framed
  * document cannot grow past its frame either, so there the window's height is the box's height.
  * The box is the one measured as it crossed the floor: a resize either side of it re-renders
  * nothing.
  */
-export function useTooSmall(box: HTMLElement | null, boxed: boolean): Box | null {
-  const [small, setSmall] = useState<Box | null>(null)
+export function useTooSmall(box: HTMLElement | null, boxed: boolean): Box | null | undefined {
+  const [small, setSmall] = useState<Box | null | undefined>(undefined)
 
   useLayoutEffect(() => {
     if (!box || typeof ResizeObserver === 'undefined') return
@@ -310,7 +316,9 @@ export function useTooSmall(box: HTMLElement | null, boxed: boolean): Box | null
           !boxed && !inFrame,
         )
 
-        setSmall((previous) => ((previous === null) === (next === null) ? previous : next))
+        setSmall((previous) =>
+          previous !== undefined && (previous === null) === (next === null) ? previous : next,
+        )
       } catch {
         // A host that broke the measurement keeps the atlas it had.
       }
