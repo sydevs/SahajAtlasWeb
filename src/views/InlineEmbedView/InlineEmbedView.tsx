@@ -4,7 +4,6 @@ import {
   Activity,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -25,6 +24,7 @@ import { useReportModal } from '@/config/store'
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
 import { usePaddingState } from '@/hooks/use-mapbox'
 import { useLocale } from '@/hooks/use-locale'
+import { useLandingView } from '@/hooks/use-landing-view'
 import { usePlaceName } from '@/hooks/use-place-name'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { useElementHeight, useMeasured } from '@/hooks/use-measured'
@@ -88,12 +88,13 @@ import { useHostRamps, useHostSurface } from '@/views/InlineEmbedView/host-surfa
  * ("Friday Morning Meditation in Cambridge"), so the page has one title for it; a venue keeps its
  * own name as the panel's smaller heading below. On a calendar, the calendar of its place ("Upcoming free meditation classes in London"), which the
  * view's own title gives way to. It is the page's `h1` only where the host's page has none of its
- * own (`hostHeading`). Where it has one on screen, that one titles the view the widget opened on
- * (`initialView`), so the heading is left out there and is an `h2` everywhere else; a class and a
+ * own (`hostHeading`). Where it has one on screen, that one titles the view the HOST opened the
+ * widget on (`useLandingView`; never a visitor's shared link), so the heading is left out there and
+ * is an `h2` everywhere else; a class and a
  * calendar keep theirs, which the host's title does not name. Where the host's is visually hidden,
  * ours is an `h2` that always shows, so the page still reads a title.
  */
-export function PlaceHeading({ initialView }: { initialView?: string }) {
+export function PlaceHeading() {
   const { t, countryName, locale } = useLocale()
   const { pathname, search } = useLocation()
   const { data: tree } = useQuery(regionsQuery())
@@ -112,6 +113,7 @@ export function PlaceHeading({ initialView }: { initialView?: string }) {
     enabled: classId?.kind === 'event',
   })
   const [hostTitle] = useState(() => hostHeading(hostElement()))
+  const landing = useLandingView((s) => s.path)
   const Heading = hostTitle ? 'h2' : 'h1'
 
   const place = useMemo(
@@ -119,7 +121,7 @@ export function PlaceHeading({ initialView }: { initialView?: string }) {
     [pathname, tree, countryName],
   )
 
-  if (hostTitle === 'seen' && pathname === initialView && !classId && !calendar) return null
+  if (hostTitle === 'seen' && pathname === landing && !classId && !calendar) return null
 
   let title: string
 
@@ -737,10 +739,6 @@ function InlineLayout() {
   const inlineBox = useInlineBox(box)
   const heading = useRef<HTMLDivElement>(null)
   const lastPath = useRef(pathname)
-  // The view the widget opened on, which a host's own `h1` titles (`PlaceHeading`): followed
-  // through the replaces that settle it (the home redirect) until the visitor first moves.
-  const [initialView, setInitialView] = useState(pathname)
-  const moved = useRef(false)
   // Whether a navigation since the heading was last placed opened a view. A replace — the home
   // redirect, a filter — opens none, but one after a push in the expanded map must not hide it.
   const opened = useRef(false)
@@ -756,13 +754,6 @@ function InlineLayout() {
     if (small) reportIntegrationWarning(tooSmallMessage(small))
   }, [small])
   useEffect(() => () => publishFit(undefined), [])
-
-  useLayoutEffect(() => {
-    if (moved.current || pathname === initialView) return
-    if (navigationType === 'REPLACE') setInitialView(pathname)
-    else moved.current = true
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- each path change is read once, with the navigation that made it
-  }, [pathname])
 
   // A new view starts at its own top: opening a city from the bottom of a long list would
   // otherwise leave the visitor looking at the middle of the next page. A view reached in the
@@ -800,7 +791,7 @@ function InlineLayout() {
           {small ? (
             // Too small to browse in: the place, and the way to an atlas that fits.
             <div ref={setContent} className="flex flex-col items-start gap-3">
-              <PlaceHeading initialView={initialView} />
+              <PlaceHeading />
               <ExpandButton />
             </div>
           ) : (
@@ -813,7 +804,7 @@ function InlineLayout() {
                   heading={
                     // `tabIndex={-1}`: the expanded map's fallback focus target on close.
                     <div ref={heading} className="px-gutter outline-none" tabIndex={-1}>
-                      <PlaceHeading initialView={initialView} />
+                      <PlaceHeading />
                     </div>
                   }
                   // The expanded dialog runs its own map, and two maps would fight over the one

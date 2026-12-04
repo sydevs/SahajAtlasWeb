@@ -18,6 +18,7 @@ import { ExpandButton, PlaceHeading } from './InlineEmbedView'
 import embed from '@/config/embed'
 import { DEFAULT_WIDGET_MODE, type WidgetMode, WidgetModeContext } from '@/config/mode'
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
+import { useLandingView } from '@/hooks/use-landing-view'
 import { mockRegionNodes } from '@/mocks/regions'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -70,30 +71,44 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** The heading, on a widget the host opened on `landing`, or a visitor's link opened (`null`). */
+const headingLandedOn = (landing: string | null) => {
+  useLandingView.setState({ path: landing })
+
+  return <PlaceHeading />
+}
+
 describe('the page heading', () => {
   it("is the page's h1 where the host has none", async () => {
-    await render(<PlaceHeading initialView={LONDON} />, LONDON)
+    await render(headingLandedOn(LONDON), LONDON)
 
     expect(heading()?.tagName).toBe('H1')
     expect(heading()?.textContent).toBe('Free meditation classes in London')
   })
 
   it('names the world where the route is in no place', async () => {
-    await render(<PlaceHeading initialView="/" />, '/')
+    await render(headingLandedOn('/'), '/')
 
     expect(heading()?.textContent).toBe('Free meditation classes')
   })
 
   it("gives way to the host's own visible h1 on the view the widget opened on", async () => {
     hostH1(400, 40)
-    await render(<PlaceHeading initialView={LONDON} />, LONDON)
+    await render(headingLandedOn(LONDON), LONDON)
 
     expect(heading()).toBeNull()
   })
 
+  it("stays, as an h2, on a view a visitor's own link opened", async () => {
+    hostH1(400, 40)
+    await render(headingLandedOn(null), LONDON)
+
+    expect(heading()?.tagName).toBe('H2')
+  })
+
   it('comes back as an h2 once the visitor moves on from that view', async () => {
     hostH1(400, 40)
-    await render(<PlaceHeading initialView="/gb" />, LONDON)
+    await render(headingLandedOn('/gb'), LONDON)
 
     expect(heading()?.tagName).toBe('H2')
     expect(heading()?.textContent).toBe('Free meditation classes in London')
@@ -101,27 +116,27 @@ describe('the page heading', () => {
 
   it('still shows, as an h2, beside a host h1 drawn visually hidden', async () => {
     hostH1(1, 1)
-    await render(<PlaceHeading initialView={LONDON} />, LONDON)
+    await render(headingLandedOn(LONDON), LONDON)
 
     expect(heading()?.tagName).toBe('H2')
   })
 
   it("names a class in its town, which the host's own title does not", async () => {
     hostH1(400, 40)
-    await render(<PlaceHeading initialView={`${LONDON}/42`} />, `${LONDON}/42`)
+    await render(headingLandedOn(`${LONDON}/42`), `${LONDON}/42`)
 
     expect(heading()?.textContent).toBe('Friday Morning Meditation in London')
   })
 
   it("names the calendar's place from its filters, beside the host's own h1", async () => {
     hostH1(400, 40)
-    await render(<PlaceHeading initialView="/calendar" />, '/calendar?region=london')
+    await render(headingLandedOn('/calendar'), '/calendar?region=london')
 
     expect(heading()?.textContent).toBe('Upcoming free meditation classes in London')
   })
 
   it('names a calendar scoped to no place as the calendar', async () => {
-    await render(<PlaceHeading initialView="/calendar" />, '/calendar')
+    await render(headingLandedOn('/calendar'), '/calendar')
 
     expect(heading()?.textContent).toBe('Upcoming free meditation classes')
   })

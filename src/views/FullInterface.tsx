@@ -13,6 +13,7 @@ import { LocatorProvider } from '@/hooks/use-locator'
 import { NoopMapControllerProvider } from '@/hooks/use-map-controller'
 import { MapboxControllerProvider } from '@/hooks/use-map-controller-mapbox'
 import { useTurnstileGuard } from '@/hooks/use-turnstile-guard'
+import { useTrackLandingView } from '@/hooks/use-landing-view'
 import { DrawerStack } from '@/views'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
@@ -140,6 +141,7 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
   const didInit = useRef(false)
 
   useAnalytics(primaryDomain, location.pathname)
+  useTrackLandingView()
 
   // Turnstile injects a third-party script into the host's page. Nothing waits on it — it fails
   // the widget only if it comes back blocked (issue #182).
