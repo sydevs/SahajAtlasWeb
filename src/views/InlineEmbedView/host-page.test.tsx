@@ -287,12 +287,12 @@ describe('whether the atlas fits its box', () => {
     act(() => root.unmount())
   })
 
-  // The collapse below keeps the box a resize did not move. It must not swallow the first
-  // measurement of a box that fits, or the key never arrives for a healthy embed.
+  // A box with room ends at `null` either way, so the transition is what says the answer was
+  // measured: a seed of `null` would have claimed room before anything was read.
   it('lands the first measurement of a box with room', () => {
     const { seen, root } = measure(sized(600, 800), false)
 
-    expect(seen.at(-1)).toBeNull()
+    expect(seen).toEqual([undefined, null])
     act(() => root.unmount())
   })
 
