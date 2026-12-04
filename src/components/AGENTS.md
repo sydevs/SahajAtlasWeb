@@ -311,7 +311,7 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   runs to the window's left or right edge, as Wix and wemeditate.com's own page did — the box keeps 16px off
   the window's sides on a phone and 24px on a wider page (`useHostGutter`). The host's background shows through only where it is
   a gentle step from our own white in light mode, or our black in dark: within ΔE2000 10 of our
-  step 1 (`nearOwnBackground`; `useHostSurface`, `host-surface.ts`, reading what the page paints
+  step 1 (`nearOwnBackground`; `hostBackground`, `config/theme/host-background.ts`, reading what the page paints
   under the box's top with `elementsFromPoint`, which reaches the sibling layer a site builder paints
   its background in — Wix's `<wix-bg-image>` — and every ancestor out through the shadow root
   while the box is off screen). Warm grey shows through on the light theme; teal, and
@@ -322,8 +322,9 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   (`--sy-surface`). Anywhere else, or where the page
   paints an image or gradient behind it, the box takes the theme's own background, rounded, with
   24px of padding to sit apart from the page. It is read again when the host restyles any element
-  the widget sits in (an observer on each ancestor's class and style) or the OS colour scheme
-  flips. `useInlineBox` is that box, for `InlineLayout` and the view
+  the widget sits in (an observer on each ancestor's class, style and theme attributes) or the OS
+  colour scheme flips: `watchHostBackground`, which the embed's `auto` theme reads by too, so the
+  two cannot drift. `useInlineBox` is that box, for `InlineLayout` and the view
   stories alike.
 - **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
   z-index inside it — a sticky band, a pressed toggle — paints over the host's sticky header.
