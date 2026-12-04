@@ -219,7 +219,7 @@ RegionFocus.args = {
   c1Highlight: 'Outline',
   c2Carry: true,
   c3Markers: 'normal',
-  c4Outside: 'subtle fade',
+  c4Outside: 'fade',
   c5Frame: 'events',
   c6CountryShapes: 'mapbox',
 }
