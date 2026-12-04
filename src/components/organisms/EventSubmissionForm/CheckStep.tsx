@@ -350,10 +350,6 @@ function Listing({
   )
 }
 
-// Enough to recognise one's own class without burying Send. A sender answers for the classes
-// shown only, so a longer list shows its rest after each answer.
-const SHOWN = 3
-
 /**
  * "Is this class already listed?" — when a class at about the same place already meets at the
  * same time (`possibleDuplicates`). It names each one with a link to its page, and takes "It's a
@@ -370,8 +366,6 @@ function DuplicateNotice({
 
   if (classes.length === 0) return null
 
-  const shown = classes.slice(0, SHOWN)
-
   return (
     <Alert
       align="start"
@@ -380,7 +374,7 @@ function DuplicateNotice({
       title={t('submit.duplicate.title')}
     >
       <ul className="mt-3 flex flex-col gap-1.5">
-        {shown.map((listed) => (
+        {classes.map((listed) => (
           <DuplicateRow key={listed.id} listed={listed} />
         ))}
       </ul>
@@ -389,7 +383,7 @@ function DuplicateNotice({
         color="primary"
         size="sm"
         variant="flat"
-        onClick={() => onDistinct(shown.map(({ id }) => id))}
+        onClick={() => onDistinct(classes.map(({ id }) => id))}
       >
         {t('submit.duplicate.distinct')}
       </Button>
