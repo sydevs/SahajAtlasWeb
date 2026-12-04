@@ -452,7 +452,8 @@ to read it.
 **Pad it as you pad your own content.** The widget draws no padding at its sides, so its text
 lines up with yours — unless your page gives it none, running it to the window's edge, where it
 keeps 16px off the sides on a phone and 24px on a wider page. It keeps 24px clear of what sits
-above it, your header included. It draws no background of its own where your page is white or a light, muted
+above it, your header included — a frame gets none, and nor does an element you give a height it
+cannot grow past. It draws no background of its own where your page is white or a light, muted
 colour such as a warm grey (black or a dark, muted colour when the widget is dark): its own
 shades are adjusted to your background so everything still stands out. On a stronger colour, or
 an image, a gradient or a video behind it, it takes its own white or black background, rounded, with

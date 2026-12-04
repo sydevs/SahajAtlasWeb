@@ -64,7 +64,8 @@ cover everything a host would notice since the widget was first deployed.
 - **The inline atlas keeps clear of your header and, where your page gives it no room, of the
   window's sides.** ([#603]) It leaves 24px above itself, and where its element runs to the window's
   edge it keeps 16px off the sides on a phone and 24px on a wider page. A page that pads its own
-  content, or the element itself, sees no change at the sides. A frame gets no space above.
+  content, or the element itself, sees no change at the sides. A frame gets no space above, and
+  nor does an element you give a height it cannot grow past.
 - **The inline atlas grows no wider than 1280px (was 1440px), and its map fits on one screen.**
   ([#603]) Beside a list, the square map is capped below your header, the heading and the filter
   buttons, and at three quarters of the screen's height, so "Expand map" is in view where the
