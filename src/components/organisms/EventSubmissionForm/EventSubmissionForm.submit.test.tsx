@@ -290,14 +290,18 @@ describe('a class that may already be listed', () => {
     await act(async () => root.unmount())
   })
 
-  it('leaves the sender less room to write, so the whole note stays inside the bound', async () => {
+  it('leaves the sender less room to write, and takes no more away as they answer', async () => {
     const root = await mount({ initial: inPerson, duplicates: listed })
-    const field = () => container.querySelector('#submit-note')?.getAttribute('maxlength')
-    const whole = String(userSubmissionValueMax('note'))
+    const field = () => Number(container.querySelector('#submit-note')?.getAttribute('maxlength'))
+    const whole = userSubmissionValueMax('note')
+    // Room for every class on screen is held before the first answer. A bound that shrank as
+    // `ruledOut` grew would let a sender fill the field, answer, and lose the submission to the
+    // code-less 400 this reservation exists to prevent — `maxLength` truncates nothing already typed.
+    const offered = field()
 
-    expect(field()).toBe(whole)
+    expect(offered).toBeLessThan(whole)
     await press('submit.duplicate.distinct')
-    expect(Number(field())).toBeLessThan(Number(whole))
+    expect(field()).toBe(offered)
 
     await act(async () => root.unmount())
   })

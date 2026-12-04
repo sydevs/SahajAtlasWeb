@@ -494,8 +494,15 @@ function Review({
     submissionNote({ t, locale, formatLocale, report, ruledOut, note: written })
   // What the sender may still write. The collection bounds the whole note, and the report and the
   // ruled-out classes are composed in front of theirs — so a long note is stopped at the field
-  // rather than losing the whole submission to a refusal that carries no code.
-  const noteMax = Math.max(0, userSubmissionValueMax('note') - (compose('.').length - 1))
+  // rather than losing the whole submission to a refusal that carries no code. The room is held
+  // against every duplicate on screen, never the answered ones: `ruledOut` grows as the sender
+  // answers, and a bound that shrank under an already-filled field would refuse that submission.
+  const noteMax = Math.max(
+    0,
+    userSubmissionValueMax('note') -
+      (submissionNote({ t, locale, formatLocale, report, ruledOut: duplicates, note: '.' }).length -
+        1),
+  )
   const {
     challengeRef,
     token,
