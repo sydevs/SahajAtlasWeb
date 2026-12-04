@@ -1003,14 +1003,14 @@ no-referrer`.
 
 ### Fixed
 
-- **"Show map" no longer covers the end of a list on a phone.** It shows once the map has scrolled
-  away and goes when the end of the list comes on screen, and a list that ends within a screen of
-  its map never shows it.
-- **No stray "…" after the Online tag in Safari.** Safari drew an ellipsis after the tag at the end
-  of a class's title, though nothing was cut.
-- **The online classes are headed "Online classes"**, and Back from a class opened there says
+- **"Show map" no longer covers the end of a list on a phone.** ([#609]) It shows once the map
+  has scrolled away and goes when the end of the list comes on screen, and a list that ends within
+  a screen of its map never shows it.
+- **No stray "…" after the Online tag in Safari.** ([#609]) Safari drew an ellipsis after the tag at
+  the end of a class's title, though nothing was cut.
+- **The online classes are headed "Online classes".** ([#609]) Back from a class opened there says
   "Back to Online classes".
-- **Back says "Back to all classes" on the atlas's first screen.** In an embed, Back from a
+- **Back says "Back to all classes" on the atlas's first screen.** ([#609]) In an embed, Back from a
   country, the online classes or the add-a-class form said "Back to the world map", but the first
   screen there is the list of every class, not a map.
 - **A hidden `<h1>` on your page no longer hides the atlas's heading.** ([#603]) An `<h1>` hidden
@@ -1868,3 +1868,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#591]: https://github.com/sydevs/SahajAtlasWeb/pull/591
 [#599]: https://github.com/sydevs/SahajAtlasWeb/pull/599
 [#603]: https://github.com/sydevs/SahajAtlasWeb/pull/603
+[#609]: https://github.com/sydevs/SahajAtlasWeb/pull/609
