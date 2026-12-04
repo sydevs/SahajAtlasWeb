@@ -4,7 +4,7 @@
 // page's headings, a custom property — so there is no pure half left to test without a DOM. What
 // jsdom cannot give is layout, so the header search across the top of the window is left to the
 // browser: here it finds nothing, and the answer is the safe one.
-import type { Box } from './fit'
+import type { Fit } from '@/types/readiness'
 
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -254,7 +254,7 @@ describe('whether the atlas fits its box', () => {
   }
 
   const measure = (element: HTMLElement | null, boxed: boolean) => {
-    const seen: (Box | null | undefined)[] = []
+    const seen: (Fit | undefined)[] = []
 
     function Probe() {
       seen.push(useTooSmall(element, boxed))

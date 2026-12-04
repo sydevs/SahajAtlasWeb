@@ -1,3 +1,5 @@
+import type { Fit } from '@/types/readiness'
+
 /**
  * Whether the inline atlas fits the space a host gave it.
  *
@@ -12,6 +14,7 @@ export const MIN_INLINE_WIDTH_PX = 280
  */
 export const MIN_INLINE_HEIGHT_PX = 360
 
+/** A measured rect, which `tooSmall` reads. Not a wire value: the answer about one is a `Fit`. */
 export type Box = { width: number; height: number }
 
 /**
@@ -23,7 +26,7 @@ export type Box = { width: number; height: number }
  * for SahajCloud's verifier, which reads the `tooSmall` key's arrival as proof the box was
  * measured, so a `null` here would record a too-small embed as having room (#581).
  */
-export function tooSmall(box: Box, canGrow: boolean): Box | null | undefined {
+export function tooSmall(box: Box, canGrow: boolean): Fit | undefined {
   if (box.width <= 0 || box.height <= 0) return undefined
 
   const narrow = box.width < MIN_INLINE_WIDTH_PX

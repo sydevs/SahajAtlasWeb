@@ -1,9 +1,11 @@
+import type { Fit } from '@/types/readiness'
+
 import { useLayoutEffect, useState } from 'react'
 
 import { useMeasured } from '@/hooks/use-measured'
 import { getThemeRoot } from '@/hooks/use-theme'
 import { framed } from '@/lib/overlay'
-import { type Box, tooSmall } from '@/views/InlineEmbedView/fit'
+import { tooSmall } from '@/views/InlineEmbedView/fit'
 
 /**
  * What the inline embed reads off, and writes onto, the HOST's page: its own element, the
@@ -346,8 +348,8 @@ export function useGrowHost(host: HTMLElement | null, content: HTMLElement | nul
  * The box is the one measured as it crossed the floor: a resize either side of it re-renders
  * nothing.
  */
-export function useTooSmall(box: HTMLElement | null, boxed: boolean): Box | null | undefined {
-  const [small, setSmall] = useState<Box | null | undefined>(undefined)
+export function useTooSmall(box: HTMLElement | null, boxed: boolean): Fit | undefined {
+  const [small, setSmall] = useState<Fit | undefined>(undefined)
 
   useLayoutEffect(() => {
     if (!box || typeof ResizeObserver === 'undefined') return
