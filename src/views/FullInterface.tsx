@@ -165,9 +165,11 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
 
 /**
  * The full map's filter buttons, across the top middle of the map the panel leaves, so the corner
- * stays the close button's. Centred, and as wide as that map less the corner's column on each
- * side, so the row wraps before it reaches "Close map" or the credits. In the map's own box rather
- * than its corner, and hidden with the corner while a phone sheet stands tall over the map.
+ * stays the close button's. Centred, and as wide as that map less a 64px column on each side. The
+ * end one keeps the row from reaching "Close map" and the credits; the start one holds Clear,
+ * which hangs off the row's start (`FilterMenus`), so it never lands over the panel. In the map's
+ * own box rather than its corner, and hidden with the corner while a phone sheet stands tall over
+ * the map.
  */
 function TopFilters() {
   const map = useMap().current

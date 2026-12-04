@@ -3,6 +3,7 @@ import { ChevronDown, Funnel, FunnelX, PanelRightClose } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
+import { switchSurface } from '@/components/atoms/Checkbox'
 import { Dropdown } from '@/components/atoms/Dropdown'
 import { HoverLabel } from '@/components/atoms/HoverLabel'
 import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/Modal'
@@ -67,25 +68,23 @@ export type FilterMenusProps = {
   collapse?: boolean
 }
 
+const switchMark = switchSurface({ color: 'current', size: 'xs' })
+
 /**
  * The switch at the end of the Online button, so it reads as on or off at a glance. A picture only:
  * the button is the toggle, and says so with `aria-pressed`.
  */
 function SwitchMark({ on }: { on: boolean }) {
+  const state = on ? 'checked' : 'unchecked'
+
   return (
+    // `flex`: Radix's own root is a `<button>`, which centres the thumb by itself.
     <span
       aria-hidden
-      className={clsx(
-        '-me-1 flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors motion-reduce:transition-none',
-        on ? 'bg-white/40' : 'bg-gray-6',
-      )}
+      className={switchMark.root({ className: '-me-1 flex items-center' })}
+      data-state={state}
     >
-      <span
-        className={clsx(
-          'size-3 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none',
-          on && 'translate-x-3 rtl:-translate-x-3',
-        )}
-      />
+      <span className={switchMark.thumb()} data-state={state} />
     </span>
   )
 }
@@ -401,7 +400,6 @@ export function FilterMenus({
         <Button
           {...buttonLook(variant, online)}
           aria-pressed={online}
-          className={clsx('gap-2', buttonLook(variant, online).className)}
           radius="full"
           onClick={() => onChange({ ...value, format: online ? 'any' : 'online' })}
         >

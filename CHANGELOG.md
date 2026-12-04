@@ -1029,6 +1029,8 @@ no-referrer`.
   no longer counts as your page's title, so the atlas's own heading shows, as the `<h1>`. One
   hidden only visually (`sr-only`) still titles the page, and the atlas's heading then always
   shows, as an `<h2>`.
+- **In a right-to-left language, a switch's knob stays on its track.** ([#610]) It used to sit off
+  the track's edge.
 - **The inline atlas reads a background your page paints in a layer of its own.** ([#603]) Wix and
   similar builders paint a section's background beside the widget's containers rather than on
   one, so the atlas took the page for white and painted white bands over the texture behind its

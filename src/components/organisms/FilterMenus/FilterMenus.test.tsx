@@ -108,14 +108,13 @@ describe('FilterMenus — Online', () => {
   it.each(['floating', 'inline'] as const)(
     'shows a switch, over %s, its knob across once pressed',
     (variant) => {
-      const knob = (button = '') =>
-        /<span aria-hidden="true" class="[^"]*"><span class="([^"]*)"/.exec(button)?.[1]
+      const state = (button = '') =>
+        /<span aria-hidden="true" class="[^"]*" data-state="(\w+)"><span/.exec(button)?.[1]
       const [off] = buttons(render({}, {}, variant))
       const [, on] = buttons(render({ format: 'online' }, {}, variant))
 
-      expect(knob(off)).toBeDefined()
-      expect(knob(off)).not.toContain('translate-x-3')
-      expect(knob(on)).toContain('translate-x-3')
+      expect(state(off)).toBe('unchecked')
+      expect(state(on)).toBe('checked')
     },
   )
 

@@ -144,8 +144,19 @@ test('the expanded map centres its filter buttons and keeps Clear from moving th
   const before = (await online.boundingBox())!
 
   await online.click()
-  await expect(row.getByRole('button', { name: en.filters.chrome.clear })).toBeVisible()
+
+  const clear = row.getByRole('button', { name: en.filters.chrome.clear })
+
+  await expect(clear).toBeVisible()
   expect((await online.boundingBox())!.x).toBe(before.x)
+
+  // Near the narrowest map beside the panel, the buttons fill their row: Clear, hanging off its
+  // start, stays off the panel.
+  await page.setViewportSize({ width: 800, height: 720 })
+  await expect.poll(async () => (await expanded.boundingBox())!.width).toBe(800)
+  expect((await clear.boundingBox())!.x).toBeGreaterThanOrEqual(
+    (await panel.boundingBox())!.x + side.width,
+  )
 })
 
 // Too narrow to browse in: the way to a map that fits, and the box on the readiness marker, where
