@@ -442,9 +442,9 @@ export function InlineColumns({
   const [aside, setAside] = useState<HTMLDivElement | null>(null)
   const [tools, setTools] = useState<HTMLDivElement | null>(null)
   const toolbarHeight = useElementHeight(toolbar)
-  // What sits beside the square in the sticky column, which the square gives way to: the toolbar
-  // with its gap where it shows, and the aside.
-  const besideHeight = toolbarHeight + useElementHeight(aside)
+  // ⚠ The aside arrives with the class, so its height may never reach the map's TRACK: the content
+  // column would widen under the reader as the class loaded. It caps the square's height alone.
+  const asideHeight = useElementHeight(aside)
   // Under the map only beside it: a narrow page stacks the map above the content, where a
   // class's Register pins to the screen's bottom and its actions follow its details instead.
   const sideBySide = useTwoColumns(grid)
@@ -494,7 +494,8 @@ export function InlineColumns({
         {
           '--sy-inline-top': `${top}px`,
           '--sy-stick-top': `${top + 16}px`,
-          '--sy-map-cap': `max(240px, min(75vh, 100vh - ${top + 48 + besideHeight + headingHeight}px - var(--sy-box-pad, 0px)))`,
+          '--sy-map-cap': `max(240px, min(75vh, 100vh - ${top + 48 + toolbarHeight + headingHeight}px - var(--sy-box-pad, 0px)))`,
+          '--sy-aside-h': `${asideHeight}px`,
         } as CSSProperties
       }
     >
@@ -545,7 +546,10 @@ export function InlineColumns({
               // ⚠ `contain: layout` makes this box the containing block for the canvas, which is
               // fixed. `transform-gpu` gives WebKit's compositor the same box to clip it to (#424).
               className={clsx(
-                'relative h-[clamp(180px,33vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto',
+                // ⚠ `w-full`: with an auto width, the box carries the height cap over to the width
+                // and shrinks back into a smaller square, leaving its track half empty. So the aside
+                // takes the square's height alone, and what is left of it is a wider rectangle.
+                'relative h-[clamp(180px,33vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto @min-sy-cols:max-h-[max(240px,calc(var(--sy-map-cap,75vh)_-_var(--sy-aside-h,0px)))] @min-sy-cols:w-full',
                 // Mapbox's right-hand corners, the credits and the wordmark, move in beside it.
                 sidePanel &&
                   // ⚠ `w-full`: with an auto width, the square carries the height cap over to the

@@ -289,10 +289,12 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   band by `CalendarView`).
 - **Inline, the box is at most 1280px wide, centred**, for a host that leaves the element
   unconstrained across a wide screen. Side by side, the map's square is capped to fit one screen
-  under the host's header, the heading, the toolbar (and a class's aside) and a framed box's
+  under the host's header, the heading, the toolbar and a framed box's
   padding, between 240px and 75vh (`--sy-map-cap`, CSS only, so a widget that starts far down a
   page can still meet the fold before it sticks). The map's track stops at that cap on a list and
-  on a class alike, and the content takes what it leaves.
+  on a class alike, and the content takes what it leaves. ⚠ **A class's aside caps the map's
+  HEIGHT and never its track** (`--sy-aside-h`): the aside arrives with the class, and a track
+  reading it would widen the content column under the reader as the class loaded.
 - **Inline, the widget keeps 24px clear of what is above it**, a host header included, outside
   the box so its container queries still measure the box. Not where `boxed`, and not in a frame
   (no host element), which has no header to clear.
@@ -366,7 +368,8 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   row, and the expanded map's button (`AddClassControl`).
 - **Beside the inline map, a class's Register and actions sit under it**, in `InlineColumns`'
   aside: `EventDetails` portals them there through `InlineAside` (`hooks/use-inline-aside.tsx`),
-  and the map's square shrinks by the aside's height, so both stay in view while they stick.
+  and the map keeps its track and loses the aside's height from its own, so both stay in view
+  while they stick and no column moves as the class arrives.
   Stacked, there is no aside: the page reads as the phone sheet, Register in a `sticky` footer
   that sticks to the screen's bottom in the page's flow, the actions after the details.
 - **Layout is measured on the widget, in CSS** — `@container` with `@min-sy-cols:`, never a

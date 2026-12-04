@@ -69,7 +69,9 @@ cover everything a host would notice since the widget was first deployed.
 - **The inline atlas grows no wider than 1280px (was 1440px), and its map fits on one screen.**
   ([#603]) Beside a list, the square map is capped below your header, the heading and the filter
   buttons, and at three quarters of the screen's height, so "Expand map" is in view where the
-  widget starts at the top of the page; the list takes the width the map leaves.
+  widget starts at the top of the page; the list takes the width the map leaves. Beside a class
+  the map keeps its width and gives up height instead, so Register and the actions under it stay
+  in view and the class's column does not change width as it arrives.
 
 - **More separate cluster bubbles show on the map at once.** ([#591]) Classes now merge into one
   bubble only when they sit much closer together on screen, so neighbouring towns stay apart until
