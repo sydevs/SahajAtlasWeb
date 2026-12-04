@@ -4,6 +4,7 @@ import { DateTime } from 'luxon'
 
 import { eventTimeZone } from './event'
 import { type RegionTreeNode, indexRegions, subtreeIds } from './hierarchy'
+import { isDate } from './iso'
 
 /**
  * The event-filter model, shared by the SearchFilters panel, the URL filter codec
@@ -454,10 +455,7 @@ const parseDates = (value: string | null): DateRange => {
   const clamp = (raw: string | undefined): string | null => {
     if (!raw) return null
 
-    // Rejects anything but a canonical calendar date (`toISODate` round-trips it).
-    const date = DateTime.fromISO(raw, { zone: 'utc' })
-
-    if (!date.isValid || date.toISODate() !== raw) return null
+    if (!isDate(raw)) return null
     if (raw < min) return min
     if (raw > max) return max
 

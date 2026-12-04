@@ -241,8 +241,10 @@ export function DrawerChrome({
       }
       close={entry.kind === 'filters'}
       // A region is a place unless the tree says it is a venue, whose page heading names its
-      // city instead (`heading-place.ts`).
-      isPlace={entry.kind === 'region' && region.node?.level !== 'venue'}
+      // city instead (`heading-place.ts`). A place's online classes are headed inline as well.
+      isPlace={
+        (entry.kind === 'region' && region.node?.level !== 'venue') || entry.kind === 'online'
+      }
       pendingTitle={loading && entry.kind === 'region' && !title}
       subtitle={subtitle}
       title={title}

@@ -13,6 +13,7 @@ import { LocatorProvider } from '@/hooks/use-locator'
 import { NoopMapControllerProvider } from '@/hooks/use-map-controller'
 import { MapboxControllerProvider } from '@/hooks/use-map-controller-mapbox'
 import { useTurnstileGuard } from '@/hooks/use-turnstile-guard'
+import { LandingViewContext, useTrackLandingView } from '@/hooks/use-landing-view'
 import { DrawerStack } from '@/views'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
@@ -227,9 +228,9 @@ function CornerControls() {
 }
 
 /**
- * The canvas and its curtain, filling whichever box takes the fixed layer: the viewport, the
- * expanded dialog, or the inline embed's map box. Inline fixed/inset, so the map always fills
- * its box behind the drawers, independent of Tailwind viewport-unit utility generation.
+ * The canvas and its curtain, filling their box behind the drawers: fixed over the viewport or the
+ * expanded dialog, or `inBox`, absolute in the inline embed's map box. Positioned inline,
+ * independent of Tailwind viewport-unit utility generation.
  *
  * `onTap` makes it a still picture that answers any tap (the inline map's expand).
  * `controls` stands in for the map's own controls in its corner, above the credits: the inline map,
@@ -242,6 +243,7 @@ export function MapLayer({
   controls = <CornerControls />,
   action,
   addClass,
+  inBox = false,
 }: {
   onTap?: () => void
   /** Leave the wheel to the page (`Mapbox`'s `cooperative`). */
@@ -251,9 +253,16 @@ export function MapLayer({
   action?: ReactNode
   /** The "Add a class" button (`Mapbox`'s `addClass`). */
   addClass?: boolean
+  /**
+   * The map fills a box that scrolls with the page (the inline map's), so it is laid out against
+   * that box rather than as the fixed layer. ⚠ WebKit clips a composited layer under a `fixed`
+   * ancestor in screen coordinates and does not refresh that clip on scroll (#424), and the map's
+   * controls, laid over its composited canvas, are composited too.
+   */
+  inBox?: boolean
 }) {
   return (
-    <div style={{ position: 'fixed', inset: 0 }}>
+    <div style={{ position: inBox ? 'absolute' : 'fixed', inset: 0 }}>
       <Mapbox
         action={action}
         addClass={addClass}
@@ -304,8 +313,13 @@ export function MapInterface() {
 /** The map-first interface: the standalone page opened directly. */
 function FullInterface(props: InterfaceProps) {
   useInterfaceBoot(props)
+  const landing = useTrackLandingView()
 
-  return <MapInterface />
+  return (
+    <LandingViewContext.Provider value={landing}>
+      <MapInterface />
+    </LandingViewContext.Provider>
+  )
 }
 
 export default FullInterface

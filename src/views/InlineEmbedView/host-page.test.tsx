@@ -2,22 +2,49 @@
 //
 // The inline embed reads and writes the HOST's document — its element's inline styles, the
 // page's headings, a custom property — so there is no pure half left to test without a DOM. What
-// jsdom cannot give is layout, so the header search across the top of the window is left to the
-// browser: here it finds nothing, and the answer is the safe one.
+// jsdom cannot give is layout: where a spec needs a header found across the top of the window, it
+// stubs the bar's box and the hit test (`bar`); elsewhere the search finds nothing, and the answer
+// is the safe one.
 import type { Box } from './fit'
 
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { headerOffset, hostHeading, useGrowHost, useHostGutter, useTooSmall } from './host-page'
+import {
+  headerOffset,
+  hostHeading,
+  useGrowHost,
+  useHeaderOffset,
+  useHostGutter,
+  useTooSmall,
+} from './host-page'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 afterEach(() => {
   document.body.replaceChildren()
+  document.body.removeAttribute('style')
   document.documentElement.style.removeProperty('--sahaj-atlas-header')
+  // jsdom defines no `elementFromPoint` of its own to restore.
+  delete (document as { elementFromPoint?: unknown }).elementFromPoint
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
 })
+
+/** An 82px bar across the top of the window, which the hit test there finds. */
+const bar = (position: string, zIndex = 'auto') => {
+  const element = document.createElement('div')
+
+  element.style.position = position
+  element.style.top = '0px'
+  element.style.zIndex = zIndex
+  element.getBoundingClientRect = () =>
+    ({ top: 0, bottom: 82, width: window.innerWidth, height: 82 }) as DOMRect
+  document.body.append(element)
+  document.elementFromPoint = () => element
+
+  return element
+}
 
 const host = () => {
   const element = document.createElement('sahaj-atlas')
@@ -65,6 +92,120 @@ describe('where the host says its header ends', () => {
   it('answers zero, the whole screen, when nothing is stated or found', () => {
     expect(headerOffset(host(), 'now')).toBe(0)
     expect(headerOffset(host(), 'stuck')).toBe(0)
+  })
+
+  describe('a bar laid out absolutely at the top, as a theme pins it only once scrolled', () => {
+    it('is the header the expanded map starts below, layered over the page', () => {
+      bar('absolute', '100')
+
+      expect(headerOffset(host(), 'now')).toBe(82)
+    })
+
+    it('is still found while the open map’s modal layer takes pointers off the page', () => {
+      const element = bar('absolute', '100')
+
+      // A hit test skips what takes no pointer, as a browser's does.
+      document.elementFromPoint = () =>
+        getComputedStyle(document.body).pointerEvents === 'none'
+          ? document.documentElement
+          : element
+      document.body.style.pointerEvents = 'none'
+
+      expect(headerOffset(host(), 'now')).toBe(82)
+      // cssstyle keeps no priority for `pointer-events`, so the lift's own `!important` and its
+      // loss on restore cannot be asserted here — only the value can.
+      expect(document.body.style.pointerEvents).toBe('none')
+    })
+
+    it('is not, unlayered: a hero or a slide placed at the top', () => {
+      bar('absolute')
+
+      expect(headerOffset(host(), 'now')).toBe(0)
+    })
+
+    it('is not, further down the page: a layered band crossing the window’s top', () => {
+      bar('absolute', '100')
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 600 })
+
+      expect(headerOffset(host(), 'now')).toBe(0)
+    })
+
+    it('pins nothing the inline map sticks below', () => {
+      bar('absolute', '100')
+
+      expect(headerOffset(host(), 'stuck')).toBe(0)
+    })
+  })
+})
+
+describe('where the inline map sticks, once the page scrolls', () => {
+  // A theme that pins its header from script only once the page scrolls: absolute at mount.
+  let header: HTMLElement
+  let read = -1
+
+  beforeEach(() => {
+    header = bar('absolute', '100')
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0)
+
+      return 0
+    })
+  })
+
+  afterEach(() => vi.restoreAllMocks())
+
+  function Stuck({ element }: { element: HTMLElement }) {
+    read = useHeaderOffset(element, 'stuck')
+
+    return null
+  }
+
+  const mount = (element: HTMLElement) => {
+    const root = createRoot(document.createElement('div'))
+
+    act(() => root.render(<Stuck element={element} />))
+
+    return root
+  }
+  const scroll = () => act(() => window.dispatchEvent(new Event('scroll')))
+
+  it('sticks below the header once it is pinned, and stays there as it lets go', () => {
+    const root = mount(host())
+
+    expect(read).toBe(0)
+
+    header.style.position = 'fixed'
+    scroll()
+    expect(read).toBe(82)
+
+    // Back at the top the theme unpins it; the bands keep their place rather than jump.
+    header.style.position = 'absolute'
+    scroll()
+    expect(read).toBe(82)
+
+    act(() => root.unmount())
+  })
+
+  it('reads it afresh on a resize', () => {
+    const root = mount(host())
+
+    header.style.position = 'fixed'
+    scroll()
+    header.style.position = 'absolute'
+    act(() => window.dispatchEvent(new Event('resize')))
+    expect(read).toBe(0)
+
+    act(() => root.unmount())
+  })
+
+  it('takes no sticky bar met on the way down, which sticks only within its own section', () => {
+    const root = mount(host())
+
+    header.style.position = 'sticky'
+    scroll()
+    expect(read).toBe(0)
+
+    act(() => root.unmount())
   })
 })
 
@@ -208,6 +349,21 @@ describe("the host's height rule", () => {
     expect(element.style.getPropertyValue('height')).toBe('640px')
     expect(element.style.getPropertyPriority('height')).toBe('')
     expect(element.style.getPropertyValue('display')).toBe('')
+  })
+
+  it('gives back a height the host itself marked !important, priority and all', () => {
+    const element = host()
+
+    element.style.setProperty('height', '640px', 'important')
+
+    const root = createRoot(document.createElement('div'))
+
+    act(() => root.render(<Grow element={element} />))
+    expect(element.style.getPropertyValue('height')).toBe('auto')
+
+    act(() => root.unmount())
+    expect(element.style.getPropertyValue('height')).toBe('640px')
+    expect(element.style.getPropertyPriority('height')).toBe('important')
   })
 
   it('leaves a host’s own display alone', () => {

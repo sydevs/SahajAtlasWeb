@@ -469,8 +469,16 @@ async function pageAudit({ disabledRules, minTap, selectors, step }) {
   }
 }
 
-/** How long the DOM must sit still before a story counts as rendered, and the cap on waiting. */
-const QUIET_MS = 250
+/**
+ * How long the DOM must sit still before a story counts as rendered, and the cap on waiting.
+ *
+ * ⚠ **250ms was short enough that the widget's own boot read as settled on a starved CPU.** It
+ * goes quiet before its placeholder commits, so the gate audited the boot panel —
+ * `interactive--full-widget` at 1 tab stop of its 34, in 6 of 6 runs with the CPU
+ * oversubscribed, against 0 of 8 at 500ms. It costs about 250ms a story, 54s against 67s over
+ * the 54 (4 cores, 2026-12-04), so move it on a measurement of both.
+ */
+const QUIET_MS = 500
 const SETTLE_CAP_MS = 4000
 
 /**
@@ -527,20 +535,32 @@ async function settled(page, { waitForLoading }) {
     ({ quiet, cap, selector, waitForLoading }) =>
       new Promise((done) => {
         let timer
+        const pending = () => waitForLoading && !!document.querySelector(selector)
         // No re-arm while a placeholder is up: the mutation that swaps it out restarts the window.
         const quietly = () => {
-          if (!waitForLoading || !document.querySelector(selector)) finish()
+          if (!pending()) paint()
         }
         const observer = new MutationObserver(() => {
           clearTimeout(timer)
           timer = setTimeout(quietly, quiet)
         })
 
+        // ⚠ The wait for paint is itself a window the page can turn pending in, so the
+        // placeholder is asked for again on the other side of it rather than once before. The
+        // observer is still watching here, so the mutation that clears the placeholder restarts
+        // the quiet window as any other does.
+        const paint = () =>
+          document.fonts.ready.then(() =>
+            requestAnimationFrame(() => {
+              if (!pending()) finish()
+            }),
+          )
+
         function finish() {
           observer.disconnect()
           clearTimeout(timer)
           clearTimeout(ceiling)
-          document.fonts.ready.then(() => requestAnimationFrame(() => done(undefined)))
+          done(undefined)
         }
 
         const ceiling = setTimeout(finish, cap)

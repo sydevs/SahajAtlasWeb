@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react'
+
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -28,7 +30,7 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 
-const render = (ui: JSX.Element, url = '/?q=from-the-url') => {
+const render = (ui: ReactElement, url = '/?q=from-the-url') => {
   const html = renderToStaticMarkup(<MemoryRouter initialEntries={[url]}>{ui}</MemoryRouter>)
   const attribute = (name: string) =>
     (new RegExp(`${name}="([^"]*)"`).exec(html)?.[1] ?? '').replaceAll('&quot;', '"')

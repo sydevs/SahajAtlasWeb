@@ -39,11 +39,11 @@ importers:
         specifier: ^7.0.7
         version: 7.0.7(@standard-schema/spec@1.1.0)(ajv@8.18.0)(react-hook-form@7.92.0(@types/react@19.3.0)(react@19.3.1))(zod@4.6.7)
       '@mapbox/search-js-core':
-        specifier: 1.0.0-beta.24
-        version: 1.0.0-beta.24
+        specifier: 1.6.0
+        version: 1.6.0
       '@mapbox/search-js-react':
-        specifier: 1.0.0-beta.24
-        version: 1.0.0-beta.24(mapbox-gl@3.35.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 1.6.0
+        version: 1.6.0(mapbox-gl@3.35.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@payloadcms/live-preview':
         specifier: 3.92.1
         version: 3.92.1
@@ -1239,16 +1239,12 @@ packages:
     resolution: {integrity: sha512-0SElaV0uMxEnxzBhhX9WTuPyUeMsAN/SS0i16tjuba4/mio63MG9khjC1a0JAiPGXAwvwm4UfHJURCN7nyudQg==}
     engines: {node: '>= 22'}
 
-  '@mapbox/search-js-core@1.0.0-beta.24':
-    resolution: {integrity: sha512-m4PROVVsO+lWXcUwPpwxH41bDL3hNbT4I1YBFaT++c+UM6pXH2ER1MRiH4/FOtrLjWNSFTCZMYoTRzs2Amo8xQ==}
-    engines: {node: '>=12.20.1'}
-
   '@mapbox/search-js-core@1.6.0':
     resolution: {integrity: sha512-MEr1scUV6H8ZdkP0XRA4q07gim5XDdjdO6Jp7pV5kSA35s7xvpN5E3ywkHm6Wif6+nRsRA45KwlXH8MiD9I8Bw==}
     engines: {node: '>=12.20.1'}
 
-  '@mapbox/search-js-react@1.0.0-beta.24':
-    resolution: {integrity: sha512-rXw6E6jTZ+u5VKrDGiPi+3RMfvpUEyMb2FZNdvbdE6a+XAlSHgFKdQ+krocYln4eyu9mhRsCJOLGvAv1v/DoyQ==}
+  '@mapbox/search-js-react@1.6.0':
+    resolution: {integrity: sha512-J7/f/j71wp2Djs/6lSfbT4uy02mGqPWF3AzdYluiiTOshLhYEmwVYFbnrwpU0VHa/pvlRoJxuzyxlxYctpnvIA==}
     engines: {node: '>=12.20.1'}
     peerDependencies:
       react: '>=16.8.0'
@@ -2436,22 +2432,13 @@ packages:
   '@types/prismjs@1.26.6':
     resolution: {integrity: sha512-vqlvI7qlMvcCBbVe0AKAb4f97//Hy0EBTaiW8AalRnG/xAN5zOiWWyrNqNXeq8+KAuvRewjCVY1+IPxk4RdNYw==}
 
-  '@types/prop-types@15.7.15':
-    resolution: {integrity: sha512-F6bEyamV9jKGAFBEmlQnesRPGOQqS2+Uwi0Em15xenOxHaf2hv6L8YCVn3rPdPJOiJfPiCnLIRyvwVaqMY3MIw==}
-
   '@types/react-dom@19.3.0':
     resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
     peerDependencies:
       '@types/react': ^19.3.0
 
-  '@types/react@17.0.93':
-    resolution: {integrity: sha512-KM4Ty/ZTLZupiYxZVAlP+InNJS3De6uBMdq0ePa6/04+eG9Y7ftnWfst1xTLQ5rwAhgHwQ4momt/O4KepdGBTw==}
-
   '@types/react@19.3.0':
     resolution: {integrity: sha512-N0rFCuH9YoxG9/m61l9MfpJKfmLOVU0em7ipIz6TRgSSkvReLB9vL85GB+yr8Bs5leqpvg96JSwF4ZS1s4viQg==}
-
-  '@types/scheduler@0.16.8':
-    resolution: {integrity: sha512-WZLiwShhwLRmeV6zH+GkbOFT6Z6VklCItrDioxUnv+u4Ll+8vKeFySoFyK/0ctcRpOmwAicELfmys1sDc/Rw+A==}
 
   '@types/semver@7.8.0':
     resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
@@ -6606,20 +6593,15 @@ snapshots:
 
   '@mapbox/jsonlint-lines-primitives@2.0.3': {}
 
-  '@mapbox/search-js-core@1.0.0-beta.24':
-    dependencies:
-      '@types/geojson': 7946.0.16
-
   '@mapbox/search-js-core@1.6.0':
     dependencies:
       '@types/geojson': 7946.0.16
 
-  '@mapbox/search-js-react@1.0.0-beta.24(mapbox-gl@3.35.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@mapbox/search-js-react@1.6.0(mapbox-gl@3.35.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@mapbox/search-js-core': 1.0.0-beta.24
+      '@mapbox/search-js-core': 1.6.0
       '@mapbox/search-js-web': 1.6.0(patch_hash=fyvtyskdttyt7yg2gd7u3xqh2u)(mapbox-gl@3.35.0)
       '@types/geojson': 7946.0.16
-      '@types/react': 17.0.93
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
@@ -7693,23 +7675,13 @@ snapshots:
 
   '@types/prismjs@1.26.6': {}
 
-  '@types/prop-types@15.7.15': {}
-
   '@types/react-dom@19.3.0(@types/react@19.3.0)':
     dependencies:
       '@types/react': 19.3.0
 
-  '@types/react@17.0.93':
-    dependencies:
-      '@types/prop-types': 15.7.15
-      '@types/scheduler': 0.16.8
-      csstype: 3.2.3
-
   '@types/react@19.3.0':
     dependencies:
       csstype: 3.2.3
-
-  '@types/scheduler@0.16.8': {}
 
   '@types/semver@7.8.0': {}
 

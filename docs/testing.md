@@ -710,7 +710,7 @@ Seven things about it are deliberate:
 - **Nor can it close while a loading placeholder (`data-sy-loading`) is on the page, and a
   recount checks the read was whole** (#515). React holds a Suspense boundary's content back at
   least 300ms after its fallback commits (react-dom 19's `FALLBACK_THROTTLE_MS`), so a view that
-  draws a skeleton first goes quiet for longer than the 250ms window: `views--event` and its
+  draws a skeleton first goes quiet for longer than the quiet window: `views--event` and its
   sticky-register sibling were audited on the skeleton — 2 tab stops on one run, 12 on the next,
   one build (#509). The tab stops are counted before axe runs, after the probe, and again 100ms
   later; a changed count, a control the audit never stamped, or a placeholder still on the
@@ -722,6 +722,15 @@ Seven things about it are deliberate:
   Measured 2026-11-26 on 11 cores: five full runs measured 689 controls each, about 49s against
   41s before. With the placeholder wait off and a 50ms window, the recount reported the
   skeleton read on every run.
+  ⚠ **The window is 500ms since 2026-12-04, and the placeholder is asked for again after the
+  wait for paint** (#620's red check). Both are the same gap read the other way round: the
+  widget's own boot goes quiet before its placeholder commits, so on a CPU with more work than
+  cores the gate audited the boot panel — `interactive--full-widget` at 1 of its 34 controls, 6
+  of 6 runs with the CPU oversubscribed, against 0 of 8 once the window was 500ms. It costs
+  about 250ms a story, 54s against 67s over the 54 (4 cores). ⚠ **A late control the audit never
+  stamped is a residue of this, not a story it covers**: that same story read 33 of 34 in 1 of 8
+  runs under the same load, so an `unsettled` verdict naming one control is not yet measured
+  away.
 - **The keyboard walk starts from an anchor it focuses at the top of the body, and an empty walk
   is a finding** (#515). `document.body.focus()` is a no-op, so the walk used to start wherever
   the page had put focus — Schedule-X's month agenda focuses its day cell on any attribute change
@@ -821,8 +830,8 @@ more, opted in the same way (`grep -rl '@vitest-environment jsdom' src/`); this 
   state, it is covering the door.**
 - `src/views/InlineEmbedView/host-page.test.tsx` — what the inline embed reads and writes on the
   HOST's document: the element's inline height override and its restore, the page's own `h1`, the
-  `--sahaj-atlas-header` property. There is no pure half left; jsdom gives no layout, so the header
-  search across the top of the window is left to the browser lane.
+  `--sahaj-atlas-header` property. There is no pure half left; jsdom gives no layout, so a case that
+  needs a header found across the top of the window stubs the bar's box and the hit test.
 - `src/lib/overlay.test.ts` — the portal target, and its one piece of module state (#161). It
   tests whether the expanded surface stays connected to the theme root — a detached target
   silently swallows every portal in the app.
@@ -1075,8 +1084,8 @@ to select from. The full lane still runs in the lean gate (`.claude/skills/pr-pr
 in CI, so this narrows the inner loop, not the gate.
 
 **What holds the budget is the selection's width, and `scripts/select-unit-specs.test.ts` pins
-that**: the widest edit in the tree, exhaustively through the real composition, at 27 against a
-ceiling of 27 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
+that**: the widest edit in the tree, exhaustively through the real composition, at 29 against a
+ceiling of 29 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
 and the answer is to time the hook and ratchet, never to drop a spec. ⚠ **Two PRs can trip it
 without either one doing so alone**: #322's `mobile-zoom.test.ts` and #324's `attribution.test.ts`
 each took a slot, and the pin went red on the merge rather than on either branch, as #556's
@@ -1089,7 +1098,7 @@ their merge 25, and `src/hooks/use-locale.ts` passed `repo-source.ts` as the wid
 2026-11-26, 11 cores), the #556/#555 merge from 24 to 25 (measured 8.8s against `i18n.ts`'s
 8.8s, 2026-11-28, 4 cores), #572's `place-naming.test.ts` from 25 to 26 (measured 9.0s against
 `i18n.ts`'s 9.1s, medians of three, 2026-12-01, 4 cores), and #318's add-a-class specs from 26 to
-28 on the merge (measured 9.6s against `i18n.ts`'s 10.6s, medians of three, 2026-12-01, 4 cores). ⚠ Width is not time, and which of
+28 on the merge (measured 9.6s against `i18n.ts`'s 10.6s, medians of three, 2026-12-01, 4 cores), and #615's `MapSearch.camera.test.tsx` from 28 to 29 (measured 9.2s against `i18n.ts`'s 10.4s, medians of three, 2026-12-04, 4 cores). ⚠ Width is not time, and which of
 the pair is slower has flipped across machines — `i18n.ts` selects 12, four of them jsdom, and
 measured 6.0s against the widest's 4.4s at twenty-three (2026-11-24, 4 cores), 6.2s against 5.5s
 at nineteen, having been the faster
