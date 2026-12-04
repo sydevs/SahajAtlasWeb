@@ -68,6 +68,8 @@ cover everything a host would notice since the widget was first deployed.
   Where it cannot read one colour (an image or a gradient behind it), and in an iframe, which
   cannot see your page, it still follows the visitor's system setting. `theme=light` and
   `theme=dark` still force one.
+- **A class card's language chip names every language the class is held in**, the visitor's own
+  included. It is left off only where the class is held in the visitor's language alone.
 - **Online classes are headed "Online meditation classes in …"**, naming the place, or "Online
   meditation classes" where none is chosen. The rows that lead to them still say "Online classes".
 - **The registration form says why it refused a name**: that it holds something other than

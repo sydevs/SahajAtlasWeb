@@ -10,7 +10,7 @@ export type EventChipsProps = {
   /** The parent's `useEventDisplay(event)`, shared with its EventFacts so a card resolves once. */
   strings: EventDisplayStrings
   languages: string[]
-  /** The class page names every language; a card leaves out the viewer's own. */
+  /** The class page always names the languages; a card leaves them out only where the one language is the viewer's own. */
   surface?: EventSurface
   className?: string
 }
@@ -26,9 +26,12 @@ export function EventChips({ strings, languages, surface = 'page', className }: 
   const { languageCode: uiLanguage, languageLabel } = useLocale()
   const { type, today } = strings.surfaces[surface]
 
-  const shown =
-    surface === 'card' ? languages.filter((code) => code.split('-')[0] !== uiLanguage) : languages
-  const languageText = shown.length ? shown.map((code) => languageLabel(code)).join(', ') : null
+  // A card drops the chip only for a class held in the viewer's language alone. Held in more than
+  // one, it names them all, the viewer's included, so the chip never reads as "not yours".
+  const onlyOwn =
+    surface === 'card' && languages.length === 1 && languages[0].split('-')[0] === uiLanguage
+  const languageText =
+    languages.length && !onlyOwn ? languages.map((code) => languageLabel(code)).join(', ') : null
 
   if (!type && !languageText && !today) return null
 

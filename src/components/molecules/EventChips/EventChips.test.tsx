@@ -38,15 +38,14 @@ describe('EventChips', () => {
     expect(html).toContain('en, fr')
   })
 
-  it("leaves the viewer's own language off a card", () => {
-    const html = render(['en', 'fr'], 'card')
-
-    expect(html).toContain('>fr<')
-    expect(html).not.toContain('en, fr')
+  it("names every language on a card, the viewer's own included", () => {
+    expect(render(['en', 'fr'], 'card')).toContain('>en, fr<')
+    expect(render(['fr'], 'card')).toContain('>fr<')
   })
 
-  it('renders nothing when a card has nothing to add', () => {
+  it("renders nothing when a card's one language is the viewer's own", () => {
     expect(render(['en'], 'card')).toBe('')
+    expect(render(['en-GB'], 'card')).toBe('')
   })
 
   it('renders "Today" in contrast', () => {
