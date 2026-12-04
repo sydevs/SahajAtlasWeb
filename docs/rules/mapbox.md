@@ -508,6 +508,21 @@ and the add-a-class panel's Escape reads it** (`DrawerStack`), beside Mapbox's o
 `aria-expanded`, so the first Escape closes the answer rather than the panel. Renaming either side
 breaks that silently.
 
+## The place search is bound to no map
+
+`MapSearch` never hands `<Geocoder>` its `map`. Bound to one, the element does two things of its
+own: on a pick it flies the camera, ahead of the framing the pick navigates to, and on every
+camera stop it rewrites `proximity` by its own rule (the map's centre past zoom 9, none below).
+The camera is `MapController`'s, and the bias is `searchBias`'s, so neither is left to the element.
+Measured in the browser lane on 1.6.0 before the unbinding: a pick ran the element's `flyTo`, then
+our own `jumpTo` about 340ms later. ⚠ Its `componentOptions={{ flyTo: false }}` stops the first and
+not the second, which is why the element gets no map rather than that option.
+
+`searchBias` reads the camera at render, so `MapSearch` re-renders on the map's `moveend` itself:
+nothing else re-renders the field when the map stops. `MapSearch.camera.test.tsx` holds both
+halves. What the unbinding gives up is the map context Mapbox's own telemetry attaches to an
+event, which nothing of ours reads.
+
 ## Geo helpers
 
 Use `@turf/*` (`bbox`, `bbox-polygon`, `circle`) for geometry math — bounding

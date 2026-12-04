@@ -1016,6 +1016,10 @@ no-referrer`.
 
 ### Fixed
 
+- **Picking a place in the map's search moves the map once.** ([#615]) The search box started a
+  flight of its own toward the place, and the atlas's own framing of it cut in about a third of a
+  second later. Once the map shows a country or closer, its suggestions now favour wherever it last
+  stopped; a pan with the map zoomed out wider than a city used to drop that preference.
 - **"Show map" no longer covers the end of a list on a phone.** ([#609]) It shows once the map
   has scrolled away and goes when the end of the list comes on screen, and a list that ends within
   a screen of its map never shows it.
@@ -1894,3 +1898,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#607]: https://github.com/sydevs/SahajAtlasWeb/pull/607
 [#609]: https://github.com/sydevs/SahajAtlasWeb/pull/609
 [#610]: https://github.com/sydevs/SahajAtlasWeb/pull/610
+[#615]: https://github.com/sydevs/SahajAtlasWeb/pull/615
