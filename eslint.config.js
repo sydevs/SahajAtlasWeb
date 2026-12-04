@@ -1,11 +1,12 @@
 import react from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
-import importPlugin from 'eslint-plugin-import'
+import importX from 'eslint-plugin-import-x'
 import unusedImports from 'eslint-plugin-unused-imports'
 import prettierConfig from 'eslint-config-prettier'
 import tsParser from '@typescript-eslint/parser'
 import tsPlugin from '@typescript-eslint/eslint-plugin'
+import reactPackage from 'react/package.json' with { type: 'json' }
 
 // This is a flat config. It matches the other SY projects: WeMeditateWeb and
 // sy-devs-cms. Prettier handles formatting through `.prettierrc`. The lint
@@ -49,7 +50,9 @@ export default [
   {
     settings: {
       react: {
-        version: 'detect',
+        // ⚠ Not 'detect': eslint-plugin-react 7.37.5 detects through `context.getFilename`, which
+        // ESLint 10 removed, so every file crashes the run.
+        version: reactPackage.version,
       },
     },
   },
@@ -71,7 +74,7 @@ export default [
     plugins: {
       '@typescript-eslint': tsPlugin,
       'react-hooks': reactHooks,
-      import: importPlugin,
+      'import-x': importX,
       'unused-imports': unusedImports,
     },
     rules: {
@@ -103,7 +106,7 @@ export default [
           argsIgnorePattern: '^_.*?$',
         },
       ],
-      'import/order': [
+      'import-x/order': [
         'warn',
         {
           groups: [
