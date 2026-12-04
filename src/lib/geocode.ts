@@ -1,7 +1,9 @@
 import type {
   FeatureTypes,
+  GeocodingCore,
   GeocodingFeature,
   GeocodingFeatureContextComponent,
+  GeocodingResponse,
 } from '@mapbox/search-js-core'
 import type { BBox } from 'geojson'
 
@@ -50,6 +52,30 @@ export const geocodeBounds = (feature: GeocodingFeature): BBox | undefined => {
 }
 
 /**
+ * One Geocoding lookup's one feature, or `null`.
+ *
+ * ⚠ **It never throws, and a missing access token answers `null` too.** Both lookups below run
+ * where a failure may cost their own answer and nothing else — the suggestion list a visitor is
+ * typing into, and the place name a device fix is given — so neither has a rejection to handle.
+ * The import is dynamic, to keep the SDK out of the eager bundle `pnpm size` gates.
+ */
+const firstFeature = async (
+  call: (core: GeocodingCore) => Promise<GeocodingResponse>,
+): Promise<GeocodingFeature | null> => {
+  const accessToken = import.meta.env.VITE_MAPBOX_ACCESSTOKEN
+
+  if (!accessToken) return null
+
+  try {
+    const { GeocodingCore } = await import('@mapbox/search-js-core')
+
+    return (await call(new GeocodingCore({ accessToken })))?.features?.[0] ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
  * The place a `[longitude, latitude]` sits in — the same `GeocodingFeature` the search field
  * hands `onRetrieve`, so a device fix can name where it is in exactly the terms a typed search
  * does.
@@ -59,9 +85,8 @@ export const geocodeBounds = (feature: GeocodingFeature): BBox | undefined => {
  * `useCountrySite` reads to offer a country's own website when it lists no classes, and what
  * `revealRows` reads to stop ranking foreign classes ahead of reachable domestic ones.
  *
- * **Never throws, and resolves `null` on anything unexpected.** It runs after a navigation has
- * already happened — the results are on screen, ranked by distance from the fix — so a failure
- * here costs a place name and a country code, not the feature.
+ * **A failure costs a place name and a country code, not the feature.** It runs after a
+ * navigation has already happened, with the results on screen ranked by distance from the fix.
  *
  * No CSP consequence: `api.mapbox.com` is already in the documented `connect-src`, because the
  * forward geocoder behind the search field calls the same host.
@@ -69,29 +94,19 @@ export const geocodeBounds = (feature: GeocodingFeature): BBox | undefined => {
  * **Deliberately not a `permanent` lookup.** Nothing it answers reaches a row SahajCloud stores,
  * so Mapbox's storage terms never apply.
  */
-export const reverseGeocode = async (
+export const reverseGeocode = (
   point: [number, number],
   locale?: string,
-): Promise<GeocodingFeature | null> => {
-  const accessToken = import.meta.env.VITE_MAPBOX_ACCESSTOKEN
-
-  if (!accessToken) return null
-
-  try {
-    const { GeocodingCore } = await import('@mapbox/search-js-core')
-    const response = await new GeocodingCore({ accessToken }).reverse(
+): Promise<GeocodingFeature | null> =>
+  firstFeature((core) =>
+    core.reverse(
       { lng: point[0], lat: point[1] },
       // `place` is the town/city level — the granularity the field's text should read at. A
       // bare reverse call returns the most specific match, which is a street address, and a
       // visitor's doorstep is not something to write into a shareable URL.
       { language: locale, limit: 1, types: new Set<FeatureTypes>(['place']) },
-    )
-
-    return response?.features?.[0] ?? null
-  } catch {
-    return null
-  }
-}
+    ),
+  )
 
 /**
  * The ids a picked place could be stored under as a region's `mapboxId`: its own, then the town's.
@@ -248,23 +263,17 @@ export const buildingStreetAddress = async (
   feature: BuildingFeature,
   { locale, country }: GeocodeScope,
 ): Promise<GeocodingFeature | null> => {
-  const accessToken = import.meta.env.VITE_MAPBOX_ACCESSTOKEN
   const query = feature.properties?.full_address
 
-  if (!accessToken || !query) return null
+  if (!query) return null
 
-  try {
-    const { GeocodingCore } = await import('@mapbox/search-js-core')
-    const response = await new GeocodingCore({ accessToken }).forward(query, {
+  return firstFeature((core) =>
+    core.forward(query, {
       language: locale,
       limit: 1,
       permanent: true,
       types: new Set<FeatureTypes>(['address']),
       ...(country ? { country } : {}),
-    })
-
-    return response?.features?.[0] ?? null
-  } catch {
-    return null
-  }
+    }),
+  )
 }
