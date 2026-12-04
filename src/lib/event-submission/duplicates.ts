@@ -25,9 +25,6 @@ export const SAME_PLACE_KM = 0.15
 
 const WEEK_MINUTES = 7 * 24 * 60
 
-/** Latitude degrees per kilometre, for the box that keeps the exact distance off every feature. */
-const KM_PER_DEGREE = 111.32
-
 type Session = { start: DateTime; end: DateTime }
 
 /**
@@ -226,13 +223,6 @@ export const schedulesOverlap = (a: EventSchedule, b: EventSchedule): boolean =>
   return ours.some((x) => theirs.some((y) => x.start < y.end && y.start < x.end))
 }
 
-/** Degrees of longitude between two points, the short way round the antimeridian. */
-const lngDelta = (a: number, b: number) => {
-  const delta = Math.abs(a - b)
-
-  return Math.min(delta, 360 - delta)
-}
-
 /**
  * The listed classes a new in-person listing may duplicate: at about the same place, AND meeting
  * at the same time. Place alone is not enough — many countries run a meditation centre at one
@@ -250,17 +240,9 @@ export const possibleDuplicates = (
   if (place?.latitude == null || place.longitude == null || !schedule) return []
 
   const here: Position = [place.longitude, place.latitude]
-  // A degree box around the radius, so the exact distance and the schedule are only read for a
-  // listing already near: the feed holds every class in the world, and almost none are.
-  const latSpan = SAME_PLACE_KM / KM_PER_DEGREE
-  const lngSpan = latSpan / Math.max(Math.cos((place.latitude * Math.PI) / 180), 1e-6)
 
   return features.filter(({ properties, geometry }) => {
     if (geometry === null || isOnline(properties) || isInactive(properties)) return false
-
-    const [lng, lat] = geometry.coordinates
-
-    if (Math.abs(lat - here[1]) > latSpan || lngDelta(lng, here[0]) > lngSpan) return false
 
     return (
       properties.schedule != null &&
