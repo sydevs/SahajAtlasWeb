@@ -1,11 +1,12 @@
 import react from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
-import importPlugin from 'eslint-plugin-import'
+import importX from 'eslint-plugin-import-x'
 import unusedImports from 'eslint-plugin-unused-imports'
 import prettierConfig from 'eslint-config-prettier'
 import tsParser from '@typescript-eslint/parser'
 import tsPlugin from '@typescript-eslint/eslint-plugin'
+import reactPackage from 'react/package.json' with { type: 'json' }
 
 // This is a flat config. It matches the other SY projects: WeMeditateWeb and
 // sy-devs-cms. Prettier handles formatting through `.prettierrc`. The lint
@@ -46,10 +47,14 @@ export default [
       'src/types/payload/**', // generated/synced from SahajCloud via `pnpm types:cms`
     ],
   },
+  // shortcut: eslint-plugin-react 7.37.5 and eslint-plugin-jsx-a11y 6.10.2 declare `eslint` ^9.7
+  // and ^9, so both run outside their declared range here — upgrade once each declares 10.
   {
     settings: {
       react: {
-        version: 'detect',
+        // ⚠ Not 'detect': eslint-plugin-react 7.37.5 detects through `context.getFilename`, which
+        // ESLint 10 removed, so every file crashes the run.
+        version: reactPackage.version,
       },
     },
   },
@@ -59,7 +64,7 @@ export default [
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
     languageOptions: {
-      ecmaVersion: 2021,
+      ecmaVersion: 'latest',
       sourceType: 'module',
       parser: tsParser,
       parserOptions: {
@@ -71,7 +76,7 @@ export default [
     plugins: {
       '@typescript-eslint': tsPlugin,
       'react-hooks': reactHooks,
-      import: importPlugin,
+      'import-x': importX,
       'unused-imports': unusedImports,
     },
     rules: {
@@ -103,7 +108,7 @@ export default [
           argsIgnorePattern: '^_.*?$',
         },
       ],
-      'import/order': [
+      'import-x/order': [
         'warn',
         {
           groups: [
@@ -115,13 +120,6 @@ export default [
             'parent',
             'sibling',
             'index',
-          ],
-          pathGroups: [
-            {
-              pattern: '~/**',
-              group: 'external',
-              position: 'after',
-            },
           ],
           'newlines-between': 'always',
         },
