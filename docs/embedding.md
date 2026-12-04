@@ -1166,8 +1166,11 @@ Nine honest exceptions, none of them styling your content:
   [`script-src`](#content-security-policy) admits that tag with no source of its own. It settles
   `script-src` only; every other directive in that section is owed as listed. It is the one
   element the widget leaves on your page for good; removing it does not unload the loader.
-- Opening a modal panel inside the widget sets `overflow: hidden` on your `<body>` while open —
-  standard scroll-lock, reverted on close.
+- Opening a modal panel inside the widget sets `overflow: hidden` **and `pointer-events: none`**
+  on your `<body>` while open — standard scroll-lock, and the modal layer's own pointer guard.
+  Both are reverted on close. While the widget is looking for your header it lifts that
+  `pointer-events` to `auto` for one hit test and puts it straight back, in the same frame — so a
+  host watching `<body>`'s `style` attribute sees it change and change back.
 - It writes to your page's query string, to exactly one parameter: **`atlas`**, carrying the
   widget's route (see [The URL](#the-url)), through `history.replaceState` or `pushState`. It reads
   `locale` and reads-then-removes `feedback`, and writes neither. Your own parameters, path, and
