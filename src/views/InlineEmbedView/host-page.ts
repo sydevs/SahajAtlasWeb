@@ -42,7 +42,8 @@ export function hostElement(): HTMLElement | null {
  *
  * The host states it with `--sahaj-atlas-header` on the element or any ancestor, which answers
  * both. Failing that, the widget looks for the header itself: a fixed or sticky bar, a `<header>`
- * or a `role="banner"`. Failing both, zero — the expanded map covers the whole screen.
+ * or a `role="banner"` — and, for `now` only, an absolutely positioned bar layered over the page
+ * with a z-index. Failing both, zero — the expanded map covers the whole screen.
  *
  * ⚠ Not the WordPress plugin's `--sahaj-atlas-top`, which is where the atlas element starts in
  * the document — the header's bottom only while nothing else sits between them.
@@ -151,10 +152,13 @@ const isBar = (rect: DOMRect, element: Element) => {
 
 function coversNow(element: Element): number {
   const rect = element.getBoundingClientRect()
-  const { position } = getComputedStyle(element)
+  const { position, zIndex } = getComputedStyle(element)
   const header =
     position === 'fixed' ||
     position === 'sticky' ||
+    // Layered over the page: a theme that pins its bar only once the page scrolls (WordPress's
+    // Mesmerize/fixto, shrimataji.org) lays it out absolutely at the top until then.
+    (position === 'absolute' && zIndex !== 'auto' && Number(zIndex) > 0) ||
     // A `<header>` inside sectioning content heads that section, not the page (HTML-AAM).
     (element.localName === 'header' && !element.closest('article, aside, main, nav, section')) ||
     element.getAttribute('role') === 'banner'

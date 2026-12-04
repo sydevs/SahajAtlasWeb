@@ -66,6 +66,45 @@ describe('where the host says its header ends', () => {
     expect(headerOffset(host(), 'now')).toBe(0)
     expect(headerOffset(host(), 'stuck')).toBe(0)
   })
+
+  // jsdom has no layout, so the bar's box and the hit test across the window's top are stubbed.
+  describe('a bar laid out absolutely at the top, as a theme pins it only once scrolled', () => {
+    const bar = (zIndex: string) => {
+      const element = document.createElement('div')
+
+      element.style.position = 'absolute'
+      element.style.zIndex = zIndex
+      element.getBoundingClientRect = () =>
+        ({ top: 0, bottom: 82, width: window.innerWidth, height: 82 }) as DOMRect
+      document.body.append(element)
+      document.elementFromPoint = () => element
+
+      return element
+    }
+
+    // jsdom defines no `elementFromPoint` of its own to restore.
+    afterEach(() => {
+      delete (document as { elementFromPoint?: unknown }).elementFromPoint
+    })
+
+    it('is the header the expanded map starts below, layered over the page', () => {
+      bar('100')
+
+      expect(headerOffset(host(), 'now')).toBe(82)
+    })
+
+    it('is not, unlayered: a hero or a slide placed at the top', () => {
+      bar('auto')
+
+      expect(headerOffset(host(), 'now')).toBe(0)
+    })
+
+    it('pins nothing the inline map sticks below', () => {
+      bar('100')
+
+      expect(headerOffset(host(), 'stuck')).toBe(0)
+    })
+  })
 })
 
 describe("the host page's own main heading", () => {

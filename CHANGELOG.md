@@ -1032,6 +1032,11 @@ no-referrer`.
 
 ### Fixed
 
+- **The expanded map starts below a header your theme pins only once the page scrolls.** Until
+  then such a header is laid out absolutely at the top of the page, and the widget did not count
+  it, so a map opened from the top of the page started under it, with its top controls out of
+  reach. An absolutely positioned bar with a `z-index` across the top of the window now counts as
+  your header (see [The expanded map](docs/embedding.md#the-expanded-map)).
 - **Your header no longer leaves a gap above the atlas's sticky bars when it hides on scroll.** Once
   the atlas has scrolled up under your header, it paints its own background behind it, so a header
   that fades or slides away (Wix's "Fades out") uncovers that background rather than the list
