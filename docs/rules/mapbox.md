@@ -674,9 +674,10 @@ version, because the folklore on this is older than the code.
   **country** code: Japanese sat under `jp` and never matched, since its locale is `ja`.
   `map-language.test.ts` refuses a key ICU cannot name as a language. `worldview` is read once,
   at construction, like `locale`.
-- **One type suppression is left here**: a `@ts-expect-error` on `<Geocoder>` in
-  `MapSearch.tsx`, which is typed against its own React types and so is refused
-  as a JSX component. react-map-gl's own type gaps are covered without one:
+- **No type suppression is left here.** `<Geocoder>` carried a `@ts-expect-error`
+  until `@mapbox/search-js-react` 1.6.0, whose beta brought its own React 17 types
+  and was refused as a JSX component; with it gone, every prop on that element is
+  checked. react-map-gl's own type gaps are covered without one:
   `pointCoordinates` (`lib/geo.ts`) narrows a rendered feature's geometry, and
   `SymbolLayerProps` (`layers.ts`) narrows the highlight layers `PointSource`
   bounds by zoom, which `LayerProps` alone refuses because it also admits a
