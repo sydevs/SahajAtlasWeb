@@ -442,7 +442,8 @@ unmounts. It exists so our CMS can confirm the embed works, from your own page, 
 it as your region's canonical page — a claim the widget makes about itself is not evidence.
 `tooSmall` is the element's box, `{"width":220,"height":640}`, while it is too small to browse in
 ([Sizing the element](#sizing-the-element)), and `null` while it fits. It appears a moment after
-the rest, once the widget has measured its box. Nothing on your page needs
+the rest, once the widget has measured its box, and stays absent for as long as your page gives
+the element no layout at all — inside a closed tab panel, say. Nothing on your page needs
 to read it.
 
 ## Sizing the element
