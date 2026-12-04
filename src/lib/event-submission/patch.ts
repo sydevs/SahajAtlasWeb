@@ -5,7 +5,7 @@ import { DateTime } from 'luxon'
 
 import { draftLocation, draftPlace } from './draft'
 import { monthWeekNumber, untilInstant } from './schedule'
-import { isDate, isTime, compact, isGroup, same, text } from './shared'
+import { compact, isDate, isGroup, isTime, same, text } from './shared'
 
 import { plainTextToLexical, weekdayCode } from '@/lib/shape'
 import { isWebUrl } from '@/lib/url'
