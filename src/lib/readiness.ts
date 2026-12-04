@@ -15,6 +15,12 @@
  * installed and *does not work*, which a report alone would never reveal because the report is
  * sent by the same widget whose health is in question.
  *
+ * **`routing` is the point of the whole exercise.** Reading it off the rendered page rather than
+ * from the client's own report is what makes routing *server-attested*. It is the URL shape the
+ * widget uses, which is why a mount that degraded to memory routing still reports its configured
+ * shape and says so through `urlWritable` instead — a canonical URL is built from the shape, and
+ * whether this mount can carry one at all is the other two fields' job.
+ *
  * **Why a DOM attribute and not a `postMessage`.** The Browser Rendering REST API renders a page
  * and hands back DOM. There is no message channel to listen on, and a listener injected into the
  * page would race the widget's own boot, which fails *healthy* sites, the one outcome a verifier

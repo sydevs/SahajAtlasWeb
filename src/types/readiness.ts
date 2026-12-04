@@ -1,24 +1,18 @@
 /**
- * The readiness marker's wire shape, taken from SahajCloud rather than restated (`lib/readiness.ts`
- * writes it). The generated type carries the field descriptions; what it cannot carry is why this
- * repo writes them.
- *
- * `routing` is the point of the whole exercise: reading it off the rendered page rather than from
- * the client's own report is what makes routing *server-attested*. It is the URL shape the widget
- * uses, which is why a mount that degraded to memory routing still reports its configured shape
- * and says so through `urlWritable` instead — a canonical URL is built from the shape, and whether
- * this mount can carry one at all is the other two fields' job.
- *
- * ⚠ **`tooSmall` is absent until the inline view has measured its box**, which is a lazy chunk and
- * a frame after the mount is attested: a verifier that needs the answer waits for the key, not the
- * attribute. SahajCloud's verifier reads it to warn the client (sydevs/SahajCloud#1264).
+ * The readiness marker's wire shape, taken from SahajCloud rather than restated. The generated
+ * type carries the field descriptions; `lib/readiness.ts`, which writes the marker, carries why.
  */
 import type { RoutingMode } from '@/loader/config'
 import type { ReadinessMarker } from '@/types/payload/payload-types'
 
 export type { ReadinessMarker }
 
-/** The box while the widget is too small for it, `null` while it fits. */
+/**
+ * The box while the widget is too small for it, `null` while it fits.
+ *
+ * ⚠ Absent from the marker until the inline view has measured, so a verifier waits for the key
+ * rather than for the attribute (sydevs/SahajCloud#1264).
+ */
 export type Fit = Exclude<ReadinessMarker['tooSmall'], undefined>
 
 /** What the mount attests, which the entry measures once. */
