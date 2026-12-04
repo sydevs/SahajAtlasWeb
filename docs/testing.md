@@ -46,10 +46,10 @@ see "The browser lane" below.
 coverage on, and `vitest.config.ts`'s `thresholds` fail it under the floor, so a pull request
 that lands a view with no spec reds the gate. Each figure sits a point under the whole number
 below a measured run: the specs that read the real clock move a figure without a commit, and the
-floor is there to catch a slide, not that jitter. Raise it in the pull request that lifts a figure, never lower it to pass one, and
-never set `autoUpdate`, which would let a run rewrite it unseen. The config names `src/**`
-outright, so a source file no spec loads counts as uncovered, and its `exclude` list leaves out
-what never ships.
+floor is there to catch a slide, not that jitter. `scripts/ci-workflows.test.ts` pins a floor on
+all four figures and refuses `autoUpdate`; the rule for moving one sits with the numbers in
+`vitest.config.ts`. The config names `src/**` outright, so a source file no spec loads counts as
+uncovered, and its `exclude` list leaves out what never ships.
 `ci.yml`'s gate job runs the lane through this script, once, and writes the totals to the job
 summary; the per-edit hook and the lean gate stay on `pnpm test:run`. ⚠ `@vitest/coverage-v8`
 is pinned exactly, because its peer range is one exact `vitest` version: bump the two together.
