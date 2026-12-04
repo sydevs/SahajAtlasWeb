@@ -7,6 +7,7 @@ import {
   mountDecision,
   mountPrefix,
   pathHrefFor,
+  routeFromLegacyFragment,
   routeFromParam,
   routeFromPathname,
   routeToParam,
@@ -130,6 +131,53 @@ describe('hrefFor', () => {
   })
 })
 
+describe('routeFromLegacyFragment', () => {
+  it('reads an old link’s route, its query still encoded', () => {
+    expect(routeFromLegacyFragment('#!/gb/london')).toBe('/gb/london')
+    expect(routeFromLegacyFragment('#!/search?q=London%2C%20UK&center=-0.12,51.5')).toBe(
+      '/search?q=London%2C%20UK&center=-0.12,51.5',
+    )
+  })
+
+  // react-router normalised the basename on the first click, so this is the spelling most
+  // copied links carry.
+  it('reads the spelling the old router wrote after a click', () => {
+    expect(routeFromLegacyFragment('#/!/gb/london')).toBe('/gb/london')
+    expect(routeFromLegacyFragment('#/!/search?q=x')).toBe('/search?q=x')
+  })
+
+  it('decodes the path, as a pathname route is decoded', () => {
+    expect(routeFromLegacyFragment('#!/be/li%C3%A8ge')).toBe('/be/liège')
+  })
+
+  it('ignores every fragment that is not one of ours', () => {
+    for (const hash of [
+      '',
+      '#respond',
+      '#!',
+      '#!gb',
+      '#/!',
+      '#/!gb',
+      '#!/',
+      '#/!/',
+      '#/gb/london',
+      '#x/gb/london',
+      undefined,
+      null,
+    ]) {
+      expect(routeFromLegacyFragment(hash)).toBeUndefined()
+    }
+  })
+
+  it('refuses what the path guard refuses, encoded or not', () => {
+    expect(routeFromLegacyFragment('#!//evil.example')).toBeUndefined()
+    expect(routeFromLegacyFragment('#!/\\evil.example')).toBeUndefined()
+    expect(routeFromLegacyFragment('#/!//evil.example')).toBeUndefined()
+    // A segment that decodes to a slash stays encoded, so this is a slug, not a second slash.
+    expect(routeFromLegacyFragment('#!/%2F%2Fevil.example')).toBe('/%2F%2Fevil.example')
+  })
+})
+
 describe('mountDecision', () => {
   it('takes the route already in the page’s URL over the embed default', () => {
     expect(mountDecision({ routing: 'query', search: '?atlas=/nl', route: '/gb' })).toMatchObject({
@@ -157,6 +205,39 @@ describe('mountDecision', () => {
 
   it('assumes writable when nobody probed', () => {
     expect(mountDecision({ routing: 'query', search: '' }).mode).toBe('query')
+  })
+
+  describe('an old #! link', () => {
+    it('fills a URL that names no route', () => {
+      expect(
+        mountDecision({ routing: 'query', search: '', hash: '#!/gb/london', route: '/nl' }),
+      ).toMatchObject({ path: '/gb/london' })
+    })
+
+    // The widget keeps the fragment while it writes ?atlas=, so beside one it is the older.
+    it('loses to a route already in ?atlas=', () => {
+      expect(
+        mountDecision({ routing: 'query', search: '?atlas=/fr', hash: '#!/gb/london' }).path,
+      ).toBe('/fr')
+    })
+
+    it('fills the root of a path-mode subtree, and loses to a route in the pathname', () => {
+      const PATH = { routing: 'path', search: '', prefix: '/map', hash: '#!/search?q=x' } as const
+
+      expect(mountDecision({ ...PATH, pathname: '/map' })).toMatchObject({
+        mode: 'path',
+        path: '/search?q=x',
+      })
+      expect(mountDecision({ ...PATH, pathname: '/map/gb/sevenoaks/1509' }).path).toBe(
+        '/gb/sevenoaks/1509',
+      )
+    })
+
+    it('is not read from any other fragment', () => {
+      expect(mountDecision({ routing: 'query', search: '', hash: '#respond' })).toMatchObject({
+        path: '/',
+      })
+    })
   })
 
   describe('routing=path', () => {

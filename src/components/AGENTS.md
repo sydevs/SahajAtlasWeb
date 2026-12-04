@@ -127,7 +127,8 @@ host pages, and it also runs standalone in dev. Because of that:
   `<Link>` / `useNavigate`, and never hand-build the parameter — `hrefFor` owns its
   encoding, including the `/` and `,` it restores so a shared link stays readable.
   The widget has no opinion about the host's `#anchor`: it never reads or writes the
-  fragment.
+  fragment, bar its own pre-#154 `#!/…` and `#/!/…` links, which `createQueryHistory` moves
+  into today's URL at boot (`LEGACY_FRAGMENT`).
   **`memory` mode is a degradation**, taken only where the document refuses
   `replaceState`. ⚠ It is NOT the same as a sandboxed iframe: in Chrome 151 a real
   `sandbox="allow-scripts"` frame has an opaque origin (`localStorage` throws) but

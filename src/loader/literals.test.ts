@@ -14,13 +14,22 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { ELEMENT_NAME as LOADER_ELEMENT_NAME, safeLoaderPath } from './literals'
+import {
+  ELEMENT_NAME as LOADER_ELEMENT_NAME,
+  LEGACY_FRAGMENT as LOADER_LEGACY_FRAGMENT,
+  legacyLoaderRoute,
+  safeLoaderPath,
+} from './literals'
 import { ROUTE_PARAM as LOADER_ROUTE_PARAM, parseConfig } from './config'
 
 import { attributeEnabled } from '@/config/attributes'
 import { ELEMENT_NAME as WIDGET_ELEMENT_NAME } from '@/lib/element'
 import { safePath } from '@/lib/shape'
-import { ROUTE_PARAM as WIDGET_ROUTE_PARAM } from '@/lib/shape/routing'
+import {
+  LEGACY_FRAGMENT as WIDGET_LEGACY_FRAGMENT,
+  ROUTE_PARAM as WIDGET_ROUTE_PARAM,
+  routeFromLegacyFragment,
+} from '@/lib/shape/routing'
 
 describe('the loader/widget duplication pins', () => {
   it('agrees on the custom element name', () => {
@@ -39,6 +48,40 @@ describe('the loader/widget duplication pins', () => {
   // loader stops seeing a link the widget wrote, so it mounts lazily and opens nothing.
   it('agrees on the route parameter', () => {
     expect(LOADER_ROUTE_PARAM).toBe(WIDGET_ROUTE_PARAM)
+  })
+
+  it('agrees on the old link prefix', () => {
+    expect(LOADER_LEGACY_FRAGMENT.source).toBe(WIDGET_LEGACY_FRAGMENT.source)
+  })
+
+  // The loader mounts eagerly on a link the widget will honour. One that only the loader
+  // accepted would auto-open the widget onto a route it then refused.
+  describe('legacyLoaderRoute accepts exactly the links routeFromLegacyFragment does', () => {
+    it.each([
+      '#!/gb/london',
+      '#/!/gb/london',
+      '#/!//evil.example',
+      '#/!',
+      '#!/search?q=London%2C%20UK&center=-0.12,51.5',
+      '#!/',
+      '#/!/',
+      '#!/?x',
+      '#!/be/li%C3%A8ge',
+      '#!/%2F%2Fevil.example',
+      '#!/%5Cevil.example',
+      '#!/%09/evil.example',
+      '#!//evil.example',
+      '#!/\\evil.example',
+      '#!/\t/evil.example',
+      '#!',
+      '#!gb',
+      '#respond',
+      '',
+    ])('agrees on %j', (hash) => {
+      expect(legacyLoaderRoute(hash) !== undefined).toBe(
+        routeFromLegacyFragment(hash) !== undefined,
+      )
+    })
   })
 
   describe('safeLoaderPath matches safePath', () => {
