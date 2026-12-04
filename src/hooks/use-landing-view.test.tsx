@@ -2,51 +2,47 @@
 //
 // A DOM because the tracker is an agreement with react-router's own navigation type: a replace
 // settles the landing view, a push ends it, and only a real Router reports which one ran.
-import { act } from 'react'
+import { act, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, useNavigate } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { useLandingView, useTrackLandingView } from './use-landing-view'
+import { useTrackLandingView } from './use-landing-view'
 
 import embed from '@/config/embed'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
 let navigate: ReturnType<typeof useNavigate>
+let landing: string | null | undefined
 
 function Tracker() {
   navigate = useNavigate()
-  useTrackLandingView()
+  landing = useTrackLandingView()
 
   return null
 }
 
-const boot = (path: string, routeFromPage: boolean) => {
+const boot = (path: string, routeFromPage: boolean, strict = false) => {
   embed.config = { ...embed.config, routeFromPage }
-
-  return act(async () =>
-    root.render(
-      <MemoryRouter initialEntries={[path]}>
-        <Tracker />
-      </MemoryRouter>,
-    ),
+  const tracker = (
+    <MemoryRouter initialEntries={[path]}>
+      <Tracker />
+    </MemoryRouter>
   )
+
+  return act(async () => root.render(strict ? <StrictMode>{tracker}</StrictMode> : tracker))
 }
 
 const go = (to: string, replace = false) => act(async () => void navigate(to, { replace }))
 
 beforeEach(() => {
-  useLandingView.setState({ path: null })
-  container = document.createElement('div')
-  document.body.append(container)
-  root = createRoot(container)
+  landing = undefined
+  root = createRoot(document.createElement('div'))
 })
 
 afterEach(() => {
   act(() => root.unmount())
-  container.remove()
   embed.config = { ...embed.config, routeFromPage: false }
 })
 
@@ -54,22 +50,29 @@ describe('the landing view', () => {
   it('is the route the host opened the widget on', async () => {
     await boot('/gb/cambridgeshire', false)
 
-    expect(useLandingView.getState().path).toBe('/gb/cambridgeshire')
+    expect(landing).toBe('/gb/cambridgeshire')
   })
 
   it("is nothing where a visitor's own link opened it", async () => {
     await boot('/gb/cambridgeshire', true)
 
-    expect(useLandingView.getState().path).toBeNull()
+    expect(landing).toBeNull()
     await go('/gb', true)
-    expect(useLandingView.getState().path).toBeNull()
+    expect(landing).toBeNull()
   })
 
   it('follows the replaces that settle it, such as the home redirect', async () => {
     await boot('/', false)
     await go('/gb/cambridgeshire', true)
 
-    expect(useLandingView.getState().path).toBe('/gb/cambridgeshire')
+    expect(landing).toBe('/gb/cambridgeshire')
+  })
+
+  it('follows them under StrictMode too, whose replayed mount reads as a POP', async () => {
+    await boot('/', false, true)
+    await go('/gb/cambridgeshire', true)
+
+    expect(landing).toBe('/gb/cambridgeshire')
   })
 
   it('stays put once the visitor moves on, and through any replace after that', async () => {
@@ -77,6 +80,6 @@ describe('the landing view', () => {
     await go('/gb/cambridgeshire/cambridge')
     await go('/gb/cambridgeshire/ely', true)
 
-    expect(useLandingView.getState().path).toBe('/gb/cambridgeshire')
+    expect(landing).toBe('/gb/cambridgeshire')
   })
 })

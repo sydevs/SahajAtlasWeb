@@ -13,7 +13,7 @@ import { LocatorProvider } from '@/hooks/use-locator'
 import { NoopMapControllerProvider } from '@/hooks/use-map-controller'
 import { MapboxControllerProvider } from '@/hooks/use-map-controller-mapbox'
 import { useTurnstileGuard } from '@/hooks/use-turnstile-guard'
-import { useTrackLandingView } from '@/hooks/use-landing-view'
+import { LandingViewContext, useTrackLandingView } from '@/hooks/use-landing-view'
 import { DrawerStack } from '@/views'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
@@ -131,9 +131,10 @@ export type InterfaceProps = {
 }
 
 /**
- * What an interface does once it is on screen: the pageview, the captcha guard, the home
- * redirect, and the cache warm. Called once per interface module, and never by the expanded map
- * an inline embed opens, which is the same interface over the page rather than a second one.
+ * What an interface does once it is on screen: the pageview, the landing view, the captcha guard,
+ * the home redirect, and the cache warm. Called once per interface module, and never by the
+ * expanded map an inline embed opens, which is the same interface over the page rather than a
+ * second one. Returns the landing view, for the interface to provide (`LandingViewContext`).
  */
 export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }: InterfaceProps) {
   const navigate = useNavigate()
@@ -141,7 +142,7 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
   const didInit = useRef(false)
 
   useAnalytics(primaryDomain, location.pathname)
-  useTrackLandingView()
+  const landing = useTrackLandingView()
 
   // Turnstile injects a third-party script into the host's page. Nothing waits on it — it fails
   // the widget only if it comes back blocked (issue #182).
@@ -163,6 +164,8 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
   useEffect(() => {
     api.warmCaches()
   }, [])
+
+  return landing
 }
 
 /**
@@ -313,9 +316,13 @@ export function MapInterface() {
 
 /** The map-first interface: the standalone page opened directly. */
 function FullInterface(props: InterfaceProps) {
-  useInterfaceBoot(props)
+  const landing = useInterfaceBoot(props)
 
-  return <MapInterface />
+  return (
+    <LandingViewContext.Provider value={landing}>
+      <MapInterface />
+    </LandingViewContext.Provider>
+  )
 }
 
 export default FullInterface

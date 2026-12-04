@@ -4,7 +4,6 @@ import type { RegionNode } from '@/types'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useLocation } from 'react-router'
 
 import { Button } from '@/components/atoms/Button'
 import { DrawerHeader } from '@/components/atoms/Drawer'
@@ -12,7 +11,6 @@ import { SkeletonGroup, SkeletonLine } from '@/components/organisms/Skeleton/Ske
 import { regionsQuery } from '@/config/api'
 import { useLocale } from '@/hooks/use-locale'
 import { InlineAbove, useInlineAbove } from '@/hooks/use-inline-aside'
-import { useLandingView } from '@/hooks/use-landing-view'
 import { backLabel } from '@/views/nav-names'
 import {
   DrawerTitle,
@@ -37,12 +35,8 @@ export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
   const queryClient = useQueryClient()
   // Inline, every view's way back sits in one place, above the page heading, labelled in full.
   const above = useInlineAbove() !== null
-  // The view the host opened on is the host's to title, and the place it chose: Back would lead
-  // out of it (`useLandingView`).
-  const { pathname } = useLocation()
-  const landing = useLandingView((s) => s.path)
 
-  if (!backTo || pathname === landing) return null
+  if (!backTo) return null
 
   const label = backLabel(backTo, {
     t,

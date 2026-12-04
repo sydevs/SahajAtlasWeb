@@ -1,6 +1,5 @@
-import { useLayoutEffect, useRef } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
-import { create } from 'zustand'
 
 import embed from '@/config/embed'
 
@@ -8,35 +7,31 @@ import embed from '@/config/embed'
  * The view the HOST opened the widget on, or null where a visitor's link did.
  *
  * The host's own page names that view — its `h1`, its copy — so the widget leaves out what would
- * repeat or undo it there: its own heading (`PlaceHeading`), and Back (`BackButton`), which would
- * lead out of the place the host chose. A route from the page's `?atlas=` is a shared link or a
- * visitor's navigation, and keeps both: there Back is the visitor's only way up.
+ * repeat or undo it there: its own heading (`PlaceHeading`), and any climb out of it (`backStep`),
+ * which would lead out of the place the host chose. A visitor's link keeps both: there Back is the
+ * visitor's only way up.
  */
-export const useLandingView = create<{ path: string | null }>(() => ({ path: null }))
+export const LandingViewContext = createContext<string | null>(null)
+
+export const useLandingView = () => useContext(LandingViewContext)
 
 /**
- * Records the landing view: the first route, followed through the replaces that settle it (the
- * home redirect, a lone class's redirect) until the visitor first moves. Called once, from
- * `useInterfaceBoot`.
+ * The landing view: the first route, followed through the replaces that settle it (the home
+ * redirect, a lone class's redirect) until the visitor first moves. Called once, from
+ * `useInterfaceBoot`, and provided by the interface that calls it.
  */
-export function useTrackLandingView() {
+export function useTrackLandingView(): string | null {
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
-  const started = useRef(false)
-  const moved = useRef(false)
+  const [landing, setLanding] = useState(() => (embed.config.routeFromPage ? null : pathname))
+  const following = useRef(landing !== null)
 
   useLayoutEffect(() => {
-    const fromHost = !embed.config.routeFromPage
+    // Equal on the mount's own run, which reads as a POP and must not end the follow.
+    if (!following.current || pathname === landing) return
+    if (navigationType === 'REPLACE') setLanding(pathname)
+    else following.current = false
+  }, [pathname, navigationType, landing])
 
-    if (!started.current) {
-      started.current = true
-      useLandingView.setState({ path: fromHost ? pathname : null })
-
-      return
-    }
-    if (moved.current || !fromHost || pathname === useLandingView.getState().path) return
-    if (navigationType === 'REPLACE') useLandingView.setState({ path: pathname })
-    else moved.current = true
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- each path change is read once, with the navigation that made it
-  }, [pathname])
+  return landing
 }

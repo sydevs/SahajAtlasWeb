@@ -24,7 +24,7 @@ import { useReportModal } from '@/config/store'
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
 import { usePaddingState } from '@/hooks/use-mapbox'
 import { useLocale } from '@/hooks/use-locale'
-import { useLandingView } from '@/hooks/use-landing-view'
+import { LandingViewContext, useLandingView } from '@/hooks/use-landing-view'
 import { usePlaceName } from '@/hooks/use-place-name'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { useElementHeight, useMeasured } from '@/hooks/use-measured'
@@ -90,9 +90,9 @@ import { useHostRamps, useHostSurface } from '@/views/InlineEmbedView/host-surfa
  * view's own title gives way to. It is the page's `h1` only where the host's page has none of its
  * own (`hostHeading`). Where it has one on screen, that one titles the view the HOST opened the
  * widget on (`useLandingView`; never a visitor's shared link), so the heading is left out there and
- * is an `h2` everywhere else; a class and a
- * calendar keep theirs, which the host's title does not name. Where the host's is visually hidden,
- * ours is an `h2` that always shows, so the page still reads a title.
+ * is an `h2` everywhere else; a class and a calendar keep theirs, which the host's title does not
+ * name. Where the host's is visually hidden, ours is an `h2` that always shows, so the page still
+ * reads a title.
  */
 export function PlaceHeading() {
   const { t, countryName, locale } = useLocale()
@@ -113,7 +113,7 @@ export function PlaceHeading() {
     enabled: classId?.kind === 'event',
   })
   const [hostTitle] = useState(() => hostHeading(hostElement()))
-  const landing = useLandingView((s) => s.path)
+  const landing = useLandingView()
   const Heading = hostTitle ? 'h2' : 'h1'
 
   const place = useMemo(
@@ -835,12 +835,14 @@ function InlineLayout() {
 }
 
 function InlineEmbedView(props: InterfaceProps) {
-  useInterfaceBoot(props)
+  const landing = useInterfaceBoot(props)
 
   return (
-    <LocalExpansionProvider>
-      <InlineLayout />
-    </LocalExpansionProvider>
+    <LandingViewContext.Provider value={landing}>
+      <LocalExpansionProvider>
+        <InlineLayout />
+      </LocalExpansionProvider>
+    </LandingViewContext.Provider>
   )
 }
 
