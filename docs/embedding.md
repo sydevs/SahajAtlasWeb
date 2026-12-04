@@ -472,14 +472,24 @@ The width is **the widget's own**, not the browser window's (issue #107): a 320p
 desktop screen gets the narrow layout.
 
 **The heading is your page's `<h1>` only when your page has none of its own.** If it does, the
-widget's heading is an `<h2>`, and looks the same, and it is left out on the view the widget opens
-on, which your own `<h1>` already titles; it shows once a visitor moves elsewhere. An `<h1>`
+widget's heading is an `<h2>`, and looks the same, and it is left out on the view you open it on
+— your `atlas` default or your home region — which your own `<h1>` already titles; it shows once a
+visitor moves elsewhere. A visitor's own link shows the heading where it lands, since your title
+does not describe that view: a route in your page's `?atlas=`, or with `routing=path` an address
+under your prefix other than your `atlas` default. An `<h1>`
 hidden from everyone (`display: none`, `visibility: hidden`, as a site builder's hidden element
 is) does not count. One hidden only visually, such as an `sr-only` title, still names your page,
 so the widget's heading is an `<h2>` that always shows. A class or a
 calendar keeps its heading, since your title does not name it. It reads "Free Meditation Classes" at the top of
 the atlas, and "Free Meditation classes in London" once a visitor is in a place — the city, for a
 venue or a class, whose own name follows as a smaller heading.
+
+**The view you open the widget on has no Back button**, with or without a heading of your own: it
+is the place you chose, and Back would lead out of it, to its country or the world list. Every view
+a visitor reaches from there has one, and so does a view a visitor's own link opened. A page that
+passes its own route as `atlas`, as a site with one page per place does, is a view you opened, so
+each such page opens with no Back button. On a phone, a swipe down on the panel there folds it to
+its peek, as on the world list.
 
 **The widget overrides your element's height.** It writes `height: auto`, `max-height: none` and
 `overflow: visible` onto `<sahaj-atlas>` as inline `!important` styles — `display: block` too, if

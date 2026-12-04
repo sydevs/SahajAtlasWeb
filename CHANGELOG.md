@@ -61,6 +61,11 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The view you open the atlas on has no Back button.** ([#620]) It is the place your page chose
+  — your `atlas` default, or your home region — so Back there led out of it, to its country or the
+  world list. Every view a visitor reaches from it still has one, and so does a view a visitor's
+  own link opened. The heading left out under your own `<h1>` follows the same rule, so a
+  visitor's link to another view now shows it.
 - **An embedded atlas picks light or dark to match your page.** By default (`theme=auto`) it now
   reads the colour your page paints behind `<sahaj-atlas>` and takes whichever of its two themes is
   nearer, so a white page gets the light atlas whatever the visitor's system setting. It reads the
@@ -1924,3 +1929,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#607]: https://github.com/sydevs/SahajAtlasWeb/pull/607
 [#609]: https://github.com/sydevs/SahajAtlasWeb/pull/609
 [#610]: https://github.com/sydevs/SahajAtlasWeb/pull/610
+[#620]: https://github.com/sydevs/SahajAtlasWeb/pull/620
