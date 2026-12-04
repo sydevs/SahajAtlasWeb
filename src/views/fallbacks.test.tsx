@@ -54,7 +54,6 @@ vi.mock('@/components/atoms/Drawer', () => ({
   useDrawerMode: () => 'anchored',
 }))
 vi.mock('@/components/molecules', () => ({
-  CENTERED_BODY: '',
   FallbackPanel: ({ hasSearchChrome }: { hasSearchChrome?: boolean }) => (
     <i>{hasSearchChrome ? 'panel' : 'panel-with-search-field'}</i>
   ),

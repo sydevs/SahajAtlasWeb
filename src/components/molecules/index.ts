@@ -42,7 +42,6 @@ export {
   ErrorFallback,
   FallbackPanel,
   ResetErrorBoundary,
-  CENTERED_BODY,
 } from './Fallbacks'
 export type { FallbackAlign, FallbackKind } from './Fallbacks'
 
