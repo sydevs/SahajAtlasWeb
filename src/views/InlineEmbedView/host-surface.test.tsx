@@ -84,6 +84,17 @@ describe('what the page paints behind the inline box', () => {
     expect(surfaceOf(box)).toBeUndefined()
   })
 
+  it('never reads the box’s own background, outside a shadow root', () => {
+    painted(document.body, { backgroundColor: 'rgb(250, 247, 242)' })
+    const box = painted(document.createElement('div'), { backgroundColor: WHITE })
+
+    document.body.append(box)
+    box.getBoundingClientRect = () => ({ left: 0, right: 800, top: 0, bottom: 600 }) as DOMRect
+    document.elementsFromPoint = () => [box, document.body, document.documentElement]
+
+    expect(surfaceOf(box)).toBe('rgb(250 247 242)')
+  })
+
   it('frames the box over a picture painted as an element of its own', () => {
     const { host, box } = page()
     const picture = painted(document.createElement('img'), { backgroundColor: CLEAR })

@@ -41,7 +41,7 @@ function ancestors(element: Element): Element[] {
 }
 
 /**
- * What the page paints under `element`, topmost first, from its own outermost element down: its
+ * What the page paints under `element`, topmost first, from its shadow host down: its
  * ancestors, and the layers beside them a site builder paints its backgrounds in, which no ancestor
  * walk reaches (Wix's `<wix-bg-image>`). `null` while its top is off screen. A layer that takes no
  * pointer events is not in the stack.
@@ -50,11 +50,12 @@ function layersUnder(element: Element): Element[] | null {
   const root = element.getRootNode()
   const outer = root instanceof ShadowRoot ? root.host : element
   const { left, right, top } = element.getBoundingClientRect()
-  // An empty stack where the point is off screen, and one without `outer` where it is covered.
+  // Empty where the point is off screen.
   const stack = outer.ownerDocument.elementsFromPoint((left + right) / 2, Math.max(top, 0) + 2)
   const at = stack.indexOf(outer)
 
-  return at < 0 ? null : stack.slice(at)
+  // ⚠ Never the element's own background, which is what the answer paints.
+  return at < 0 ? null : stack.slice(outer === element ? at + 1 : at)
 }
 
 // A backdrop painted by an element of its own, rather than as a background.
