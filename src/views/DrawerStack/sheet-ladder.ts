@@ -26,8 +26,8 @@ export const FIT_SNAP = 'fit'
 
 /**
  * How tall a phone sheet opens: near full (`tall`), as tall as its content (`fit`), the
- * third-height open stop (`open`), or the first screen's own stop (`home`). Total over the view
- * kinds, so a new view picks one.
+ * third-height open stop or its content where that is shorter (`open`), or the first screen's own
+ * stop (`home`). Total over the view kinds, so a new view picks one.
  */
 export type SheetOpening = 'tall' | 'fit' | 'open' | 'home'
 
@@ -46,6 +46,8 @@ const SHEET_OPENING: Record<StackEntry['kind'], SheetOpening> = {
   event: 'fit',
   // Every question and the bottom button, growing as a question opens.
   filters: 'fit',
+  // A long list leaves the map its share above the open stop. A short one stops at its last row,
+  // where the open stop left a blank band under one or two rows (`sheetLadder`).
   search: 'open',
   region: 'open',
   online: 'open',
@@ -69,7 +71,10 @@ export type Ladder = {
   points: Array<number | string>
   /** The stop `FIT_SNAP` stands for right now. */
   fitStop: number | string
-  /** The fit as a px stop of its own, or `null` (unmeasured, at or below the open stop, or full). */
+  /**
+   * The fit as a px stop of its own, or `null`: unmeasured, full, or on the wrong side of the open
+   * stop (at or below it for a class or the filters, at or above it for a list).
+   */
   fitSnap: string | null
 }
 
@@ -84,21 +89,34 @@ export const heldFoldPx = (snap: Stop): number | null =>
 
 /**
  * The sheet's stops. A class climbs peek → key facts (`fold`) → fit, keeping near full only when
- * it is too long to fit; every other view keeps the shared ladder, with its fit slotted in.
+ * it is too long to fit; a list shorter than the open stop climbs peek → fit; every other view
+ * keeps the shared ladder, with its fit slotted in.
  */
 export function sheetLadder({
   classView,
   fit,
   fold,
-  home = false,
+  opening,
 }: {
   classView: boolean
   fit: SheetFit | null
   fold: number | null
-  /** The first screen, which opens at `HOME_SNAP` instead of the shared open stop. */
-  home?: boolean
+  /** How tall the top view opens, which is what picks its ladder (`sheetOpening`). */
+  opening: SheetOpening
 }): Ladder {
-  if (home) return { points: [PEEK_SNAP, HOME_SNAP, WIDE_SNAP], fitStop: HOME_SNAP, fitSnap: null }
+  // The first screen opens at `HOME_SNAP` instead of the shared open stop.
+  if (opening === 'home')
+    return { points: [PEEK_SNAP, HOME_SNAP, WIDE_SNAP], fitStop: HOME_SNAP, fitSnap: null }
+
+  // A list, whose fit only ever lowers the open stop (`sheetOpening`).
+  if (opening === 'open') {
+    // Nothing shows above the last row, so the open stop and near full are dropped with it.
+    const shortSnap = typeof fit === 'number' && fit < SHEET_OPEN_PX ? `${fit}px` : null
+
+    return shortSnap === null
+      ? { points: SNAP_POINTS, fitStop: OPEN_SNAP, fitSnap: null }
+      : { points: [PEEK_SNAP, shortSnap], fitStop: shortSnap, fitSnap: shortSnap }
+  }
 
   // A fit at or below the open stop is no stop of its own: the sheet never opens lower than that.
   const fitPx = typeof fit === 'number' && fit > SHEET_OPEN_PX ? fit : null

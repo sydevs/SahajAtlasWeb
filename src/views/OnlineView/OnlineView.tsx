@@ -47,8 +47,9 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
     [framed, frameRegion],
   )
 
-  // The roll-up's title over the region it rolls up, from the rule its loading chrome reads too.
-  const { title, subtitle } = pageHeader('online', {
+  // The roll-up's title, naming its region, from the rule its loading chrome reads too. Inline, the
+  // page heading says the same, so it gives way there (`isPlace`).
+  const { title } = pageHeader('online', {
     t,
     place: region,
     countryName,
@@ -63,13 +64,8 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
 
   return (
     <>
-      {/* The region the roll-up belongs to. */}
-      <NavHeader
-        actions={<CalendarButton inlineOnly to={calendarPath} />}
-        subtitle={subtitle}
-        title={title}
-      />
-      <DrawerBody>
+      <NavHeader isPlace actions={<CalendarButton inlineOnly to={calendarPath} />} title={title} />
+      <DrawerBody fitSheet>
         <ActiveFilterChips />
         {events.length === 0 && hasActiveFilters(filters) ? (
           <FilterNotice kind="no-match" />

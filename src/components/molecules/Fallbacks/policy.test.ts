@@ -1,8 +1,8 @@
-import type { FallbackPolicy } from './Fallbacks'
+import type { FallbackPolicy } from './policy'
 
 import { describe, expect, it } from 'vitest'
 
-import { ERROR_POLICY, visibleActions } from './Fallbacks'
+import { ERROR_POLICY, visibleActions } from './policy'
 
 import { classifyError } from '@/lib/report'
 import { mockErrorKinds, mockErrors } from '@/mocks/errors'

@@ -1,3 +1,4 @@
+import { SHEET_OPEN_PX } from '../../src/config/responsive'
 import { SAHAJCLOUD_API_KEY } from '../../src/mocks/sahajcloud'
 import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 
@@ -43,6 +44,41 @@ test('Escape collapses the phone sheet to its peek, and Show more opens it again
 
   await expect(sheet).not.toHaveAttribute('data-sy-peek', '')
   await expect(showMore).toHaveCount(0)
+})
+
+// The fit is measured off the live body (`use-fit-snap.ts`) and handed to vaul as a stop, so only a
+// real browser shows the sheet landing on it.
+test('a short list opens at its last row, and a long one at the open stop', async ({ page }) => {
+  const atlas = page.locator('body')
+  const sheet = atlas.getByRole('dialog')
+  const shown = () =>
+    sheet.evaluate((el) => Math.round(innerHeight - el.getBoundingClientRect().top))
+
+  // The country page's three rows end below the open stop. The standalone page reads no route
+  // from its address, so the spec clicks its way in.
+  await page.goto(STANDALONE)
+  await sheet.getByRole('link', { name: /United Kingdom/ }).click()
+
+  const lastRow = sheet.getByRole('link', { name: /Add a class in United Kingdom/ })
+
+  await expect(lastRow).toBeVisible()
+  await expect.poll(shown).toBeLessThan(SHEET_OPEN_PX)
+
+  // No blank band under it: the row ends within the sheet's last few pixels.
+  const bottom = await lastRow.evaluate((el) => innerHeight - el.getBoundingClientRect().bottom)
+
+  expect(bottom).toBeGreaterThanOrEqual(0)
+  expect(bottom).toBeLessThan(24)
+
+  // The online roll-up runs past the open stop, so the map keeps its share above it.
+  await sheet.getByRole('link', { name: /Online classes/ }).click()
+  await expect(
+    atlas.getByRole('heading', {
+      name: en.online.place_title.replace('%{place}', 'United Kingdom'),
+      exact: true,
+    }),
+  ).toBeVisible()
+  await expect.poll(shown).toBe(SHEET_OPEN_PX)
 })
 
 test('Escape back from a country leaves the first screen open', async ({ page }) => {

@@ -12,9 +12,12 @@ const t = ((key: string, opts?: { title?: string; place?: string }) => {
     'common.chrome.back_to': `Back to ${opts?.title}`,
     'common.chrome.back_to_class': 'Back to class',
     'common.chrome.back_to_world_map': 'Back to the world map',
+    'common.chrome.back_to_all_classes': 'Back to all classes',
     'common.chrome.back_to_results_near': `Back to results near ${opts?.place}`,
     'search.chrome.title': 'Search',
     'online.title': 'Online classes',
+    'online.page_title': 'Online meditation classes',
+    'online.place_title': `Online meditation classes in ${opts?.place}`,
     'calendar.title': 'Calendar',
     'filters.chrome.title': 'Filters',
     'registration.form.reassurance': 'No account needed',
@@ -43,8 +46,16 @@ describe('backLabel', () => {
     ['/calendar', 'Back to Calendar'],
     ['/filters', 'Back to Filters'],
     ['/gb/online', 'Back to Online classes'],
+    ['/search?format=online', 'Back to Online classes'],
+    ['/search?q=Prague%2C+Czechia&format=online', 'Back to results near Prague'],
   ])('names %s as "%s"', (route, label) => {
     expect(backLabel(route, naming)).toBe(label)
+  })
+
+  it('names the first screen by what it shows: a world map, or inline the list of every class', () => {
+    expect(backLabel('/', naming)).toBe('Back to the world map')
+    expect(backLabel('/', { ...naming, inline: true })).toBe('Back to all classes')
+    expect(backLabel('/gb', { ...naming, inline: true })).toBe('Back to United Kingdom')
   })
 
   it('falls back to a readable slug, or a code, when the region cache has not been filled', () => {
@@ -95,14 +106,15 @@ describe('pageHeader', () => {
     ).toBe('United Kingdom')
   })
 
-  it('puts the region under the roll-up, and nothing where no region is known yet', () => {
+  it('names the region in the roll-up, and no place where none is known yet', () => {
     const place = { name: 'East Sussex', level: 'region' } as const
 
     expect(pageHeader('online', { t, place, countryName })).toEqual({
-      title: 'Online classes',
-      subtitle: 'East Sussex',
+      title: 'Online meditation classes in East Sussex',
     })
-    expect(pageHeader('online', { t, countryName }).subtitle).toBeUndefined()
+    expect(pageHeader('online', { t, countryName })).toEqual({
+      title: 'Online meditation classes',
+    })
   })
 
   it('gives the register form its own reassurance', () => {

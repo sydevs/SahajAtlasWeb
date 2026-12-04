@@ -18,14 +18,12 @@ import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence } from 'framer-motion'
-import clsx from 'clsx'
-import { X } from 'lucide-react'
 
 import { geojsonQuery, regionsQuery } from '@/config/api'
 import { useActorSelector } from '@/hooks/use-actor-selector'
 import { useExpansion } from '@/hooks/use-expansion'
+import { useLandingView } from '@/hooks/use-landing-view'
 import { useLocale } from '@/hooks/use-locale'
-import { Button } from '@/components/atoms/Button'
 import { Drawer, DrawerContent, DrawerSlotsProvider } from '@/components/atoms/Drawer'
 import { ResetErrorBoundary } from '@/components/molecules'
 import { ClientGate } from '@/config/client-gate'
@@ -58,7 +56,7 @@ import {
 } from '@/lib/shape'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
 import { SHOW_MAP_CLEARANCE, ShowMapButton, useFocusOnHide } from '@/views/ShowMapButton'
-import { wakesSheetLoop } from '@/views/DrawerStack/sheet-wake'
+import { listenForSheetMoves, wakesSheetLoop } from '@/views/DrawerStack/sheet-wake'
 import { submitSheetChrome } from '@/views/DrawerStack/submit-panel'
 import { ViewLayer } from '@/views/DrawerStack/ViewLayer'
 import {
@@ -155,35 +153,6 @@ function TopView({ entry, secondary }: { entry: StackEntry | null; secondary: Se
   }
 }
 
-/**
- * The expanded map's way back to the page: floating at the bottom middle of the map, which on a
- * bottom sheet means just above the sheet's live top edge (`--sy-sheet-top`, mirrored onto the
- * wrapper it renders in).
- */
-function CloseMapButton({ beside }: { beside: boolean }) {
-  const { t } = useLocale()
-  const { collapse } = useExpansion()
-
-  return (
-    <Button
-      className={clsx(
-        'fixed z-[45] -translate-x-1/2 rtl:translate-x-1/2',
-        // Beside a left panel, the middle of the MAP is the middle of what the panel leaves.
-        beside
-          ? 'start-[calc(50%+var(--sy-drawer-w,384px)/2)] bottom-6'
-          : 'start-1/2 top-[max(12px,calc(var(--sy-sheet-top,var(--sy-frame-h))-56px))]',
-      )}
-      radius="full"
-      size="sm"
-      variant="floating"
-      onClick={collapse}
-    >
-      <X size={16} />
-      {t('common.map.close')}
-    </Button>
-  )
-}
-
 // The whole drawer navigation, derived purely from the pathname. ONE persistent vaul
 // drawer holds the active (top) view. The sheet renders once — DrawerStack owns the
 // DrawerContent, and views are just its inner content. So navigating never remounts or
@@ -253,8 +222,6 @@ export function DrawerStack({
   // Whether the sheet leaves less than `MIN_MAP_STRIP_PX` of map above it, from the same loop.
   const [sheetTall, setSheetTall] = useState(false)
   const sheetOriginRef = useRef<HTMLDivElement>(null)
-  // The wrapper "Close map" renders in, which reads the sheet's live top off this mirror.
-  const floatRef = useRef<HTMLDivElement>(null)
   // The lazy components ARE the retry state — the boundary's reset swaps in fresh ones.
   // Same shape, and the same reasoning, as EventView's `EventDetails`.
   const [secondary, setSecondary] = useState(loadSecondaryViews)
@@ -317,7 +284,8 @@ export function DrawerStack({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `cachesFilled` is the re-read trigger for caches nothing here observes
   }, [queryClient, cachesFilled])
-  const step = useMemo(() => backStep(location, climb), [location, climb])
+  const landing = useLandingView()
+  const step = useMemo(() => backStep(location, { ...climb, landing }), [location, climb, landing])
   // The country on screen, kept through the routes that name none (search, calendar), so the
   // place search a country page opens stays in that country. The world view clears it.
   const setBrowsedCountry = useBrowsedCountry((s) => s.setCode)
@@ -334,18 +302,17 @@ export function DrawerStack({
   // How tall the top view opens on a phone (`sheetOpening` says why each one does).
   const opening = sheetOpening(top?.kind)
   const classView = top?.kind === 'event'
-  const fitsContent = opening === 'fit'
+  const followsContent = opening === 'fit' || opening === 'open'
   // Keys the open stop per class, so class B tapped after class A opens at B's own fit.
   const openedClass = classView ? location.pathname : null
-  const { fit, fold: measuredFold } = useFitSnap(canCollapse && fitsContent, location.pathname)
+  const { fit, fold: measuredFold } = useFitSnap(canCollapse && followsContent, location.pathname)
   const fold = classView ? (heldFoldPx(snap) ?? measuredFold) : null
-  const home = opening === 'home'
   const ladder = useMemo(
-    () => sheetLadder({ classView, fit, fold, home }),
-    [classView, fit, fold, home],
+    () => sheetLadder({ classView, fit, fold, opening }),
+    [classView, fit, fold, opening],
   )
   const { points: snapPoints } = ladder
-  const openSnap = fitsContent ? FIT_SNAP : home ? HOME_SNAP : OPEN_SNAP
+  const openSnap = followsContent ? FIT_SNAP : opening === 'home' ? HOME_SNAP : OPEN_SNAP
   const vaulSnap = resolveStop(ladder, snap)
   // A short window caps the pixel stops (`shortSheetCap`) only on the way to vaul, so
   // `snap` keeps naming the logical stop and everything that compares it stays as it is. The
@@ -383,19 +350,24 @@ export function DrawerStack({
   // the filters or the add-a-class flow, whose own footers hold the bottom of the screen.
   const showMap = cornerHidden && !NO_BUTTONS.has(top?.kind ?? '')
   const setCornerHidden = useMapCorner((s) => s.setHidden)
-  // A keyboard press of "Show map" lands on "Close map" once the sheet is down, or on the sheet.
-  const armShowMapFocus = useFocusOnHide(
-    showMap,
-    () =>
-      floatRef.current?.querySelector<HTMLElement>('button') ??
-      overlayContainer()?.querySelector<HTMLElement>('[data-vaul-drawer]'),
-  )
 
+  // ⚠ Before the focus hand-off below: effects run in order, and the corner shows the moment the
+  // store says so (`MapCorner`), so "Close map" in it can take focus in the same pass.
   useEffect(() => {
     setCornerHidden(cornerHidden)
 
     return () => setCornerHidden(false)
   }, [cornerHidden, setCornerHidden])
+
+  // A keyboard press of "Show map" lands on "Close map" once the sheet is down, or on the sheet.
+  const armShowMapFocus = useFocusOnHide(showMap, () => {
+    const dialog = overlayContainer()
+
+    return (
+      dialog?.querySelector<HTMLElement>('[data-sy-close-map]') ??
+      dialog?.querySelector<HTMLElement>('[data-vaul-drawer]')
+    )
+  })
 
   // Mirrors the active sheet's live top onto the sheet itself, every frame, so what reads it
   // tracks a drag without waiting for the snap to settle (map plus mobile only). It is what
@@ -492,7 +464,6 @@ export function DrawerStack({
           still = 0
           last = top
           sheet.style.setProperty('--sy-sheet-top', `${top}px`)
-          floatRef.current?.style.setProperty('--sy-sheet-top', `${top}px`)
           // One answer for the peek, from the live top rather than from the settled snap, so a
           // sheet dragged up fills in as it rises instead of when it lands. ViewLayer hides what
           // the peek cannot show off the attribute; the header's controls read `collapsed`, which
@@ -515,13 +486,12 @@ export function DrawerStack({
       raf = still > IDLE_FRAMES ? 0 : requestAnimationFrame(tick)
     }
 
-    // Only this widget's OWN events wake it. These listen on the host page's document,
-    // because `resize` and a composed pointer event both arrive there. So an unfiltered
-    // handler would restart the loop on any click anywhere on the embedding page, and on
-    // any CSS transition it runs — which on a transition-heavy host would mean the loop
-    // never parks at all. That would spend a third party's main-thread budget to solve a
-    // problem that belongs to this widget alone. `wakesSheetLoop` owns that filter, and
-    // why it reads the composed path rather than the target.
+    // Only this widget's OWN events wake it. The pointer listener sits on the host page's
+    // document, where a composed pointer event arrives (`listenForSheetMoves` says where the
+    // rest listen). So an unfiltered handler would restart the loop on any click anywhere on
+    // the embedding page, spending a third party's main-thread budget on a problem that
+    // belongs to this widget alone. `wakesSheetLoop` owns that filter, and why it reads the
+    // composed path rather than the target.
     const wake = (event?: Event) => {
       if (!wakesSheetLoop(event, sheet)) return
 
@@ -530,17 +500,12 @@ export function DrawerStack({
     }
 
     raf = requestAnimationFrame(tick)
-    // The three ways the top edge moves: a drag (no transition — vaul writes the
-    // transform per pointer event), a snap animation, and a viewport resize.
-    document.addEventListener('pointerdown', wake, true)
-    window.addEventListener('resize', wake)
-    document.addEventListener('transitionrun', wake, true)
+
+    const stopListening = listenForSheetMoves(overlayContainer() ?? document, wake)
 
     return () => {
       cancelAnimationFrame(raf)
-      document.removeEventListener('pointerdown', wake, true)
-      window.removeEventListener('resize', wake)
-      document.removeEventListener('transitionrun', wake, true)
+      stopListening()
     }
   }, [canCollapse])
 
@@ -791,13 +756,6 @@ export function DrawerStack({
               className="pointer-events-none fixed top-0 h-0 w-0"
             />
             {dimmed && <div aria-hidden className="fixed inset-0 z-30 bg-black/50" />}
-            {expanded && (
-              // A sheet standing tall over the map hides "Close map" with the map's own corner:
-              // there is no map left on screen for it to close, and "Show map" takes the bottom.
-              <div ref={floatRef} className={cornerHidden ? 'hidden' : 'contents'}>
-                <CloseMapButton beside={isWide && !wide} />
-              </div>
-            )}
             {showMap && (
               <ShowMapButton
                 onClick={(event) => {

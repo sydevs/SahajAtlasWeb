@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, it, expect } from 'vitest'
 
-import { Checkbox } from './Checkbox'
+import { Checkbox, switchSurface } from './Checkbox'
 
 // Node-only SSR-markup assertions (see `docs/testing.md`). The disabled
 // styling is pure CSS, hung off Radix's `data-disabled` attribute. So this spec
@@ -28,6 +28,18 @@ describe('Checkbox', () => {
     // The box fills when unchecked. So "off and disabled" is not a fainter plain box.
     expect(html).toContain('data-[disabled]:bg-gray-4')
   })
+
+  // The knob slides by `translate`, which knows no direction: right to left, it sat off the track.
+  it.each(['xs', 'sm', 'md'] as const)(
+    'mirrors the %s knob’s slide in a right-to-left language',
+    (size) => {
+      const thumb = switchSurface({ size }).thumb().split(' ')
+      const across = thumb.find((c) => c.startsWith('data-[state=checked]:translate-x-'))
+
+      expect(thumb).toContain('rtl:-translate-x-[2px]')
+      expect(thumb).toContain(`rtl:${across?.replace('translate-x-', '-translate-x-')}`)
+    },
+  )
 
   it('leaves the attribute off an enabled control', () => {
     const html = renderToStaticMarkup(<Checkbox checked color="primary" />)

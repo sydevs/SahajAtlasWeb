@@ -296,6 +296,11 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   on a class alike, and the content takes what it leaves. ⚠ **A class's aside caps the map's
   HEIGHT and never its track** (`--sy-aside-h`): the aside arrives with the class, and a track
   reading it would widen the content column under the reader as the class loaded.
+- **Under the host's header, the widget paints its own background once it has scrolled up there**
+  (`HeaderBackdrop`, `InlineEmbedView`, whose own JSDoc holds the mechanism). Two things the code
+  cannot say: the bands keep their place, because following the header live made them jump; and the
+  strip sits behind any header that sets a z-index, which the widget's `isolate` box cannot
+  outrank.
 - **Inline, the widget keeps 24px clear of what is above it**, a host header included, outside
   the box so its container queries still measure the box. Not where `boxed`, and not in a frame
   (no host element), which has no header to clear.
@@ -305,7 +310,7 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   runs to the window's left or right edge, as Wix and wemeditate.com's own page did — the box keeps 16px off
   the window's sides on a phone and 24px on a wider page (`useHostGutter`). The host's background shows through only where it is
   a gentle step from our own white in light mode, or our black in dark: within ΔE2000 10 of our
-  step 1 (`nearOwnBackground`; `useHostSurface`, `host-surface.ts`, reading what the page paints
+  step 1 (`nearOwnBackground`; `hostBackground`, `config/theme/host-background.ts`, reading what the page paints
   under the box's top with `elementsFromPoint`, which reaches the sibling layer a site builder paints
   its background in — Wix's `<wix-bg-image>` — and every ancestor out through the shadow root
   while the box is off screen). Warm grey shows through on the light theme; teal, and
@@ -316,8 +321,9 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   (`--sy-surface`). Anywhere else, or where the page
   paints an image or gradient behind it, the box takes the theme's own background, rounded, with
   24px of padding to sit apart from the page. It is read again when the host restyles any element
-  the widget sits in (an observer on each ancestor's class and style) or the OS colour scheme
-  flips. `useInlineBox` is that box, for `InlineLayout` and the view
+  the widget sits in (an observer on each ancestor's class, style and theme attributes) or the OS
+  colour scheme flips: `watchHostBackground`, which the embed's `auto` theme reads by too, so the
+  two cannot drift. `useInlineBox` is that box, for `InlineLayout` and the view
   stories alike.
 - **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
   z-index inside it — a sticky band, a pressed toggle — paints over the host's sticky header.
@@ -340,9 +346,10 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
 - **"Show map" floats over a list in one column** (`ShowMapButton`), on the views that filter
   (not a class, its sign-up, the filters or the add-a-class flow). Inline it shows once the map
   strip has scrolled out of view above the list (`useMapScrolledAway`, an IntersectionObserver
-  under the host's header); it is sticky at the column's foot, so it stops where the widget ends
-  and takes its own room there. Pressing it scrolls the page to the widget's top, then opens the
-  expanded map. Over a phone sheet, see the expanded dialog below.
+  under the host's header), and stays until the column's foot comes on screen; a list that ends
+  within a screen of its map, a flick away, never shows it. It is sticky at the column's foot, so
+  it stops where the widget ends and takes its own room there. Pressing it scrolls the page to the
+  widget's top, then opens the expanded map. Over a phone sheet, see the expanded dialog below.
 - **The inline map is a still picture** (`MapLayer onTap`): every gesture handler off, no pin
   hover, no tab stop, a `zoom-in` cursor, and a tap anywhere does what "Expand map" does, on every
   device. ⚠ Through
@@ -380,8 +387,10 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   `useGrowHost` overrides the element's height rule and gives it back; `boxed` is its answer where
   an ancestor clips what grows, and WeMeditate's `/map` shell is the case that exists for.
   `headerOffset` says where the host's header ends, and `hostHeading` makes the page heading an
-  `h2` under a host `h1`, left out on the view the widget opened on (`InlineLayout`'s
-  `initialView`, followed through the home redirect's replace) but on a class or a calendar. A
+  `h2` under a host `h1`, left out on the view the HOST opened the widget on (`useLandingView`,
+  followed through the home redirect's replace; null for a visitor's link, which is any first
+  route but the root and the host's own `atlas` default) but on a class or a calendar. `backStep`
+  treats that view as a root, so Back is left out there too. A
   host `h1` hidden from everyone (Wix hides one with `visibility: hidden`) does not count; one
   hidden only visually (`sr-only`) keeps ours an `h2`, but never left out. `useTooSmall` answers whether the box is too small to browse in (`fit.ts`
   holds the floor): then the view shows its heading and "Expand map" alone, and the box goes on
@@ -389,12 +398,13 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
 - **The expanded dialog is module-private in `InlineEmbedView`.** It publishes itself as the
   app's portal target, needs `contain: layout`, and has one caller, so it is not an atom;
   `Modal` stays the generic dialog. It starts below the host's header rather than over it, and
-  its visible exit is `DrawerStack`'s "Close map", floating above the sheet's live top; it hides
-  while the phone sheet stands tall over the map (`cornerHidden`), where "Show map" lowers the
-  sheet to its peek and its list to its top instead, handing keyboard focus to "Close map"
-  (`useFocusOnHide`). Closing the dialog focuses its opener, or
-  the page heading where that is gone (`fallbackFocus`), as "Show map" is. Behind
-  it, the inline column sits in a hidden `<Activity>`: its effects would otherwise frame a map
+  its visible exit is "Close map", a round × in the map's top-right corner above the credits
+  (`CornerControls` in `FullInterface`), the corner kept for it by the filter buttons sitting
+  across the top middle of the map (`TopFilters`); it hides with that corner while the phone
+  sheet stands tall over the map (`cornerHidden`), where "Show map" lowers the sheet to its peek
+  and its list to its top instead, handing keyboard focus to "Close map" (`useFocusOnHide`).
+  Closing the dialog focuses its opener, or the page heading where that is gone
+  (`fallbackFocus`), as "Show map" is. Behind it, the inline column sits in a hidden `<Activity>`: its effects would otherwise frame a map
   that is not there and write the stores the expanded map reads, and Radix's `hideOthers` skips
   any subtree holding a live region. The content keeps its height while hidden, so the page
   does not move under the modal.
@@ -417,7 +427,10 @@ Mapbox's WebGL canvas is such a layer. On sahajayoga.bg's 640px embed, iOS Safar
 lagging its box, then vanishing, while the page scrolled. Layout was correct the whole time, so
 neither `getBoundingClientRect` nor a Playwright WebKit screenshot shows the bug. Only a real
 touch scroll on a device does. So the inline map's box carries it; the dialog is itself `fixed`,
-so the clip under it cannot go stale.
+so the clip under it cannot go stale. The inline map's own layer is also `absolute`, not `fixed`
+(`MapLayer inBox`): with the canvas fixed, the map's controls still vanished top first as
+sahajayoga.ca's page scrolled — the credits, then "Expand map" and the wordmark — so no fixed
+ancestor is left in a box that scrolls.
 
 ⚠ **`contain: layout` must never go on the scope root, and this rule does not
 change.** Same mechanism, opposite direction: on the root it would re-parent the

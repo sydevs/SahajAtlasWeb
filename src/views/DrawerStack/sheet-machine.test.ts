@@ -46,7 +46,7 @@ describe('a new searched place', () => {
 
   it.each([WIDE_SNAP, '440px', FIT_SNAP])('leaves a sheet at %s where the visitor put it', (at) => {
     const { store, snap } = sheet(view('fit', FIT_SNAP))
-    const ladder = sheetLadder({ classView: true, fit: 600, fold: 440 })
+    const ladder = sheetLadder({ classView: true, fit: 600, fold: 440, opening: 'fit' })
 
     store.send({ type: 'VAUL_SNAP', next: at, ladder, cap: null, openSnap: FIT_SNAP })
     const before = snap()
@@ -57,7 +57,7 @@ describe('a new searched place', () => {
 })
 
 describe("vaul's reset after its own close", () => {
-  const ladder = sheetLadder({ classView: false, fit: 500, fold: null })
+  const ladder = sheetLadder({ classView: false, fit: 500, fold: null, opening: 'tall' })
   const echo = (next = PEEK_SNAP): SheetEvent => ({
     type: 'VAUL_SNAP',
     next,
@@ -116,7 +116,7 @@ describe('the header toggle', () => {
 })
 
 describe('onVaulSnap', () => {
-  const filters = sheetLadder({ classView: false, fit: 600, fold: null })
+  const filters = sheetLadder({ classView: false, fit: 600, fold: null, opening: 'fit' })
   const echo = { ladder: filters, cap: null, openSnap: FIT_SNAP }
 
   it('keeps the fit token through an echo of the stop it resolved to', () => {
@@ -124,7 +124,7 @@ describe('onVaulSnap', () => {
   })
 
   it('keeps the fit token through an echo of a fit that is no px stop of its own', () => {
-    const full = sheetLadder({ classView: false, fit: 'full', fold: null })
+    const full = sheetLadder({ classView: false, fit: 'full', fold: null, opening: 'tall' })
 
     expect(
       onVaulSnap(FIT_SNAP, { ladder: full, cap: null, openSnap: FIT_SNAP, next: WIDE_SNAP }),
@@ -139,7 +139,7 @@ describe('onVaulSnap', () => {
     expect(onVaulSnap(FIT_SNAP, { ...echo, next: OPEN_SNAP })).toBe(OPEN_SNAP)
     expect(
       onVaulSnap(FIT_SNAP, {
-        ladder: sheetLadder({ classView: true, fit: 600, fold: 440 }),
+        ladder: sheetLadder({ classView: true, fit: 600, fold: 440, opening: 'fit' }),
         cap: null,
         openSnap: FIT_SNAP,
         next: '440px',
@@ -161,7 +161,7 @@ describe('onVaulSnap', () => {
     })
 
     it('takes the cap literally when it is a real rung', () => {
-      const ladder = sheetLadder({ classView: false, fit: 500, fold: null })
+      const ladder = sheetLadder({ classView: false, fit: 500, fold: null, opening: 'tall' })
 
       expect(onVaulSnap(PEEK_SNAP, { ...capped, ladder })).toBe(FIT_SNAP)
     })

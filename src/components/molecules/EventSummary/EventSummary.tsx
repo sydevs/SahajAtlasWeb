@@ -13,7 +13,10 @@ const summary = tv({
     base: 'flex min-w-0 flex-col gap-1',
     title: 'text-lg',
     // Inline in the title, so no 44px touch floor: the tag is a label, not a control.
-    online: 'ms-2 -translate-y-px align-middle pointer-coarse:min-h-0',
+    // ⚠ `inline`, not the chip's `inline-flex`: Safari's line clamp draws "…" after an atomic box
+    // that ends the last line, though nothing was cut. `whitespace-nowrap` keeps a two-word label
+    // from breaking across lines now that it flows as text.
+    online: 'ms-2 inline align-middle whitespace-nowrap',
   },
   variants: {
     // A list clamps the title to keep rows even. A boxed summary is the one class on screen, so

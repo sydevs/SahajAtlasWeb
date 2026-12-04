@@ -217,12 +217,14 @@ describe('what is checked in', () => {
 
   // A record that parses but no longer matches is the failure this is for: types that were
   // edited by hand, or fetched some other way, while the record still names the old commit.
-  //
-  // ⚠ Skipped while no record is checked in. `pnpm types:cms --record` starts one, and must wait
-  // for the shared re-sync to commit it: `docs/rules/data-layer.md`.
+  // A missing record fails too: skipping on one would let a deleted record turn the check off.
   const record = readProvenance()
 
-  it.skipIf(record === null)('has a record that describes exactly those files', () => {
+  it('has a record that describes exactly those files', () => {
+    expect(
+      record,
+      'No provenance.json is checked in. `pnpm types:cms --record` writes one.',
+    ).not.toBeNull()
     expect(
       describesSnapshot(record, readSnapshot()),
       'src/types/payload/ no longer matches its provenance.json. Regenerate both with `pnpm types:cms`, and commit them together.',

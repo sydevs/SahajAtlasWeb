@@ -4,7 +4,6 @@ import {
   Activity,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -25,6 +24,7 @@ import { useReportModal } from '@/config/store'
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
 import { usePaddingState } from '@/hooks/use-mapbox'
 import { useLocale } from '@/hooks/use-locale'
+import { LandingViewContext, useLandingView, useTrackLandingView } from '@/hooks/use-landing-view'
 import { usePlaceName } from '@/hooks/use-place-name'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { useElementHeight, useMeasured } from '@/hooks/use-measured'
@@ -37,6 +37,7 @@ import { fallbackUrl } from '@/lib/fallback-url'
 import { publishFit } from '@/lib/readiness'
 import { reportIntegrationWarning } from '@/lib/report'
 import { setFrame, widgetOverlayContainer } from '@/lib/overlay'
+import { isOnlineResults } from '@/lib/shape/filters'
 import { resolveStack, type StackEntry } from '@/lib/shape/path'
 import { DrawerStack } from '@/views/DrawerStack/DrawerStack'
 import {
@@ -48,6 +49,7 @@ import {
 } from '@/views/FullInterface'
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
 import { headingPlace } from '@/views/InlineEmbedView/heading-place'
+import { onlineTitle } from '@/views/nav-names'
 import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
 import {
   InlineAboveProvider,
@@ -86,26 +88,32 @@ import { useHostRamps, useHostSurface } from '@/views/InlineEmbedView/host-surfa
  * ("Friday Morning Meditation in Cambridge"), so the page has one title for it; a venue keeps its
  * own name as the panel's smaller heading below. On a calendar, the calendar of its place ("Upcoming free meditation classes in London"), which the
  * view's own title gives way to. It is the page's `h1` only where the host's page has none of its
- * own (`hostHeading`). Where it has one on screen, that one titles the view the widget opened on
- * (`initialView`), so the heading is left out there and is an `h2` everywhere else; a class and a
- * calendar keep theirs, which the host's title does not name. Where the host's is visually hidden,
- * ours is an `h2` that always shows, so the page still reads a title.
+ * own (`hostHeading`). Where it has one on screen, that one titles the view the HOST opened the
+ * widget on (`useLandingView`; never a visitor's shared link), so the heading is left out there and
+ * is an `h2` everywhere else; a class and a calendar keep theirs, which the host's title does not
+ * name. Where the host's is visually hidden, ours is an `h2` that always shows, so the page still
+ * reads a title.
  */
-export function PlaceHeading({ initialView }: { initialView?: string }) {
+export function PlaceHeading() {
   const { t, countryName, locale } = useLocale()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { data: tree } = useQuery(regionsQuery())
   const stack = resolveStack(pathname)
+  const top = stack.at(-1)
   const classId = stack.filter((entry) => entry.kind === 'event').at(-1)
   const calendar = stack.some((entry) => entry.kind === 'calendar')
   // The calendar's place rides in its filters, not its path.
   const filters = useEventFilters()
+  // The first screen's "Online classes" row opens the results narrowed to online, with no place
+  // searched; `<place>/online` is a place's own roll-up, its drawer title giving way to this.
+  const onlineResults = top?.kind === 'search' && isOnlineResults(new URLSearchParams(search))
   const calendarPlace = usePlaceName(calendar ? filters.region : null)
   const { data: event } = useQuery({
     ...eventQuery(classId?.kind === 'event' ? classId.id : 0, locale),
     enabled: classId?.kind === 'event',
   })
   const [hostTitle] = useState(() => hostHeading(hostElement()))
+  const landing = useLandingView()
   const Heading = hostTitle ? 'h2' : 'h1'
 
   const place = useMemo(
@@ -113,7 +121,7 @@ export function PlaceHeading({ initialView }: { initialView?: string }) {
     [pathname, tree, countryName],
   )
 
-  if (hostTitle === 'seen' && pathname === initialView && !classId && !calendar) return null
+  if (hostTitle === 'seen' && pathname === landing && !classId && !calendar) return null
 
   let title: string
 
@@ -123,6 +131,8 @@ export function PlaceHeading({ initialView }: { initialView?: string }) {
       : t('calendar.page_title')
   } else if (classId && event) {
     title = place ? t('event.display.title_in_place', { title: event.title, place }) : event.title
+  } else if (onlineResults || top?.kind === 'online') {
+    title = onlineTitle(t, place)
   } else {
     title = place ? t('countries.place_title', { place }) : t('countries.title')
   }
@@ -322,6 +332,7 @@ function InlineMap({ controls }: { controls: ReactNode }) {
 
   return (
     <MapLayer
+      inBox
       action={<ExpandButton />}
       addClass={false}
       controls={controls}
@@ -451,10 +462,18 @@ export function InlineColumns({
   // The square also leaves room for the heading row, so the whole of it — "Expand map" included —
   // is on screen where the widget starts at the top of the page. Stacked, nothing reads it.
   const headingHeight = useElementHeight(hasMap && sideBySide ? headingRow : null)
-  // One column only, on a list: "Show map" while the map strip has scrolled out of view above it.
+  // One column only, on a list: "Show map" while the map strip has scrolled out of view above it
+  // and until the list's foot comes on screen (`useMapScrolledAway`).
   const [mapBox, setMapBox] = useState<HTMLDivElement | null>(null)
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
-  const mapAway = useMapScrolledAway(mapBox, column, top, hasMap && filtering && !sideBySide)
+  const [columnEnd, setColumnEnd] = useState<HTMLDivElement | null>(null)
+  const mapAway = useMapScrolledAway(
+    mapBox,
+    column,
+    columnEnd,
+    top,
+    hasMap && filtering && !sideBySide,
+  )
   const expandMap = useExpandMap()
   // The toolbar's row is laid out: a view it filters, and no side panel wide enough to take its
   // place (`@min-sy-panel:hidden` below). Where it is not, a view's Calendar or List stays in its
@@ -499,7 +518,10 @@ export function InlineColumns({
         } as CSSProperties
       }
     >
-      <div ref={setHeadingRow} className="col-span-full min-w-0">
+      <div
+        ref={setHeadingRow}
+        className="col-span-full min-w-0 scroll-mt-[var(--sy-stick-top,0px)]"
+      >
         <div ref={setAbove} className="px-gutter empty:hidden" />
         {heading}
       </div>
@@ -543,8 +565,8 @@ export function InlineColumns({
             )}
             <div
               ref={setMapBox}
-              // ⚠ `contain: layout` makes this box the containing block for the canvas, which is
-              // fixed. `transform-gpu` gives WebKit's compositor the same box to clip it to (#424).
+              // ⚠ `contain: layout` and `transform-gpu` give WebKit's compositor this box to clip the
+              // map's composited layers to, beside its layer being absolute (`MapLayer inBox`, #424).
               className={clsx(
                 // ⚠ `w-full`: with an auto width, the box carries the height cap over to the width
                 // and shrinks back into a smaller square, leaving its track half empty. So the aside
@@ -585,6 +607,7 @@ export function InlineColumns({
             </InlineToolsProvider>
           </InlineAsideProvider>
         </InlineAboveProvider>
+        <div ref={setColumnEnd} aria-hidden />
         {mapAway && (
           <ShowMapButton
             sticky
@@ -648,6 +671,57 @@ export function useInlineBox(box: HTMLElement | null) {
   }
 }
 
+/**
+ * The widget's own background under the host's header, across the box, once the box has scrolled
+ * up under it. A header that fades out on scroll (Wix's "Fades out") would otherwise leave the
+ * sticky bands floating below a strip of the list scrolling past; behind a header that shows, it is
+ * never seen. It sits just above its own place, so it takes no room, and it stays invisible until
+ * it sticks: at rest it would paint over the host's page above the widget.
+ * ⚠ Its parent must contain its margin (`flow-root`), or it collapses through and the content
+ * measures short of the element, which `useGrowHost` reads as a host that clips.
+ */
+function HeaderBackdrop({ top }: { top: number }) {
+  const [strip, setStrip] = useState<HTMLDivElement | null>(null)
+  const [stuck, setStuck] = useState(false)
+  // As tall as what sticks stands below: the header, and the 16px under it.
+  const height = top + 16
+
+  useEffect(() => {
+    const win = strip?.ownerDocument.defaultView
+
+    if (!strip || !win?.IntersectionObserver) return
+    // Stuck at the window's top edge, the margin clips its first pixel; at rest it is whole.
+    const observer = new win.IntersectionObserver(
+      ([entry]) => setStuck(entry.intersectionRatio < 1 && entry.boundingClientRect.top < 1),
+      { rootMargin: '-1px 0px 0px 0px', threshold: 1 },
+    )
+
+    observer.observe(strip)
+
+    return () => observer.disconnect()
+  }, [strip])
+
+  if (!top) return null
+
+  return (
+    <div
+      ref={setStrip}
+      aria-hidden
+      className={clsx(
+        // `z-[2]`: over the rows scrolling under it, level with the sticky bands that follow it.
+        'pointer-events-none sticky top-0 z-[2] bg-(--sy-surface,var(--color-background))',
+        !stuck && 'invisible',
+      )}
+      style={{
+        height,
+        marginTop: -height,
+        // Across a framed box's padding too.
+        marginInline: 'calc(var(--sy-box-pad, 0px) * -1)',
+      }}
+    />
+  )
+}
+
 function InlineLayout() {
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
@@ -656,19 +730,15 @@ function InlineLayout() {
   const host = useMemo(hostElement, [])
   const gutter = useHostGutter(host)
   const [box, setBox] = useState<HTMLDivElement | null>(null)
-  // Without a host element (the standalone page framed, a component library's story), the header
-  // is looked for outside the widget's own box.
-  const stickTop = useHeaderOffset(host ?? box, 'stuck')
   const [content, setContent] = useState<HTMLDivElement | null>(null)
   const boxed = useGrowHost(host, content)
+  // Without a host element (the standalone page framed, a component library's story), the header
+  // is looked for outside the widget's own box. Boxed, nothing sticks below it.
+  const stickTop = useHeaderOffset(host ?? box, 'stuck', !boxed)
   const small = useTooSmall(box, boxed)
   const inlineBox = useInlineBox(box)
   const heading = useRef<HTMLDivElement>(null)
   const lastPath = useRef(pathname)
-  // The view the widget opened on, which a host's own `h1` titles (`PlaceHeading`): followed
-  // through the replaces that settle it (the home redirect) until the visitor first moves.
-  const [initialView, setInitialView] = useState(pathname)
-  const moved = useRef(false)
   // Whether a navigation since the heading was last placed opened a view. A replace — the home
   // redirect, a filter — opens none, but one after a push in the expanded map must not hide it.
   const opened = useRef(false)
@@ -685,13 +755,6 @@ function InlineLayout() {
   }, [small])
   useEffect(() => () => publishFit(undefined), [])
 
-  useLayoutEffect(() => {
-    if (moved.current || pathname === initialView) return
-    if (navigationType === 'REPLACE') setInitialView(pathname)
-    else moved.current = true
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- each path change is read once, with the navigation that made it
-  }, [pathname])
-
   // A new view starts at its own top: opening a city from the bottom of a long list would
   // otherwise leave the visitor looking at the middle of the next page. A view reached in the
   // expanded map is waiting when it closes, so the path is held until then.
@@ -703,7 +766,8 @@ function InlineLayout() {
     if (!opened.current) return
     opened.current = false
 
-    const element = heading.current
+    // The heading's own row, which the way back shares: both must come into view together.
+    const element = heading.current?.parentElement
 
     if (element && element.getBoundingClientRect().top < top) element.scrollIntoView()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a navigation, or closing the map after one, is the only trigger
@@ -727,22 +791,20 @@ function InlineLayout() {
           {small ? (
             // Too small to browse in: the place, and the way to an atlas that fits.
             <div ref={setContent} className="flex flex-col items-start gap-3">
-              <PlaceHeading initialView={initialView} />
+              <PlaceHeading />
               <ExpandButton />
             </div>
           ) : (
-            <div ref={setContent} style={{ minHeight: pinnedHeight }}>
+            // `flow-root`: the backdrop's negative margin stays inside, rather than collapsing
+            // through and shrinking the content `useGrowHost` measures against the element.
+            <div ref={setContent} className="flow-root" style={{ minHeight: pinnedHeight }}>
+              {!expanded && <HeaderBackdrop top={top} />}
               <MapProviders inline>
                 <InlineColumns
                   heading={
                     // `tabIndex={-1}`: the expanded map's fallback focus target on close.
-                    <div
-                      ref={heading}
-                      className="px-gutter outline-none"
-                      style={{ scrollMarginTop: top + 16 }}
-                      tabIndex={-1}
-                    >
-                      <PlaceHeading initialView={initialView} />
+                    <div ref={heading} className="px-gutter outline-none" tabIndex={-1}>
+                      <PlaceHeading />
                     </div>
                   }
                   // The expanded dialog runs its own map, and two maps would fight over the one
@@ -774,11 +836,14 @@ function InlineLayout() {
 
 function InlineEmbedView(props: InterfaceProps) {
   useInterfaceBoot(props)
+  const landing = useTrackLandingView()
 
   return (
-    <LocalExpansionProvider>
-      <InlineLayout />
-    </LocalExpansionProvider>
+    <LandingViewContext.Provider value={landing}>
+      <LocalExpansionProvider>
+        <InlineLayout />
+      </LocalExpansionProvider>
+    </LandingViewContext.Provider>
   )
 }
 

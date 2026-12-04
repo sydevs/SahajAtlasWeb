@@ -3,6 +3,7 @@ import type { StackEntry } from '@/lib/shape'
 import type { RegionLevel } from '@/types'
 
 import {
+  isOnlineResults,
   ownSubtitle,
   placeName,
   resolveStack,
@@ -45,6 +46,8 @@ export type NavNaming = {
    * shows, known before the region tree arrives, so a deep link never reads "GB" meanwhile.
    */
   countryName?: (code: string) => string | undefined
+  /** In the inline embed, whose first screen is the list of every class rather than a world map. */
+  inline?: boolean
 }
 
 /** The place a page is about, in whatever shape its caller already holds it: a node of the
@@ -80,10 +83,7 @@ export function pageHeader(
     case 'region':
       return { title: placeName(place, countryName), subtitle: ownSubtitle(place) }
     case 'online':
-      return {
-        title: t('online.title'),
-        subtitle: placeName(place, countryName),
-      }
+      return { title: onlineTitle(t, placeName(place, countryName)) }
     case 'register':
       return {
         title: t('registration.form.title'),
@@ -105,6 +105,10 @@ export function pageHeader(
   }
 }
 
+/** An online page's heading, naming its place where it has one. The inline heading says it too. */
+export const onlineTitle = (t: NavTranslate, place?: string) =>
+  place ? t('online.place_title', { place }) : t('online.page_title')
+
 /** The name of one stack entry, or `undefined` where nothing true is known. */
 function entryName(entry: StackEntry, naming: NavNaming): string | undefined {
   const { t, regionNode, countryName } = naming
@@ -115,6 +119,8 @@ function entryName(entry: StackEntry, naming: NavNaming): string | undefined {
   // A class is named by `backLabel`, and `register` is a leaf, so neither can be somewhere to
   // go back to.
   if (entry.kind === 'event' || entry.kind === 'register') return undefined
+  // Back names the short form its row on the list did, not the page's full heading.
+  if (entry.kind === 'online') return t('online.title')
 
   return pageHeader(entry.kind, { t }).title
 }
@@ -130,12 +136,18 @@ export function backLabel(route: string, naming: NavNaming): string {
   const entry = resolveStack(pathname).at(-1)
   const { t } = naming
 
-  if (!entry) return t('common.chrome.back_to_world_map')
+  if (!entry)
+    return t(
+      naming.inline ? 'common.chrome.back_to_all_classes' : 'common.chrome.back_to_world_map',
+    )
 
   if (entry.kind === 'search') {
-    const place = searchedPlaceName(new URLSearchParams(query).get('q'))
+    const params = new URLSearchParams(query)
+    const place = searchedPlaceName(params.get('q'))
 
     if (place) return t('common.chrome.back_to_results_near', { place })
+    // The first screen's "Online classes" row opens the results narrowed to online.
+    if (isOnlineResults(params)) return t('common.chrome.back_to', { title: t('online.title') })
   }
 
   // Only Register goes back to a class, which is still on screen behind it.

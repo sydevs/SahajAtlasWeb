@@ -38,18 +38,14 @@ import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { hasMapPoint } from '@/lib/camera'
 import { geocodeBounds, geocodeCountryCode, geocodeRegionIds } from '@/lib/geocode'
 import { atlasError } from '@/lib/report'
-import {
-  guessedPlace,
-  hasActivePlaceSearch,
-  locationLineHere,
-  shouldShowGeolocationPrompt,
-} from '@/lib/geolocation'
+import { guessedPlace, locationLineHere, shouldShowGeolocationPrompt } from '@/lib/geolocation'
 import {
   type EventFilters,
   ancestorSlugs,
   atlasDepth,
   cameFrom,
   filtersFromParams,
+  hasActivePlaceSearch,
   isCanonicalPath,
   isOnline,
   placeSearchPath,
@@ -66,7 +62,8 @@ import {
 // every transition.
 export type DrawerControl = {
   /**
-   * Where `dismiss()` lands, as a route with its query, for Back to name. Unset at the root,
+   * Where `dismiss()` lands, as a route with its query, for Back to name. Unset at the root, and
+   * on the view the host opened the widget on unless in-widget history leads back (`backStep`),
    * where there is nowhere to go and `navigate(-1)` would take the HOST page back, so the
    * error/loading chrome offers no dead control (issue #89). Unset under the filter overlay too,
    * whose X is the way out until it closes.

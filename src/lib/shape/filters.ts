@@ -4,6 +4,7 @@ import { DateTime } from 'luxon'
 
 import { eventTimeZone } from './event'
 import { type RegionTreeNode, indexRegions, subtreeIds } from './hierarchy'
+import { isDate } from './iso'
 
 /**
  * The event-filter model, shared by the SearchFilters panel, the URL filter codec
@@ -454,10 +455,7 @@ const parseDates = (value: string | null): DateRange => {
   const clamp = (raw: string | undefined): string | null => {
     if (!raw) return null
 
-    // Rejects anything but a canonical calendar date (`toISODate` round-trips it).
-    const date = DateTime.fromISO(raw, { zone: 'utc' })
-
-    if (!date.isValid || date.toISODate() !== raw) return null
+    if (!isDate(raw)) return null
     if (raw < min) return min
     if (raw > max) return max
 
@@ -519,3 +517,15 @@ export const filtersToParams = (filters: EventFilters, base?: URLSearchParams): 
 
   return params
 }
+
+/** The searched-place params (`?center`/`?q`): the place a results page is scoped to, if any. */
+export const hasActivePlaceSearch = (params: URLSearchParams): boolean =>
+  params.has('center') || params.has('q')
+
+/**
+ * Whether a results query is the online classes in their own right — narrowed to online, with no
+ * place searched — rather than a place's classes that happen to be online. The row that opens it,
+ * the heading over it and the Back label to it each ask this, so none can drift from the others.
+ */
+export const isOnlineResults = (params: URLSearchParams): boolean =>
+  params.get('format') === 'online' && !hasActivePlaceSearch(params)

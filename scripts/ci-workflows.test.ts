@@ -520,10 +520,16 @@ describe("ci.yml's gate job, on the unit lane", () => {
     expect(readRepoSource('.gitignore').split('\n')).toContain(directory)
   })
 
-  // The step above is also the unit lane, so one threshold turns a coverage figure into a red
-  // gate that no spec caused — and one set under today's figures does it on a later pull request.
-  it('fails on no coverage figure', () => {
-    expect(readRepoSource('vitest.config.ts')).not.toMatch(/['"]?thresholds['"]?\s*:/)
+  // The floor fails that same step. `autoUpdate` would rewrite the config from whichever run
+  // made it, CI's included, so a floor could fall without a reviewer seeing it move.
+  it('gates every figure on a floor that only a commit moves', () => {
+    const config = readRepoSource('vitest.config.ts')
+    const floor = match(config, /thresholds: \{([^}]*)\}/)
+
+    for (const metric of ['statements', 'branches', 'functions', 'lines']) {
+      expect(floor).toMatch(new RegExp(`\\b${metric}: \\d+\\b`))
+    }
+    expect(config).not.toContain('autoUpdate')
   })
 })
 
@@ -593,11 +599,10 @@ describe("ci.yml's gate job, on formatting", () => {
 describe('the Node release every lane installs', () => {
   const pinned = match(readRepoSource('.node-version'), /^(\d+\.\d+\.\d+)\s*$/)
 
-  // ⚠ This holds the pin against THIS repo's own declaration, whatever form it takes, and pnpm
-  // warns against every `engines.node` in the installed tree. What nothing here holds is the
-  // declaration against those: it is `payload@3.92.1`'s `^22.23.4 || >=24.22.1`, the tree's
-  // strictest range, copied across by hand. Re-read that range when either value moves — a
-  // declaration wider than it admits an engine a dependency refuses, and the warning returns.
+  // ⚠ This holds the pin against THIS repo's own declaration, whatever form it takes. Every other
+  // `engines.node` in the tree is the install's to hold: `.npmrc`'s `engine-strict` fails it on a
+  // release any of them refuses, naming the package, where pnpm otherwise only warns (#598). A pin
+  // the declaration admits and a dependency refuses therefore reds every lane's install, not this.
   it('names a release that satisfies the engines.node package.json declares', () => {
     const declared: string = readPackage().engines.node
 

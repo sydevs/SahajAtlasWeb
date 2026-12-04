@@ -61,6 +61,40 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The view you open the atlas on has no Back button.** ([#620]) It is the place your page chose
+  — your `atlas` default, or your home region — so Back there led out of it, to its country or the
+  world list. Every view a visitor reaches from it still has one, and so does a view a visitor's
+  own link opened. The heading left out under your own `<h1>` follows the same rule, so a
+  visitor's link to another view now shows it.
+- **An embedded atlas picks light or dark to match your page.** By default (`theme=auto`) it now
+  reads the colour your page paints behind `<sahaj-atlas>` and takes whichever of its two themes is
+  nearer, so a white page gets the light atlas whatever the visitor's system setting. It reads the
+  page again when your site restyles anything the atlas sits in, as a site's own dark mode does.
+  Where it cannot read one colour — an image or a gradient behind it, or a colour written in a
+  form it does not parse — and in an iframe, which cannot see your page, it still follows the
+  visitor's system setting. `theme=light` and
+  `theme=dark` still force one.
+- **A class card's language chip names every language the class is held in**, the visitor's own
+  included. It is left off only where the class is held in the visitor's language alone.
+- **Online classes are headed "Online meditation classes in …"**, naming the place, or "Online
+  meditation classes" where none is chosen. The rows that lead to them still say "Online classes".
+- **The registration form says why it refused a name**: that it holds something other than
+  letters, spaces, hyphens, apostrophes and full stops (a number included), or that it is too
+  short. Letters in any script are accepted now — a name written in Cyrillic or Devanagari, or
+  "O'Brien", was refused before. A name of two characters passes now, as many Chinese full names are; it needs a letter.
+- **"Close map" is a round × in the expanded map's top-right corner.** ([#610]) It used to be a
+  pill floating at the bottom of the map. Hovering it shows its name. The filter buttons move to the
+  top middle of the map, and Clear shows a funnel, so it no longer looks like a close button.
+- **"Online" shows a small switch,** ([#610]) over the map and in the embed's toolbar, so it reads
+  as on or off at a glance.
+- **On a phone, a short list stops at its last row.** ([#607]) A country, region or area page, the online
+  classes and search results used to open the bottom sheet at the same third-height stop whatever
+  they held, so a page with two or three rows sat over a blank band of sheet. The sheet now opens
+  where the last row ends, and the map gets the rest of the screen. A list longer than that stop
+  opens at it as before and scrolls inside the sheet, so the map keeps its share above it. The first
+  screen, classes, the calendar, the forms and computers are unchanged. No parameter, origin or CSP
+  change.
+
 - **The inline atlas keeps clear of your header and, where your page gives it no room, of the
   window's sides.** ([#603]) It leaves 24px above itself, and where its element runs to the window's
   edge it keeps 16px off the sides on a phone and 24px on a wider page. A page that pads its own
@@ -1005,11 +1039,58 @@ no-referrer`.
 
 ### Fixed
 
+- **The atlas finds a header your theme pins only once the page scrolls.** Until then such a
+  header is laid out absolutely at the top of the page, and the widget did not count it: a map
+  expanded from the top of the page started under it, with its top controls out of reach, and the
+  inline map and its search bar stuck under it as the page scrolled. An absolutely positioned bar
+  with a positive `z-index` at the very top of the page now counts as your header, and until the
+  inline map has found a header to stick below, it looks again as the page scrolls (see
+  [The expanded map](docs/embedding.md#the-expanded-map)).
+- **The expanded map stays below a header the widget found itself.** A second look, just after the
+  map opened, could miss a fixed header that is not a `<header>` element and move the map back
+  under it.
+- **Your header no longer leaves a gap above the atlas's sticky bars when it hides on scroll.** Once
+  the atlas has scrolled up under your header, it paints its own background behind it, so a header
+  that fades or slides away (Wix's "Fades out") uncovers that background rather than the list
+  scrolling past above the search bar and the map.
+- **The inline map's picture fills its box.** It could stay at the size it was first drawn at,
+  short of the box or past its rounded corner, until the window was resized.
+- **The inline map keeps its controls as the page scrolls in Safari.** The credits, then "Expand
+  map" and the Mapbox wordmark, could vanish from the map while it stayed on screen.
+- **Back stays in view when you move between places inline.** Opening a place from further down a
+  list scrolled the page back to the heading but left "Back to …", above it, under your header.
+- **The external Register button's arrow takes the button's text colour**, where it was black on a
+  dark button.
+- **Clear's label no longer runs under the Language button** when the filter row starts on the
+  left.
+- **Picking a place in the map's search moves the map once.** ([#615]) The search box started a
+  flight of its own toward the place, and the atlas's own framing of it cut in about a third of a
+  second later. Once the map shows a country or closer, its suggestions now favour wherever it last
+  stopped; a pan with the map zoomed out wider than a city used to drop that preference.
+- **"Show map" no longer covers the end of a list on a phone.** ([#609]) It shows once the map
+  has scrolled away and goes when the end of the list comes on screen, and a list that ends within
+  a screen of its map never shows it.
+- **No stray "…" after the Online tag in Safari.** ([#609]) Safari drew an ellipsis after the tag at
+  the end of a class's title, though nothing was cut.
+- **The online classes are headed "Online classes".** ([#609]) Back from a class opened there says
+  "Back to Online classes".
+- **Back says "Back to all classes" on the atlas's first screen.** ([#609]) In an embed, Back from a
+  country, the online classes or the add-a-class form said "Back to the world map", but the first
+  screen there is the list of every class, not a map.
+- **On a phone, a class opened from a map pin shows its whole page.** ([#607]) Tapping a class's pin moved
+  the bottom sheet to the class's own height, but the widget kept laying out the page for the stop
+  it had left. Coming from a short stop, the class showed only its header and "Show more" over an
+  empty panel; coming from a taller one, the "Register Now" bar sat in the middle of the sheet,
+  over Directions, Contact and Share. The same happened whenever the sheet moved without a touch
+  on it — content arriving on a deep link, or Escape. The page now follows the sheet wherever it
+  moves. No parameter, origin or CSP change.
 - **A hidden `<h1>` on your page no longer hides the atlas's heading.** ([#603]) An `<h1>` hidden
   from everyone (`display: none` or `visibility: hidden`, as a site builder's hidden element is)
   no longer counts as your page's title, so the atlas's own heading shows, as the `<h1>`. One
   hidden only visually (`sr-only`) still titles the page, and the atlas's heading then always
   shows, as an `<h2>`.
+- **In a right-to-left language, a switch's knob stays on its track.** ([#610]) It used to sit off
+  the track's edge.
 - **The inline atlas reads a background your page paints in a layer of its own.** ([#603]) Wix and
   similar builders paint a section's background beside the widget's containers rather than on
   one, so the atlas took the page for white and painted white bands over the texture behind its
@@ -1022,6 +1103,7 @@ no-referrer`.
   route when your URL names none of its own, and replaces the URL with today's shape
   (`?atlas=/gb/london`, or the path under `routing=path`), dropping the old fragment. Any other
   fragment is left alone. No parameter, origin or CSP change.
+
 - **The calendar's week view no longer jumps as its classes arrive.** ([#579]) Its loading screen
   drew the month view's shape: on a computer a full-width panel that then collapsed to the 352px
   side panel, and on a phone a header 40px short of the one that replaced it for any week carrying
@@ -1860,3 +1942,8 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#591]: https://github.com/sydevs/SahajAtlasWeb/pull/591
 [#599]: https://github.com/sydevs/SahajAtlasWeb/pull/599
 [#603]: https://github.com/sydevs/SahajAtlasWeb/pull/603
+[#607]: https://github.com/sydevs/SahajAtlasWeb/pull/607
+[#609]: https://github.com/sydevs/SahajAtlasWeb/pull/609
+[#610]: https://github.com/sydevs/SahajAtlasWeb/pull/610
+[#615]: https://github.com/sydevs/SahajAtlasWeb/pull/615
+[#620]: https://github.com/sydevs/SahajAtlasWeb/pull/620

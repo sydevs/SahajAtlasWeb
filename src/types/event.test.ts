@@ -122,6 +122,26 @@ describe('EventSchema', () => {
   })
 })
 
+// Every CMS-authored href goes through `SafeUrlSchema`. A value it refuses drops to null, so
+// the event still reads and the surface renders no link, rather than one nobody can open.
+describe('CMS-authored hrefs', () => {
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html,x',
+    // A scheme with no `//` is a path relative to the host page, which `new URL` parses happily.
+    'http:example.org',
+    'https:/classes',
+  ])('drops %s', (website) => {
+    expect(EventSchema.parse({ ...mockEvent, website }).website).toBeNull()
+  })
+
+  it('keeps an http(s) address', () => {
+    expect(EventSchema.parse({ ...mockEvent, website: 'http://example.org/classes' }).website).toBe(
+      'http://example.org/classes',
+    )
+  })
+})
+
 describe('EventDocSchema images', () => {
   // The real wire shape: `getEvent` selects `filename` (so SahajCloud's virtual
   // `url` resolves) and the dev backend returns a relative `url`. `filename` is

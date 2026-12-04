@@ -41,6 +41,7 @@ export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
   const label = backLabel(backTo, {
     t,
     countryName,
+    inline: above,
     regionNode: (slug) =>
       queryClient
         .getQueryData<RegionNode[]>(regionsQuery().queryKey)

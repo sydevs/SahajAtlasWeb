@@ -13,7 +13,9 @@ experience, with a country → region → area → venue → event hierarchy.
 
 - **Package manager**: `pnpm` (`pnpm@9.15.0`). Do not use `npm` or `yarn` to install, run,
   or execute packages — a hook blocks them. `npm view` and `npm why` are fine. They only
-  read the registry.
+  read the registry. `.npmrc` sets `engine-strict=true`, so an install on a Node release that
+  any `engines.node` in the tree refuses fails, naming the package, instead of warning (#598).
+  The install is that gate, so no spec duplicates it. ⚠ `pnpm install --force` skips the check.
 - **Run `git` from the project root.** Do not chain `cd <project> && git …` or use
   `git -C <path> …`. A hook blocks both forms.
 - **Prefer an MCP tool over `WebFetch`** when an MCP server covers the source. Use the
@@ -51,12 +53,10 @@ experience, with a country → region → area → venue → event hierarchy.
 
 ## Project overview
 
-| Concern  | Choice                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Routing  | `react-router` v8 over a hand-written history (`src/router.tsx`, `src/lib/shape/routing.ts`). The route is the `?atlas=` query parameter on the host's page URL — indexable, shareable, and it never touches `#anchor`. `routing=path` puts it in the pathname instead, under a prefix from the client record's `canonical.embed`, so path mode waits for that record before it routes. It uses in-memory routing only where the document refuses `replaceState` (#154).                                                                                                                                                                                                                      |
-| i18n     | `i18next` plus `react-i18next`. One namespace, served per locale by SahajCloud's `sy-atlas-translations` global (#198); the keys themselves are declared here, in `src/config/translations/schema.json`, and i18next boots from the English those declarations carry (#559).                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Calendar | **Our own React views**, no third-party grid: CalendarView's Month (a table of day boxes on a computer, a dot grid and the chosen day's list on a phone) and its Week list; Back, and inline the toolbar's List, lead back to the list it was opened from. The view is its own route — `/calendar` and `/calendar/week` — so `resolveStack` reads it and every reader of the stack already holds it; `canonicalCalendarRoute` redirects the older `?view=week` (#576). The Week's first day stays the `week` parameter when it is not today (`calendarWindow`, `lib/shape/calendar.ts`). `dates` stays an ordinary filter in both views, so the arrows never touch a range the visitor chose. |
-| Deploy   | **Cloudflare Workers** static assets — see `docs/rules/deployment.md` (#266, #279, #280, #283). Deep-link fallback via `assets.not_found_handling`, headers via `public/_headers`, indexing policy in `public/robots.txt`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+- **Routing**: `react-router` v8 over a hand-written history (`src/router.tsx`, `src/lib/shape/routing.ts`). The route is the `?atlas=` query parameter on the host's page URL — indexable, shareable, and it never touches `#anchor`. `routing=path` puts it in the pathname instead, under a prefix from the client record's `canonical.embed`, so path mode waits for that record before it routes. It uses in-memory routing only where the document refuses `replaceState` (#154).
+- **i18n**: `i18next` plus `react-i18next`. One namespace, served per locale by SahajCloud's `sy-atlas-translations` global (#198); the keys themselves are declared here, in `src/config/translations/schema.json`, and i18next boots from the English those declarations carry (#559).
+- **Calendar**: **Our own React views**, no third-party grid: CalendarView's Month (a table of day boxes on a computer, a dot grid and the chosen day's list on a phone) and its Week list; Back, and inline the toolbar's List, lead back to the list it was opened from. The view is its own route — `/calendar` and `/calendar/week` — so `resolveStack` reads it and every reader of the stack already holds it; `canonicalCalendarRoute` redirects the older `?view=week` (#576). The Week's first day stays the `week` parameter when it is not today (`calendarWindow`, `lib/shape/calendar.ts`). `dates` stays an ordinary filter in both views, so the arrows never touch a range the visitor chose.
+- **Deploy**: **Cloudflare Workers** static assets — see `docs/rules/deployment.md` (#266, #279, #280, #283). Deep-link fallback via `assets.not_found_handling`, headers via `public/_headers`, indexing policy in `public/robots.txt`.
 
 **The host-facing contract lives in `docs/embedding.md`** (the integrator guide) and
 `CHANGELOG.md` — attributes, the CSP a host must send, sizing, the URL shape, privacy.
@@ -81,7 +81,7 @@ Permissions Policy table holds the specifics.
 pnpm build:worker # the app Worker's Builds command (#280) — pnpm build, plus a dormant rm -f
 pnpm test:smoke   # smoke specs vs a deployed preview (needs PREVIEW_URL)
 pnpm test:browser # build for the browser lane, then Playwright against fixtures (CI gate)
-pnpm test:coverage # the unit lane with coverage — measured, not gated (CI's gate job runs this one)
+pnpm test:coverage # the unit lane with coverage, failing under its floor (CI's gate job runs this one)
 pnpm size         # eager-payload budget (CI gate — run after pnpm build)
 pnpm review:embed # serve dist/ as REAL host-page embeds for browser review (after pnpm build)
 pnpm check:wrangler # both Worker configs, dry run (CI gate — after pnpm build + ladle:build)
@@ -141,8 +141,9 @@ pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
   which drawers are open, and there is no drawer-stack store. Dismissal is history-aware: it
   goes chronologically back when in-widget history exists, and climbs only for a fresh deep
   link — never popping the host page's history. Every page below the root says "Back to …"
-  where it lands; an X is left to a panel covering a view that stays live behind it — the
-  filters, and the add-a-class step panel. The mechanism is in
+  where it lands, and the view the host opened the widget on (`useLandingView`) is a root too,
+  which Back never climbs out of. An X is left to a panel covering a view that stays live behind
+  it — the filters, and the add-a-class step panel. The mechanism is in
   `docs/rules/i18n-and-state.md`.
 - **Inline embed, layout, responsive**: every embed opens inline in the host's page, the map
   opens over it on request, and the widget adapts to its own box, not the window. Detail and

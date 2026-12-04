@@ -104,7 +104,7 @@ export function EventRegisterBar({ event, basePath, strings }: EventRegisterBarP
           : { disabled: closed, onClick: () => navigate(`${basePath}/register`) })}
       >
         {registerLabel}
-        {external && <ArrowUpRight className="text-primary-foreground" size={16} />}
+        {external && <ArrowUpRight aria-hidden size={16} />}
       </Button>
       {microcopy.map((line) => (
         <p key={line} className="text-center text-xs text-gray-11">

@@ -364,7 +364,7 @@ function InlineForm({ host, children }: { host: HostBackground; children: ReactN
             </div>
           }
           map={(corner) => (
-            <MapLayer action={<ExpandButton />} addClass={false} controls={corner} />
+            <MapLayer inBox action={<ExpandButton />} addClass={false} controls={corner} />
           )}
         >
           <WidgetWidthContext.Provider value={isWide}>
