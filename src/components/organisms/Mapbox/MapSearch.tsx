@@ -313,7 +313,6 @@ export function MapSearch({
           />
         }
       >
-        {/* @ts-expect-error: @mapbox/search-js-react's `Geocoder` is typed against its own React types, so TS rejects it as a JSX component. */}
         <Geocoder
           accessToken={import.meta.env.VITE_MAPBOX_ACCESSTOKEN}
           map={mapbox?.getMap()}
