@@ -62,7 +62,8 @@ export default defineConfig({
       // The terminal headline, and the file `ci.yml` turns into the job summary.
       reporter: ['text-summary', 'json-summary'],
       // A floor that only rises: each sits a point under the whole figure below a measured run
-      // (82.98 / 77.30 / 77.96 / 84.45, 2026-12-04), since the calendar's specs read the date.
+      // (82.98 / 77.30 / 77.96 / 84.45, 2026-12-04). The point of headroom is for the specs that
+      // read the real clock: the floor catches a slide, not a figure that moves with the date.
       // Raise it in the pull request that lifts a figure; never lower it to pass one.
       thresholds: { statements: 81, branches: 76, functions: 76, lines: 83 },
     },

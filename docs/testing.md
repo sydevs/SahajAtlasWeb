@@ -45,8 +45,8 @@ see "The browser lane" below.
 **Coverage is gated on a floor that only rises.** `pnpm test:coverage` is the unit lane with V8
 coverage on, and `vitest.config.ts`'s `thresholds` fail it under the floor, so a pull request
 that lands a view with no spec reds the gate. Each figure sits a point under the whole number
-below a measured run: the calendar's specs read the date, and the floor is there to catch a slide,
-not that jitter. Raise it in the pull request that lifts a figure, never lower it to pass one, and
+below a measured run: the specs that read the real clock move a figure without a commit, and the
+floor is there to catch a slide, not that jitter. Raise it in the pull request that lifts a figure, never lower it to pass one, and
 never set `autoUpdate`, which would let a run rewrite it unseen. The config names `src/**`
 outright, so a source file no spec loads counts as uncovered, and its `exclude` list leaves out
 what never ships.
