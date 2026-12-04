@@ -289,9 +289,10 @@ function Atlas({ prefix }: { prefix?: string }) {
   // host's own URL, which is a real, indexable, shareable link on their domain.
   // `memory` is a degradation, taken only where the document refuses `replaceState`,
   // which the loader has already probed. ⚠ A sandboxed iframe is not that case: it still
-  // permits the write (`src/components/AGENTS.md`). The widget no longer reads or
-  // writes the fragment, so a host's `#respond` anchor is simply none of its business
-  // (the whole of #92 goes with it).
+  // permits the write (`src/components/AGENTS.md`). The widget no longer routes through
+  // the fragment, so a host's `#respond` anchor is simply none of its business (the whole
+  // of #92 goes with it). Only its own old `#!/…` links are read, and the history drops one
+  // at boot (`createQueryHistory`).
   //
   // Memory mode still costs the two things it always did, and `linkable` is how the
   // tree asks, rather than finding out by handing a viewer a wrong link (#115): the
@@ -308,6 +309,7 @@ function Atlas({ prefix }: { prefix?: string }) {
       routing: config.routing,
       search: window.location.search,
       pathname: window.location.pathname,
+      hash: window.location.hash,
       prefix,
       route: config.route,
       urlWritable: embed.observed?.urlWritable,

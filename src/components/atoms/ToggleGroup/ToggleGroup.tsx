@@ -32,9 +32,12 @@ const toggleGroup = tv({
       // Segmented: natural-width items in a single row, flush with overlapping
       // (collapsed) borders, only the outer corners rounded.
       true: {
-        // ⚠ One pixel over the 44px floor on a touch screen: `-ms-px` collapses the shared
-        // border, so the neighbour owns that column and a 44px item answers to 43 (#432).
-        item: '-ms-px rounded-none first:ms-0 first:rounded-s-lg last:rounded-e-lg pointer-coarse:min-w-[45px]',
+        // ⚠ One pixel over the 44px floor on a touch screen: the later sibling owns the
+        // collapsed border's column, so a 44px item answers to 43 (#432).
+        // ⚠ The collapse runs on the END edge so that every item loses the same pixel. On the
+        // START edge the first item alone was never pulled back over a neighbour, and in a
+        // grid, where the track and not the content places it, no `min-w` returns it (#599).
+        item: '-me-px rounded-none first:rounded-s-lg last:me-0 last:rounded-e-lg pointer-coarse:min-w-[45px]',
       },
     },
     // Active-filter tint. This colours the UNSELECTED items primary. The

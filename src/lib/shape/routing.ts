@@ -19,13 +19,21 @@
  * This change also deletes a whole class of bug, instead of adding a mode. The widget
  * no longer has any opinion about the host's `#anchor`. The three-way ours/free/foreign
  * decision, the blank-widget failure of #92, and the two spellings react-router used to
- * normalise between, are all simply gone.
+ * normalise between, are all simply gone. The one fragment it still reads is its own old
+ * `#!/…` link, once, at boot (`routeFromLegacyFragment`).
  *
  * This module is pure. It never touches `window`, so the whole decision is testable in
  * the node lane. `atlas-history.ts` is the part that touches `history`.
  */
 import { safeDecode, safePath } from './path'
 import { encodeParamValue, searchWith, searchWithout } from './query'
+
+/**
+ * The start of every route link this widget wrote before #154, in both spellings it wrote:
+ * `#!/gb/london` at boot, and `#/!/gb/london` once react-router had normalised its basename,
+ * after any click. The loader's copy is in `src/loader/literals.ts`, pinned by `literals.test.ts`.
+ */
+export const LEGACY_FRAGMENT = /^#\/?!(?=\/)/
 
 /**
  * The query parameter the route rides on.
@@ -109,6 +117,26 @@ export function routeFromParam(search: string | null | undefined): string | unde
 }
 
 /**
+ * The route an old `#!/…` link names, or `undefined` for any other fragment.
+ *
+ * Today's grammar resolves these unchanged (`resolveStack` skips a legacy `/events/` prefix), so
+ * there is no translation. Only the path is decoded, as `routeFromPathname` decodes one: a route
+ * holds its query still encoded, and the decode comes before the guard (`safeDecode`).
+ */
+export function routeFromLegacyFragment(hash: string | null | undefined): string | undefined {
+  if (!hash || !LEGACY_FRAGMENT.test(hash)) return undefined
+
+  const raw = hash.replace(LEGACY_FRAGMENT, '')
+  const [pathPart] = raw.split('?')
+  const path = safePath(safeDecode(pathPart))
+  const route = `${path}${raw.slice(pathPart.length)}`
+
+  // A bare `#!/` was the root the old widget wrote at boot, never a choice of the visitor's, so
+  // the embed's default still applies, as it did then.
+  return path && route !== '/' ? route : undefined
+}
+
+/**
  * Decides which router to mount, and where to start.
  *
  * **Path mode needs two things, and refuses loudly without either.** It needs a prefix
@@ -125,6 +153,8 @@ export function mountDecision(input: {
   search: string | null | undefined
   /** `window.location.pathname` of the host page. Only read in path mode. */
   pathname?: string
+  /** `window.location.hash` of the host page. Only an old `#!/…` link is read from it. */
+  hash?: string
   /**
    * The path prefix for `path` routing, from the client record's `canonical.embed`.
    *
@@ -137,12 +167,17 @@ export function mountDecision(input: {
   /** Whether the URL can be written at all. `undefined` means nobody probed — assume it can. */
   urlWritable?: boolean
 }): MountDecision {
-  const { routing, search, pathname, prefix, route, urlWritable } = input
+  const { routing, search, pathname, hash, prefix, route, urlWritable } = input
+
+  // ⚠ An old `#!/…` link only fills a URL that names no route of its own. Since #154 the
+  // widget keeps the host's fragment while it writes the route, so a fragment beside a
+  // current route is the older of the two: the visitor opened the old link, then moved on.
+  const legacyRoute = routeFromLegacyFragment(hash)
 
   // A route already in the page's URL always wins. That visitor deep-linked, or
   // followed a shared link. The embed's default is only ever an answer to "nobody
   // asked for anything".
-  const pageRoute = routeFromParam(search)
+  const pageRoute = routeFromParam(search) ?? legacyRoute
 
   // Every outcome but path mode makes the same decision: boot at the page's route, or
   // the embed's default, with the route in `?atlas=`. Only `mode`, and whether we owe
@@ -193,7 +228,9 @@ export function mountDecision(input: {
   // no "nobody asked" state that falls back to a configured default — the prefix root IS
   // the root view, with no other URL. The script's `atlas` default reaches it another way:
   // as the home route, below.
-  return { mode: 'path', path: fromPath, routing: 'path', prefix }
+  const pathRoute = fromPath === '/' && legacyRoute ? legacyRoute : fromPath
+
+  return { mode: 'path', path: pathRoute, routing: 'path', prefix }
 }
 
 /**
