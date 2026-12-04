@@ -519,8 +519,8 @@ export function InlineColumns({
     >
       <div
         ref={setHeadingRow}
-        className="col-span-full min-w-0"
         data-sy-heading-row
+        className="col-span-full min-w-0"
         style={{ scrollMarginTop: top + 16 }}
       >
         <div ref={setAbove} className="px-gutter empty:hidden" />
@@ -762,11 +762,7 @@ function InlineLayout() {
                 <InlineColumns
                   heading={
                     // `tabIndex={-1}`: the expanded map's fallback focus target on close.
-                    <div
-                      ref={heading}
-                      className="px-gutter outline-none"
-                      tabIndex={-1}
-                    >
+                    <div ref={heading} className="px-gutter outline-none" tabIndex={-1}>
                       <PlaceHeading initialView={initialView} />
                     </div>
                   }

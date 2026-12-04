@@ -61,6 +61,19 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **An embedded atlas picks light or dark to match your page.** By default (`theme=auto`) it now
+  reads the colour your page paints behind `<sahaj-atlas>` and takes whichever of its two themes is
+  nearer, so a white page gets the light atlas whatever the visitor's system setting. It reads the
+  page again when your site restyles anything the atlas sits in, as a site's own dark mode does.
+  Where it cannot read one colour (an image or a gradient behind it), and in an iframe, which
+  cannot see your page, it still follows the visitor's system setting. `theme=light` and
+  `theme=dark` still force one.
+- **Online classes are headed "Online meditation classes in …"**, naming the place, or "Online
+  meditation classes" where none is chosen. The rows that lead to them still say "Online classes".
+- **The registration form says why it refused a name**: that it contains a number, or a symbol
+  other than a space, hyphen, apostrophe or full stop, or that it is too short. Names in any
+  script are now accepted — a name written in Cyrillic or Devanagari, or "O'Brien", was refused
+  before.
 - **"Close map" is a round × in the expanded map's top-right corner.** ([#610]) It used to be a
   pill floating at the bottom of the map. Hovering it shows its name. The filter buttons move to the
   top middle of the map, and Clear shows a funnel, so it no longer looks like a close button.
@@ -1016,6 +1029,14 @@ no-referrer`.
 
 ### Fixed
 
+- **The inline map keeps its controls as the page scrolls in Safari.** The credits, then "Expand
+  map" and the Mapbox wordmark, could vanish from the map while it stayed on screen.
+- **Back stays in view when you move between places inline.** Opening a place from further down a
+  list scrolled the page back to the heading but left "Back to …", above it, under your header.
+- **The external Register button's arrow takes the button's text colour**, where it was black on a
+  dark button.
+- **Clear's label no longer runs under the Language button** when the filter row starts on the
+  left.
 - **"Show map" no longer covers the end of a list on a phone.** ([#609]) It shows once the map
   has scrolled away and goes when the end of the list comes on screen, and a list that ends within
   a screen of its map never shows it.

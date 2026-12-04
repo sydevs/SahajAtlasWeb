@@ -50,7 +50,7 @@ describe('the add-a-class entry', () => {
       '{addClass&&<AddClassControl/>}',
     )
     expect(wiring('src/views/InlineEmbedView/InlineEmbedView.tsx')).toContain(
-      '<MapLayeraction={<ExpandButton/>}addClass={false}',
+      '<MapLayerinBoxaction={<ExpandButton/>}addClass={false}',
     )
   })
 })

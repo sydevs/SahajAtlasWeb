@@ -1,7 +1,8 @@
+import type { Rgba } from './host-background'
+
 import { colord, extend } from 'colord'
 import oklchPlugin from 'colord/plugins/oklch'
 
-import type { Rgba } from './host-background'
 
 export { over, type Rgba } from './host-background'
 
@@ -10,7 +11,6 @@ export { over, type Rgba } from './host-background'
 // the canvas below carries the whole load. `palette.ts` extends the same colord for the brand
 // ladder; each call site registers what it reads.
 extend([oklchPlugin])
-
 
 /**
  * Any CSS colour the browser resolves, as sRGB channels and an alpha. colord reads the `rgb()`

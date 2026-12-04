@@ -1272,12 +1272,22 @@
         },
         "errors": {
           "type": "object",
-          "description": "Validation messages for the registration form’s three required fields.",
+          "description": "Validation messages for the registration form’s required fields.",
           "properties": {
             "name": {
               "type": "string",
               "default": "Enter your full name",
-              "description": "Validation: the name field is empty or incomplete."
+              "description": "Validation: the name field is empty or too short."
+            },
+            "name_digits": {
+              "type": "string",
+              "default": "Your name can’t contain numbers",
+              "description": "Validation: the name field contains a digit."
+            },
+            "name_symbols": {
+              "type": "string",
+              "default": "Use only letters, spaces, hyphens and apostrophes in your name",
+              "description": "Validation: the name field contains a symbol other than a space, hyphen, apostrophe or full stop."
             },
             "first_class": {
               "type": "string",

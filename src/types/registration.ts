@@ -2,9 +2,23 @@ import z from 'zod'
 
 import { RegistrationQuestionNameSchema } from './event'
 
+/** Why a name was refused, as the issue's message, so the form can say which (`RegistrationForm`). */
+export type NameRefusal = 'short' | 'digits' | 'symbols'
+
+// `abort`: one reason at a time, the most specific first.
+const refuse = (message: NameRefusal) => ({ message, abort: true })
+
+// Letters in any script, with the marks some scripts write them with (Devanagari's vowel signs),
+// and the spaces, hyphens, apostrophes and full stops names carry ("O'Brien", "Jr.").
+const NAME = z
+  .string()
+  .refine((name) => !/\p{N}/u.test(name), refuse('digits'))
+  .refine((name) => /^[\p{L}\p{M}\s'’.-]*$/u.test(name), refuse('symbols'))
+  .refine((name) => name.trim().length >= 3, refuse('short'))
+
 export const RegistrationSchema = z.object({
   startingAt: z.coerce.date(),
-  name: z.string().regex(/^[a-zA-ZÀ-ÖØ-öø-ÿ\-\s]{3,}$/),
+  name: NAME,
   email: z.string().email(),
   // Answers keyed by the event's enabled questions. Keys are constrained to the
   // EVENT_REGISTRATION_QUESTIONS contract and values must be strings — mirroring
