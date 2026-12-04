@@ -390,12 +390,13 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
 - **The expanded dialog is module-private in `InlineEmbedView`.** It publishes itself as the
   app's portal target, needs `contain: layout`, and has one caller, so it is not an atom;
   `Modal` stays the generic dialog. It starts below the host's header rather than over it, and
-  its visible exit is `DrawerStack`'s "Close map", floating above the sheet's live top; it hides
-  while the phone sheet stands tall over the map (`cornerHidden`), where "Show map" lowers the
-  sheet to its peek and its list to its top instead, handing keyboard focus to "Close map"
-  (`useFocusOnHide`). Closing the dialog focuses its opener, or
-  the page heading where that is gone (`fallbackFocus`), as "Show map" is. Behind
-  it, the inline column sits in a hidden `<Activity>`: its effects would otherwise frame a map
+  its visible exit is "Close map", a round × in the map's top-right corner above the credits
+  (`CornerControls` in `FullInterface`), the corner kept for it by the filter buttons sitting
+  across the top middle of the map (`TopFilters`); it hides with that corner while the phone
+  sheet stands tall over the map (`cornerHidden`), where "Show map" lowers the sheet to its peek
+  and its list to its top instead, handing keyboard focus to "Close map" (`useFocusOnHide`).
+  Closing the dialog focuses its opener, or the page heading where that is gone
+  (`fallbackFocus`), as "Show map" is. Behind it, the inline column sits in a hidden `<Activity>`: its effects would otherwise frame a map
   that is not there and write the stores the expanded map reads, and Radix's `hideOthers` skips
   any subtree holding a live region. The content keeps its height while hidden, so the page
   does not move under the modal.

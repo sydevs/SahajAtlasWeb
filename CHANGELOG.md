@@ -61,6 +61,11 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **"Close map" is a round × in the expanded map's top-right corner.** ([#610]) It used to be a
+  pill floating at the bottom of the map. Hovering it shows its name. The filter buttons move to the
+  top middle of the map, and Clear shows a funnel, so it no longer looks like a close button.
+- **"Online" shows a small switch,** ([#610]) over the map and in the embed's toolbar, so it reads
+  as on or off at a glance.
 - **On a phone, a short list stops at its last row.** ([#607]) A country, region or area page, the online
   classes and search results used to open the bottom sheet at the same third-height stop whatever
   they held, so a page with two or three rows sat over a blank band of sheet. The sheet now opens
@@ -1033,6 +1038,8 @@ no-referrer`.
   no longer counts as your page's title, so the atlas's own heading shows, as the `<h1>`. One
   hidden only visually (`sr-only`) still titles the page, and the atlas's heading then always
   shows, as an `<h2>`.
+- **In a right-to-left language, a switch's knob stays on its track.** ([#610]) It used to sit off
+  the track's edge.
 - **The inline atlas reads a background your page paints in a layer of its own.** ([#603]) Wix and
   similar builders paint a section's background beside the widget's containers rather than on
   one, so the atlas took the page for white and painted white bands over the texture behind its
@@ -1886,3 +1893,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#603]: https://github.com/sydevs/SahajAtlasWeb/pull/603
 [#607]: https://github.com/sydevs/SahajAtlasWeb/pull/607
 [#609]: https://github.com/sydevs/SahajAtlasWeb/pull/609
+[#610]: https://github.com/sydevs/SahajAtlasWeb/pull/610

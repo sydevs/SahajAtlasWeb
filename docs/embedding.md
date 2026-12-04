@@ -508,8 +508,8 @@ with the list.
 anywhere on it does what "Expand map" does, on a phone and a computer alike.
 
 **"Expand map" sits in the map's bottom-left corner and opens the full map, with the panel over it,
-covering the screen below your header.** A "Close map" button floats at the bottom middle of the map,
-and returns the visitor to your page, showing whatever they were last looking at. On a phone it
+covering the screen below your header.** A round "Close map" button (×) in the map's top-right
+corner returns the visitor to your page, showing whatever they were last looking at. On a phone it
 steps aside while the list is pulled up over the whole map, and a "Show map" button there lowers
 the list again. Escape and a
 click outside the map — your header included — close it too.
