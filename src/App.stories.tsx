@@ -1,7 +1,8 @@
 import type { Story, StoryDefault } from '@ladle/react'
 import type { FilterLayout } from '@/loader/config'
 
-import { type ReactNode, useLayoutEffect } from 'react'
+import { type ReactNode, useLayoutEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 
 import App from '@/App'
 import embed from '@/config/embed'
@@ -22,6 +23,22 @@ export default { title: 'Interactive' } satisfies StoryDefault
 const HOST_PAGE = 'https://host.example/meditate'
 
 const hrefOnHostPage = (route: string) => hrefFor(HOST_PAGE, route)
+
+/**
+ * Opens a story on `route`, as a host's `atlas` default would: Ladle's router starts every story
+ * at the root. A replace, so the root is not a step back.
+ */
+function StartAt({ route, children }: { route: string; children: ReactNode }) {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [started] = useState(() => pathname !== '/')
+
+  useLayoutEffect(() => {
+    if (!started) navigate(route, { replace: true })
+  }, [started, navigate, route])
+
+  return started || pathname !== '/' ? children : null
+}
 
 /**
  * A stand-in for the page an embed sits in. Raw markup and the host's own colors on purpose: this
@@ -184,12 +201,14 @@ export const RegionFocus: Story<{
   return (
     <HostPage background="Warm grey">
       <RoutingContext.Provider value={hrefOnHostPage}>
-        <App
-          inline
-          apiKey={SAHAJCLOUD_API_KEY}
-          brand={brand}
-          hasMap={Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)}
-        />
+        <StartAt route="/in/maharashtra">
+          <App
+            inline
+            apiKey={SAHAJCLOUD_API_KEY}
+            brand={brand}
+            hasMap={Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)}
+          />
+        </StartAt>
       </RoutingContext.Provider>
     </HostPage>
   )
