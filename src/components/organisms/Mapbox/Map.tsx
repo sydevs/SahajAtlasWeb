@@ -53,6 +53,7 @@ import { hasActiveFilters, matchesFilters, safePath, todayISO } from '@/lib/shap
 import { useLocale } from '@/hooks/use-locale'
 import { useTheme } from '@/hooks/use-theme'
 import { useMapbox } from '@/hooks/use-mapbox'
+import { useMeasured } from '@/hooks/use-measured'
 import { pointCoordinates } from '@/lib/geo'
 import { LOCATE_POSITION_OPTIONS } from '@/lib/geolocation'
 
@@ -227,6 +228,9 @@ function setCooperative(map: MapboxMap, on: boolean) {
   live.forEach((handler) => handler.enable())
 }
 
+// Stable, so the measurement re-observes nothing on a render (`useMeasured`).
+const containerSize = (element: HTMLElement) => `${element.clientWidth}x${element.clientHeight}`
+
 /**
  * @param onTap Makes the map a still picture whose every tap or click calls this (the inline map's
  *   expand): no pan, zoom or pin, and no tab stop, since the map's action is the keyboard's way in.
@@ -275,24 +279,13 @@ export function Mapbox({
   // without one (the heading, the toolbar and a class's aside settle the square's cap after the
   // map is built), which left the canvas at its first size: short of the box, or past its rounded
   // corner. So the container's own size drives it.
+  const boxSize = useMeasured(mapbox?.getContainer() ?? null, containerSize, '')
+
   useEffect(() => {
-    if (!mapbox || typeof ResizeObserver === 'undefined') return
-    let frame = 0
-    const observer = new ResizeObserver(() => {
-      if (!frame)
-        frame = requestAnimationFrame(() => {
-          frame = 0
-          mapbox.resize()
-        })
-    })
-
-    observer.observe(mapbox.getContainer())
-
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-    }
-  }, [mapbox])
+    // ⚠ Outside the observer's own callback: resizing the canvas inside it risks the browser's
+    // ResizeObserver loop error.
+    mapbox?.resize()
+  }, [mapbox, boxSize])
 
   // These are the active filters (stable identity — this is the hot render
   // path). They apply to the feed below, so the pins and cluster counts
