@@ -8,26 +8,24 @@ import { MemoryRouter, useNavigate } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { useTrackLandingView } from './use-landing-view'
-
-import embed from '@/config/embed'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let root: ReturnType<typeof createRoot>
 let navigate: ReturnType<typeof useNavigate>
 let landing: string | null | undefined
 
-function Tracker() {
+function Tracker({ hostRoute }: { hostRoute?: string }) {
   navigate = useNavigate()
-  landing = useTrackLandingView()
+  landing = useTrackLandingView(hostRoute)
 
   return null
 }
 
-const boot = (path: string, routeFromPage: boolean, strict = false) => {
-  embed.config = { ...embed.config, routeFromPage }
+/** The widget opening on `path`, where the host's own embed opens on `hostRoute`. */
+const boot = (path: string, hostRoute?: string, strict = false) => {
   const tracker = (
     <MemoryRouter initialEntries={[path]}>
-      <Tracker />
+      <Tracker hostRoute={hostRoute} />
     </MemoryRouter>
   )
 
@@ -41,20 +39,26 @@ beforeEach(() => {
   root = createRoot(document.createElement('div'))
 })
 
-afterEach(() => {
-  act(() => root.unmount())
-  embed.config = { ...embed.config, routeFromPage: false }
-})
+afterEach(() => act(() => root.unmount()))
 
 describe('the landing view', () => {
   it('is the route the host opened the widget on', async () => {
-    await boot('/gb/cambridgeshire', false)
+    await boot('/gb/cambridgeshire', '/gb/cambridgeshire?days=2')
 
     expect(landing).toBe('/gb/cambridgeshire')
   })
 
-  it("is nothing where a visitor's own link opened it", async () => {
-    await boot('/gb/cambridgeshire', true)
+  it('matches that route however the address encodes it', async () => {
+    await boot('/be/li%C3%A8ge', '/be/liège')
+
+    expect(landing).toBe('/be/li%C3%A8ge')
+  })
+
+  it.each([
+    ['a visitor’s link elsewhere', '/gb'],
+    ['an address with no host route at all, standalone or in path mode', undefined],
+  ])('is nothing where %s opened it', async (_, hostRoute) => {
+    await boot('/gb/cambridgeshire', hostRoute)
 
     expect(landing).toBeNull()
     await go('/gb', true)
@@ -62,21 +66,21 @@ describe('the landing view', () => {
   })
 
   it('follows the replaces that settle it, such as the home redirect', async () => {
-    await boot('/', false)
+    await boot('/')
     await go('/gb/cambridgeshire', true)
 
     expect(landing).toBe('/gb/cambridgeshire')
   })
 
   it('follows them under StrictMode too, whose replayed mount reads as a POP', async () => {
-    await boot('/', false, true)
+    await boot('/', undefined, true)
     await go('/gb/cambridgeshire', true)
 
     expect(landing).toBe('/gb/cambridgeshire')
   })
 
   it('stays put once the visitor moves on, and through any replace after that', async () => {
-    await boot('/gb/cambridgeshire', false)
+    await boot('/gb/cambridgeshire', '/gb/cambridgeshire')
     await go('/gb/cambridgeshire/cambridge')
     await go('/gb/cambridgeshire/ely', true)
 
