@@ -626,6 +626,17 @@ their first scenario, each after paying for a build.
 ⚠ **An `executablePath` overrides `channel: 'chromium'` outright**, so what the first two branches
 point at has to be the full browser rather than the headless shell beside it.
 
+**The two branches launch different builds, and the accessibility gate's verdict does not follow
+them.** Measured 2026-12-03 in one container: `pnpm test:a11y` over `72747a2` and over `68f48bf`,
+each run twice — once on the image's Chrome for Testing 158, and once pointed through branch 1 at
+Playwright 1.65.1's own revision 1255, Chrome for Testing 159, the build branch 3 resolves on a CI
+runner. All four agreed: 55 stories and 693 controls with one `views--filter` tap-target finding on
+the first commit, 54 and 908 clean on the second, which is what CI reported for that tree. So a
+cloud session and a CI runner disagreeing here differ by COMMIT, not by browser, and a verification
+checklist may name the gate from either. ⚠ Compare the verdict, never the control count: a story
+read before it settles contributes fewer, and that same first commit has also measured 660 with an
+`unsettled` story beside the finding (#597).
+
 ### Running it locally
 
 ```bash
