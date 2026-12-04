@@ -24,7 +24,7 @@ import {
   hoveredPointLayer,
   hoveredAreaLayer,
   boundsLayer,
-  dimOutside,
+  markOutside,
   onlineAreaLayer,
   INTERACTIVE_LAYER_IDS,
   LAYER_IDS,
@@ -411,7 +411,7 @@ export function Mapbox({
       ? data.features.filter((f) => matchesFilters(f.properties, filters, today, matchesRegion))
       : data.features
   }, [data, filters, matchesRegion])
-  // The region-focus prototype: the markers outside the focused country or state dim or go.
+  // The region-focus prototype: the markers outside the focused country or state dim, shrink or go.
   const focus = useRegionFocus()
   const outsideMarkers = useRegionFocusOptions((s) => s.markers)
   const inFocus = useRegionMatcher(outsideMarkers === 'normal' ? null : (focus?.slug ?? null))
@@ -432,15 +432,16 @@ export function Mapbox({
       ),
     [focused, places, inFocus],
   )
-  const dim = outsideMarkers === 'dim' && !!inFocus
+  const outside =
+    inFocus && (outsideMarkers === 'dim' || outsideMarkers === 'shrink') ? outsideMarkers : null
   const markerLayers = useMemo(
     () => ({
-      clusters: dimOutside(clusters, dim),
-      pins: dimOutside(unclusteredPointLayer, dim),
-      vague: dimOutside(vagueAreaLayer, dim),
-      online: dimOutside(onlineAreaLayer, dim),
+      clusters: markOutside(clusters, outside),
+      pins: markOutside(unclusteredPointLayer, outside),
+      vague: markOutside(vagueAreaLayer, outside),
+      online: markOutside(onlineAreaLayer, outside),
     }),
-    [clusters, dim],
+    [clusters, outside],
   )
   // The selected ring, in a source of its own drawn before the pins', so it lies under every pin
   // and bubble. Always mounted: a layer added later would draw over them.

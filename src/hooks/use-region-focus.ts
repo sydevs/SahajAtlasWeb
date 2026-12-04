@@ -17,7 +17,7 @@ export type RegionFocusOptions = {
   /** Keep the country's or state's focus on the cities and classes inside it. */
   carry: boolean
   /** What happens to the markers outside it. */
-  markers: 'normal' | 'dim' | 'hide'
+  markers: 'normal' | 'dim' | 'shrink' | 'hide'
   /** What happens to the map outside it. */
   outside: 'normal' | 'subtle' | 'fade' | 'strong'
   /** What a country's or state's page fits the camera to: its classes, or its whole shape. */

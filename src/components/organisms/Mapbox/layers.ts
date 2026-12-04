@@ -459,28 +459,49 @@ export const focusWaterLayer = (
 
 /** How faint a marker outside the focus is, when the markers dim. */
 export const OUTSIDE_MARKER_OPACITY = 0.3
+/** How small a marker outside the focus is, when the markers shrink. */
+export const OUTSIDE_MARKER_SCALE = 0.6
 
 // `inside` is 1 on every feature in the focus (`toMapSource`), and a bubble's is the sum of its
 // classes' (`Map.tsx`'s cluster properties), so one test reads pins and bubbles alike.
-const insideOpacity: ExpressionSpecification = [
+const isInside: ExpressionSpecification = ['>', ['coalesce', ['get', 'inside'], 1], 0]
+const insideOr = (outside: number, inside = 1): ExpressionSpecification => [
   'case',
-  ['>', ['coalesce', ['get', 'inside'], 1], 0],
-  1,
-  OUTSIDE_MARKER_OPACITY,
+  isInside,
+  inside,
+  outside,
 ]
 
-/** A marker layer that fades its features outside the focus; the layer itself when `on` is off. */
-export function dimOutside<T extends LayerProps>(layer: T, on: boolean): T {
-  if (!on) return layer
+/**
+ * A marker layer that fades or shrinks its features outside the focus; the layer itself when `how`
+ * is unset. The marker layers set no `icon-size` (their art is rasterised at the size it shows),
+ * so a size here scales that art.
+ */
+export function markOutside<T extends LayerProps>(layer: T, how: 'dim' | 'shrink' | null): T {
+  if (!how) return layer
   const paint = (layer as { paint?: Record<string, unknown> }).paint ?? {}
-  const text = (layer as { layout?: Record<string, unknown> }).layout?.['text-field'] !== undefined
+  const layout = (layer as { layout?: Record<string, unknown> }).layout ?? {}
+  const text = layout['text-field'] !== undefined
+
+  if (how === 'shrink') {
+    const textSize = typeof layout['text-size'] === 'number' ? layout['text-size'] : 16
+
+    return {
+      ...layer,
+      layout: {
+        ...layout,
+        'icon-size': insideOr(OUTSIDE_MARKER_SCALE),
+        ...(text && { 'text-size': insideOr(textSize * OUTSIDE_MARKER_SCALE, textSize) }),
+      },
+    } as T
+  }
 
   return {
     ...layer,
     paint: {
       ...paint,
-      'icon-opacity': insideOpacity,
-      ...(text && { 'text-opacity': insideOpacity }),
+      'icon-opacity': insideOr(OUTSIDE_MARKER_OPACITY),
+      ...(text && { 'text-opacity': insideOr(OUTSIDE_MARKER_OPACITY) }),
     },
   } as T
 }
