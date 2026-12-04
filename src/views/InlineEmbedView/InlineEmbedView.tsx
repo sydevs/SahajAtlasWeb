@@ -102,13 +102,13 @@ export function PlaceHeading({ initialView }: { initialView?: string }) {
   const calendar = stack.some((entry) => entry.kind === 'calendar')
   // The calendar's place rides in its filters, not its path.
   const filters = useEventFilters()
-  // A place's online classes, or the world's: the home's "Online classes" row opens the results
-  // narrowed to online, with no place searched.
+  // The first screen's "Online classes" row opens the results narrowed to online, with no place
+  // searched. `<place>/online` is a region's own roll-up, which the drawer below already heads
+  // with that name over the place, so there the heading keeps naming the place.
   const online =
-    top?.kind === 'online' ||
-    (top?.kind === 'search' &&
-      filters.format === 'online' &&
-      !hasActivePlaceSearch(new URLSearchParams(search)))
+    top?.kind === 'search' &&
+    filters.format === 'online' &&
+    !hasActivePlaceSearch(new URLSearchParams(search))
   const calendarPlace = usePlaceName(calendar ? filters.region : null)
   const { data: event } = useQuery({
     ...eventQuery(classId?.kind === 'event' ? classId.id : 0, locale),
