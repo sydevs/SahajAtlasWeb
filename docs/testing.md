@@ -1084,8 +1084,8 @@ to select from. The full lane still runs in the lean gate (`.claude/skills/pr-pr
 in CI, so this narrows the inner loop, not the gate.
 
 **What holds the budget is the selection's width, and `scripts/select-unit-specs.test.ts` pins
-that**: the widest edit in the tree, exhaustively through the real composition, at 27 against a
-ceiling of 27 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
+that**: the widest edit in the tree, exhaustively through the real composition, at 29 against a
+ceiling of 29 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
 and the answer is to time the hook and ratchet, never to drop a spec. ⚠ **Two PRs can trip it
 without either one doing so alone**: #322's `mobile-zoom.test.ts` and #324's `attribution.test.ts`
 each took a slot, and the pin went red on the merge rather than on either branch, as #556's
@@ -1098,7 +1098,7 @@ their merge 25, and `src/hooks/use-locale.ts` passed `repo-source.ts` as the wid
 2026-11-26, 11 cores), the #556/#555 merge from 24 to 25 (measured 8.8s against `i18n.ts`'s
 8.8s, 2026-11-28, 4 cores), #572's `place-naming.test.ts` from 25 to 26 (measured 9.0s against
 `i18n.ts`'s 9.1s, medians of three, 2026-12-01, 4 cores), and #318's add-a-class specs from 26 to
-28 on the merge (measured 9.6s against `i18n.ts`'s 10.6s, medians of three, 2026-12-01, 4 cores). ⚠ Width is not time, and which of
+28 on the merge (measured 9.6s against `i18n.ts`'s 10.6s, medians of three, 2026-12-01, 4 cores), and #615's `MapSearch.camera.test.tsx` from 28 to 29 (measured 9.2s against `i18n.ts`'s 10.4s, medians of three, 2026-12-04, 4 cores). ⚠ Width is not time, and which of
 the pair is slower has flipped across machines — `i18n.ts` selects 12, four of them jsdom, and
 measured 6.0s against the widest's 4.4s at twenty-three (2026-11-24, 4 cores), 6.2s against 5.5s
 at nineteen, having been the faster
