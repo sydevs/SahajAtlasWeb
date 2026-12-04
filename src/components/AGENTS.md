@@ -340,9 +340,10 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
 - **"Show map" floats over a list in one column** (`ShowMapButton`), on the views that filter
   (not a class, its sign-up, the filters or the add-a-class flow). Inline it shows once the map
   strip has scrolled out of view above the list (`useMapScrolledAway`, an IntersectionObserver
-  under the host's header); it is sticky at the column's foot, so it stops where the widget ends
-  and takes its own room there. Pressing it scrolls the page to the widget's top, then opens the
-  expanded map. Over a phone sheet, see the expanded dialog below.
+  under the host's header), and stays until the column's foot comes on screen; a list that ends
+  within a screen of its map, a flick away, never shows it. It is sticky at the column's foot, so
+  it stops where the widget ends and takes its own room there. Pressing it scrolls the page to the
+  widget's top, then opens the expanded map. Over a phone sheet, see the expanded dialog below.
 - **The inline map is a still picture** (`MapLayer onTap`): every gesture handler off, no pin
   hover, no tab stop, a `zoom-in` cursor, and a tap anywhere does what "Expand map" does, on every
   device. ⚠ Through

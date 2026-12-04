@@ -32,10 +32,6 @@ export const NEARBY_RADIUS_KM = 25
 // not enumeration.
 export const NEARBY_FIT_COUNT = 5
 
-/** The searched-place params (`?center`/`?q`) that suppress the suggestion. */
-export const hasActivePlaceSearch = (params: URLSearchParams): boolean =>
-  params.has('center') || params.has('q')
-
 /**
  * Whether at least one *located* class in the feed is within `km` of the
  * `[longitude, latitude]` point. Online classes carry no geometry, so they

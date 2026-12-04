@@ -38,18 +38,14 @@ import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { hasMapPoint } from '@/lib/camera'
 import { geocodeBounds, geocodeCountryCode, geocodeRegionIds } from '@/lib/geocode'
 import { atlasError } from '@/lib/report'
-import {
-  guessedPlace,
-  hasActivePlaceSearch,
-  locationLineHere,
-  shouldShowGeolocationPrompt,
-} from '@/lib/geolocation'
+import { guessedPlace, locationLineHere, shouldShowGeolocationPrompt } from '@/lib/geolocation'
 import {
   type EventFilters,
   ancestorSlugs,
   atlasDepth,
   cameFrom,
   filtersFromParams,
+  hasActivePlaceSearch,
   isCanonicalPath,
   isOnline,
   placeSearchPath,
