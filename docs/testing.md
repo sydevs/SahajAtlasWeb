@@ -777,7 +777,8 @@ This mirrors WeMeditateWeb. The unit lane runs in the `node` environment by defa
 
 ⚠ **What holds that pin is the SHAPE of jsdom 30's range, not its lower bound** (#593). 30+ needs
 `^22.22.2 || ^24.15.0 || >=26.0.0` — bounded per major line — while `engines.node` here declares
-an open-ended `>=22.23.4`, which admits engines jsdom 30 refuses: Node 23, and 24 below 24.15.0.
+`^22.23.4 || >=24.22.1`, whose upper half is open-ended and admits an engine jsdom 30 refuses:
+Node 25.
 The lower bound stopped being the argument when #593 raised the floor past `22.22.2`.
 
 A spec opts in per file with a `// @vitest-environment jsdom` docblock on line 1, keeping the fast
