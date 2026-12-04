@@ -35,17 +35,16 @@ const building = {
 
 const ramsdenRoad = { properties: { name: '16 Ramsden Road' } } as unknown as GeocodingFeature
 
+// What the field hands `suggest`: the language and country its own address suggestions are
+// scoped to. Nothing else can resolve it, so the hook has no option of its own for either.
+const inLondon = { locale: 'en', country: 'GB' }
+
 let host: HTMLElement
 let picked: GeocodingFeature[]
 let api: ReturnType<typeof useBuildingSearch>
 
 function Host({ proximity }: { proximity?: { lng: number; lat: number } }) {
-  api = useBuildingSearch({
-    proximity,
-    locale: 'en',
-    country: 'GB',
-    onSelect: (feature) => picked.push(feature),
-  })
+  api = useBuildingSearch({ proximity, onSelect: (feature) => picked.push(feature) })
 
   return <p>{api.noStreetAddress ? 'no-address' : ''}</p>
 }
@@ -74,8 +73,8 @@ afterEach(() => host.remove())
 describe('suggesting buildings', () => {
   it('searches in one billable session, near the flow’s own point and in its country', async () => {
     mount({ lng: -0.15, lat: 51.44 })
-    await act(async () => void (await api.suggest('libr')))
-    await act(async () => void (await api.suggest('library')))
+    await act(async () => void (await api.suggest('libr', inLondon)))
+    await act(async () => void (await api.suggest('library', inLondon)))
 
     const tokens = lib.suggest.mock.calls.map(([, options]) => options.sessionToken)
 
@@ -93,9 +92,9 @@ describe('suggesting buildings', () => {
 
   it('opens a new session after the pick that closed the last one', async () => {
     mount()
-    await act(async () => void (await api.suggest('library')))
+    await act(async () => void (await api.suggest('library', inLondon)))
     await act(async () => api.select(building))
-    await act(async () => void (await api.suggest('hall')))
+    await act(async () => void (await api.suggest('hall', inLondon)))
 
     const [first, , third] = lib.suggest.mock.calls.map(([, o]) => o.sessionToken)
 
@@ -109,16 +108,21 @@ describe('suggesting buildings', () => {
     lib.suggest.mockRejectedValue(new Error('429'))
     mount()
 
-    await expect(act(async () => void (await api.suggest('library')))).resolves.not.toThrow()
+    await expect(
+      act(async () => void (await api.suggest('library', inLondon))),
+    ).resolves.not.toThrow()
   })
 })
 
 describe('picking', () => {
+  // The pick's lookup is scoped like the search that offered the row: a street address worded
+  // in another language, or found in another country, is not the venue the visitor chose.
   it('passes on the storable street address, never the building', async () => {
     mount()
+    await act(async () => void (await api.suggest('library', inLondon)))
     await act(async () => api.select(building))
 
-    expect(lib.address).toHaveBeenCalledWith(building, expect.objectContaining({ locale: 'en' }))
+    expect(lib.address).toHaveBeenCalledWith(building, expect.objectContaining(inLondon))
     expect(picked).toEqual([ramsdenRoad])
   })
 

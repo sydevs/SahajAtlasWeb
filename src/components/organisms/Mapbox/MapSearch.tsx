@@ -11,6 +11,7 @@ import { controlTheme, inlineControlTheme } from './themes'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
 import { clientQuery } from '@/config/api'
+import { type GeocodeScope } from '@/lib/geocode'
 import { useBrowsedCountry } from '@/config/store'
 import atlasAuth from '@/config/api/auth'
 import { useLocale } from '@/hooks/use-locale'
@@ -54,11 +55,15 @@ export interface MapSearchProps {
    * keyboard navigation, its Escape and its inline look. The venue field offers buildings this
    * way, which Geocoding has none of (`use-building-search.ts`).
    *
+   * ⚠ It is handed the language and country the field's OWN suggestions are scoped to, and must
+   * use them: the two halves share one list, so a caller searching the world would rank a
+   * foreign row above the addresses beside it.
+   *
    * ⚠ It must never reject, and must settle promptly: the element awaits it before it renders
    * any suggestion, its own included. Wiring it also stops the element flying a bound map on a
    * pick — `offerGeocoderSuggestions` owns why.
    */
-  suggest?: (text: string) => Promise<GeocodingFeature[]>
+  suggest?: (text: string, scope: GeocodeScope) => Promise<GeocodingFeature[]>
   /**
    * A line of the caller's own under the field, in place of the not-found one. It answers
    * something later and more specific than "nothing matches what you typed" — a pick the caller
@@ -196,12 +201,14 @@ export function MapSearch({
   // depends on the caller memoising its callbacks.
   const alsoSuggest = React.useRef(suggest)
   const dismissNote = React.useRef(onNoteDismiss)
+  const searchScope = React.useRef<GeocodeScope>({})
 
   alsoSuggest.current = suggest
   dismissNote.current = onNoteDismiss
+  searchScope.current = { locale, country: scope }
 
   const merge = React.useCallback(async (text: string) => {
-    const features = (await alsoSuggest.current?.(text)) ?? []
+    const features = (await alsoSuggest.current?.(text, searchScope.current)) ?? []
 
     setAlsoOffered(features.length > 0)
 

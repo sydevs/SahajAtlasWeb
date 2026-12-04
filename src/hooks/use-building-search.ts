@@ -2,13 +2,15 @@ import type { GeocodingFeature } from '@mapbox/search-js-core'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { buildingStreetAddress, buildingSuggestions, isBuildingFeature } from '@/lib/geocode'
+import {
+  type GeocodeScope,
+  buildingStreetAddress,
+  buildingSuggestions,
+  isBuildingFeature,
+} from '@/lib/geocode'
 
 type BuildingSearchOptions = {
   proximity?: { lng: number; lat: number }
-  locale?: string
-  /** The country the field's own suggestions are scoped to, so both halves of one list agree. */
-  country?: string
   /** Called with the storable street address a picked building resolved to. */
   onSelect: (feature: GeocodingFeature) => void
 }
@@ -25,13 +27,17 @@ type BuildingSearchOptions = {
  * share: a billable Search Box session opened by the header's place search would be a cost
  * nothing asked for, and the storage rule belongs with the component whose answer is sent.
  */
-export function useBuildingSearch({ proximity, locale, country, onSelect }: BuildingSearchOptions) {
+export function useBuildingSearch({ proximity, onSelect }: BuildingSearchOptions) {
   // A picked building whose street address Geocoding does not know. Nothing is picked then, so
   // the field stays and this says why under it.
   const [noStreetAddress, setNoStreetAddress] = useState(false)
-  const latest = useRef({ proximity, locale, country, onSelect })
+  const latest = useRef({ proximity, onSelect })
 
-  latest.current = { proximity, locale, country, onSelect }
+  latest.current = { proximity, onSelect }
+  // The language and country the field last searched in, which it hands `suggest`. The pick's
+  // own lookup takes them too, so the address stored is worded and scoped like the row it came
+  // from — the field resolves this scope and nothing else can.
+  const scope = useRef<GeocodeScope>({})
 
   // Search Box bills per session, so one token covers every keystroke from the first search to
   // the pick that ends it. Minted on that first search, so a visitor who never types opens none.
@@ -49,14 +55,17 @@ export function useBuildingSearch({ proximity, locale, country, onSelect }: Buil
     [],
   )
 
-  const suggest = useCallback(async (text: string) => {
+  const suggest = useCallback(async (text: string, within: GeocodeScope) => {
+    scope.current = within
+
     // ⚠ Never let this reject. The geocoder awaits it before rendering any suggestion, so a
     // throw here takes its own street addresses off the list too.
     try {
       session.current ??= searchSession()
 
       return await buildingSuggestions(text, {
-        ...latest.current,
+        ...within,
+        proximity: latest.current.proximity,
         sessionToken: session.current,
       })
     } catch {
@@ -65,7 +74,7 @@ export function useBuildingSearch({ proximity, locale, country, onSelect }: Buil
   }, [])
 
   const select = useCallback((feature: GeocodingFeature) => {
-    const { locale: language, country: within, onSelect: pass } = latest.current
+    const { onSelect: pass } = latest.current
     const ticket = (pick.current += 1)
 
     inFlight.current?.abort()
@@ -80,15 +89,13 @@ export function useBuildingSearch({ proximity, locale, country, onSelect }: Buil
 
     inFlight.current = controller
 
-    void buildingStreetAddress(feature, {
-      locale: language,
-      country: within,
-      signal: controller.signal,
-    }).then((address) => {
-      if (ticket !== pick.current) return
-      if (address) pass(address)
-      else setNoStreetAddress(true)
-    })
+    void buildingStreetAddress(feature, { ...scope.current, signal: controller.signal }).then(
+      (address) => {
+        if (ticket !== pick.current) return
+        if (address) pass(address)
+        else setNoStreetAddress(true)
+      },
+    )
   }, [])
 
   const clearNote = useCallback(() => setNoStreetAddress(false), [])

@@ -131,8 +131,11 @@ export type BuildingFeature = GeocodingFeature & { syBuilding: true }
 export const isBuildingFeature = (feature: GeocodingFeature): feature is BuildingFeature =>
   (feature as Partial<BuildingFeature>).syBuilding === true
 
-/** How an answer is worded and where it is kept — the half both lookups below share. */
-type GeocodeScope = {
+/**
+ * How an answer is worded and where it is looked for — the half both lookups below share, and
+ * what the field hands a caller's own `suggest`, so one list is not scoped two ways.
+ */
+export type GeocodeScope = {
   locale?: string
   /** The ISO country the field is searching in, as `searchCountryScope` resolved it. */
   country?: string

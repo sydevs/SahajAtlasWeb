@@ -51,6 +51,7 @@ const nothing = { features: [] } as unknown as GeocodingResponse
 
 let host: HTMLElement
 let offered: GeocodingFeature[]
+let asked: { text: string; scope: { locale?: string; country?: string } }[]
 
 const element = () => host.querySelector<GeocoderElement>('mapbox-geocoder')
 const customSearch = () => element()?.componentOptions?.customSearch
@@ -63,7 +64,15 @@ function Host({ offers, note }: { offers?: boolean; note?: string | null }) {
     <MapSearch
       inline
       note={note}
-      suggest={offers ? async () => offered : undefined}
+      suggest={
+        offers
+          ? async (asked_text, scope) => {
+              asked.push({ text: asked_text, scope })
+
+              return offered
+            }
+          : undefined
+      }
       value={text}
       onChange={setText}
       onSelect={() => {}}
@@ -71,12 +80,15 @@ function Host({ offers, note }: { offers?: boolean; note?: string | null }) {
   )
 }
 
-const mount = (props: { offers?: boolean; note?: string | null } = {}) => {
+const mount = ({
+  at = '/',
+  ...props
+}: { offers?: boolean; note?: string | null; at?: string } = {}) => {
   host = document.createElement('div')
   document.body.append(host)
   act(() =>
     createRoot(host).render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[at]}>
         <Host {...props} />
       </MemoryRouter>,
     ),
@@ -93,6 +105,7 @@ const settle = async () => {
 beforeEach(() => {
   vi.useFakeTimers()
   offered = [library]
+  asked = []
 })
 
 afterEach(() => {
@@ -113,6 +126,16 @@ describe('suggestions of the caller’s own', () => {
     mount()
 
     expect(customSearch()).toBeUndefined()
+  })
+
+  // One list, so one scoping. The field resolves the country itself — from the page, `?cc`, the
+  // browsed country or the client's home — and a caller searching the world would rank a row
+  // from another country above the addresses beside it.
+  it('are scoped like the field’s own, in the language and country it searches', async () => {
+    mount({ offers: true, at: '/gb/london' })
+    await act(async () => void (await customSearch()?.('Balham Library')))
+
+    expect(asked).toEqual([{ text: 'Balham Library', scope: { locale: 'en', country: 'GB' } }])
   })
 
   // A supplemental suggestion need not carry coordinates, and the element would fly a bound map
