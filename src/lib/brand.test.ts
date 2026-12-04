@@ -68,6 +68,10 @@ const COPY_FILES = [
   'src/lib/ics.ts',
   'src/styles/fonts.ts',
   'src/components/molecules/Fallbacks/Fallbacks.tsx',
+  'src/components/molecules/Fallbacks/FallbackActions.tsx',
+  'src/components/molecules/Fallbacks/FallbackPanel.tsx',
+  'src/components/molecules/Fallbacks/FallbackRegion.tsx',
+  'src/components/molecules/Fallbacks/policy.ts',
   'src/components/molecules/EventMetadata/EventMetadata.tsx',
   // The inline form's page heading and its expand control sit on the host's own page, which
   // makes them the easiest copy in the app to name after the product by accident.

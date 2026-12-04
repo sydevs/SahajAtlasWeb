@@ -64,7 +64,8 @@ export const hasAllowedScheme = (href: unknown): boolean =>
  * - **Safe is not the same as routable.** A site-relative `/gb` passes at every anchor,
  *   but only `Link` has react-router behind it. On a `Button` it renders a
  *   plain `<a>` that navigates the host document away. Read this as a shared safety floor,
- *   never as a shared capability — see the note in `Fallbacks.tsx`'s `OnwardLink`.
+ *   never as a shared capability — see the note on `OnwardLink`
+ *   (`molecules/Fallbacks/FallbackActions.tsx`).
  *
  * Takes a non-string safely and never throws: these anchors render inside the error
  * fallback, where a throw would blank the widget on somebody else's page.

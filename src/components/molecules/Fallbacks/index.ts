@@ -5,11 +5,9 @@
 // which is the drift the unification exists to remove (DESIGN_SYSTEM.md:
 // "single-use internals are NOT exported"). The co-located tests and
 // stories reach them by module path.
-export {
-  LoadingFallback,
-  ErrorFallback,
-  FallbackPanel,
-  ResetErrorBoundary,
-  CENTERED_BODY,
-} from './Fallbacks'
-export type { FallbackAlign, FallbackKind } from './Fallbacks'
+export { LoadingFallback, ErrorFallback } from './Fallbacks'
+export { FallbackPanel } from './FallbackPanel'
+export { ResetErrorBoundary } from './ResetErrorBoundary'
+export { CENTERED_BODY } from './FallbackRegion'
+export type { FallbackAlign } from './FallbackRegion'
+export type { FallbackKind } from './policy'

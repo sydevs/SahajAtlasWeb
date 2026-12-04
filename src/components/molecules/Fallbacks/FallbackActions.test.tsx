@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, it, expect, vi } from 'vitest'
 
-import { ERROR_POLICY, FallbackActions, OnwardLink, visibleActions } from './Fallbacks'
+import { FallbackActions, OnwardLink } from './FallbackActions'
+import { ERROR_POLICY, visibleActions } from './policy'
 
 // This mocks the i18n boundary (react-i18next), so the SSR markup asserts
 // on real copy, including the Ruby-style %{country} interpolation, without
