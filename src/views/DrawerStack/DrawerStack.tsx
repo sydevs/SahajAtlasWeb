@@ -334,19 +334,17 @@ export function DrawerStack({
   // How tall the top view opens on a phone (`sheetOpening` says why each one does).
   const opening = sheetOpening(top?.kind)
   const classView = top?.kind === 'event'
-  const list = opening === 'open'
-  const followsContent = opening === 'fit' || list
+  const followsContent = opening === 'fit' || opening === 'open'
   // Keys the open stop per class, so class B tapped after class A opens at B's own fit.
   const openedClass = classView ? location.pathname : null
   const { fit, fold: measuredFold } = useFitSnap(canCollapse && followsContent, location.pathname)
   const fold = classView ? (heldFoldPx(snap) ?? measuredFold) : null
-  const home = opening === 'home'
   const ladder = useMemo(
-    () => sheetLadder({ classView, fit, fold, home, list }),
-    [classView, fit, fold, home, list],
+    () => sheetLadder({ classView, fit, fold, opening }),
+    [classView, fit, fold, opening],
   )
   const { points: snapPoints } = ladder
-  const openSnap = followsContent ? FIT_SNAP : home ? HOME_SNAP : OPEN_SNAP
+  const openSnap = followsContent ? FIT_SNAP : opening === 'home' ? HOME_SNAP : OPEN_SNAP
   const vaulSnap = resolveStop(ladder, snap)
   // A short window caps the pixel stops (`shortSheetCap`) only on the way to vaul, so
   // `snap` keeps naming the logical stop and everything that compares it stays as it is. The

@@ -96,20 +96,20 @@ export function sheetLadder({
   classView,
   fit,
   fold,
-  home = false,
-  list = false,
+  opening,
 }: {
   classView: boolean
   fit: SheetFit | null
   fold: number | null
-  /** The first screen, which opens at `HOME_SNAP` instead of the shared open stop. */
-  home?: boolean
-  /** A list view, whose fit only ever lowers the open stop (`sheetOpening`). */
-  list?: boolean
+  /** How tall the top view opens, which is what picks its ladder (`sheetOpening`). */
+  opening: SheetOpening
 }): Ladder {
-  if (home) return { points: [PEEK_SNAP, HOME_SNAP, WIDE_SNAP], fitStop: HOME_SNAP, fitSnap: null }
+  // The first screen opens at `HOME_SNAP` instead of the shared open stop.
+  if (opening === 'home')
+    return { points: [PEEK_SNAP, HOME_SNAP, WIDE_SNAP], fitStop: HOME_SNAP, fitSnap: null }
 
-  if (list) {
+  // A list, whose fit only ever lowers the open stop (`sheetOpening`).
+  if (opening === 'open') {
     // Nothing shows above the last row, so the open stop and near full are dropped with it.
     const shortSnap = typeof fit === 'number' && fit < SHEET_OPEN_PX ? `${fit}px` : null
 
