@@ -1036,8 +1036,8 @@ no-referrer`.
   header is laid out absolutely at the top of the page, and the widget did not count it: a map
   expanded from the top of the page started under it, with its top controls out of reach, and the
   inline map and its search bar stuck under it as the page scrolled. An absolutely positioned bar
-  with a `z-index` across the top of the window now counts as your header, and the header the
-  inline map sticks below is looked for again as the page scrolls (see
+  with a positive `z-index` at the very top of the page now counts as your header, and until the
+  inline map has found a header to stick below, it looks again as the page scrolls (see
   [The expanded map](docs/embedding.md#the-expanded-map)).
 - **The expanded map stays below a header the widget found itself.** A second look, just after the
   map opened, could miss a fixed header that is not a `<header>` element and move the map back

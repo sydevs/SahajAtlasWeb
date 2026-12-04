@@ -42,8 +42,10 @@ export function hostElement(): HTMLElement | null {
  *
  * The host states it with `--sahaj-atlas-header` on the element or any ancestor, which answers
  * both. Failing that, the widget looks for the header itself: a fixed or sticky bar, a `<header>`
- * or a `role="banner"` — and, for `now` only, an absolutely positioned bar layered over the page
- * with a z-index. Failing both, zero — the expanded map covers the whole screen.
+ * or a `role="banner"` — and, for `now` only, an absolutely positioned bar layered over the top of
+ * the page. Failing both, zero — the expanded map covers the whole screen. `pinned` is `stuck`
+ * counting fixed bars only: what a theme pins from script turns fixed, while a sticky bar met
+ * further down sticks only within its own section.
  *
  * ⚠ Not the WordPress plugin's `--sahaj-atlas-top`, which is where the atlas element starts in
  * the document — the header's bottom only while nothing else sits between them.
@@ -51,7 +53,7 @@ export function hostElement(): HTMLElement | null {
  * `host` is the `<sahaj-atlas>` element, or, where the widget renders without one, its own
  * outermost box: the header is looked for outside it, in its own document.
  */
-export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck'): number {
+export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck' | 'pinned'): number {
   try {
     // Pixels only. A `4rem` read as 4 would put the expanded map over the header it names, so
     // anything else falls through to looking for the header.
@@ -63,9 +65,7 @@ export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck'): n
 
     if (stated) return Number(stated[1])
 
-    const covers = when === 'now' ? coversNow : coversStuck
-
-    return Math.round(Math.max(0, ...headerCandidates(host).map(covers)))
+    return Math.round(Math.max(0, ...headerCandidates(host).map(COVERS[when])))
   } catch {
     return 0
   }
@@ -79,14 +79,13 @@ export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck'): n
  * moves at the host's own breakpoints. React bails out on an unchanged number, so a re-read that
  * finds the same offset re-renders nothing.
  *
- * `stuck` is re-read on scroll too, because a theme can pin its header from script only once the
- * page scrolls (Mesmerize's fixto on shrimataji.org): at mount it is not stuck yet. On scroll the
- * offset only grows, so the inline map's bands never follow a header that hides (which made them
- * jump); a resize reads it afresh.
+ * While `stuck` has found no header it looks again on scroll, for one a theme pins from script
+ * only once the page scrolls (fixto, on shrimataji.org). It stops once it has one, so the inline
+ * map's bands never follow a header that hides: following one live made them jump.
  *
- * shortcut: a header that changes height without a resize or a scroll (a dismissed promo bar)
- * keeps its old offset; a host with one states `--sahaj-atlas-header`. Observe the header found,
- * if a host ever needs more.
+ * shortcut: a header that changes height without a resize (a dismissed promo bar, one pinned
+ * below a bar already found) keeps its old offset; a host with one states
+ * `--sahaj-atlas-header`. Observe the header found, if a host ever needs more.
  */
 export function useHeaderOffset(
   host: HTMLElement | null,
@@ -104,23 +103,27 @@ export function useHeaderOffset(
 
     const { win } = widgetPage(host)
     let frame = 0
-    let growOnly = false
+    let found = 0
+    // A resize asks the whole question again; a scroll only for a header pinned since.
+    let afresh = true
     const read = () => {
-      const next = headerOffset(host, when)
-
-      setOffset((previous) => (growOnly ? Math.max(previous, next) : next))
+      found = headerOffset(host, afresh ? when : 'pinned')
+      afresh = false
+      setOffset(found)
     }
-    const schedule = (grow: boolean) => {
-      // A resize in the same frame as a scroll wins: it may shrink the header.
-      growOnly = frame ? growOnly && grow : grow
-      if (frame) return
-      frame = win.requestAnimationFrame(() => {
+    const schedule = () => {
+      frame ||= win.requestAnimationFrame(() => {
         frame = 0
         read()
       })
     }
-    const measure = () => schedule(false)
-    const scrolled = () => schedule(true)
+    const measure = () => {
+      afresh = true
+      schedule()
+    }
+    const scrolled = () => {
+      if (!found) schedule()
+    }
 
     read()
     measure()
@@ -150,20 +153,20 @@ function headerCandidates(host: HTMLElement | null): Element[] {
       found.add(element)
   }
 
-  // ⚠ The open dialog's modal layer sets `pointer-events: none` on the host's body, and a hit
-  // test skips what takes no pointer, so the read after the map opens found no header and moved
-  // the map back under it. Lifted for the synchronous hit test only, so nothing paints or fires.
-  const { body } = doc
-  const pointerEvents = body.style.getPropertyValue('pointer-events')
-  const priority = body.style.getPropertyPriority('pointer-events')
+  // ⚠ While the map is open, its modal layer writes `pointer-events: none` on the host's body, and
+  // a hit test skips what takes no pointer: the read after the map opens would find no header and
+  // move the map back under it. Lifted for the synchronous hit test only, and only then, since
+  // the widget's own host-background watch observes that attribute.
+  const restore =
+    doc.body.style.pointerEvents === 'none'
+      ? overrideInline(doc.body.style, [['pointer-events', 'auto']])
+      : () => {}
 
-  body.style.setProperty('pointer-events', 'auto', 'important')
   try {
     for (const fraction of [0.25, 0.5, 0.75])
       climb(doc.elementFromPoint(win.innerWidth * fraction, 1))
   } finally {
-    if (pointerEvents) body.style.setProperty('pointer-events', pointerEvents, priority)
-    else body.style.removeProperty('pointer-events')
+    restore()
   }
   for (const landmark of doc.querySelectorAll('header, [role="banner"]')) climb(landmark)
 
@@ -185,9 +188,11 @@ function coversNow(element: Element): number {
   const header =
     position === 'fixed' ||
     position === 'sticky' ||
-    // Layered over the page: a theme that pins its bar only once the page scrolls (WordPress's
-    // Mesmerize/fixto, shrimataji.org) lays it out absolutely at the top until then.
-    (position === 'absolute' && zIndex !== 'auto' && Number(zIndex) > 0) ||
+    // Layered over the top of the PAGE, as a theme lays out a header it pins only once the page
+    // scrolls. Not a layered band further down that happens to cross the window's top.
+    (position === 'absolute' &&
+      Number(zIndex) > 0 &&
+      rect.top + widgetPage(element).win.scrollY <= 1) ||
     // A `<header>` inside sectioning content heads that section, not the page (HTML-AAM).
     (element.localName === 'header' && !element.closest('article, aside, main, nav, section')) ||
     element.getAttribute('role') === 'banner'
@@ -197,15 +202,46 @@ function coversNow(element: Element): number {
 
 function coversStuck(element: Element): number {
   const { position, top } = getComputedStyle(element)
-  const rect = element.getBoundingClientRect()
 
   if (position !== 'fixed' && position !== 'sticky') return 0
+
+  const rect = element.getBoundingClientRect()
 
   // `top: auto` pins nothing for a sticky element, and leaves a fixed one where it sits.
   const pinnedAt = top === 'auto' ? (position === 'fixed' ? rect.top : NaN) : parseFloat(top)
 
   // A header pinned partly above the window (one that retracts) covers only what shows of it.
   return pinnedAt <= 1 && isBar(rect, element) ? Math.max(0, pinnedAt + rect.height) : 0
+}
+
+const COVERS = {
+  now: coversNow,
+  stuck: coversStuck,
+  pinned: (element: Element) =>
+    getComputedStyle(element).position === 'fixed' ? coversStuck(element) : 0,
+}
+
+/**
+ * Sets each property inline, `!important`, and answers what puts back the element's own inline
+ * values: a property it had none of is removed, the rest return with their own priority.
+ */
+function overrideInline(
+  style: CSSStyleDeclaration,
+  overrides: readonly (readonly [string, string])[],
+): () => void {
+  const before = overrides.map(
+    ([property]) =>
+      [property, style.getPropertyValue(property), style.getPropertyPriority(property)] as const,
+  )
+
+  for (const [property, value] of overrides) style.setProperty(property, value, 'important')
+
+  return () => {
+    for (const [property, value, priority] of before) {
+      if (value) style.setProperty(property, value, priority)
+      else style.removeProperty(property)
+    }
+  }
 }
 
 /**
@@ -320,24 +356,11 @@ export function useGrowHost(host: HTMLElement | null, content: HTMLElement | nul
   useLayoutEffect(() => {
     if (!host) return
 
-    const style = host.style
     const grow: (readonly [string, string])[] = [...GROW, ['height', boxed ? '100%' : 'auto']]
 
     if (getComputedStyle(host).display === 'inline') grow.push(['display', 'block'])
 
-    const before = grow.map(
-      ([property]) =>
-        [property, style.getPropertyValue(property), style.getPropertyPriority(property)] as const,
-    )
-
-    for (const [property, value] of grow) style.setProperty(property, value, 'important')
-
-    return () => {
-      for (const [property, value, priority] of before) {
-        if (value) style.setProperty(property, value, priority)
-        else style.removeProperty(property)
-      }
-    }
+    return overrideInline(host.style, grow)
   }, [host, boxed])
 
   useLayoutEffect(() => {
