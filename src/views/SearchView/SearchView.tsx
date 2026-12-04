@@ -64,7 +64,7 @@ export function SearchView() {
           <CalendarButton inlineOnly to={calendarPath} />
         </ListToolbar>
       </DrawerToolbar>
-      <DrawerBody>
+      <DrawerBody fitSheet>
         {/* The list owns the `['events', …]` read. The geocoder above it does not. Keeping a
             failed list local means the search field stays live, so the escape from a failed
             search is to run a different one — the most useful thing on the screen. `resetKeys`

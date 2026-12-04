@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { wakesSheetLoop } from './sheet-wake'
+import { listenForSheetMoves, wakesSheetLoop } from './sheet-wake'
 
 /**
  * jsdom, because the whole question is what a `document` listener is handed for an event
@@ -35,28 +35,31 @@ function mountSheet() {
   root.append(sheet)
 }
 
-/** Dispatches on `from` and answers what a listener on `document` decides. */
-function asDocumentSeesIt(from: EventTarget, event: Event) {
+/** Dispatches on `from` and answers what a listener on `at` decides. */
+function heardAt(from: EventTarget, event: Event, at: Node = document) {
   let seen: { retargeted: unknown; wakes: boolean } | null = null
 
   const listener = (received: Event) => {
     seen = { retargeted: received.target, wakes: wakesSheetLoop(received, sheet) }
   }
 
-  document.addEventListener(event.type, listener, true)
+  at.addEventListener(event.type, listener, true)
   from.dispatchEvent(event)
-  document.removeEventListener(event.type, listener, true)
+  at.removeEventListener(event.type, listener, true)
 
   return seen as unknown as { retargeted: unknown; wakes: boolean }
 }
 
 const composed = (type: string) => new Event(type, { bubbles: true, composed: true })
+// How a browser dispatches every transition event: it bubbles, but stays inside its root.
+const transition = () => new Event('transitionrun', { bubbles: true })
+const heardAtRoot = (from: EventTarget, event: Event) => heardAt(from, event, sheet.getRootNode())
 
 describe('wakesSheetLoop', () => {
   it('wakes on a drag inside the sheet, which the document reports as the host', () => {
     mountSheet()
 
-    const seen = asDocumentSeesIt(inner, composed('pointerdown'))
+    const seen = heardAt(inner, composed('pointerdown'))
 
     // The hazard, asserted beside the fix: this is what `sheet.contains(target)` was given.
     expect(seen.retargeted).toBe(host)
@@ -67,14 +70,14 @@ describe('wakesSheetLoop', () => {
   it("wakes on the sheet's own snap animation", () => {
     mountSheet()
 
-    expect(asDocumentSeesIt(sheet, composed('transitionrun')).wakes).toBe(true)
+    expect(heardAtRoot(sheet, transition()).wakes).toBe(true)
   })
 
   it('ignores a transition on a control inside the sheet', () => {
     mountSheet()
 
     // A `transition-colors` hover must not re-arm 30 frames of layout reads.
-    expect(asDocumentSeesIt(inner, composed('transitionrun')).wakes).toBe(false)
+    expect(heardAtRoot(inner, transition()).wakes).toBe(false)
   })
 
   it("ignores a pointer event on the host's own page", () => {
@@ -84,7 +87,7 @@ describe('wakesSheetLoop', () => {
 
     document.body.append(elsewhere)
 
-    expect(asDocumentSeesIt(elsewhere, composed('pointerdown')).wakes).toBe(false)
+    expect(heardAt(elsewhere, composed('pointerdown')).wakes).toBe(false)
   })
 
   it('wakes on resize, which carries no element target', () => {
@@ -97,5 +100,56 @@ describe('wakesSheetLoop', () => {
     mountSheet()
 
     expect(wakesSheetLoop(undefined, sheet)).toBe(true)
+  })
+})
+
+describe('listenForSheetMoves', () => {
+  /** Arms the listeners the way `DrawerStack` does, from the node the sheet portals into. */
+  function listen() {
+    const woken: string[] = []
+    const stop = listenForSheetMoves(sheet, (event) => {
+      if (wakesSheetLoop(event, sheet)) woken.push(event?.type ?? '')
+    })
+
+    return { woken, stop }
+  }
+
+  // A browser dispatches every transition event uncomposed, so from inside the widget's shadow
+  // root it never reaches the host's document. The pin tap that starts such a snap lands on the
+  // map, outside the sheet, so nothing else wakes the loop.
+  it("wakes on the sheet's own snap animation, which never leaves the shadow root", () => {
+    mountSheet()
+
+    const { woken, stop } = listen()
+
+    sheet.dispatchEvent(transition())
+    stop()
+
+    expect(woken).toEqual(['transitionrun'])
+  })
+
+  it('wakes on a drag inside the sheet and on a resize', () => {
+    mountSheet()
+
+    const { woken, stop } = listen()
+
+    inner.dispatchEvent(composed('pointerdown'))
+    window.dispatchEvent(new Event('resize'))
+    stop()
+
+    expect(woken).toEqual(['pointerdown', 'resize'])
+  })
+
+  it('hears nothing once stopped', () => {
+    mountSheet()
+
+    const { woken, stop } = listen()
+
+    stop()
+    sheet.dispatchEvent(transition())
+    inner.dispatchEvent(composed('pointerdown'))
+    window.dispatchEvent(new Event('resize'))
+
+    expect(woken).toEqual([])
   })
 })

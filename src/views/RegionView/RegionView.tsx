@@ -156,7 +156,7 @@ export function RegionView({ slug }: { slug: string }) {
       {/* The location line this region allows. Not while the acknowledgement is up: two prompts
           are more than the screen can carry. */}
       {!feedback && <LocationLine near={region} />}
-      <DrawerBody>
+      <DrawerBody fitSheet>
         <ActiveFilterChips />
         {/* Above the region's own content, which IS the "other classes near them" the
             acknowledgement hands off to. So the banner carries no onward link of its own.

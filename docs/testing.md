@@ -510,6 +510,7 @@ one forges further outputs on a fork's pull request.
 | expanded: browse in, then Back retraces it                                        | `full-map.html`               | Back climbing to the parent instead of going back                                                      |
 | a deep link opens inline; Back climbs past places holding only it                 | `full-map.html?atlas=`        | Back going `navigate(-1)` at depth 0 (#89)                                                             |
 | a place holding one class opens it, and Back does not re-enter it                 | `full-map.html?atlas=`        | a climb landing back in the class it left                                                              |
+| an old `#!` link opens the place it names, in today's URL                         | `full-map.html#!/`            | the widget ignoring every fragment, so the link opened the world list                                  |
 | `map=false` lists and draws no map                                                | `sidebar-mapless.html`        | the map rendered whatever `hasMap` said                                                                |
 | a sized slot opens inline, grows, and expands                                     | `sidebar-map.html`            | the compact card the inline embed replaced                                                             |
 | a box too small shows "Expand map" alone                                          | `too-narrow.html`             | the full inline atlas rendered in a 220px column                                                       |
@@ -519,6 +520,7 @@ one forges further outputs on a fork's pull request.
 | a place's calendar, its Week by name, and List back to the place                  | `full-map.html?atlas=`        | the List switch stacking the place again instead of stepping back                                      |
 | Escape collapses the phone sheet, and Show more reopens it                        | the standalone page           | the sheet machine's toggle leaving the sheet at its peek                                               |
 | Escape back from a country leaves the first screen open                           | the standalone page           | vaul's post-close reset taken as a stop, collapsing the landed view                                    |
+| a short list opens at its last row, a long one at the open stop                   | the standalone page           | every list opening at the open stop, whatever its length                                               |
 | Escape closes the expanded map rather than going back                             | `full-map.html`               | the Escape ladder dismissing the stack before closing the map                                          |
 | a place's own subtitle holds its band while its classes arrive                    | `full-map.html?atlas=`        | the loading chrome drawing no subtitle, leaving the header band 20px short (#494)                      |
 | the calendar's Week loads in the panel and the shape it opens in                  | `full-map.html?atlas=`        | the chrome standing for the Month: the wide panel, one control row and a month grid (#576)             |
@@ -771,9 +773,14 @@ This mirrors WeMeditateWeb. The unit lane runs in the `node` environment by defa
 
 ### The jsdom exception (issue #89)
 
-`jsdom` **is** a devDependency, pinned to the `27.x` line (30+ needs Node
-`^22.22.2 || ^24.15.0 || >=26.0.0`, above this repo's `engines.node` floor of `22.22.0`). The
-lane's default environment stays `node` regardless.
+`jsdom` **is** a devDependency, pinned to the `27.x` line. The lane's default environment stays
+`node` regardless.
+
+⚠ **What holds that pin is the SHAPE of jsdom 30's range, not its lower bound** (#593). 30+ needs
+`^22.22.2 || ^24.15.0 || >=26.0.0` — bounded per major line — while `engines.node` here declares
+`^22.23.4 || >=24.22.1`, whose upper half is open-ended and admits an engine jsdom 30 refuses:
+Node 25.
+The lower bound stopped being the argument when #593 raised the floor past `22.22.2`.
 
 A spec opts in per file with a `// @vitest-environment jsdom` docblock on line 1, keeping the fast
 path fast. ⚠ **Re-measure before quoting either half of this trade — nothing checks these two
