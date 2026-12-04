@@ -13,11 +13,19 @@ import {
 } from './use-theme'
 
 // The host page's background, as `hostTheme` would read it behind the element.
-const host = vi.hoisted(() => ({ theme: null as 'light' | 'dark' | null }))
+// `watched` holds the elements a live host watch stands on.
+const host = vi.hoisted(() => ({
+  theme: null as 'light' | 'dark' | null,
+  watched: [] as Element[],
+}))
 
 vi.mock('@/config/theme/host-background', () => ({
   hostTheme: () => host.theme,
-  watchHostBackground: () => () => {},
+  watchHostBackground: (element: Element) => {
+    host.watched.push(element)
+
+    return () => host.watched.splice(host.watched.indexOf(element), 1)
+  },
 }))
 
 // The unit lane is node-only, with no jsdom. See `docs/testing.md`.
@@ -247,5 +255,22 @@ describe('themeSetting', () => {
     stubSystem(true)
     setThemeHost({} as Element)
     expect(resolveTheme('auto')).toBe('dark')
+  })
+
+  // A host SPA that moves or replaces the element: the watch must stand where it now is.
+  it('moves a live watch to the element it is pointed at', () => {
+    stubDocument()
+    stubSystem(false)
+    const [first, second] = [{ id: 'first' }, { id: 'second' }] as unknown as Element[]
+
+    setThemeHost(first)
+    initTheme('auto')
+    expect(host.watched).toEqual([first])
+
+    setThemeHost(second)
+    expect(host.watched).toEqual([second])
+
+    stopSystemWatch()
+    expect(host.watched).toEqual([])
   })
 })
