@@ -106,28 +106,6 @@ export const pathShape = (prefix: string): RouteShape => ({
   href: (win, route) => pathHrefFor(win.location.href, route, prefix),
 })
 
-/**
- * Moves the boot route into the URL's current shape and drops an old `#!/…` link.
- *
- * ⚠ The widget keeps the host's fragment on every write, so a `#!` left in place would outrank a
- * URL with no route of its own on every reload. In path mode this must also land before the
- * history's first read, which takes the route from the pathname. A `#!/` fragment was only ever
- * this widget's, so it is ours to remove.
- */
-function adoptLegacyFragment(win: Window, shape: RouteShape, route: string): void {
-  if (!LEGACY_FRAGMENT.test(win.location.hash)) return
-
-  try {
-    const url = new URL(shape.href(win, route))
-
-    url.hash = ''
-    win.history.replaceState(win.history.state, '', url)
-  } catch {
-    // An empty href (a route the shape refused), or a refused write in memory mode: only the
-    // address bar keeps the old link.
-  }
-}
-
 export type QueryHistoryOptions = {
   /** Injected so the whole thing is drivable in a test without a global. */
   window?: Window
@@ -149,7 +127,23 @@ export function createQueryHistory({
   initialPath,
   shape = queryShape,
 }: QueryHistoryOptions): AtlasHistory {
-  adoptLegacyFragment(win, shape, initialPath)
+  // Moves the boot route into the URL's current shape and drops an old `#!/…` link.
+  //
+  // ⚠ The widget keeps the host's fragment on every write, so a `#!` left in place would outrank
+  // a URL with no route of its own on every reload. In path mode this must also land before the
+  // first read below, which takes the route from the pathname. A `#!/` fragment was only ever
+  // this widget's, so it is ours to remove.
+  if (LEGACY_FRAGMENT.test(win.location.hash)) {
+    try {
+      const url = new URL(shape.href(win, initialPath))
+
+      url.hash = ''
+      win.history.replaceState(win.history.state, '', url)
+    } catch {
+      // An empty href (a route the shape refused), or a refused write in memory mode: only the
+      // address bar keeps the old link.
+    }
+  }
 
   let index = 0
   let listener: ((update: { action: NavigationType; location: Location }) => void) | null = null
