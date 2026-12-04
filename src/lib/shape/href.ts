@@ -65,7 +65,7 @@ export const hasAllowedScheme = (href: unknown): boolean =>
  *   but only `Link` has react-router behind it. On a `Button` it renders a
  *   plain `<a>` that navigates the host document away. Read this as a shared safety floor,
  *   never as a shared capability — see the note on `OnwardLink`
- *   (`molecules/Fallbacks/FallbackActions.tsx`).
+ *   (`molecules/Fallbacks/FallbackPanel.tsx`).
  *
  * Takes a non-string safely and never throws: these anchors render inside the error
  * fallback, where a throw would blank the widget on somebody else's page.

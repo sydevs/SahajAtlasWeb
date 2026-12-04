@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, it, expect, vi } from 'vitest'
 
-import { FallbackActions, OnwardLink } from './FallbackActions'
+import { FallbackActions } from './FallbackActions'
+import { OnwardLink } from './FallbackPanel'
 import { ERROR_POLICY, visibleActions } from './policy'
 
 // This mocks the i18n boundary (react-i18next), so the SSR markup asserts

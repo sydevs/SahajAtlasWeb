@@ -1,74 +1,13 @@
-import type { RecoveryOffer } from '@/hooks/use-recovery-offer'
 import type { FallbackAlign } from './FallbackRegion'
 import type { VisibleActions } from './policy'
 
-import { CircleFlag } from 'react-circle-flags'
 import { useTranslation } from 'react-i18next'
 import { PhoneOutgoing } from 'lucide-react'
 
 import { Button, controlSurface } from '@/components/atoms/Button'
 import { Link } from '@/components/atoms/Link'
 import { useReportModal } from '@/config/store'
-import { FLAG_CDN_URL } from '@/lib/flag-cdn'
 import { telHref } from '@/lib/shape'
-
-/** The onward rung's label. `kind` picks the sentence. The offer carries the name. */
-const offerLabel = (t: ReturnType<typeof useTranslation>['t'], offer: RecoveryOffer) => {
-  switch (offer.kind) {
-    case 'countries':
-      return t('common.errors.browse_countries')
-    case 'city':
-      return t('countries.near_city', { city: offer.name })
-    case 'country-site':
-      return t('search.country_site.cta', { country: offer.name })
-    default:
-      return t('common.errors.see_region', { region: offer.name })
-  }
-}
-
-/**
- * Where `onward` leads: a link INSIDE the sentence's banner, not a button beside it. It
- * is the one control that continues the sentence, rather than acting on it. For
- * example: "we couldn't find that place… see events in Belgium." Read as one thought,
- * it needs the banner's own tint and its own line, not the weight of a filled button
- * competing with a retry that is not there.
- *
- * This is an anchor, never a `<Button href>`. The widget runs under its own router,
- * inside someone else's page. A plain `<a href="/gb">` there would navigate the HOST
- * document away. The `Link` atom routes internally instead. It stamps the depth and
- * camera that the drawer stack's back-navigation depends on.
- */
-export function OnwardLink({ offer }: { offer: RecoveryOffer }) {
-  const { t } = useTranslation()
-
-  return (
-    <Link
-      // ⚠ Step 12, over the atom's own step 11, because of the surface under it: this link
-      // renders INSIDE the neutral Alert, whose `gray-3` tint takes `primary-11` to 4.36:1 —
-      // the ramp guarantees step 11 against steps 1 and 2, not 3 (#432).
-      className="mt-2 text-sm font-medium text-primary-12"
-      color="primary"
-      href={offer.path}
-      // The country-site rung leaves the widget entirely. So it gets the external
-      // treatment: a new tab, the atom's safe `rel`, and the anchor glyph that shows
-      // this.
-      isExternal={offer.kind === 'country-site'}
-      showAnchorIcon={offer.kind === 'country-site'}
-    >
-      {offer.kind === 'country-site' && (
-        <CircleFlag
-          cdnUrl={FLAG_CDN_URL}
-          className="h-5 w-5 shrink-0 rounded-full border border-divider bg-divider"
-          countryCode={offer.countryCode.toLowerCase()}
-          // The flag SVG loads from our own origin (`cdnUrl`), but the request
-          // still must not carry the embedding host's URL as a referrer.
-          referrerPolicy="no-referrer"
-        />
-      )}
-      {offerLabel(t, offer)}
-    </Link>
-  )
-}
 
 /**
  * The contact action is an anchor wearing a button's skin. `tel:` is a real href a
@@ -115,7 +54,7 @@ export type FallbackActionsProps = {
  * These are the ACTIONS: things that operate on the screen you are looking at. They
  * sit outside the banner, so they cannot inherit its tint or read as part of the
  * sentence. One control is not an action: the onward link. It stays inside the banner
- * (`OnwardLink`). The order is by weight: the action most likely to help comes first,
+ * (`OnwardLink`, in `FallbackPanel.tsx`). The order is by weight: the action most likely to help comes first,
  * and the report action comes last.
  */
 export function FallbackActions({
