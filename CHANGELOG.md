@@ -62,11 +62,11 @@ cover everything a host would notice since the widget was first deployed.
 ### Changed
 
 - **The inline atlas keeps clear of your header and, where your page gives it no room, of the
-  window's sides.** ([#PR]) It leaves 24px above itself, and where its element runs to the window's
+  window's sides.** ([#603]) It leaves 24px above itself, and where its element runs to the window's
   edge it keeps 16px off the sides on a phone and 24px on a wider page. A page that pads its own
-  content sees no change at the sides.
+  content, or the element itself, sees no change at the sides. A frame gets no space above.
 - **The inline atlas grows no wider than 1280px (was 1440px), and its map fits on one screen.**
-  ([#PR]) Beside a list, the square map is capped below your header, the heading and the filter
+  ([#603]) Beside a list, the square map is capped below your header, the heading and the filter
   buttons, and at three quarters of the screen's height, so "Expand map" is in view where the
   widget starts at the top of the page; the list takes the width the map leaves.
 
@@ -1000,12 +1000,12 @@ no-referrer`.
 
 ### Fixed
 
-- **A hidden `<h1>` on your page no longer hides the atlas's heading.** ([#PR]) An `<h1>` hidden
+- **A hidden `<h1>` on your page no longer hides the atlas's heading.** ([#603]) An `<h1>` hidden
   from everyone (`display: none` or `visibility: hidden`, as a site builder's hidden element is)
   no longer counts as your page's title, so the atlas's own heading shows, as the `<h1>`. One
   hidden only visually (`sr-only`) still titles the page, and the atlas's heading then always
   shows, as an `<h2>`.
-- **The inline atlas reads a background your page paints in a layer of its own.** ([#PR]) Wix and
+- **The inline atlas reads a background your page paints in a layer of its own.** ([#603]) Wix and
   similar builders paint a section's background beside the widget's containers rather than on
   one, so the atlas took the page for white and painted white bands over the texture behind its
   search field and filter buttons. It now frames itself on such a background, as it does on any
@@ -1847,3 +1847,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#572]: https://github.com/sydevs/SahajAtlasWeb/issues/572
 [#588]: https://github.com/sydevs/SahajAtlasWeb/pull/588
 [#591]: https://github.com/sydevs/SahajAtlasWeb/pull/591
+[#603]: https://github.com/sydevs/SahajAtlasWeb/pull/603

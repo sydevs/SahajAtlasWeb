@@ -289,19 +289,21 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   band by `CalendarView`).
 - **Inline, the box is at most 1280px wide, centred**, for a host that leaves the element
   unconstrained across a wide screen. Side by side, the map's square is capped to fit one screen
-  under the host's header, the heading and the toolbar, and never over 75vh (`--sy-map-cap`, CSS
-  only, so a widget that starts far down a page can still meet the fold before it sticks); a
-  list's map track stops at that cap, and the list takes what it leaves.
+  under the host's header, the heading, the toolbar (and a class's aside) and a framed box's
+  padding, between 240px and 75vh (`--sy-map-cap`, CSS only, so a widget that starts far down a
+  page can still meet the fold before it sticks). The map's track stops at that cap on a list and
+  on a class alike, and the content takes what it leaves.
 - **Inline, the widget keeps 24px clear of what is above it**, a host header included, outside
-  the box so its container queries still measure the box. Not where `boxed`.
+  the box so its container queries still measure the box. Not where `boxed`, and not in a frame
+  (no host element), which has no header to clear.
 - **Inline, the widget has no padding of its own and, by default, no background.** The host pads
   its own content, so `--spacing-gutter` is 0 inside the inline box and the text lines up with the
-  host's; the columns keep their own gap. **Where the host pads nothing** — its element runs to the
-  window's left or right edge, as Wix and wemeditate.com's own page did — the box keeps 16px off
+  host's; the columns keep their own gap. **Where the host pads nothing** — its element's content
+  runs to the window's left or right edge, as Wix and wemeditate.com's own page did — the box keeps 16px off
   the window's sides on a phone and 24px on a wider page (`useHostGutter`). The host's background shows through only where it is
   a gentle step from our own white in light mode, or our black in dark: within ΔE2000 10 of our
   step 1 (`nearOwnBackground`; `useHostSurface`, `host-surface.ts`, reading what the page paints
-  under the box with `elementsFromPoint`, which reaches the sibling layer a site builder paints
+  under the box's top with `elementsFromPoint`, which reaches the sibling layer a site builder paints
   its background in — Wix's `<wix-bg-image>` — and every ancestor out through the shadow root
   while the box is off screen). Warm grey shows through on the light theme; teal, and
   warm grey on the dark theme, are framed. There the colour ramps are rebuilt on the page
