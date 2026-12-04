@@ -518,7 +518,6 @@ export function InlineColumns({
     >
       <div
         ref={setHeadingRow}
-        data-sy-heading-row
         className="col-span-full min-w-0 scroll-mt-[var(--sy-stick-top,0px)]"
       >
         <div ref={setAbove} className="px-gutter empty:hidden" />
@@ -776,8 +775,8 @@ function InlineLayout() {
     if (!opened.current) return
     opened.current = false
 
-    // The whole row: the way back sits above the heading, and must come into view with it.
-    const element = heading.current?.closest('[data-sy-heading-row]')
+    // The heading's own row, which the way back shares: both must come into view together.
+    const element = heading.current?.parentElement
 
     if (element && element.getBoundingClientRect().top < top) element.scrollIntoView()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a navigation, or closing the map after one, is the only trigger
