@@ -112,6 +112,8 @@ describe('where the host says its header ends', () => {
       document.body.style.pointerEvents = 'none'
 
       expect(headerOffset(host(), 'now')).toBe(82)
+      // cssstyle keeps no priority for `pointer-events`, so the lift's own `!important` and its
+      // loss on restore cannot be asserted here — only the value can.
       expect(document.body.style.pointerEvents).toBe('none')
     })
 
@@ -347,6 +349,21 @@ describe("the host's height rule", () => {
     expect(element.style.getPropertyValue('height')).toBe('640px')
     expect(element.style.getPropertyPriority('height')).toBe('')
     expect(element.style.getPropertyValue('display')).toBe('')
+  })
+
+  it('gives back a height the host itself marked !important, priority and all', () => {
+    const element = host()
+
+    element.style.setProperty('height', '640px', 'important')
+
+    const root = createRoot(document.createElement('div'))
+
+    act(() => root.render(<Grow element={element} />))
+    expect(element.style.getPropertyValue('height')).toBe('auto')
+
+    act(() => root.unmount())
+    expect(element.style.getPropertyValue('height')).toBe('640px')
+    expect(element.style.getPropertyPriority('height')).toBe('important')
   })
 
   it('leaves a host’s own display alone', () => {

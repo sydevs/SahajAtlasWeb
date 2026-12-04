@@ -157,16 +157,16 @@ function headerCandidates(host: HTMLElement | null): Element[] {
   // a hit test skips what takes no pointer: the read after the map opens would find no header and
   // move the map back under it. Lifted for the synchronous hit test only, and only then, since
   // the widget's own host-background watch observes that attribute.
-  const restore =
-    doc.body.style.pointerEvents === 'none'
-      ? overrideInline(doc.body.style, [['pointer-events', 'auto']])
-      : () => {}
+  const blocked = doc.body.style.pointerEvents === 'none'
+
+  // `!important` beats an author rule forcing `none`; the restore drops it, as Radix left it.
+  if (blocked) doc.body.style.setProperty('pointer-events', 'auto', 'important')
 
   try {
     for (const fraction of [0.25, 0.5, 0.75])
       climb(doc.elementFromPoint(win.innerWidth * fraction, 1))
   } finally {
-    restore()
+    if (blocked) doc.body.style.pointerEvents = 'none'
   }
   for (const landmark of doc.querySelectorAll('header, [role="banner"]')) climb(landmark)
 
@@ -219,29 +219,6 @@ const COVERS = {
   stuck: coversStuck,
   pinned: (element: Element) =>
     getComputedStyle(element).position === 'fixed' ? coversStuck(element) : 0,
-}
-
-/**
- * Sets each property inline, `!important`, and answers what puts back the element's own inline
- * values: a property it had none of is removed, the rest return with their own priority.
- */
-function overrideInline(
-  style: CSSStyleDeclaration,
-  overrides: readonly (readonly [string, string])[],
-): () => void {
-  const before = overrides.map(
-    ([property]) =>
-      [property, style.getPropertyValue(property), style.getPropertyPriority(property)] as const,
-  )
-
-  for (const [property, value] of overrides) style.setProperty(property, value, 'important')
-
-  return () => {
-    for (const [property, value, priority] of before) {
-      if (value) style.setProperty(property, value, priority)
-      else style.removeProperty(property)
-    }
-  }
 }
 
 /**
@@ -360,7 +337,24 @@ export function useGrowHost(host: HTMLElement | null, content: HTMLElement | nul
 
     if (getComputedStyle(host).display === 'inline') grow.push(['display', 'block'])
 
-    return overrideInline(host.style, grow)
+    // A property the host had no inline value of returns removed, not emptied.
+    const before = grow.map(
+      ([property]) =>
+        [
+          property,
+          host.style.getPropertyValue(property),
+          host.style.getPropertyPriority(property),
+        ] as const,
+    )
+
+    for (const [property, value] of grow) host.style.setProperty(property, value, 'important')
+
+    return () => {
+      for (const [property, value, priority] of before) {
+        if (value) host.style.setProperty(property, value, priority)
+        else host.style.removeProperty(property)
+      }
+    }
   }, [host, boxed])
 
   useLayoutEffect(() => {
