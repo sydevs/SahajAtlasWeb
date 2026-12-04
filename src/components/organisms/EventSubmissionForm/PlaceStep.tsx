@@ -20,6 +20,7 @@ import { RadioGroup } from '@/components/atoms/RadioGroup'
 import { EventFacts } from '@/components/molecules/EventFacts'
 import { FormField } from '@/components/molecules/FormField'
 import { MapSearch, type MapSearchProps } from '@/components/organisms/Mapbox/MapSearch'
+import { useBuildingSearch } from '@/hooks/use-building-search'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 import { draftPlace, placeReadBack } from '@/lib/event-submission'
@@ -95,6 +96,7 @@ export function PlaceStep({
             {(control) => (
               <PlaceField
                 key="address"
+                buildings
                 isInvalid={control.isInvalid}
                 label={t('submit.where.address_placeholder')}
                 picked={draft.address?.label}
@@ -173,18 +175,27 @@ export function PlaceStep({
 /**
  * The picked place as a card with Change, or the search that picks one. Its lookups are
  * permanent, since SahajCloud stores the ids it returns (`docs/rules/mapbox.md`).
+ *
+ * `buildings` adds the names a visitor knows a venue by, which Geocoding has none of. The rule
+ * that only a Geocoding answer may be stored is kept here rather than in `MapSearch`, because
+ * this is the mount whose answer is submitted.
  */
 function PlaceField({
   picked,
+  buildings,
+  proximity,
   onClear,
+  onSelect,
   ...field
 }: {
   picked?: string
+  buildings?: boolean
   onClear: () => void
-} & Omit<MapSearchProps, 'value' | 'onChange'>) {
+} & Omit<MapSearchProps, 'value' | 'onChange' | 'suggest' | 'note' | 'onNoteDismiss'>) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
   const reduceMotion = usePrefersReducedMotion()
+  const search = useBuildingSearch({ proximity, onSelect })
 
   if (picked) {
     return (
@@ -209,7 +220,18 @@ function PlaceField({
         reveal(event.currentTarget, { edge: 'start', smooth: !reduceMotion, gap: 8 })
       }
     >
-      <MapSearch inline permanent value={text} onChange={setText} {...field} />
+      <MapSearch
+        inline
+        permanent
+        note={buildings && search.noStreetAddress ? t('common.errors.no_street_address') : null}
+        proximity={proximity}
+        suggest={buildings ? search.suggest : undefined}
+        value={text}
+        onChange={setText}
+        onNoteDismiss={search.clearNote}
+        onSelect={buildings ? search.select : onSelect}
+        {...field}
+      />
     </div>
   )
 }

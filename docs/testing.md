@@ -508,30 +508,31 @@ job's `--no-shell`.
 refuses a pin that is not an exact version: a step output is repository text, and a newline inside
 one forges further outputs on a fork's pull request.
 
-| scenario (`tests/browser/`)                                                       | host page                     | watched failing against                                                                                |
-| --------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------ |
-| the map embed boots, lists, draws its map                                         | `full-map.html`               | no Mapbox token passed to the map                                                                      |
-| expanded: browse in, then Back retraces it                                        | `full-map.html`               | Back climbing to the parent instead of going back                                                      |
-| a deep link opens inline; Back climbs past places holding only it                 | `full-map.html?atlas=`        | Back going `navigate(-1)` at depth 0 (#89)                                                             |
-| a place holding one class opens it, and Back does not re-enter it                 | `full-map.html?atlas=`        | a climb landing back in the class it left                                                              |
-| an old `#!` link opens the place it names, in today's URL                         | `full-map.html#!/`            | the widget ignoring every fragment, so the link opened the world list                                  |
-| `map=false` lists and draws no map                                                | `sidebar-mapless.html`        | the map rendered whatever `hasMap` said                                                                |
-| a sized slot opens inline, grows, and expands                                     | `sidebar-map.html`            | the compact card the inline embed replaced; Close map outside the map's corner                         |
-| expanded: the filter buttons centred on the map, and Clear moving none of them    | `sidebar-map.html`            | the buttons in the map's corner; Clear inside the centred row, sliding Online 24px                     |
-| a box too small shows "Expand map" alone                                          | `too-narrow.html`             | the full inline atlas rendered in a 220px column                                                       |
-| the expanded map and the panel inside it are named apart                          | `sidebar-map.html`            | the map's dialog taking the widget's own name, as the panel does                                       |
-| host CSS does not reach the widget                                                | `hostile-css.html`            | no shadow root (#236); the baseline's `letter-spacing` reset dropped                                   |
-| registration accepted, and failing with a 500                                     | `sidebar-mapless.html`        | a drifted create envelope; the thank-you shown on failure (#103)                                       |
-| a place's calendar, its Week by name, and List back to the place                  | `full-map.html?atlas=`        | the List switch stacking the place again instead of stepping back                                      |
-| Escape collapses the phone sheet, and Show more reopens it                        | the standalone page           | the sheet machine's toggle leaving the sheet at its peek                                               |
-| Escape back from a country leaves the first screen open                           | the standalone page           | vaul's post-close reset taken as a stop, collapsing the landed view                                    |
-| a short list opens at its last row, a long one at the open stop                   | the standalone page           | every list opening at the open stop, whatever its length                                               |
-| Escape closes the expanded map rather than going back                             | `full-map.html`               | the Escape ladder dismissing the stack before closing the map                                          |
-| a place's own subtitle holds its band while its classes arrive                    | `full-map.html?atlas=`        | the loading chrome drawing no subtitle, leaving the header band 20px short (#494)                      |
-| the calendar's Week loads in the panel and the shape it opens in                  | `full-map.html?atlas=`        | the chrome standing for the Month: the wide panel, one control row and a month grid (#576)             |
-| `map=false` asks Mapbox nothing until an address is typed in the add-a-class flow | `sidebar-mapless.html?atlas=` | a lookup fired on the field's mount; the geocoder falling back, so typing reaches Mapbox at all (#147) |
-| one column, a long list: Show map once the map has gone, and gone only at the end | `full-map.html?atlas=`        | the button going a screen before the list ends                                                         |
-| the online classes are headed by name, and Back names where it lands              | `full-map.html`               | the search's own heading; "Back to Search"; "Back to the world map" inline                             |
+| scenario (`tests/browser/`)                                                        | host page                     | watched failing against                                                                                |
+| ---------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------ |
+| the map embed boots, lists, draws its map                                          | `full-map.html`               | no Mapbox token passed to the map                                                                      |
+| expanded: browse in, then Back retraces it                                         | `full-map.html`               | Back climbing to the parent instead of going back                                                      |
+| a deep link opens inline; Back climbs past places holding only it                  | `full-map.html?atlas=`        | Back going `navigate(-1)` at depth 0 (#89)                                                             |
+| a place holding one class opens it, and Back does not re-enter it                  | `full-map.html?atlas=`        | a climb landing back in the class it left                                                              |
+| an old `#!` link opens the place it names, in today's URL                          | `full-map.html#!/`            | the widget ignoring every fragment, so the link opened the world list                                  |
+| `map=false` lists and draws no map                                                 | `sidebar-mapless.html`        | the map rendered whatever `hasMap` said                                                                |
+| a sized slot opens inline, grows, and expands                                      | `sidebar-map.html`            | the compact card the inline embed replaced; Close map outside the map's corner                         |
+| expanded: the filter buttons centred on the map, and Clear moving none of them     | `sidebar-map.html`            | the buttons in the map's corner; Clear inside the centred row, sliding Online 24px                     |
+| a box too small shows "Expand map" alone                                           | `too-narrow.html`             | the full inline atlas rendered in a 220px column                                                       |
+| the expanded map and the panel inside it are named apart                           | `sidebar-map.html`            | the map's dialog taking the widget's own name, as the panel does                                       |
+| host CSS does not reach the widget                                                 | `hostile-css.html`            | no shadow root (#236); the baseline's `letter-spacing` reset dropped                                   |
+| registration accepted, and failing with a 500                                      | `sidebar-mapless.html`        | a drifted create envelope; the thank-you shown on failure (#103)                                       |
+| a place's calendar, its Week by name, and List back to the place                   | `full-map.html?atlas=`        | the List switch stacking the place again instead of stepping back                                      |
+| Escape collapses the phone sheet, and Show more reopens it                         | the standalone page           | the sheet machine's toggle leaving the sheet at its peek                                               |
+| Escape back from a country leaves the first screen open                            | the standalone page           | vaul's post-close reset taken as a stop, collapsing the landed view                                    |
+| a short list opens at its last row, a long one at the open stop                    | the standalone page           | every list opening at the open stop, whatever its length                                               |
+| Escape closes the expanded map rather than going back                              | `full-map.html`               | the Escape ladder dismissing the stack before closing the map                                          |
+| a place's own subtitle holds its band while its classes arrive                     | `full-map.html?atlas=`        | the loading chrome drawing no subtitle, leaving the header band 20px short (#494)                      |
+| the calendar's Week loads in the panel and the shape it opens in                   | `full-map.html?atlas=`        | the chrome standing for the Month: the wide panel, one control row and a month grid (#576)             |
+| `map=false` asks Mapbox nothing until an address is typed in the add-a-class flow  | `sidebar-mapless.html?atlas=` | a lookup fired on the field's mount; the geocoder falling back, so typing reaches Mapbox at all (#147) |
+| a building is offered in the venue field, and its street address is what is stored | `sidebar-mapless.html?atlas=` | the element's `componentOptions` never set, so no building is listed at all (#587)                     |
+| one column, a long list: Show map once the map has gone, and gone only at the end  | `full-map.html?atlas=`        | the button going a screen before the list ends                                                         |
+| the online classes are headed by name, and Back names where it lands               | `full-map.html`               | the search's own heading; "Back to Search"; "Back to the world map" inline                             |
 
 ### Why hermetic: it answers the missing-backend problem
 
@@ -1084,8 +1085,8 @@ to select from. The full lane still runs in the lean gate (`.claude/skills/pr-pr
 in CI, so this narrows the inner loop, not the gate.
 
 **What holds the budget is the selection's width, and `scripts/select-unit-specs.test.ts` pins
-that**: the widest edit in the tree, exhaustively through the real composition, at 29 against a
-ceiling of 29 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
+that**: the widest edit in the tree, exhaustively through the real composition, at 30 against a
+ceiling of 30 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
 and the answer is to time the hook and ratchet, never to drop a spec. ⚠ **Two PRs can trip it
 without either one doing so alone**: #322's `mobile-zoom.test.ts` and #324's `attribution.test.ts`
 each took a slot, and the pin went red on the merge rather than on either branch, as #556's
@@ -1097,9 +1098,13 @@ their merge 25, and `src/hooks/use-locale.ts` passed `repo-source.ts` as the wid
 `typecheck-coverage.test.ts` from 23 to 24 (measured 2.0–2.9s against `i18n.ts`'s 2.6s,
 2026-11-26, 11 cores), the #556/#555 merge from 24 to 25 (measured 8.8s against `i18n.ts`'s
 8.8s, 2026-11-28, 4 cores), #572's `place-naming.test.ts` from 25 to 26 (measured 9.0s against
-`i18n.ts`'s 9.1s, medians of three, 2026-12-01, 4 cores), and #318's add-a-class specs from 26 to
-28 on the merge (measured 9.6s against `i18n.ts`'s 10.6s, medians of three, 2026-12-01, 4 cores), and #615's `MapSearch.camera.test.tsx` from 28 to 29 (measured 9.2s against `i18n.ts`'s 10.4s, medians of three, 2026-12-04, 4 cores). ⚠ Width is not time, and which of
-the pair is slower has flipped across machines — `i18n.ts` selects 12, four of them jsdom, and
+`i18n.ts`'s 9.1s, medians of three, 2026-12-01, 4 cores), #318's add-a-class specs from 26 to
+28 on the merge (measured 9.6s against `i18n.ts`'s 10.6s, medians of three, 2026-12-01, 4 cores),
+and #587's `MapSearch.suggest.test.tsx` and #615's `MapSearch.camera.test.tsx` from 28 to 30 on
+the merge — each took a slot for the `@/hooks/use-locale` mock every spec mounting the field
+needs, and neither branch measured more than 29 alone (measured 7.9s against `i18n.ts`'s 9.4s,
+medians of three, 2026-12-04, 4 cores). ⚠ Width is not time, and which of
+the pair is slower has flipped across machines — `i18n.ts` selects 28, twelve of them jsdom, and
 measured 6.0s against the widest's 4.4s at twenty-three (2026-11-24, 4 cores), 6.2s against 5.5s
 at nineteen, having been the faster
 of the two at eighteen — so width

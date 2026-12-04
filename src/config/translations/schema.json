@@ -200,6 +200,11 @@
               "default": "We couldn't find that place.",
               "description": "Message shown when a region link points at a place that no longer exists."
             },
+            "no_street_address": {
+              "type": "string",
+              "default": "We couldn't find a street address for that building. Try typing the street instead.",
+              "description": "Message under the venue address search when a picked building has no street address to store."
+            },
             "config": {
               "type": "string",
               "default": "This Atlas isn't set up correctly on this page.",

@@ -488,6 +488,47 @@ and `?cc`, never a stored row.
 country, region, place and locality, for a neighbourhood's and a postcode's `context.place`, and
 for a place asked in three languages (2026-11-27).
 
+### Search Box suggests; only Geocoding is stored (#587)
+
+The venue field also offers buildings a visitor would name the place by. Geocoding v6 has none —
+measured 2026-12-02, `types=address` answers `[]` for "Vancouver Central Library" and `types=poi`
+is refused as an unknown type — so they come from the **Search Box API**, whose answers Mapbox's
+terms allow for display only.
+
+So the two APIs have fixed, separate jobs, and `lib/geocode.ts` is where both live:
+
+- **Search Box suggests, and nothing it answers is kept.** `buildingSuggestions` carries only the
+  name and place the list draws, plus the address text the pick looks up — never the building's
+  `mapbox_id`, context or coordinates. It bills per SESSION, so one token covers every keystroke
+  from a focus to the pick that ends it.
+- **Geocoding answers the pick, permanently.** `buildingStreetAddress` is one `permanent=true`
+  forward lookup, `types=address`, on the building's own `full_address`. Only that result reaches
+  `featureToPlace` and SahajCloud. No street address, no pick — the field says so and keeps
+  nothing.
+
+⚠ **They share one field and one suggestion list**, through the geocoder element's own
+`componentOptions.customSearch`, which merges supplemental features into its listbox. That is why
+the buildings keep its keyboard navigation, its Escape and the inline look, and why no second
+combobox exists. `@mapbox/search-js-react` forwards no prop for it, so `offerGeocoderSuggestions`
+(`geocoder-dom.ts`, the module that owns every reach into that element) sets it.
+
+⚠ **The element awaits that callback before it renders anything, its own addresses included** —
+`buildingSuggestions` owns the never-reject, `BUILDING_BUDGET_MS` the stall.
+
+⚠ **Wiring it turns the element's `flyTo` off** — `offerGeocoderSuggestions` owns why; a view
+that wants the camera moved uses the `MapController` seam.
+
+⚠ **An empty Geocoding response no longer means "nothing found"** — `MapSearch`'s `alsoOffered`
+keeps the not-found line off a list the merged rows filled.
+
+⚠ **One list is scoped one way.** The field resolves the language and the country and hands both
+to `suggest` (`GeocodeScope`), and the pick's lookup takes the same pair — so the buildings are
+not searched worldwide beside addresses confined to a country, and the stored street address is
+worded like the row it came from. Nothing but the field can resolve that scope.
+
+**Only the mount whose answer SahajCloud stores may open a Search Box session**, so the venue
+domain lives in `hooks/use-building-search.ts` rather than in the `MapSearch` three mounts share.
+
 ⚠ **An option that may be absent is spread conditionally, and a spec is the only thing holding
 it.** `GeocodingCore` drops a `null` or `undefined` option but serializes a `false`, so `country`
 and `permanent` are both spread rather than passed as themselves — and a spread's keys escape
@@ -503,10 +544,11 @@ follows down, where a floating list low in the panel was clipped. Only the posit
 (`inlineControlTheme`, `themes.ts`), and the shadow, which lifts a layer this list is not.
 
 The not-found line is ours, not Mapbox's, so `MapSearch` puts it away itself on blur and on
-Escape, as Mapbox does its list. ⚠ **While it shows, the field carries `data-sy-search-open`,
-and the add-a-class panel's Escape reads it** (`DrawerStack`), beside Mapbox's own
-`aria-expanded`, so the first Escape closes the answer rather than the panel. Renaming either side
-breaks that silently.
+Escape, as Mapbox does its list. A caller's own `note` shares that one region and that dismissal,
+and outranks the not-found line while it is set. ⚠ **While either shows, the field carries
+`data-sy-search-open`, and the add-a-class panel's Escape reads it** (`DrawerStack`), beside
+Mapbox's own `aria-expanded`, so the first Escape closes the answer rather than the panel.
+Renaming either side breaks that silently.
 
 ## The place search is bound to no map
 
