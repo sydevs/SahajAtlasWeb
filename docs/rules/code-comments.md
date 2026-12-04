@@ -1,5 +1,13 @@
 ---
 description: When a code comment earns its place, and which comments must never be deleted.
+paths:
+  - '**/*.ts'
+  - '**/*.tsx'
+  - '**/*.js'
+  - '**/*.mjs'
+  - '**/*.cjs'
+  - '**/*.sh'
+  - '**/*.css'
 ---
 
 # Code comments
