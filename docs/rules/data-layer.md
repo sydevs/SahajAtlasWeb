@@ -58,16 +58,15 @@ moves, in the same bump as `@payloadcms/sdk`.
   generated file. Never edit it by hand. ⚠ It moves only when a generated file does:
   upstream's branch moves far more often than its types, so a run that finds them unchanged
   leaves the record naming the older commit, where they were already these.
-  `scripts/sync-cms-types.test.ts` fails on types that no longer match their record, and is
-  skipped while no record is checked in.
-- ⚠ **No record is checked in yet, and one must not be until the shared re-sync commits
-  it.** That job runs `pnpm types:cms` and stages only the paths its own list names
-  (sydevs/claude-workflow, `loop-config.json`, `contractSync.consumers.SahajAtlasWeb.paths`),
-  and the list names the generated files alone. A record committed first goes stale on the
-  next re-sync, and the spec then fails that pull request. So a plain run keeps a record
-  that exists and never starts one. Once the list names
-  `src/types/payload/provenance.json`, `pnpm types:cms --record` starts it: commit it with
-  the types from then on.
+  `scripts/sync-cms-types.test.ts` fails on types that no longer match their record, and on a
+  missing record.
+- ⚠ **The shared re-sync commits the record only because its list names it.** That job runs
+  `pnpm types:cms` and stages only the paths its own list names (sydevs/claude-workflow,
+  `loop-config.json`, `contractSync.consumers.SahajAtlasWeb.paths`). The record is listed
+  there beside the copies, not under `generated`, so a re-sync that moves it is still approved
+  unattended and the contract check refuses a hand edit to it. Drop it from that list and the
+  next re-sync leaves it stale, and the spec fails that pull request. A plain run never starts
+  a record: `pnpm types:cms --record` does, should one need recreating.
 - Each generated file is one entry in that script's `SOURCES`. Add an entry for a new
   endpoint contract — it never appears by magic.
 - ⚠ A deleted upstream file can still resolve. SahajCloud deleted `POST
