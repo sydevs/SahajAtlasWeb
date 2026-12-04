@@ -61,7 +61,7 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
-- **On a phone, a short list stops at its last row.** A country, region or area page, the online
+- **On a phone, a short list stops at its last row.** ([#607]) A country, region or area page, the online
   classes and search results used to open the bottom sheet at the same third-height stop whatever
   they held, so a page with two or three rows sat over a blank band of sheet. The sheet now opens
   where the last row ends, and the map gets the rest of the screen. A list longer than that stop
@@ -1011,7 +1011,7 @@ no-referrer`.
 
 ### Fixed
 
-- **On a phone, a class opened from a map pin shows its whole page.** Tapping a class's pin moved
+- **On a phone, a class opened from a map pin shows its whole page.** ([#607]) Tapping a class's pin moved
   the bottom sheet to the class's own height, but the widget kept laying out the page for the stop
   it had left. Coming from a short stop, the class showed only its header and "Show more" over an
   empty panel; coming from a taller one, the "Register Now" bar sat in the middle of the sheet,
@@ -1875,3 +1875,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#591]: https://github.com/sydevs/SahajAtlasWeb/pull/591
 [#599]: https://github.com/sydevs/SahajAtlasWeb/pull/599
 [#603]: https://github.com/sydevs/SahajAtlasWeb/pull/603
+[#607]: https://github.com/sydevs/SahajAtlasWeb/pull/607
