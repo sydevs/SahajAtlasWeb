@@ -53,7 +53,6 @@ class ControlCorner implements IControl {
 // Memoised: the map re-renders on every hover and camera write, and the controls under this are
 // the heaviest thing it would otherwise redraw each time.
 export const MapCorner = memo(function MapCorner({ children }: { children?: ReactNode }) {
-  const hidden = useMapCorner((s) => s.hidden)
   // `compact` keeps the credits a round button until opened, not a strip of text across the map.
   // Its toggle's name stays in Mapbox's English: it labels legally required credits, not a
   // feature (sydevs/SahajCloud#1032).
@@ -62,7 +61,13 @@ export const MapCorner = memo(function MapCorner({ children }: { children?: Reac
     { position: 'top-right' },
   )
 
-  useEffect(() => corner.hide(hidden), [corner, hidden])
+  // Straight off the store rather than a render later, so the drawer stack can unhide the corner
+  // and move focus into it in one pass (the "Show map" hand-off to "Close map").
+  useEffect(() => {
+    corner.hide(useMapCorner.getState().hidden)
+
+    return useMapCorner.subscribe(({ hidden }) => corner.hide(hidden))
+  }, [corner])
 
   return children ? createPortal(children, corner.slot) : null
 })

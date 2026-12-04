@@ -9,6 +9,8 @@ import {
   filtersKey,
   filtersToParams,
   hasActiveFilters,
+  hasActivePlaceSearch,
+  isOnlineResults,
   matchesFilters,
   timePeriodRanges,
   type EventFilters,
@@ -542,5 +544,35 @@ describe('timePeriodRanges', () => {
     expect(timePeriodRanges(['evening', 'morning'])).toEqual(
       timePeriodRanges(['morning', 'evening']),
     )
+  })
+})
+
+describe('hasActivePlaceSearch', () => {
+  const params = (qs: string) => new URLSearchParams(qs)
+
+  it('is false with no params', () => expect(hasActivePlaceSearch(params(''))).toBe(false))
+  it('is true with a ?center', () => expect(hasActivePlaceSearch(params('center=2,48'))).toBe(true))
+  it('is true with a ?q', () => expect(hasActivePlaceSearch(params('q=Paris'))).toBe(true))
+  it('ignores non-place params (filters, the sort)', () => {
+    expect(hasActivePlaceSearch(params('format=online&sort=soonest'))).toBe(false)
+  })
+})
+
+describe('isOnlineResults', () => {
+  const params = (qs: string) => new URLSearchParams(qs)
+
+  it('is the online classes in their own right', () => {
+    expect(isOnlineResults(params('format=online'))).toBe(true)
+    expect(isOnlineResults(params('format=online&langs=cs'))).toBe(true)
+  })
+
+  it('is not a place narrowed to online', () => {
+    expect(isOnlineResults(params('format=online&q=Prague'))).toBe(false)
+    expect(isOnlineResults(params('format=online&center=14.4,50.1'))).toBe(false)
+  })
+
+  it('is not a results page the online filter does not narrow', () => {
+    expect(isOnlineResults(params(''))).toBe(false)
+    expect(isOnlineResults(params('format=offline'))).toBe(false)
   })
 })

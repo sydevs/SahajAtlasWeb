@@ -104,6 +104,27 @@ describe('FilterMenus — Online', () => {
     expect(online).toContain('aria-pressed="true"')
   })
 
+  // A filled button alone did not read as on or off.
+  it.each(['floating', 'inline'] as const)(
+    'shows a switch, over %s, its knob across once pressed',
+    (variant) => {
+      const state = (button = '') =>
+        /<span aria-hidden="true" class="[^"]*" data-state="(\w+)"><span/.exec(button)?.[1]
+      const [off] = buttons(render({}, {}, variant))
+      const [, on] = buttons(render({ format: 'online' }, {}, variant))
+
+      expect(state(off)).toBe('unchecked')
+      expect(state(on)).toBe('checked')
+    },
+  )
+
+  it('keeps the toolbar’s light border while unpressed, as When’s', () => {
+    const [online, when] = buttons(render({}, {}, 'inline'))
+
+    expect(online).toContain('border-gray-6')
+    expect(when).toContain('border-gray-6')
+  })
+
   // A link or the phone's Filters can ask for in person, which this button does not offer.
   it('is not pressed for in person, which Clear undoes', () => {
     const [clear, online] = buttons(render({ format: 'offline' }))

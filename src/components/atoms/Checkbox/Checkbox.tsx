@@ -26,11 +26,14 @@ import { tv, type VariantProps } from '@/styles/tv'
 // SPECIFICITY: one more attribute in the selector. It does not depend on class
 // order or on where a variant sits in the recipe. `isInvalid`'s ring is a
 // different property, so an errored control keeps its ring while it goes grey.
-const toggle = tv({
+//
+// Exported for a switch drawn as a picture inside a control that is already the toggle, where
+// Radix's own `<button>` cannot nest (`FilterMenus`' Online). It sets `data-state` itself.
+export const switchSurface = tv({
   slots: {
     root: 'touch-target relative shrink-0 rounded-full bg-gray-6 focus-ring transition-colors data-[disabled]:cursor-not-allowed data-[disabled]:bg-gray-5 data-[disabled]:data-[state=checked]:bg-gray-9 dark:data-[disabled]:data-[state=checked]:bg-gray-9',
     thumb:
-      'block translate-x-[2px] rounded-full bg-gray-1 shadow transition-transform will-change-transform data-[disabled]:bg-gray-2 data-[disabled]:shadow-none',
+      'block translate-x-[2px] rounded-full bg-gray-1 shadow transition-transform will-change-transform data-[disabled]:bg-gray-2 data-[disabled]:shadow-none rtl:-translate-x-[2px]',
   },
   variants: {
     // The checked track darkens (step 12) in light mode, so a pale brand still
@@ -46,10 +49,26 @@ const toggle = tv({
       contrast: {
         root: 'data-[state=checked]:bg-contrast-12 dark:data-[state=checked]:bg-contrast-9',
       },
+      // On a control that fills itself when on, a brand track would vanish into the fill, so the
+      // track takes the control's own text colour instead.
+      current: { root: 'data-[state=checked]:bg-current/40' },
     },
     size: {
-      sm: { root: 'h-5 w-9', thumb: 'h-4 w-4 data-[state=checked]:translate-x-[18px]' },
-      md: { root: 'h-6 w-11', thumb: 'h-5 w-5 data-[state=checked]:translate-x-[22px]' },
+      xs: {
+        root: 'h-4 w-7',
+        thumb:
+          'h-3 w-3 data-[state=checked]:translate-x-[14px] rtl:data-[state=checked]:-translate-x-[14px]',
+      },
+      sm: {
+        root: 'h-5 w-9',
+        thumb:
+          'h-4 w-4 data-[state=checked]:translate-x-[18px] rtl:data-[state=checked]:-translate-x-[18px]',
+      },
+      md: {
+        root: 'h-6 w-11',
+        thumb:
+          'h-5 w-5 data-[state=checked]:translate-x-[22px] rtl:data-[state=checked]:-translate-x-[22px]',
+      },
     },
     // Active-filter tint. This colours the UNCHECKED track primary. The checked
     // track keeps its solid fill above. This makes an in-use field stand out.
@@ -113,7 +132,8 @@ const box = tv({
   defaultVariants: { color: 'primary', size: 'md' },
 })
 
-export type CheckboxProps = VariantProps<typeof toggle> & {
+// The box's variants: the switch's `xs` and `current` are for the picture alone.
+export type CheckboxProps = VariantProps<typeof box> & {
   /** `switch` (default) keeps the brand toggle. `checkbox` renders a check box. */
   appearance?: 'switch' | 'checkbox'
   checked?: boolean
@@ -180,7 +200,7 @@ export function Checkbox({
       </RadixCheckbox.Root>
     )
   } else {
-    const { root, thumb } = toggle({ color, size, highlight, isInvalid })
+    const { root, thumb } = switchSurface({ color, size, highlight, isInvalid })
 
     control = (
       <RadixSwitch.Root

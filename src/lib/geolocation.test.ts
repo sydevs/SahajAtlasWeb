@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 
 import {
   NEARBY_RADIUS_KM,
-  hasActivePlaceSearch,
   hasClassWithin,
   isLocalRegion,
   locatedPlace,
@@ -33,17 +32,6 @@ const online = (): GeoFeature => ({
   properties: {} as GeoFeature['properties'],
 })
 const feed = (...features: GeoFeature[]): Geojson => ({ type: 'FeatureCollection', features })
-
-describe('hasActivePlaceSearch', () => {
-  const params = (qs: string) => new URLSearchParams(qs)
-
-  it('is false with no params', () => expect(hasActivePlaceSearch(params(''))).toBe(false))
-  it('is true with a ?center', () => expect(hasActivePlaceSearch(params('center=2,48'))).toBe(true))
-  it('is true with a ?q', () => expect(hasActivePlaceSearch(params('q=Paris'))).toBe(true))
-  it('ignores non-place params (filters, the sort)', () => {
-    expect(hasActivePlaceSearch(params('format=online&sort=soonest'))).toBe(false)
-  })
-})
 
 describe('hasClassWithin', () => {
   it('is false while the feed is still loading (undefined)', () => {
