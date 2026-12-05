@@ -74,7 +74,7 @@ test('a short list opens at its last row, and a long one at the open stop', asyn
   await sheet.getByRole('link', { name: /Online classes/ }).click()
   await expect(
     atlas.getByRole('heading', {
-      name: en.online.place_title.replace('%{place}', 'United Kingdom'),
+      name: en.countries.online_place_title.replace('%{place}', 'United Kingdom'),
       exact: true,
     }),
   ).toBeVisible()

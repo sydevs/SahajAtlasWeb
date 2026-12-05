@@ -84,7 +84,7 @@ const STATE_MESSAGE_KEYS: Record<EventRegistrationErrorCode, TranslationKey> = {
  */
 const REFUSAL_MESSAGE_KEYS: Record<RegistrationErrorCode, TranslationKey> = {
   ...STATE_MESSAGE_KEYS,
-  event_not_found: 'common.errors.unavailable',
+  event_not_found: 'errors.page.unavailable',
   ...INPUT_REFUSAL_KEYS,
   captcha_failed: 'common.form_errors.captcha',
   captcha_unavailable: 'common.form_errors.captcha',
@@ -122,8 +122,8 @@ const unansweredKey = (error: unknown): TranslationKey => {
   const answered = typeof (error as { status?: unknown } | null)?.status === 'number'
   const kind = answered ? undefined : classifyError(error)
 
-  if (kind === 'offline') return 'common.errors.offline'
-  if (kind === 'server') return 'common.errors.server'
+  if (kind === 'offline') return 'errors.page.offline'
+  if (kind === 'server') return 'errors.page.server'
 
   return 'common.form_errors.captcha'
 }
@@ -548,7 +548,7 @@ export function RegistrationForm({
                 variant="bordered"
                 onClick={retryChallenge}
               >
-                {t('common.errors.retry')}
+                {t('errors.page.retry')}
               </Button>
             </Alert>
           )}
@@ -561,7 +561,7 @@ export function RegistrationForm({
               color={refusalMessage ? 'secondary' : 'danger'}
               description={failureDescription && t(failureDescription)}
               role="alert"
-              title={t(refusalMessage ?? 'common.errors.generic')}
+              title={t(refusalMessage ?? 'errors.page.generic')}
             />
           )}
 

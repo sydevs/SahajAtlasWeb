@@ -25,12 +25,12 @@ import { userSubmissionValueMax } from '@/config/api/mutate'
 import { FIX_INTENTS } from '@/lib/event-submission'
 
 const ANSWERS: Record<FixIntent, { key: TranslationKey; icon: LucideIcon }> = {
-  when: { key: 'submit.fix.when', icon: CalendarClock },
-  where: { key: 'submit.fix.where', icon: MapPin },
-  details: { key: 'submit.fix.details', icon: UserRound },
-  nobody: { key: 'submit.fix.nobody', icon: UserX },
-  stopped: { key: 'submit.fix.stopped', icon: CircleOff },
-  other: { key: 'submit.fix.other', icon: MessageSquare },
+  when: { key: 'correction.fix.when', icon: CalendarClock },
+  where: { key: 'correction.fix.where', icon: MapPin },
+  details: { key: 'correction.fix.details', icon: UserRound },
+  nobody: { key: 'correction.fix.nobody', icon: UserX },
+  stopped: { key: 'correction.fix.stopped', icon: CircleOff },
+  other: { key: 'correction.fix.other', icon: MessageSquare },
 }
 
 /**
@@ -42,7 +42,7 @@ export function FixStep({ onAnswer }: { onAnswer: (intent: FixIntent) => void })
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-gray-11">{t('submit.fix.intro')}</p>
+      <p className="text-sm text-gray-11">{t('correction.fix.intro')}</p>
       {/* Rows run to the panel's edges, as a place list's do, and carry their own gutter. */}
       <div className="-mx-gutter">
         <List>
@@ -70,24 +70,24 @@ export function FixStep({ onAnswer }: { onAnswer: (intent: FixIntent) => void })
  */
 export const REPORTS = {
   stopped: {
-    title: 'submit.note.stopped_title',
-    placeholder: 'submit.note.stopped_placeholder',
-    intro: 'submit.note.stopped_intro',
-    changeTitle: 'submit.changes.stopped',
+    title: 'correction.fix.stopped',
+    placeholder: 'correction.note.stopped_placeholder',
+    intro: 'correction.note.stopped_intro',
+    changeTitle: 'correction.changes.stopped',
     field: 'stoppedNote',
   },
   nobody: {
-    title: 'submit.note.nobody_title',
-    placeholder: 'submit.note.nobody_placeholder',
-    intro: 'submit.note.nobody_intro',
-    changeTitle: 'submit.changes.nobody',
+    title: 'correction.note.nobody_title',
+    placeholder: 'correction.note.nobody_placeholder',
+    intro: 'correction.note.nobody_intro',
+    changeTitle: 'correction.changes.nobody',
     field: 'nobodyNote',
   },
   other: {
-    title: 'submit.note.other_title',
-    placeholder: 'submit.note.other_placeholder',
+    title: 'correction.note.other_title',
+    placeholder: 'correction.note.other_placeholder',
     intro: undefined,
-    changeTitle: 'submit.changes.other',
+    changeTitle: 'correction.changes.other',
     field: 'other',
   },
 } as const satisfies Record<
@@ -127,15 +127,19 @@ export function NoteStep({
       <StepHeading intro={intro && t(intro)} title={t(title)} />
 
       {intent === 'stopped' && (
-        <FormField as="fieldset" label={t('submit.note.last_question')} name="submit-last-known">
+        <FormField
+          as="fieldset"
+          label={t('correction.note.last_question')}
+          name="submit-last-known"
+        >
           {(control) => (
             <div className="flex flex-col gap-3">
               <RadioGroup
                 {...control}
                 name="submit-last-known"
                 options={[
-                  { value: 'unsure', label: t('submit.note.last_unsure') },
-                  { value: 'known', label: t('submit.note.last_known') },
+                  { value: 'unsure', label: t('correction.note.last_unsure') },
+                  { value: 'known', label: t('correction.note.last_known') },
                 ]}
                 value={report.lastClass ? 'known' : 'unsure'}
                 onChange={(value) => onReport({ lastClass: value === 'known' ? today : '' })}
@@ -155,7 +159,7 @@ export function NoteStep({
       )}
 
       {intent === 'nobody' && (
-        <FormField optional htmlFor="submit-nobody-on" label={t('submit.note.nobody_date')}>
+        <FormField optional htmlFor="submit-nobody-on" label={t('correction.note.nobody_date')}>
           {(control) => (
             <Input
               {...control}
@@ -169,9 +173,11 @@ export function NoteStep({
       )}
 
       <FormField
-        error={errors.details && t('submit.note.other_required')}
+        error={errors.details && t('correction.note.other_required')}
         htmlFor="submit-report-details"
-        label={t(intent === 'other' ? 'submit.note.other_label' : 'submit.note.details_label')}
+        label={t(
+          intent === 'other' ? 'correction.note.other_label' : 'correction.note.details_label',
+        )}
         optional={intent !== 'other'}
       >
         {(control) => (

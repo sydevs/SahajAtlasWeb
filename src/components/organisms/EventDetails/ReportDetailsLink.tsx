@@ -19,7 +19,7 @@ export function ReportDetailsLink({ basePath }: { basePath: string }) {
   return (
     <Link className={reportSkin} href={correctionPath(basePath)}>
       <Flag aria-hidden size={16} />
-      {t('event.display.report_details')}
+      {t('correction.chrome.title')}
     </Link>
   )
 }

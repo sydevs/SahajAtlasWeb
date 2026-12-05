@@ -83,6 +83,22 @@ paths:
   - `src/config/translations.test.ts` holds the declaration and the call sites against each other
     in both directions, exactly: a key read and not declared, or declared and read by nothing,
     reddens the lane.
+- **A top-level group is one screen a translator can open.** Each becomes a SahajCloud tab, and
+  its `preview` points the admin's Live Preview panel there. So a key belongs to the group whose
+  preview SHOWS it, whatever component reads it. Words used on many screens stay in `common`,
+  and `correction` and `errors` are their own tabs because each is its own screen. A tab whose
+  screen is a class page names `?sample=event|register|correct`, and the standalone build opens a
+  real class there (`config/live-preview/sample.ts`). `emails` previews on SahajCloud's own
+  `adminPage`. A description says where the words appear and what each `%{placeholder}` stands
+  for, in a translator's words — never a component, a hook or an issue number.
+- **A translations preview session marks every string with its key**
+  (`config/live-preview/translations.ts`). An i18next post-processor appends the key in
+  zero-width characters (`translation-marks.ts`), and focusing a row in SahajCloud outlines every
+  place that key is shown (`translation-highlight.ts`). The same session merges the form's
+  unsaved words over the fetched bundle as the translator types. ⚠ Standalone-only, like the rest
+  of `config/live-preview/`: a mark makes an empty string non-empty, so marked copy must never
+  reach a host page (`Widget.standalone.test.ts`). The marks are one protocol with SahajCloud and
+  WeMeditateWeb, kept as identical copies rather than a package.
 - **One namespace, nested keys** (`event.display.chip_today`). i18next resolves the
   nesting natively, so there is no `common`/`events` split any more and every hook
   call is a bare `useTranslation()`.

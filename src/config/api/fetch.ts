@@ -901,12 +901,13 @@ export const TRANSLATION_SELECT = {
   countries: true,
   search: true,
   filters: true,
-  online: true,
-  event: { display: true, actions: true, recurrence: true },
   calendar: true,
+  event: { display: true, actions: true, recurrence: true, feedback: true },
+  share: true,
   registration: true,
   submit: true,
-  share: true,
+  correction: true,
+  errors: true,
 } as const
 
 // This drops Payload's own document metadata before the bundle reaches i18next.
