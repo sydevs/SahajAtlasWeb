@@ -3,39 +3,45 @@ import { describe, expect, it } from 'vitest'
 import { readRepoSource } from '@/test-support/repo-source'
 
 /**
- * These three take their semantics from SahajCloud rather than from a standard: live-preview
- * merges a message the CMS mints, and the SDK types every fetcher against it. Each is therefore
- * pinned exact to SahajCloud's own `payload` version (`docs/rules/data-layer.md`), and a range on
- * any of them is precisely what lets a fresh resolve carry it past the producer — how
- * `@payloadcms/sdk` reached a minor ahead of the CMS here (#624), and in sydevs/WeMeditateWeb#223
- * before that.
+ * Pinned exact to SahajCloud's own `payload` version, and why: `docs/rules/data-layer.md`. A
+ * range is what let `@payloadcms/sdk` resolve a minor ahead of SahajCloud here (#624), and in
+ * sydevs/WeMeditateWeb#223 before that.
  *
- * ⚠ The version itself is not asserted. It tracks another repository's `main`, which no offline
- * spec can read, and the contract sync owns that side. This holds the shape, which is what rotted
- * both times.
+ * ⚠ The version itself is asserted nowhere, and no mechanism carries it. The contract sync
+ * copies generated types, never the `payload` version that produced them, so moving these is a
+ * manual bump against SahajCloud's `package.json` on `main`.
+ *
+ * Reading the names off the manifest keeps the list closed: a fourth `@payloadcms/*` package
+ * added with a range fails here, where a named triple would have admitted it.
  */
-const PINNED_TO_SAHAJCLOUD = [
-  '@payloadcms/live-preview',
-  '@payloadcms/live-preview-react',
-  '@payloadcms/sdk',
-]
+const pinned = Object.entries(
+  (JSON.parse(readRepoSource('package.json')) as { dependencies: Record<string, string> })
+    .dependencies,
+).filter(([name]) => name.startsWith('@payloadcms/'))
 
 describe('the @payloadcms packages pinned to SahajCloud', () => {
-  const { dependencies } = JSON.parse(readRepoSource('package.json')) as {
-    dependencies: Record<string, string>
-  }
-
-  it.each(PINNED_TO_SAHAJCLOUD)('pins %s to one exact version', (name) => {
-    expect(dependencies[name], `${name} is not a dependency`).toBeTruthy()
-
-    expect(dependencies[name]).toMatch(/^\d+\.\d+\.\d+$/)
+  // Zero would pass every case below on nothing.
+  it('finds the packages it holds', () => {
+    expect(pinned.length).toBeGreaterThan(0)
   })
 
-  // `live-preview-react` depends on exactly `live-preview` at its own version, so a split pins
-  // two copies of the merge logic into the lockfile and the bundle loads whichever it resolves.
-  it('holds every one of them at the same version', () => {
-    const versions = new Set(PINNED_TO_SAHAJCLOUD.map((name) => dependencies[name]))
+  it.each(pinned)('pins %s to one exact version', (_name, range) => {
+    expect(range).toMatch(/^\d+\.\d+\.\d+$/)
+  })
 
-    expect([...versions]).toHaveLength(1)
+  it('holds every one of them at the same version', () => {
+    expect([...new Set(pinned.map(([, range]) => range))]).toHaveLength(1)
+  })
+
+  // Equal declarations are the cause; one resolved copy is the property worth having, since
+  // `live-preview-react` depends on `live-preview` at exactly its own version.
+  it('resolves one @payloadcms/live-preview in the lockfile', () => {
+    const resolved = [
+      ...readRepoSource('pnpm-lock.yaml').matchAll(/'@payloadcms\/live-preview@([^'(]+)/g),
+    ].map(([, version]) => version)
+
+    expect(resolved.length).toBeGreaterThan(0)
+
+    expect([...new Set(resolved)]).toHaveLength(1)
   })
 })

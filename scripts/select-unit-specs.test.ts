@@ -288,9 +288,10 @@ describe('this repository', () => {
       .reduce((a, b) => (b.count > a.count ? b : a))
 
     // 29, on `src/hooks/use-locale.ts` (#289). ⚠ A spec reading one repo file does not grow
-    // this: that names `src/test-support/repo-source.ts`, whose selection is disjoint from this
-    // one — measured, all 29 against the reader's 24 — so an adopter moves the reader's width
-    // and leaves this where it is. ⚠ Width is
+    // this: it names `src/test-support/repo-source.ts`, whose selection is disjoint from this
+    // one, so an adopter moves the reader's width and leaves this where it is (#624).
+    // `docs/testing.md` carries both widths — restating them here is a second copy to ratchet.
+    // ⚠ Width is
     // not time, and which of the pair is slower has flipped across machines: `i18n.ts` selects
     // 12, four of them jsdom, and measured 6.0s against the widest selection's 4.4s at
     // twenty-three, 2.0-2.9s against 2.6s at twenty-four on 11 cores, 8.8s against 8.8s at
