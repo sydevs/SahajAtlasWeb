@@ -12,12 +12,18 @@ import { readRepoSource } from '@/test-support/repo-source'
  * manual bump against SahajCloud's `package.json` on `main`.
  *
  * Reading the names off the manifest keeps the list closed: a fourth `@payloadcms/*` package
- * added with a range fails here, where a named triple would have admitted it.
+ * added with a range fails here, where a named triple would have admitted it. Both dependency
+ * sections are read, since the plausible fourth is dev-only — SahajCloud carries
+ * `@payloadcms/typescript-plugin` in that section, and it generates against the same producer.
  */
-const pinned = Object.entries(
-  (JSON.parse(readRepoSource('package.json')) as { dependencies: Record<string, string> })
-    .dependencies,
-).filter(([name]) => name.startsWith('@payloadcms/'))
+const manifest = JSON.parse(readRepoSource('package.json')) as {
+  dependencies: Record<string, string>
+  devDependencies: Record<string, string>
+}
+
+const pinned = Object.entries({ ...manifest.dependencies, ...manifest.devDependencies }).filter(
+  ([name]) => name.startsWith('@payloadcms/'),
+)
 
 describe('the @payloadcms packages pinned to SahajCloud', () => {
   // Zero would pass every case below on nothing.
