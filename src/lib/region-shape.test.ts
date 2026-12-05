@@ -1,4 +1,3 @@
-import type { Position } from 'geojson'
 import type { RegionShape } from '@/types'
 
 import { describe, expect, it } from 'vitest'
@@ -7,7 +6,7 @@ import { focusOf, outsideOf, shapeFrame } from './region-shape'
 
 import { mockCountryRegion, mockLeafRegion, mockParentRegion } from '@/mocks/regions'
 
-const square = (west: number, south: number, size: number): Position[][] => [
+const square = (west: number, south: number, size: number): [number, number][][] => [
   [
     [west, south],
     [west + size, south],
@@ -24,7 +23,7 @@ const france: RegionShape = {
 }
 
 /** Twice a ring's signed area; positive is counter-clockwise. */
-const winding = (ring: Position[]) =>
+const winding = (ring: number[][]) =>
   ring.reduce((sum, [x1, y1], i) => {
     const [x2, y2] = ring[(i + 1) % ring.length]
 
