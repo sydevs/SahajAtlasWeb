@@ -116,7 +116,7 @@ describe('useFrameEventOnTop, for an online class', () => {
     await settle()
 
     expect(map.frameEvent).not.toHaveBeenCalled()
-    expect(map.frameRegion).toHaveBeenCalledWith(FRAMEABLE)
+    expect(map.frameRegion).toHaveBeenCalledWith(FRAMEABLE, { focus: false })
 
     act(() => root.unmount())
   })
@@ -128,7 +128,7 @@ describe('useFrameEventOnTop, for an online class', () => {
     await load([LEEDS as RegionNode])
 
     expect(map.frameEvent).not.toHaveBeenCalled()
-    expect(map.frameRegion).toHaveBeenCalledWith(FRAMEABLE)
+    expect(map.frameRegion).toHaveBeenCalledWith(FRAMEABLE, { focus: false })
 
     act(() => root.unmount())
   })
