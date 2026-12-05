@@ -154,7 +154,7 @@ paths:
 Eleven stores, each the single source of truth for its own slice:
 
 - **`useViewState`** — map camera (`zoom` / `latitude` / `longitude`), current
-  `selection`, and `boundary`. Read it with a **`useShallow`** selector on the
+  `selection`, `boundary`, and the outlined country or state (`focus`). Read it with a **`useShallow`** selector on the
   map's hot path, and keep that pattern for any multi-field read.
 - **`useRegistrationDraft`** — in-progress RegistrationView form values, hoisted
   out of the form so the md-crossing drawer remount cannot drop a half-filled
