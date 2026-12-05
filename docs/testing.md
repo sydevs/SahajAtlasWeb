@@ -792,11 +792,14 @@ This mirrors WeMeditateWeb. The unit lane runs in the `node` environment by defa
 `jsdom` **is** a devDependency, pinned to the `27.x` line. The lane's default environment stays
 `node` regardless.
 
-⚠ **What holds that pin is the SHAPE of jsdom 30's range, not its lower bound** (#593). 30+ needs
-`^22.22.2 || ^24.15.0 || >=26.0.0` — bounded per major line — while `engines.node` here declares
-`^22.23.4 || >=24.22.1`, whose upper half is open-ended and admits an engine jsdom 30 refuses:
-Node 25.
-The lower bound stopped being the argument when #593 raised the floor past `22.22.2`.
+⚠ **The argument that held that pin no longer bites, and the pin is now unexamined rather than
+justified** (#593, #624). jsdom 30+ needs `^22.22.2 || ^24.15.0 || >=26.0.0`, bounded per major
+line. What blocked it was this repo's own `engines.node` leaving its upper half open-ended, which
+admitted an engine jsdom 30 refuses: Node 25. #624 raised that declaration to payload 3.94.2's
+own range, bounded per line, and `semver.subset` now puts it wholly inside jsdom 30's — measured,
+where the old one fell outside. The lower bound stopped being the argument when #593 raised the
+floor past `22.22.2`. **So nothing here now refuses jsdom 30.** Whether to take it is a separate
+call on its own evidence, and this paragraph is no longer a reason to decline.
 
 A spec opts in per file with a `// @vitest-environment jsdom` docblock on line 1, keeping the fast
 path fast. ⚠ **Re-measure before quoting either half of this trade — nothing checks these two
@@ -1085,8 +1088,13 @@ in CI, so this narrows the inner loop, not the gate.
 
 **What holds the budget is the selection's width, and `scripts/select-unit-specs.test.ts` pins
 that**: the widest edit in the tree, exhaustively through the real composition, at 29 against a
-ceiling of 29 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
-and the answer is to time the hook and ratchet, never to drop a spec. ⚠ **Two PRs can trip it
+ceiling of 29 — no headroom, so the next spec the widest edit selects trips it, and the answer is
+to time the hook and ratchet, never to drop a spec. ⚠ **A spec reading a repo file is not that
+spec**, and this file said it was until #624. The widest edit is `src/hooks/use-locale.ts` at 29;
+`src/test-support/repo-source.ts`, which every `readRepoSource` adopter names, sits at 24, and
+the two selections are **disjoint** — measured, zero overlap — so an adopter grows the reader's
+width and leaves the ceiling untouched. ⚠ **The reader's 24 is the figure that rots**, since it
+grows per adopter and nothing asserts it; the pin holds the 29. ⚠ **Two PRs can trip it
 without either one doing so alone**: #322's `mobile-zoom.test.ts` and #324's `attribution.test.ts`
 each took a slot, and the pin went red on the merge rather than on either branch, as #556's
 `use-locate.test.tsx` and #555's `shared.search-pick.test.tsx` did again — each side measured 24,
