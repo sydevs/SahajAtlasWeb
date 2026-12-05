@@ -17,8 +17,11 @@ import { type ReactNode, createContext, useContext } from 'react'
 // This centralizes the framing that used to live in `pages/{region,event,index}.tsx`.
 export type MapController = {
   hasMap: boolean
-  /** This frames a region. A venue moves to its point. Everything else fits its bounds. */
-  frameRegion: (region: Region) => void
+  /**
+   * This frames a region. A venue moves to its point. Everything else fits its bounds, or its
+   * shape where it has one, and a country or state is outlined unless `focus` is false.
+   */
+  frameRegion: (region: Region, opts?: { focus?: boolean }) => void
   /**
    * This frames an event: it selects its point and moves only as needed.
    * `isEntry` means the view is the session entry point, a deep link.

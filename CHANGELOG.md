@@ -851,6 +851,12 @@ no-referrer`.
 
 ### Added
 
+- **A country's or state's page outlines it on the map and fades the rest.** ([#628]) The map
+  draws a line round the place, washes everything outside it, and fits the camera to the place's
+  land rather than only its classes. A country's line is the border the map already draws for the
+  visitor; a state's comes from SahajCloud, and a state it holds no outline for shows none. A city,
+  a venue or a class shows no outline. The country outline is a Mapbox tileset read from
+  `api.mapbox.com`, which the CSP already allows.
 - **Online classes show on the map, and classes with no exact place get a marker of their own.**
   ([#592]) An online class stands at its city's own point, as SahajCloud geocodes it (or the
   nearest place above it that has one); a place's online classes are one round marker with a screen glyph,
@@ -1947,3 +1953,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#610]: https://github.com/sydevs/SahajAtlasWeb/pull/610
 [#615]: https://github.com/sydevs/SahajAtlasWeb/pull/615
 [#620]: https://github.com/sydevs/SahajAtlasWeb/pull/620
+[#628]: https://github.com/sydevs/SahajAtlasWeb/pull/628

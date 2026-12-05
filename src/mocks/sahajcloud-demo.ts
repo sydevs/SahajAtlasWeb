@@ -10,6 +10,7 @@ import { DateTime } from 'luxon'
 
 import { WEEKDAY_CODES, mockEventImages } from './events'
 import { mockReportForm } from './report-form'
+import regionShapes from './region-shapes.json'
 import {
   SAHAJCLOUD_EVENT,
   onePage,
@@ -508,6 +509,31 @@ for (const [index, country] of COUNTRIES.entries()) {
   if (index % 3 === 0) addClass(n++, country, country.zone, countryNode)
 }
 
+// ── The outlines ────────────────────────────────────────────────────────────────
+
+type Outline = { properties: { iso: string; level: string; name?: string }; geometry: Json }
+
+/**
+ * Each country's and state's outline, from Natural Earth (public domain): a country by its code,
+ * which is its slug, and a state by its name within that country.
+ */
+const outlines = Object.fromEntries(
+  nodes.flatMap((node) => {
+    const country = node.level === 'country' ? node : nodes.find((n) => n.id === node.parent)
+    const iso = country?.slug.toUpperCase()
+    const outline = (regionShapes.features as Outline[]).find(
+      ({ properties }) =>
+        properties.iso === iso &&
+        properties.level === node.level &&
+        (node.level === 'country' || properties.name === node.name),
+    )
+
+    return outline && (node.level === 'country' || node.level === 'region')
+      ? [[String(node.id), outline.geometry]]
+      : []
+  }),
+)
+
 // ── The atlas ───────────────────────────────────────────────────────────────────
 
 const allFeatures = [...(sahajCloud.feed as { features: Json[] }).features, ...features]
@@ -530,6 +556,7 @@ export const demo: typeof sahajCloud = {
   atlasConfig: toJson({ id: 1, availableLocales: ['en'], reportIssueForm: mockReportForm.id }),
   forms: { [mockReportForm.id]: toJson(mockReportForm) },
   regions: paginated(nodes),
+  regionShapes: outlines,
   feed: toJson({
     type: 'FeatureCollection',
     features: allFeatures,

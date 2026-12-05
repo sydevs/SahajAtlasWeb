@@ -11,6 +11,7 @@ import type {
   Region,
   RegionListItem,
   RegionNode,
+  RegionShape,
   ReportForm,
   TranslationTree,
 } from '@/types'
@@ -65,6 +66,7 @@ import {
   RegionListItemSchema,
   RegionNodeSchema,
   RegionSchema,
+  RegionShapeSchema,
   ReportFormSchema,
   TRANSLATION_METADATA_KEYS,
   TranslationBundleSchema,
@@ -241,6 +243,41 @@ const loadRegions = (): Promise<RegionNode[]> =>
     retry: false,
     revalidateIfStale: true,
   })
+
+// ── A place's outline ───────────────────────────────────────────────────────────
+
+const getRegionShape = async (id: number): Promise<RegionShape | null> => {
+  const doc = validateSDKResponse(
+    await sdk.findByID({ collection: 'regions', id, depth: 0, select: { shape: true } }),
+    `region ${id} shape`,
+  )
+
+  return RegionShapeSchema.nullable().parse(doc.shape ?? null)
+}
+
+/**
+ * One country's or state's outline, read apart from the tree: a shape runs to tens of kilobytes,
+ * and the tree is every place at once. Not localized, and as slow to change as the tree.
+ */
+const regionShapeQuery = (id: number) => ({
+  queryKey: ['region-shape', id] as const,
+  queryFn: () => getRegionShape(id),
+  staleTime: REGIONS_STALE_TIME,
+  gcTime: WHOLESALE_GC_TIME,
+})
+
+/** The outline a country's or state's page frames and draws, or null where it has none. */
+const loadRegionShape = (node: RegionNode): Promise<RegionShape | null> =>
+  node.level === 'country' || node.level === 'region'
+    ? queryClient
+        .ensureQueryData({ ...regionShapeQuery(node.id), retry: false, revalidateIfStale: true })
+        // The page frames by its classes without one, so a failed read costs only the outline.
+        .catch((error: unknown) => {
+          reportInternalError(error, `region ${node.id} shape`)
+
+          return null
+        })
+    : Promise.resolve(null)
 
 // ── GeoJSON feed (agnostic geometry + counts) ──────────────────────────────────
 
@@ -590,6 +627,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
   const node = index.bySlug.get(slug)
 
   if (!node) throw atlasError('not-found', `Region not found: ${slug}`)
+  const shape = loadRegionShape(node)
 
   // A region with no events under it, located or online, still resolves.
   // The view then renders `EmptyEventList`.
@@ -670,6 +708,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
     // So a subtree holding only online events still renders.
     eventCount,
     bounds,
+    shape: await shape,
     center: bounds ? centerOfBounds(bounds) : null,
     path,
     parentPath: parentOf(path),
