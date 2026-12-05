@@ -638,17 +638,17 @@ describe('getRegion (region-tree derivation)', () => {
 
     it('reads a country’s or state’s shape alone, by id', async () => {
       mockBackend()
-      sdk.findByID.mockResolvedValue({ id: 28, shape })
+      sdk.findByID.mockResolvedValue({ id: 28, systemMeta: { shape } })
 
       expect((await api.getRegion('belgium')).shape).toEqual(shape)
       expect(sdk.findByID).toHaveBeenCalledWith(
-        expect.objectContaining({ collection: 'regions', id: 28, select: { shape: true } }),
+        expect.objectContaining({ collection: 'regions', id: 28, select: { systemMeta: true } }),
       )
     })
 
     it('leaves a place SahajCloud holds no shape for, or whose read fails, without one', async () => {
       mockBackend()
-      sdk.findByID.mockResolvedValue({ id: 28 })
+      sdk.findByID.mockResolvedValue({ id: 28, systemMeta: null })
       expect((await api.getRegion('belgium')).shape).toBeNull()
 
       queryClient.clear()
