@@ -794,13 +794,12 @@ This mirrors WeMeditateWeb. The unit lane runs in the `node` environment by defa
 
 ⚠ **The argument that held that pin no longer bites, and the pin is now unexamined rather than
 justified** (#593, #624). jsdom 30+ needs `^22.22.2 || ^24.15.0 || >=26.0.0`, bounded per major
-line, and what blocked it was `engines.node` declaring an open-ended upper half — `^22.23.4 ||
-
-> =24.22.1`— which admitted an engine jsdom 30 refuses: Node 25. #624 raised that declaration to`^22.23.5 || ^24.22.3 || >=26.13.1`, bounded per line to match payload 3.94.2, and
-`semver.subset`puts it wholly inside jsdom 30's range — measured, where the old one was outside
-it. The lower bound stopped being the argument when #593 raised the floor past`22.22.2`.
-> **So nothing here now refuses jsdom 30.** Whether to take it is a separate call, on its own
-> evidence, and this paragraph is no longer a reason to decline.
+line. What blocked it was this repo's own `engines.node` leaving its upper half open-ended, which
+admitted an engine jsdom 30 refuses: Node 25. #624 raised that declaration to payload 3.94.2's
+own range, bounded per line, and `semver.subset` now puts it wholly inside jsdom 30's — measured,
+where the old one fell outside. The lower bound stopped being the argument when #593 raised the
+floor past `22.22.2`. **So nothing here now refuses jsdom 30.** Whether to take it is a separate
+call on its own evidence, and this paragraph is no longer a reason to decline.
 
 A spec opts in per file with a `// @vitest-environment jsdom` docblock on line 1, keeping the fast
 path fast. ⚠ **Re-measure before quoting either half of this trade — nothing checks these two
