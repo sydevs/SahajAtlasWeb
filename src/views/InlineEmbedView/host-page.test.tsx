@@ -5,7 +5,7 @@
 // jsdom cannot give is layout: where a spec needs a header found across the top of the window, it
 // stubs the bar's box and the hit test (`bar`); elsewhere the search finds nothing, and the answer
 // is the safe one.
-import type { Box } from './fit'
+import type { Fit } from '@/types/readiness'
 
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -409,8 +409,8 @@ describe('whether the atlas fits its box', () => {
     return element
   }
 
-  const measure = (element: HTMLElement, boxed: boolean) => {
-    const seen: (Box | null)[] = []
+  const measure = (element: HTMLElement | null, boxed: boolean) => {
+    const seen: (Fit | undefined)[] = []
 
     function Probe() {
       seen.push(useTooSmall(element, boxed))
@@ -425,10 +425,38 @@ describe('whether the atlas fits its box', () => {
     return { seen, root }
   }
 
-  it('is too small under the width floor', () => {
+  // The commit that attaches the ref has nothing to measure, and the verifier reads whatever the
+  // marker carries then: `null` there is "has room", which is a lie about a box nobody sized.
+  it('answers nothing until there is a box to measure', () => {
+    const { seen, root } = measure(null, false)
+
+    expect(seen.at(-1)).toBeUndefined()
+    act(() => root.unmount())
+  })
+
+  // A host that has not laid the element out measures 0, which `fit.ts` answers nothing for. It
+  // must not collapse to `null`, or the marker says "has room" about a box with no layout.
+  it('answers nothing for a box the host has not laid out', () => {
+    const { seen, root } = measure(sized(0, 0), false)
+
+    expect(seen.at(-1)).toBeUndefined()
+    act(() => root.unmount())
+  })
+
+  // A box with room ends at `null` either way, so the transition is what says the answer was
+  // measured: a seed of `null` would have claimed room before anything was read.
+  it('lands the first measurement of a box with room', () => {
+    const { seen, root } = measure(sized(600, 800), false)
+
+    expect(seen).toEqual([undefined, null])
+    act(() => root.unmount())
+  })
+
+  it('is too small under the width floor, and says so without claiming room first', () => {
     const { seen, root } = measure(sized(240, 800), false)
 
     expect(seen.at(-1)).toEqual({ width: 240, height: 800 })
+    expect(seen).not.toContain(null)
     act(() => root.unmount())
   })
 

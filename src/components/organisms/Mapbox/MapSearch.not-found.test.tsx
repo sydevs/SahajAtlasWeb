@@ -39,7 +39,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
 }))
 vi.mock('@/config/api', () => ({ default: {}, clientQuery: () => ({ queryKey: ['client'] }) }))
 
-const NOT_FOUND = 'common.errors.not_found_region'
+const NOT_FOUND = 'errors.page.not_found_region'
 const nothing = { features: [] } as unknown as GeocodingResponse
 
 let host: HTMLElement

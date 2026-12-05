@@ -126,10 +126,10 @@ export function CountriesView() {
           <List>
             <ListItem
               count={onlineCount}
-              description={t('online.subtitle')}
+              description={t('countries.online_subtitle')}
               href={onlineSearch}
               icon={<MeditateFigure className="text-contrast-10" size={24} />}
-              label={t('online.title')}
+              label={t('countries.online_title')}
             />
           </List>
         )}

@@ -88,6 +88,18 @@ describe('publishReadiness', () => {
     expect(read()).toBeNull()
   })
 
+  // The inline view unmounts, so nothing is measuring the box any more. The key has to go, not
+  // settle on `null`: a verifier reading "has room" off a view that left has been told nothing.
+  it('takes the fit back off the marker when nothing is measuring the box', () => {
+    const attributes = stubDocument()
+
+    publishReadiness(observed)
+    publishFit({ width: 240, height: 200 })
+    publishFit(undefined)
+
+    expect(JSON.parse(attributes.get(READY_ATTR) ?? '')).not.toHaveProperty('tooSmall')
+  })
+
   // The inline view measures after the entry has attested the mount, or before it on a remount.
   it('keeps a fit measured before the mount was attested', () => {
     const attributes = stubDocument()

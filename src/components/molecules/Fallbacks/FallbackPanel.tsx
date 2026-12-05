@@ -27,13 +27,13 @@ const COUNTRIES_OFFER: RecoveryOffer = { kind: 'countries', path: '/' }
 const offerLabel = (t: ReturnType<typeof useTranslation>['t'], offer: RecoveryOffer) => {
   switch (offer.kind) {
     case 'countries':
-      return t('common.errors.browse_countries')
+      return t('errors.page.browse_countries')
     case 'city':
       return t('countries.near_city', { city: offer.name })
     case 'country-site':
       return t('search.country_site.cta', { country: offer.name })
     default:
-      return t('common.errors.see_region', { region: offer.name })
+      return t('errors.page.see_region', { region: offer.name })
   }
 }
 

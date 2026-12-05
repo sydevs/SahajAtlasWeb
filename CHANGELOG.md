@@ -435,7 +435,9 @@ cover everything a host would notice since the widget was first deployed.
   - **The panel beside the expanded map is 384px wide**, up from 352px, so its larger text wraps
     less.
   - **The readiness marker is version 3**, with a `tooSmall` field: the element's box while it is
-    too small, else `null`.
+    too small, `null` while it fits, and absent until the widget has measured the box — including
+    for as long as your page gives the element no layout at all, such as inside a closed tab
+    panel.
   - **The standalone page opened directly with `map=false` is inline too**, as it already was in
     a frame.
   - **A new, optional CSS custom property, `--sahaj-atlas-header`**, says how tall your sticky

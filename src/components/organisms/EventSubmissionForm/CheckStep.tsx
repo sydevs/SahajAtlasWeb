@@ -149,7 +149,10 @@ export function CheckStep({
     <div className="flex flex-col gap-6">
       {correction ? (
         <>
-          <StepHeading intro={t('submit.changes.intro')} title={t('submit.changes.title')} />
+          <StepHeading
+            intro={t('correction.changes.intro')}
+            title={t('correction.changes.title')}
+          />
           <Changes
             correction={correction}
             draft={draft}
@@ -158,7 +161,7 @@ export function CheckStep({
             onUndo={onUndo}
           />
           <Button className="self-start" color="primary" variant="flat" onClick={onMore}>
-            {t('submit.changes.more')}
+            {t('correction.changes.more')}
           </Button>
         </>
       ) : (
@@ -427,11 +430,11 @@ function Changes({
   const { baseDraft, report } = correction
   // Only a correction has a published class to read its Was lines from.
   const baseLines = useLines(baseDraft, useEventDisplay(correction.event))
-  const blank = (value: string) => value || t('submit.changes.removed')
+  const blank = (value: string) => value || t('correction.changes.removed')
   const changes: SummaryListRow[] = CHANGE_ROWS.filter((row) => changed(row, draft, baseDraft)).map(
     (row) => {
       const label = t(row.label)
-      const undo = t('submit.changes.undo')
+      const undo = t('correction.changes.undo')
 
       return {
         id: row.id,
@@ -447,14 +450,14 @@ function Changes({
   const reported: Record<ReportIntent, string | null> = {
     stopped: report.stopped
       ? report.lastClass
-        ? t('submit.changes.report_last', { date: day(report.lastClass) })
-        : t('submit.changes.report_last_unknown')
+        ? t('correction.changes.report_last', { date: day(report.lastClass) })
+        : t('correction.changes.report_last_unknown')
       : null,
     nobody:
       report.nobodyOn !== null
         ? report.nobodyOn
-          ? t('submit.changes.nobody_on', { date: day(report.nobodyOn) })
-          : t('submit.changes.report_info')
+          ? t('correction.changes.nobody_on', { date: day(report.nobodyOn) })
+          : t('correction.changes.report_info')
         : null,
     other: report.other,
   }
@@ -465,7 +468,7 @@ function Changes({
     ...changes,
     ...reports.map(([intent, value]): SummaryListRow => {
       const label = t(REPORTS[intent].changeTitle)
-      const remove = t('submit.changes.remove')
+      const remove = t('correction.changes.remove')
 
       return {
         id: `report-${intent}`,
@@ -477,12 +480,12 @@ function Changes({
   ]
 
   if (rows.length === 0) {
-    return <Alert color="neutral" description={t('submit.changes.none')} size="sm" />
+    return <Alert color="neutral" description={t('correction.changes.none')} size="sm" />
   }
 
   return (
     <SummaryList
-      changeLabels={{ previous: t('submit.changes.was'), current: t('submit.changes.now') }}
+      changeLabels={{ previous: t('correction.changes.was'), current: t('correction.changes.now') }}
       rows={rows}
     />
   )

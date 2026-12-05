@@ -135,7 +135,7 @@ export function ShareRow({ label, url, country }: ShareContentProps) {
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
       <h2 className="text-base font-semibold" id={headingId}>
-        {t('event.display.share_title')}
+        {t('share.heading')}
       </h2>
       <div className="grid max-w-[360px] grid-cols-4 gap-1">
         <CopyLinkTarget row url={url} />

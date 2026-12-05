@@ -285,7 +285,7 @@ describe('a class that may already be listed', () => {
     const { json } = sdk.request.mock.calls[0][0]
     const note = json.submissionData.find((pair: { field: string }) => pair.field === 'note')
 
-    expect(note.value).toContain('submit.note.distinct')
+    expect(note.value).toContain('submit.duplicate.note')
 
     await act(async () => root.unmount())
   })
@@ -520,7 +520,7 @@ describe('a new listing', () => {
     // Try again sits inside the notice it answers.
     expect(
       [...(alert?.querySelectorAll('button') ?? [])].some(
-        (button) => button.textContent === 'common.errors.retry',
+        (button) => button.textContent === 'errors.page.retry',
       ),
     ).toBe(true)
 
@@ -539,12 +539,12 @@ describe('a correction', () => {
   it('opens on "What needs fixing?", and an answer opens only its own step', async () => {
     const root = await mount({ initial: published(), correcting: true, startAt: 'fix' })
 
-    expect(container.textContent).toContain('submit.fix.intro')
-    await press('submit.fix.details')
+    expect(container.textContent).toContain('correction.fix.intro')
+    await press('correction.fix.details')
     expect(container.textContent).toContain('submit.details.intro')
     expect(container.textContent).toContain('submit.details.title_keep')
     await submit()
-    expect(container.textContent).toContain('submit.changes.title')
+    expect(container.textContent).toContain('correction.changes.title')
 
     await act(async () => root.unmount())
   })
@@ -556,7 +556,7 @@ describe('a correction', () => {
 
     await type('#submit-contact-phone', '020 7946 1111')
     await submit()
-    expect(container.textContent).toContain('submit.changes.was')
+    expect(container.textContent).toContain('correction.changes.was')
     expect(container.textContent).toContain('020 7946 1111')
 
     await act(async () => challengeFrameStub(container).solve())
@@ -567,7 +567,7 @@ describe('a correction', () => {
 
     expect(json.event).toBe(507)
     expect(json.proposed).toEqual({ contactPhone: '020 7946 1111' })
-    expect(container.textContent).toContain('submit.done.body_correct')
+    expect(container.textContent).toContain('correction.done.body_correct')
 
     await act(async () => root.unmount())
   })
@@ -577,8 +577,8 @@ describe('a correction', () => {
 
     await type('#submit-contact-phone', '020 7946 1111')
     await submit()
-    await press('submit.changes.undo')
-    expect(container.textContent).toContain('submit.changes.none')
+    await press('correction.changes.undo')
+    expect(container.textContent).toContain('correction.changes.none')
 
     await act(async () => root.unmount())
   })
@@ -590,7 +590,7 @@ describe('a correction', () => {
     await submit()
 
     expect(sdk.request).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('submit.changes.none')
+    expect(container.textContent).toContain('correction.changes.none')
 
     await act(async () => root.unmount())
   })
@@ -600,8 +600,8 @@ describe('a correction', () => {
 
     const root = await mount({ initial: published(), correcting: true, startAt: 'fix' })
 
-    await press('submit.fix.nobody')
-    expect(container.textContent).toContain('submit.note.nobody_title')
+    await press('correction.fix.nobody')
+    expect(container.textContent).toContain('correction.note.nobody_title')
     await type('#submit-report-details', 'The door was locked.')
     await submit()
     await act(async () => challengeFrameStub(container).solve())
@@ -613,9 +613,9 @@ describe('a correction', () => {
 
     expect(json.event).toBe(507)
     expect(json.proposed).toEqual({})
-    expect(note.value).toContain('submit.note.nobody_default')
+    expect(note.value).toContain('correction.note.nobody_default')
     expect(note.value).toContain('The door was locked.')
-    expect(container.textContent).toContain('submit.done.heading_report')
+    expect(container.textContent).toContain('correction.done.heading_report')
 
     await act(async () => root.unmount())
   })
@@ -623,13 +623,13 @@ describe('a correction', () => {
   it('holds "Something else" until it has words', async () => {
     const root = await mount({ initial: published(), correcting: true, startAt: 'fix' })
 
-    await press('submit.fix.other')
+    await press('correction.fix.other')
     await submit()
-    expect(container.textContent).toContain('submit.note.other_required')
+    expect(container.textContent).toContain('correction.note.other_required')
 
     await type('#submit-report-details', 'The phone number is wrong.')
     await submit()
-    expect(container.textContent).toContain('submit.changes.title')
+    expect(container.textContent).toContain('correction.changes.title')
 
     await act(async () => root.unmount())
   })

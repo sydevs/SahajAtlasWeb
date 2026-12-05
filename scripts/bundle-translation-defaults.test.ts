@@ -45,7 +45,7 @@ describe('defaultsOnly', () => {
   })
 
   it('keeps a translation key that is itself called `description`', () => {
-    // `common.report.description` is one. An earlier version swept by key name and took it out of
+    // `errors.report.description` is one. An earlier version swept by key name and took it out of
     // the bundle with every other gate green — a name is metadata outside a `properties` map and
     // a key inside one, and only the tree tells those apart.
     expect(

@@ -56,7 +56,7 @@ vi.mock('@/config/api', () => ({
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
 
-const FAILED = 'common.map.location_failed'
+const FAILED = 'countries.location_failed'
 
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
@@ -94,7 +94,7 @@ async function offer() {
   await act(async () => input.focus())
 
   return [...container.querySelectorAll<HTMLButtonElement>('[role="search"] button')].find(
-    (button) => button.textContent === 'common.map.find_my_location',
+    (button) => button.textContent === 'countries.find_my_location',
   )
 }
 
@@ -174,7 +174,7 @@ describe('SearchField — "Find my location" under the empty field', () => {
 
     expect(
       [...container.querySelectorAll('[role="search"] button')].some(
-        (button) => button.textContent === 'common.map.find_my_location',
+        (button) => button.textContent === 'countries.find_my_location',
       ),
     ).toBe(false)
   })

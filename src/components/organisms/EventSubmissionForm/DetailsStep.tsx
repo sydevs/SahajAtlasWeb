@@ -139,7 +139,7 @@ export function DetailsStep({
       />
 
       <section ref={contact} className="flex flex-col gap-3">
-        <GroupHeading help={t('submit.details.contact_help')} title={t('submit.contact.title')} />
+        <GroupHeading help={t('submit.contact.shown_help')} title={t('submit.contact.title')} />
         <Checkbox
           checked={draft.showContact}
           onCheckedChange={(checked) => {
@@ -177,7 +177,7 @@ export function DetailsStep({
               field="contactEmail"
               help={correction ? t('submit.contact.email_keep') : undefined}
               input={{ inputMode: 'email', maxLength: CONTACT_MAX, type: 'email' }}
-              label={t('submit.contact.email_label')}
+              label={t('common.form.email')}
               onChange={onChange}
             />
           </>
