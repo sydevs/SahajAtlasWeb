@@ -64,15 +64,15 @@ describe('useAddClassLink', () => {
   it('names no place where there is none, and opens the flow at the root', () => {
     expect(render(() => useAddClassLink())).toEqual({
       href: '/add',
-      label: 'submit.chrome.add_row',
-      description: 'submit.chrome.add_hint',
+      label: 'countries.add_class',
+      description: 'countries.add_class_hint',
     })
   })
 
   it('names the place, and opens the flow over it', () => {
     expect(render(() => useAddClassLink({ slug: 'london', path: '/gb/london' }))).toMatchObject({
       href: '/gb/london/add',
-      label: 'submit.chrome.add_row_in:London',
+      label: 'countries.add_class_in:London',
     })
   })
 
@@ -81,13 +81,13 @@ describe('useAddClassLink', () => {
       render(() => useAddClassLink({ slug: 'balham-library', path: '/gb/london/balham-library' })),
     ).toMatchObject({
       href: '/gb/london/balham-library/add',
-      label: 'submit.chrome.add_row_in:London',
+      label: 'countries.add_class_in:London',
     })
   })
 
   it('names a country in the reader’s own language', () => {
     expect(render(() => useAddClassLink({ slug: 'gb', path: '/gb' }))).toMatchObject({
-      label: 'submit.chrome.add_row_in:United Kingdom',
+      label: 'countries.add_class_in:United Kingdom',
     })
   })
 })
@@ -97,7 +97,7 @@ describe('useAddClassButton', () => {
     expect(render(() => useAddClassButton(), '/gb/london/507')).toEqual({
       href: '/gb/london/add',
       label: 'submit.chrome.title_add',
-      name: 'submit.chrome.add_row_in:London',
+      name: 'countries.add_class_in:London',
     })
     expect(render(() => useAddClassButton(), '/search')).toMatchObject({ href: '/add' })
   })

@@ -343,7 +343,7 @@ export const isSubmitEntry = (entry: StackEntry | null | undefined): entry is Su
 
 /** The flow's title, which its panel, its listing and the drawer chrome all show. */
 export const submitTitleKey = (kind: SubmitEntry['kind']) =>
-  kind === 'correct' ? 'submit.chrome.title_correct' : 'submit.chrome.title_add'
+  kind === 'correct' ? 'correction.chrome.title' : 'submit.chrome.title_add'
 
 /**
  * The panel's own heading, which on a correction's first screen is that screen's question, so
@@ -351,7 +351,7 @@ export const submitTitleKey = (kind: SubmitEntry['kind']) =>
  * or null where none is open.
  */
 export const submitPanelTitleKey = (kind: SubmitEntry['kind'], step: string | null) =>
-  kind === 'correct' && step === 'fix' ? 'submit.fix.title' : submitTitleKey(kind)
+  kind === 'correct' && step === 'fix' ? 'correction.fix.title' : submitTitleKey(kind)
 
 /**
  * Where "add a class" opens: under a region, so the address search starts near it, or at the

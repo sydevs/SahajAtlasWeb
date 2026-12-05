@@ -107,7 +107,7 @@ export function pageHeader(
 
 /** An online page's heading, naming its place where it has one. The inline heading says it too. */
 export const onlineTitle = (t: NavTranslate, place?: string) =>
-  place ? t('online.place_title', { place }) : t('online.page_title')
+  place ? t('countries.online_place_title', { place }) : t('countries.online_page_title')
 
 /** The name of one stack entry, or `undefined` where nothing true is known. */
 function entryName(entry: StackEntry, naming: NavNaming): string | undefined {
@@ -120,7 +120,7 @@ function entryName(entry: StackEntry, naming: NavNaming): string | undefined {
   // go back to.
   if (entry.kind === 'event' || entry.kind === 'register') return undefined
   // Back names the short form its row on the list did, not the page's full heading.
-  if (entry.kind === 'online') return t('online.title')
+  if (entry.kind === 'online') return t('countries.online_title')
 
   return pageHeader(entry.kind, { t }).title
 }
@@ -145,9 +145,10 @@ export function backLabel(route: string, naming: NavNaming): string {
     const params = new URLSearchParams(query)
     const place = searchedPlaceName(params.get('q'))
 
-    if (place) return t('common.chrome.back_to_results_near', { place })
+    if (place) return t('search.results.back_to', { place })
     // The first screen's "Online classes" row opens the results narrowed to online.
-    if (isOnlineResults(params)) return t('common.chrome.back_to', { title: t('online.title') })
+    if (isOnlineResults(params))
+      return t('common.chrome.back_to', { title: t('countries.online_title') })
   }
 
   // Only Register goes back to a class, which is still on screen behind it.

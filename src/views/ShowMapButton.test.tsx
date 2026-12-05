@@ -12,7 +12,7 @@ describe('ShowMapButton', () => {
     for (const token of ['fixed', 'start-1/2', '-translate-x-1/2', 'rtl:translate-x-1/2']) {
       expect(html).toContain(token)
     }
-    expect(html).toContain('common.map.show')
+    expect(html).toContain('countries.show_map')
   })
 
   it("sticks in the column's flow inline, so it stops where the column ends", () => {

@@ -93,7 +93,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // This row also has no onward link and no geocoder. Both need the network that just
   // failed. Offering them would only produce the same failure one press later.
   offline: {
-    messageKey: 'common.errors.offline',
+    messageKey: 'errors.page.offline',
     color: 'danger',
     retry: true,
     onward: false,
@@ -102,7 +102,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
     report: false,
   },
   server: {
-    messageKey: 'common.errors.server',
+    messageKey: 'errors.page.server',
     color: 'danger',
     retry: true,
     onward: false,
@@ -114,13 +114,13 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // state's wording and its way out. `not-found` is the honest generic case. The
   // drawer usually knows more: the URL shows whether the viewer opened an event or
   // a place. `<event>/register` still counts as the event.
-  'not-found': { ...DEAD_END, messageKey: 'common.errors.not_found' },
-  'not-found-event': { ...DEAD_END, messageKey: 'common.errors.not_found_event' },
-  'not-found-region': { ...DEAD_END, messageKey: 'common.errors.not_found_region' },
+  'not-found': { ...DEAD_END, messageKey: 'errors.page.not_found' },
+  'not-found-event': { ...DEAD_END, messageKey: 'errors.page.not_found_event' },
+  'not-found-region': { ...DEAD_END, messageKey: 'errors.page.not_found_region' },
   // The embed is misconfigured, or SahajCloud's data shape drifted. Both need a
   // human to fix them. No button here fixes either one.
   config: {
-    messageKey: 'common.errors.config',
+    messageKey: 'errors.page.config',
     color: 'danger',
     retry: false,
     onward: false,
@@ -132,7 +132,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // CAUSE, and a row names a recovery, so the thrown message rides in the report
   // rather than onto a screen where the viewer can do nothing about it.
   unknown: {
-    messageKey: 'common.errors.generic',
+    messageKey: 'errors.page.generic',
     color: 'danger',
     retry: true,
     onward: false,
@@ -142,7 +142,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   },
   // An empty region is nobody's mistake, but one sentence and nothing to press is the
   // same dead end whether the URL was wrong or the region is simply empty.
-  empty: { ...DEAD_END, messageKey: 'common.errors.no_classes' },
+  empty: { ...DEAD_END, messageKey: 'errors.page.no_classes' },
   // A class that exists and runs, but cannot be joined: full, ended, or
   // registration closed. Not an error, and not empty. This is the one row whose
   // best next step is a PERSON. It leads with the organiser's number, and falls
@@ -155,7 +155,7 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // `event.test.ts` checks it. The text here shows only if that lookup ever comes
   // back empty.
   unavailable: {
-    messageKey: 'common.errors.unavailable',
+    messageKey: 'errors.page.unavailable',
     color: 'neutral',
     retry: false,
     onward: true,

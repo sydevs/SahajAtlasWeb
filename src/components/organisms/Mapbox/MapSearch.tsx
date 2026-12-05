@@ -371,7 +371,7 @@ export function MapSearch({
         )}
         role="status"
       >
-        {nothing ? t('common.errors.not_found_region') : null}
+        {nothing ? t('errors.page.not_found_region') : null}
       </p>
       {offerShown && (
         <div
