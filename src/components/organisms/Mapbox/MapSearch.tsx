@@ -341,7 +341,7 @@ export function MapSearch({
   const nothing = settledNothing && !dismissed && !alsoOffered && value.trim() !== ''
   // The caller's note outranks it: that answers a pick, which is later and more specific than
   // "nothing matches what you typed".
-  const answer = note ?? (nothing ? t('common.errors.not_found_region') : null)
+  const answer = note ?? (nothing ? t('errors.page.not_found_region') : null)
 
   return (
     // The Geocoder permanently reserves ~40px of right padding for its

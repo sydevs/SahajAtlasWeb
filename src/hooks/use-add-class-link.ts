@@ -42,8 +42,8 @@ export function useAddClassLink(place?: { slug: string; path: string }): {
 
   return {
     href: addClassPath(place?.path),
-    label: name ? t('submit.chrome.add_row_in', { place: name }) : t('submit.chrome.add_row'),
-    description: t('submit.chrome.add_hint'),
+    label: name ? t('countries.add_class_in', { place: name }) : t('countries.add_class'),
+    description: t('countries.add_class_hint'),
   }
 }
 

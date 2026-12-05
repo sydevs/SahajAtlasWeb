@@ -49,10 +49,10 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) =>
       ({
-        'common.report.sent': 'THANKYOU',
+        'errors.report.sent': 'THANKYOU',
         'common.form_errors.send_failed': 'SEND_FAILED',
         'common.form_errors.captcha': 'CAPTCHA_FAILED',
-        'common.report.submit': 'Send report',
+        'errors.report.submit': 'Send report',
         'common.form_errors.captcha_blocked': 'CAPTCHA_BLOCKED',
       })[key] ?? key,
     i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en' },
@@ -221,7 +221,7 @@ describe('ReportIssueForm submit', () => {
     // Try again mounts a fresh frame, inside the notice it answers, as every form's does.
     const alert = container.querySelector('[role="alert"]')
     const retry = [...(alert?.querySelectorAll('button') ?? [])].find(
-      (button) => button.textContent === 'common.errors.retry',
+      (button) => button.textContent === 'errors.page.retry',
     )
 
     expect(retry).toBeDefined()

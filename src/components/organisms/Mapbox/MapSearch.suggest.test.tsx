@@ -169,18 +169,18 @@ describe('the not-found line', () => {
     act(() => geocoder.suggest(nothing))
     await settle()
 
-    expect(status()).toBe('common.errors.not_found_region')
+    expect(status()).toBe('errors.page.not_found_region')
   })
 })
 
 describe('the caller’s note', () => {
   it('takes the line, since it answers a pick rather than the typing', async () => {
-    mount({ note: 'common.errors.no_street_address' })
+    mount({ note: 'submit.errors.no_street_address' })
     act(() => geocoder.change('zzzz'))
     act(() => geocoder.suggest(nothing))
     await settle()
 
-    expect(status()).toBe('common.errors.no_street_address')
+    expect(status()).toBe('submit.errors.no_street_address')
     // The panel's Escape closes this answer before it closes the panel.
     expect(host.querySelector('[data-sy-search-open]')).not.toBeNull()
   })

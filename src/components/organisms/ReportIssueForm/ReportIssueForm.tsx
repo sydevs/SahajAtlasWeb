@@ -83,12 +83,12 @@ type FieldCopy = { label: TranslationKey; placeholder: TranslationKey; help?: Tr
 const FIELD_COPY: Partial<Record<ReportFormField['blockType'], FieldCopy>> = {
   email: {
     label: 'common.form.email',
-    placeholder: 'common.report.email_placeholder',
-    help: 'common.report.email_reply_help',
+    placeholder: 'errors.report.email_placeholder',
+    help: 'errors.report.email_reply_help',
   },
   textarea: {
-    label: 'common.report.message_label',
-    placeholder: 'common.report.message_placeholder',
+    label: 'errors.report.message_label',
+    placeholder: 'errors.report.message_placeholder',
   },
 }
 
@@ -112,8 +112,8 @@ const errorCopy = (field: ReportFormField, error: FieldError | undefined, t: TFu
 
   if (field.blockType === 'textarea')
     return error.type === 'too_big'
-      ? t('common.report.message_max', { max: userSubmissionValueMax(field.name) })
-      : t('common.report.message_min', { min: REPORT_MESSAGE_MIN })
+      ? t('errors.report.message_max', { max: userSubmissionValueMax(field.name) })
+      : t('errors.report.message_min', { min: REPORT_MESSAGE_MIN })
 
   return undefined
 }
@@ -348,7 +348,7 @@ export function ReportIssueForm({
     return (
       <>
         <ModalBody>
-          <p className="py-2 text-sm">{confirmation || t('common.report.sent')}</p>
+          <p className="py-2 text-sm">{confirmation || t('errors.report.sent')}</p>
         </ModalBody>
         <ModalFooter>
           <Button color="primary" variant="flat" onClick={onClose}>
@@ -430,7 +430,7 @@ export function ReportIssueForm({
                 variant="bordered"
                 onClick={retryChallenge}
               >
-                {t('common.errors.retry')}
+                {t('errors.page.retry')}
               </Button>
             </Alert>
           )}
@@ -452,7 +452,7 @@ export function ReportIssueForm({
             unmounts the form while the POST continues, so the viewer
             would never learn whether the report they just sent arrived. */}
         <Button disabled={mutation.isPending} variant="flat" onClick={onClose}>
-          {t('common.chrome.cancel')}
+          {t('errors.report.cancel')}
         </Button>
         {/* `!token` disables: a solved challenge is what makes the submit sendable. */}
         <Button
@@ -462,7 +462,7 @@ export function ReportIssueForm({
           type="submit"
           variant="flat"
         >
-          {form.submitButtonLabel || t('common.report.submit')}
+          {form.submitButtonLabel || t('errors.report.submit')}
         </Button>
       </ModalFooter>
     </form>

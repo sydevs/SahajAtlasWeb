@@ -327,7 +327,7 @@ export function EventSubmissionForm({
         <DrawerFooter className="flex justify-between gap-2 border-t border-divider px-gutter py-3">
           {backTo ? (
             <Button variant="flat" onClick={() => go(backTo)}>
-              {t('submit.chrome.back')}
+              {t('common.chrome.back')}
             </Button>
           ) : (
             <span />
@@ -551,7 +551,7 @@ function Review({
         variant="bordered"
         onClick={retryChallenge}
       >
-        {t('common.errors.retry')}
+        {t('errors.page.retry')}
       </Button>
     </Alert>
   )
@@ -600,7 +600,7 @@ function Review({
           <span />
         ) : (
           <Button variant="flat" onClick={() => onStep('details')}>
-            {t('submit.chrome.back')}
+            {t('common.chrome.back')}
           </Button>
         )}
         <Button
@@ -631,16 +631,16 @@ const submissionNote = (
   const day = (iso: string) => formatDate(iso, formatLocale)
 
   return [
-    report.stopped && t('submit.note.stopped_default'),
+    report.stopped && t('correction.note.stopped_default'),
     report.stopped &&
       (report.lastClass
-        ? t('submit.changes.report_last', { date: day(report.lastClass) })
-        : t('submit.changes.report_last_unknown')),
+        ? t('correction.changes.report_last', { date: day(report.lastClass) })
+        : t('correction.changes.report_last_unknown')),
     report.stopped && report.stoppedNote.trim(),
     report.nobodyOn !== null &&
       (report.nobodyOn
-        ? t('submit.note.nobody_default_on', { date: day(report.nobodyOn) })
-        : t('submit.note.nobody_default')),
+        ? t('correction.note.nobody_default_on', { date: day(report.nobodyOn) })
+        : t('correction.note.nobody_default')),
     report.nobodyOn !== null && report.nobodyNote.trim(),
     report.other?.trim(),
     note.trim(),
@@ -668,8 +668,16 @@ function Done({
   const [heading, body, bodyNoCity]: TranslationKey[] = !correction
     ? ['submit.done.heading', 'submit.done.body_check', 'submit.done.body_check_no_city']
     : reportOnly
-      ? ['submit.done.heading_report', 'submit.done.body_report', 'submit.done.body_report_no_city']
-      : ['submit.done.heading', 'submit.done.body_correct', 'submit.done.body_correct_no_city']
+      ? [
+          'correction.done.heading_report',
+          'correction.done.body_report',
+          'correction.done.body_report_no_city',
+        ]
+      : [
+          'submit.done.heading',
+          'correction.done.body_correct',
+          'correction.done.body_correct_no_city',
+        ]
 
   return (
     <>

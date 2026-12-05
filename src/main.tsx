@@ -1,6 +1,7 @@
 import type { PaletteRoles } from './config/theme/palette'
 
 import ReactDOM from 'react-dom/client'
+import { ready } from '@payloadcms/live-preview'
 import { BrowserRouter } from 'react-router'
 
 import { RoutingContext } from './config/routing'
@@ -9,6 +10,11 @@ import atlasAuth from './config/api/auth'
 import livePreview from './config/live-preview/protocol'
 import { activateLivePreview, captureLivePreview } from './config/live-preview/boot'
 import { startClientsPreview } from './config/live-preview/clients'
+import { openSample } from './config/live-preview/sample'
+import i18n from './config/i18n'
+import { TRANSLATION_SELECT, geojsonQuery } from './config/api/fetch'
+import { queryClient } from './config/query-client'
+import { SERVER_ORIGIN } from './components/live-preview/populate'
 import { attributeEnabled } from './config/attributes'
 import { bootApproxLocation } from './config/store'
 import { initTheme, themeSetting } from './hooks/use-theme'
@@ -121,6 +127,25 @@ function mount() {
 
   render()
   startClientsPreview(render)
+  startTranslations?.()
+}
+
+let startTranslations: (() => unknown) | undefined
+
+/**
+ * A translations session's code, fetched only for one: it is no other page's payload. It may name
+ * a sample class, whose path has to be in the URL before `BrowserRouter` snapshots it.
+ */
+async function prepareTranslationsPreview() {
+  if (!livePreview.active || livePreview.scope !== 'sy-atlas-translations') return
+
+  const [session] = await Promise.all([
+    import('./config/live-preview/translations'),
+    openSample(() => queryClient.ensureQueryData(geojsonQuery())),
+  ])
+  const context = { i18n, ready, select: TRANSLATION_SELECT, serverOrigin: SERVER_ORIGIN }
+
+  startTranslations = () => session.startTranslationsPreview(context)
 }
 
 // ⚠ **Nothing renders until the token has been proven.** `applyRequestContext` already fails
@@ -128,5 +153,6 @@ function mount() {
 // unobservable, by leaving no window in which a component could mount, read `active` as false,
 // and then never hear that it had become true. Activation never rejects, and on the
 // overwhelmingly common path there is no token and no wait at all.
-if (livePreviewPending) void activateLivePreview().then(mount, mount)
+if (livePreviewPending)
+  void activateLivePreview().then(prepareTranslationsPreview).then(mount, mount)
 else mount()

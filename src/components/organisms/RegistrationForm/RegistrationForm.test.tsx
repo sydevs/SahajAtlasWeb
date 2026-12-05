@@ -153,7 +153,7 @@ describe('RegistrationForm', () => {
     expect(register).toMatch(/class="[^"]*\bw-full\b/)
     expect(register).toMatch(/disabled=""/)
     expect(register).toMatch(/form="[^"]+"/)
-    expect(html).not.toContain('common.chrome.cancel')
+    expect(html).not.toContain('errors.report.cancel')
     expect(html).toContain('registration.form.checking')
   })
 

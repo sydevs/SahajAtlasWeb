@@ -223,7 +223,7 @@ function PlaceField({
       <MapSearch
         inline
         permanent
-        note={buildings && search.noStreetAddress ? t('common.errors.no_street_address') : null}
+        note={buildings && search.noStreetAddress ? t('submit.errors.no_street_address') : null}
         proximity={proximity}
         suggest={buildings ? search.suggest : undefined}
         value={text}

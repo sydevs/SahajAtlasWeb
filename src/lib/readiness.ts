@@ -15,6 +15,12 @@
  * installed and *does not work*, which a report alone would never reveal because the report is
  * sent by the same widget whose health is in question.
  *
+ * **`routing` is the point of the whole exercise.** Reading it off the rendered page rather than
+ * from the client's own report is what makes routing *server-attested*. It is the URL shape the
+ * widget uses, which is why a mount that degraded to memory routing still reports its configured
+ * shape and says so through `urlWritable` instead — a canonical URL is built from the shape, and
+ * whether this mount can carry one at all is the other two fields' job.
+ *
  * **Why a DOM attribute and not a `postMessage`.** The Browser Rendering REST API renders a page
  * and hands back DOM. There is no message channel to listen on, and a listener injected into the
  * page would race the widget's own boot, which fails *healthy* sites, the one outcome a verifier
@@ -26,7 +32,7 @@
  * verifier reads the rendered document from the top and cannot be asked to find our wrapper first.
  * It is one namespaced `data-` attribute, and it is removed again when the widget goes away.
  */
-import type { RoutingMode } from '@/loader/config'
+import type { Fit, MountAttestation, ReadinessMarker } from '@/types/readiness'
 
 /** The attribute SahajCloud's verifier reads. Changing it is a cross-repo break. */
 export const READY_ATTR = 'data-sahaj-atlas-ready'
@@ -42,35 +48,10 @@ export const READY_ATTR = 'data-sahaj-atlas-ready'
 export const READY_CONTRACT_VERSION = 3
 
 /**
- * What the marker attests. Every field is read by the verifier, so none of them is decorative.
- *
- * `routing` is the point of the whole exercise: reading it here rather than from the client's own
- * report is what makes routing *server-attested*. It is the URL shape the widget uses, which is
- * why a mount that degraded to memory routing still reports its configured shape and says so
- * through `urlWritable` instead — a canonical URL is built from the shape, and whether this mount
- * can carry one at all is the other two fields' job.
- *
- * `tooSmall` is the element's box, in whole pixels, while it is too small for the inline atlas
- * and shows only its heading and "Expand map" (`views/InlineEmbedView/fit.ts`); `null` while it
- * fits. A working widget in a box nobody can browse in is still worth telling the client about.
- * ⚠ **Absent until the inline view has measured its box**, which is a lazy chunk and a frame after
- * the mount is attested: a verifier that needs the answer waits for the key, not the attribute.
- * SahajCloud's verifier reads it to warn the client (sydevs/SahajCloud#1264).
+ * ⚠ **`undefined` leaves the key off, and that is load-bearing.** The verifier waits for
+ * `tooSmall` to appear, so a key present with `null` says "has room" about a box that may never
+ * have been measured (#581). Only a measurement reaches the second branch.
  */
-export type ReadinessMarker = {
-  v: number
-  routing: RoutingMode
-  topLevel: boolean
-  urlWritable: boolean
-  tooSmall?: Fit
-}
-
-/** The box while the widget is too small for it, `null` while it fits. */
-export type Fit = { width: number; height: number } | null
-
-/** What the mount attests, which the entry measures once. */
-export type MountAttestation = Omit<ReadinessMarker, 'v' | 'tooSmall'>
-
 export function readinessMarker(marker: MountAttestation, tooSmall?: Fit): ReadinessMarker {
   return tooSmall === undefined
     ? { v: READY_CONTRACT_VERSION, ...marker }

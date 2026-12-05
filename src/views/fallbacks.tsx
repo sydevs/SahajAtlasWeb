@@ -408,7 +408,7 @@ export function ErrorPanel({ error, resetErrorBoundary }: FallbackProps) {
       reportContext={errorMessage(error) ?? undefined}
       resetErrorBoundary={resetErrorBoundary}
     >
-      <SearchField label={t('common.errors.search_label')} />
+      <SearchField label={t('errors.page.search_label')} />
     </FallbackPanel>
   )
 }

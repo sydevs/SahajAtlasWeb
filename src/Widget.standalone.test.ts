@@ -145,9 +145,19 @@ function importGraph(entry: string, specifiersOf = specifiers): Set<string> {
 const BOOT = 'config/live-preview/boot.ts'
 const CLIENTS = 'config/live-preview/clients.ts'
 const REQUEST = 'config/live-preview/request.ts'
+const TRANSLATIONS = 'config/live-preview/translations.ts'
 
 /** The modules only the standalone entry may reach. */
-const STANDALONE_ONLY = [BOOT, CLIENTS, 'config/live-preview/token.ts', REQUEST]
+const STANDALONE_ONLY = [
+  BOOT,
+  CLIENTS,
+  'config/live-preview/token.ts',
+  REQUEST,
+  TRANSLATIONS,
+  'config/live-preview/translation-highlight.ts',
+  'config/live-preview/translation-marks.ts',
+  'config/live-preview/sample.ts',
+]
 
 /** Which of a set of modules spell a string in code, rather than in a comment about it. */
 const modulesCarrying = (modules: Iterable<string>, literal: string) =>
@@ -202,13 +212,15 @@ describe('the Payload live-preview library', () => {
     ),
   )
 
-  it('is imported by the lazily-mounted controller, its arms, and the clients session', () => {
+  it('is imported by the lazily-mounted controller, its arms, and the two scoped sessions', () => {
     expect(importers).toEqual([
       'components/live-preview/LivePreviewController.tsx',
       'components/live-preview/SubmissionLivePreview.tsx',
       // Standalone-only, and the list above keeps it out of the embed graph, so
       // the ready handshake costs a host nothing. It takes one 6-line function.
       CLIENTS,
+      // Hands the translations session its handshake, so the lazy chunk imports nothing eager.
+      'main.tsx',
     ])
   })
 })

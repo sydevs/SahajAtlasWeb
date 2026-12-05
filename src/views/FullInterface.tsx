@@ -209,11 +209,11 @@ function CornerControls() {
     <>
       {filters && <TopFilters />}
       {expanded && (
-        <HoverLabel text={t('common.map.close')}>
+        <HoverLabel text={t('countries.close_map')}>
           <Button
             data-sy-close-map
             isIconOnly
-            aria-label={t('common.map.close')}
+            aria-label={t('countries.close_map')}
             radius="full"
             size="md"
             variant="floating"
