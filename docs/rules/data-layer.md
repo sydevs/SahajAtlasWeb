@@ -23,7 +23,11 @@ release may be ahead of the producer.
 
 ⚠ **Naming one of the three is what let `@payloadcms/sdk` keep a caret** and reach a minor ahead
 of SahajCloud (#624). `src/config/api/payload-pins.test.ts` now holds the shape, reading the
-names off the manifest so a fourth package cannot slip in with a range. It does **not** hold the
+names off both dependency sections so a fourth package cannot slip in with a range — dev-only
+included, since `@payloadcms/typescript-plugin` generates against the same producer. It also holds
+this repo's `engines.node` inside `payload`'s own range, read from the lockfile, because
+`engine-strict` fails an install only once a pin NAMES a refused release and never when the
+declaration merely admits one. It does **not** hold the
 version: nothing does, and the contract sync carries generated types rather than the `payload`
 version behind them.
 

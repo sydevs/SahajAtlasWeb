@@ -1,3 +1,4 @@
+import { subset } from 'semver'
 import { describe, expect, it } from 'vitest'
 
 import { readRepoSource } from '@/test-support/repo-source'
@@ -19,6 +20,7 @@ import { readRepoSource } from '@/test-support/repo-source'
 const manifest = JSON.parse(readRepoSource('package.json')) as {
   dependencies: Record<string, string>
   devDependencies: Record<string, string>
+  engines: { node: string }
 }
 
 const pinned = Object.entries({ ...manifest.dependencies, ...manifest.devDependencies }).filter(
@@ -37,6 +39,31 @@ describe('the @payloadcms packages pinned to SahajCloud', () => {
 
   it('holds every one of them at the same version', () => {
     expect([...new Set(pinned.map(([, range]) => range))]).toHaveLength(1)
+  })
+
+  // `.npmrc` sets `engine-strict`, so the install refuses a release this declaration ADMITS and
+  // the tree refuses — but only once the pin names one. A declaration that merely admits such a
+  // release installs green, which is the state #624 found by hand and `scripts/ci-workflows.test.ts`
+  // leaves to the install. `payload` is the one package in the family declaring `engines`, and the
+  // lockfile records it verbatim, so the copy is held here with no network.
+  it("declares an engines.node inside payload's own range", () => {
+    const [version] = pinned.map(([, range]) => range)
+
+    const block = readRepoSource('pnpm-lock.yaml').split(
+      new RegExp(`^  payload@${version.replace(/\./g, '\\.')}:$`, 'm'),
+    )[1]
+
+    expect(block, `pnpm-lock.yaml records no payload@${version}`).toBeTruthy()
+
+    // A later package's `engines` would answer for payload's, so the read stops at the next key.
+    const [, producer] = /^ {4}engines: \{node: ([^}]+)\}$/m.exec(block.split(/^ {2}\S/m)[0]) ?? []
+
+    expect(producer, `payload@${version} records no engines.node`).toBeTruthy()
+
+    expect(
+      subset(manifest.engines.node, producer),
+      `engines.node ${manifest.engines.node} admits a release payload@${version} (${producer}) refuses`,
+    ).toBe(true)
   })
 
   // Equal declarations are the cause; one resolved copy is the property worth having, since
