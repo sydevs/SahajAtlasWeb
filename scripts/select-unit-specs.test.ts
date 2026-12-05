@@ -287,8 +287,10 @@ describe('this repository', () => {
       .map((source) => ({ source, count: selectFrom(source, lane).length }))
       .reduce((a, b) => (b.count > a.count ? b : a))
 
-    // 29, on `src/hooks/use-locale.ts` (#289) — every spec reading one repo file names
-    // it, and a spec may read one no other way, so this grows by one per adopter. ⚠ Width is
+    // 29, on `src/hooks/use-locale.ts` (#289). ⚠ A spec reading one repo file does not grow
+    // this: that names `src/test-support/repo-source.ts`, whose selection is disjoint from this
+    // one — measured, all 29 against the reader's 24 — so an adopter moves the reader's width
+    // and leaves this where it is. ⚠ Width is
     // not time, and which of the pair is slower has flipped across machines: `i18n.ts` selects
     // 12, four of them jsdom, and measured 6.0s against the widest selection's 4.4s at
     // twenty-three, 2.0-2.9s against 2.6s at twenty-four on 11 cores, 8.8s against 8.8s at

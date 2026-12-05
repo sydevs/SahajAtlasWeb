@@ -1085,8 +1085,13 @@ in CI, so this narrows the inner loop, not the gate.
 
 **What holds the budget is the selection's width, and `scripts/select-unit-specs.test.ts` pins
 that**: the widest edit in the tree, exhaustively through the real composition, at 29 against a
-ceiling of 29 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
-and the answer is to time the hook and ratchet, never to drop a spec. ⚠ **Two PRs can trip it
+ceiling of 29 — no headroom, so the next spec the widest edit selects trips it, and the answer is
+to time the hook and ratchet, never to drop a spec. ⚠ **A spec reading a repo file is not that
+spec.** The widest edit is `src/hooks/use-locale.ts`, and its selection and
+`src/test-support/repo-source.ts`'s are **disjoint** — measured, all 29 against the reader's 24 —
+so an adopter of `readRepoSource` grows the reader's selection and leaves the ceiling where it
+was. `src/config/api/payload-pins.test.ts` is the worked case: it reads `package.json` through
+`readRepoSource` and the pin stayed green. ⚠ **Two PRs can trip it
 without either one doing so alone**: #322's `mobile-zoom.test.ts` and #324's `attribution.test.ts`
 each took a slot, and the pin went red on the merge rather than on either branch, as #556's
 `use-locate.test.tsx` and #555's `shared.search-pick.test.tsx` did again — each side measured 24,
