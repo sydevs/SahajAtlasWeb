@@ -1391,6 +1391,12 @@ that panel and types an address sends the query to `api.mapbox.com`, biased towa
 panel opened over, along with the search library's own usage events to the same host. It stores
 nothing in the browser, and nothing is sent until the visitor types.
 
+That field also offers **buildings by name** — "Vancouver Central Library" — beside the street
+addresses, since Mapbox's address data holds no landmarks. Those suggestions come from a second
+Mapbox search service on the same host, so no host policy changes; picking one looks the
+building's street address up again and only that address is submitted. Nothing from the building
+search is kept, sent to us, or stored in the browser.
+
 Two things a visitor can send us on purpose, both on submit and never in the background: a
 **class registration** (their name, email and any organiser questions) and a **report about an
 issue** (their message, and the page they were on with its query string and fragment stripped).

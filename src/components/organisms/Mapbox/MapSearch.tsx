@@ -6,11 +6,12 @@ import { useLocation, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
-import { repairGeocoderDom } from './geocoder-dom'
+import { offerGeocoderSuggestions, repairGeocoderDom } from './geocoder-dom'
 import { controlTheme, inlineControlTheme } from './themes'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
 import { clientQuery } from '@/config/api'
+import { type GeocodeScope } from '@/lib/geocode'
 import { useBrowsedCountry } from '@/config/store'
 import atlasAuth from '@/config/api/auth'
 import { useLocale } from '@/hooks/use-locale'
@@ -49,6 +50,28 @@ export interface MapSearchProps {
    * separately — so only a mount whose answer is submitted to SahajCloud sets it.
    */
   permanent?: boolean
+  /**
+   * Suggestions of the caller's own, merged into the geocoder's one list so they keep its
+   * keyboard navigation, its Escape and its inline look. The venue field offers buildings this
+   * way, which Geocoding has none of (`use-building-search.ts`).
+   *
+   * ⚠ It is handed the language and country the field's OWN suggestions are scoped to, and must
+   * use them: the two halves share one list, so a caller searching the world would rank a
+   * foreign row above the addresses beside it.
+   *
+   * ⚠ It must never reject, and must settle promptly: the element awaits it before it renders
+   * any suggestion, its own included. Wiring it also stops the element flying a bound map on a
+   * pick — `offerGeocoderSuggestions` owns why.
+   */
+  suggest?: (text: string, scope: GeocodeScope) => Promise<GeocodingFeature[]>
+  /**
+   * A line of the caller's own under the field, in place of the not-found one. It answers
+   * something later and more specific than "nothing matches what you typed" — a pick the caller
+   * could not complete — so it takes precedence while it is set, and shares the field's blur and
+   * Escape dismissal through `onNoteDismiss`.
+   */
+  note?: string | null
+  onNoteDismiss?: () => void
   /**
    * The suggestions and the not-found line open in the page under the field, pushing what follows
    * down, rather than floating over it: a form field, inside a panel's scrolling body.
@@ -128,6 +151,9 @@ export function MapSearch({
   types,
   proximity,
   permanent,
+  suggest,
+  note,
+  onNoteDismiss,
   inline,
   isInvalid,
   whenEmpty,
@@ -168,6 +194,37 @@ export function MapSearch({
   const [escaped, setEscaped] = React.useState(false)
   const offer = React.useRef<HTMLDivElement>(null)
   const offerShown = whenEmpty !== undefined && focused && !escaped && !value.trim()
+  // Whether the caller's own suggestions filled the list. The geocoder's response is then not
+  // the whole of it, so "we couldn't find that place" would be wrong under the rows on screen.
+  const [alsoOffered, setAlsoOffered] = React.useState(false)
+  // Held in refs so neither the element's wiring nor the mount-only Escape listener below
+  // depends on the caller memoising its callbacks.
+  const alsoSuggest = React.useRef(suggest)
+  const dismissNote = React.useRef(onNoteDismiss)
+  const searchScope = React.useRef<GeocodeScope>({})
+
+  alsoSuggest.current = suggest
+  dismissNote.current = onNoteDismiss
+  searchScope.current = { locale, country: scope }
+
+  const merge = React.useCallback(async (text: string) => {
+    const features = (await alsoSuggest.current?.(text, searchScope.current)) ?? []
+
+    setAlsoOffered(features.length > 0)
+
+    return features
+  }, [])
+
+  // The element is the library's, and `geocoder-dom.ts` owns what this repo does to it. The
+  // boundary's plain-input fallback has no element, and then nothing is wired.
+  React.useEffect(() => {
+    const node = field.current
+
+    if (!suggest || !node) return undefined
+
+    return offerGeocoderSuggestions(node, merge)
+  }, [!suggest, merge]) // eslint-disable-line react-hooks/exhaustive-deps -- only whether a caller offers any, never which function: `merge` reads the latest off a ref, so rewiring the element on a new callback identity would be churn with no effect.
+
   // `searchBias` reads the camera at render, and nothing else re-renders this field when the map
   // stops, so a pan would leave suggestions biased toward wherever the field last rendered.
   const [, cameraStopped] = React.useReducer((stops: number) => stops + 1, 0)
@@ -205,6 +262,7 @@ export function MapSearch({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       setDismissed(true)
+      dismissNote.current?.()
       setEscaped(true)
     }
 
@@ -277,7 +335,13 @@ export function MapSearch({
 
   // ⚠ While it shows, `data-sy-search-open` tells the add-a-class panel that Escape is this
   // field's first (`DrawerStack`), as `aria-expanded` does for Mapbox's own list.
-  const nothing = settledNothing && !dismissed && value.trim() !== ''
+  // ⚠ `alsoOffered` is what keeps "we couldn't find that place" off a list that has rows in it:
+  // the geocoder's own answer being empty is the whole of this question only while nothing else
+  // fills the list, and a building the visitor can see is exactly that case.
+  const nothing = settledNothing && !dismissed && !alsoOffered && value.trim() !== ''
+  // The caller's note outranks it: that answers a pick, which is later and more specific than
+  // "nothing matches what you typed".
+  const answer = note ?? (nothing ? t('errors.page.not_found_region') : null)
 
   return (
     // The Geocoder permanently reserves ~40px of right padding for its
@@ -303,10 +367,11 @@ export function MapSearch({
       // ⚠ Literal px, never a spacing step: the geocoder declares its own `--spacing` (0.75em),
       // which every step inside it multiplies, so `min-h-11` drew a 132px field on touch.
       className="relative [&_[class$='--ClearBtn']]:touch-target [&_[class$='--ClearBtn']]:relative [&_[class$='--ClearBtn']]:focus-ring [&_input]:field-size [&_input]:pointer-coarse:min-h-[44px] [&_input:placeholder-shown]:!pe-[12px]"
-      data-sy-search-open={nothing || undefined}
+      data-sy-search-open={!!answer || undefined}
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
         setDismissed(true)
+        onNoteDismiss?.()
         setFocused(false)
       }}
       onFocus={() => {
@@ -352,6 +417,7 @@ export function MapSearch({
             setDismissed(false)
             // Pending until this text's own answer arrives.
             setFoundNothing(false)
+            onNoteDismiss?.()
           }}
           onRetrieve={onSelect}
           onSuggest={onSuggest}
@@ -371,7 +437,7 @@ export function MapSearch({
         )}
         role="status"
       >
-        {nothing ? t('errors.page.not_found_region') : null}
+        {answer}
       </p>
       {offerShown && (
         <div

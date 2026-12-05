@@ -1730,6 +1730,11 @@
               "default": "Choose an address from the search results.",
               "description": "Step 1: no address chosen from the list."
             },
+            "no_street_address": {
+              "type": "string",
+              "default": "We couldn't find a street address for that building. Try typing the street instead.",
+              "description": "Step 1: the chosen building has no street address to store."
+            },
             "city_required": {
               "type": "string",
               "default": "Choose a city from the search results.",

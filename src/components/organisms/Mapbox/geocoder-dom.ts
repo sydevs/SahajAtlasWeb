@@ -1,3 +1,5 @@
+import type { GeocodingFeature } from '@mapbox/search-js-core'
+
 /**
  * The two repairs the geocoder's own DOM needs, in one observer (#236, #432).
  *
@@ -112,5 +114,48 @@ export function repairGeocoderDom(scope: HTMLElement): () => void {
   return () => {
     observer.disconnect()
     hoisted.forEach((region) => region.remove())
+  }
+}
+
+/**
+ * The geocoder custom element, as far as this repo reaches into it.
+ *
+ * `componentOptions` is the element's own documented hook for merging suggestions of ours into
+ * its listbox — so they keep its keyboard navigation, its Escape and its inline look — and
+ * `@mapbox/search-js-react` forwards no prop for it. Hence the reach, which is this module's
+ * subject.
+ */
+type GeocoderElement = Element & {
+  componentOptions?: {
+    customSearch?: (text: string) => Promise<GeocodingFeature[]>
+    flyTo?: boolean
+  }
+}
+
+/**
+ * Merges a caller's own suggestions into the geocoder's one list, and returns the teardown.
+ *
+ * ⚠ **It turns the element's `flyTo` off for as long as it is wired.** A supplemental suggestion
+ * is not required to carry coordinates — a Search Box building carries none — and on a pick the
+ * element flies a bound map to whatever `geometry` says, which would be null island. A field
+ * that merges its own answers therefore does not let the element drive the camera; a view that
+ * wants one moves it through the `MapController` seam, as `docs/rules/mapbox.md` requires.
+ *
+ * ⚠ The caller's function must never reject and must settle promptly. The element AWAITS it
+ * inside its own suggest handler and renders no suggestion until it does, so a rejection takes
+ * the geocoder's own answers off the list and a stall withholds them.
+ */
+export function offerGeocoderSuggestions(
+  scope: HTMLElement,
+  suggest: (text: string) => Promise<GeocodingFeature[]>,
+): () => void {
+  const node = scope.querySelector<GeocoderElement>('mapbox-geocoder')
+
+  if (!node) return () => {}
+
+  node.componentOptions = { customSearch: suggest, flyTo: false }
+
+  return () => {
+    node.componentOptions = {}
   }
 }
