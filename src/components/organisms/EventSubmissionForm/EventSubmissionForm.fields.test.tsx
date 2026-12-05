@@ -12,6 +12,7 @@ import { NoteStep } from './FixStep'
 import { PlaceStep } from './PlaceStep'
 import { TimeStep } from './TimeStep'
 
+import { userSubmissionValueMax } from '@/config/api/mutate'
 import { EMPTY_SENDER } from '@/config/store'
 import { EMPTY_REPORT, emptyDraft, previewEvent } from '@/lib/event-submission'
 import { createListingChecks } from '@/lib/listing-checks/checks'
@@ -223,9 +224,12 @@ describe('needed or optional, and the validation agrees — Check', () => {
       <CheckStep
         challenge={{ ref: noop, waiting: false, blocked: null }}
         draft={draft}
+        duplicates={[]}
         emailError={!isEmail(EMPTY_SENDER.email)}
         listing={listingOf(draft)}
+        noteMax={userSubmissionValueMax('note')}
         sender={EMPTY_SENDER}
+        onDistinct={noop}
         onEdit={noop}
         onMore={noop}
         onRemoveReport={noop}

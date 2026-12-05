@@ -1,5 +1,9 @@
 import type { SummaryListRow } from '@/components/molecules/SummaryList'
-import type { EventDisplayStrings } from '@/hooks/use-event-display'
+import type {
+  DisplayableEvent,
+  EventDisplayStrings,
+  EventSurfaceView,
+} from '@/hooks/use-event-display'
 import type {
   ListingDraft,
   ListingReport,
@@ -22,8 +26,8 @@ import { Input } from '@/components/atoms/Input'
 import { Textarea } from '@/components/atoms/Textarea'
 import { EventFacts } from '@/components/molecules/EventFacts'
 import { FormField } from '@/components/molecules/FormField'
+import { ListRow } from '@/components/molecules/List/List'
 import { SummaryList } from '@/components/molecules/SummaryList'
-import { userSubmissionValueMax } from '@/config/api/mutate'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { useLocale } from '@/hooks/use-locale'
 import { same } from '@/lib/event-submission/shared'
@@ -79,6 +83,17 @@ export const revertRow = (rowId: string, from: ListingDraft): Partial<ListingDra
 const changed = (row: ChangeRow, draft: ListingDraft, base: ListingDraft) =>
   row.fields.some((field) => !same(draft[field], base[field]))
 
+/** A listed class a new listing may duplicate, as the view found it in the feed. */
+export type PossibleDuplicate = {
+  id: number
+  /** Empty where the titles sliver has not been loaded; the row then names the place instead. */
+  title: string
+  /** The class's own page. */
+  path: string
+  /** The feed event, for the timing line. */
+  event: DisplayableEvent
+}
+
 export type CheckStepProps = {
   draft: ListingDraft
   /** The draft as it will publish, for the schedule's words. */
@@ -92,6 +107,12 @@ export type CheckStepProps = {
   onUndo: (rowId: string) => void
   onRemoveReport: (intent: ReportIntent) => void
   onMore: () => void
+  /** Listed classes this new one may duplicate, unanswered — a new listing's, never a correction's. */
+  duplicates: PossibleDuplicate[]
+  /** The sender says the new class is none of `ids`, the ones on screen. */
+  onDistinct: (ids: number[]) => void
+  /** What the sender may still write: the collection bounds their note and the composed one together. */
+  noteMax: number
   /** Where the security check renders, and what it says while it holds Send back. */
   challenge: { ref: Ref<HTMLDivElement>; waiting: boolean; blocked: ReactNode }
   /** Copy for a refusal or a correction with nothing in it, shown above Send. */
@@ -114,6 +135,9 @@ export function CheckStep({
   onUndo,
   onRemoveReport,
   onMore,
+  duplicates,
+  onDistinct,
+  noteMax,
   challenge,
   problem,
 }: CheckStepProps) {
@@ -143,6 +167,7 @@ export function CheckStep({
       ) : (
         <>
           <StepHeading intro={t('submit.review.intro')} title={t('submit.review.title')} />
+          <DuplicateNotice classes={duplicates} onDistinct={onDistinct} />
           <Listing draft={draft} lines={lines} strings={strings} onEdit={onEdit} />
         </>
       )}
@@ -173,7 +198,7 @@ export function CheckStep({
           {(control) => (
             <Textarea
               {...control}
-              maxLength={userSubmissionValueMax('note')}
+              maxLength={noteMax}
               rows={2}
               value={sender.note}
               onChange={(event) => onSender({ note: event.target.value })}
@@ -195,18 +220,21 @@ export function CheckStep({
   )
 }
 
+/** A card's calendar fact as one line, the way `EventFacts` joins it for that surface. */
+const whenLine = ({ primary, time }: EventSurfaceView['when']) =>
+  [primary, time].filter(Boolean).join(' · ')
+
 type Lines = Record<string, string>
 
 /** Each line of a listing as words, from a draft and the display strings of what it publishes. */
 function useLines(from: ListingDraft, display: EventDisplayStrings): Lines {
   const { t } = useTranslation()
   const { formatLocale, languageLabel } = useLocale()
-  const { primary, time } = display.surfaces.page.when
   const online = from.eventType === 'online'
 
   return {
     title: from.title.trim(),
-    when: from.startTime ? [primary, time].filter(Boolean).join(' · ') : '',
+    when: from.startTime ? whenLine(display.surfaces.page.when) : '',
     last:
       from.endsOn && from.endDate
         ? formatDate(from.endDate, formatLocale)
@@ -322,6 +350,64 @@ function Listing({
           : []),
       ]}
     />
+  )
+}
+
+/**
+ * "Is this class already listed?" — when a class at about the same place already meets at the
+ * same time (`possibleDuplicates`). It names each one with a link to its page, and takes "It's a
+ * different class" as an answer. A suggestion, not a stop: Send stays available.
+ */
+function DuplicateNotice({
+  classes,
+  onDistinct,
+}: {
+  classes: PossibleDuplicate[]
+  onDistinct: (ids: number[]) => void
+}) {
+  const { t } = useTranslation()
+
+  if (classes.length === 0) return null
+
+  return (
+    <Alert
+      align="start"
+      color="neutral"
+      description={t('submit.duplicate.body')}
+      title={t('submit.duplicate.title')}
+    >
+      <ul className="mt-3 flex flex-col gap-1.5">
+        {classes.map((listed) => (
+          <DuplicateRow key={listed.id} listed={listed} />
+        ))}
+      </ul>
+      <Button
+        className="mt-3"
+        color="primary"
+        size="sm"
+        variant="flat"
+        onClick={() => onDistinct(classes.map(({ id }) => id))}
+      >
+        {t('submit.duplicate.distinct')}
+      </Button>
+    </Alert>
+  )
+}
+
+/** One listed class: its name, and when it meets — the reason it is named. */
+function DuplicateRow({ listed }: { listed: PossibleDuplicate }) {
+  const strings = useEventDisplay(listed.event)
+  // A class whose title never loaded is named by where it meets, which is why it is listed here.
+  const name = listed.title || strings.whereLine
+
+  return (
+    <ListRow className="rounded-lg bg-background px-3 py-2 text-foreground" href={listed.path}>
+      {/* `min-w-0` lets a long title shrink instead of pushing the chevron out. */}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="line-clamp-2 text-sm font-medium">{name}</span>
+        <span className="text-xs text-gray-11">{whenLine(strings.surfaces.card.when)}</span>
+      </span>
+    </ListRow>
   )
 }
 

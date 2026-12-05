@@ -18,6 +18,7 @@ export {
   type MonthlyBy,
   type ReportIntent,
 } from './draft'
+export { possibleDuplicates } from './duplicates'
 export { eventToDraft, openListing, type OpenedListing } from './event'
 export {
   buildEventSubmission,
