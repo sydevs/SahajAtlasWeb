@@ -1,7 +1,7 @@
 import type { Story, StoryDefault } from '@ladle/react'
 import type { QueryClient } from '@tanstack/react-query'
 import type { StoryFallbackArg } from '@/views/story-harness'
-import type { Region } from '@/types'
+import type { Region, RegionShape } from '@/types'
 
 import { useMemo } from 'react'
 
@@ -11,16 +11,31 @@ import { filtersFromParams } from '@/lib/shape'
 import { EMPTY, EMPTY_FILTERED, NO_ERROR, ViewStory, stateControl } from '@/views/story-harness'
 import { RegionView } from '@/views/RegionView/RegionView'
 import { useLocale } from '@/hooks/use-locale'
-import { mockCityWithVenuesRegion, mockCountryRegion, mockLeafRegion } from '@/mocks/regions'
+import {
+  mockCityWithVenuesRegion,
+  mockCountryRegion,
+  mockLeafRegion,
+  mockParentRegion,
+} from '@/mocks/regions'
+import regionShapes from '@/mocks/region-shapes.json'
 
 export default { title: 'Views' } satisfies StoryDefault
+
+/** A place's Natural Earth outline from the demo atlas's set, as SahajCloud would serve it. */
+const outline = (iso: string, name?: string) =>
+  (
+    regionShapes.features as unknown as {
+      properties: { iso: string; name?: string }
+      geometry: RegionShape
+    }[]
+  ).find((shape) => shape.properties.iso === iso && shape.properties.name === name)?.geometry
 
 // Each example pairs the view's props with the query data it suspends on: RegionView keys
 // on `['region', slug, locale]`. Every one renders at its region's OWN canonical path, so
 // the State control's dead-link case resolves the rung a viewer at that URL would actually
 // get — see the story doc.
 const EXAMPLES: Record<string, Region> = {
-  Country: mockCountryRegion,
+  Country: { ...mockCountryRegion, shape: outline('GB') },
   // Not the visitor's own country (the stories place them in Cambridge), so the search carries
   // the location line under it: "Classes near Cambridge".
   'Another country': {
@@ -28,7 +43,10 @@ const EXAMPLES: Record<string, Region> = {
     name: 'Ireland',
     countryCode: 'IE',
     center: [-8.24, 53.41],
+    shape: outline('IE'),
   },
+  // A state, outlined from its own shape where a country's outline comes from Mapbox's tiles.
+  Region: { ...mockParentRegion, shape: outline('GB', 'Cambridgeshire') },
   City: mockLeafRegion,
   'City with Centers': mockCityWithVenuesRegion,
 }
@@ -53,7 +71,8 @@ const emptied = (region: Region): Region => ({
  * whose events all sit under its child regions; it is the visitor's own country, so its search
  * carries no location line, which "Another country" shows. "City" lists only its own events, with
  * online ones inline. "City with Centers" is a city whose children are SY Centers (venues),
- * led by an "Online classes" roll-up.
+ * led by an "Online classes" roll-up. "Region" is a state. A country's or state's page outlines
+ * the place on the map, fades the rest, and fits the camera to its land.
  *
  * **The two axes multiply, and both fall out of the example.** `Empty` empties whichever
  * region is selected. It is a state of a region, not a region of its own, so the header still

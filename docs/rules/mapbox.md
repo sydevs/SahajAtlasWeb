@@ -183,7 +183,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
 ## View state lives in zustand, not local state
 
 - `useViewState` holds `zoom` / `latitude` / `longitude` / `selection` /
-  `boundary`. Read it with a **`useShallow`** selector, as `Map.tsx` does, so
+  `boundary` / `focus`. Read it with a **`useShallow`** selector, as `Map.tsx` does, so
   the map re-renders only on the fields it uses.
   ⚠ **`Map.tsx` selects none of the three camera fields.** The map is uncontrolled, so
   `onMoveEnd` mirrors the camera into the store for other readers and nothing in the map
@@ -200,7 +200,8 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
 - **The framing call owns the emphasized pin — there is no `clearSelection`.**
   Every camera-moving member also says what to highlight when it lands:
   `frameEvent` and `restore` set the selection, `frameRegion` /
-  `frameSearch` / `reset` clear it beside the boundary. An effect cleanup used
+  `frameSearch` / `reset` clear it beside the boundary. The outlined place (`focus`) follows the
+  same rule. An effect cleanup used
   to clear it instead, 150ms **after** the incoming view had already framed
   (the drawer's exit animation) — a back navigation wiped the selection
   `restore` had just set, and a resize alone could clear a pin with no
@@ -460,6 +461,27 @@ past is not its place.
   as on a deep link. A deep link waits for the feed and the tree before deciding, so it frames
   once, and falls back to the region only when the class has no place. The controller reads the
   places through a ref, so their arrival never changes its identity and re-frames other views.
+
+## A country's or state's page outlines it and fades the rest
+
+`frameRegion` sets `useViewState().focus` (`focusOf`, `lib/region-shape.ts`) beside the camera,
+and `RegionFocusLayers` (`Mapbox/RegionFocus.tsx`) draws it: a line round the place, and a wash
+over everything outside it. Every other framing clears it, a class framed by its place passes
+`focus: false`, and `restore` puts back the one its snapshot holds, so it follows the camera and
+never shows on a city, a venue or a class.
+
+- **A country is drawn from Mapbox's free country tileset** (`COUNTRY_TILESET`), filtered to the
+  map's worldview, so its outline is the border the basemap draws for that visitor. The tileset
+  has no sea, so the sea and lakes fade from the basemap's own `composite` water layer.
+- **A state is drawn from its SahajCloud shape** (`Region.shape`, a bare GeoJSON geometry), read
+  apart from the tree by `getRegion`, one place at a time: the wash is the world with that shape
+  cut out (`outsideOf`). A state with no shape gets no outline. A failed read is reported and
+  costs only the outline.
+- **A country's or state's page fits its land, not just its classes** (`shapeFrame`): the shape's
+  parts its classes reach, or its largest part where they reach none, so France frames its
+  mainland rather than Guiana and Réunion. Countries need their SahajCloud shape for this too.
+- ⚠ **The focus layers are always mounted, before the ring and the markers**, and hidden when
+  nothing is focused, for the reason the ring's source is (above).
 
 ## "Add a class" is a control of its own in the bottom right (#147)
 

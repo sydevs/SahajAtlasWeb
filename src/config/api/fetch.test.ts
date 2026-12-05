@@ -474,6 +474,8 @@ describe('getRegion (region-tree derivation)', () => {
     sdk.request.mockResolvedValue(
       jsonResponse({ type: 'FeatureCollection', features: feed, totalPages: 1 }),
     )
+    // A country's or state's own outline: none, as SahajCloud answers a place it has no shape for.
+    sdk.findByID.mockImplementation(({ id }: { id: number }) => Promise.resolve({ id }))
   }
 
   it('cards every child with a located event and rolls up online', async () => {
@@ -619,6 +621,52 @@ describe('getRegion (region-tree derivation)', () => {
     // This asserts both the normalization and that the name actually resolves.
     expect(region.countryCode).toBe('DE')
     expect(new Intl.DisplayNames('en', { type: 'region' }).of(region.countryCode!)).toBe('Germany')
+  })
+
+  describe('the outline', () => {
+    const shape = {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [3, 50],
+          [6, 50],
+          [6, 52],
+          [3, 50],
+        ],
+      ],
+    }
+
+    it('reads a country’s or state’s shape alone, by id', async () => {
+      mockBackend()
+      sdk.findByID.mockResolvedValue({ id: 28, shape })
+
+      expect((await api.getRegion('belgium')).shape).toEqual(shape)
+      expect(sdk.findByID).toHaveBeenCalledWith(
+        expect.objectContaining({ collection: 'regions', id: 28, select: { shape: true } }),
+      )
+    })
+
+    it('leaves a place SahajCloud holds no shape for, or whose read fails, without one', async () => {
+      mockBackend()
+      sdk.findByID.mockResolvedValue({ id: 28 })
+      expect((await api.getRegion('belgium')).shape).toBeNull()
+
+      queryClient.clear()
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+      sdk.findByID.mockRejectedValue(new Error('down'))
+      expect((await api.getRegion('belgium')).shape).toBeNull()
+      // Reported, since nothing else on the page says the outline is gone.
+      expect(logged).toHaveBeenCalled()
+      logged.mockRestore()
+    })
+
+    it('reads none for a city', async () => {
+      mockBackend()
+
+      expect((await api.getRegion('brussels')).shape).toBeNull()
+      expect(sdk.findByID).not.toHaveBeenCalled()
+    })
   })
 
   it('throws when the slug is not in the region tree', async () => {

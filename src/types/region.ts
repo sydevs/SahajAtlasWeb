@@ -14,6 +14,18 @@ export type { RegionLevel, RegionRef } from './region-ref'
 export const BoundsSchema = z.tuple([z.number(), z.number(), z.number(), z.number()])
 export const PositionSchema = z.tuple([z.number(), z.number()])
 
+const RingSchema = z.array(PositionSchema)
+
+/**
+ * A country's or state's outline as SahajCloud stores it: a bare GeoJSON geometry, WGS84. The map
+ * outlines a state by it, fades what lies outside, and frames either level by its parts.
+ */
+export const RegionShapeSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('Polygon'), coordinates: z.array(RingSchema) }),
+  z.object({ type: z.literal('MultiPolygon'), coordinates: z.array(z.array(RingSchema)) }),
+])
+export type RegionShape = z.infer<typeof RegionShapeSchema>
+
 // One node of the wholesale region tree from `GET /api/regions` (depth 0, every
 // level, read once). `parent` is the parent region's id — null for a country root —
 // and the widget walks these links client-side for ancestry + child lists, which
@@ -69,6 +81,8 @@ export const RegionSchema = z.object({
   countryCode: z.string().nullish(),
   eventCount: z.number(),
   bounds: BoundsSchema.nullable(),
+  /** A country's or state's own outline, where SahajCloud has one (`regionShapeQuery`). */
+  shape: RegionShapeSchema.nullish(),
   center: PositionSchema.nullable(),
   path: z.string(),
   parentPath: z.string().nullish(),

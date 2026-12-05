@@ -30,6 +30,7 @@ import {
   type SymbolLayerProps,
 } from './layers'
 import { AddClassControl } from './AddClassControl'
+import { RegionFocusLayers } from './RegionFocus'
 import { MapAction, MapCorner } from './MapCorner'
 import { mapWorldview, syncMapLanguage } from './map-language'
 import { loadMapLib } from './map-lib'
@@ -602,6 +603,7 @@ export function Mapbox({
             style={padding}
           />
         )}
+        <RegionFocusLayers worldview={mapWorldview(languageCode)} />
         <Source data={ring} id="selection-ring" type="geojson">
           <Layer {...selectedRing} />
         </Source>
