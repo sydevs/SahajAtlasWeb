@@ -248,12 +248,11 @@ const loadRegions = (): Promise<RegionNode[]> =>
 
 const getRegionShape = async (id: number): Promise<RegionShape | null> => {
   const doc = validateSDKResponse(
-    await sdk.findByID({ collection: 'regions', id, depth: 0, select: { systemMeta: true } }),
+    await sdk.findByID({ collection: 'regions', id, depth: 0, select: { shape: true } }),
     `region ${id} shape`,
   )
 
-  // The importer's own column, so a place it never reached holds no `systemMeta` at all.
-  return RegionShapeSchema.nullable().parse(doc.systemMeta?.shape ?? null)
+  return RegionShapeSchema.nullable().parse(doc.shape ?? null)
 }
 
 /**
