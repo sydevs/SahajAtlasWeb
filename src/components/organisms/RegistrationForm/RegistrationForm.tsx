@@ -43,6 +43,7 @@ import { formatDate, formatLongDate, formatRelativeDate } from '@/lib/time'
 import { splitInlineLink } from '@/lib/shape'
 import { useRegistrationDraft } from '@/config/store'
 import {
+  type NameRefusal,
   RecurrenceType,
   Registration,
   RegistrationInput,
@@ -593,6 +594,12 @@ function InviteFriend({ children }: { children: ReactNode }) {
   )
 }
 
+// Why the name was refused, which the schema names (`NameRefusal`), in the visitor's words.
+const NAME_ERRORS: Record<NameRefusal, TranslationKey> = {
+  short: 'registration.errors.name',
+  symbols: 'registration.errors.name_symbols',
+}
+
 /**
  * A field's error sentence: a refusal's own copy, which travels as its key,
  * or else the schema's sentence for that field.
@@ -740,7 +747,11 @@ function RegistrationFields({
 
       <LabeledInput
         autoComplete="name"
-        error={errorCopy(errors.name, t, 'registration.errors.name')}
+        error={errorCopy(
+          errors.name,
+          t,
+          NAME_ERRORS[errors.name?.message as NameRefusal] ?? NAME_ERRORS.short,
+        )}
         label={t('registration.form.name')}
         maxLength={USER_SUBMISSION_VALUE_MAX}
         registration={register('name', { required: true })}

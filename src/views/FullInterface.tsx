@@ -1,18 +1,26 @@
 import { type ReactNode, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import clsx from 'clsx'
 import * as Fathom from 'fathom-client'
 import { useLocation, useNavigate } from 'react-router'
-import { MapProvider } from 'react-map-gl/mapbox'
+import { MapProvider, useMap } from 'react-map-gl/mapbox'
+import { X } from 'lucide-react'
 
-import { useCameraSettled } from '@/config/store'
+import { useCameraSettled, useMapCorner } from '@/config/store'
 import { useWidgetMode } from '@/config/mode'
 import { Mapbox } from '@/components/organisms/Mapbox'
 import { LocatorProvider } from '@/hooks/use-locator'
 import { NoopMapControllerProvider } from '@/hooks/use-map-controller'
 import { MapboxControllerProvider } from '@/hooks/use-map-controller-mapbox'
 import { useTurnstileGuard } from '@/hooks/use-turnstile-guard'
+import { LandingViewContext, useTrackLandingView } from '@/hooks/use-landing-view'
 import { DrawerStack } from '@/views'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
+import { useExpansion } from '@/hooks/use-expansion'
+import { useLocale } from '@/hooks/use-locale'
+import { Button } from '@/components/atoms/Button'
+import { HoverLabel } from '@/components/atoms/HoverLabel'
 import api from '@/config/api'
 
 /**
@@ -157,17 +165,72 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
 }
 
 /**
- * The full map's corner: the filter buttons, lifted off the map, while `useFilterButtonsShown`
- * holds — the panel beside the map, and no view on top that asks or needs no filters.
+ * The full map's filter buttons, across the top middle of the map the panel leaves, so the corner
+ * stays the close button's. Centred, and as wide as that map less a 64px column on each side. The
+ * end one keeps the row from reaching "Close map" and the credits; the start one holds Clear,
+ * which hangs off the row's start (`FilterMenus`), so it never lands over the panel. In the map's
+ * own box rather than its corner, and hidden with the corner while a phone sheet stands tall over
+ * the map.
  */
-function CornerFilters() {
-  return useFilterButtonsShown() ? <FilterMenus variant="floating" /> : null
+function TopFilters() {
+  const map = useMap().current
+  const hidden = useMapCorner((s) => s.hidden)
+
+  if (!map) return null
+
+  return createPortal(
+    // Physical sides, as the panel's and the corner's are.
+    <div
+      className={clsx(
+        'pointer-events-none absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-0 left-[calc(var(--sy-drawer-w,384px)+16px)] z-[2] flex justify-center px-16',
+        hidden && 'invisible',
+      )}
+    >
+      <div className="pointer-events-auto">
+        <FilterMenus variant="floating" />
+      </div>
+    </div>,
+    map.getContainer(),
+  )
 }
 
 /**
- * The canvas and its curtain, filling whichever box takes the fixed layer: the viewport, the
- * expanded dialog, or the inline embed's map box. Inline fixed/inset, so the map always fills
- * its box behind the drawers, independent of Tailwind viewport-unit utility generation.
+ * The full map's own controls: "Close map" in its top-right corner while the map is open over the
+ * page, and the filter buttons (`TopFilters`) while `useFilterButtonsShown` holds — the panel
+ * beside the map, and no view on top that asks or needs no filters. The corner hides while a phone
+ * sheet stands tall over the map, where "Show map" takes the bottom instead.
+ */
+function CornerControls() {
+  const { t } = useLocale()
+  const { expanded, collapse } = useExpansion()
+  const filters = useFilterButtonsShown()
+
+  return (
+    <>
+      {filters && <TopFilters />}
+      {expanded && (
+        <HoverLabel text={t('countries.close_map')}>
+          <Button
+            data-sy-close-map
+            isIconOnly
+            aria-label={t('countries.close_map')}
+            radius="full"
+            size="md"
+            variant="floating"
+            onClick={collapse}
+          >
+            <X aria-hidden size={20} />
+          </Button>
+        </HoverLabel>
+      )}
+    </>
+  )
+}
+
+/**
+ * The canvas and its curtain, filling their box behind the drawers: fixed over the viewport or the
+ * expanded dialog, or `inBox`, absolute in the inline embed's map box. Positioned inline,
+ * independent of Tailwind viewport-unit utility generation.
  *
  * `onTap` makes it a still picture that answers any tap (the inline map's expand).
  * `controls` stands in for the map's own controls in its corner, above the credits: the inline map,
@@ -177,9 +240,10 @@ function CornerFilters() {
 export function MapLayer({
   onTap,
   cooperative,
-  controls = <CornerFilters />,
+  controls = <CornerControls />,
   action,
   addClass,
+  inBox = false,
 }: {
   onTap?: () => void
   /** Leave the wheel to the page (`Mapbox`'s `cooperative`). */
@@ -189,9 +253,16 @@ export function MapLayer({
   action?: ReactNode
   /** The "Add a class" button (`Mapbox`'s `addClass`). */
   addClass?: boolean
+  /**
+   * The map fills a box that scrolls with the page (the inline map's), so it is laid out against
+   * that box rather than as the fixed layer. ⚠ WebKit clips a composited layer under a `fixed`
+   * ancestor in screen coordinates and does not refresh that clip on scroll (#424), and the map's
+   * controls, laid over its composited canvas, are composited too.
+   */
+  inBox?: boolean
 }) {
   return (
-    <div style={{ position: 'fixed', inset: 0 }}>
+    <div style={{ position: inBox ? 'absolute' : 'fixed', inset: 0 }}>
       <Mapbox
         action={action}
         addClass={addClass}
@@ -242,8 +313,13 @@ export function MapInterface() {
 /** The map-first interface: the standalone page opened directly. */
 function FullInterface(props: InterfaceProps) {
   useInterfaceBoot(props)
+  const landing = useTrackLandingView()
 
-  return <MapInterface />
+  return (
+    <LandingViewContext.Provider value={landing}>
+      <MapInterface />
+    </LandingViewContext.Provider>
+  )
 }
 
 export default FullInterface

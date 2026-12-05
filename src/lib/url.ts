@@ -9,7 +9,9 @@ export const validateWebUrl = (url: string | null | undefined): string | undefin
   url && /^https?:/i.test(url) ? url : undefined
 
 // A public host: labels of letters, digits and hyphens, ending in a top-level domain of two or
-// more letters ("example.org", "xn--…"). `new URL` alone accepts "https://meet", a bare word.
+// more letters ("example.org", "xn--…"). `new URL` alone accepts "https://meet", a bare word,
+// and Zod's own `z.regexes.domain` refuses a punycode top-level domain, and with it every .рф
+// site — so this pattern stays ours.
 const PUBLIC_HOST =
   /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/i
 
@@ -21,7 +23,8 @@ const PUBLIC_HOST =
 export const isWebUrl = (value: string): boolean => {
   const typed = value.trim()
 
-  if (!typed || /\s/.test(typed)) return false
+  // A scheme with no `//` is a path relative to the host page, which `new URL` parses happily.
+  if (!typed || /\s/.test(typed) || !/^https?:\/\//i.test(typed)) return false
 
   try {
     const url = new URL(typed)

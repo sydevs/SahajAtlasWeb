@@ -323,7 +323,10 @@ source of truth, so all three stay linkable and shareable:
   `backStep`, worked out once in DrawerStack and handed to Back as
   `DrawerControl.backTo`. Every push stamps `from` (path and query) beside
   `depth`, because history can be moved through but never read; an entry with no
-  `from` climbs rather than stepping back blind. The climb follows the region
+  `from` climbs rather than stepping back blind. Nothing climbs out of the view the
+  host opened the widget on (`useLandingView`), which the host's page names: there
+  Back is absent and swipe and Esc fold the sheet as at the root, while a step back
+  through in-widget history still runs. The climb follows the region
   tree's real ancestry (`placedPathname`), and passes over a venue and any place
   holding a single in-person class (`passablePlaces`): "Back to Balham Library"
   on a class there read as going nowhere, and a one-class place only opens that

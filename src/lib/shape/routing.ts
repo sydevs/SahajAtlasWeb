@@ -239,8 +239,10 @@ export function mountDecision(input: {
  * The client record's home region has always done this, from `FullInterface`. In path mode the
  * script's `atlas` default does it too, and outranks the region: the host chose it for this page,
  * and `mountDecision` cannot honour it at boot, because the prefix root already names the root
- * view. So a host on `routing=path` that sets `atlas=/gb` gets `/gb` the way query mode gets it —
- * except that the move is a navigation, so Back returns to the world list.
+ * view. So a host on `routing=path` that sets `atlas=/gb` gets `/gb` the way query mode gets it,
+ * down to Back: the move is a replace, which the landing tracker follows
+ * (`useTrackLandingView`), so `/gb` is the view the host opened the widget on, and nothing climbs
+ * out of it.
  *
  * In query mode the default was already the boot route, so the interface never opens on the root
  * because of it, and only the region applies. A route that came from the page is a visitor's

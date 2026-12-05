@@ -30,6 +30,7 @@ const harness = vi.hoisted(() => ({
   // gesture handlers are properties, not methods.
   gl: {
     log: [] as string[],
+    container: undefined as HTMLElement | undefined,
     cooperative: false,
     live: { scrollZoom: true, dragPan: true } as Record<string, boolean>,
   },
@@ -59,6 +60,9 @@ const harness = vi.hoisted(() => ({
       }
     },
     getCanvas: () => ({ style: {}, tabIndex: 0 }),
+    // The box whose size the map's own resize watches. One element, as the real map's is.
+    getContainer: () => (harness.gl.container ??= document.createElement('div')),
+    resize: () => {},
     getLanguage: () => 'en',
     getZoom: () => 5,
     getSource: () => ({

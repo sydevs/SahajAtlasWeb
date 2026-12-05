@@ -10,6 +10,7 @@ import {
   withEndTime,
 } from './event'
 import { type EventFilters, dateFloor, occurrenceMatchesFilters } from './filters'
+import { isDate } from './iso'
 import { WEEK_PARAM } from './calendar-view'
 
 /**
@@ -162,8 +163,7 @@ export type CalendarWindow = { start: string; end: string; isThisWeek: boolean }
  */
 export const calendarWindow = (params: URLSearchParams, today: string): CalendarWindow => {
   const asked = params.get(WEEK_PARAM)
-  const start =
-    asked && asked > today && DateTime.fromFormat(asked, 'yyyy-MM-dd').isValid ? asked : today
+  const start = asked && asked > today && isDate(asked) ? asked : today
 
   return { start, end: addDays(start, WEEK_DAYS - 1), isThisWeek: start === today }
 }

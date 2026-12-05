@@ -1,9 +1,11 @@
+import type { Fit } from '@/types/readiness'
+
 import { useLayoutEffect, useState } from 'react'
 
 import { useMeasured } from '@/hooks/use-measured'
 import { getThemeRoot } from '@/hooks/use-theme'
 import { framed } from '@/lib/overlay'
-import { type Box, tooSmall } from '@/views/InlineEmbedView/fit'
+import { tooSmall } from '@/views/InlineEmbedView/fit'
 
 /**
  * What the inline embed reads off, and writes onto, the HOST's page: its own element, the
@@ -42,7 +44,10 @@ export function hostElement(): HTMLElement | null {
  *
  * The host states it with `--sahaj-atlas-header` on the element or any ancestor, which answers
  * both. Failing that, the widget looks for the header itself: a fixed or sticky bar, a `<header>`
- * or a `role="banner"`. Failing both, zero — the expanded map covers the whole screen.
+ * or a `role="banner"` — and, for `now` only, an absolutely positioned bar layered over the top of
+ * the page. Failing both, zero — the expanded map covers the whole screen. `pinned` is `stuck`
+ * counting fixed bars only: what a theme pins from script turns fixed, while a sticky bar met
+ * further down sticks only within its own section.
  *
  * ⚠ Not the WordPress plugin's `--sahaj-atlas-top`, which is where the atlas element starts in
  * the document — the header's bottom only while nothing else sits between them.
@@ -50,7 +55,7 @@ export function hostElement(): HTMLElement | null {
  * `host` is the `<sahaj-atlas>` element, or, where the widget renders without one, its own
  * outermost box: the header is looked for outside it, in its own document.
  */
-export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck'): number {
+export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck' | 'pinned'): number {
   try {
     // Pixels only. A `4rem` read as 4 would put the expanded map over the header it names, so
     // anything else falls through to looking for the header.
@@ -62,9 +67,7 @@ export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck'): n
 
     if (stated) return Number(stated[1])
 
-    const covers = when === 'now' ? coversNow : coversStuck
-
-    return Math.round(Math.max(0, ...headerCandidates(host).map(covers)))
+    return Math.round(Math.max(0, ...headerCandidates(host).map(COVERS[when])))
   } catch {
     return 0
   }
@@ -78,9 +81,13 @@ export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck'): n
  * moves at the host's own breakpoints. React bails out on an unchanged number, so a re-read that
  * finds the same offset re-renders nothing.
  *
- * shortcut: a header that changes height without a resize (hiding on scroll, a dismissed promo
- * bar) keeps its old offset; a host with one states `--sahaj-atlas-header`. Observe the header
- * found, if a host ever needs more.
+ * While `stuck` has found no header it looks again on scroll, for one a theme pins from script
+ * only once the page scrolls (fixto, on shrimataji.org). It stops once it has one, so the inline
+ * map's bands never follow a header that hides: following one live made them jump.
+ *
+ * shortcut: a header that changes height without a resize (a dismissed promo bar, one pinned
+ * below a bar already found) keeps its old offset; a host with one states
+ * `--sahaj-atlas-header`. Observe the header found, if a host ever needs more.
  */
 export function useHeaderOffset(
   host: HTMLElement | null,
@@ -98,22 +105,37 @@ export function useHeaderOffset(
 
     const { win } = widgetPage(host)
     let frame = 0
-    const read = () => setOffset(headerOffset(host, when))
-    const measure = () => {
-      if (frame) return
-      frame = win.requestAnimationFrame(() => {
+    let found = 0
+    // A resize asks the whole question again; a scroll only for a header pinned since.
+    let afresh = true
+    const read = () => {
+      found = headerOffset(host, afresh ? when : 'pinned')
+      afresh = false
+      setOffset(found)
+    }
+    const schedule = () => {
+      frame ||= win.requestAnimationFrame(() => {
         frame = 0
         read()
       })
+    }
+    const measure = () => {
+      afresh = true
+      schedule()
+    }
+    const scrolled = () => {
+      if (!found) schedule()
     }
 
     read()
     measure()
     win.addEventListener('resize', measure)
+    if (when === 'stuck') win.addEventListener('scroll', scrolled, { passive: true })
 
     return () => {
       win.cancelAnimationFrame(frame)
       win.removeEventListener('resize', measure)
+      win.removeEventListener('scroll', scrolled)
     }
   }, [active, host, when])
 
@@ -133,8 +155,21 @@ function headerCandidates(host: HTMLElement | null): Element[] {
       found.add(element)
   }
 
-  for (const fraction of [0.25, 0.5, 0.75])
-    climb(doc.elementFromPoint(win.innerWidth * fraction, 1))
+  // ⚠ While the map is open, its modal layer writes `pointer-events: none` on the host's body, and
+  // a hit test skips what takes no pointer: the read after the map opens would find no header and
+  // move the map back under it. Lifted for the synchronous hit test only, and only then, since
+  // the widget's own host-background watch observes that attribute.
+  const blocked = doc.body.style.pointerEvents === 'none'
+
+  // `!important` beats an author rule forcing `none`; the restore drops it, as Radix left it.
+  if (blocked) doc.body.style.setProperty('pointer-events', 'auto', 'important')
+
+  try {
+    for (const fraction of [0.25, 0.5, 0.75])
+      climb(doc.elementFromPoint(win.innerWidth * fraction, 1))
+  } finally {
+    if (blocked) doc.body.style.pointerEvents = 'none'
+  }
   for (const landmark of doc.querySelectorAll('header, [role="banner"]')) climb(landmark)
 
   return [...found].filter(
@@ -151,10 +186,15 @@ const isBar = (rect: DOMRect, element: Element) => {
 
 function coversNow(element: Element): number {
   const rect = element.getBoundingClientRect()
-  const { position } = getComputedStyle(element)
+  const { position, zIndex } = getComputedStyle(element)
   const header =
     position === 'fixed' ||
     position === 'sticky' ||
+    // Layered over the top of the PAGE, as a theme lays out a header it pins only once the page
+    // scrolls. Not a layered band further down that happens to cross the window's top.
+    (position === 'absolute' &&
+      Number(zIndex) > 0 &&
+      rect.top + widgetPage(element).win.scrollY <= 1) ||
     // A `<header>` inside sectioning content heads that section, not the page (HTML-AAM).
     (element.localName === 'header' && !element.closest('article, aside, main, nav, section')) ||
     element.getAttribute('role') === 'banner'
@@ -164,15 +204,23 @@ function coversNow(element: Element): number {
 
 function coversStuck(element: Element): number {
   const { position, top } = getComputedStyle(element)
-  const rect = element.getBoundingClientRect()
 
   if (position !== 'fixed' && position !== 'sticky') return 0
+
+  const rect = element.getBoundingClientRect()
 
   // `top: auto` pins nothing for a sticky element, and leaves a fixed one where it sits.
   const pinnedAt = top === 'auto' ? (position === 'fixed' ? rect.top : NaN) : parseFloat(top)
 
   // A header pinned partly above the window (one that retracts) covers only what shows of it.
   return pinnedAt <= 1 && isBar(rect, element) ? Math.max(0, pinnedAt + rect.height) : 0
+}
+
+const COVERS = {
+  now: coversNow,
+  stuck: coversStuck,
+  pinned: (element: Element) =>
+    getComputedStyle(element).position === 'fixed' ? coversStuck(element) : 0,
 }
 
 /**
@@ -287,22 +335,26 @@ export function useGrowHost(host: HTMLElement | null, content: HTMLElement | nul
   useLayoutEffect(() => {
     if (!host) return
 
-    const style = host.style
     const grow: (readonly [string, string])[] = [...GROW, ['height', boxed ? '100%' : 'auto']]
 
     if (getComputedStyle(host).display === 'inline') grow.push(['display', 'block'])
 
+    // A property the host had no inline value of returns removed, not emptied.
     const before = grow.map(
       ([property]) =>
-        [property, style.getPropertyValue(property), style.getPropertyPriority(property)] as const,
+        [
+          property,
+          host.style.getPropertyValue(property),
+          host.style.getPropertyPriority(property),
+        ] as const,
     )
 
-    for (const [property, value] of grow) style.setProperty(property, value, 'important')
+    for (const [property, value] of grow) host.style.setProperty(property, value, 'important')
 
     return () => {
       for (const [property, value, priority] of before) {
-        if (value) style.setProperty(property, value, priority)
-        else style.removeProperty(property)
+        if (value) host.style.setProperty(property, value, priority)
+        else host.style.removeProperty(property)
       }
     }
   }, [host, boxed])
@@ -334,15 +386,20 @@ export function useGrowHost(host: HTMLElement | null, content: HTMLElement | nul
 }
 
 /**
- * The widget's box while it is too small for the inline atlas (`fit.ts`), else `null`.
+ * The widget's box while it is too small for the inline atlas (`fit.ts`), `null` while it fits,
+ * and `undefined` until a box with layout has been measured — before the ref attaches, and for as
+ * long as `fit.ts` answers that a zero-sided box is no measurement.
+ *
+ * ⚠ **`null` is an answer, not a default.** It reaches the readiness marker, where SahajCloud's
+ * verifier reads it as "has room" (`lib/readiness.ts`).
  *
  * `box` is the widget's outermost element, which fills the host element when `boxed`. A framed
  * document cannot grow past its frame either, so there the window's height is the box's height.
  * The box is the one measured as it crossed the floor: a resize either side of it re-renders
  * nothing.
  */
-export function useTooSmall(box: HTMLElement | null, boxed: boolean): Box | null {
-  const [small, setSmall] = useState<Box | null>(null)
+export function useTooSmall(box: HTMLElement | null, boxed: boolean): Fit | undefined {
+  const [small, setSmall] = useState<Fit | undefined>(undefined)
 
   useLayoutEffect(() => {
     if (!box || typeof ResizeObserver === 'undefined') return
@@ -357,7 +414,7 @@ export function useTooSmall(box: HTMLElement | null, boxed: boolean): Box | null
           !boxed && !inFrame,
         )
 
-        setSmall((previous) => ((previous === null) === (next === null) ? previous : next))
+        setSmall((previous) => (previous != null && next != null ? previous : next))
       } catch {
         // A host that broke the measurement keeps the atlas it had.
       }

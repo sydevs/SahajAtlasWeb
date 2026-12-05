@@ -210,6 +210,17 @@ const NEAR_DELTA = 0.1
 export const nearOwnBackground = (page: string, mode: ThemeMode): boolean =>
   colord(page).delta(STEP_1[mode]) <= NEAR_DELTA
 
+const lightness = (color: string) => colord(color).toLab().l
+
+/** Which of our two step-1 backgrounds sits nearer to `page` in lightness: the embed's `auto`. */
+export const nearestTheme = (page: string): ThemeMode => {
+  const l = lightness(page)
+
+  return Math.abs(l - lightness(STEP_1.dark)) < Math.abs(l - lightness(STEP_1.light))
+    ? 'dark'
+    : 'light'
+}
+
 // Step 11 is panel text, and `text-*-11` on `bg-*-3` is its common pairing. Step 3
 // is the worst of the three in both modes, so checking all three costs nothing and
 // states the rule rather than its shortcut.

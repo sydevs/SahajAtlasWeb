@@ -4,6 +4,8 @@
 
 import { useSyncExternalStore } from 'react'
 
+import { hostTheme, watchHostBackground } from '@/config/theme/host-background'
+
 const ThemeProps = {
   light: 'light',
   dark: 'dark',
@@ -12,15 +14,15 @@ const ThemeProps = {
 
 // This is the resolved theme, written to the root class. Tailwind, the tokens, and Mapbox all read it.
 type Theme = typeof ThemeProps.light | typeof ThemeProps.dark
-// What a host asks for: a resolved theme, or `'auto'` to follow the system.
+// What a host asks for: a resolved theme, or `'auto'` to follow the page (or, standalone, the system).
 export type ThemeSetting = Theme | typeof ThemeProps.auto
 
 /**
  * How the widget reads `theme`, off the loader script's URL or the frame's: `light` or `dark`
- * forces one, and anything else — absent, `auto`, a typo — follows the visitor's operating system.
+ * forces one, and anything else — absent, `auto`, a typo — is `auto` (`resolveTheme`).
  *
  * ⚠ **Matched case-insensitively, like `locale` on the same URL.** This parameter is the only way
- * off the operating system's answer, so a host writing `theme=Light` to guard a light page would
+ * off the automatic answer, so a host writing `theme=Light` to guard a light page would
  * otherwise get the dark atlas it was guarding against, with nothing to say so.
  */
 export const themeSetting = (value?: string | null): ThemeSetting => {
@@ -91,7 +93,10 @@ const getServerSnapshot = (): Theme => ThemeProps.light
 // `initTheme`, the system watcher, live preview and the Ladle decorator all use it, so the mechanism never drifts.
 export const applyTheme = (theme: Theme) => {
   const root = getThemeRoot()
+  const other = theme === ThemeProps.dark ? ThemeProps.light : ThemeProps.dark
 
+  // Unchanged: a rewrite would still notify every `useTheme` and, dark, restyle the whole tree.
+  if (root.classList.contains(theme) && !root.classList.contains(other)) return
   root.classList.remove(ThemeProps.light, ThemeProps.dark)
   root.classList.add(theme)
   // NB: this deliberately does NOT write the style scope class. See issue #91.
@@ -103,7 +108,7 @@ export const applyTheme = (theme: Theme) => {
   // Those owners are the wrapper in `Widget.tsx`, `<html>` in `index.html`, and the Ladle decorator.
 }
 
-// ── System (prefers-color-scheme) resolution + watching ──────────────────────────
+// ── Auto resolution + watching ───────────────────────────────────────────────────
 
 const prefersDark = (): boolean => {
   try {
@@ -115,40 +120,64 @@ const prefersDark = (): boolean => {
   }
 }
 
-/** The theme a setting paints right now, resolved without touching the DOM. */
-export const resolveTheme = (setting: ThemeSetting): Theme =>
-  setting === ThemeProps.auto ? (prefersDark() ? ThemeProps.dark : ThemeProps.light) : setting
+// The embed's `<sahaj-atlas>` element. While one is set, `auto` follows the host page's
+// background behind it, not the visitor's system: a dark atlas on a white page (or the reverse)
+// is the mismatch this exists to stop. The standalone app has no host, and keeps the system's.
+let themeHost: Element | null = null
 
-// While the preference is `'auto'`, this re-applies the resolved theme whenever the system flips.
-// This function is idempotent and guarded, so it is a no-op without a DOM.
-let systemMedia: MediaQueryList | null = null
-let onSystemChange: (() => void) | null = null
+/** Points `auto` at the host page behind `element`; `null` returns it to the system setting. */
+export const setThemeHost = (element: Element | null) => {
+  themeHost = element
+  // A live watcher moves with it, onto the ancestors of where the element now stands.
+  if (stopAuto) watchAuto(true)
+}
 
-const watchSystem = (enabled: boolean) => {
+/** The theme a setting paints right now. Reads the host page's layout under `auto`; writes nothing. */
+export const resolveTheme = (setting: ThemeSetting): Theme => {
+  if (setting !== ThemeProps.auto) return setting
+  // Unreadable (an image behind the widget): the system decides.
+  const fromHost = themeHost && hostTheme(themeHost)
+
+  return fromHost || (prefersDark() ? ThemeProps.dark : ThemeProps.light)
+}
+
+// While the preference is `'auto'`, this re-applies the resolved theme whenever its inputs move:
+// the system's scheme, or with a host, whatever `watchHostBackground` watches. Restarts on every
+// call, and a no-op without a DOM.
+let stopAuto: (() => void) | null = null
+
+function watchAuto(enabled: boolean) {
   if (typeof window === 'undefined' || !window.matchMedia) return
-  if (enabled && !onSystemChange) {
-    systemMedia = window.matchMedia('(prefers-color-scheme: dark)')
-    onSystemChange = () => applyTheme(resolveTheme(ThemeProps.auto))
-    systemMedia.addEventListener('change', onSystemChange)
-  } else if (!enabled && onSystemChange) {
-    systemMedia?.removeEventListener('change', onSystemChange)
-    systemMedia = null
-    onSystemChange = null
+  stopAuto?.()
+  stopAuto = null
+  if (!enabled) return
+
+  const reapply = () => applyTheme(resolveTheme(ThemeProps.auto))
+
+  if (themeHost) {
+    stopAuto = watchHostBackground(themeHost, reapply)
+
+    return
   }
+  const media = window.matchMedia('(prefers-color-scheme: dark)')
+
+  media.addEventListener('change', reapply)
+  stopAuto = () => media.removeEventListener('change', reapply)
 }
 
 // `bindThemeRoot` calls this where the wrapper's callback ref releases the theme root.
-// So a torn-down embed leaves no `matchMedia` listener firing against a detached wrapper or the host page's `<html>` element.
-export const stopSystemWatch = () => watchSystem(false)
+// So a torn-down embed leaves no listener firing against a detached wrapper or the host page's `<html>` element.
+export const stopSystemWatch = () => watchAuto(false)
 
 // ── Startup (used by main / Widget) ──────────────────────────────────────────────
 
 // There is no stored preference and no picker: the host decides, through `theme=` on the loader
-// script or the frame URL, and `auto` (the operating system's setting) is the default. The widget
-// therefore writes nothing to the host page's storage.
+// script or the frame URL, and `auto` is the default — the host page's background for an embed,
+// the operating system's setting standalone. The widget therefore writes nothing to the host
+// page's storage.
 
 /**
- * Applies a setting to the root class, and watches the system while it is `auto`. The one way to
+ * Applies a setting to the root class, and watches its inputs while it is `auto`. The one way to
  * pick a mode: a forced one stops the watcher, so it cannot repaint over the choice.
  * A no-op outside the browser.
  */
@@ -156,12 +185,12 @@ export const initTheme = (setting: ThemeSetting) => {
   if (typeof document === 'undefined') return
 
   applyTheme(resolveTheme(setting))
-  watchSystem(setting === ThemeProps.auto)
+  watchAuto(setting === ThemeProps.auto)
 }
 
 /**
  * The theme root's whole lifecycle, for the widget wrapper's callback ref: binding a root engages
- * the system watcher an `auto` setting needs, and releasing it (`null`) stops the watcher first.
+ * the watcher an `auto` setting needs, and releasing it (`null`) stops the watcher first.
  * So the two cannot outlive each other, and a stray listener can never write a theme class onto
  * the host's `<html>`, which is where `getThemeRoot()` falls back once the root is released.
  */

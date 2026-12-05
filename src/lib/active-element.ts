@@ -11,7 +11,7 @@
  * So the walk is down, not up: each root's `activeElement` is either a plain element or
  * a host whose own root holds the real answer.
  *
- * ⚠ **Not every `activeElement` read wants this.** `Fallbacks.tsx` asks the opposite
+ * ⚠ **Not every `activeElement` read wants this.** `FallbackRegion` asks the opposite
  * question — "has the HOST page got focus somewhere?" — before it moves focus to a boot
  * failure, and the host element answering for our subtree is exactly the answer it
  * needs. Resolving through the boundary there would make a widget that already holds

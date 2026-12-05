@@ -37,13 +37,7 @@ export type { ListToolbarProps } from './ListToolbar'
 // dead link, a broken query, and an empty list are one component reading
 // one table, not three that agree by hand. The table itself, and its
 // narrowing function, stay module-private. See the folder barrel for why.
-export {
-  LoadingFallback,
-  ErrorFallback,
-  FallbackPanel,
-  ResetErrorBoundary,
-  CENTERED_BODY,
-} from './Fallbacks'
+export { LoadingFallback, ErrorFallback, FallbackPanel, ResetErrorBoundary } from './Fallbacks'
 export type { FallbackAlign, FallbackKind } from './Fallbacks'
 
 // FormField — the label, control, and help-or-error shell every form shares, and the one

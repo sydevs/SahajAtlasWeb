@@ -150,6 +150,26 @@ describe('backStep', () => {
       how: 'climb',
     })
   })
+
+  it('is nothing on a fresh visit to the view the host opened the widget on', () => {
+    expect(backStep({ pathname: '/gb/712' }, { landing: '/gb/712' })).toBeUndefined()
+  })
+
+  it('still steps back from that view to wherever the visitor was', () => {
+    expect(
+      backStep(
+        { pathname: '/gb/712', state: { depth: 2, from: '/search?q=Prague' } },
+        { landing: '/gb/712' },
+      ),
+    ).toEqual({ to: '/search?q=Prague', how: 'history' })
+  })
+
+  it('climbs into that view from below it', () => {
+    expect(backStep({ pathname: '/gb/712' }, { landing: '/gb' })).toEqual({
+      to: '/gb',
+      how: 'climb',
+    })
+  })
 })
 
 describe('backStep — closing the filters', () => {
