@@ -150,9 +150,9 @@ nothing. ⚠ What the collapse must not lose is the lesson under `failed`: never
 re-run a job that will fail identically. Each row above points at the one step that can answer
 it.
 
-**That lesson has a converse.** A Cloudflare outage during the upload is the one publish failure
-a re-run _does_ repair, and until #573 the report told the reader the opposite, so the loop spent
-a `fix-ci` session on an outage no commit caused. That row's annotation is **titled**
+**That lesson has a converse.** A failure Cloudflare caused during the upload is the one publish
+failure a re-run _does_ repair, and until #573 the report told the reader the opposite, so the loop
+spent a `fix-ci` session on an outage no commit caused. That row's annotation is **titled**
 `infrastructure-failure`: the dispatcher in `sydevs/claude-workflow` classifies a red check off
 that title (`ci.infraLabel`) and re-runs the job itself, up to `ceilings.ciInfraReruns` per head,
 before handing it to a person. ⚠ **The title is a cross-repo spelling, and a one-sided rename is
@@ -162,14 +162,14 @@ ordinary.
 ⚠ **The signatures are a list the step greps, read from the log the publish step captured.**
 Two are listed, each recorded off a real failure: wrangler's `Received a malformed response from
 the API`, and `[code: 10013]`, Cloudflare's generic internal error, which arrives as well-formed
-JSON. **The code, never the English message beside it** — wrangler renders the `[code: …]` token,
+JSON. **The code, never the message beside it** — wrangler renders the `[code: …]` token,
 so the wrangler pin in `scripts/ci-workflows.test.ts` reds a change to it, while the message is
-Cloudflare's own and can be reworded with nothing here going red. That step runs `pnpm exec wrangler` itself, so the failure arrives on its own
-stderr, and `tee` keeps it both in that step's log and in a file the report step can grep — a step
-cannot read the previous step's log. The measurement behind reading stderr rather than wrangler's
-own debug log: wrangler 4.150.0 driven against a 503 stub put the message on stderr both times and
-left it out of the debug log both times, which appends asynchronously and ends before the error.
-
+Cloudflare's own and can be reworded with nothing here going red. That step runs `pnpm exec
+wrangler` itself, so the failure arrives on its own stderr, and `tee` keeps it both in that step's
+log and in a file the report step can grep — a step cannot read the previous step's log. The
+measurement behind reading stderr rather than wrangler's own debug log: wrangler 4.150.0 driven
+against a 503 stub put the message on stderr both times and left it out of the debug log both
+times, which appends asynchronously and ends before the error.
 ⚠ **The discriminator is the code, not the envelope it arrives in.** The internal error and
 `Authentication error [code: 10000]` come through the same well-formed
 `A request to the Cloudflare API (…) failed.` wrapper, so a signature matching that wrapper would
