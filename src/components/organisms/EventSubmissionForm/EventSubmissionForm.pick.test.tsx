@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { EventSubmissionForm } from './EventSubmissionForm'
 
-import { emptyDraft, previewEvent } from '@/lib/event-submission'
+import { emptyDraft, featureToPlace, previewEvent } from '@/lib/event-submission'
 import { mockEvent } from '@/mocks/events'
 import { EMPTY_SENDER } from '@/config/store'
 import { viewerTimeZone } from '@/lib/time'
@@ -35,6 +35,15 @@ vi.mock('@mapbox/search-js-react', () => ({
   },
 }))
 vi.mock('react-map-gl/mapbox', () => ({ useMap: () => ({}) }))
+
+// A pick of a building is answered by a permanent Geocoding lookup, and only that answer may be
+// stored. Stubbing the lookup is what lets this file assert the draft the form ends up with.
+const lookup = vi.hoisted(() => ({ address: vi.fn() }))
+
+vi.mock('@/lib/geocode', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/geocode')>()),
+  buildingStreetAddress: lookup.address,
+}))
 
 const placeFeature = {
   type: 'Feature',
@@ -107,6 +116,64 @@ describe('EventSubmissionForm picking a place', () => {
     renderWhere(undefined, () => {}, { ...emptyDraft('Pacific/Kiritimati'), eventType: type })
 
     expect(geocoder.options.permanent).toBe(true)
+  })
+
+  // The building is how the visitor found the place; the street address is what is kept. Nothing
+  // Search Box answered — its id, its context — may reach the address. Its name may reach the
+  // building's own field, which the visitor sees and edits like anything they typed.
+  it('stores the street address a picked building resolved to, and nothing of the building', async () => {
+    const building = {
+      syBuilding: true,
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [0, 0] },
+      properties: {
+        name: 'Vancouver Central Library',
+        place_formatted: 'Vancouver, British Columbia, Canada',
+        full_address: '350 W Georgia St, Vancouver, British Columbia V6B 6B1, Canada',
+      },
+    } as unknown as GeocodingFeature
+    const onChange = vi.fn()
+
+    lookup.address.mockResolvedValue(placeFeature)
+    renderWhere(undefined, onChange)
+    geocoder.retrieve(building)
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalled())
+
+    const { address, venueName } = onChange.mock.calls[0][0]
+
+    expect(address).toEqual(featureToPlace(placeFeature))
+    expect(JSON.stringify(address)).not.toContain('Vancouver')
+    expect(venueName).toBe('Vancouver Central Library')
+  })
+
+  // Only where the visitor has not named the building themselves; a correction's old name is the
+  // old building's, so a new building replaces it.
+  it('names the building it was picked by, unless the visitor typed a name of their own', async () => {
+    const building = {
+      syBuilding: true,
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [0, 0] },
+      properties: { name: 'Croydon Town Hall', full_address: 'Katharine St, Croydon' },
+    } as unknown as GeocodingFeature
+    const pickBuilding = async (draft: ListingDraft, base?: ListingDraft) => {
+      const onChange = vi.fn()
+
+      renderWhere(undefined, onChange, draft, base)
+      geocoder.retrieve(building)
+      await vi.waitFor(() => expect(onChange).toHaveBeenCalled())
+
+      return onChange.mock.calls[0][0]
+    }
+    const base = { ...emptyDraft('Europe/London'), venueName: 'Balham Library' }
+
+    lookup.address.mockResolvedValue(placeFeature)
+
+    expect((await pickBuilding(emptyDraft('Europe/London'))).venueName).toBe('Croydon Town Hall')
+    expect(await pickBuilding(base)).not.toHaveProperty('venueName')
+    expect((await pickBuilding(base, base)).venueName).toBe('Croydon Town Hall')
+    expect(await pickBuilding({ ...base, venueName: 'Tooting Hall' }, base)).not.toHaveProperty(
+      'venueName',
+    )
   })
 
   // A new address is a new building: a correction drops the old building's name with it, unless

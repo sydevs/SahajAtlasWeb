@@ -11,6 +11,7 @@ import { controlTheme, inlineControlTheme } from './themes'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
 import { clientQuery } from '@/config/api'
+import { type GeocodeScope } from '@/lib/geocode'
 import { useBrowsedCountry } from '@/config/store'
 import atlasAuth from '@/config/api/auth'
 import { useLocale } from '@/hooks/use-locale'
@@ -49,6 +50,28 @@ export interface MapSearchProps {
    * separately — so only a mount whose answer is submitted to SahajCloud sets it.
    */
   permanent?: boolean
+  /**
+   * Suggestions of the caller's own, merged into the geocoder's one list so they keep its
+   * keyboard navigation, its Escape and its inline look. The venue field offers buildings this
+   * way, which Geocoding has none of (`use-building-search.ts`).
+   *
+   * ⚠ It is handed the language and country the field's OWN suggestions are scoped to, and must
+   * use them: the two halves share one list, so a caller searching the world would rank a
+   * foreign row above the addresses beside it.
+   *
+   * ⚠ It must never reject, and must settle promptly: the element awaits it before it renders
+   * any suggestion, its own included. Wiring it also stops the element flying a bound map on a
+   * pick — `componentOptions` below owns why.
+   */
+  suggest?: (text: string, scope: GeocodeScope) => Promise<GeocodingFeature[]>
+  /**
+   * A line of the caller's own under the field, in place of the not-found one. It answers
+   * something later and more specific than "nothing matches what you typed" — a pick the caller
+   * could not complete — so it takes precedence while it is set, and shares the field's blur and
+   * Escape dismissal through `onNoteDismiss`.
+   */
+  note?: string | null
+  onNoteDismiss?: () => void
   /**
    * The suggestions and the not-found line open in the page under the field, pushing what follows
    * down, rather than floating over it: a form field, inside a panel's scrolling body.
@@ -112,8 +135,11 @@ const THEMES = {
   inline: { valid: inlineControlTheme, invalid: invalid(inlineControlTheme) },
 }
 
-// Long enough to span a typing pause, short enough to answer a finished query promptly.
-const NOT_FOUND_SETTLE_MS = 300
+/**
+ * Where the field's answer line stands. `rows` means the geocoder's list has rows on screen, which
+ * it keeps while the next keystroke's search runs, so the line stays out of its way.
+ */
+type Lookup = 'searching' | 'rows' | 'nothing'
 
 /**
  * The geocoder field. It renders the text it is given and reports what was picked. Where that text
@@ -128,6 +154,9 @@ export function MapSearch({
   types,
   proximity,
   permanent,
+  suggest,
+  note,
+  onNoteDismiss,
   inline,
   isInvalid,
   whenEmpty,
@@ -154,10 +183,9 @@ export function MapSearch({
     isoCountryCode(home?.webPath?.split('/').filter(Boolean)[0])
   const [released, setReleased] = React.useState<ReleasedScope>()
   const scope = searchCountryScope(country, value, released)
-  const [foundNothing, setFoundNothing] = React.useState(false)
-  // Declared only once typing has settled on that answer: each keystroke's response would
-  // otherwise toggle it on and off under the field.
-  const [settledNothing, setSettledNothing] = React.useState(false)
+  // "Searching…" holds the line's place while a search runs, so typing on after an empty answer
+  // swaps its words rather than taking the line away and putting it back under the field.
+  const [lookup, setLookup] = React.useState<Lookup>()
   // Leaving the field or pressing Escape puts the not-found answer away, as Mapbox does its list.
   // Focus or typing brings it back while the text still finds nothing.
   const [dismissed, setDismissed] = React.useState(false)
@@ -168,6 +196,39 @@ export function MapSearch({
   const [escaped, setEscaped] = React.useState(false)
   const offer = React.useRef<HTMLDivElement>(null)
   const offerShown = whenEmpty !== undefined && focused && !escaped && !value.trim()
+  // Whether the caller's own suggestions put rows in the list. The geocoder's response is then not
+  // the whole of it, so "we couldn't find that place" would be wrong under the rows on screen.
+  // A ref, because the element awaits `merge` before it fires the `suggest` event that reads it.
+  const alsoOffered = React.useRef(false)
+  // Held in refs so neither the element's wiring nor the mount-only Escape listener below
+  // depends on the caller memoising its callbacks.
+  const alsoSuggest = React.useRef(suggest)
+  const dismissNote = React.useRef(onNoteDismiss)
+  const searchScope = React.useRef<GeocodeScope>({})
+
+  alsoSuggest.current = suggest
+  dismissNote.current = onNoteDismiss
+  searchScope.current = { locale, country: scope }
+
+  const merge = React.useCallback(async (text: string) => {
+    const features = (await alsoSuggest.current?.(text, searchScope.current)) ?? []
+
+    alsoOffered.current = features.length > 0
+
+    return features
+  }, [])
+
+  // ⚠ Through the wrapper's `componentOptions` prop, never written onto the element: the wrapper
+  // re-applies the prop whenever it re-renders with a new `ref.current`, which it does right after
+  // mount, and an element-side write was wiped by it (`{}` when the prop is absent).
+  // ⚠ `flyTo: false` because a caller's row need not carry coordinates — a Search Box building
+  // carries none — and on a pick the element would fly a bound map to null island.
+  // Memoised on whether a caller offers any: a new object makes the wrapper re-apply it.
+  const componentOptions = React.useMemo(
+    () => (suggest ? { customSearch: merge, flyTo: false } : undefined),
+    [!suggest, merge], // eslint-disable-line react-hooks/exhaustive-deps -- only whether a caller offers any, never which function: `merge` reads the latest off a ref.
+  )
+
   // `searchBias` reads the camera at render, and nothing else re-renders this field when the map
   // stops, so a pan would leave suggestions biased toward wherever the field last rendered.
   const [, cameraStopped] = React.useReducer((stops: number) => stops + 1, 0)
@@ -181,14 +242,6 @@ export function MapSearch({
       map?.off('moveend', cameraStopped)
     }
   }, [mapbox])
-
-  React.useEffect(() => {
-    if (!foundNothing) return setSettledNothing(false)
-
-    const timer = setTimeout(() => setSettledNothing(true), NOT_FOUND_SETTLE_MS)
-
-    return () => clearTimeout(timer)
-  }, [foundNothing])
 
   React.useEffect(() => {
     const node = field.current
@@ -205,6 +258,7 @@ export function MapSearch({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       setDismissed(true)
+      dismissNote.current?.()
       setEscaped(true)
     }
 
@@ -257,11 +311,10 @@ export function MapSearch({
   }, [])
 
   const onSuggest = (response: GeocodingResponse) => {
-    const none = response.features.length === 0
+    const none = response.features.length === 0 && !alsoOffered.current
 
     if (none && scope) {
       setReleased({ country: scope, query: value })
-      setFoundNothing(false)
       // The geocoder searches on input, so wait for it to take the wider options, then repeat the
       // query. Re-fired on the field rather than through the ref's `search(text)`, which writes
       // the text it is given: a keystroke landing in this frame would be undone.
@@ -272,12 +325,22 @@ export function MapSearch({
       return
     }
 
-    setFoundNothing(none)
+    setLookup(none ? 'nothing' : 'rows')
   }
 
   // ⚠ While it shows, `data-sy-search-open` tells the add-a-class panel that Escape is this
   // field's first (`DrawerStack`), as `aria-expanded` does for Mapbox's own list.
-  const nothing = settledNothing && !dismissed && value.trim() !== ''
+  const lookupLine =
+    dismissed || !value.trim()
+      ? null
+      : lookup === 'searching'
+        ? t('search.chrome.searching')
+        : lookup === 'nothing'
+          ? t('errors.page.not_found_region')
+          : null
+  // The caller's note outranks it: that answers a pick, which is later and more specific than
+  // "nothing matches what you typed".
+  const answer = note ?? lookupLine
 
   return (
     // The Geocoder permanently reserves ~40px of right padding for its
@@ -303,10 +366,11 @@ export function MapSearch({
       // ⚠ Literal px, never a spacing step: the geocoder declares its own `--spacing` (0.75em),
       // which every step inside it multiplies, so `min-h-11` drew a 132px field on touch.
       className="relative [&_[class$='--ClearBtn']]:touch-target [&_[class$='--ClearBtn']]:relative [&_[class$='--ClearBtn']]:focus-ring [&_input]:field-size [&_input]:pointer-coarse:min-h-[44px] [&_input:placeholder-shown]:!pe-[12px]"
-      data-sy-search-open={nothing || undefined}
+      data-sy-search-open={!!answer || undefined}
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
         setDismissed(true)
+        onNoteDismiss?.()
         setFocused(false)
       }}
       onFocus={() => {
@@ -332,6 +396,7 @@ export function MapSearch({
             camera stop. The camera is `MapController`'s, and the bias is `searchBias`'s. */}
         <Geocoder
           accessToken={import.meta.env.VITE_MAPBOX_ACCESSTOKEN}
+          componentOptions={componentOptions}
           options={{
             // Follows a locale switch: this object is rebuilt every render, and the React wrapper
             // re-applies `options` to the element whenever it changes.
@@ -350,11 +415,13 @@ export function MapSearch({
           onChange={(text: string) => {
             onChange(text)
             setDismissed(false)
-            // Pending until this text's own answer arrives.
-            setFoundNothing(false)
+            // Rows on screen stay until this text's own answer replaces them.
+            setLookup((was) => (!text.trim() ? undefined : was === 'rows' ? was : 'searching'))
+            onNoteDismiss?.()
           }}
           onRetrieve={onSelect}
           onSuggest={onSuggest}
+          onSuggestError={() => setLookup(undefined)}
         />
       </GeocoderBoundary>
       {/* Without this a place that doesn't exist left the list as it was, with no answer at all.
@@ -371,7 +438,7 @@ export function MapSearch({
         )}
         role="status"
       >
-        {nothing ? t('errors.page.not_found_region') : null}
+        {answer}
       </p>
       {offerShown && (
         <div
