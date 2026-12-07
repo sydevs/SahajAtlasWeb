@@ -383,9 +383,9 @@ function DuplicateNotice({
       </ul>
       <Button
         className="mt-3"
-        color="primary"
+        color="contrast"
         size="sm"
-        variant="flat"
+        variant="bordered"
         onClick={() => onDistinct(classes.map(({ id }) => id))}
       >
         {t('submit.duplicate.distinct')}
