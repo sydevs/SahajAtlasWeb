@@ -170,6 +170,7 @@ log and in a file the report step can grep — a step cannot read the previous s
 measurement behind reading stderr rather than wrangler's own debug log: wrangler 4.150.0 driven
 against a 503 stub put the message on stderr both times and left it out of the debug log both
 times, which appends asynchronously and ends before the error.
+
 ⚠ **The discriminator is the code, not the envelope it arrives in.** The internal error and
 `Authentication error [code: 10000]` come through the same well-formed
 `A request to the Cloudflare API (…) failed.` wrapper, so a signature matching that wrapper would
