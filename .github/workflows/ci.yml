@@ -590,7 +590,7 @@ jobs:
                 "$RUNNER_TEMP/publish.log"; then
                 TITLE=infrastructure-failure
                 MSG="Cloudflare failed the preview upload from its own side — NO smoke specs ran."
-                HINT="Not this diff: Cloudflare reported the fault as its own, which no credential, --config or asset can cause. Re-run the job — for this one publish failure a re-run IS the repair. The 'Publish the preview' step carries the status and Cloudflare's own error code."
+                HINT="Not this diff: Cloudflare reported the fault as its own, which no credential, --config or asset can cause. Re-run the job — for this one publish failure a re-run IS the repair. The 'Publish the preview' step carries Cloudflare's own answer — a status and Ray ID, or an error code."
               else
                 MSG="The preview publish produced no address ($PUBLISH_OUTCOME) — NO smoke specs ran."
                 HINT="Read the 'Publish the preview' step: it is the upload's own log. Re-running repeats the upload, so a bad credential, config path or rejected asset fails identically."
