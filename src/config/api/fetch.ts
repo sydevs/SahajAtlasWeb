@@ -153,11 +153,9 @@ const FEED_SELECT = {
 // This replaces the per-navigation `getRegionDoc` and `getChildRegions` reads.
 // It also replaces `getCountries`' own `/regions` read.
 // Region names do not depend on locale, so the app caches this once for every language.
-// The ISO country code now comes from the slug. SahajCloud#556 put slug-to-ISO live in production.
-// So this select no longer includes the `legacyData` blob, about 113 KB and 64% of this read's weight.
-// That blob was only ever a country-code fallback. See `countryCodeOf`.
 const REGIONS_SELECT = {
   slug: true,
+  isoCode: true,
   name: true,
   subtitle: true,
   level: true,
@@ -482,13 +480,9 @@ const toSlim = (feature: GeoFeature, title: string | undefined, from?: Position)
 export const regionRoute = (node: RegionNode): string =>
   safePath(node.webPath) ?? safePath(`/${node.slug}`) ?? '/'
 
-// This derives the ISO alpha-2 country code, which drives the flag and the localized name.
-// Since SahajCloud#556, the country slug is the ISO code itself.
-// So this derives the code straight from the slug, with no `legacyData` fallback.
-// `isoCountryCode` in `@/lib/shape/country` owns the guard and the uppercase normalization.
-// The searched-country reader shares that same function.
-// A non-ISO slug, such as an un-migrated local dev seed, yields no flag instead of an error.
-const countryCodeOf = (node: RegionNode): string | undefined => isoCountryCode(node.slug)
+// The ISO alpha-2 country code, which drives the flag and the localized name. It is the country's
+// own `isoCode` (SahajCloud#1360), not its slug: a country with no code shows no flag.
+const countryCodeOf = (node: RegionNode): string | undefined => isoCountryCode(node.isoCode)
 
 // A place holding exactly one class has no list worth showing, so its row opens the class, at
 // its own address under the place. `under` is every class under the place, online ones included:

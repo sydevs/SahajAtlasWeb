@@ -393,6 +393,8 @@ function place(
   const node: DemoNode = {
     id: nextRegionId++,
     slug: unique,
+    // Every demo country's slug is its code.
+    isoCode: level === 'country' ? unique.toUpperCase() : null,
     name,
     subtitle: null,
     level,
@@ -515,12 +517,12 @@ type Outline = { properties: { iso: string; level: string; name?: string }; geom
 
 /**
  * Each country's and state's outline, from Natural Earth (public domain): a country by its code,
- * which is its slug, and a state by its name within that country.
+ * and a state by its name within that country.
  */
 const outlines = Object.fromEntries(
   nodes.flatMap((node) => {
     const country = node.level === 'country' ? node : nodes.find((n) => n.id === node.parent)
-    const iso = country?.slug.toUpperCase()
+    const iso = country?.isoCode
     const outline = (regionShapes.features as Outline[]).find(
       ({ properties }) =>
         properties.iso === iso &&

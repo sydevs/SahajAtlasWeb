@@ -484,9 +484,7 @@ describe('getRegion (region-tree derivation)', () => {
     const region = await api.getRegion('belgium')
 
     // This asserts the core derivations: level, path, canonical URL, and bounds of located events.
-    // The ISO code now comes from the slug alone, with no `legacyData` fallback.
-    // So a non-ISO slug like 'belgium', an un-migrated seed, yields no country code instead of an error.
-    // The next test below covers the ISO-slug case.
+    // The tree gives Belgium no `isoCode`, so it has no country code rather than an error.
     expect(region.level).toBe('country')
     expect(region.countryCode).toBeUndefined()
     expect(region.path).toBe('/belgium')
@@ -606,21 +604,28 @@ describe('getRegion (region-tree derivation)', () => {
     expect(sdk.request).toHaveBeenCalledTimes(1)
   })
 
-  it('derives an UPPERCASE country code from an ISO slug (post-#556), with no legacyData', async () => {
+  it("reads a country's code off its isoCode, never its slug", async () => {
     const isoTree = [
-      { id: 9, slug: 'de', level: 'country', name: 'Germany', parent: null, webPath: '/de' },
+      { id: 9, slug: 'germany', isoCode: 'de', level: 'country', name: 'Germany', parent: null, webPath: '/germany' }, // prettier-ignore
+      { id: 10, slug: 'fr', level: 'country', name: 'France', parent: null, webPath: '/fr' },
     ]
 
-    mockBackend([feature({ id: 1, regionId: 9, slug: 'de', coordinates: [13.4, 52.5] })], isoTree)
+    mockBackend(
+      [
+        feature({ id: 1, regionId: 9, slug: 'germany', coordinates: [13.4, 52.5] }),
+        feature({ id: 2, regionId: 10, slug: 'fr', coordinates: [2.35, 48.85] }),
+      ],
+      isoTree,
+    )
 
-    const region = await api.getRegion('de')
+    // `Intl.DisplayNames({ type: 'region' })` is case-sensitive, so a lowercase code would echo
+    // back through `fallback: 'code'` and the views would render "de" instead of the name.
+    const germany = await api.getRegion('germany')
 
-    // The migrated slug is lowercase, `de`, but the stored code must be UPPERCASE.
-    // `Intl.DisplayNames({ type: 'region' })` is case-sensitive.
-    // So a lowercase code echoes back through `fallback: 'code'`, and the views render "de" instead of the country name.
-    // This asserts both the normalization and that the name actually resolves.
-    expect(region.countryCode).toBe('DE')
-    expect(new Intl.DisplayNames('en', { type: 'region' }).of(region.countryCode!)).toBe('Germany')
+    expect(germany.countryCode).toBe('DE')
+    expect(new Intl.DisplayNames('en', { type: 'region' }).of(germany.countryCode!)).toBe('Germany')
+
+    expect((await api.getRegion('fr')).countryCode).toBeUndefined()
   })
 
   describe('the outline', () => {
