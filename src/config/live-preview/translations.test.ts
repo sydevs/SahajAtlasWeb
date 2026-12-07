@@ -2,8 +2,8 @@ import { afterEach, describe, it, expect, vi } from 'vitest'
 import i18next from 'i18next'
 
 import livePreview, { LIVE_PREVIEW_INACTIVE } from './protocol'
-import { keyMarks, startTranslationsPreview } from './translations'
-import { liveStrings, readMarks, stripMarks } from './translation-preview'
+import { keyMarks, liveStrings, startTranslationsPreview } from './translations'
+import { readMarks, stripMarks } from './translation-preview'
 
 import { TRANSLATION_SELECT } from '@/config/api/fetch'
 

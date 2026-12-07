@@ -4,7 +4,6 @@ import livePreview from './protocol'
 import {
   answerTranslationFocus,
   createTranslationHighlighter,
-  liveStrings,
   markText,
 } from './translation-preview'
 
@@ -66,6 +65,28 @@ export const keyMarks: PostProcessorModule = {
 }
 
 const sessionOpen = () => livePreview.active && livePreview.scope === GLOBAL_SLUG
+
+/** Only the tabs the widget reads, with every empty field left to the fetched fallback. */
+export function liveStrings(data: unknown, select: object): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+
+  if (!data || typeof data !== 'object') return out
+
+  for (const [name, value] of Object.entries(data)) {
+    const wanted = (select as Record<string, unknown>)[name]
+
+    if (!wanted) continue
+    if (typeof value === 'string') {
+      if (value.trim()) out[name] = value
+    } else if (value && typeof value === 'object') {
+      out[name] = wanted === true ? liveStrings(value, allOf(value)) : liveStrings(value, wanted)
+    }
+  }
+
+  return out
+}
+
+const allOf = (value: object) => Object.fromEntries(Object.keys(value).map((key) => [key, true]))
 
 type Incoming = {
   data?: unknown
