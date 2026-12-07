@@ -48,6 +48,8 @@ const UNMARKED = new Set([
   'correction.note.stopped_default',
   'correction.note.nobody_default',
   'correction.note.nobody_default_on',
+  'submit.duplicate.note',
+  'submit.duplicate.note_class',
 ])
 
 export const keyMarks: PostProcessorModule = {

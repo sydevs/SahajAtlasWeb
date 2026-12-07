@@ -603,6 +603,9 @@ describe('the Node release every lane installs', () => {
   // `engines.node` in the tree is the install's to hold: `.npmrc`'s `engine-strict` fails it on a
   // release any of them refuses, naming the package, where pnpm otherwise only warns (#598). A pin
   // the declaration admits and a dependency refuses therefore reds every lane's install, not this.
+  // ⚠ One coupling is held elsewhere, because no install can see it: a declaration that merely
+  // ADMITS a release the tree refuses installs green until a pin names one, so
+  // `src/config/api/payload-pins.test.ts` holds this one inside `payload`'s own range (#624).
   it('names a release that satisfies the engines.node package.json declares', () => {
     const declared: string = readPackage().engines.node
 
