@@ -160,11 +160,8 @@ silent** — this repo would keep emitting a title nobody classifies on, and the
 ordinary.
 
 ⚠ **The signatures are a list the step greps, read from the log the publish step captured.**
-Two are listed, each recorded off a real failure: wrangler's `Received a malformed response from
-the API`, and `[code: 10013]`, Cloudflare's generic internal error, which arrives as well-formed
-JSON. **The code, never the message beside it** — wrangler renders the `[code: …]` token,
-so the wrangler pin in `scripts/ci-workflows.test.ts` reds a change to it, while the message is
-Cloudflare's own and can be reworded with nothing here going red. That step runs `pnpm exec
+Each entry is recorded off a real failure, and the step's own comment holds which token to match
+and why — a new signature is added there, not here. That step runs `pnpm exec
 wrangler` itself, so the failure arrives on its own stderr, and `tee` keeps it both in that step's
 log and in a file the report step can grep — a step cannot read the previous step's log. The
 measurement behind reading stderr rather than wrangler's own debug log: wrangler 4.150.0 driven
