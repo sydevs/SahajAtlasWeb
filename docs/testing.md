@@ -161,27 +161,27 @@ ordinary.
 
 ⚠ **The signatures are a list the step greps, read from the log the publish step captured.**
 Two are listed, each recorded off a real failure: wrangler's `Received a malformed response from
-the API`, and Cloudflare's own `An unknown error has occurred… [code: 10013]`, which arrives as
-well-formed JSON. That step runs `pnpm exec wrangler` itself, so the failure arrives on its own
+the API`, and `[code: 10013]`, Cloudflare's generic internal error, which arrives as well-formed
+JSON. **The code, never the English message beside it** — wrangler renders the `[code: …]` token,
+so the wrangler pin in `scripts/ci-workflows.test.ts` reds a change to it, while the message is
+Cloudflare's own and can be reworded with nothing here going red. That step runs `pnpm exec wrangler` itself, so the failure arrives on its own
 stderr, and `tee` keeps it both in that step's log and in a file the report step can grep — a step
 cannot read the previous step's log. The measurement behind reading stderr rather than wrangler's
 own debug log: wrangler 4.150.0 driven against a 503 stub put the message on stderr both times and
 left it out of the debug log both times, which appends asynchronously and ends before the error.
 
-⚠ **The discriminator is Cloudflare's message, not the envelope it arrives in.** Both the
-internal error and `Authentication error [code: 10000]` come through the same well-formed
-`A request to the Cloudflare API (…) failed.` wrapper, so matching that wrapper would title every
-credential fault as infrastructure. A cause the list does not name stays untitled and is treated
-as this repo's. The patterns are grepped as fixed strings, so a `[code: …]` in one is not read as
-a character class. `scripts/ci-workflows.test.ts` runs the step's own shell over three recorded
-logs — two infrastructure, one refusal — plus the no-log and refused-address cases, to pin the
-branches.
+⚠ **The discriminator is the code, not the envelope it arrives in.** The internal error and
+`Authentication error [code: 10000]` come through the same well-formed
+`A request to the Cloudflare API (…) failed.` wrapper, so a signature matching that wrapper would
+title every credential fault as infrastructure. A cause the list does not name stays untitled and
+is treated as this repo's. `scripts/ci-workflows.test.ts` runs the step's own shell over the
+recorded logs to pin the branches.
 
 ⚠ **`10013` is Cloudflare's generic "An unknown error has occurred", so it may also cover a cause
-that IS this repo's.** Nothing observed separates the two. The cost is bounded: a wrong
-classification spends re-runs capped by `ceilings.ciInfraReruns` in `sydevs/claude-workflow`,
-after which the check reaches a person anyway. Treating a repo fault as infrastructure for two
-re-runs is the cheaper error than spending a session on every Cloudflare blip.
+that IS this repo's.** Nothing observed separates the two, and the cost is bounded: a wrong
+classification spends the re-runs `ceilings.ciInfraReruns` caps in `sydevs/claude-workflow`, after
+which the check reaches a person anyway. That is the cheaper error than spending a session on
+every Cloudflare blip.
 
 Four findings from the subsystem this replaced, worth keeping so nobody re-derives them:
 

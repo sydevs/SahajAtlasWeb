@@ -419,7 +419,8 @@ jobs:
       # `deploy`, `versions deploy` or `rollback` here would move production traffic from a pull
       # request. `scripts/ci-workflows.test.ts` pins the command; `pnpm exec` pins the wrangler.
       #
-      # ⚠ The output is captured because the report step below greps it for an outage and cannot
+      # ⚠ The output is captured because the report step below greps it for an infrastructure
+      # signature and cannot
       # read this step's log. `pipefail` is what fails the step on a failed upload — the default
       # shell here is `bash -e` without it — and `tee` keeps the log where the reader is sent.
       #
@@ -568,24 +569,28 @@ jobs:
               # difference that is not prose: it is what makes the loop re-run the job rather
               # than spend a session on it.
               #
-              # ⚠ The discriminator is Cloudflare's message, never the `A request to the
-              # Cloudflare API (…) failed.` wrapper it arrives in: `Authentication error` comes
-              # through that same wrapper, so matching it would title every credential fault as
-              # infrastructure. Fixed strings, so a `[code: …]` is no character class.
+              # ⚠ Match Cloudflare's own error code, never the `A request to the Cloudflare API
+              # (…) failed.` wrapper it arrives in: `Authentication error [code: 10000]` comes
+              # through that same wrapper, so titling the wrapper would send every credential
+              # fault for a re-run. Not the English message beside the code either — wrangler
+              # renders the `[code: …]` token, so the wrangler pin in
+              # `scripts/ci-workflows.test.ts` reds a change to it, while the message is
+              # Cloudflare's own and can be reworded with nothing here going red. `-F` is what
+              # keeps the brackets literal rather than a character class.
               #
-              # shortcut: only signatures observed on a real failure are listed, so a
-              # Cloudflare-side fault nobody has recorded yet still reads as this repo's — add it
-              # to the list when one appears.
+              # shortcut: only the codes and shapes a real failure has shown are listed, and a
+              # generic 10013 that IS this repo's fault still spends the loop's re-run ceiling.
+              # Classify on Cloudflare's code namespace once a third entry appears.
               if [ "$GUARD_OUTCOME" = "failure" ]; then
                 MSG="The published address was refused as not the app Worker's — NO smoke specs ran."
                 HINT="Read the 'Refuse an address that is not the app Worker's' step: the publish named a host that is no preview of the Worker wrangler.jsonc names. A wrong --config is the usual cause."
               elif grep -qsF \
                 -e 'Received a malformed response from the API' \
-                -e 'An unknown error has occurred. If this error persists' \
+                -e '[code: 10013]' \
                 "$RUNNER_TEMP/publish.log"; then
                 TITLE=infrastructure-failure
                 MSG="Cloudflare failed the preview upload from its own side — NO smoke specs ran."
-                HINT="Not this diff: Cloudflare either answered with no API response at all or reported an internal error of its own, and no credential, --config or asset causes either. Re-run the job — for this one publish failure a re-run IS the repair. The 'Publish the preview' step carries the status, Cloudflare's own error code and any Ray ID."
+                HINT="Not this diff: Cloudflare reported the fault as its own, which no credential, --config or asset can cause. Re-run the job — for this one publish failure a re-run IS the repair. The 'Publish the preview' step carries the status and Cloudflare's own error code."
               else
                 MSG="The preview publish produced no address ($PUBLISH_OUTCOME) — NO smoke specs ran."
                 HINT="Read the 'Publish the preview' step: it is the upload's own log. Re-running repeats the upload, so a bad credential, config path or rejected asset fails identically."

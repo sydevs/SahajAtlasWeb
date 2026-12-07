@@ -832,19 +832,18 @@ describe("ci.yml's smoke report step", () => {
   })
 
   // Read off the guard's outcome rather than the log, so it must stay untitled even while an
-  // infrastructure signature is on disk. This is the branch order the text cannot pin.
-  it.each(INFRASTRUCTURE)(
-    'leaves a refused address untitled, whatever the artifacts say (%s)',
-    (_what, log) => {
-      const { annotation, status } = report(log, 'failure')
+  // infrastructure signature is on disk — the `grep` is never reached. This is the branch order
+  // the text cannot pin.
+  it('leaves a refused address untitled, whatever the artifacts say', () => {
+    const { annotation, status } = report(OUTAGE, 'failure')
 
-      expect(annotation).toMatch(/^::error::The published address was refused/)
-      expect(status).toBe(1)
-    },
-  )
+    expect(annotation).toMatch(/^::error::The published address was refused/)
+    expect(status).toBe(1)
+  })
 
-  // A bump moves the message the grep reads, and that degradation is silent — outages would go
-  // back to firing `fix-ci`.
+  // A bump moves what the grep reads, and that degradation is silent — an infrastructure red
+  // would go back to firing `fix-ci`. It reaches both signatures because wrangler renders both:
+  // its own malformed-response text, and the `[code: …]` token it wraps Cloudflare's error in.
   it('reds a wrangler bump, so the recorded logs are re-recorded against it', () => {
     expect(
       pinnedWrangler,

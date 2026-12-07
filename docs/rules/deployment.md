@@ -200,10 +200,10 @@ vulnerability on a `claude/fix-deps-` branch instead.
 ⚠ **A `wrangler` bump moves what the preview publish reads.** Since #575 `ci.yml`'s publish step
 runs `pnpm exec wrangler versions upload` itself — no `cloudflare/wrangler-action` — and takes both
 preview addresses off the lines wrangler prints, while the report step greps that step's captured
-log for Cloudflare's outage message. A green `Smoke` check proves the two address lines on every
-full-lane pull request. It proves nothing about the outage message, which only a live outage
-prints, so `scripts/ci-workflows.test.ts` reds a bump instead and the recorded failure logs are
-re-recorded against the new version.
+log for the signatures that mean Cloudflare failed the upload from its own side. A green `Smoke`
+check proves the two address lines on every full-lane pull request. It proves nothing about those
+signatures, which only a live failure prints, so `scripts/ci-workflows.test.ts` reds a bump instead
+and the recorded failure logs are re-recorded against the new version.
 
 ## Rolling production back
 
