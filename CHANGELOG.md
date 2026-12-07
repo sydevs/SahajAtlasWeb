@@ -887,6 +887,16 @@ no-referrer`.
   chunk on `sahajatlas.com`, fetched only when the row is opened, so a CSP that already allows
   the widget's `script-src` needs no change. On a phone, Share now opens as tall as its content.
 
+- **Adding a class says when one at that address already meets at that time.** ([#602]) Before
+  Send, the add-a-class flow's Check step names any listed class within about 150 m that also
+  meets at an overlapping time, each linking to its own page, and takes "It's a different class"
+  as an answer — which travels to our team in the submission, so they do not check the same pair
+  again. Place alone is not enough to raise it: one address often hosts a class on several days,
+  and those are not duplicates of each other. It is a suggestion, never a block — Send stays
+  available either way — and it shows for a new in-person class only, not for an online one or a
+  correction. The check reads classes the widget has already loaded, so it contacts nothing new
+  and your CSP needs no change.
+
 - **Visitors can add a class, or report incorrect details of one, from the widget.** ([#147])
   Every list ends with a row, "Add a class in London to the map", and on a computer the expanded
   map carries an **Add a class** button at its bottom right, above the Mapbox mark. Inline, the
@@ -1954,3 +1964,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#615]: https://github.com/sydevs/SahajAtlasWeb/pull/615
 [#620]: https://github.com/sydevs/SahajAtlasWeb/pull/620
 [#628]: https://github.com/sydevs/SahajAtlasWeb/pull/628
+[#602]: https://github.com/sydevs/SahajAtlasWeb/pull/602

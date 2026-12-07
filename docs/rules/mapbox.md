@@ -287,7 +287,7 @@ behavior.
 ## Localizing Mapbox's own control strings
 
 **The map passes no `locale` today.** "Find my location" is the place search's own option, named
-with `t('common.map.find_my_location')`, so it follows a mid-session switch. The one Mapbox
+with `t('countries.find_my_location')`, so it follows a mid-session switch. The one Mapbox
 string a visitor meets is the credits toggle's name, left in Mapbox's English on purpose:
 it labels legally required credits, not a feature (sydevs/SahajCloud#1032).
 

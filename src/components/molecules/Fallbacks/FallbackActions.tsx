@@ -86,7 +86,7 @@ export function FallbackActions({
         // one more likely to help must carry more weight than the one of last
         // resort.
         <Button color="primary" variant="flat" onClick={resetErrorBoundary}>
-          {t('common.errors.retry')}
+          {t('errors.page.retry')}
         </Button>
       )}
       {actions.contact && contact && (
@@ -121,7 +121,7 @@ export function FallbackActions({
         // would read as disabled next to a filled one. `neutral` keeps its lower
         // weight instead.
         <Button color="neutral" variant="flat" onClick={() => openReport(reportContext)}>
-          {t('common.report.title')}
+          {t('errors.report.title')}
         </Button>
       )}
     </div>

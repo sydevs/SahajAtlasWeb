@@ -8,7 +8,7 @@ import { atlasRoute, copy, expect, hostPage, rendered, test, widget } from './fi
 // expanded map it opens as a panel over the page, which stays.
 
 const COUNTRY = 'United Kingdom'
-const row = copy(en.submit.chrome.add_row_in, { place: COUNTRY })
+const row = copy(en.countries.add_class_in, { place: COUNTRY })
 const backTo = copy(en.common.chrome.back_to, { title: COUNTRY })
 
 test.describe('on a computer', () => {
@@ -40,7 +40,7 @@ test.describe('on a computer', () => {
     page,
   }) => {
     await page.goto(hostPage('full-map.html', '/gb'))
-    await widget(page).getByRole('button', { name: en.common.map.expand, exact: true }).click()
+    await widget(page).getByRole('button', { name: en.countries.expand_map, exact: true }).click()
 
     const atlas = widget(page).getByRole('dialog', { name: a11y.common.expanded_map, exact: true })
     const button = atlas.getByRole('button', { name: row, exact: true })

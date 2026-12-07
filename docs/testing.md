@@ -128,16 +128,16 @@ Read the figures off a run, never off a doc.
 The first invariant says what GREEN means. It says nothing about whose fault RED is, and "no
 preview" is not one thing. The job's last step names the cause:
 
-| cause                                                                          | what it tells the reader                                                                                                                                                                              |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a forked pull request (no credential)                                          | expected — annotated, exit 0                                                                                                                                                                          |
-| a `merge_group` entry (no PR number)                                           | expected — annotated, exit 0, so the queue completes                                                                                                                                                  |
-| a run Dependabot triggered, with a secret missing from the **Dependabot** set  | expected — annotated, exit 0; such a run never reads the Actions secrets, and its **version** updates change no bundle (`docs/rules/deployment.md` § "Deploy-side CI gates" holds what this gives up) |
-| a missing Actions secret on a same-repo PR                                     | **enter all five** — the plan step gates on every one, so a half-entered set cannot reach a build whose output a spec then blames                                                                     |
-| the publish produced no address, and Cloudflare's edge answered a non-API body | **re-run the job** — annotated `infrastructure-failure`, exit 1; the loop re-runs it without spending a session                                                                                       |
-| the publish produced no address for any other reason                           | **read the publish step** — it is the upload's own log                                                                                                                                                |
-| the address was refused                                                        | **read the guard step** — a wrong `--config` is the usual cause                                                                                                                                       |
-| anything else                                                                  | **investigate** — the plan step emitted a reason it does not know                                                                                                                                     |
+| cause                                                                         | what it tells the reader                                                                                                                                                                              |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a forked pull request (no credential)                                         | expected — annotated, exit 0                                                                                                                                                                          |
+| a `merge_group` entry (no PR number)                                          | expected — annotated, exit 0, so the queue completes                                                                                                                                                  |
+| a run Dependabot triggered, with a secret missing from the **Dependabot** set | expected — annotated, exit 0; such a run never reads the Actions secrets, and its **version** updates change no bundle (`docs/rules/deployment.md` § "Deploy-side CI gates" holds what this gives up) |
+| a missing Actions secret on a same-repo PR                                    | **enter all five** — the plan step gates on every one, so a half-entered set cannot reach a build whose output a spec then blames                                                                     |
+| the publish produced no address, and Cloudflare reported the fault as its own | **re-run the job** — annotated `infrastructure-failure`, exit 1; the loop re-runs it without spending a session                                                                                       |
+| the publish produced no address for any other reason                          | **read the publish step** — it is the upload's own log                                                                                                                                                |
+| the address was refused                                                       | **read the guard step** — a wrong `--config` is the usual cause                                                                                                                                       |
+| anything else                                                                 | **investigate** — the plan step emitted a reason it does not know                                                                                                                                     |
 
 Only the first three exit 0, and each is **stated**. An **unrecognised** reason takes the loud
 branch, on purpose, so a future one cannot inherit the softer advice.
@@ -150,26 +150,36 @@ nothing. ⚠ What the collapse must not lose is the lesson under `failed`: never
 re-run a job that will fail identically. Each row above points at the one step that can answer
 it.
 
-**That lesson has a converse.** A Cloudflare outage during the upload is the one publish failure
-a re-run _does_ repair, and until #573 the report told the reader the opposite, so the loop spent
-a `fix-ci` session on an outage no commit caused. That row's annotation is **titled**
+**That lesson has a converse.** A failure Cloudflare caused during the upload is the one publish
+failure a re-run _does_ repair, and until #573 the report told the reader the opposite, so the loop
+spent a `fix-ci` session on an outage no commit caused. That row's annotation is **titled**
 `infrastructure-failure`: the dispatcher in `sydevs/claude-workflow` classifies a red check off
 that title (`ci.infraLabel`) and re-runs the job itself, up to `ceilings.ciInfraReruns` per head,
 before handing it to a person. ⚠ **The title is a cross-repo spelling, and a one-sided rename is
 silent** — this repo would keep emitting a title nobody classifies on, and the red would look
 ordinary.
 
-⚠ **The signature is wrangler's malformed-response text, read from the log the publish step
-captured.** That step runs `pnpm exec wrangler` itself, so the failure arrives on its own stderr,
-and `tee` keeps it both in that step's log and in a file the report step can grep — a step cannot
-read the previous step's log. The measurement behind reading stderr rather than wrangler's own
-debug log: wrangler 4.150.0 driven against a 503 stub put the message on stderr both times and
-left it out of the debug log both times, which appends asynchronously and ends before the error.
+⚠ **The signatures are a list the step greps, read from the log the publish step captured.**
+Each entry is recorded off a real failure, and the step's own comment holds which token to match
+and why — a new signature is added there, not here. That step runs `pnpm exec
+wrangler` itself, so the failure arrives on its own stderr, and `tee` keeps it both in that step's
+log and in a file the report step can grep — a step cannot read the previous step's log. The
+measurement behind reading stderr rather than wrangler's own debug log: wrangler 4.150.0 driven
+against a 503 stub put the message on stderr both times and left it out of the debug log both
+times, which appends asynchronously and ends before the error.
 
-⚠ **A 5xx that arrives AS well-formed JSON stays untitled**, since what the API then answered is
-a refusal and not a malformed body — only the observed shape is classified, and an unreadable
-cause is treated as this repo's. `scripts/ci-workflows.test.ts` runs the step's own shell over
-two recorded logs, one of each kind, to pin the branches.
+⚠ **The discriminator is the code, not the envelope it arrives in.** The internal error and
+`Authentication error [code: 10000]` come through the same well-formed
+`A request to the Cloudflare API (…) failed.` wrapper, so a signature matching that wrapper would
+title every credential fault as infrastructure. A cause the list does not name stays untitled and
+is treated as this repo's. `scripts/ci-workflows.test.ts` runs the step's own shell over the
+recorded logs to pin the branches.
+
+⚠ **`10013` is Cloudflare's generic "An unknown error has occurred", so it may also cover a cause
+that IS this repo's.** Nothing observed separates the two, and the cost is bounded: a wrong
+classification spends the re-runs `ceilings.ciInfraReruns` caps in `sydevs/claude-workflow`, after
+which the check reaches a person anyway. That is the cheaper error than spending a session on
+every Cloudflare blip.
 
 Four findings from the subsystem this replaced, worth keeping so nobody re-derives them:
 
@@ -792,11 +802,14 @@ This mirrors WeMeditateWeb. The unit lane runs in the `node` environment by defa
 `jsdom` **is** a devDependency, pinned to the `27.x` line. The lane's default environment stays
 `node` regardless.
 
-⚠ **What holds that pin is the SHAPE of jsdom 30's range, not its lower bound** (#593). 30+ needs
-`^22.22.2 || ^24.15.0 || >=26.0.0` — bounded per major line — while `engines.node` here declares
-`^22.23.4 || >=24.22.1`, whose upper half is open-ended and admits an engine jsdom 30 refuses:
-Node 25.
-The lower bound stopped being the argument when #593 raised the floor past `22.22.2`.
+⚠ **The argument that held that pin no longer bites, and the pin is now unexamined rather than
+justified** (#593, #624). jsdom 30+ needs `^22.22.2 || ^24.15.0 || >=26.0.0`, bounded per major
+line. What blocked it was this repo's own `engines.node` leaving its upper half open-ended, which
+admitted an engine jsdom 30 refuses: Node 25. #624 raised that declaration to payload 3.94.2's
+own range, bounded per line, and `semver.subset` now puts it wholly inside jsdom 30's — measured,
+where the old one fell outside. The lower bound stopped being the argument when #593 raised the
+floor past `22.22.2`. **So nothing here now refuses jsdom 30.** Whether to take it is a separate
+call on its own evidence, and this paragraph is no longer a reason to decline.
 
 A spec opts in per file with a `// @vitest-environment jsdom` docblock on line 1, keeping the fast
 path fast. ⚠ **Re-measure before quoting either half of this trade — nothing checks these two
@@ -1085,8 +1098,13 @@ in CI, so this narrows the inner loop, not the gate.
 
 **What holds the budget is the selection's width, and `scripts/select-unit-specs.test.ts` pins
 that**: the widest edit in the tree, exhaustively through the real composition, at 29 against a
-ceiling of 29 — no headroom, so the next spec reading a repo file through `repo-source` trips it,
-and the answer is to time the hook and ratchet, never to drop a spec. ⚠ **Two PRs can trip it
+ceiling of 29 — no headroom, so the next spec the widest edit selects trips it, and the answer is
+to time the hook and ratchet, never to drop a spec. ⚠ **A spec reading a repo file is not that
+spec**, and this file said it was until #624. The widest edit is `src/hooks/use-locale.ts` at 29;
+`src/test-support/repo-source.ts`, which every `readRepoSource` adopter names, sits at 24, and
+the two selections are **disjoint** — measured, zero overlap — so an adopter grows the reader's
+width and leaves the ceiling untouched. ⚠ **The reader's 24 is the figure that rots**, since it
+grows per adopter and nothing asserts it; the pin holds the 29. ⚠ **Two PRs can trip it
 without either one doing so alone**: #322's `mobile-zoom.test.ts` and #324's `attribution.test.ts`
 each took a slot, and the pin went red on the merge rather than on either branch, as #556's
 `use-locate.test.tsx` and #555's `shared.search-pick.test.tsx` did again — each side measured 24,

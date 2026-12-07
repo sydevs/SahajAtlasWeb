@@ -56,8 +56,16 @@ move ran one site at a time, and the app's own cutover was split from building i
   (2026-10-13) reported the two this repo pinned that day, `nodejs@22.17.0, pnpm@9.15.0`,
   though its own defaults are newer.
   ⚠ **The image preinstalls one release per Node line** — `22.23.4` and `24.22.1`, its default,
-  read 2026-12-03 — and fetches any other `.node-version` names. `.node-version` holds the
+  read 2026-12-03 — and fetches any other `.node-version` names. `.node-version` held the
   preinstalled `22.23.4` for that reason (#593), so a bump wants that list re-read first.
+  ⚠ **#624 traded that away, and the list has NOT been re-read since.** `payload@3.94.2` needs
+  `^22.23.5 || ^24.22.3 || >=26.13.1`, and `.npmrc`'s `engine-strict` fails an install rather
+  than warning, so `22.23.4` stopped being installable at all: `.node-version` is `22.23.5`, a
+  release the image above fetches. Both costs are unmeasured — the fetch this pin existed to
+  avoid, and whether a newer image now preinstalls `22.23.5`. ⚠ The image's **default**,
+  `24.22.1`, is also a release the tree refuses, so a build path that falls back to it fails its
+  install instead of warning. Re-read the preinstalled list when something next touches this,
+  and date it.
   ⚠ **Its branch rules take only a literal branch name or a lone `*`.** The API refuses
   `gh-readonly-queue/*` and `mockup/*` with `12002 Invalid request body`, although the docs
   show prefix wildcards — so merge-queue and mockup branches do start preview builds here, which
@@ -200,10 +208,10 @@ vulnerability on a `claude/fix-deps-` branch instead.
 ⚠ **A `wrangler` bump moves what the preview publish reads.** Since #575 `ci.yml`'s publish step
 runs `pnpm exec wrangler versions upload` itself — no `cloudflare/wrangler-action` — and takes both
 preview addresses off the lines wrangler prints, while the report step greps that step's captured
-log for Cloudflare's outage message. A green `Smoke` check proves the two address lines on every
-full-lane pull request. It proves nothing about the outage message, which only a live outage
-prints, so `scripts/ci-workflows.test.ts` reds a bump instead and the recorded failure logs are
-re-recorded against the new version.
+log for the signatures that mean Cloudflare failed the upload from its own side. A green `Smoke`
+check proves the two address lines on every full-lane pull request. It proves nothing about those
+signatures, which only a live failure prints, so `scripts/ci-workflows.test.ts` reds a bump instead
+and the recorded failure logs are re-recorded against the new version.
 
 ## Rolling production back
 

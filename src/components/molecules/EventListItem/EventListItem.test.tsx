@@ -58,8 +58,8 @@ describe('EventListItem', () => {
         </MemoryRouter>,
       )
 
-    expect(render()).toContain('event.display.distance_away')
-    expect(render(false)).not.toContain('event.display.distance_away')
+    expect(render()).toContain('search.results.distance_away')
+    expect(render(false)).not.toContain('search.results.distance_away')
   })
 
   // The tag alone reads "7.5 mi".

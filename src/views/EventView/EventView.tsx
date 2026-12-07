@@ -154,7 +154,7 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
                   color="primary"
                   description={
                     <>
-                      {t('common.feedback.confirmed_body')}
+                      {t('event.feedback.confirmed_body')}
                       {onwardHref && (
                         <Link className="mt-1 block underline" href={onwardHref}>
                           {t('common.chrome.see_nearby')}
@@ -165,7 +165,7 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
                   icon={<Check size={18} />}
                   role="status"
                   size="sm"
-                  title={t('common.feedback.confirmed_title')}
+                  title={t('event.feedback.confirmed_title')}
                   onClose={dismissFeedback}
                 />
               )}

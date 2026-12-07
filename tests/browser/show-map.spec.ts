@@ -22,8 +22,8 @@ test('on a long list, Show map shows once the map has gone and stays to the end'
 
   const atlas = widget(page)
   const map = atlas.locator('canvas.mapboxgl-canvas')
-  const show = atlas.getByRole('button', { name: en.common.map.show, exact: true })
-  const lastRow = atlas.getByRole('link', { name: new RegExp(en.submit.chrome.add_row) })
+  const show = atlas.getByRole('button', { name: en.countries.show_map, exact: true })
+  const lastRow = atlas.getByRole('link', { name: new RegExp(en.countries.add_class) })
 
   await expect(map).toBeVisible()
   await expect(show).toHaveCount(0)

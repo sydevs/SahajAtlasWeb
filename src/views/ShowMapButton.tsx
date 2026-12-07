@@ -43,7 +43,7 @@ export function ShowMapButton({
       onClick={onClick}
     >
       <MapIcon aria-hidden size={18} />
-      {t('common.map.show')}
+      {t('countries.show_map')}
     </Button>
   )
 

@@ -45,7 +45,7 @@ test('browsing the expanded map moves the URL and the drawers, and Back retraces
   await page.goto(hostPage('full-map.html'))
 
   // The drawer stack lives in the expanded map; inline, the same views sit in the page.
-  await widget(page).getByRole('button', { name: en.common.map.expand, exact: true }).click()
+  await widget(page).getByRole('button', { name: en.countries.expand_map, exact: true }).click()
 
   // The map's own dialog, not the panel inside it: both are dialogs, and the panel carries the
   // page's name (#560).
@@ -86,7 +86,7 @@ test('browsing the expanded map moves the URL and the drawers, and Back retraces
 // the page, and leaves the visitor on the place they had reached.
 test('Escape closes the expanded map rather than going back', async ({ page }) => {
   await page.goto(hostPage('full-map.html'))
-  await widget(page).getByRole('button', { name: en.common.map.expand, exact: true }).click()
+  await widget(page).getByRole('button', { name: en.countries.expand_map, exact: true }).click()
 
   const expanded = widget(page).getByRole('dialog', {
     name: a11y.common.expanded_map,
@@ -160,9 +160,9 @@ test('the online classes are headed by their own name, and Back names where it l
   await page.goto(hostPage('full-map.html'))
 
   const atlas = widget(page)
-  const online = atlas.getByRole('heading', { name: en.online.page_title, exact: true })
+  const online = atlas.getByRole('heading', { name: en.countries.online_page_title, exact: true })
 
-  await atlas.getByRole('link', { name: new RegExp(`^${en.online.title}`) }).click()
+  await atlas.getByRole('link', { name: new RegExp(`^${en.countries.online_title}`) }).click()
   await expect.poll(() => atlasRoute(page)).toBe('/search?format=online')
   await expect(online).toBeVisible()
 
@@ -172,7 +172,7 @@ test('the online classes are headed by their own name, and Back names where it l
     .click()
   await expect.poll(() => atlasRoute(page)).not.toContain('/search')
 
-  await backTo(atlas, en.online.title).click()
+  await backTo(atlas, en.countries.online_title).click()
   await expect(online).toBeVisible()
 
   await atlas

@@ -603,6 +603,9 @@ describe('the Node release every lane installs', () => {
   // `engines.node` in the tree is the install's to hold: `.npmrc`'s `engine-strict` fails it on a
   // release any of them refuses, naming the package, where pnpm otherwise only warns (#598). A pin
   // the declaration admits and a dependency refuses therefore reds every lane's install, not this.
+  // ⚠ One coupling is held elsewhere, because no install can see it: a declaration that merely
+  // ADMITS a release the tree refuses installs green until a pin names one, so
+  // `src/config/api/payload-pins.test.ts` holds this one inside `payload`'s own range (#624).
   it('names a release that satisfies the engines.node package.json declares', () => {
     const declared: string = readPackage().engines.node
 
@@ -730,6 +733,17 @@ describe("ci.yml's smoke report step", () => {
   ].join('\n')
 
   /**
+   * Cloudflare reporting the fault as its own, through the same well-formed JSON wrapper the
+   * refusal below arrives in — copied out of PR #628's Smoke job, run `47540596705`, which spent
+   * one of that head's `fix-ci` passes on it.
+   */
+  const INTERNAL = [
+    '\u001b[31m\u2718 \u001b[41;31m[\u001b[41;97mERROR\u001b[41;31m]\u001b[0m \u001b[1mA request to the Cloudflare API (/accounts/***/workers/scripts/sahajatlas-web/assets-upload-session) failed.\u001b[0m',
+    '',
+    '  An unknown error has occurred. If this error persists, please file a report in workers-sdk (\u001b[4mhttps://github.com/cloudflare/workers-sdk/issues\u001b[0m) or reach out to your account team. [code: 10013]',
+  ].join('\n')
+
+  /**
    * A publish failure this repo caused: the API answered, in well-formed JSON, that it refused.
    * Recorded the same way, against a stub answering 403 with an `errors` array.
    */
@@ -738,6 +752,12 @@ describe("ci.yml's smoke report step", () => {
     '',
     '  Authentication error [code: 10000]',
   ].join('\n')
+
+  /** Every signature the step titles, one per shape a real failure has been seen in. */
+  const INFRASTRUCTURE: [string, string][] = [
+    ['a body that was no API response', OUTAGE],
+    ["Cloudflare's own internal error", INTERNAL],
+  ]
 
   /**
    * Runs the step as the default shell runs it, over the publish log the step greps. A `null`
@@ -768,12 +788,15 @@ describe("ci.yml's smoke report step", () => {
   // ⚠ The title is the loop's own value, `ci.infraLabel` in sydevs/claude-workflow's
   // `loop-config.json`, which nothing here can read. A one-sided rename leaves this repo
   // emitting a title the dispatcher no longer classifies on, and the red looks ordinary.
-  it('titles a Cloudflare outage as infrastructure, and still fails the job', () => {
-    const { annotation, status } = report(OUTAGE)
+  it.each(INFRASTRUCTURE)(
+    'titles a Cloudflare-side failure as infrastructure, and still fails the job (%s)',
+    (_what, log) => {
+      const { annotation, status } = report(log)
 
-    expect(annotation).toMatch(/^::error title=infrastructure-failure::/)
-    expect(status).toBe(1)
-  })
+      expect(annotation).toMatch(/^::error title=infrastructure-failure::/)
+      expect(status).toBe(1)
+    },
+  )
 
   // The publish step writes the log and the report step greps it, and the two name one path in
   // two places. A drift between them is silent: the grep would find nothing, and every outage
@@ -788,12 +811,15 @@ describe("ci.yml's smoke report step", () => {
     expect(script).toContain(`"${match(publish, /^\s*LOG="(\S+)"$/m)}"`)
   })
 
-  it('tells the reader a re-run repairs an outage, never that it fails identically', () => {
-    const { annotation } = report(OUTAGE)
+  it.each(INFRASTRUCTURE)(
+    'tells the reader a re-run repairs it, never that it fails identically (%s)',
+    (_what, log) => {
+      const { annotation } = report(log)
 
-    expect(annotation).not.toContain('fails identically')
-    expect(annotation).toContain('re-run IS the repair')
-  })
+      expect(annotation).not.toContain('fails identically')
+      expect(annotation).toContain('re-run IS the repair')
+    },
+  )
 
   // An unreadable cause is this repo's until something proves otherwise, which is why the
   // no-log case belongs beside the one the API refused in JSON.
@@ -809,7 +835,8 @@ describe("ci.yml's smoke report step", () => {
   })
 
   // Read off the guard's outcome rather than the log, so it must stay untitled even while an
-  // outage's signature is on disk. This is the branch order the text cannot pin.
+  // infrastructure signature is on disk — the `grep` is never reached. This is the branch order
+  // the text cannot pin.
   it('leaves a refused address untitled, whatever the artifacts say', () => {
     const { annotation, status } = report(OUTAGE, 'failure')
 
@@ -817,12 +844,13 @@ describe("ci.yml's smoke report step", () => {
     expect(status).toBe(1)
   })
 
-  // A bump moves the message the grep reads, and that degradation is silent — outages would go
-  // back to firing `fix-ci`.
-  it('reds a wrangler bump, so the outage fixture is re-recorded against it', () => {
+  // A bump moves what the grep reads, and that degradation is silent — an infrastructure red
+  // would go back to firing `fix-ci`. It reaches both signatures because wrangler renders both:
+  // its own malformed-response text, and the `[code: …]` token it wraps Cloudflare's error in.
+  it('reds a wrangler bump, so the recorded logs are re-recorded against it', () => {
     expect(
       pinnedWrangler,
-      'wrangler moved: re-record the outage fixture against it, then move this pin',
+      'wrangler moved: re-record the logs above against it, then move this pin',
     ).toBe('4.150.0')
   })
 })

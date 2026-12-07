@@ -22,7 +22,7 @@ The widget has its own demo page, `demo.html`.
 
 **[`docs/embedding.md`](docs/embedding.md) is the integrator guide** — the
 complete, host-facing reference. Send anyone installing the widget there. It
-covers the snippet and origin, all six script-URL parameters, sizing in map
+covers the snippet and origin, all seven script-URL parameters, sizing in map
 and map-less modes, the URL shape, the full Content-Security-Policy contract
 with each directive's failure mode, the browser floor, what the widget does
 and does not do to your page, and a troubleshooting table.

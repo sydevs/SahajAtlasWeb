@@ -178,19 +178,19 @@ export function RegionView({ slug }: { slug: string }) {
               // belongs to the clause, not to the body. The link is a block, and wants no
               // leading space.
               <>
-                {t('common.feedback.denied_body')}
+                {t('event.feedback.denied_body')}
                 {isEmpty ? (
                   <Link className="mt-1 block underline" href={searchPath()}>
                     {t('common.chrome.see_nearby')}
                   </Link>
                 ) : (
-                  ` ${t('common.feedback.below')}`
+                  ` ${t('event.feedback.below')}`
                 )}
               </>
             }
             role="status"
             size="sm"
-            title={t('common.feedback.denied_title')}
+            title={t('event.feedback.denied_title')}
             onClose={dismissFeedback}
           />
         )}
@@ -209,7 +209,7 @@ export function RegionView({ slug }: { slug: string }) {
               <ListItem
                 count={region.onlineEvents.length}
                 href={`${childRoute(region.path, 'online')}${filterSearch}`}
-                label={t('online.title')}
+                label={t('countries.online_title')}
               />
             )}
             {/* Sub-regions (venues/centres, child areas) then this region's own located
