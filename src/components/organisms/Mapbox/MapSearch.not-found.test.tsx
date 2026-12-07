@@ -9,20 +9,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MapSearch } from './MapSearch'
 
 /**
- * jsdom, because the subject is a re-render over time: an answer, a pause, and the keystrokes in
- * between. The geocoder is a custom element that cannot mount here, so a stub hands the test the
+ * jsdom, because the subject is a re-render over time: the keystrokes, and the answers between
+ * them. The geocoder is a custom element that cannot mount here, so a stub hands the test the
  * two callbacks the real one calls.
  */
 
 const geocoder = vi.hoisted(() => ({
   suggest: (_: unknown) => {},
   change: (_: string) => {},
+  fail: () => {},
 }))
 
 vi.mock('@mapbox/search-js-react', () => ({
-  Geocoder: (props: { onSuggest: (r: unknown) => void; onChange: (v: string) => void }) => {
+  Geocoder: (props: {
+    onSuggest: (r: unknown) => void
+    onChange: (v: string) => void
+    onSuggestError: () => void
+  }) => {
     geocoder.suggest = props.onSuggest
     geocoder.change = props.onChange
+    geocoder.fail = props.onSuggestError
 
     return null
   },
@@ -40,7 +46,9 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
 vi.mock('@/config/api', () => ({ default: {}, clientQuery: () => ({ queryKey: ['client'] }) }))
 
 const NOT_FOUND = 'errors.page.not_found_region'
+const SEARCHING = 'search.chrome.searching'
 const nothing = { features: [] } as unknown as GeocodingResponse
+const rows = { features: [{}] } as unknown as GeocodingResponse
 
 let host: HTMLElement
 const status = () => host.querySelector('[role="status"]')?.textContent ?? ''
@@ -54,7 +62,6 @@ function Host() {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers()
   host = document.createElement('div')
   document.body.append(host)
   act(() =>
@@ -67,41 +74,51 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  vi.useRealTimers()
   host.remove()
 })
 
 const type = (text: string) => act(() => geocoder.change(text))
-const answerNothing = () => act(() => geocoder.suggest(nothing))
-const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+const answer = (response: GeocodingResponse) => act(() => geocoder.suggest(response))
+const fail = () => act(() => geocoder.fail())
 
-describe('MapSearch — "We couldn\'t find that place"', () => {
-  it('says so only once the empty answer has stood for a typing pause', () => {
+describe('MapSearch — the answer line under the field', () => {
+  it('says "Searching…" while the first search runs, and "couldn\'t find" when it finds nothing', () => {
     type('Xqzv')
-    answerNothing()
-    wait(299)
-    expect(status()).toBe('')
+    expect(status()).toBe(SEARCHING)
 
-    wait(1)
+    answer(nothing)
     expect(status()).toBe(NOT_FOUND)
   })
 
-  it('says nothing for an empty answer the next keystroke replaces', () => {
-    type('Xq')
-    answerNothing()
-    wait(150)
-    type('Xqz')
-    wait(300)
+  // The defect this line exists to remove: each keystroke took the not-found line away and put it
+  // back when its answer came, so everything under the field jumped as the visitor typed.
+  it('keeps its place as typing goes on after an empty answer, swapping only its words', () => {
+    type('Xqzv')
+    answer(nothing)
+    type('Xqzvy')
+
+    expect(status()).toBe(SEARCHING)
+
+    answer(nothing)
+    expect(status()).toBe(NOT_FOUND)
+  })
+
+  // The geocoder keeps its rows on screen while the next keystroke's search runs.
+  it('stays out of the way of a list that has rows', () => {
+    type('Lond')
+    answer(rows)
+    type('Londo')
 
     expect(status()).toBe('')
   })
 
-  it('withdraws the answer as soon as the text changes', () => {
+  it('says nothing for an empty field or a failed search', () => {
     type('Xqzv')
-    answerNothing()
-    wait(300)
-    type('Xqzvy')
+    type('')
+    expect(status()).toBe('')
 
+    type('Xqzv')
+    fail()
     expect(status()).toBe('')
   })
 })
@@ -110,8 +127,7 @@ describe('MapSearch — putting the answer away', () => {
   const wrapper = () => host.querySelector('[role="status"]')?.parentElement as HTMLElement
   const settle = () => {
     type('Xqzv')
-    answerNothing()
-    wait(300)
+    answer(nothing)
   }
 
   it('puts it away when focus leaves the field, and shows it again on return', () => {
@@ -130,7 +146,7 @@ describe('MapSearch — putting the answer away', () => {
     expect(status()).toBe(NOT_FOUND)
   })
 
-  it('puts it away on Escape, and brings it back on the next keystroke that still finds nothing', () => {
+  it('puts it away on Escape, and brings it back on the next keystroke', () => {
     settle()
     act(() => {
       wrapper().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
@@ -138,8 +154,8 @@ describe('MapSearch — putting the answer away', () => {
     expect(status()).toBe('')
 
     type('Xqzvy')
-    answerNothing()
-    wait(300)
+    expect(status()).toBe(SEARCHING)
+    answer(nothing)
     expect(status()).toBe(NOT_FOUND)
   })
 })

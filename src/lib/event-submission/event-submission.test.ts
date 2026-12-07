@@ -121,6 +121,21 @@ describe('featureToPlace', () => {
       countryId: 'dXJuOm1ieHBsYzpCRQ',
     })
   })
+
+  // A building with no house number is picked as its street, which must still read as a street:
+  // a class with none shows only its town and offers no directions.
+  it('takes a picked street as the street line', () => {
+    const street = {
+      ...addressFeature,
+      properties: {
+        ...addressFeature.properties,
+        feature_type: 'street',
+        name: 'Katharine Street',
+      },
+    } as GeocodingFeature
+
+    expect(featureToPlace(street)).toMatchObject({ street: 'Katharine Street', city: 'London' })
+  })
 })
 
 describe('a new listing', () => {
