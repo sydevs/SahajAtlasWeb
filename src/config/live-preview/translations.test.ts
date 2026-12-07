@@ -3,7 +3,7 @@ import i18next from 'i18next'
 
 import livePreview, { LIVE_PREVIEW_INACTIVE } from './protocol'
 import { keyMarks, startTranslationsPreview } from './translations'
-import { readMarks, stripMarks } from './translation-preview'
+import { liveStrings, readMarks, stripMarks } from './translation-preview'
 
 import { TRANSLATION_SELECT } from '@/config/api/fetch'
 
@@ -11,6 +11,38 @@ vi.mock('./translation-preview', async (original) => ({
   ...(await original<typeof import('./translation-preview')>()),
   createTranslationHighlighter: () => ({ focus: () => 0 }),
 }))
+
+describe('the strings a translations preview takes from the form', () => {
+  // The source's own spec substitutes a hand-written select, so only this repo can assert that
+  // the tabs SahajCloud's server reads — `emails`, `seo`, `event.auto_title` — never reach a
+  // preview bundle.
+  it('keeps only the tabs the widget reads', () => {
+    const data = {
+      id: 1,
+      _status: 'draft',
+      countries: { title: 'Cours gratuits' },
+      emails: { confirmation_subject: 'Inscrit' },
+      seo: { root_title: 'Atlas' },
+      event: {
+        display: { register_now: "S'inscrire" },
+        auto_title: { morning: 'Matin' },
+      },
+    }
+
+    expect(liveStrings(data, TRANSLATION_SELECT)).toEqual({
+      countries: { title: 'Cours gratuits' },
+      event: { display: { register_now: "S'inscrire" } },
+    })
+  })
+
+  it('leaves an empty field to the fallback the fetched bundle already holds', () => {
+    const data = { countries: { title: '', locating: ' ', near_city: 'Près' } }
+
+    expect(liveStrings(data, TRANSLATION_SELECT)).toEqual({
+      countries: { near_city: 'Près' },
+    })
+  })
+})
 
 describe('the key mark on every translated string', () => {
   const marked = async () => {
