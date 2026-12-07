@@ -851,6 +851,17 @@ no-referrer`.
 
 ### Added
 
+- **A venue can be found by the building’s name.** ([#601]) "Address of the venue", in the
+  add-a-class and correction panel, offered street addresses only, so typing a place a visitor
+  knows — "Vancouver Central Library" — found nothing. Buildings now appear beside the addresses
+  in the same list, with the same keyboard and Escape behaviour; picking one fills in that
+  building's street address, its name where the visitor has not typed one, and the building's own
+  position as the class's map point. **No host policy changes**: the suggestions come from a second
+  Mapbox search service on the origin `api.mapbox.com` your `connect-src` already names. Nothing
+  else from the building search is stored, submitted or kept in the browser. A building with no street address says so and picks nothing. In every place
+  search box, "Searching…" now holds the spot of "We couldn't find that place." while a search
+  runs, so the panel no longer jumps as a visitor types on after an empty answer.
+
 - **Online classes show on the map, and classes with no exact place get a marker of their own.**
   ([#592]) An online class stands at its city's own point, as SahajCloud geocodes it (or the
   nearest place above it that has one); a place's online classes are one round marker with a screen glyph,
@@ -1819,6 +1830,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#492]: https://github.com/sydevs/SahajAtlasWeb/pull/492
 [#485]: https://github.com/sydevs/SahajAtlasWeb/pull/485
 [#592]: https://github.com/sydevs/SahajAtlasWeb/pull/592
+[#601]: https://github.com/sydevs/SahajAtlasWeb/pull/601
 [#483]: https://github.com/sydevs/SahajAtlasWeb/pull/483
 [#478]: https://github.com/sydevs/SahajAtlasWeb/pull/478
 [#469]: https://github.com/sydevs/SahajAtlasWeb/pull/469

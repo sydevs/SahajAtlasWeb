@@ -114,4 +114,70 @@ test.describe('on a map-less embed', () => {
     ).not.toEqual([])
     expect([...new Set(mapbox.map((url) => new URL(url).hostname))]).toEqual(['api.mapbox.com'])
   })
+
+  // Buildings reach the geocoder's own list through `componentOptions.customSearch`, a property
+  // of the custom element itself (#587). Nothing but a browser holds this: a unit spec has to
+  // stand the element in, so only here is the real one asked to merge and render our features,
+  // and only here does a pick travel its listbox, its retrieve and our lookup end to end.
+  test('offers a building, and stores the street address it resolves to', async ({ page }) => {
+    const mapbox: string[] = []
+
+    page.on('request', (request) => {
+      if (new URL(request.url()).hostname.endsWith('.mapbox.com')) mapbox.push(request.url())
+    })
+    await page.goto(hostPage('sidebar-mapless.html', '/add'))
+
+    const atlas = widget(page)
+    const address = atlas.getByPlaceholder(en.submit.where.address_placeholder)
+
+    await expect(address).toBeVisible()
+    await address.fill('Balham Library')
+
+    // Drawn from the suggestion's own `name`, in the geocoder's one list beside the addresses.
+    const building = atlas.getByRole('option', { name: /Balham Library/ })
+
+    await expect(building).toBeVisible()
+    // By the keyboard, not a click: a building sits in the geocoder's own listbox, so its arrow
+    // keys and Enter must reach one exactly as they reach an address.
+    await address.press('ArrowDown')
+    await expect(building).toHaveAttribute('aria-selected', 'true')
+    await address.press('Enter')
+
+    // The card reads the STREET ADDRESS, never the building: Mapbox allows storing only what a
+    // permanent Geocoding lookup answered.
+    await expect(atlas.getByText('16 Ramsden Road, London SW12 9BS, United Kingdom')).toBeVisible()
+    // The name the visitor picked it by fills "Name of the building", which they can still edit
+    // (owner decision, #601).
+    await expect(atlas.getByLabel(new RegExp(en.submit.where.venue_name_label))).toHaveValue(
+      'Balham Library',
+    )
+
+    // The typed search is permanent already, so the pick's own lookup is the one asking for the
+    // building's address text rather than what the visitor typed.
+    const picked = mapbox
+      .map((url) => new URL(url))
+      .filter(
+        (url) =>
+          url.pathname.startsWith('/search/geocode/v6/') &&
+          url.searchParams.get('q')?.includes('SW12 9BS'),
+      )
+
+    expect(picked, 'the pick was looked up once').toHaveLength(1)
+    expect(picked[0].searchParams.get('permanent')).toBe('true')
+    expect(picked[0].searchParams.get('types')).toBe('address')
+
+    // One session token covers the whole focus-to-pick, which is how Search Box is billed.
+    const sessions = mapbox
+      .filter((url) => new URL(url).pathname.startsWith('/search/searchbox/v1/'))
+      .map((url) => new URL(url).searchParams.get('session_token'))
+
+    expect(sessions.length).toBeGreaterThan(0)
+    expect([...new Set(sessions)]).toHaveLength(1)
+    // The pick retrieves the building's own point in that same session (owner decision, #601).
+    expect(
+      mapbox.filter((url) => new URL(url).pathname.startsWith('/search/searchbox/v1/retrieve/')),
+    ).toHaveLength(1)
+    // The suggestions add no origin a host would have to allow.
+    expect([...new Set(mapbox.map((url) => new URL(url).hostname))]).toEqual(['api.mapbox.com'])
+  })
 })
