@@ -15,7 +15,10 @@ experience, with a country → region → area → venue → event hierarchy.
   or execute packages — a hook blocks them. `npm view` and `npm why` are fine. They only
   read the registry. `.npmrc` sets `engine-strict=true`, so an install on a Node release that
   any `engines.node` in the tree refuses fails, naming the package, instead of warning (#598).
-  The install is that gate, so no spec duplicates it. ⚠ `pnpm install --force` skips the check.
+  The install is that gate for a pin, so no spec duplicates it. ⚠ It never sees a declaration
+  that merely ADMITS a refused release, which installs green until a pin names one — so
+  `src/config/api/payload-pins.test.ts` holds this repo's own declaration inside `payload`'s
+  range (#624). ⚠ `pnpm install --force` skips the check.
 - **Run `git` from the project root.** Do not chain `cd <project> && git …` or use
   `git -C <path> …`. A hook blocks both forms.
 - **Prefer an MCP tool over `WebFetch`** when an MCP server covers the source. Use the
