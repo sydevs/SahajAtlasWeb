@@ -2,43 +2,15 @@ import { afterEach, describe, it, expect, vi } from 'vitest'
 import i18next from 'i18next'
 
 import livePreview, { LIVE_PREVIEW_INACTIVE } from './protocol'
-import { keyMarks, liveStrings, startTranslationsPreview } from './translations'
-import { readMarks, stripMarks } from './translation-marks'
+import { keyMarks, startTranslationsPreview } from './translations'
+import { readMarks, stripMarks } from './translation-preview'
 
 import { TRANSLATION_SELECT } from '@/config/api/fetch'
 
-vi.mock('./translation-highlight', () => ({
-  createTranslationHighlighter: () => ({ destroy: () => {}, focus: () => 0 }),
+vi.mock('./translation-preview', async (original) => ({
+  ...(await original<typeof import('./translation-preview')>()),
+  createTranslationHighlighter: () => ({ focus: () => 0 }),
 }))
-
-describe('the strings a translations preview takes from the form', () => {
-  it('keeps only the tabs the widget reads', () => {
-    const data = {
-      id: 1,
-      _status: 'draft',
-      countries: { title: 'Cours gratuits' },
-      emails: { confirmation_subject: 'Inscrit' },
-      seo: { root_title: 'Atlas' },
-      event: {
-        display: { register_now: "S'inscrire" },
-        auto_title: { morning: 'Matin' },
-      },
-    }
-
-    expect(liveStrings(data, TRANSLATION_SELECT)).toEqual({
-      countries: { title: 'Cours gratuits' },
-      event: { display: { register_now: "S'inscrire" } },
-    })
-  })
-
-  it('leaves an empty field to the fallback the fetched bundle already holds', () => {
-    const data = { countries: { title: '', locating: ' ', near_city: 'Près' } }
-
-    expect(liveStrings(data, TRANSLATION_SELECT)).toEqual({
-      countries: { near_city: 'Près' },
-    })
-  })
-})
 
 describe('the key mark on every translated string', () => {
   const marked = async () => {

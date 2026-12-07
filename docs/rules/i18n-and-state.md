@@ -93,12 +93,13 @@ paths:
   for, in a translator's words — never a component, a hook or an issue number.
 - **A translations preview session marks every string with its key**
   (`config/live-preview/translations.ts`). An i18next post-processor appends the key in
-  zero-width characters (`translation-marks.ts`), and focusing a row in SahajCloud outlines every
-  place that key is shown (`translation-highlight.ts`). The same session merges the form's
+  zero-width characters, and focusing a row in SahajCloud outlines every place that key is shown
+  (both in `translation-preview.ts`). The same session merges the form's
   unsaved words over the fetched bundle as the translator types. ⚠ Standalone-only, like the rest
   of `config/live-preview/`: a mark makes an empty string non-empty, so marked copy must never
-  reach a host page (`Widget.standalone.test.ts`). The marks are one protocol with SahajCloud and
-  WeMeditateWeb, kept as identical copies rather than a package.
+  reach a host page (`Widget.standalone.test.ts`). ⚠ `translation-preview.ts` is a
+  `contractSync` copy of SahajCloud's `src/lib/livePreview/translationPreview.ts`: change it there,
+  never here, and its behaviour is tested there too (sydevs/SahajCloud#1359).
 - **One namespace, nested keys** (`event.display.chip_today`). i18next resolves the
   nesting natively, so there is no `common`/`events` split any more and every hook
   call is a bare `useTranslation()`.
