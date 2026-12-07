@@ -2,11 +2,11 @@
   "$comment": "Written by `pnpm types:cms` (scripts/sync-cms-types.mjs). Never edit by hand. `commit` is the SahajCloud commit these files were fetched at. It moves only when a generated file does, so a later commit that changed no type is not recorded.",
   "repository": "https://github.com/sydevs/SahajCloud",
   "ref": "feat/region-shapes",
-  "commit": "fd00efcdcd361cea5312f38a4cabf2ae89b7a9b6",
+  "commit": "174227eeb95122501e3ac248e3b662b1ea146f41",
   "files": {
     "payload-types.ts": {
       "upstream": "src/payload-types.ts",
-      "sha256": "011f4a98456f030c3027c99228091a1d616681660229e63a5e68fe4863caff11"
+      "sha256": "379ed0b1dc859b49c2118853cee20f8cdef76fa64808ca397cfbad69fd816fea"
     },
     "response-types.ts": {
       "upstream": "src/collections/Events/endpoints/responseTypes.ts",

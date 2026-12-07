@@ -59,7 +59,8 @@ export const featureToPlace = (feature: GeocodingFeature): PickedPlace => {
   return {
     mapboxId: properties?.mapbox_id,
     label: properties?.full_address || properties?.name || '',
-    street: type === 'address' ? properties?.name : context.address?.name,
+    // A street is picked whole for a building with no house number (`buildingStreetAddress`).
+    street: type === 'address' || type === 'street' ? properties?.name : context.address?.name,
     postCode: context.postcode?.name,
     city: type === 'place' ? properties?.name : (context.place?.name ?? context.locality?.name),
     region: region?.region_code_full,

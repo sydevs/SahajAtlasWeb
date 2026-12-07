@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react'
 
 import { type PossibleDuplicate, CheckStep, revertRow } from './CheckStep'
+import { CONTACT_MAX } from './fields'
 import { DetailsStep } from './DetailsStep'
 import { useChecksReady, useListingChecks } from './use-checks'
 import { FixStep, NoteStep } from './FixStep'
@@ -182,11 +183,13 @@ export function EventSubmissionForm({
     go(onward)
   }
 
-  const pick = (key: 'address' | 'city') => (feature: GeocodingFeature) => {
+  const pick = (key: 'address' | 'city') => (feature: GeocodingFeature, building?: string) => {
     const place = featureToPlace(feature)
     // A new address is a new building, so a correction drops the old building's name unless the
     // visitor has already typed a new one.
     const newBuilding = key === 'address' && base && draft.venueName === base.venueName
+    // A building picked by its name lends that name, where the visitor has not typed their own.
+    const named = building && (newBuilding || !draft.venueName.trim())
 
     onChange({
       [key]: place,
@@ -194,6 +197,7 @@ export function EventSubmissionForm({
       // schedule would otherwise move by the difference; a new listing takes the visitor's.
       timeZone: timeZoneFor?.(place) ?? base?.timeZone ?? viewerTimeZone(),
       ...(newBuilding && { venueName: '' }),
+      ...(named && { venueName: building.slice(0, CONTACT_MAX) }),
     })
   }
 
