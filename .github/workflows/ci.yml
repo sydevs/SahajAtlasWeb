@@ -529,8 +529,8 @@ jobs:
       # and a failure is already a red step with its own log. An unrecognised reason still takes
       # the loud branch, so a future one cannot inherit the softer advice.
       #
-      # ⚠ The outage signature is read from the log the publish step captured, the one place it
-      # survives: wrangler puts the message on stderr, and its own debug log appends
+      # ⚠ The infrastructure signatures are read from the log the publish step captured, the one
+      # place they survive: wrangler puts the message on stderr, and its own debug log appends
       # asynchronously and ends before the error.
       # `docs/testing.md` § "Why a red Smoke check says which kind of red" holds the measurements.
       - name: Report a smoke run that read nothing
@@ -568,16 +568,24 @@ jobs:
               # difference that is not prose: it is what makes the loop re-run the job rather
               # than spend a session on it.
               #
-              # shortcut: only wrangler's malformed-response shape is classified, so a second
-              # infrastructure signature makes the pattern data rather than a second `elif`.
+              # ⚠ The discriminator is Cloudflare's message, never the `A request to the
+              # Cloudflare API (…) failed.` wrapper it arrives in: `Authentication error` comes
+              # through that same wrapper, so matching it would title every credential fault as
+              # infrastructure. Fixed strings, so a `[code: …]` is no character class.
+              #
+              # shortcut: only signatures observed on a real failure are listed, so a
+              # Cloudflare-side fault nobody has recorded yet still reads as this repo's — add it
+              # to the list when one appears.
               if [ "$GUARD_OUTCOME" = "failure" ]; then
                 MSG="The published address was refused as not the app Worker's — NO smoke specs ran."
                 HINT="Read the 'Refuse an address that is not the app Worker's' step: the publish named a host that is no preview of the Worker wrangler.jsonc names. A wrong --config is the usual cause."
-              elif grep -qs 'Received a malformed response from the API' \
+              elif grep -qsF \
+                -e 'Received a malformed response from the API' \
+                -e 'An unknown error has occurred. If this error persists' \
                 "$RUNNER_TEMP/publish.log"; then
                 TITLE=infrastructure-failure
-                MSG="Cloudflare's API did not answer as the API during the preview upload — NO smoke specs ran."
-                HINT="A 5xx from Cloudflare's edge, not this diff: wrangler was handed a body that was no API response at all, which no credential, --config or asset can cause. Re-run the job — for this one publish failure a re-run IS the repair. The 'Publish the preview' step carries the status and the Cloudflare Ray ID."
+                MSG="Cloudflare failed the preview upload from its own side — NO smoke specs ran."
+                HINT="Not this diff: Cloudflare either answered with no API response at all or reported an internal error of its own, and no credential, --config or asset causes either. Re-run the job — for this one publish failure a re-run IS the repair. The 'Publish the preview' step carries the status, Cloudflare's own error code and any Ray ID."
               else
                 MSG="The preview publish produced no address ($PUBLISH_OUTCOME) — NO smoke specs ran."
                 HINT="Read the 'Publish the preview' step: it is the upload's own log. Re-running repeats the upload, so a bad credential, config path or rejected asset fails identically."
