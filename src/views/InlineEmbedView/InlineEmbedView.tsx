@@ -107,7 +107,9 @@ export function PlaceHeading() {
   // The first screen's "Online classes" row opens the results narrowed to online, with no place
   // searched; `<place>/online` is a place's own roll-up, its drawer title giving way to this.
   const onlineResults = top?.kind === 'search' && isOnlineResults(new URLSearchParams(search))
-  const calendarPlace = usePlaceName(calendar ? filters.region : null)
+  // So does the results' place, when a place page's filters opened them.
+  const results = top?.kind === 'search'
+  const filterPlace = usePlaceName(calendar || results ? filters.region : null)
   const { data: event } = useQuery({
     ...eventQuery(classId?.kind === 'event' ? classId.id : 0, locale),
     enabled: classId?.kind === 'event',
@@ -126,15 +128,17 @@ export function PlaceHeading() {
   let title: string
 
   if (calendar) {
-    title = calendarPlace
-      ? t('calendar.place_title', { place: calendarPlace })
+    title = filterPlace
+      ? t('calendar.place_title', { place: filterPlace })
       : t('calendar.page_title')
   } else if (classId && event) {
     title = place ? t('event.display.title_in_place', { title: event.title, place }) : event.title
   } else if (onlineResults || top?.kind === 'online') {
-    title = onlineTitle(t, place)
+    title = onlineTitle(t, filterPlace ?? place)
   } else {
-    title = place ? t('countries.place_title', { place }) : t('countries.title')
+    const named = filterPlace ?? place
+
+    title = named ? t('countries.place_title', { place: named }) : t('countries.title')
   }
 
   return <Heading className="min-w-0 text-2xl font-semibold">{title}</Heading>
