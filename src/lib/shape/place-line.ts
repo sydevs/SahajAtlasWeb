@@ -60,9 +60,9 @@ export const placeAncestry = (
 const trimmed = (value?: string | null): string | undefined => value?.trim() || undefined
 
 /**
- * A class's place, part by part. The town is the address's own (`localityName`); the state is the
- * nearest region-level ancestor, so a city filed straight under its country has none. A country
- * is named in the visitor's language.
+ * A class's place, part by part. The town is the address's own (`localityName`), left out only
+ * where it is the scoped city's own name; the state is the nearest region-level ancestor, so a
+ * city filed straight under its country has none. A country is named in the visitor's language.
  */
 export const placeParts = (
   event: PlaceableEvent,
@@ -78,12 +78,15 @@ export const placeParts = (
   const country = nearest('country')
   const address = event.address
   const exact = (value?: string | null) => (approximate ? undefined : trimmed(value))
+  const town = localityName(address?.city, city?.name ?? event.region?.name)
 
   return {
     building: exact(address?.venueName),
     street: exact(address?.street),
     postCode: exact(address?.postCode),
-    town: shown(city) ? localityName(address?.city, city?.name ?? event.region?.name) : undefined,
+    // Left out by name, not by the tree: a class filed under London whose address names Chelsea
+    // keeps "Chelsea" on London's page, which the page does not say.
+    town: city && !shown(city) && town && sameName(town, city.name) ? undefined : town,
     state: shown(state) ? trimmed(state?.name) : undefined,
     country: shown(country)
       ? placeName(
