@@ -31,31 +31,13 @@ export type PlaceOptions = {
   approximate?: boolean
 }
 
-const chains = new WeakMap<RegionIndex<RegionNode>, Map<number, PlaceAncestor[]>>()
+/** A region and every region above it, nearest first, as the place lines name them. */
+export const placeAncestry = (index: RegionIndex<RegionNode>, regionId: number): PlaceAncestor[] =>
+  ancestorIds(index, regionId).flatMap((id) => {
+    const node = index.byId.get(id)
 
-/**
- * A region and every region above it, nearest first, as the place lines name them. One array per
- * region and tree, shared by every class under the region.
- */
-export const placeAncestry = (
-  index: RegionIndex<RegionNode>,
-  regionId: number,
-): PlaceAncestor[] => {
-  const byRegion = chains.get(index) ?? new Map<number, PlaceAncestor[]>()
-  let chain = byRegion.get(regionId)
-
-  if (!chain) {
-    chain = ancestorIds(index, regionId).flatMap((id) => {
-      const node = index.byId.get(id)
-
-      return node ? [{ id, level: node.level, name: node.name, isoCode: node.isoCode }] : []
-    })
-    byRegion.set(regionId, chain)
-    chains.set(index, byRegion)
-  }
-
-  return chain
-}
+    return node ? [{ id, level: node.level, name: node.name, isoCode: node.isoCode }] : []
+  })
 
 const trimmed = (value?: string | null): string | undefined => value?.trim() || undefined
 
