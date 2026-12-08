@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import type { OfferedPlace } from '@/hooks/use-offered-place'
+
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -47,7 +49,7 @@ afterEach(() => {
 })
 
 /** Mount the form over `filters` and return the drafts it reports. */
-function mount(filters: EventFilters, answeredPlace?: string) {
+function mount(filters: EventFilters, place?: OfferedPlace) {
   const drafts: EventFilters[] = []
   const host = document.createElement('div')
 
@@ -57,11 +59,7 @@ function mount(filters: EventFilters, answeredPlace?: string) {
 
   act(() => {
     root.render(
-      <SearchFilters
-        answeredPlace={answeredPlace}
-        value={filters}
-        onChange={(next) => drafts.push(next)}
-      />,
+      <SearchFilters place={place} value={filters} onChange={(next) => drafts.push(next)} />,
     )
   })
 
@@ -115,7 +113,8 @@ describe('SearchFilters — pressing the selected option clears the filter', () 
   })
 
   it('reports region: null when the place the results were narrowed to is pressed', () => {
-    const { drafts, host } = mount({ ...DEFAULT_FILTERS, region: 'london' }, 'London')
+    const place = { slug: 'london', name: 'London', pressed: true }
+    const { drafts, host } = mount({ ...DEFAULT_FILTERS, region: 'london' }, place)
     const selected = itemIn(host, 'filters.place.label', 'London')
 
     expect(selected.getAttribute('data-state')).toBe('on')
@@ -124,6 +123,19 @@ describe('SearchFilters — pressing the selected option clears the filter', () 
 
     expect(drafts).toHaveLength(1)
     expect(drafts[0].region).toBeNull()
+  })
+
+  it('reports the place again when the place let go is pressed', () => {
+    const place = { slug: 'london', name: 'London', pressed: false }
+    const { drafts, host } = mount(DEFAULT_FILTERS, place)
+    const offered = itemIn(host, 'filters.place.label', 'London')
+
+    expect(offered.getAttribute('data-state')).toBe('off')
+
+    act(() => offered.click())
+
+    expect(drafts).toHaveLength(1)
+    expect(drafts[0].region).toBe('london')
   })
 
   // Selecting a DIFFERENT option must still select it. The clearing path

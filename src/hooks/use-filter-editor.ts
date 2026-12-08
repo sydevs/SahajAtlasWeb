@@ -59,18 +59,21 @@ export function useFilterEditor(surface: FilterSurface) {
     })
   }
 
+  // The region the visitor narrowed the results to, which the filters offer to take back.
+  const answeredPlace = regionIsAnswer(location.pathname) ? filters.region : null
+
   return {
     filters,
     write,
-    /** The region the visitor narrowed the results to, which the filters offer to take back. */
-    answeredPlace: regionIsAnswer(location.pathname) ? filters.region : null,
+    answeredPlace,
     /**
-     * Clear resets the answers, not the place: the visitor is still looking in the same place.
-     * Results the buttons opened from a place's page go back to it, as if never touched.
+     * Clear resets the answers, the place too where it is one; a place page's own place stays,
+     * since the visitor is still looking there. Results the buttons opened from a place's page go
+     * back to it, as if never touched.
      */
     clear: () =>
       surface === 'buttons' && clearsBackToPlace(location, filters.region)
         ? push(-1)
-        : write({ ...DEFAULT_FILTERS, region: filters.region }),
+        : write({ ...DEFAULT_FILTERS, region: answeredPlace ? null : filters.region }),
   }
 }

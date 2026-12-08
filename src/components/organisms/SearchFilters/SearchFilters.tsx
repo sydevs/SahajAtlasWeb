@@ -1,3 +1,5 @@
+import type { OfferedPlace } from '@/hooks/use-offered-place'
+
 import {
   DayFilter,
   FormatFilter,
@@ -22,17 +24,17 @@ export type SearchFiltersProps = {
    */
   compact?: boolean
   /**
-   * The name of the place the results were narrowed to, where that is the visitor's own answer
-   * (`useFilterEditor`): the form leads with it, so it can be taken back.
+   * The place the results are narrowed to, or were until the visitor let it go
+   * (`useOfferedPlace`): the form leads with it, so it can be taken back or pressed again.
    */
-  answeredPlace?: string
+  place?: OfferedPlace | null
 }
 
 /**
  * The whole event-filters form, in the order a visitor decides: online or in person, day, time of
  * day, language, then Frequency and Dates under "More filters". Where is the place search's
  * question, above the list; the form asks it only to take back a place the results were narrowed
- * to, ahead of the rest. It composes the same
+ * to, or offer it back, ahead of the rest. It composes the same
  * blocks the filter buttons on a computer split between their menus (`filter-blocks.tsx`), so the
  * two always ask alike. Fully controlled: it edits `value` and reports every change.
  *
@@ -44,7 +46,7 @@ export function SearchFilters({
   onChange,
   facets,
   compact = false,
-  answeredPlace,
+  place,
 }: SearchFiltersProps) {
   const block = {
     value,
@@ -55,7 +57,7 @@ export function SearchFilters({
 
   return (
     <div className="flex flex-col gap-5">
-      {answeredPlace && <PlaceFilter {...block} name={answeredPlace} />}
+      {place && <PlaceFilter {...block} place={place} />}
       <FormatFilter {...block} />
       <DayFilter {...block} />
       {!compact && <TimeFilter {...block} />}

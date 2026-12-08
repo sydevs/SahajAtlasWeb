@@ -127,7 +127,7 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="Results narrowed to a place, as a place page's filters open them: the place leads the row as a pressed toggle, as Online does, and pressing it takes the place back, leaving it offered until the visitor leaves the results or searches another place. Clear leaves it, as it leaves the place of a place page. The side panel leads with a Place question that does the same."
+        description="Results narrowed to a place, as a place page's filters open them: the place leads the row as a pressed toggle, as Online does, and pressing it takes the place back, leaving it offered until the visitor leaves the results or searches another place. Clear takes it too, unlike a place page's own place. The side panel leads with a Place question that does the same and lingers the same way."
         title="Results narrowed to a place"
       >
         <div className="flex flex-col gap-4">

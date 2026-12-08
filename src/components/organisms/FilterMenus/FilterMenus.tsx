@@ -1,7 +1,6 @@
 import { type ReactNode, type Ref, useId, useLayoutEffect, useState } from 'react'
 import { ChevronDown, Funnel, FunnelX, PanelRightClose } from 'lucide-react'
 import clsx from 'clsx'
-import { useLocation } from 'react-router'
 
 import { Button } from '@/components/atoms/Button'
 import { switchSurface } from '@/components/atoms/Checkbox'
@@ -20,7 +19,7 @@ import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
 import { useLocale } from '@/hooks/use-locale'
-import { usePlaceName } from '@/hooks/use-place-name'
+import { useOfferedPlace } from '@/hooks/use-offered-place'
 import {
   type EventFilters,
   hasActiveFilters,
@@ -88,34 +87,6 @@ function SwitchMark({ on }: { on: boolean }) {
       <span className={switchMark.thumb()} data-state={state} />
     </span>
   )
-}
-
-/**
- * The place the toggle offers: the results' own, pressed, or one just let go, unpressed, so it can
- * be pressed back. A place let go is forgotten once the visitor leaves these results or searches
- * another place, where it would narrow nothing they are looking at.
- */
-function useOfferedPlace(
-  answeredPlace: string | null,
-  value: EventFilters,
-  onChange: (next: EventFilters) => void,
-) {
-  const location = useLocation()
-  const params = new URLSearchParams(location.search)
-  const results = [location.pathname, params.get('q'), params.get('center')].join('|')
-  const [letGo, setLetGo] = useState<{ place: string; results: string } | null>(null)
-
-  // While rendering, not in an effect, so no frame offers a place from other results.
-  if (letGo && letGo.results !== results) setLetGo(null)
-
-  return {
-    place: answeredPlace ?? letGo?.place ?? null,
-    pressed: answeredPlace !== null,
-    toggle: () => {
-      if (answeredPlace) setLetGo({ place: answeredPlace, results })
-      onChange({ ...value, region: answeredPlace ? null : (letGo?.place ?? null) })
-    },
-  }
 }
 
 /**
@@ -216,7 +187,6 @@ function FilterPanelButton() {
     clear: onClear,
     answeredPlace,
   } = useFilterEditor('buttons')
-  const placeName = usePlaceName(answeredPlace)
   const [open, setOpen] = useState(false)
   const { count, label } = useFiltersLabel(answeredPlace ? value : ignoringRegion(value))
 
@@ -230,7 +200,7 @@ function FilterPanelButton() {
         <ModalContent closeLabel={t('common.chrome.close')} title={t('filters.chrome.title')}>
           {/* Mounted only while open, so the live counts are taken only while someone chooses. */}
           <FilterPanel
-            answeredPlace={placeName}
+            answeredPlace={answeredPlace}
             value={value}
             onChange={onChange}
             onClear={onClear}
@@ -255,7 +225,7 @@ function FilterPanel({
   compact,
   answeredPlace,
 }: {
-  answeredPlace: string | undefined
+  answeredPlace: string | null
   value: EventFilters
   onChange: (next: EventFilters) => void
   onClear: () => void
@@ -263,14 +233,15 @@ function FilterPanel({
   compact?: boolean
 }) {
   const facets = useFilterCounts(value)
+  const place = useOfferedPlace(answeredPlace)
 
   return (
     <>
       <ModalBody className="pb-4">
         <SearchFilters
-          answeredPlace={answeredPlace}
           compact={compact}
           facets={facets}
+          place={place}
           value={value}
           onChange={onChange}
         />
@@ -278,6 +249,7 @@ function FilterPanel({
       <FilterFoot
         facets={facets}
         footer={(rows) => <ModalFooter className="flex-wrap items-center">{rows}</ModalFooter>}
+        placeAnswered={answeredPlace !== null}
         value={value}
         onChange={onChange}
         onClear={onClear}
@@ -307,7 +279,6 @@ export function FilterSidePanel({
     clear: onClear,
     answeredPlace,
   } = useFilterEditor('buttons')
-  const placeName = usePlaceName(answeredPlace)
   const titleId = useId()
   const hideId = useId()
 
@@ -343,7 +314,7 @@ export function FilterSidePanel({
       </div>
       <FilterPanel
         compact
-        answeredPlace={placeName}
+        answeredPlace={answeredPlace}
         value={value}
         onChange={onChange}
         onClear={onClear}
@@ -386,7 +357,7 @@ export function FilterSideButton({
  * classes, then When and Language, each a button whose menu asks the phone's own questions
  * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs, so the
  * place shows only while the results are narrowed to it: a toggle leading the row, pressed, whose
- * press takes the place back and leaves it offered (`useOfferedPlace`). They read and write the URL (`useFilterEditor`), and every tap
+ * press takes the place back and leaves it offered (`useOfferedPlace`); Clear takes it too. They read and write the URL (`useFilterEditor`), and every tap
  * applies at once. A button with an answer is filled and names it ("Tue · Evening").
  */
 export function FilterMenus({
@@ -401,8 +372,7 @@ export function FilterMenus({
     clear: onClear,
     answeredPlace,
   } = useFilterEditor('buttons')
-  const offered = useOfferedPlace(answeredPlace, value, onChange)
-  const placeName = usePlaceName(offered.place)
+  const offered = useOfferedPlace(answeredPlace)
   const scope = useFilterScope(value)
   const labels = useFilterLabels(value)
   const menu = { value, onChange }
@@ -426,7 +396,7 @@ export function FilterMenus({
   // out from under the pointer. So it leads a row that ends on the right, and ends one that starts
   // on the left (a fitted row where the embed stacks). On the map the row is centred, so Clear
   // hangs off its start, outside it. Its funnel keeps it from reading as a close button.
-  const clear = hasActiveFilters(ignoringRegion(value)) && (
+  const clear = hasActiveFilters(answeredPlace ? value : ignoringRegion(value)) && (
     <span
       className={clsx(
         'flex',
@@ -461,17 +431,17 @@ export function FilterMenus({
       role="group"
     >
       {clear}
-      {placeName && (
+      {offered && (
         <Button
           {...buttonLook(variant, offered.pressed)}
           aria-pressed={offered.pressed}
           className={clsx('max-w-56', buttonLook(variant, offered.pressed).className)}
           radius="full"
-          onClick={offered.toggle}
+          onClick={() => onChange({ ...value, region: offered.pressed ? null : offered.slug })}
         >
           <span className="min-w-0 truncate">
             <span className="sr-only">{t('filters.place.label')}: </span>
-            {placeName}
+            {offered.name}
           </span>
           <SwitchMark on={offered.pressed} />
         </Button>

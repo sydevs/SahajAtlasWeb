@@ -1,3 +1,4 @@
+import type { OfferedPlace } from '@/hooks/use-offered-place'
 import type { TranslationKey } from '@/types/i18next'
 
 import { type ReactNode, useMemo } from 'react'
@@ -387,20 +388,22 @@ export function MoreFilters({ value, patch, facets, compact = false }: FilterBlo
 }
 
 /**
- * The place the results are narrowed to, `name`d, as one pressed choice. Pressing it, or the
- * question's Clear, takes the place back and widens the results. Its caller shows it only where
- * the place is the visitor's own answer (`useFilterEditor`'s `answeredPlace`): a place page's
- * place is the page.
+ * The place the results are narrowed to, as one pressed choice. Pressing it, or the question's
+ * Clear, takes the place back and widens the results; the choice stays, unpressed, to press again
+ * (`useOfferedPlace`). Its caller shows it only where the place is the visitor's own answer
+ * (`useFilterEditor`'s `answeredPlace`): a place page's place is the page.
  */
-export function PlaceFilter({ value, patch, facets, name }: FilterBlockProps & { name: string }) {
+export function PlaceFilter({
+  patch,
+  facets,
+  compact = false,
+  place,
+}: FilterBlockProps & { place: OfferedPlace }) {
   const { t } = useTranslation()
-  const { region } = value
-
-  if (!region) return null
 
   return (
     <Question
-      active
+      active={place.pressed}
       label={t('filters.place.label')}
       name="filter-place"
       onClear={() => patch({ region: null })}
@@ -409,19 +412,21 @@ export function PlaceFilter({ value, patch, facets, name }: FilterBlockProps & {
         <Choices
           className="grid grid-cols-1"
           control={control}
-          // Full height even in the compact panel, as FormatFilter's own single-line choices are:
-          // one line under 44px draws no tap area of its own and crowds the question's Clear.
-          itemClassName="justify-start gap-2.5 px-4 [&>span:last-child]:ms-auto"
+          itemClassName={clsx(
+            'justify-start gap-2.5 px-4 [&>span:last-child]:ms-auto',
+            compact && 'h-auto py-1.5',
+          )}
           options={[
             {
-              value: region,
+              value: place.slug,
               icon: <MapPin aria-hidden className="shrink-0" size={18} />,
-              label: <span className="truncate">{name}</span>,
-              count: facets?.counts.total,
+              label: <span className="truncate">{place.name}</span>,
+              // Let go, the totals are the world's, not the place's, so it counts nothing.
+              count: place.pressed ? facets?.counts.total : undefined,
             },
           ]}
           type="single"
-          value={region}
+          value={place.pressed ? place.slug : ''}
           onValueChange={(next) => patch({ region: next || null })}
         />
       )}

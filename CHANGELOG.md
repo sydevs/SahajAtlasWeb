@@ -67,7 +67,7 @@ cover everything a host would notice since the widget was first deployed.
   every place above it, so a London page's rows show only the building or street, or that and the address's own town where it is not the page's city ("The Hut,
   Chelsea"). Search results narrowed to a place by a place page's filters do the same, and now name
   that place in their heading. Beside the list, a pressed place toggle leads the filter buttons, as
-  Online does, and stays offered once switched off until the visitor leaves the results or searches another place; the filters panel leads with a Place question. Either takes the place back. An online class
+  Online does; the filters panel leads with a Place question. Either, or Clear, takes the place back, and the place stays offered, unpressed, until the visitor leaves the results or searches another place. An online class
   reads "Hosted from" its town and country. The class page leads its place with the building and
   the room (no longer prefixed "Room:"), with the full address faded under them (the street leads
   where there is neither); the address now ends with the state and country, and Copy and the

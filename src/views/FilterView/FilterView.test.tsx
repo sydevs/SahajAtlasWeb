@@ -35,9 +35,9 @@ vi.mock('@/config/api', () => ({
 }))
 vi.mock('@/hooks/use-filter-counts', () => ({ useFilterCounts: () => facets.current }))
 vi.mock('@/components/organisms', () => ({
-  SearchFilters: ({ value, answeredPlace }: { value: EventFilters; answeredPlace?: string }) => (
+  SearchFilters: ({ value, place }: { value: EventFilters; place?: { name: string } | null }) => (
     <i>
-      region:{value.region ?? '∅'} place:{answeredPlace ?? '∅'}
+      region:{value.region ?? '∅'} place:{place?.name ?? '∅'}
     </i>
   ),
 }))

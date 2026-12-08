@@ -103,7 +103,7 @@ describe('FilterMenus — results narrowed to a place', () => {
   const text = (html: string) => buttons(html).map((button) => button.replace(/<[^>]+>/g, ''))
 
   it('leads the row with the place as a pressed toggle, as Online is, not a menu', () => {
-    const [place] = buttons(render({ region: 'london' }, { answered: true }))
+    const [, place] = buttons(render({ region: 'london' }, { answered: true }))
 
     expect(place).toMatch(/<span class="sr-only">filters\.place\.label: <\/span>London/)
     expect(place).toContain('aria-pressed="true"')
@@ -112,9 +112,10 @@ describe('FilterMenus — results narrowed to a place', () => {
     expect(filled(place)).toBe(true)
   })
 
-  // Clear resets the answers, never the place, so the place alone brings no Clear.
-  it('brings no Clear of its own', () => {
+  // The place is an answer here, so it alone brings Clear, ahead of it.
+  it('brings Clear, as any answer does', () => {
     expect(text(render({ region: 'london' }, { answered: true }))).toEqual([
+      '',
       'filters.place.label: London',
       'common.format.online',
       'filters.when.label',
@@ -237,7 +238,11 @@ describe('FilterSidePanel — open beside the list', () => {
   const side = (value: Partial<EventFilters> = {}, answered = false) => {
     Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope: MIXED, answered })
 
-    return renderToStaticMarkup(<FilterSidePanel />)
+    return renderToStaticMarkup(
+      <MemoryRouter>
+        <FilterSidePanel />
+      </MemoryRouter>,
+    )
   }
 
   it('leads with a place the results were narrowed to, pressed, so it can be let go', () => {
@@ -251,6 +256,11 @@ describe('FilterSidePanel — open beside the list', () => {
 
   it('asks nothing of a place that is the page’s own', () => {
     expect(side({ region: 'london' })).not.toContain('filters.place.label')
+  })
+
+  it('offers Clear for the place alone where it is an answer, and none for the page’s own', () => {
+    expect(buttons(side({ region: 'london' }, true)).join()).toContain('filters.chrome.clear<')
+    expect(buttons(side({ region: 'london' })).join()).not.toContain('filters.chrome.clear<')
   })
 
   it('asks every question at once, under its name, with no foot while nothing is chosen', () => {
@@ -279,7 +289,11 @@ describe('FilterSidePanel — open beside the list', () => {
   // A bare "Hide" would not say what goes.
   it('names its Hide by the word on it and the panel it hides', () => {
     Object.assign(state, { filters: DEFAULT_FILTERS, scope: MIXED })
-    const html = renderToStaticMarkup(<FilterSidePanel onHide={() => {}} />)
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <FilterSidePanel onHide={() => {}} />
+      </MemoryRouter>,
+    )
     const title = html.match(/<aside aria-labelledby="([^"]+)"/)?.[1]
     const hide = buttons(html).find((button) => button.includes('filters.chrome.hide'))
 

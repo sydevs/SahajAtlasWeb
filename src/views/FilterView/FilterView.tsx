@@ -12,7 +12,7 @@ import { useIsWideWidget } from '@/config/responsive'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterCounts } from '@/hooks/use-filter-counts'
 import { useLocale } from '@/hooks/use-locale'
-import { usePlaceName } from '@/hooks/use-place-name'
+import { useOfferedPlace } from '@/hooks/use-offered-place'
 import { useMapController } from '@/hooks/use-map-controller'
 import { pageRegion, parseBounds, parseCenter } from '@/lib/shape'
 import { NavHeader } from '@/views/nav'
@@ -31,7 +31,7 @@ export function FilterView() {
   const control = useDrawerControl()
   const { filters, write, clear, answeredPlace } = useFilterEditor('drawer')
   const originRegion = pageRegion(location.pathname)
-  const placeName = usePlaceName(answeredPlace)
+  const offered = useOfferedPlace(answeredPlace)
   const facets = useFilterCounts(filters)
 
   // A fresh link to the filters has no view beneath that framed the map, so the filters frame
@@ -65,7 +65,7 @@ export function FilterView() {
       {/* The filters sit over the page they narrow, so they close back onto it with an X. */}
       <NavHeader close title={t('filters.chrome.title')} />
       <DrawerBody fitSheet className={`px-gutter py-4 ${sticky ? STICKY_FOOTER_CLEARANCE : ''}`}>
-        <SearchFilters answeredPlace={placeName} facets={facets} value={filters} onChange={write} />
+        <SearchFilters facets={facets} place={offered} value={filters} onChange={write} />
       </DrawerBody>
       <FilterFoot
         facets={facets}
@@ -75,6 +75,7 @@ export function FilterView() {
             <div className="flex flex-wrap items-center gap-2">{rows}</div>
           </DrawerFooter>
         )}
+        placeAnswered={answeredPlace !== null}
         value={filters}
         onChange={write}
         onClear={clear}
