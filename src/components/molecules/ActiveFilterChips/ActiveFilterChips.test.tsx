@@ -11,9 +11,6 @@ const buttons = vi.hoisted(() => ({ shown: false }))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
-vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ locale: 'en', formatLocale: 'en-GB' }),
-}))
 vi.mock('@/hooks/use-filter-buttons', () => ({ useFilterButtonsShown: () => buttons.shown }))
 vi.mock('@/hooks/use-place-name', () => ({
   usePlaceName: (slug: string | null) => (slug === 'london' ? 'London' : undefined),

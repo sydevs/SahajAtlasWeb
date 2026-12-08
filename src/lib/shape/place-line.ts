@@ -86,7 +86,7 @@ export const placeParts = (
     postCode: exact(address?.postCode),
     // Left out by name, not by the tree: a class filed under London whose address names Chelsea
     // keeps "Chelsea" on London's page, which the page does not say.
-    town: city && !shown(city) && town && sameName(town, city.name) ? undefined : town,
+    town: city?.name && !shown(city) && town && sameName(town, city.name) ? undefined : town,
     state: shown(state) ? trimmed(state?.name) : undefined,
     country: shown(country)
       ? placeName(
