@@ -32,13 +32,6 @@ export type CalendarSourceEvent = PlaceableEvent & {
   schedule?: EventSchedule | null
 }
 
-/** How the calendar names an entry's place: the visitor's country names, and the region the
- *  calendar is scoped to, whose own name and those above it its title already says. */
-export type CalendarPlaceNaming = {
-  countryName?: (code: string) => string | undefined
-  scope?: number
-}
-
 /**
  * A town typed all in capitals ("HARROGATE") reads as shouting beside the rest, so it is recased.
  * Any other name keeps the case it was given ("McLean"), and so does one of three letters or
@@ -95,7 +88,15 @@ export const entryTime = (at: string): DateTime =>
 export const eventsToCalendarEntries = (
   events: CalendarSourceEvent[],
   filters: EventFilters,
-  opts?: { from?: DateTime; to?: DateTime; today?: string } & CalendarPlaceNaming,
+  opts?: {
+    from?: DateTime
+    to?: DateTime
+    today?: string
+    /** The visitor's own name for a country. */
+    countryName?: (code: string) => string | undefined
+    /** The region the calendar is scoped to, whose own name and those above it its title says. */
+    scope?: number
+  },
 ): CalendarEntry[] => {
   const from = opts?.from ?? DateTime.now().startOf('day')
   const to = opts?.to ?? from.plus({ months: 12 })
