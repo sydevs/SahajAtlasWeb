@@ -63,24 +63,6 @@ export const indexRegions = <T extends RegionTreeNode>(nodes: readonly T[]): Reg
   return { byId, bySlug }
 }
 
-const indexes = new WeakMap<readonly RegionTreeNode[], RegionIndex<RegionTreeNode>>()
-
-/**
- * `indexRegions`, once per tree. The tree is cached wholesale, so its array is its identity, and
- * every reader of the same tree shares one index.
- */
-export const regionIndexOf = <T extends RegionTreeNode>(nodes: readonly T[]): RegionIndex<T> => {
-  const known = indexes.get(nodes) as RegionIndex<T> | undefined
-
-  if (known) return known
-
-  const index = indexRegions(nodes)
-
-  indexes.set(nodes, index)
-
-  return index
-}
-
 /**
  * A region's direct children (empty for a leaf), in the index's name-sorted order.
  * Only the region view reads this (once per navigation), so a filter beats

@@ -18,7 +18,7 @@ import {
   hiddenInPerson,
   ignoringRegion,
   placeName,
-  regionIndexOf,
+  indexRegions,
   revealKey,
   revealRows,
   searchedPlaceName,
@@ -106,8 +106,11 @@ export function DynamicEventsList({
   // The region the filter narrows to: each row leaves out it and the regions above it, as that
   // region's own page does. Cache-only, since `eventsQuery` has already read the tree.
   const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
-  const placeScope =
-    filters.region && regions ? regionIndexOf(regions).bySlug.get(filters.region)?.id : undefined
+  const placeScope = useMemo(
+    () =>
+      filters.region && regions ? indexRegions(regions).bySlug.get(filters.region)?.id : undefined,
+    [regions, filters.region],
+  )
   const scope = useFilterScope(filters)
   const hidden = useMemo(
     () =>

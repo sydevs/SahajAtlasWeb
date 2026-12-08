@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { regionsQuery } from '@/config/api'
-import { placeAncestry, regionIndexOf } from '@/lib/shape'
+import { indexRegions, placeAncestry } from '@/lib/shape'
 
 /**
  * The class with its region's ancestry, which names its state and country on the class page. Cache
@@ -19,7 +19,7 @@ export function usePlacedEvent<T extends { region?: { id: number } | null }>(
   return useMemo(
     () =>
       regions && event.region
-        ? { ...event, ancestry: placeAncestry(regionIndexOf(regions), event.region.id) }
+        ? { ...event, ancestry: placeAncestry(indexRegions(regions), event.region.id) }
         : event,
     [event, regions],
   )
