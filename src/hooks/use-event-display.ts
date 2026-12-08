@@ -10,7 +10,6 @@ import { useLocale } from './use-locale'
 import {
   fullPlaceLines,
   hasApproximatePlace,
-  hostedFromPlace,
   listPlaceLine,
   placeParts,
   resolveEventDisplay,
@@ -21,6 +20,8 @@ import { formatDate, formatTimeRange, formatWeekday, sameWallClock, zoneCity } f
 /** This is what the formatting layer reads on top of the resolver input: the address and
  *  region refs that feed the where and origin strings, when the surface has them. */
 export type DisplayableEvent = DisplayEventLike & {
+  /** Read only to keep a list row from repeating a building the title already names. */
+  title?: string | null
   address?: EventAddress | null
   region?: RegionRef | null
   ancestry?: readonly PlaceAncestor[] | null
@@ -33,16 +34,11 @@ export type EventDisplayStrings = {
   surfaces: Record<EventSurface, EventSurfaceView>
   /** Whether the time lines name the zone they are in ("7:00 PM London time"). */
   namesZone: boolean
-  /** A list row's one-line location, less what the listing page names: "Hosted from London,
-   *  United Kingdom" online, else the building or street, town, state and country. */
-  whereLine: string
-  /** The class page's: "Online • Hosted from …", else the full address with its postcode, scoped
-   *  to nothing: "120 Heath St, London NW3 1DR, England, United Kingdom". */
-  pageWhereLine: string
-  /** `pageWhereLine`'s address part by part, the street first where it shows one. Empty online. */
+  /** The page's where line's address part by part, the street first where it shows one. Empty
+   *  online. */
   pageAddressLines: string[]
-  /** Whether `pageWhereLine` is a street address, which the page offers to copy. False for an
-   *  online event, and for a listing that hides its street. */
+  /** Whether the page's where line is a street address, which the page offers to copy. False for
+   *  an online event, and for a listing that hides its street. */
   showsStreet: boolean
   /** The building's own name, such as "Quaker Meeting House", for a physical, non-inactive event
    *  that names one. */
@@ -79,6 +75,11 @@ export type EventSurfaceView = {
   /** The calendar fact. `primary` leads: the pattern ("Every Wednesday") for a recurring event,
    *  else the when line, which is the date or a message. `detail` is faded beneath it. */
   when: { primary: string; time: string | null; detail: string | null }
+  /** The one-line location. A card's leaves out what the listing page names: "Hosted from London,
+   *  United Kingdom" online, else the building or street, town, state and country. The page's is
+   *  "Online • Hosted from …", else the full address with its postcode, scoped to nothing:
+   *  "120 Heath St, London NW3 1DR, England, United Kingdom". */
+  where: string
   /** "Weekly class", "Course · 8 sessions", "One-off class", or null. */
   type: string | null
   /** The Today chip. A full class gets none, so it never invites joining a session it cannot;
@@ -104,6 +105,10 @@ export type SurfaceParts = {
   typeLabel: string | null
   /** A plain weekly class, the default shape. */
   isDefaultType: boolean
+  /** A row's location line, less what the listing page names. */
+  listWhere: string
+  /** The class page's, with its postcode and nothing left out. */
+  pageWhere: string
 }
 
 /**
@@ -117,6 +122,7 @@ export function surfaceView(parts: SurfaceParts, surface: EventSurface): EventSu
   const card = surface === 'card'
   // A card is for triage: the start time, and no "Next session" line. The panel carries the detail.
   const time = card ? parts.startTime : parts.timeRange
+  const where = card ? parts.listWhere : parts.pageWhere
   const todayChip = card && recurrenceLine !== null && status === 'today' && !full
 
   if (!recurrenceLine) {
@@ -124,6 +130,7 @@ export function surfaceView(parts: SurfaceParts, surface: EventSurface): EventSu
     // when a session is ahead.
     return {
       when: { primary: whenLine, time: hasNext ? time : null, detail: null },
+      where,
       type: parts.typeLabel,
       today: false,
     }
@@ -137,6 +144,7 @@ export function surfaceView(parts: SurfaceParts, surface: EventSurface): EventSu
 
   return {
     when: { primary: recurrenceLine, time, detail },
+    where,
     // The plain weekly class is the default shape, and naming it on a card adds nothing.
     type: card && parts.isDefaultType ? null : parts.typeLabel,
     today: todayChip,
@@ -148,10 +156,13 @@ export function surfaceView(parts: SurfaceParts, surface: EventSurface): EventSu
  * Every surface that renders event strings, the panel, the card, the form and share headers, reads them from here.
  * So type, status, and time copy can never diverge between surfaces. See issue #52.
  *
- * `scope` is the region whose page lists the event: the list line leaves out that region and every
- * one above it, which the page already names.
+ * `listedUnder` is the region whose page lists the event: a card's line leaves out that region
+ * and every one above it, which the page already names.
  */
-export function useEventDisplay(event: DisplayableEvent, scope?: number): EventDisplayStrings {
+export function useEventDisplay(
+  event: DisplayableEvent,
+  listedUnder?: number,
+): EventDisplayStrings {
   const { t } = useTranslation()
   const { locale, formatLocale, countryName } = useLocale()
   // The resolver reads the wall clock.
@@ -270,9 +281,14 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
       ? withZone(formatTimeRange(next, schedule?.endTime ? nextEnd : null, formatLocale))
       : null
 
-    // The host's town and country where they are known, else the city its clock is named for.
+    // Where an online class is run from: its town, which says whose clock the class keeps, so no
+    // page leaves it out, and its country where the page does not name it. Failing both, the city
+    // its clock is named for.
     const hostedFrom = (within?: number) =>
-      hostedFromPlace(event, countryName, within) ?? zoneCity(origin?.zoneName)
+      listPlaceLine({
+        town: placeParts(event, countryName).town,
+        country: placeParts(event, countryName, { listedUnder: within }).country,
+      }) || zoneCity(origin?.zoneName)
 
     // ── Where ──
     // An inactive venue, or a street that names no place, has no precise location (#15).
@@ -280,14 +296,14 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
     // One predicate, which the map reads too, so the two cannot describe the same listing
     // differently — `hasApproximatePlace` owns what counts as inactive.
     const approximate = hasApproximatePlace(event)
-    const whereLine = display.online
-      ? t('event.display.hosted_from', { city: hostedFrom(scope) })
-      : listPlaceLine(placeParts(event, countryName, { scope, approximate }))
+    const listWhere = display.online
+      ? t('event.display.hosted_from', { city: hostedFrom(listedUnder) })
+      : listPlaceLine(placeParts(event, countryName, { listedUnder, approximate }), event.title)
     const pageAddressLines = display.online
       ? []
       : fullPlaceLines(placeParts(event, countryName, { approximate }))
     // The page has no Online tag beside its title, so its line says it.
-    const pageWhereLine = display.online
+    const pageWhere = display.online
       ? `${t('common.format.online')} • ${t('event.display.hosted_from', { city: hostedFrom() })}`
       : pageAddressLines.join(', ')
     // A listing that hides the street hides its postcode, building and room too: each is a
@@ -361,6 +377,8 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
       timeRange: eventTimeRange,
       typeLabel,
       isDefaultType,
+      listWhere,
+      pageWhere,
     }
 
     return {
@@ -370,8 +388,6 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
         card: surfaceView(parts, 'card'),
       },
       namesZone: zoneLabel !== null,
-      whereLine,
-      pageWhereLine,
       pageAddressLines,
       showsStreet,
       venueLine,
@@ -383,5 +399,5 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
       blockedMessage,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `minute` is the invalidation trigger: the resolver reads the wall clock itself
-  }, [event, scope, locale, formatLocale, countryName, t, minute])
+  }, [event, listedUnder, locale, formatLocale, countryName, t, minute])
 }

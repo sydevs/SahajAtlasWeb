@@ -317,7 +317,7 @@ function CalendarBody({
 }) {
   const { t } = useTranslation()
   const { locale, formatLocale, formatRegion, countryName } = useLocale()
-  const scope = usePlace(filters.region).id
+  const listedUnder = usePlace(filters.region).id
   const isWide = useIsWideWidget()
   const focused = useFocusedDate()
   const setView = useSetCalendarView()
@@ -335,9 +335,9 @@ function CalendarBody({
   // Keyed on the filters' string form, so a page of the Week does not expand the whole feed again.
   const shownKey = filtersKey(filters)
   const entries = useMemo(
-    () => eventsToCalendarEntries(source, filters, { countryName, scope }),
+    () => eventsToCalendarEntries(source, filters, { countryName, listedUnder }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `shownKey` stands in for the filters it is built from.
-    [source, shownKey, countryName, scope],
+    [source, shownKey, countryName, listedUnder],
   )
   // The days on screen: the Week's seven, or the Month's month.
   const onScreen = (day: string) =>
