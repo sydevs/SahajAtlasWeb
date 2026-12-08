@@ -49,6 +49,9 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}'],
       // What never ships: generated types, stories and their harness, mocks, and test support.
       // Vitest drops the spec files itself, and they are named so the list reads whole.
+      // ⚠ A synced copy that ships still counts. Prettier and ESLint exclude
+      // `src/config/live-preview/translation-preview.ts` to stay off a producer's exact bytes;
+      // measuring writes nothing, and the floor guards shipped code.
       exclude: [
         'src/types/payload/**',
         'src/**/*.d.ts',
