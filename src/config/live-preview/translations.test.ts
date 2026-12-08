@@ -3,15 +3,19 @@ import i18next from 'i18next'
 
 import livePreview, { LIVE_PREVIEW_INACTIVE } from './protocol'
 import { keyMarks, liveStrings, startTranslationsPreview } from './translations'
-import { readMarks, stripMarks } from './translation-marks'
+import { readMarks, stripMarks } from './translation-preview'
 
 import { TRANSLATION_SELECT } from '@/config/api/fetch'
 
-vi.mock('./translation-highlight', () => ({
-  createTranslationHighlighter: () => ({ destroy: () => {}, focus: () => 0 }),
+vi.mock('./translation-preview', async (original) => ({
+  ...(await original<typeof import('./translation-preview')>()),
+  createTranslationHighlighter: () => ({ focus: () => 0 }),
 }))
 
 describe('the strings a translations preview takes from the form', () => {
+  // The source's own spec substitutes a hand-written select, so only this repo can assert that
+  // the tabs SahajCloud's server reads — `emails`, `seo`, `event.auto_title` — never reach a
+  // preview bundle.
   it('keeps only the tabs the widget reads', () => {
     const data = {
       id: 1,

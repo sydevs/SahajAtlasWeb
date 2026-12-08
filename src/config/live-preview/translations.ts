@@ -1,12 +1,11 @@
 import type { i18n as I18n, PostProcessorModule } from 'i18next'
 
 import livePreview from './protocol'
-import { createTranslationHighlighter } from './translation-highlight'
 import {
-  TRANSLATION_FOCUS_MESSAGE,
-  TRANSLATION_FOCUS_RESULT_MESSAGE,
+  answerTranslationFocus,
+  createTranslationHighlighter,
   markText,
-} from './translation-marks'
+} from './translation-preview'
 
 /**
  * The SahajCloud `sy-atlas-translations` preview session, on the standalone page only.
@@ -19,7 +18,7 @@ import {
  *   strings are merged over the fetched bundle, which already holds the fallback for anything left
  *   empty.
  * - **Where a key is.** Every string carries an invisible mark of its key
- *   (`translation-marks.ts`), and focusing a row in the admin outlines it here.
+ *   (`translation-preview.ts`), and focusing a row in the admin outlines it here.
  *
  * ⚠ **Nothing here may enter `Widget.tsx`'s import graph** (`src/Widget.standalone.test.ts`): a
  * host page opens no session, and must never carry marked copy.
@@ -92,7 +91,6 @@ const allOf = (value: object) => Object.fromEntries(Object.keys(value).map((key)
 type Incoming = {
   data?: unknown
   globalSlug?: string
-  key?: unknown
   locale?: unknown
   type?: string
 }
@@ -143,15 +141,9 @@ export function startTranslationsPreview({
       return
     }
 
-    if (message?.type === TRANSLATION_FOCUS_MESSAGE) {
-      const key = typeof message.key === 'string' ? message.key : null
-      const count = highlighter.focus(key)
+    const answer = answerTranslationFocus(message, highlighter)
 
-      window.parent.postMessage(
-        { count, key, type: TRANSLATION_FOCUS_RESULT_MESSAGE },
-        serverOrigin,
-      )
-    }
+    if (answer) window.parent.postMessage(answer, serverOrigin)
   }
 
   window.addEventListener('message', onMessage)
@@ -163,6 +155,6 @@ export function startTranslationsPreview({
   return () => {
     window.removeEventListener('message', onMessage)
     i18n.store.off('added', onAdded)
-    highlighter.destroy()
+    highlighter.focus(null)
   }
 }

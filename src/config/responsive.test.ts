@@ -144,7 +144,7 @@ const RAW_VIEWPORT_READERS: Record<string, string> = {
   // The height of the window a frameless phone sheet sits in, shared by the sheet and the boot panel.
   'config/responsive.ts': "caps a short window's sheet stops (`shortSheetCap`)",
   // A translations preview only, which is always the whole page.
-  'config/live-preview/translation-highlight.ts':
+  'config/live-preview/translation-preview.ts':
     'scrolls an outlined key into view when it is off screen',
   'hooks/use-map-controller-mapbox.tsx': 'caps camera padding for a short viewport',
   'views/InlineEmbedView/host-page.ts':

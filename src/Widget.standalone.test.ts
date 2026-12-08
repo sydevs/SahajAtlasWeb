@@ -154,8 +154,7 @@ const STANDALONE_ONLY = [
   'config/live-preview/token.ts',
   REQUEST,
   TRANSLATIONS,
-  'config/live-preview/translation-highlight.ts',
-  'config/live-preview/translation-marks.ts',
+  'config/live-preview/translation-preview.ts',
   'config/live-preview/sample.ts',
 ]
 

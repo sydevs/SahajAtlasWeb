@@ -45,6 +45,7 @@ export default [
       'coverage/**',
       '.claude/**',
       'src/types/payload/**', // generated/synced from SahajCloud via `pnpm types:cms`
+      'src/config/live-preview/translation-preview.ts', // synced from SahajCloud by contractSync
     ],
   },
   // shortcut: eslint-plugin-react 7.37.5 and eslint-plugin-jsx-a11y 6.10.2 declare `eslint` ^9.7
