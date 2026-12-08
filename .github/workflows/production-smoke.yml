@@ -64,6 +64,8 @@ jobs:
     # exactly one of them.
     env:
       PREVIEW_URL: https://sahajatlas.com
+      # Seconds between a red read and the read that confirms it (#643).
+      CONFIRM_DELAY: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Reads `packageManager` from package.json.
@@ -87,19 +89,12 @@ jobs:
       # The summary is written BEFORE the specs, so a red run names the
       # deploy it read.
       #
-      # ⚠ A red first read is confirmed by a second, CONFIRM_DELAY later,
-      # before it counts (#643). The check run fires as soon as Workers
-      # Builds finishes, while the new version is still propagating, so for
-      # a few seconds `embed.js` and the chunks it names can come from two
-      # versions — and a chunk only one of them holds answers the SPA shell.
-      # #643 read exactly that ~25s after the #628 build: a different,
-      # shrinking set of chunks per retry, green on re-run. The specs stay
-      # instant (`docs/testing.md`): a deploy truly missing a chunk is red
-      # on both reads, so the alert costs a real fault only the delay.
+      # ⚠ Only a second red read counts (#643). The check run fires while the
+      # new version is still propagating, and in that window a chunk can come
+      # from the other version as the SPA shell. Why the wait lives here and
+      # not in the specs: `docs/testing.md`.
       - name: Run the smoke specs against production
         id: smoke
-        env:
-          CONFIRM_DELAY: 120
         run: |
           if [ -z "$PREVIEW_URL" ]; then
             echo "::error::No deploy to read — every smoke spec would skip itself and report green."
@@ -167,7 +162,8 @@ jobs:
           gh issue create --repo "$GITHUB_REPOSITORY" --label "$ALERT_LABEL" \
             --title "Production smoke is red on $PREVIEW_URL" \
             --body "$(printf '%s\n' \
-              "\`pnpm test:smoke\` failed against \`$PREVIEW_URL\` after a production deploy." \
+              "\`pnpm test:smoke\` failed against \`$PREVIEW_URL\` after a production deploy, on two" \
+              "reads ${CONFIRM_DELAY}s apart, so this is not the version-skew window right after a deploy (#643)." \
               "" \
               "- Failing run: $RUN_URL" \
               "- Commit: \`$GITHUB_SHA\`" \
