@@ -24,7 +24,7 @@ vi.mock('@/hooks/use-filter-editor', () => ({
     filters: state.filters,
     write() {},
     clear() {},
-    answeredPlace: state.answered ? state.filters.region : null,
+    answers: state.answered ? state.filters : { ...state.filters, region: null },
   }),
 }))
 vi.mock('@/hooks/use-place-name', () => ({

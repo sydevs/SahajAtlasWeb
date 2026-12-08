@@ -111,9 +111,10 @@ export function EventFacts({
   const { t } = useTranslation()
   const { display, surfaces, pageAddressLines, showsStreet, venueLine, roomLine, whereSubtext } =
     strings
-  const { when, where: line } = surfaces[surface]
+  const { when, where: placeLine } = surfaces[surface]
   const { primary, time, detail } = when
   const page = surface === 'page'
+  const slots = facts({ surface, detailed })
 
   const items: Fact[] =
     only === 'where'
@@ -137,24 +138,24 @@ export function EventFacts({
           },
         ]
 
-  if (only !== 'when' && line && display.status !== 'ended') {
+  if (only !== 'when' && placeLine && display.status !== 'ended') {
     // The room, the building and the copyable full address are for finding the place, so only the
     // panel carries them. The list card, and the summary that reuses it, are triage and recap (#316).
     const where = page && showsStreet ? placeLines(venueLine, roomLine, pageAddressLines) : null
-    const faded = facts({ surface, detailed }).subtext()
+    const faded = slots.subtext()
     const otherwise = display.online ? (whereSubtext ?? undefined) : (distance ?? undefined)
 
     items.push({
       icon: display.online ? Monitor : MapPin,
       label: t('event.display.fact_place'),
       ...(!where
-        ? { text: line, subtext: otherwise }
+        ? { text: placeLine, subtext: otherwise }
         : where.named
           ? {
               // The building and the room lead; the whole address fades under them, and copies.
               text: where.named.map((named, index) => <div key={index}>{named}</div>),
               stacked: where.named.length > 1,
-              subtext: preview ? where.address : <CopyAddress shown={where.address} value={line} />,
+              subtext: preview ? placeLine : <CopyAddress shown={placeLine} value={placeLine} />,
             }
           : {
               // The street leads and the rest of the address fades under it. One button holds
@@ -169,7 +170,7 @@ export function EventFacts({
                   fadedClassName={faded}
                   lead={where.rest ? where.street : undefined}
                   shown={where.rest || where.street}
-                  value={line}
+                  value={placeLine}
                 />
               ),
               stacked: Boolean(where.rest),
@@ -187,7 +188,6 @@ export function EventFacts({
   }
 
   const size = detailed ? 32 : ICON_SIZE[surface]
-  const slots = facts({ surface, detailed })
 
   return (
     // `data-sheet-fold`: the panel's facts end a class's key-facts stop (`foldHeight`). A preview
@@ -230,13 +230,10 @@ const placeLines = (
   venue: string | null,
   room: string | null,
   address: string[],
-):
-  | { named: string[]; address: string }
-  | { named?: undefined; street: string; rest: string }
-  | null => {
+): { named: string[] } | { named?: undefined; street: string; rest: string } | null => {
   const named = [venue, room].filter((part): part is string => Boolean(part))
 
-  if (named.length) return { named, address: address.join(', ') }
+  if (named.length) return { named }
   if (!address.length) return null
 
   return { street: address[0], rest: address.slice(1).join(', ') }

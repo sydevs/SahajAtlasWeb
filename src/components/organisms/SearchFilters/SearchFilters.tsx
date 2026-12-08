@@ -1,4 +1,4 @@
-import type { OfferedPlace } from '@/hooks/use-offered-place'
+import type { CountedPlace } from '@/hooks/use-offered-place'
 
 import {
   DayFilter,
@@ -25,10 +25,9 @@ export type SearchFiltersProps = {
   compact?: boolean
   /**
    * The place the results are narrowed to, or were until the visitor let it go
-   * (`useOfferedPlace`), with its count (`usePlaceCount`): the form leads with it, so it can be
-   * taken back or pressed again.
+   * (`useCountedPlace`): the form leads with it, so it can be taken back or pressed again.
    */
-  place?: (OfferedPlace & { count?: number }) | null
+  place?: CountedPlace | null
 }
 
 /**
@@ -58,7 +57,7 @@ export function SearchFilters({
 
   return (
     <div className="flex flex-col gap-5">
-      {place && <PlaceFilter {...block} place={place} />}
+      {place && <PlaceFilter patch={block.patch} place={place} />}
       <FormatFilter {...block} />
       <DayFilter {...block} />
       {!compact && <TimeFilter {...block} />}

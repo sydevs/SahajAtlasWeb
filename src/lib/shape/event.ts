@@ -242,18 +242,27 @@ export const eventTimeZone = (event: EventLike): string =>
 
 // ── Schedule time primitives (shared with the occurrence expansion in shape/calendar.ts) ──
 
+// `isValidZone` builds an `Intl.DateTimeFormat` on every call, about 32µs, and a calendar asks it
+// several times per class (#645), so each name is checked once.
+const zoneValidity = new Map<string, boolean>()
+const isValidZone = (zone: string): boolean => {
+  let valid = zoneValidity.get(zone)
+
+  if (valid === undefined) zoneValidity.set(zone, (valid = IANAZone.isValidZone(zone)))
+
+  return valid
+}
+
 /** The schedule's own IANA zone. This is validated, so a malformed CMS value
  *  degrades to UTC, instead of yielding invalid DateTimes. */
 export const scheduleTimeZone = (schedule: EventSchedule): string =>
-  schedule.firstDate_tz && IANAZone.isValidZone(schedule.firstDate_tz)
-    ? schedule.firstDate_tz
-    : 'UTC'
+  schedule.firstDate_tz && isValidZone(schedule.firstDate_tz) ? schedule.firstDate_tz : 'UTC'
 
 /** Whether the schedule names a zone of its own, rather than leaning on the UTC
  *  `scheduleTimeZone` falls back to. A label that names the venue's clock must stay silent
  *  here: that UTC is our placeholder for missing data, not a clock anyone keeps. */
 export const scheduleNamesZone = (schedule: EventSchedule | null | undefined): boolean =>
-  Boolean(schedule?.firstDate_tz && IANAZone.isValidZone(schedule.firstDate_tz))
+  Boolean(schedule?.firstDate_tz && isValidZone(schedule.firstDate_tz))
 
 /** The series' first session as an instant in the schedule's own zone. */
 export const scheduleStart = (schedule: EventSchedule): DateTime =>

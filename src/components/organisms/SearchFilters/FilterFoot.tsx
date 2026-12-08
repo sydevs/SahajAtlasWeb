@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/atoms/Button'
 import { useFilterRecovery } from '@/hooks/use-filter-recovery'
-import { type EventFilters, type FilterFacets, hasActiveFilters, ignoringRegion } from '@/lib/shape'
+import { type EventFilters, type FilterFacets, hasActiveFilters } from '@/lib/shape'
 
 /**
  * The foot under every filter form — the drawer's, the Filters modal's and the side panel's: the
@@ -22,7 +22,7 @@ export function FilterFoot({
   footer,
   onClear,
   onDone,
-  placeAnswered = false,
+  answers,
 }: {
   facets: FilterFacets | undefined
   /** The surface's own footer, around the rows: a drawer's sticky bar, or the modal's. */
@@ -30,8 +30,8 @@ export function FilterFoot({
   value: EventFilters
   onChange: (next: EventFilters) => void
   onClear: () => void
-  /** The place is the visitor's own answer (`useFilterEditor`), so Clear counts it and takes it. */
-  placeAnswered?: boolean
+  /** The answers Clear counts and takes (`useFilterEditor`): a place page's place is none. */
+  answers: EventFilters
   /**
    * Where the foot leads once the answers are chosen. Takes whether anything is answered, since
    * the drawer shows the classes it narrowed and otherwise just closes. Absent beside the list the
@@ -41,7 +41,7 @@ export function FilterFoot({
 }) {
   const { t } = useTranslation()
   const count = facets?.counts.total
-  const answered = hasActiveFilters(placeAnswered ? value : ignoringRegion(value))
+  const answered = hasActiveFilters(answers)
   const removal = useFilterRecovery(value, count === 0 ? facets?.recovery : undefined, onChange)
   // Nothing matches, and removing any one answer still finds nothing: Clear is the way out.
   const clearLeads = count === 0 && !removal

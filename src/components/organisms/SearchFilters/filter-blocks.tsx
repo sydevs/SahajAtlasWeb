@@ -1,4 +1,4 @@
-import type { OfferedPlace } from '@/hooks/use-offered-place'
+import type { CountedPlace } from '@/hooks/use-offered-place'
 import type { TranslationKey } from '@/types/i18next'
 
 import { type ReactNode, useMemo } from 'react'
@@ -391,13 +391,12 @@ export function MoreFilters({ value, patch, facets, compact = false }: FilterBlo
  * The place the results are narrowed to, as one pressed choice. Pressing it, or the question's
  * Clear, takes the place back and widens the results; the choice stays, unpressed, to press again
  * (`useOfferedPlace`). Its caller shows it only where the place is the visitor's own answer
- * (`useFilterEditor`'s `answeredPlace`): a place page's place is the page.
+ * (`useFilterEditor`'s `answers`): a place page's place is the page.
  */
 export function PlaceFilter({
   patch,
-  compact = false,
   place,
-}: Omit<FilterBlockProps, 'facets'> & { place: OfferedPlace & { count?: number } }) {
+}: Pick<FilterBlockProps, 'patch'> & { place: CountedPlace }) {
   const { t } = useTranslation()
 
   return (
@@ -411,7 +410,7 @@ export function PlaceFilter({
         <Choices
           className="grid grid-cols-1"
           control={control}
-          itemClassName={clsx('justify-start gap-2.5 px-4', compact && 'h-auto py-1.5')}
+          itemClassName="justify-start gap-2.5 px-4"
           options={[
             {
               value: place.slug,
@@ -598,7 +597,10 @@ export function TimeFilter({ value, patch, facets, compact = false }: FilterBloc
           className="grid grid-cols-1"
           control={control}
           hintBelow={compact}
-          itemClassName={clsx('justify-start gap-2.5 px-4', compact && 'h-auto py-1.5')}
+          itemClassName={clsx(
+            'justify-start gap-2.5 px-4 [&>span:last-child]:ms-auto',
+            compact && 'h-auto py-1.5',
+          )}
           options={timePeriods.map((period) => ({
             value: period,
             icon: TIME_ICONS[period],

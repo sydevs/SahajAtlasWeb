@@ -8,6 +8,7 @@ import {
   type EventFilters,
   clearsBackToPlace,
   filtersToParams,
+  ignoringRegion,
   listsFilteredClasses,
   pageRegion,
   regionIsAnswer,
@@ -59,13 +60,18 @@ export function useFilterEditor(surface: FilterSurface) {
     })
   }
 
-  // The region the visitor narrowed the results to, which the filters offer to take back.
-  const answeredPlace = regionIsAnswer(location.pathname) ? filters.region : null
+  // Over the results, the place is the visitor's own answer, which the filters offer to take back;
+  // a place page's place is the page.
+  const answers = useMemo(
+    () => (regionIsAnswer(location.pathname) ? filters : ignoringRegion(filters)),
+    [filters, location.pathname],
+  )
 
   return {
     filters,
     write,
-    answeredPlace,
+    /** The answers the visitor chose, which the filters count, label and clear. */
+    answers,
     /**
      * Clear resets the answers, the place too where it is one; a place page's own place stays,
      * since the visitor is still looking there. Results the buttons opened from a place's page go
@@ -74,6 +80,6 @@ export function useFilterEditor(surface: FilterSurface) {
     clear: () =>
       surface === 'buttons' && clearsBackToPlace(location, filters.region)
         ? push(-1)
-        : write({ ...DEFAULT_FILTERS, region: answeredPlace ? null : filters.region }),
+        : write({ ...DEFAULT_FILTERS, region: answers.region ? null : filters.region }),
   }
 }

@@ -26,10 +26,20 @@ vi.mock('react-i18next', () => ({
 vi.mock('@/hooks/use-place-name', () => ({
   usePlaceName: (slug: string | null) => (slug ? `place:${slug}` : undefined),
 }))
-vi.mock('@/hooks/use-filter-counts', () => ({
-  useFilterCounts: () => undefined,
-  useFilterScope: () => undefined,
-}))
+// London holds 7 classes and the wider results 99, so a count names what it was taken over.
+vi.mock('@/hooks/use-filter-counts', async () => {
+  const { scopeFacets } = await vi.importActual<typeof import('@/lib/shape')>('@/lib/shape')
+  const facets = scopeFacets([])
+
+  return {
+    useFilterCounts: (filters: { region: string | null } | null) =>
+      filters && {
+        ...facets,
+        counts: { ...facets.counts, total: filters.region === 'london' ? 7 : 99 },
+      },
+    useFilterScope: () => undefined,
+  }
+})
 
 let seen: Location
 let navigate: NavigateFunction
@@ -116,10 +126,14 @@ describe('FilterSidePanel — the place let go', () => {
   it('stays, unpressed, and presses the place back', async () => {
     await mount('/search?region=london', <FilterSidePanel />)
     expect(choice()).toBe('on')
+    expect(toggle()?.textContent).toContain('7')
 
     await press()
     expect(region()).toBeNull()
     expect(choice()).toBe('off')
+    // Counted as if pressed, not with the wider results the form now counts.
+    expect(toggle()?.textContent).toContain('7')
+    expect(toggle()?.textContent).not.toContain('99')
 
     await press()
     expect(region()).toBe('london')

@@ -19,14 +19,8 @@ import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
 import { useLocale } from '@/hooks/use-locale'
-import { useOfferedPlace, usePlaceCount } from '@/hooks/use-offered-place'
-import {
-  type EventFilters,
-  hasActiveFilters,
-  ignoringRegion,
-  isDateRestricted,
-  scopeOffers,
-} from '@/lib/shape'
+import { useCountedPlace, useOfferedPlace } from '@/hooks/use-offered-place'
+import { type EventFilters, hasActiveFilters, isDateRestricted, scopeOffers } from '@/lib/shape'
 
 /** The parts of an answer that are set, as one line: "Tue, Wed · Evening". */
 const summarize = (parts: (string | null | undefined)[]): string =>
@@ -181,14 +175,9 @@ function FilterMenu({
  */
 function FilterPanelButton() {
   const { t } = useLocale()
-  const {
-    filters: value,
-    write: onChange,
-    clear: onClear,
-    answeredPlace,
-  } = useFilterEditor('buttons')
+  const { answers } = useFilterEditor('buttons')
   const [open, setOpen] = useState(false)
-  const { count, label } = useFiltersLabel(answeredPlace ? value : ignoringRegion(value))
+  const { count, label } = useFiltersLabel(answers)
 
   return (
     <>
@@ -199,13 +188,7 @@ function FilterPanelButton() {
       <Modal open={open} onOpenChange={setOpen}>
         <ModalContent closeLabel={t('common.chrome.close')} title={t('filters.chrome.title')}>
           {/* Mounted only while open, so the live counts are taken only while someone chooses. */}
-          <FilterPanel
-            answeredPlace={answeredPlace}
-            value={value}
-            onChange={onChange}
-            onClear={onClear}
-            onDone={() => setOpen(false)}
-          />
+          <FilterPanel onDone={() => setOpen(false)} />
         </ModalContent>
       </Modal>
     </>
@@ -217,24 +200,10 @@ function FilterPanelButton() {
  * `onDone` the foot also closes onto the classes; the side panel has none, since the list it
  * narrows is already beside it. `compact` is the side panel's narrower form (`SearchFilters`).
  */
-function FilterPanel({
-  value,
-  onChange,
-  onClear,
-  onDone,
-  compact,
-  answeredPlace,
-}: {
-  answeredPlace: string | null
-  value: EventFilters
-  onChange: (next: EventFilters) => void
-  onClear: () => void
-  onDone?: () => void
-  compact?: boolean
-}) {
+function FilterPanel({ onDone, compact }: { onDone?: () => void; compact?: boolean }) {
+  const { filters: value, write: onChange, clear: onClear, answers } = useFilterEditor('buttons')
   const facets = useFilterCounts(value)
-  const place = useOfferedPlace(answeredPlace)
-  const placeCount = usePlaceCount(value, place)
+  const place = useCountedPlace(answers.region, value, facets)
 
   return (
     <>
@@ -242,15 +211,15 @@ function FilterPanel({
         <SearchFilters
           compact={compact}
           facets={facets}
-          place={place && { ...place, count: placeCount }}
+          place={place}
           value={value}
           onChange={onChange}
         />
       </ModalBody>
       <FilterFoot
+        answers={answers}
         facets={facets}
         footer={(rows) => <ModalFooter className="flex-wrap items-center">{rows}</ModalFooter>}
-        placeAnswered={answeredPlace !== null}
         value={value}
         onChange={onChange}
         onClear={onClear}
@@ -274,12 +243,6 @@ export function FilterSidePanel({
   hideRef?: Ref<HTMLButtonElement>
 }) {
   const { t } = useLocale()
-  const {
-    filters: value,
-    write: onChange,
-    clear: onClear,
-    answeredPlace,
-  } = useFilterEditor('buttons')
   const titleId = useId()
   const hideId = useId()
 
@@ -313,13 +276,7 @@ export function FilterSidePanel({
           </Button>
         )}
       </div>
-      <FilterPanel
-        compact
-        answeredPlace={answeredPlace}
-        value={value}
-        onChange={onChange}
-        onClear={onClear}
-      />
+      <FilterPanel compact />
     </aside>
   )
 }
@@ -335,8 +292,8 @@ export function FilterSideButton({
   onShow: () => void
   ref?: Ref<HTMLButtonElement>
 }) {
-  const { filters, answeredPlace } = useFilterEditor('buttons')
-  const { count, label } = useFiltersLabel(answeredPlace ? filters : ignoringRegion(filters))
+  const { answers } = useFilterEditor('buttons')
+  const { count, label } = useFiltersLabel(answers)
 
   return (
     <Button
@@ -367,13 +324,8 @@ export function FilterMenus({
   collapse = false,
 }: FilterMenusProps) {
   const { t } = useLocale()
-  const {
-    filters: value,
-    write: onChange,
-    clear: onClear,
-    answeredPlace,
-  } = useFilterEditor('buttons')
-  const offered = useOfferedPlace(answeredPlace)
+  const { filters: value, write: onChange, clear: onClear, answers } = useFilterEditor('buttons')
+  const offered = useOfferedPlace(answers.region)
   const scope = useFilterScope(value)
   const labels = useFilterLabels(value)
   const menu = { value, onChange }
@@ -397,7 +349,7 @@ export function FilterMenus({
   // out from under the pointer. So it leads a row that ends on the right, and ends one that starts
   // on the left (a fitted row where the embed stacks). On the map the row is centred, so Clear
   // hangs off its start, outside it. Its funnel keeps it from reading as a close button.
-  const clear = hasActiveFilters(answeredPlace ? value : ignoringRegion(value)) && (
+  const clear = hasActiveFilters(answers) && (
     <span
       className={clsx(
         'flex',

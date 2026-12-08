@@ -3,7 +3,7 @@ import { useLocation } from 'react-router'
 
 import { useFilterCounts } from '@/hooks/use-filter-counts'
 import { usePlaceName } from '@/hooks/use-place-name'
-import { type EventFilters } from '@/lib/shape'
+import { type EventFilters, type FilterFacets } from '@/lib/shape'
 
 /** A place the filters offer: the one the results are narrowed to, or one just let go. */
 export type OfferedPlace = { slug: string; name: string; pressed: boolean }
@@ -17,7 +17,7 @@ export type OfferedPlace = { slug: string; name: string; pressed: boolean }
 export function useOfferedPlace(answeredPlace: string | null): OfferedPlace | null {
   const location = useLocation()
   const params = new URLSearchParams(location.search)
-  const results = [location.pathname, params.get('q'), params.get('center')].join('|')
+  const results = JSON.stringify([location.pathname, params.get('q'), params.get('center')])
   const [seen, setSeen] = useState<{ place: string; results: string } | null>(null)
 
   // While rendering, not in an effect, so no frame offers a place from other results.
@@ -33,19 +33,22 @@ export function useOfferedPlace(answeredPlace: string | null): OfferedPlace | nu
   return slug && name ? { slug, name, pressed: answeredPlace !== null } : null
 }
 
-/**
- * How many classes the offered place holds under the other answers, pressed or let go: let go,
- * the panel's own counts are the wider results', so the place is counted as if pressed.
- */
-export function usePlaceCount(
-  filters: EventFilters,
-  place: OfferedPlace | null,
-): number | undefined {
-  const slug = place?.slug ?? filters.region
-  const withPlace = useMemo(
-    () => (slug === filters.region ? filters : { ...filters, region: slug }),
-    [filters, slug],
-  )
+/** An offered place with how many classes it holds under the other answers. */
+export type CountedPlace = OfferedPlace & { count?: number }
 
-  return useFilterCounts(withPlace)?.counts.total
+/**
+ * The place a filter form leads with, counted. Pressed, the form's own count is the place's; let
+ * go, the form counts the wider results, so the place is counted as if pressed.
+ */
+export function useCountedPlace(
+  answeredPlace: string | null,
+  filters: EventFilters,
+  facets: FilterFacets | undefined,
+): CountedPlace | null {
+  const place = useOfferedPlace(answeredPlace)
+  const letGo = place && !place.pressed ? place.slug : null
+  const withPlace = useMemo(() => (letGo ? { ...filters, region: letGo } : null), [filters, letGo])
+  const letGoCount = useFilterCounts(withPlace)?.counts.total
+
+  return place && { ...place, count: letGo ? letGoCount : facets?.counts.total }
 }

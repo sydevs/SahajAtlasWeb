@@ -16,7 +16,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
-import { hashKey, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence } from 'framer-motion'
 
 import { geojsonQuery, regionsQuery } from '@/config/api'
@@ -154,11 +154,6 @@ function TopView({ entry, secondary }: { entry: StackEntry | null; secondary: Se
   }
 }
 
-/** The two wholesale caches the climb reads, by the hash the query cache keys them under. */
-const WATCHED_CACHES = new Set([hashKey(regionsQuery().queryKey), hashKey(geojsonQuery().queryKey)])
-// The query actions that write `dataUpdatedAt`: a fetch arriving, `setQueryData`, a reset.
-const DATA_WRITES = new Set(['success', 'setState'])
-
 // The whole drawer navigation, derived purely from the pathname. ONE persistent vaul
 // drawer holds the active (top) view. The sheet renders once — DrawerStack owns the
 // DrawerContent, and views are just its inner content. So navigating never remounts or
@@ -260,20 +255,12 @@ export function DrawerStack({
   // collected. `cachesFilled` re-reads them when either arrives, since a deep link renders this
   // before they do.
   // ⚠ The cache notifies synchronously while another component's render builds or observes a
-  // query. Those events move no data, but one arriving after data did, before this component has
-  // re-rendered for it, would schedule that update inside the other render. So only a write of
-  // data, or the query going, re-reads. A query built with no data reads as 0, as an absent one.
+  // query, so the re-read waits a microtask: read there, a change since this component last
+  // rendered would schedule its update inside the other render. A query with no data reads as 0.
   const cachesFilled = useSyncExternalStore(
     useCallback(
       (onChange: () => void) =>
-        queryClient.getQueryCache().subscribe((event) => {
-          if (!WATCHED_CACHES.has(event.query.queryHash)) return
-          if (
-            event.type === 'removed' ||
-            (event.type === 'updated' && DATA_WRITES.has(event.action.type))
-          )
-            onChange()
-        }),
+        queryClient.getQueryCache().subscribe(() => queueMicrotask(onChange)),
       [queryClient],
     ),
     () =>

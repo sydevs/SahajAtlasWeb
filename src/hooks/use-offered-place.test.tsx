@@ -1,35 +1,43 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
-import { type OfferedPlace, usePlaceCount } from './use-offered-place'
+import { useCountedPlace } from './use-offered-place'
 
-import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
+import { DEFAULT_FILTERS, type EventFilters, type FilterFacets } from '@/lib/shape'
 
 // What each region holds, so a count names the region it was taken over.
 vi.mock('@/hooks/use-filter-counts', () => ({
-  useFilterCounts: (filters: EventFilters) => ({
-    counts: { total: filters.region === 'london' ? 7 : 99 },
-  }),
+  useFilterCounts: (filters: EventFilters | null) =>
+    filters ? { counts: { total: filters.region === 'london' ? 7 : 99 } } : undefined,
 }))
-vi.mock('@/hooks/use-place-name', () => ({ usePlaceName: () => undefined }))
+vi.mock('@/hooks/use-place-name', () => ({
+  usePlaceName: (slug: string | null) => (slug === 'london' ? 'London' : undefined),
+}))
 
-const count = (filters: EventFilters, place: OfferedPlace | null) => {
+// The form's own count, distinct from every count the mock above can give.
+const facets = { counts: { total: 42 } } as FilterFacets
+
+const counted = (answered: string | null, filters: EventFilters) => {
   function Probe() {
-    return <>{usePlaceCount(filters, place) ?? '∅'}</>
+    const place = useCountedPlace(answered, filters, facets)
+
+    return <>{place ? `${place.name} ${place.pressed} ${place.count}` : '∅'}</>
   }
 
-  return renderToStaticMarkup(<Probe />)
+  return renderToStaticMarkup(
+    <MemoryRouter initialEntries={['/search?q=London']}>
+      <Probe />
+    </MemoryRouter>,
+  )
 }
 
-const london = { slug: 'london', name: 'London' }
-
-describe('usePlaceCount', () => {
-  it('counts the place the results are narrowed to', () => {
-    expect(count({ ...DEFAULT_FILTERS, region: 'london' }, { ...london, pressed: true })).toBe('7')
+describe('useCountedPlace', () => {
+  it("counts the answered place with the form's own count", () => {
+    expect(counted('london', { ...DEFAULT_FILTERS, region: 'london' })).toBe('London true 42')
   })
 
-  // Let go, the results are wider, so the place is counted as if pressed again.
-  it('counts a place let go as if it were pressed', () => {
-    expect(count(DEFAULT_FILTERS, { ...london, pressed: false })).toBe('7')
+  it('offers nothing before a place is answered', () => {
+    expect(counted(null, DEFAULT_FILTERS)).toBe('∅')
   })
 })
