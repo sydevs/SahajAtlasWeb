@@ -264,11 +264,20 @@ export function DrawerStack({
         queryClient.getQueryState(geojsonQuery().queryKey)?.dataUpdatedAt
       }`,
   )
+  // Both caches, read once for every reader below, since `cachesFilled` is what re-reads them and
+  // a second read of either would have to restate that trigger.
+  const caches = useMemo(
+    () => ({
+      regions: queryClient.getQueryData<RegionNode[]>(regionsQuery().queryKey),
+      feed: queryClient.getQueryData<Geojson>(geojsonQuery().queryKey),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `cachesFilled` is the re-read trigger for caches nothing here observes
+    [queryClient, cachesFilled],
+  )
   // The places a climb passes over walk every class in the feed, and the place paths build a Map
   // of the whole region tree, so both are worked out per feed rather than per navigation.
   const climb = useMemo(() => {
-    const regions = queryClient.getQueryData<RegionNode[]>(regionsQuery().queryKey)
-    const feed = queryClient.getQueryData<Geojson>(geojsonQuery().queryKey)
+    const { feed, regions } = caches
 
     return {
       pathOf: placePathsOf(regions),
@@ -283,8 +292,7 @@ export function DrawerStack({
             )
           : undefined,
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `cachesFilled` is the re-read trigger for caches nothing here observes
-  }, [queryClient, cachesFilled])
+  }, [caches])
   const landing = useLandingView()
   const step = useMemo(() => backStep(location, { ...climb, landing }), [location, climb, landing])
   // The country on screen, kept through the routes that name none (search, calendar), so the
@@ -292,15 +300,12 @@ export function DrawerStack({
   const setBrowsedCountry = useBrowsedCountry((s) => s.setCode)
 
   useEffect(() => {
-    const country = countryOfPath(
-      location.pathname,
-      queryClient.getQueryData<RegionNode[]>(regionsQuery().queryKey),
-    )
+    const country = countryOfPath(location.pathname, caches.regions)
 
     if (!location.pathname.split('/')[1] || country) {
       setBrowsedCountry(countryCodeOf(country))
     }
-  }, [location.pathname, setBrowsedCountry, queryClient, cachesFilled])
+  }, [location.pathname, setBrowsedCountry, caches.regions])
 
   const canCollapse = sheeted && direction === 'bottom'
 
