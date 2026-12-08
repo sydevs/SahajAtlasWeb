@@ -717,13 +717,13 @@ Authorization: clients API-Key <your published client key>
 | Parameter | Required | What it is                                                                                          |
 | --------- | -------- | --------------------------------------------------------------------------------------------------- |
 | `route`   | yes      | The atlas route, the same string you pass as `atlas` or read off your path prefix. `/` is the root. |
-| `locale`  | no       | Defaults to `en`. One of the nineteen codes below, matched exactly.                                 |
+| `locale`  | no       | Defaults to `en`. One of the twenty-one codes below, matched exactly.                               |
 
 ⚠ **`locale` is matched exactly, and an unknown code is a 400 — never a fallback to `en`.** The
 accepted set is:
 
 `en`, `en-AU`, `es`, `de`, `it`, `fr`, `ru`, `ro`, `cs`, `uk`, `el`, `hy`, `pl`, `pt-BR`, `fa`,
-`bg`, `tr`, `hu`, `nl`
+`bg`, `tr`, `hu`, `nl`, `kn`, `fi`
 
 So do not pass your page's `<html lang>` through untouched: `en-GB`, `en-US` and `pt` are each
 refused. **Map a regional tag down to its base language** — `en-GB` → `en` — and send `en` when
@@ -902,11 +902,11 @@ a built-in constant. A locale nobody has written root copy for is still named in
 
 ### What a refusal means
 
-| Response                                                 | What happened                                                                                                                 |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **400**                                                  | `route` was empty or over 512 characters, **or `locale` was not one of the nineteen codes above**. Your request is malformed. |
-| **404** `That is not a valid atlas route.`               | `route` carried a `?`, `#` or whitespace, or more than twelve segments. Probably your page's full URL spliced in by mistake.  |
-| **404** `That route does not name a region or an event.` | A well-formed route naming nothing we have. A city that closed, or a typo.                                                    |
+| Response                                                 | What happened                                                                                                                   |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **400**                                                  | `route` was empty or over 512 characters, **or `locale` was not one of the twenty-one codes above**. Your request is malformed. |
+| **404** `That is not a valid atlas route.`               | `route` carried a `?`, `#` or whitespace, or more than twelve segments. Probably your page's full URL spliced in by mistake.    |
+| **404** `That route does not name a region or an event.` | A well-formed route naming nothing we have. A city that closed, or a typo.                                                      |
 
 **The two 404s are deliberately different sentences.** "You sent nonsense" and "no such city" want
 different fixes, and collapsing them would answer a malformed URL with a real page.
