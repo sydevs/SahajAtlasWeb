@@ -123,13 +123,10 @@ export const listPlaceLine = (parts: PlaceParts, title?: string | null): string 
 }
 
 /**
- * The class page's full address: street, town and postcode, state, country — one line a maps app
- * resolves anywhere, and what Copy and the calendar export carry. The building and room are lines
- * of their own on the page.
+ * The class page's full address, part by part: street, town and postcode, state, country — one
+ * line a maps app resolves anywhere once joined, and what Copy and the calendar export carry. The
+ * page sets the first part apart from the rest, and the building and room are lines of their own.
  */
-export const fullPlaceLine = (parts: PlaceParts): string => fullPlaceLines(parts).join(', ')
-
-/** `fullPlaceLine` part by part, for a page that sets the first apart from the rest. */
 export const fullPlaceLines = (parts: PlaceParts): string[] => {
   const located = unique([parts.street, parts.town]).length
   const line = unique([parts.street, parts.town, parts.state, parts.country])

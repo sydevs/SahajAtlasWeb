@@ -3,7 +3,7 @@ import type { PlaceableEvent } from './place-line'
 
 import { describe, expect, it } from 'vitest'
 
-import { fullPlaceLine, listPlaceLine, placeParts } from './place-line'
+import { fullPlaceLines, listPlaceLine, placeParts } from './place-line'
 
 const countryName = (code: string) => ({ GB: 'United Kingdom', SG: 'Singapore' })[code]
 
@@ -21,6 +21,8 @@ const withBuilding: PlaceableEvent = {
   ...heath,
   address: { ...heath.address, venueName: 'Quaker Meeting House' },
 }
+
+const fullLine = (parts: Parameters<typeof fullPlaceLines>[0]) => fullPlaceLines(parts).join(', ')
 
 const list = (event: PlaceableEvent, listedUnder?: number, approximate = false) =>
   listPlaceLine(placeParts(event, countryName, { listedUnder, approximate }))
@@ -122,21 +124,21 @@ describe('listPlaceLine', () => {
   })
 })
 
-describe('fullPlaceLine', () => {
+describe('fullPlaceLines', () => {
   it('names the street, town and postcode, state and country, whatever the page', () => {
-    expect(fullPlaceLine(placeParts(withBuilding, countryName))).toBe(
+    expect(fullLine(placeParts(withBuilding, countryName))).toBe(
       '120 Heath St, London NW3 1DR, England, United Kingdom',
     )
   })
 
   it('names the town and the places above it for a place standing for its town', () => {
-    expect(fullPlaceLine(placeParts(heath, countryName, { approximate: true }))).toBe(
+    expect(fullLine(placeParts(heath, countryName, { approximate: true }))).toBe(
       'London, England, United Kingdom',
     )
   })
 })
 
-describe('fullPlaceLine — the postcode', () => {
+describe('fullPlaceLines — the postcode', () => {
   it('cannot hide a city-state named twice', () => {
     const singapore: PlaceableEvent = {
       address: { street: '1 Raffles Pl', city: 'Singapore', postCode: '048616', country: 'SG' },
@@ -146,7 +148,7 @@ describe('fullPlaceLine — the postcode', () => {
       ],
     }
 
-    expect(fullPlaceLine(placeParts(singapore, countryName))).toBe('1 Raffles Pl, Singapore 048616')
+    expect(fullLine(placeParts(singapore, countryName))).toBe('1 Raffles Pl, Singapore 048616')
   })
 
   it('follows a street that already ends in its town', () => {
@@ -154,6 +156,6 @@ describe('fullPlaceLine — the postcode', () => {
       address: { street: '32 Cejl, Brno', city: 'Brno', postCode: '602 00' },
     }
 
-    expect(fullPlaceLine(placeParts(brno, countryName))).toBe('32 Cejl, Brno 602 00')
+    expect(fullLine(placeParts(brno, countryName))).toBe('32 Cejl, Brno 602 00')
   })
 })
