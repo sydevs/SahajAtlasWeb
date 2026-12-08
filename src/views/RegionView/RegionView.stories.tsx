@@ -1,7 +1,7 @@
 import type { Story, StoryDefault } from '@ladle/react'
 import type { QueryClient } from '@tanstack/react-query'
 import type { StoryFallbackArg } from '@/views/story-harness'
-import type { Region, RegionShape } from '@/types'
+import type { Region } from '@/types'
 
 import { useMemo } from 'react'
 
@@ -17,25 +17,16 @@ import {
   mockLeafRegion,
   mockParentRegion,
 } from '@/mocks/regions'
-import regionShapes from '@/mocks/region-shapes.json'
+import { regionShape } from '@/mocks/region-shapes'
 
 export default { title: 'Views' } satisfies StoryDefault
-
-/** A place's Natural Earth outline from the demo atlas's set, as SahajCloud would serve it. */
-const outline = (iso: string, name?: string) =>
-  (
-    regionShapes.features as unknown as {
-      properties: { iso: string; name?: string }
-      geometry: RegionShape
-    }[]
-  ).find((shape) => shape.properties.iso === iso && shape.properties.name === name)?.geometry
 
 // Each example pairs the view's props with the query data it suspends on: RegionView keys
 // on `['region', slug, locale]`. Every one renders at its region's OWN canonical path, so
 // the State control's dead-link case resolves the rung a viewer at that URL would actually
 // get — see the story doc.
 const EXAMPLES: Record<string, Region> = {
-  Country: { ...mockCountryRegion, shape: outline('GB') },
+  Country: { ...mockCountryRegion, shape: regionShape('GB', 'country') },
   // Not the visitor's own country (the stories place them in Cambridge), so the search carries
   // the location line under it: "Classes near Cambridge".
   'Another country': {
@@ -43,10 +34,10 @@ const EXAMPLES: Record<string, Region> = {
     name: 'Ireland',
     countryCode: 'IE',
     center: [-8.24, 53.41],
-    shape: outline('IE'),
+    shape: regionShape('IE', 'country'),
   },
   // A state, outlined from its own shape where a country's outline comes from Mapbox's tiles.
-  Region: { ...mockParentRegion, shape: outline('GB', 'Cambridgeshire') },
+  Region: { ...mockParentRegion, shape: regionShape('GB', 'region', 'Cambridgeshire') },
   City: mockLeafRegion,
   'City with Centers': mockCityWithVenuesRegion,
 }

@@ -10,7 +10,7 @@ import { DateTime } from 'luxon'
 
 import { WEEKDAY_CODES, mockEventImages } from './events'
 import { mockReportForm } from './report-form'
-import regionShapes from './region-shapes.json'
+import { regionShape } from './region-shapes'
 import {
   SAHAJCLOUD_EVENT,
   onePage,
@@ -513,26 +513,14 @@ for (const [index, country] of COUNTRIES.entries()) {
 
 // ── The outlines ────────────────────────────────────────────────────────────────
 
-type Outline = { properties: { iso: string; level: string; name?: string }; geometry: Json }
-
-/**
- * Each country's and state's outline, from Natural Earth (public domain): a country by its code,
- * and a state by its name within that country.
- */
+/** Each country's and state's outline, keyed by region id. */
 const outlines = Object.fromEntries(
   nodes.flatMap((node) => {
+    if (node.level !== 'country' && node.level !== 'region') return []
     const country = node.level === 'country' ? node : nodes.find((n) => n.id === node.parent)
-    const iso = country?.isoCode
-    const outline = (regionShapes.features as Outline[]).find(
-      ({ properties }) =>
-        properties.iso === iso &&
-        properties.level === node.level &&
-        (node.level === 'country' || properties.name === node.name),
-    )
+    const outline = regionShape(country?.isoCode, node.level, node.name)
 
-    return outline && (node.level === 'country' || node.level === 'region')
-      ? [[String(node.id), outline.geometry]]
-      : []
+    return outline ? [[String(node.id), outline as Json]] : []
   }),
 )
 
