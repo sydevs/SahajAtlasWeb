@@ -851,7 +851,7 @@ no-referrer`.
 
 ### Added
 
-- **Kannada and Finnish are offered.** ([SahajCloud#TBD]) A host or a visitor can now ask for
+- **Kannada and Finnish are offered.** ([SahajCloud#1377]) A host or a visitor can now ask for
   `locale=kn` or `locale=fi`, and the widget answers in that language, screen-reader labels
   included. The SEO endpoint accepts both codes too. Every translation SahajCloud stored before
   this is replaced by a machine translation, so wording in the other languages may read differently.
@@ -1910,7 +1910,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#320]: https://github.com/sydevs/SahajAtlasWeb/issues/320
 [#326]: https://github.com/sydevs/SahajAtlasWeb/issues/326
 [#343]: https://github.com/sydevs/SahajAtlasWeb/issues/343
-[SahajCloud#TBD]: https://github.com/sydevs/SahajCloud/pull/TBD
+[SahajCloud#1377]: https://github.com/sydevs/SahajCloud/pull/1377
 [SahajCloud#1072]: https://github.com/sydevs/SahajCloud/issues/1072
 [SahajCloud#1090]: https://github.com/sydevs/SahajCloud/pull/1090
 [#322]: https://github.com/sydevs/SahajAtlasWeb/issues/322
