@@ -153,10 +153,13 @@ export function surfaceView(parts: SurfaceParts, surface: EventSurface): EventSu
  * Every surface that renders event strings, the panel, the card, the form and share headers, reads them from here.
  * So type, status, and time copy can never diverge between surfaces. See issue #52.
  *
- * `scope` is the region whose page lists the event: the list line leaves out that region and every
- * one above it, which the page already names.
+ * `listedUnder` is the region whose page lists the event: a card's line leaves out that region
+ * and every one above it, which the page already names.
  */
-export function useEventDisplay(event: DisplayableEvent, scope?: number): EventDisplayStrings {
+export function useEventDisplay(
+  event: DisplayableEvent,
+  listedUnder?: number,
+): EventDisplayStrings {
   const { t } = useTranslation()
   const { locale, formatLocale, countryName } = useLocale()
   // The resolver reads the wall clock.
@@ -281,7 +284,7 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
     const hostedFrom = (within?: number) =>
       listPlaceLine({
         town: placeParts(event, countryName).town,
-        country: placeParts(event, countryName, { scope: within }).country,
+        country: placeParts(event, countryName, { listedUnder: within }).country,
       }) || zoneCity(origin?.zoneName)
 
     // ── Where ──
@@ -291,8 +294,8 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
     // differently — `hasApproximatePlace` owns what counts as inactive.
     const approximate = hasApproximatePlace(event)
     const listWhere = display.online
-      ? t('event.display.hosted_from', { city: hostedFrom(scope) })
-      : listPlaceLine(placeParts(event, countryName, { scope, approximate }), event.title)
+      ? t('event.display.hosted_from', { city: hostedFrom(listedUnder) })
+      : listPlaceLine(placeParts(event, countryName, { listedUnder, approximate }), event.title)
     // The page has no Online tag beside its title, so its line says it.
     const pageWhere = display.online
       ? `${t('common.format.online')} • ${t('event.display.hosted_from', { city: hostedFrom() })}`
@@ -389,5 +392,5 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
       blockedMessage,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `minute` is the invalidation trigger: the resolver reads the wall clock itself
-  }, [event, scope, locale, formatLocale, countryName, t, minute])
+  }, [event, listedUnder, locale, formatLocale, countryName, t, minute])
 }

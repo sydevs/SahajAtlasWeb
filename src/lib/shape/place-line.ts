@@ -43,17 +43,17 @@ export const placeParts = (
   event: PlaceableEvent,
   countryName: CountryName,
   {
-    scope,
+    listedUnder,
     approximate = false,
   }: {
     /** The region whose page lists the class: it and every region above it are left out. */
-    scope?: number
+    listedUnder?: number
     /** The place stands for its town (`hasApproximatePlace`): no building, street or postcode. */
     approximate?: boolean
   } = {},
 ): PlaceParts => {
   const chain = event.ancestry ?? []
-  const at = scope === undefined ? -1 : chain.findIndex((node) => node.id === scope)
+  const at = listedUnder === undefined ? -1 : chain.findIndex((node) => node.id === listedUnder)
   const shown = (node?: PlaceAncestor) => !node || at < 0 || chain.indexOf(node) < at
   const nearest = (level: RegionLevel) => chain.find((node) => node.level === level)
   const city = nearest('city')

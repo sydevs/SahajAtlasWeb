@@ -364,10 +364,10 @@ describe('useEventDisplay — where an online class is hosted from', () => {
     ancestry: [BRIGHTON, ENGLAND, GB],
   }
 
-  const hostedFrom = (event: DisplayableEvent, scope?: number) => {
+  const hostedFrom = (event: DisplayableEvent, listedUnder?: number) => {
     let line = ''
     const Probe = () => {
-      line = useEventDisplay(event, scope).surfaces.card.where
+      line = useEventDisplay(event, listedUnder).surfaces.card.where
 
       return null
     }

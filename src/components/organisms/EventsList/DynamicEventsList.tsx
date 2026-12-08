@@ -115,7 +115,7 @@ export function DynamicEventsList({
   // The region the filter narrows to: each row leaves out it and the regions above it, as that
   // region's own page does. Cache-only, since `eventsQuery` has already read the tree.
   const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
-  const placeScope = useMemo(
+  const listedUnder = useMemo(
     () =>
       filters.region && regions ? indexRegions(regions).bySlug.get(filters.region)?.id : undefined,
     [regions, filters.region],
@@ -169,7 +169,7 @@ export function DynamicEventsList({
         ) : (
           <EventsList
             events={rows}
-            scope={placeScope}
+            listedUnder={listedUnder}
             searchedPlace={searchedPlace}
             showDistance={hasSearchCenter}
           />

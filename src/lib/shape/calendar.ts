@@ -95,7 +95,7 @@ export const eventsToCalendarEntries = (
     /** The visitor's own name for a country. */
     countryName?: (code: string) => string | undefined
     /** The region the calendar is scoped to, whose own name and those above it its title says. */
-    scope?: number
+    listedUnder?: number
   },
 ): CalendarEntry[] => {
   const from = opts?.from ?? DateTime.now().startOf('day')
@@ -117,7 +117,7 @@ export const eventsToCalendarEntries = (
     const endTime = event.schedule?.endTime
     const online = event.eventType === 'online'
     const parts = placeParts(event, opts?.countryName, {
-      scope: opts?.scope,
+      listedUnder: opts?.listedUnder,
       approximate: hasApproximatePlace(event),
     })
     const town = parts.town && tidyPlaceCase(parts.town)

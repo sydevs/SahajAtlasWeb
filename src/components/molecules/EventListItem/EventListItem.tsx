@@ -26,8 +26,8 @@ export interface EventListItemProps {
    * you".
    */
   showDistance?: boolean
-  /** The region whose page lists the card: its address leaves out that region and those above it. */
-  scope?: number
+  /** The region whose page lists the card: its place line leaves out it and those above it. */
+  listedUnder?: number
 }
 
 // Below this, the distance stops being decision-useful. Everything in the
@@ -56,11 +56,11 @@ function EventListItemImpl({
   event,
   searchedPlace,
   showDistance = true,
-  scope,
+  listedUnder,
 }: EventListItemProps) {
   const { t } = useTranslation()
   // One resolve per card, shared by its facts and chips (#505).
-  const strings = useEventDisplay(event, scope)
+  const strings = useEventDisplay(event, listedUnder)
   const { formatLocale, formatRegion } = useLocale()
   const { highlightEvent } = useMapController()
   const prefetch = useHoverPrefetch()

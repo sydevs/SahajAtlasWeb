@@ -22,8 +22,8 @@ const withBuilding: PlaceableEvent = {
   address: { ...heath.address, venueName: 'Quaker Meeting House' },
 }
 
-const list = (event: PlaceableEvent, scope?: number, approximate = false) =>
-  listPlaceLine(placeParts(event, countryName, { scope, approximate }))
+const list = (event: PlaceableEvent, listedUnder?: number, approximate = false) =>
+  listPlaceLine(placeParts(event, countryName, { listedUnder, approximate }))
 
 describe('listPlaceLine', () => {
   it('names the street, town, state and country, the country in the visitor’s language', () => {
@@ -54,11 +54,11 @@ describe('listPlaceLine', () => {
     ['a state', ENGLAND.id, '120 Heath St, London'],
     ['a city', LONDON.id, '120 Heath St'],
     ['a venue', VENUE.id, '120 Heath St'],
-  ])('leaves out what %s’s page already names', (_, scope, line) => {
-    expect(list(heath, scope)).toBe(line)
+  ])('leaves out what %s’s page already names', (_, listedUnder, line) => {
+    expect(list(heath, listedUnder)).toBe(line)
   })
 
-  it('hides nothing for a scope the class is not under', () => {
+  it('hides nothing for a region the class is not under', () => {
     expect(list(heath, 99)).toBe('120 Heath St, London, England, United Kingdom')
   })
 
