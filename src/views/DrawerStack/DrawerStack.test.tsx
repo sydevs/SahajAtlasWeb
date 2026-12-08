@@ -6,6 +6,7 @@
 // routed view through the stack's `view` prop and reads the control it is given.
 //
 // Deliberately no @testing-library/react. React exports `act`, and `createRoot` is enough.
+import type { ReactNode } from 'react'
 import type { DrawerControl } from '@/views/shared'
 
 import { act } from 'react'
@@ -18,11 +19,12 @@ import {
   useNavigate,
   useNavigationType,
 } from 'react-router'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DrawerStack } from './DrawerStack'
 
+import { regionsQuery } from '@/config/api'
 import { useBrowsedCountry } from '@/config/store'
 import { LandingViewContext } from '@/hooks/use-landing-view'
 import { mockRegionNodes } from '@/mocks/regions'
@@ -199,5 +201,40 @@ describe('the browsed country', () => {
     await mount('/deutschland', ['/deutschland'])
 
     expect(useBrowsedCountry.getState().code).toBe('DE')
+  })
+})
+
+describe('the caches the climb reads', () => {
+  // A view that reads the tree builds its query while it renders, and the cache tells every
+  // subscriber at once. A stack that moved on that, with no data yet, updated itself inside the
+  // view's render, which React refuses with a console error on every page.
+  function BuildsTree() {
+    useQuery({ ...regionsQuery(), enabled: false })
+
+    return null
+  }
+
+  it('re-reads when data arrives, never when a view builds the query', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const render = (node: ReactNode) =>
+      act(async () =>
+        root.render(
+          <QueryClientProvider client={client}>
+            <MemoryRouter initialEntries={[LONDON]}>
+              <DrawerStack inline view={{ path: LONDON, node }} />
+            </MemoryRouter>
+          </QueryClientProvider>,
+        ),
+      )
+
+    // Mounted first, so the stack is already listening when the view builds the query.
+    await render(<ViewProbe />)
+    await render(<BuildsTree />)
+
+    expect(error.mock.calls.map(([message]) => String(message))).not.toContainEqual(
+      expect.stringContaining('while rendering a different component'),
+    )
+    error.mockRestore()
   })
 })
