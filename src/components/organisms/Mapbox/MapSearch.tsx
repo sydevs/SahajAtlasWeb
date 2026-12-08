@@ -124,11 +124,6 @@ class GeocoderBoundary extends Component<
 // towns, so "Hampstead" offered four streets near Manchester above the London district.
 const PLACE_TYPES = 'country,region,postcode,district,place,locality,neighborhood'
 
-// The geocoder's own gap between the field and its list (`popoverOptions.offset`), and the gap
-// between the line under the field and a list opened under that line.
-const LIST_OFFSET = 10
-const LINE_GAP = 6
-
 // Below this zoom the map shows a continent or more, so its centre says nothing about the visitor.
 const LOCAL_BIAS_MIN_ZOOM = 3
 
@@ -336,9 +331,10 @@ export function MapSearch({
   const lineHeight = useElementHeight(line)
 
   const aboveList = !dismissed && !note && lookup === 'rows' && widenedFrom ? lineHeight : 0
+  // 10px is the geocoder's own gap under the field; 6px sits the list under the measured line.
   // ⚠ Memoised: the wrapper re-applies a new object, and the element re-positions its list on it.
   const popoverOptions = React.useMemo(
-    () => ({ offset: LIST_OFFSET + (aboveList ? aboveList + LINE_GAP : 0) }),
+    () => ({ offset: 10 + (aboveList ? aboveList + 6 : 0) }),
     [aboveList],
   )
 
