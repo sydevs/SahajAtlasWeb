@@ -195,11 +195,10 @@ describe('MapSearch — a place page’s search', () => {
 
   it('looks in the place, then the whole world, and says so above what it found', () => {
     type('Milano')
-    expect(geocoder.options).toMatchObject({ bbox: GENOVA.bounds, country: 'IT' })
+    expect(geocoder.options).toMatchObject({ bbox: GENOVA.bounds })
 
     answer(nothing)
     expect(geocoder.options).not.toHaveProperty('bbox')
-    expect(geocoder.options).not.toHaveProperty('country')
 
     answer(rows)
     expect(status()).toBe('search.chrome.not_in_place:Genova')

@@ -37,6 +37,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
         ? [
             { id: 1, slug: 'gb', level: 'country', isoCode: 'GB' },
             { id: 2, slug: 'uk', level: 'country', isoCode: 'GB' },
+            { id: 3, slug: 'it', level: 'country', isoCode: 'IT' },
           ]
         : undefined,
   }),
@@ -96,8 +97,6 @@ describe('MapSearch — the options a mount hands the geocoder', () => {
     ).toBe('GB')
   })
 
-  // The locale is read per render, so a switch reaches the options the element is handed and the
-  // geocoder needs no relabelling call of its own — unlike the map, which reads `language` once.
   it('narrows to a place page’s box inside its country, and sends no box elsewhere', () => {
     const genova = {
       name: 'Genova',
@@ -111,6 +110,8 @@ describe('MapSearch — the options a mount hands the geocoder', () => {
     expect(optionsOf(<SearchField />, '/it')).not.toHaveProperty('bbox')
   })
 
+  // The locale is read per render, so a switch reaches the options the element is handed and the
+  // geocoder needs no relabelling call of its own — unlike the map, which reads `language` once.
   it('hands the geocoder the current locale, and the next one after a switch', () => {
     geocoder.locale = 'en'
     expect(optionsOf(<MapSearch value="" onChange={() => {}} onSelect={() => {}} />).language).toBe(

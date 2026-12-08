@@ -1,3 +1,5 @@
+import type { SearchArea } from '@/types'
+
 import React, { Component, type ReactNode } from 'react'
 import { Geocoder } from '@mapbox/search-js-react'
 import clsx from 'clsx'
@@ -15,11 +17,11 @@ import { type GeocodeScope } from '@/lib/geocode'
 import { useBrowsedCountry } from '@/config/store'
 import atlasAuth from '@/config/api/auth'
 import { useLocale } from '@/hooks/use-locale'
+import { useElementHeight } from '@/hooks/use-measured'
 import { useMapbox } from '@/hooks/use-mapbox'
 import {
   type ReleasedScope,
   SEARCH_COUNTRY_PARAM,
-  type SearchArea,
   countryCodeOf,
   countryOfPath,
   isoCountryCode,
@@ -51,7 +53,7 @@ export interface MapSearchProps {
    * Narrows the suggestions to a place page's own box (`searchAreaOf`). A query that finds nothing
    * there searches the world, and the field says it was not in this place above what it found.
    */
-  within?: SearchArea
+  within?: SearchArea | null
   /**
    * Ask Mapbox for a result that may be stored. Its terms allow keeping an id
    * only when the lookup that produced it carried this, and such lookups bill
@@ -330,20 +332,8 @@ export function MapSearch({
 
   // The not-in-this-place line stands where the list opens, so the list opens under it. Measured,
   // because the line wraps with the field's width and the place's name.
-  const line = React.useRef<HTMLParagraphElement>(null)
-  const [lineHeight, setLineHeight] = React.useState(0)
-
-  React.useLayoutEffect(() => {
-    const node = line.current
-
-    if (!node || typeof ResizeObserver === 'undefined') return undefined
-
-    const observer = new ResizeObserver(() => setLineHeight(node.offsetHeight))
-
-    observer.observe(node)
-
-    return () => observer.disconnect()
-  }, [])
+  const [line, setLine] = React.useState<HTMLParagraphElement | null>(null)
+  const lineHeight = useElementHeight(line)
 
   const aboveList = !dismissed && !note && lookup === 'rows' && widenedFrom ? lineHeight : 0
   // ⚠ Memoised: the wrapper re-applies a new object, and the element re-positions its list on it.
@@ -476,7 +466,7 @@ export function MapSearch({
           shadow, or in the page under an inline field. The region stays mounted, so a screen
           reader announces the text when it arrives. */}
       <p
-        ref={line}
+        ref={setLine}
         className={clsx(
           'mx-px rounded-lg border border-gray-7 bg-background p-[14px] text-sm leading-[1.2] text-gray-12 empty:hidden',
           inline

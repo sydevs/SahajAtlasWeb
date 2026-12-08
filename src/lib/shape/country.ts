@@ -1,3 +1,5 @@
+import type { Bounds, SearchArea } from '@/types'
+
 import { type RegionTreeNode, indexRegions, subtreeIds } from './hierarchy'
 import { safeDecode } from './path'
 
@@ -102,17 +104,11 @@ export const slugPlaceName = (
   )
 }
 
-/** `[west, south, east, north]` — `Bounds`, restated so this module stays free of the entity types. */
-type Box = [number, number, number, number]
-
-/** A place page's own extent, which the place search narrows to there. */
-export type SearchArea = { name: string; bounds: Box }
-
 /** The minimal node shape `searchAreaOf` reads: `RegionNode`'s level, name and SahajCloud `bbox`. */
 export type AreaNode = RegionTreeNode & {
   level: string
   name?: string | null
-  bbox?: Box | null
+  bbox?: Bounds | null
 }
 
 /**
@@ -144,7 +140,7 @@ export type PlaceSearchScope = {
   /** Names the scope, for a release to match. None when the search is worldwide anyway. */
   key?: string
   country?: string
-  bbox?: Box
+  bbox?: Bounds
   /** This query came back empty inside the scope, so it now searches the world. */
   released: boolean
 }
@@ -161,7 +157,7 @@ export type PlaceSearchScope = {
  */
 export const placeSearchScope = (
   country: string | undefined,
-  area: SearchArea | undefined,
+  area: SearchArea | null | undefined,
   query: string,
   released: ReleasedScope | undefined,
 ): PlaceSearchScope => {
