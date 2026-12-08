@@ -57,11 +57,12 @@ export const READ_TIMEOUT_MS = 10_000
  * being waited out belongs to the deploy's age rather than to any one path.
  *
  * ⚠ Per read it was unbounded in aggregate: 23 cases × `retry: 2` each starting a fresh
- * budget took 12 minutes to red a wholly-5xx host, past `production-smoke.yml`'s
- * `timeout-minutes: 10`. A cancelled job is neither failure nor success, so its alert step
- * files no `production-red` issue at all — a slow red that reports nothing, where the lane
- * used to red in a second. Each spec file gets its own module instance, so this bounds the
- * settling at one budget per file, retries included, and the files run in parallel.
+ * budget took 12 minutes to red a wholly-5xx host, past the 10-minute `timeout-minutes`
+ * `production-smoke.yml` had then. A cancelled job is neither failure nor success, so its
+ * alert step files no `production-red` issue at all — a slow red that reports nothing, where
+ * the lane used to red in a second. Each spec file gets its own module instance, so this
+ * bounds the settling at one budget per file, retries included, and the files run in
+ * parallel.
  *
  * ⚠ That per-file bound is vitest's `isolate` default. Turn isolation off and the whole
  * lane shares this one deadline, leaving a late spec none of it — the defect above, back
