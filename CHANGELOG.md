@@ -64,8 +64,12 @@ cover everything a host would notice since the widget was first deployed.
 - **A class's row names only the place parts a visitor needs, and leaves out what the page names.**
   ([#645]) A row reads the building (or the street), town, state and country. On a city, state or
   country page it drops that place and every place above it, so a London page's rows show only the
-  building; search results narrowed to a place by the filter do the same. An online class reads "Hosted from" its town and country. The class page's address now
-  ends with the state and country, and Copy and the calendar download carry that full line.
+  building, or the building and the address's own town where that is not the page's city ("The Hut,
+  Chelsea"). Search results narrowed to a place by a place page's filters do the same, and now name
+  that place in their heading and keep its removable chip beside the filter buttons. An online class
+  reads "Hosted from" its town and country. The class page leads its place with the building and
+  the room, with the full address faded under them (the street leads where there is neither); the
+  address now ends with the state and country, and Copy and the calendar download carry it whole.
 - **The view you open the atlas on has no Back button.** ([#620]) It is the place your page chose
   — your `atlas` default, or your home region — so Back there led out of it, to its country or the
   world list. Every view a visitor reaches from it still has one, and so does a view a visitor's
