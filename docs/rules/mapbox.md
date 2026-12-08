@@ -471,16 +471,12 @@ over everything outside it. Every other framing clears it, a class framed by its
 never shows on a city, a venue or a class.
 
 - **A country is drawn from Mapbox's free country tileset** (`COUNTRY_TILESET`), filtered to the
-  map's worldview, so its outline is the border the basemap draws for that visitor. The tileset
-  has no sea, so the sea and lakes fade from the basemap's own `composite` water layer.
-- **A state is drawn from its SahajCloud shape** (`Region.shape`, a bare GeoJSON geometry
-  SahajCloud computes on read from Natural Earth, by a state's ISO code), read apart from the tree
-  by `getRegion`, one place at a time: the wash is the world with that shape cut out
-  (`outsideOf`). A state with no shape, such as one with no code, gets no outline. A failed read is reported and
-  costs only the outline.
-- **A country's or state's page fits its land, not just its classes** (`shapeFrame`): the shape's
-  parts its classes reach, or its largest part where they reach none, so France frames its
-  mainland rather than Guiana and Réunion. Countries need their SahajCloud shape for this too.
+  map's worldview, so its outline is the border the basemap draws for that visitor — one shape
+  path would draw a border contradicting the basemap's own underneath it. The tileset has no sea,
+  so the sea and lakes fade from the basemap's own `composite` water layer.
+- **A state is drawn from its SahajCloud shape** (`Region.shape`, which SahajCloud computes on
+  read from Natural Earth by the place's ISO code), read apart from the tree by `getRegion`, one
+  place at a time. `lib/region-shape.ts` owns the wash and what either level's page fits.
 - ⚠ **The focus layers are always mounted, before the ring and the markers**, and hidden when
   nothing is focused, for the reason the ring's source is (above).
 
