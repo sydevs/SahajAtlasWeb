@@ -25,9 +25,10 @@ export type SearchFiltersProps = {
   compact?: boolean
   /**
    * The place the results are narrowed to, or were until the visitor let it go
-   * (`useOfferedPlace`): the form leads with it, so it can be taken back or pressed again.
+   * (`useOfferedPlace`), with its count (`usePlaceCount`): the form leads with it, so it can be
+   * taken back or pressed again.
    */
-  place?: OfferedPlace | null
+  place?: (OfferedPlace & { count?: number }) | null
 }
 
 /**

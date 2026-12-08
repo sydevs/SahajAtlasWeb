@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLocation } from 'react-router'
 
+import { useFilterCounts } from '@/hooks/use-filter-counts'
 import { usePlaceName } from '@/hooks/use-place-name'
+import { type EventFilters } from '@/lib/shape'
 
 /** A place the filters offer: the one the results are narrowed to, or one just let go. */
 export type OfferedPlace = { slug: string; name: string; pressed: boolean }
@@ -29,4 +31,21 @@ export function useOfferedPlace(answeredPlace: string | null): OfferedPlace | nu
   const name = usePlaceName(slug)
 
   return slug && name ? { slug, name, pressed: answeredPlace !== null } : null
+}
+
+/**
+ * How many classes the offered place holds under the other answers, pressed or let go: let go,
+ * the panel's own counts are the wider results', so the place is counted as if pressed.
+ */
+export function usePlaceCount(
+  filters: EventFilters,
+  place: OfferedPlace | null,
+): number | undefined {
+  const slug = place?.slug ?? filters.region
+  const withPlace = useMemo(
+    () => (slug === filters.region ? filters : { ...filters, region: slug }),
+    [filters, slug],
+  )
+
+  return useFilterCounts(withPlace)?.counts.total
 }

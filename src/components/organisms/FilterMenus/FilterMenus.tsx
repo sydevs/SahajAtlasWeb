@@ -19,7 +19,7 @@ import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
 import { useLocale } from '@/hooks/use-locale'
-import { useOfferedPlace } from '@/hooks/use-offered-place'
+import { useOfferedPlace, usePlaceCount } from '@/hooks/use-offered-place'
 import {
   type EventFilters,
   hasActiveFilters,
@@ -234,6 +234,7 @@ function FilterPanel({
 }) {
   const facets = useFilterCounts(value)
   const place = useOfferedPlace(answeredPlace)
+  const placeCount = usePlaceCount(value, place)
 
   return (
     <>
@@ -241,7 +242,7 @@ function FilterPanel({
         <SearchFilters
           compact={compact}
           facets={facets}
-          place={place}
+          place={place && { ...place, count: placeCount }}
           value={value}
           onChange={onChange}
         />

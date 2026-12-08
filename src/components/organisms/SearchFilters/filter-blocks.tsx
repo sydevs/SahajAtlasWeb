@@ -395,10 +395,9 @@ export function MoreFilters({ value, patch, facets, compact = false }: FilterBlo
  */
 export function PlaceFilter({
   patch,
-  facets,
   compact = false,
   place,
-}: FilterBlockProps & { place: OfferedPlace }) {
+}: Omit<FilterBlockProps, 'facets'> & { place: OfferedPlace & { count?: number } }) {
   const { t } = useTranslation()
 
   return (
@@ -412,17 +411,14 @@ export function PlaceFilter({
         <Choices
           className="grid grid-cols-1"
           control={control}
-          itemClassName={clsx(
-            'justify-start gap-2.5 px-4 [&>span:last-child]:ms-auto',
-            compact && 'h-auto py-1.5',
-          )}
+          itemClassName={clsx('justify-start gap-2.5 px-4', compact && 'h-auto py-1.5')}
           options={[
             {
               value: place.slug,
               icon: <MapPin aria-hidden className="shrink-0" size={18} />,
-              label: <span className="truncate">{place.name}</span>,
-              // Let go, the totals are the world's, not the place's, so it counts nothing.
-              count: place.pressed ? facets?.counts.total : undefined,
+              // `me-auto` puts the count at the end, and keeps the name at the start without one.
+              label: <span className="me-auto truncate">{place.name}</span>,
+              count: place.count,
             },
           ]}
           type="single"
@@ -602,10 +598,7 @@ export function TimeFilter({ value, patch, facets, compact = false }: FilterBloc
           className="grid grid-cols-1"
           control={control}
           hintBelow={compact}
-          itemClassName={clsx(
-            'justify-start gap-2.5 px-4 [&>span:last-child]:ms-auto',
-            compact && 'h-auto py-1.5',
-          )}
+          itemClassName={clsx('justify-start gap-2.5 px-4', compact && 'h-auto py-1.5')}
           options={timePeriods.map((period) => ({
             value: period,
             icon: TIME_ICONS[period],

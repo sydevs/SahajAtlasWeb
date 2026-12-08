@@ -126,9 +126,9 @@ describe('SearchFilters — pressing the selected option clears the filter', () 
   })
 
   it('reports the place again when the place let go is pressed', () => {
-    const place = { slug: 'london', name: 'London', pressed: false }
+    const place = { slug: 'london', name: 'London', pressed: false, count: 7 }
     const { drafts, host } = mount(DEFAULT_FILTERS, place)
-    const offered = itemIn(host, 'filters.place.label', 'London')
+    const offered = itemIn(host, 'filters.place.label', 'London7')
 
     expect(offered.getAttribute('data-state')).toBe('off')
 
