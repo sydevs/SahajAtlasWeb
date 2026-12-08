@@ -55,6 +55,7 @@ import {
   partitionUnder,
   resolveImageUrl,
   safePath,
+  searchAreaOf,
   todayISO,
 } from '@/lib/shape'
 import {
@@ -167,6 +168,7 @@ const REGIONS_SELECT = {
   mapboxId: true,
   latitude: true,
   longitude: true,
+  bbox: true,
 } as const
 
 // ── Region tree + feed reads (stale-while-revalidate) ───────────────────────────
@@ -708,6 +710,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
     bounds,
     shape: await shape,
     center: bounds ? centerOfBounds(bounds) : null,
+    searchArea: searchAreaOf(node, index),
     path,
     parentPath: parentOf(path),
     webUrl: node.webUrl,
