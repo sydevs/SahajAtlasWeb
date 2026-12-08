@@ -100,6 +100,7 @@ describe('listPlaceLine', () => {
     }
 
     expect(list(singapore)).toBe('1 Raffles Pl, Singapore')
+    expect(list(singapore, 11)).toBe('1 Raffles Pl, Singapore')
   })
 
   it('keeps a town the street already ends in once', () => {
@@ -120,6 +121,24 @@ describe('fullPlaceLines', () => {
     expect(fullLine(placeParts(heath, countryName, { approximate: true }))).toBe(
       'London, England, United Kingdom',
     )
+  })
+})
+
+describe('placeParts — a place standing for its town', () => {
+  it('leaves out every near-exact part: building, room, street and postcode', () => {
+    const exact = { ...withBuilding, address: { ...withBuilding.address, room: 'Hall B' } }
+
+    expect(placeParts(exact, countryName)).toMatchObject({
+      building: 'Quaker Meeting House',
+      room: 'Hall B',
+    })
+    expect(placeParts(exact, countryName, { approximate: true })).toMatchObject({
+      building: undefined,
+      room: undefined,
+      street: undefined,
+      postCode: undefined,
+      town: 'London',
+    })
   })
 })
 

@@ -18,16 +18,13 @@ export function useOfferedPlace(answeredPlace: string | null): OfferedPlace | nu
   const location = useLocation()
   const params = new URLSearchParams(location.search)
   const results = JSON.stringify([location.pathname, params.get('q'), params.get('center')])
-  const [seen, setSeen] = useState<{ place: string; results: string } | null>(null)
+  const [held, setHeld] = useState({ place: answeredPlace, results })
 
   // While rendering, not in an effect, so no frame offers a place from other results.
-  if (answeredPlace) {
-    if (seen?.place !== answeredPlace || seen.results !== results) {
-      setSeen({ place: answeredPlace, results })
-    }
-  } else if (seen && seen.results !== results) setSeen(null)
+  const slug = answeredPlace ?? (held.results === results ? held.place : null)
 
-  const slug = answeredPlace ?? (seen?.results === results ? seen.place : null)
+  if (slug !== held.place || results !== held.results) setHeld({ place: slug, results })
+
   const name = usePlaceName(slug)
 
   return slug && name ? { slug, name, pressed: answeredPlace !== null } : null

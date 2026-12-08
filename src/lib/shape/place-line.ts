@@ -7,7 +7,10 @@ import { ancestorIds } from './hierarchy'
 
 /** What the place lines read off a class: its address, its region, and the regions above it. */
 export type PlaceableEvent = {
-  address?: Pick<EventAddress, 'venueName' | 'street' | 'postCode' | 'city' | 'country'> | null
+  address?: Pick<
+    EventAddress,
+    'venueName' | 'room' | 'street' | 'postCode' | 'city' | 'country'
+  > | null
   region?: { name?: string | null } | null
   ancestry?: readonly PlaceAncestor[] | null
 }
@@ -17,6 +20,7 @@ type CountryName = ((code: string) => string | undefined) | undefined
 /** Where a class is, part by part. A part left out is absent. */
 export type PlaceParts = {
   building?: string
+  room?: string
   street?: string
   postCode?: string
   town?: string
@@ -49,13 +53,16 @@ export const placeParts = (
   }: {
     /** The region whose page lists the class: it and every region above it are left out. */
     listedUnder?: number
-    /** The place stands for its town (`hasApproximatePlace`): no building, street or postcode. */
+    /**
+     * The place stands for its town (`hasApproximatePlace`): no building, room, street or postcode.
+     */
     approximate?: boolean
   } = {},
 ): PlaceParts => {
   const chain = event.ancestry ?? []
-  const at = listedUnder === undefined ? -1 : chain.findIndex((node) => node.id === listedUnder)
-  const shown = (node?: PlaceAncestor) => !node || at < 0 || chain.indexOf(node) < at
+  const listed = chain.findIndex((node) => node.id === listedUnder)
+  const hidden = listed < 0 ? [] : chain.slice(listed)
+  const shown = (node?: PlaceAncestor) => !node || !hidden.includes(node)
   const nearest = (level: RegionLevel) => chain.find((node) => node.level === level)
   const city = nearest('city')
   const state = nearest('region')
@@ -67,12 +74,11 @@ export const placeParts = (
   // whose address names Chelsea keeps "Chelsea" on London's page, which the page does not say;
   // one with no address town at all is named by its nearest region, which the page may be saying
   // already — a class filed straight under a region or a country has no city node to go by.
-  const named = town
-    ? chain.find((node) => Boolean(node.name && sameName(town, node.name)))
-    : undefined
+  const named = chain.find((node) => town && node.name && sameName(town, node.name))
 
   return {
     building: exact(address?.venueName),
+    room: exact(address?.room),
     street: exact(address?.street),
     postCode: exact(address?.postCode),
     town: shown(named) ? town : undefined,

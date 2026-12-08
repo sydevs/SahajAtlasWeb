@@ -230,11 +230,10 @@ const placeLines = (
   venue: string | null,
   room: string | null,
   address: string[],
-): { named: string[] } | { named?: undefined; street: string; rest: string } | null => {
+): { named: string[] } | { named?: undefined; street: string; rest: string } => {
   const named = [venue, room].filter((part): part is string => Boolean(part))
 
   if (named.length) return { named }
-  if (!address.length) return null
 
   return { street: address[0], rest: address.slice(1).join(', ') }
 }

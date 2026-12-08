@@ -297,19 +297,15 @@ export function useEventDisplay(
     const listWhere = display.online
       ? t('event.display.hosted_from', { city: hostedFrom(listedUnder) })
       : listPlaceLine(placeParts(event, countryName, { listedUnder, approximate }))
-    const pageAddressLines = display.online
-      ? []
-      : fullPlaceLines(placeParts(event, countryName, { approximate }))
+    const pageParts = display.online ? null : placeParts(event, countryName, { approximate })
+    const pageAddressLines = pageParts ? fullPlaceLines(pageParts) : []
     // The page has no Online tag beside its title, so its line says it.
     const pageWhere = display.online
       ? `${t('common.format.online')} • ${t('event.display.hosted_from', { city: hostedFrom() })}`
       : pageAddressLines.join(', ')
-    // A listing that hides the street hides its postcode, building and room too: each is a
-    // near-exact place.
     const showsStreet = !display.online && !approximate
-    const venueLine = (showsStreet && event.address?.venueName?.trim()) || null
-    const room = event.address?.room?.trim()
-    const roomLine = showsStreet && room ? room : null
+    const venueLine = pageParts?.building ?? null
+    const roomLine = pageParts?.room ?? null
     // For an online event only, the host's own clock, faded under the where line, such as
     // "Wed 7:30 PM Prague time" — named like the viewer's time above it, so the two clocks read
     // the same way. The weekday shows ONLY when the host's day differs from the viewer's.

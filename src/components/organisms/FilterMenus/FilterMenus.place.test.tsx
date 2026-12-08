@@ -81,70 +81,63 @@ const press = () => act(async () => toggle()?.click())
 const region = () => new URLSearchParams(seen.search).get('region')
 const clear = () => host.querySelector<HTMLButtonElement>('[aria-label="filters.chrome.clear"]')
 
-describe('FilterMenus — the place toggle let go', () => {
+// The row marks the toggle with aria-pressed, the side panel's question with data-state.
+const surfaces = [
+  ['the place toggle', FilterMenus, 'aria-pressed', 'true', 'false'],
+  ['the Place question', FilterSidePanel, 'data-state', 'on', 'off'],
+] as const
+
+describe.each(surfaces)('%s let go', (_, Surface, attr, on, off) => {
   it('stays, unpressed, and presses the place back', async () => {
-    await mount('/search?region=london')
-    expect(toggle()?.getAttribute('aria-pressed')).toBe('true')
+    await mount('/search?region=london', <Surface />)
+    expect(toggle()?.getAttribute(attr)).toBe(on)
 
     await press()
     expect(region()).toBeNull()
     expect(toggle()?.textContent).toContain('place:london')
-    expect(toggle()?.getAttribute('aria-pressed')).toBe('false')
+    expect(toggle()?.getAttribute(attr)).toBe(off)
 
     await press()
     expect(region()).toBe('london')
-    expect(toggle()?.getAttribute('aria-pressed')).toBe('true')
+    expect(toggle()?.getAttribute(attr)).toBe(on)
   })
 
   it.each([
     ['another place is searched', '/search?q=Paris&center=2.35,48.85'],
     ['the visitor leaves the results', '/gb'],
   ])('is forgotten once %s', async (_, next) => {
-    await mount('/search?region=london')
+    await mount('/search?region=london', <Surface />)
     await press()
     expect(toggle()).toBeDefined()
 
     await act(async () => navigate(next))
     expect(toggle()).toBeUndefined()
   })
-})
 
-describe('FilterMenus — Clear over a place', () => {
-  it('takes the place, which stays offered to press back', async () => {
-    await mount('/search?region=london')
-    await act(async () => clear()?.click())
-
-    expect(region()).toBeNull()
-    expect(toggle()?.getAttribute('aria-pressed')).toBe('false')
-    expect(clear()).toBeNull()
-  })
-})
-
-describe('FilterSidePanel — the place let go', () => {
-  const choice = () => toggle()?.getAttribute('data-state')
-
-  it('stays, unpressed, and presses the place back', async () => {
-    await mount('/search?region=london', <FilterSidePanel />)
-    expect(choice()).toBe('on')
-    expect(toggle()?.textContent).toContain('7')
-
-    await press()
-    expect(region()).toBeNull()
-    expect(choice()).toBe('off')
-    // Counted as if pressed, not with the wider results the form now counts.
-    expect(toggle()?.textContent).toContain('7')
-    expect(toggle()?.textContent).not.toContain('99')
-
-    await press()
-    expect(region()).toBe('london')
-    expect(choice()).toBe('on')
-  })
-
-  it('is forgotten once another place is searched', async () => {
-    await mount('/search?region=london', <FilterSidePanel />)
+  it('stays forgotten on coming back to the same results', async () => {
+    await mount('/search?region=london', <Surface />)
     await press()
 
-    await act(async () => navigate('/search?q=Paris&center=2.35,48.85'))
+    await act(async () => navigate('/gb'))
+    await act(async () => navigate('/search'))
     expect(toggle()).toBeUndefined()
   })
+})
+
+it('counts the place let go as London, not the wider results the form now counts', async () => {
+  await mount('/search?region=london', <FilterSidePanel />)
+  expect(toggle()?.textContent).toContain('7')
+
+  await press()
+  expect(toggle()?.textContent).toContain('7')
+  expect(toggle()?.textContent).not.toContain('99')
+})
+
+it('Clear over a place takes it, and it stays offered to press back', async () => {
+  await mount('/search?region=london')
+  await act(async () => clear()?.click())
+
+  expect(region()).toBeNull()
+  expect(toggle()?.getAttribute('aria-pressed')).toBe('false')
+  expect(clear()).toBeNull()
 })
