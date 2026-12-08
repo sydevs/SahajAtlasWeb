@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next'
 
 import { useLocale } from '@/hooks/use-locale'
 import { loadListingChecks } from '@/lib/listing-checks'
-import { parseFreeWords } from '@/lib/listing-checks/free-words'
 
 /**
  * The flow's one way into `@/lib/listing-checks`: the checks for the visitor's language, and what
@@ -36,7 +35,7 @@ const useCheckOptions = () => {
   const { t } = useTranslation()
   const { locale } = useLocale()
 
-  return { locale, freeWords: parseFreeWords(t('submit.misplaced.free_words')) }
+  return { locale, freeWords: t('submit.misplaced.free_words').split(',') }
 }
 
 /**
