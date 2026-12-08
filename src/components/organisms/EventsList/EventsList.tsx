@@ -14,19 +14,22 @@ export interface EventsListProps {
   searchedPlace?: string
   /** False when nothing was searched, so a card's distance would be from nowhere in particular. */
   showDistance?: boolean
+  /** The region the list is narrowed to: each row's address leaves out it and those above it. */
+  scope?: number
 }
 
 // This is the presentational list: events pass in via props, one card each.
 // It stays free of the data and i18n graph — its network-bound container is
 // DynamicEventsList — so a story can render it without booting the app's
 // query client or i18n backend.
-export function EventsList({ events, searchedPlace, showDistance }: EventsListProps) {
+export function EventsList({ events, scope, searchedPlace, showDistance }: EventsListProps) {
   return (
     <List>
       {events.map((event) => (
         <EventListItem
           key={event.id}
           event={event}
+          scope={scope}
           searchedPlace={searchedPlace}
           showDistance={showDistance}
         />
