@@ -41,18 +41,17 @@ const roomLine = `event.display.room:${ROOM}`
 const NOT_PANEL = [['the list card and the summary that reuses it', 'card']] as const
 
 describe('EventFacts — the room line (#316)', () => {
-  it('shows the room on the panel, on its own line above the street', () => {
+  it('leads the panel with the room, the whole address faded under it', () => {
     const html = renderToStaticMarkup(<Facts event={withRoom} />)
-    const street = mockEvent.address?.street ?? ''
 
-    expect(street).not.toBe('')
-    expect(html).toContain(`<div>${roomLine}</div><div><button`)
-    expect(html).toContain(`<span>${street}`)
+    expect(html).toContain(`<div>${roomLine}</div></div><div class="text-gray-11"><button`)
+    expect(html).toContain('<span>5 Market St, Cambridge CB2 3QJ<svg')
   })
 
   it('hangs the pin from the first line when the room stacks it', () => {
     const stacked = renderToStaticMarkup(<Facts event={withRoom} />)
-    const single = renderToStaticMarkup(<Facts event={mockEvent} />)
+    // A listing that hides its street names its town alone, on one line.
+    const single = renderToStaticMarkup(<Facts event={mockEventInactive} />)
     // The location fact is the last item, so its alignment is the last one rendered.
     const pinItem = (html: string) => [...html.matchAll(/items-(start|center)/g)].at(-1)?.[0]
 
@@ -86,17 +85,19 @@ describe('EventFacts — the building', () => {
   const VENUE = 'Quaker Meeting House'
   const withVenue = { ...withRoom, address: { ...withRoom.address, venueName: ` ${VENUE} ` } }
 
-  it('names the building on the panel, above the room and the street', () => {
+  it('names the building on the panel, above the room and the faded address', () => {
     const html = renderToStaticMarkup(<Facts event={withVenue} />)
 
-    expect(html).toContain(`<div>${VENUE}</div><div>${roomLine}</div><div><button`)
+    expect(html).toContain(
+      `<div>${VENUE}</div><div>${roomLine}</div></div><div class="text-gray-11"><button`,
+    )
   })
 
   it('stacks the fact for a building with no room', () => {
     const event = { ...mockEvent, address: { ...mockEvent.address, venueName: VENUE } }
     const html = renderToStaticMarkup(<Facts event={event} />)
 
-    expect(html).toContain(`<div>${VENUE}</div><div><button`)
+    expect(html).toContain(`<div>${VENUE}</div></div><div class="text-gray-11"><button`)
     expect([...html.matchAll(/items-(start|center)/g)].at(-1)?.[0]).toBe('items-start')
   })
 
@@ -206,12 +207,15 @@ describe('EventFacts — hideSubtext', () => {
 describe('EventFacts — the address', () => {
   const full = '5 Market St, Cambridge CB2 3QJ'
 
-  it('makes the class page address, postcode included, a copy button', () => {
+  it('leads with the street, fades the rest under it, and copies the whole', () => {
     const html = renderToStaticMarkup(<Facts event={mockEvent} />)
 
     expect(html).toContain(`aria-label="event.a11y.copy_address: ${full}"`)
-    // The visible text is the whole line, and the icon follows its last word.
-    expect(html).toContain(`<span>${full}<svg`)
+    // One button holds both lines, the icon following the faded line's last word.
+    expect(html).toContain(
+      '<span class="block">5 Market St<span class="sr-only">, </span></span>' +
+        '<span class="block text-gray-11">Cambridge CB2 3QJ<svg',
+    )
     // A tap with a little movement would otherwise start a sheet drag and lose the click.
     expect(html).toMatch(
       /<button data-vaul-no-drag="true"[^>]*aria-label="event\.a11y\.copy_address/,

@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from './use-locale'
 
 import {
-  fullPlaceLine,
+  fullPlaceLines,
   hasApproximatePlace,
   hostedFromPlace,
   listPlaceLine,
@@ -39,6 +39,8 @@ export type EventDisplayStrings = {
   /** The class page's: "Online • Hosted from …", else the full address with its postcode, scoped
    *  to nothing: "120 Heath St, London NW3 1DR, England, United Kingdom". */
   pageWhereLine: string
+  /** `pageWhereLine`'s address part by part, the street first where it shows one. Empty online. */
+  pageAddressLines: string[]
   /** Whether `pageWhereLine` is a street address, which the page offers to copy. False for an
    *  online event, and for a listing that hides its street. */
   showsStreet: boolean
@@ -281,10 +283,13 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
     const whereLine = display.online
       ? t('event.display.hosted_from', { city: hostedFrom(scope) })
       : listPlaceLine(placeParts(event, countryName, { scope, approximate }))
+    const pageAddressLines = display.online
+      ? []
+      : fullPlaceLines(placeParts(event, countryName, { approximate }))
     // The page has no Online tag beside its title, so its line says it.
     const pageWhereLine = display.online
       ? `${t('common.format.online')} • ${t('event.display.hosted_from', { city: hostedFrom() })}`
-      : fullPlaceLine(placeParts(event, countryName, { approximate }))
+      : pageAddressLines.join(', ')
     // A listing that hides the street hides its postcode, building and room too: each is a
     // near-exact place.
     const showsStreet = !display.online && !approximate
@@ -367,6 +372,7 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
       namesZone: zoneLabel !== null,
       whereLine,
       pageWhereLine,
+      pageAddressLines,
       showsStreet,
       venueLine,
       roomLine,

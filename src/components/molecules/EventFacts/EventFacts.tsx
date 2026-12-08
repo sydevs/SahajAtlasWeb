@@ -114,6 +114,7 @@ export function EventFacts({
     surfaces,
     whereLine,
     pageWhereLine,
+    pageAddressLines,
     showsStreet,
     venueLine,
     roomLine,
@@ -147,28 +148,42 @@ export function EventFacts({
   const line = page ? pageWhereLine : whereLine
 
   if (only !== 'when' && line && display.status !== 'ended') {
-    // The room, the building on a line of its own and the copyable full address are for finding the
-    // place, so only the panel carries them. The list card, and the summary that reuses it, are
-    // triage and recap (#316).
-    const venue = page ? venueLine : null
-    const room = page ? roomLine : null
-    const stacked = Boolean(venue || room)
-    const where = page && showsStreet && !preview ? <CopyAddress value={line} /> : line
+    // The room, the building and the copyable full address are for finding the place, so only the
+    // panel carries them. The list card, and the summary that reuses it, are triage and recap (#316).
+    const where = page && showsStreet ? placeLines(venueLine, roomLine, pageAddressLines) : null
+    const faded = facts({ surface, detailed }).subtext()
+    const otherwise = display.online ? (whereSubtext ?? undefined) : (distance ?? undefined)
 
     items.push({
       icon: display.online ? Monitor : MapPin,
       label: t('event.display.fact_place'),
-      text: stacked ? (
-        <>
-          {venue && <div>{venue}</div>}
-          {room && <div>{room}</div>}
-          <div>{where}</div>
-        </>
-      ) : (
-        where
-      ),
-      stacked,
-      subtext: display.online ? (whereSubtext ?? undefined) : (distance ?? undefined),
+      ...(!where
+        ? { text: line, subtext: otherwise }
+        : where.named
+          ? {
+              // The building and the room lead; the whole address fades under them, and copies.
+              text: where.named.map((named, index) => <div key={index}>{named}</div>),
+              stacked: where.named.length > 1,
+              subtext: preview ? where.address : <CopyAddress shown={where.address} value={line} />,
+            }
+          : {
+              // The street leads and the rest of the address fades under it. One button holds
+              // both, so a refused copy selects the whole address for copying by hand.
+              text: preview ? (
+                <>
+                  <div>{where.street}</div>
+                  {where.rest && <div className={faded}>{where.rest}</div>}
+                </>
+              ) : (
+                <CopyAddress
+                  fadedClassName={faded}
+                  lead={where.rest ? where.street : undefined}
+                  shown={where.rest || where.street}
+                  value={line}
+                />
+              ),
+              stacked: Boolean(where.rest),
+            }),
     })
   }
 
@@ -216,10 +231,44 @@ export function EventFacts({
   )
 }
 
+/**
+ * The class page's place: what a visitor looks for at the door leads — the building and the room —
+ * with the whole address faded under them. With neither, the street leads and the rest of the
+ * address fades under it.
+ */
+const placeLines = (
+  venue: string | null,
+  room: string | null,
+  address: string[],
+):
+  | { named: string[]; address: string }
+  | { named?: undefined; street: string; rest: string }
+  | null => {
+  const named = [venue, room].filter((part): part is string => Boolean(part))
+
+  if (named.length) return { named, address: address.join(', ') }
+  if (!address.length) return null
+
+  return { street: address[0], rest: address.slice(1).join(', ') }
+}
+
 /** The class page's street address, which copies itself when tapped. The Directions menu beside it
  *  opens a handful of maps apps from the stored point (`lib/maps/providers.ts`), so the clipboard
  *  is the route to any other, or to a message. */
-function CopyAddress({ value }: { value: string }) {
+function CopyAddress({
+  shown,
+  value,
+  lead,
+  fadedClassName,
+}: {
+  /** The address as the page shows it, which the copy icon follows. */
+  shown: string
+  /** The whole address, which the button copies. */
+  value: string
+  /** A first line above `shown`, which then fades. */
+  lead?: string
+  fadedClassName?: string
+}) {
   const { t } = useTranslation()
   const { copied, copy } = useCopy(2000)
 
@@ -239,8 +288,17 @@ function CopyAddress({ value }: { value: string }) {
         {/* The address stays laid out under "Copied", so a wrapped line keeps its height. Inline,
             so the icon follows its last word. */}
         <span className={copied ? 'invisible' : undefined}>
-          {value}
-          <Copy aria-hidden className="ms-1.5 inline align-[-2px] text-gray-11" size={14} />
+          {/* The comma is unseen, so the line break reads and copies by hand as the address does. */}
+          {lead && (
+            <span className="block">
+              {lead}
+              <span className="sr-only">, </span>
+            </span>
+          )}
+          <span className={lead ? `block ${fadedClassName ?? ''}` : undefined}>
+            {shown}
+            <Copy aria-hidden className="ms-1.5 inline align-[-2px] text-gray-11" size={14} />
+          </span>
         </span>
         {copied && (
           <span className="absolute inset-0 text-primary-11">

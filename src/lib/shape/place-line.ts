@@ -122,7 +122,10 @@ export const listPlaceLine = (parts: PlaceParts): string =>
  * resolves anywhere, and what Copy and the calendar export carry. The building and room are lines
  * of their own on the page.
  */
-export const fullPlaceLine = (parts: PlaceParts): string => {
+export const fullPlaceLine = (parts: PlaceParts): string => fullPlaceLines(parts).join(', ')
+
+/** `fullPlaceLine` part by part, for a page that sets the first apart from the rest. */
+export const fullPlaceLines = (parts: PlaceParts): string[] => {
   const located = unique([parts.street, parts.town]).length
   const line = unique([parts.street, parts.town, parts.state, parts.country])
 
@@ -131,7 +134,7 @@ export const fullPlaceLine = (parts: PlaceParts): string => {
   // a postcode, and a coordinator sees a real repeat on the page and fixes it.
   if (parts.postCode && located) line[located - 1] += ` ${parts.postCode}`
 
-  return line.join(', ')
+  return line
 }
 
 /**
