@@ -51,6 +51,9 @@ const WORLD: Position[] = [
 /**
  * The world with the shape cut out, for the fade outside a state. `rewind` turns each hole against
  * the world's ring, which is how Mapbox tells a hole from a second polygon.
+ *
+ * shortcut: only each part's outer ring is cut, so an enclave inside a state is washed over too;
+ * pass the inner rings through once a production state has one a viewer would notice.
  */
 export const outsideOf = (shape: RegionShape) =>
   rewind({

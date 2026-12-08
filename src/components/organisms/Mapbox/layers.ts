@@ -383,6 +383,9 @@ export const focusLayers = (
       // The tileset has no sea, so the sea and every lake fade from the basemap's own streets tiles
       // (`composite`, in both styles), which costs no source of its own.
       // shortcut: a lake inside the country fades too; cut it out if a big one ever reads wrong.
+      // shortcut: `composite` and `water` are names a Mapbox Studio style owns, edited outside this
+      // repo, and mapbox-gl answers a missing source with an error event nothing reads — so a
+      // rename there drops the sea fade in silence. Give the sea a source of ours if that happens.
       water: {
         id: 'focus-country-water',
         type: 'fill',
