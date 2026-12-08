@@ -24,13 +24,6 @@ export type PlaceParts = {
   country?: string
 }
 
-export type PlaceOptions = {
-  /** The region whose page lists the class: it and every region above it are left out. */
-  scope?: number
-  /** The place stands for its town (`hasApproximatePlace`): no building, street or postcode. */
-  approximate?: boolean
-}
-
 /** A region and every region above it, nearest first, as the place lines name them. */
 export const placeAncestry = (index: RegionIndex<RegionNode>, regionId: number): PlaceAncestor[] =>
   ancestorIds(index, regionId).flatMap((id) => {
@@ -49,7 +42,15 @@ const trimmed = (value?: string | null): string | undefined => value?.trim() || 
 export const placeParts = (
   event: PlaceableEvent,
   countryName: CountryName,
-  { scope, approximate = false }: PlaceOptions = {},
+  {
+    scope,
+    approximate = false,
+  }: {
+    /** The region whose page lists the class: it and every region above it are left out. */
+    scope?: number
+    /** The place stands for its town (`hasApproximatePlace`): no building, street or postcode. */
+    approximate?: boolean
+  } = {},
 ): PlaceParts => {
   const chain = event.ancestry ?? []
   const at = scope === undefined ? -1 : chain.findIndex((node) => node.id === scope)
