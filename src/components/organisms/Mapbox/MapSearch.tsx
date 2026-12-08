@@ -1,3 +1,5 @@
+import type { SearchArea } from '@/types'
+
 import React, { Component, type ReactNode } from 'react'
 import { Geocoder } from '@mapbox/search-js-react'
 import clsx from 'clsx'
@@ -15,6 +17,7 @@ import { type GeocodeScope } from '@/lib/geocode'
 import { useBrowsedCountry } from '@/config/store'
 import atlasAuth from '@/config/api/auth'
 import { useLocale } from '@/hooks/use-locale'
+import { useElementHeight } from '@/hooks/use-measured'
 import { useMapbox } from '@/hooks/use-mapbox'
 import {
   type ReleasedScope,
@@ -22,7 +25,7 @@ import {
   countryCodeOf,
   countryOfPath,
   isoCountryCode,
-  searchCountryScope,
+  placeSearchScope,
 } from '@/lib/shape'
 
 export interface MapSearchProps {
@@ -46,6 +49,11 @@ export interface MapSearchProps {
    * the region an add-a-class flow opened from, which a map-less embed has no camera to say.
    */
   proximity?: { lng: number; lat: number }
+  /**
+   * Narrows the suggestions to a place page's own box (`searchAreaOf`). A query that finds nothing
+   * there searches the world, and the field says it was not in this place above what it found.
+   */
+  within?: SearchArea | null
   /**
    * Ask Mapbox for a result that may be stored. Its terms allow keeping an id
    * only when the lookup that produced it carried this, and such lookups bill
@@ -155,6 +163,7 @@ export function MapSearch({
   label,
   types,
   proximity,
+  within,
   permanent,
   suggest,
   note,
@@ -185,7 +194,10 @@ export function MapSearch({
     browsed ??
     countryCodeOf(countryOfPath(home?.webPath, regions))
   const [released, setReleased] = React.useState<ReleasedScope>()
-  const scope = searchCountryScope(country, value, released)
+  const scope = placeSearchScope(country, within, value, released)
+  // The query found nothing in this page's place and now searches the world: its rows are from
+  // elsewhere, and the line above them says so.
+  const widenedFrom = scope.released ? within?.name : undefined
   // "Searching…" holds the line's place while a search runs, so typing on after an empty answer
   // swaps its words rather than taking the line away and putting it back under the field.
   const [lookup, setLookup] = React.useState<Lookup>()
@@ -211,7 +223,7 @@ export function MapSearch({
 
   alsoSuggest.current = suggest
   dismissNote.current = onNoteDismiss
-  searchScope.current = { locale, country: scope }
+  searchScope.current = { locale, country: scope.country }
 
   const merge = React.useCallback(async (text: string) => {
     const features = (await alsoSuggest.current?.(text, searchScope.current)) ?? []
@@ -313,11 +325,24 @@ export function MapSearch({
     return () => observer.disconnect()
   }, [])
 
+  // The not-in-this-place line stands where the list opens, so the list opens under it. Measured,
+  // because the line wraps with the field's width and the place's name.
+  const [line, setLine] = React.useState<HTMLParagraphElement | null>(null)
+  const lineHeight = useElementHeight(line)
+
+  const aboveList = !dismissed && !note && lookup === 'rows' && widenedFrom ? lineHeight : 0
+  // 10px is the geocoder's own gap under the field; 6px sits the list under the measured line.
+  // ⚠ Memoised: the wrapper re-applies a new object, and the element re-positions its list on it.
+  const popoverOptions = React.useMemo(
+    () => ({ offset: 10 + (aboveList ? aboveList + 6 : 0) }),
+    [aboveList],
+  )
+
   const onSuggest = (response: GeocodingResponse) => {
     const none = response.features.length === 0 && !alsoOffered.current
 
-    if (none && scope) {
-      setReleased({ country: scope, query: value })
+    if (none && scope.key) {
+      setReleased({ scope: scope.key, query: value })
       // The geocoder searches on input, so wait for it to take the wider options, then repeat the
       // query. Re-fired on the field rather than through the ref's `search(text)`, which writes
       // the text it is given: a keystroke landing in this frame would be undone.
@@ -340,7 +365,9 @@ export function MapSearch({
         ? t('search.chrome.searching')
         : lookup === 'nothing'
           ? t('errors.page.not_found_region')
-          : null
+          : lookup === 'rows' && widenedFrom
+            ? t('search.chrome.not_in_place', { place: widenedFrom })
+            : null
   // The caller's note outranks it: that answers a pick, which is later and more specific than
   // "nothing matches what you typed".
   const answer = note ?? lookupLine
@@ -407,12 +434,14 @@ export function MapSearch({
             // `country` is left out rather than undefined: the geocoder serializes what it's
             // given. ⚠ A spread's keys escape the excess-property check, so a misspelled one
             // here is not caught by the compiler.
-            ...(scope ? { country: scope } : {}),
+            ...(scope.country ? { country: scope.country } : {}),
+            ...(scope.bbox ? { bbox: scope.bbox } : {}),
             ...(permanent ? { permanent } : {}),
             proximity: proximity ?? searchBias(mapbox?.getZoom(), mapbox?.getCenter()),
             types: types ?? PLACE_TYPES,
           }}
           placeholder={fieldLabel}
+          popoverOptions={popoverOptions}
           theme={THEMES[inline ? 'inline' : 'floating'][isInvalid ? 'invalid' : 'valid']}
           value={value}
           onChange={(text: string) => {
@@ -433,6 +462,7 @@ export function MapSearch({
           shadow, or in the page under an inline field. The region stays mounted, so a screen
           reader announces the text when it arrives. */}
       <p
+        ref={setLine}
         className={clsx(
           'mx-px rounded-lg border border-gray-7 bg-background p-[14px] text-sm leading-[1.2] text-gray-12 empty:hidden',
           inline

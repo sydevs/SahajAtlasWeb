@@ -14,6 +14,10 @@ export type { RegionLevel, RegionRef } from './region-ref'
 export const BoundsSchema = z.tuple([z.number(), z.number(), z.number(), z.number()])
 /** `[west, south, east, north]`, two-dimensional: what the camera fits. */
 export type Bounds = z.infer<typeof BoundsSchema>
+
+/** A place page's own extent, which the place search narrows to there (`searchAreaOf`). */
+export const SearchAreaSchema = z.object({ name: z.string(), bounds: BoundsSchema })
+export type SearchArea = z.infer<typeof SearchAreaSchema>
 export const PositionSchema = z.tuple([z.number(), z.number()])
 
 const RingSchema = z.array(PositionSchema)
@@ -48,6 +52,9 @@ export const RegionNodeSchema = z.object({
   // SahajCloud's own point for the place: where an online class under it stands on the map.
   latitude: z.number().nullish(),
   longitude: z.number().nullish(),
+  // The place's own extent, Mapbox's box for it (sydevs/SahajCloud#1376): what its page's place search
+  // narrows to. Not what the map frames, which is the box round its classes.
+  bbox: BoundsSchema.nullish(),
 } satisfies PartialZodShape<SahajCloudRegion>)
 export type RegionNode = z.infer<typeof RegionNodeSchema>
 
@@ -86,6 +93,8 @@ export const RegionSchema = z.object({
   /** A country's or state's own outline, where SahajCloud has one (`regionShapeQuery`). */
   shape: RegionShapeSchema.nullish(),
   center: PositionSchema.nullable(),
+  /** What this page's place search narrows to: its own box, a venue's city's. `searchAreaOf`. */
+  searchArea: SearchAreaSchema.nullish(),
   path: z.string(),
   parentPath: z.string().nullish(),
   // Absolute canonical URL (server webUrl) for the page's <link rel="canonical">.
