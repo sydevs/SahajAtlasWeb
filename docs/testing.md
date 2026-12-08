@@ -363,7 +363,7 @@ about it are deliberate:
   skips the job outright rather than reaching a step that reports green having read nothing.
   `ci-workflows.test.ts` pins the hosts it names, because a one-sided rename would leave the lane
   waiting on a check run nobody posts again.
-- ⚠ **A red first read is read again two minutes later, and only the second one counts** (#643).
+- ⚠ **A red first read is read again `CONFIRM_DELAY` later, and only the second one counts** (#643).
   The check run fires the moment Workers Builds finishes, while the new version is still
   reaching every location — Cloudflare gives "up to a few seconds" for that, and calls the
   result version skew. In that window `embed.js` and the chunks it names can come from two
@@ -372,7 +372,9 @@ about it are deliberate:
   different and shrinking sets of chunks as `200 text/html`, and green on a re-run. The wait
   lives in the workflow, not in the specs, so the instant half above stays instant and the PR
   gate — which reads a pinned version URL, with no propagation to wait on — pays nothing. A
-  deploy truly missing a chunk is red on both reads; what it costs a real fault is the delay.
+  deploy truly missing a chunk is red on both reads; what it costs a real fault is the delay, and
+  the job's `timeout-minutes` has to hold both reads and the delay, since a cancelled job files no
+  alert.
 
 **A red run files its own ticket, because no handler is reachable from here.**
 `workflow-state.yml` subscribes `workflow_run` to `CI` alone, and the dispatcher maps every CI
