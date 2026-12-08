@@ -327,7 +327,7 @@ values changed; the gap did not.) The `VITE_HOST` story above is that hole in on
 production origin blanked by a dashboard edit is the same hole in the other, and running the PR
 gate more often closes neither.
 
-`.github/workflows/production-smoke.yml` runs these same specs against production. Five things
+`.github/workflows/production-smoke.yml` runs these same specs against production. Six things
 about it are deliberate:
 
 - **The deploy fires it, not the clock.** What the lane reads is deployed file _content_, which
@@ -363,6 +363,18 @@ about it are deliberate:
   skips the job outright rather than reaching a step that reports green having read nothing.
   `ci-workflows.test.ts` pins the hosts it names, because a one-sided rename would leave the lane
   waiting on a check run nobody posts again.
+- ⚠ **A red first read is read again `CONFIRM_DELAY` later, and only the second one counts** (#643).
+  The check run fires the moment Workers Builds finishes, while the new version is still
+  reaching every location — Cloudflare gives "up to a few seconds" for that, and calls the
+  result version skew. In that window `embed.js` and the chunks it names can come from two
+  versions, and a chunk only the other one holds answers the SPA shell, which is exactly what the
+  chunk crawl exists to refuse. #643 read it about 25s after #628's build: three retries, three
+  different and shrinking sets of chunks as `200 text/html`, and green on a re-run. The wait
+  lives in the workflow, not in the specs, so the instant half above stays instant and the PR
+  gate — which reads a pinned version URL, with no propagation to wait on — pays nothing. A
+  deploy truly missing a chunk is red on both reads; what it costs a real fault is the delay, and
+  the job's `timeout-minutes` has to hold both reads and the delay, since a cancelled job files no
+  alert.
 
 **A red run files its own ticket, because no handler is reachable from here.**
 `workflow-state.yml` subscribes `workflow_run` to `CI` alone, and the dispatcher maps every CI
