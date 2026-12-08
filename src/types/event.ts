@@ -3,7 +3,7 @@ import type { PartialZodShape } from './zod-shape'
 
 import z from 'zod'
 
-import { RegionRefSchema } from './region-ref'
+import { RegionLevelSchema, RegionRefSchema } from './region-ref'
 
 type SahajCloudAddress = NonNullable<CmsEvent['address']>
 type SahajCloudSchedule = NonNullable<CmsEvent['schedule']>
@@ -60,8 +60,7 @@ export type ScheduleExclusion = z.infer<typeof ScheduleExclusionSchema>
 // geojson geometry comes from latitude/longitude when present.
 export const EventAddressSchema = z.object({
   mapboxId: z.string().nullish(),
-  // The building's own name. Read off a class's own document only: the feed's select leaves it
-  // out, since no list or map surface shows it.
+  // The building's own name. A list row leads with it in place of the street.
   venueName: z.string().nullish(),
   street: z.string().nullish(),
   room: z.string().nullish(),
@@ -255,9 +254,26 @@ export type EventTitle = z.infer<typeof EventTitleSchema>
 
 // Derived list/map view-model: a feed event plus its route and (when sorting by
 // proximity) the distance from the search point in kilometres.
+/**
+ * One region a class sits under, as the region tree names it. Built client-side from the wholesale
+ * tree, never read from SahajCloud: it names a class's state and country, and tells a place's page
+ * which of them it already says.
+ */
+export const PlaceAncestorSchema = z.object({
+  id: z.number(),
+  level: RegionLevelSchema,
+  name: z.string().nullish(),
+  isoCode: z.string().nullish(),
+})
+export type PlaceAncestor = z.infer<typeof PlaceAncestorSchema>
+
+// A class's region and every region above it, nearest first. Absent where the tree is not to hand.
+const AncestrySchema = z.array(PlaceAncestorSchema).optional()
+
 export const EventSlimSchema = FeedEventSchema.extend({
   path: z.string(),
   distance: z.number().optional(),
+  ancestry: AncestrySchema,
 })
 export type EventSlim = z.infer<typeof EventSlimSchema>
 
@@ -313,5 +329,6 @@ export type EventDoc = z.infer<typeof EventDocSchema>
 // Derived event-detail view-model: the document plus its route.
 export const EventSchema = EventDocSchema.extend({
   path: z.string(),
+  ancestry: AncestrySchema,
 })
 export type Event = z.infer<typeof EventSchema>

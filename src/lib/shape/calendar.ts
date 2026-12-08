@@ -5,10 +5,11 @@ import { DateTime } from 'luxon'
 import {
   DEFAULT_DURATION,
   eventTimeZone,
-  localityName,
+  hasVagueAddress,
   scheduleTimeZone,
   withEndTime,
 } from './event'
+import { type PlacedEvent, listPlaceLine, placeParts } from './place-line'
 import { type EventFilters, dateFloor, occurrenceMatchesFilters } from './filters'
 import { isDate } from './iso'
 import { WEEK_PARAM } from './calendar-view'
@@ -21,17 +22,20 @@ import { WEEK_PARAM } from './calendar-view'
  */
 
 /** The minimal event shape the expansion reads (a feed event + its joined title/route). */
-export type CalendarSourceEvent = {
+export type CalendarSourceEvent = PlacedEvent & {
   id: number
   title: string
   /** Route to the event (drives the EventView navigation on click). */
   path: string
   eventType: EventType
   schedule?: EventSchedule | null
-  /** The event's parent region name — where it is when it has no address. */
-  regionName?: string | null
-  /** The event's locality (address city) — where it is. */
-  locality?: string | null
+}
+
+/** How the calendar names an entry's place: the visitor's country names, and the region the
+ *  calendar is scoped to, whose own name and those above it its title already says. */
+export type CalendarPlaceNaming = {
+  countryName?: (code: string) => string | undefined
+  scope?: number
 }
 
 /**
@@ -55,7 +59,7 @@ export type CalendarEntry = {
   /** Unique per occurrence: `${eventId}-${startMillis}`. */
   id: string
   name: string
-  /** The town it is in, left out where the name already is the place. */
+  /** Where it is, as a list row says it, left out where the name already is the place. */
   place?: string
   start: string
   end: string
@@ -90,7 +94,7 @@ export const entryTime = (at: string): DateTime =>
 export const eventsToCalendarEntries = (
   events: CalendarSourceEvent[],
   filters: EventFilters,
-  opts?: { from?: DateTime; to?: DateTime; today?: string },
+  opts?: { from?: DateTime; to?: DateTime; today?: string } & CalendarPlaceNaming,
 ): CalendarEntry[] => {
   const from = opts?.from ?? DateTime.now().startOf('day')
   const to = opts?.to ?? from.plus({ months: 12 })
@@ -110,8 +114,9 @@ export const eventsToCalendarEntries = (
     const eventZone = event.schedule ? scheduleTimeZone(event.schedule) : 'UTC'
     const endTime = event.schedule?.endTime
     const online = event.eventType === 'online'
-    const where = localityName(event.locality, event.regionName)
-    const place = where ? tidyPlaceCase(where) : undefined
+    const parts = placeParts(event, opts?.countryName, opts?.scope)
+    const town = parts.town && tidyPlaceCase(parts.town)
+    const place = listPlaceLine({ ...parts, town }, hasVagueAddress(event.address)) || undefined
     const title = event.title.trim()
     const name = title || place || ''
 

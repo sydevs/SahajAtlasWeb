@@ -74,7 +74,11 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
         ) : (
           <List>
             {events.map((event) => (
-              <EventListItem key={event.id} event={event} />
+              <EventListItem
+                key={event.id}
+                event={event}
+                scope={regionSlug ? region.id : undefined}
+              />
             ))}
           </List>
         )}

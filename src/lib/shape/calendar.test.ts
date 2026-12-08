@@ -34,8 +34,8 @@ const makeEvent = (opts: {
   title: opts.title ?? 'Meditation',
   path: opts.path ?? '/1',
   eventType: opts.eventType ?? 'offline',
-  regionName: opts.regionName ?? null,
-  locality: opts.locality ?? null,
+  region: opts.regionName ? { name: opts.regionName } : null,
+  address: { city: opts.locality ?? null },
   schedule: {
     firstDate: opts.occurrences[0]?.toJSDate() ?? new Date('2026-01-01T00:00:00Z'),
     firstDate_tz: opts.zone === undefined ? 'Asia/Kolkata' : opts.zone,

@@ -26,6 +26,8 @@ export interface EventListItemProps {
    * you".
    */
   showDistance?: boolean
+  /** The region whose page lists the card: its address leaves out that region and those above it. */
+  scope?: number
 }
 
 // Below this, the distance stops being decision-useful. Everything in the
@@ -35,7 +37,7 @@ const MIN_DISTANCE_KM = 5
 
 /**
  * The list card: the shared EventSummary — the title with its Online tag,
- * recurrence and time, the address with its distance faded below (or the
+ * recurrence and time, the place with its distance faded below (or the
  * online hosted-from line), then the card's chips. The facts carry the
  * distance, not a chip. The card is a ListRow, so it ends in the same chevron
  * as a place row and a class looks as tappable as a place. Its Link stays
@@ -50,10 +52,15 @@ const MIN_DISTANCE_KM = 5
  * in `lib/shape/reveal.ts`, 400 rows) would re-render the rows above on
  * every press, which is most of the work and none of the value.
  */
-function EventListItemImpl({ event, searchedPlace, showDistance = true }: EventListItemProps) {
+function EventListItemImpl({
+  event,
+  searchedPlace,
+  showDistance = true,
+  scope,
+}: EventListItemProps) {
   const { t } = useTranslation()
   // One resolve per card, shared by its facts and chips (#505).
-  const strings = useEventDisplay(event)
+  const strings = useEventDisplay(event, scope)
   const { formatLocale, formatRegion } = useLocale()
   const { highlightEvent } = useMapController()
   const prefetch = useHoverPrefetch()

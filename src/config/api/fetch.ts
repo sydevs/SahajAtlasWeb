@@ -8,6 +8,7 @@ import type {
   EventSlim,
   GeoFeature,
   Geojson,
+  PlaceAncestor,
   Region,
   RegionListItem,
   RegionNode,
@@ -107,6 +108,7 @@ const FEED_SELECT = {
   languages: true,
   inactive: true,
   address: {
+    venueName: true,
     street: true,
     room: true,
     postCode: true,
@@ -455,12 +457,26 @@ const visibleFeatures = (
 // It falls back to an empty string if a title is missing, so a data gap cannot fail the parse.
 // The feed carries the canonical `webPath` value.
 // This falls back to a flat `/id` route only when `webPath` is absent.
-const toSlim = (feature: GeoFeature, title: string | undefined, from?: Position): EventSlim =>
+const toSlim = (
+  feature: GeoFeature,
+  title: string | undefined,
+  ancestry: PlaceAncestor[],
+  from?: Position,
+): EventSlim =>
   EventSlimSchema.parse({
     ...feature.properties,
     title: title ?? '',
     path: safePath(feature.properties.webPath) ?? `/${feature.properties.id}`,
     distance: from && feature.geometry ? distanceKm(from, feature.geometry.coordinates) : undefined,
+    ancestry,
+  })
+
+/** A class's region and every region above it, nearest first, as the place lines name them. */
+const ancestryOf = (index: RegionIndex<RegionNode>, regionId: number): PlaceAncestor[] =>
+  ancestorIds(index, regionId).flatMap((id) => {
+    const node = index.byId.get(id)
+
+    return node ? [{ id, level: node.level, name: node.name, isoCode: node.isoCode }] : []
   })
 
 // ── Region-tree derivation (routes, ISO code, list items) ───────────────────────
@@ -671,7 +687,11 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
   // An event's own `webPath` is flat, and often null.
   // Without this nesting, the event would stack straight on the country list instead.
   const nest = (indexed: IndexedFeature): EventSlim => {
-    const slim = toSlim(indexed.feature, titles.get(indexed.feature.properties.id))
+    const slim = toSlim(
+      indexed.feature,
+      titles.get(indexed.feature.properties.id),
+      ancestryOf(index, indexed.feature.properties.region.id),
+    )
 
     return { ...slim, path: childRoute(path, slim.id) }
   }
@@ -733,7 +753,11 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
 // This keeps `getEvents` and `getCalendarEvents` on exactly one predicate.
 const filteredFeed = async (
   filters: EventFilters,
-): Promise<{ features: GeoFeature[]; titles: Map<number, string> }> => {
+): Promise<{
+  features: GeoFeature[]
+  titles: Map<number, string>
+  index: RegionIndex<RegionNode>
+}> => {
   const [geojson, titles, regions] = await Promise.all([
     loadGeojson(),
     loadEventTitles(),
@@ -750,6 +774,7 @@ const filteredFeed = async (
       matchesFilters(f.properties, filters, today, matchesRegion),
     ),
     titles,
+    index: indexedFeed(regions, geojson).index,
   }
 }
 
@@ -760,7 +785,7 @@ const getEvents = async (
   longitude: number,
   filters: EventFilters = DEFAULT_FILTERS,
 ): Promise<EventSlim[]> => {
-  const { features, titles } = await filteredFeed(filters)
+  const { features, titles, index } = await filteredFeed(filters)
   const from: Position = [longitude, latitude]
 
   // This returns the WHOLE matching set, ranked by distance, with no cap. `getCalendarEvents` works the same way.
@@ -778,7 +803,14 @@ const getEvents = async (
   // Without the cap, online events always form the list's tail.
   // So this guarded comparator is the correct one to use.
   return features
-    .map((feature) => toSlim(feature, titles.get(feature.properties.id), from))
+    .map((feature) =>
+      toSlim(
+        feature,
+        titles.get(feature.properties.id),
+        ancestryOf(index, feature.properties.region.id),
+        from,
+      ),
+    )
     .sort(byDistance)
 }
 
@@ -792,7 +824,7 @@ const getEvents = async (
 const getCalendarEvents = async (
   filters: EventFilters = DEFAULT_FILTERS,
 ): Promise<CalendarSourceEvent[]> => {
-  const { features, titles } = await filteredFeed(filters)
+  const { features, titles, index } = await filteredFeed(filters)
 
   return features.map((feature) => ({
     id: feature.properties.id,
@@ -800,8 +832,9 @@ const getCalendarEvents = async (
     path: safePath(feature.properties.webPath) ?? `/${feature.properties.id}`,
     eventType: feature.properties.eventType,
     schedule: feature.properties.schedule,
-    regionName: feature.properties.region?.name ?? null,
-    locality: feature.properties.address?.city ?? null,
+    address: feature.properties.address,
+    region: feature.properties.region,
+    ancestry: ancestryOf(index, feature.properties.region.id),
   }))
 }
 
@@ -882,7 +915,17 @@ const getEventDoc = async (id: number): Promise<EventDoc> => {
 // Live preview in issue #40 seeds `useLivePreview` with the unshaped document.
 // It also merges live messages against that unshaped document.
 // The caller shapes the result only afterward, before injection.
-const getEvent = async (id: number): Promise<Event> => shapeEventDoc(await getEventDoc(id))
+//
+// The region tree names the class's state and country on its page. It is read beside the
+// document, never before it, and a failed read leaves the page without them rather than failing it.
+const getEvent = async (id: number): Promise<Event> => {
+  const [doc, regions] = await Promise.all([getEventDoc(id), loadRegions().catch(() => undefined)])
+  const event = shapeEventDoc(doc)
+
+  return regions && event.region
+    ? { ...event, ancestry: ancestryOf(indexRegions(regions), event.region.id) }
+    : event
+}
 
 // ── Widget bootstrap (client config + atlas-wide defaults) ───────────────────────
 

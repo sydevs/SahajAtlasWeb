@@ -820,7 +820,7 @@
             "hosted_from": {
               "type": "string",
               "default": "Hosted from %{city}",
-              "description": "Where an online class is run from. %{city} = the host’s city."
+              "description": "Where an online class is run from. %{city} = the host’s city, often followed by its country (“London, United Kingdom”)."
             },
             "online_joining_note": {
               "type": "string",

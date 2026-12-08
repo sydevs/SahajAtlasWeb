@@ -100,8 +100,11 @@ describe('EventFacts — the building', () => {
     expect([...html.matchAll(/items-(start|center)/g)].at(-1)?.[0]).toBe('items-start')
   })
 
-  it.each(NOT_PANEL)('leaves %s without it', (_, surface) => {
-    expect(renderToStaticMarkup(<Facts event={withVenue} surface={surface} />)).not.toContain(VENUE)
+  it.each(NOT_PANEL)('leads %s with it, in place of the street', (_, surface) => {
+    const html = renderToStaticMarkup(<Facts event={withVenue} surface={surface} />)
+
+    expect(html).toContain(VENUE)
+    expect(html).not.toContain(withVenue.address.street)
   })
 
   it.each([
