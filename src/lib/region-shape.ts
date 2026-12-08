@@ -1,6 +1,6 @@
 import type { Feature, Polygon, Position } from 'geojson'
 import type { MapFocus } from '@/config/store'
-import type { Region, RegionShape } from '@/types'
+import type { Bounds, Region, RegionShape } from '@/types'
 
 import { bbox } from '@turf/bbox'
 import { rewind } from '@turf/rewind'
@@ -15,34 +15,29 @@ const parts = (shape: RegionShape): Polygon[] =>
     ? [shape]
     : shape.coordinates.map((coordinates) => ({ type: 'Polygon', coordinates }))
 
-/** `[west, south, east, north]`, two-dimensional: what the camera fits. */
-type BBox = [number, number, number, number]
-
-const boxOf = (part: Polygon) => bbox(part) as BBox
-
-const overlaps = (a: BBox, b: BBox) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]
-
-const joined = (a: BBox, b: BBox): BBox => [
-  Math.min(a[0], b[0]),
-  Math.min(a[1], b[1]),
-  Math.max(a[2], b[2]),
-  Math.max(a[3], b[3]),
-]
-
-const area = (b: BBox) => (b[2] - b[0]) * (b[3] - b[1])
-
 /**
  * What a page framed by its place's shape fits: the parts its classes reach, or the largest part
  * where they reach none. The whole shape would frame France with Guiana and Réunion, and the United
  * States round the world from the Aleutians.
  */
-export function shapeFrame(shape: RegionShape, classes: BBox | null): BBox {
-  const boxes = parts(shape).map(boxOf)
-  const reached = classes ? boxes.filter((box) => overlaps(box, classes)) : []
+export function shapeFrame(shape: RegionShape, classes: Bounds | null): Bounds {
+  const boxes = parts(shape).map((part) => bbox(part) as Bounds)
+  const reached = classes
+    ? boxes.filter(
+        ([w, s, e, n]) => w <= classes[2] && classes[0] <= e && s <= classes[3] && classes[1] <= n,
+      )
+    : []
+  const biggest = (a: Bounds, b: Bounds) =>
+    (b[2] - b[0]) * (b[3] - b[1]) > (a[2] - a[0]) * (a[3] - a[1]) ? b : a
 
   return reached.length
-    ? reached.reduce(joined)
-    : boxes.reduce((a, b) => (area(b) > area(a) ? b : a))
+    ? reached.reduce((a, b) => [
+        Math.min(a[0], b[0]),
+        Math.min(a[1], b[1]),
+        Math.max(a[2], b[2]),
+        Math.max(a[3], b[3]),
+      ])
+    : boxes.reduce(biggest)
 }
 
 const WORLD: Position[] = [

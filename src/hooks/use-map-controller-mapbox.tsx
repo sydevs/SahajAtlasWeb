@@ -1,4 +1,4 @@
-import type { EventSlim } from '@/types'
+import type { Bounds, EventSlim } from '@/types'
 import type { OnlinePlace } from '@/lib/shape'
 import type { MapController } from './use-map-controller'
 
@@ -59,8 +59,6 @@ const AREA_MAX_ZOOM = 11.5
 const REGION_FIT_PADDING = 48
 // Room past a selected ring's edge, on top of the panel's own padding.
 const RING_FIT_PADDING = 16
-
-type Bounds = [number, number, number, number]
 
 type PointedEvent = Pick<EventSlim, 'id' | 'address' | 'eventType' | 'inactive' | 'schedule'>
 

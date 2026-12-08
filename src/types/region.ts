@@ -12,6 +12,8 @@ export type { RegionLevel, RegionRef } from './region-ref'
 
 // Shared geo primitives for derived view-models.
 export const BoundsSchema = z.tuple([z.number(), z.number(), z.number(), z.number()])
+/** `[west, south, east, north]`, two-dimensional: what the camera fits. */
+export type Bounds = z.infer<typeof BoundsSchema>
 export const PositionSchema = z.tuple([z.number(), z.number()])
 
 const RingSchema = z.array(PositionSchema)
