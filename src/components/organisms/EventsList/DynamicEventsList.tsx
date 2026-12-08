@@ -101,8 +101,17 @@ export function DynamicEventsList({
   // count stays at one page.
   const revealed = shown > DEFAULT_REVEAL || showAll
 
+  const scope = useFilterScope(filters)
   // The in-person classes around the searched place that the filters hide, by the same nearby
   // rule as the list. Without a searched place there is no area to speak of.
+  const hidden = useMemo(
+    () =>
+      hasSearchCenter && scope && hasActiveFilters(ignoringRegion(filters))
+        ? hiddenInPerson(scope, filters)
+        : 0,
+    [hasSearchCenter, scope, filters],
+  )
+
   // The region the filter narrows to: each row leaves out it and the regions above it, as that
   // region's own page does. Cache-only, since `eventsQuery` has already read the tree.
   const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
@@ -110,14 +119,6 @@ export function DynamicEventsList({
     () =>
       filters.region && regions ? indexRegions(regions).bySlug.get(filters.region)?.id : undefined,
     [regions, filters.region],
-  )
-  const scope = useFilterScope(filters)
-  const hidden = useMemo(
-    () =>
-      hasSearchCenter && scope && hasActiveFilters(ignoringRegion(filters))
-        ? hiddenInPerson(scope, filters)
-        : 0,
-    [hasSearchCenter, scope, filters],
   )
 
   const listRef = useRef<HTMLDivElement>(null)
