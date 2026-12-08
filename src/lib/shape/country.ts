@@ -135,10 +135,10 @@ export type CountryTreeNode = RegionTreeNode & { level: string; isoCode?: string
  * `undefined` on a route no country heads (the root, the search, the calendar). Its code is its
  * `isoCode`, never that slug (SahajCloud#1360).
  */
-export const countryOfPath = <T extends CountryTreeNode>(
+export const countryOfPath = (
   path: string | null | undefined,
-  regions: readonly T[] | undefined,
-): T | undefined => {
+  regions: readonly CountryTreeNode[] | undefined,
+): CountryTreeNode | undefined => {
   const slug = path ? safeDecode(path).split('/').filter(Boolean)[0] : undefined
 
   return slug ? regions?.find((node) => node.level === 'country' && node.slug === slug) : undefined
