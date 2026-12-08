@@ -66,7 +66,7 @@ export const outsideOf = (shape: RegionShape) =>
 export const focusOf = (region: Region): MapFocus | null => {
   if (region.level === 'country' && region.countryCode)
     return { level: 'country', countryCode: region.countryCode.toUpperCase() }
-  if (region.level === 'region' && region.shape) return { level: 'region', shape: region.shape }
+  if (region.level === 'region' && region.shape) return { level: 'region', id: region.id }
 
   return null
 }

@@ -62,8 +62,11 @@ describe('focusOf', () => {
     })
   })
 
-  it('outlines a state by its shape, and not one without', () => {
-    expect(focusOf({ ...mockParentRegion, shape })).toEqual({ level: 'region', shape })
+  it('outlines a state by its id, and not one without a shape', () => {
+    expect(focusOf({ ...mockParentRegion, shape })).toEqual({
+      level: 'region',
+      id: mockParentRegion.id,
+    })
     expect(focusOf({ ...mockParentRegion, shape: null })).toBeNull()
   })
 

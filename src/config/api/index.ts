@@ -85,6 +85,7 @@ export {
   countriesQuery,
   eventTitlesQuery,
   geojsonQuery,
+  regionShapeQuery,
   regionsQuery,
   searchedRegionRoute,
 } from './fetch'

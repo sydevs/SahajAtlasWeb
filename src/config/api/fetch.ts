@@ -257,7 +257,7 @@ const getRegionShape = async (id: number): Promise<RegionShape | null> => {
  * One country's or state's outline, read apart from the tree: a shape runs to tens of kilobytes,
  * and the tree is every place at once. Not localized, and as slow to change as the tree.
  */
-const regionShapeQuery = (id: number) => ({
+export const regionShapeQuery = (id: number) => ({
   queryKey: ['region-shape', id] as const,
   queryFn: () => getRegionShape(id),
   staleTime: REGIONS_STALE_TIME,

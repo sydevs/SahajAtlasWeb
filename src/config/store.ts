@@ -7,7 +7,6 @@ import type {
   OpenedListing,
 } from '@/lib/event-submission'
 import type { ApproxLocation } from '@/lib/approx-location'
-import type { RegionShape } from '@/types'
 import type { Feature } from 'geojson'
 
 import { create } from 'zustand'
@@ -40,9 +39,12 @@ export type MapPoint = {
 /**
  * The country or state a page framed: the map outlines it and fades the rest. A country is drawn
  * from Mapbox's country tileset by its ISO code, a state from its own SahajCloud shape.
+ *
+ * ⚠ **Both arms are identifiers, never geometry.** Every camera snapshot carries a copy of this
+ * (`CameraSnapshot`, `MAX_SNAPSHOTS` of them), and a state's shape runs to tens of kilobytes. The
+ * map reads it from `regionShapeQuery`, which already holds it.
  */
-export type MapFocus =
-  { level: 'country'; countryCode: string } | { level: 'region'; shape: RegionShape }
+export type MapFocus = { level: 'country'; countryCode: string } | { level: 'region'; id: number }
 
 type ViewState = {
   zoom: number
