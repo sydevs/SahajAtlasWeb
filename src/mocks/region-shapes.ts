@@ -11,6 +11,11 @@ export type Outline = {
 /**
  * A place's Natural Earth outline from the set beside this file, as SahajCloud would serve it.
  * A state is found by its name within its country; a country by its code alone.
+ *
+ * ⚠ The set carries roughly the precision SahajCloud serves, not Natural Earth's own: a country
+ * simplified to 1/60 of its width capped at 10 km, a state to 1/130 capped at 3 km, both at
+ * 0.001°. Those are the intervals sydevs/SahajCloud's `scripts/build-region-shapes.ts` passes
+ * mapshaper, so a refresh of this file follows them rather than shipping raw Natural Earth.
  */
 export const regionShape = (
   iso: string | null | undefined,

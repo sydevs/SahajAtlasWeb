@@ -26,5 +26,7 @@ pnpm-lock.yaml
 # source in one change. SahajCloud's own entry ignores it whole for the same reason.
 docs/rules/code-comments.md
 
-# Natural Earth outlines (public domain) for the demo atlas's countries and states; one line keeps it small.
+# Natural Earth outlines (public domain) for the demo atlas's countries and states, simplified to
+# about what SahajCloud serves (`src/mocks/region-shapes.ts` holds the intervals); one line keeps
+# it small.
 src/mocks/region-shapes.json
