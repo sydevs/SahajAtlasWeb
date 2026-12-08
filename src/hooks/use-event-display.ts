@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocale } from './use-locale'
 
 import {
-  fullPlaceLine,
+  fullPlaceLines,
   hasApproximatePlace,
   listPlaceLine,
   placeParts,
@@ -34,6 +34,9 @@ export type EventDisplayStrings = {
   surfaces: Record<EventSurface, EventSurfaceView>
   /** Whether the time lines name the zone they are in ("7:00 PM London time"). */
   namesZone: boolean
+  /** The page's where line's address part by part, the street first where it shows one. Empty
+   *  online. */
+  pageAddressLines: string[]
   /** Whether the page's where line is a street address, which the page offers to copy. False for
    *  an online event, and for a listing that hides its street. */
   showsStreet: boolean
@@ -296,10 +299,13 @@ export function useEventDisplay(
     const listWhere = display.online
       ? t('event.display.hosted_from', { city: hostedFrom(listedUnder) })
       : listPlaceLine(placeParts(event, countryName, { listedUnder, approximate }), event.title)
+    const pageAddressLines = display.online
+      ? []
+      : fullPlaceLines(placeParts(event, countryName, { approximate }))
     // The page has no Online tag beside its title, so its line says it.
     const pageWhere = display.online
       ? `${t('common.format.online')} • ${t('event.display.hosted_from', { city: hostedFrom() })}`
-      : fullPlaceLine(placeParts(event, countryName, { approximate }))
+      : pageAddressLines.join(', ')
     // A listing that hides the street hides its postcode, building and room too: each is a
     // near-exact place.
     const showsStreet = !display.online && !approximate
@@ -382,6 +388,7 @@ export function useEventDisplay(
         card: surfaceView(parts, 'card'),
       },
       namesZone: zoneLabel !== null,
+      pageAddressLines,
       showsStreet,
       venueLine,
       roomLine,

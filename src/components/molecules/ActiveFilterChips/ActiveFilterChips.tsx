@@ -24,7 +24,7 @@ import { type EventFilters, isDateRestricted, isTimeRestricted } from '@/lib/sha
  * across instead, signposted by its own control at the foot of the list
  * (see `revealRows` in `@/lib/shape/reveal`).
  *
- * Beside the filter buttons, which already name every answer, it shows nothing.
+ * Beside the filter buttons, which name every answer but the place, it shows the place alone.
  */
 export function ActiveFilterChips({ filters }: { filters?: EventFilters } = {}) {
   const menusShown = useFilterButtonsShown()
@@ -100,11 +100,13 @@ export function ActiveFilterChips({ filters }: { filters?: EventFilters } = {}) 
     chips.push({ key: 'dates', label, onRemove: () => setDateRange({ start: null, end: null }) })
   }
 
-  if (menusShown || chips.length === 0) return null
+  const visible = menusShown ? chips.filter((chip) => chip.key === 'region') : chips
+
+  if (visible.length === 0) return null
 
   return (
     <div className="flex flex-wrap gap-1.5 px-gutter pt-1 pb-2">
-      {chips.map((chip) => (
+      {visible.map((chip) => (
         <Chip
           key={chip.key}
           closeLabel={t('filters.a11y.remove', { label: chip.label })}

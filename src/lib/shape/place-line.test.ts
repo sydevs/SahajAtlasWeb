@@ -58,6 +58,15 @@ describe('listPlaceLine', () => {
     expect(list(heath, listedUnder)).toBe(line)
   })
 
+  it('keeps a town the address names apart from the city whose page lists it', () => {
+    const chelsea = { ...heath, address: { ...heath.address, city: 'Chelsea' } }
+
+    expect(list(chelsea, LONDON.id)).toBe('120 Heath St, Chelsea')
+    expect(list({ ...heath, address: { ...heath.address, city: 'LONDON' } }, LONDON.id)).toBe(
+      '120 Heath St',
+    )
+  })
+
   it('hides nothing for a region the class is not under', () => {
     expect(list(heath, 99)).toBe('120 Heath St, London, England, United Kingdom')
   })

@@ -35,9 +35,10 @@ export const placeAncestry = (index: RegionIndex<RegionNode>, regionId: number):
 const trimmed = (value?: string | null): string | undefined => value?.trim() || undefined
 
 /**
- * A class's place, part by part. The town is the address's own (`localityName`); the state is the
- * nearest region-level ancestor, so a city filed straight under its country has none. A country
- * is named in the visitor's language.
+ * A class's place, part by part. The town is the address's own (`localityName`), left out where
+ * the page's own place is the one that name belongs to; the state is the nearest region-level
+ * ancestor, so a city filed straight under its country has none. A country is named in the
+ * visitor's language.
  */
 export const placeParts = (
   event: PlaceableEvent,
@@ -61,16 +62,20 @@ export const placeParts = (
   const country = nearest('country')
   const address = event.address
   const exact = (value?: string | null) => (approximate ? undefined : trimmed(value))
-  // The town is named by the address where it has one, and an address's town is always below the
-  // page's own place. Lacking one, it is named by the nearest region itself, which the page may
-  // be naming already — a class filed straight under a region or country has no city node.
-  const named = city ?? (trimmed(address?.city) ? undefined : chain[0])
+  const town = localityName(address?.city, city?.name ?? event.region?.name)
+  // Which place in the chain the town's own NAME belongs to, if any. A class filed under London
+  // whose address names Chelsea keeps "Chelsea" on London's page, which the page does not say;
+  // one with no address town at all is named by its nearest region, which the page may be saying
+  // already — a class filed straight under a region or a country has no city node to go by.
+  const named = town
+    ? chain.find((node) => Boolean(node.name && sameName(town, node.name)))
+    : undefined
 
   return {
     building: exact(address?.venueName),
     street: exact(address?.street),
     postCode: exact(address?.postCode),
-    town: shown(named) ? localityName(address?.city, city?.name ?? event.region?.name) : undefined,
+    town: shown(named) ? town : undefined,
     state: shown(state) ? trimmed(state?.name) : undefined,
     country: shown(country)
       ? placeName(
@@ -122,7 +127,10 @@ export const listPlaceLine = (parts: PlaceParts, title?: string | null): string 
  * resolves anywhere, and what Copy and the calendar export carry. The building and room are lines
  * of their own on the page.
  */
-export const fullPlaceLine = (parts: PlaceParts): string => {
+export const fullPlaceLine = (parts: PlaceParts): string => fullPlaceLines(parts).join(', ')
+
+/** `fullPlaceLine` part by part, for a page that sets the first apart from the rest. */
+export const fullPlaceLines = (parts: PlaceParts): string[] => {
   const located = unique([parts.street, parts.town]).length
   const line = unique([parts.street, parts.town, parts.state, parts.country])
 
@@ -131,5 +139,5 @@ export const fullPlaceLine = (parts: PlaceParts): string => {
   // a postcode, and a coordinator sees a real repeat on the page and fixes it.
   if (parts.postCode && located) line[located - 1] += ` ${parts.postCode}`
 
-  return line.join(', ')
+  return line
 }
