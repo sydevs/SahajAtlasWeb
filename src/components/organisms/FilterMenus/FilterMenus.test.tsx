@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
 import { FilterMenus, FilterSideButton, FilterSidePanel } from './FilterMenus'
@@ -51,7 +52,11 @@ const render = (
 ) => {
   Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope, answered })
 
-  return renderToStaticMarkup(<FilterMenus variant={variant} />)
+  return renderToStaticMarkup(
+    <MemoryRouter>
+      <FilterMenus variant={variant} />
+    </MemoryRouter>,
+  )
 }
 
 const buttons = (html: string) => html.match(/<button[^>]*>.*?<\/button>/g) ?? []
@@ -207,7 +212,11 @@ describe('FilterMenus — the inline toolbar', () => {
   // What shows, past the hidden copy of the row that measures whether it fits.
   const shown = (collapse: boolean) => {
     Object.assign(state, { filters: DEFAULT_FILTERS, scope: MIXED })
-    const html = renderToStaticMarkup(<FilterMenus fit collapse={collapse} />)
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <FilterMenus fit collapse={collapse} />
+      </MemoryRouter>,
+    )
     const probeEnd = '</div></div></div>'
 
     return html.slice(html.indexOf(probeEnd) + probeEnd.length)
