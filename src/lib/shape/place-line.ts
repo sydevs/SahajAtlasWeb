@@ -78,12 +78,16 @@ export const placeParts = (
   const country = nearest('country')
   const address = event.address
   const exact = (value?: string | null) => (approximate ? undefined : trimmed(value))
+  // The town is named by the address where it has one, and an address's town is always below the
+  // page's own place. Lacking one, it is named by the nearest region itself, which the page may
+  // be naming already — a class filed straight under a region or country has no city node.
+  const named = city ?? (trimmed(address?.city) ? undefined : chain[0])
 
   return {
     building: exact(address?.venueName),
     street: exact(address?.street),
     postCode: exact(address?.postCode),
-    town: shown(city) ? localityName(address?.city, city?.name ?? event.region?.name) : undefined,
+    town: shown(named) ? localityName(address?.city, city?.name ?? event.region?.name) : undefined,
     state: shown(state) ? trimmed(state?.name) : undefined,
     country: shown(country)
       ? placeName(

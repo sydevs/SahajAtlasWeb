@@ -51,6 +51,26 @@ describe('listPlaceLine', () => {
     expect(list(withBuilding, undefined, true)).toBe('London, England, United Kingdom')
   })
 
+  it('names no town for a class filed under the page’s own region with no address town', () => {
+    const filed: PlaceableEvent = {
+      address: { street: '12 Mill Rd', country: 'GB' },
+      region: { name: 'England' },
+      ancestry: [ENGLAND, GB],
+    }
+
+    expect(list(filed, ENGLAND.id)).toBe('12 Mill Rd')
+  })
+
+  it('keeps the address’s own town there, which the page never names', () => {
+    const filed: PlaceableEvent = {
+      address: { street: '12 Mill Rd', city: 'Brighton', country: 'GB' },
+      region: { name: 'England' },
+      ancestry: [ENGLAND, GB],
+    }
+
+    expect(list(filed, ENGLAND.id)).toBe('12 Mill Rd, Brighton')
+  })
+
   it('names no state for a city filed straight under its country', () => {
     expect(list({ ...heath, ancestry: [LONDON, GB] })).toBe('120 Heath St, London, United Kingdom')
   })
