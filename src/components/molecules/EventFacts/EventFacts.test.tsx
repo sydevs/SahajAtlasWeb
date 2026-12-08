@@ -210,9 +210,11 @@ describe('EventFacts — the address', () => {
     const html = renderToStaticMarkup(<Facts event={mockEvent} />)
 
     expect(html).toContain(`aria-label="event.a11y.copy_address: ${full}"`)
-    // One button holds both lines, the icon following the faded line's last word.
+    // One button holds both lines, the icon following the faded line's last word. The comma is
+    // unseen and the space after it is the separator an accessible-name check reads between the
+    // lines, so a name holding "St, Cambridge" still contains what the button shows.
     expect(html).toContain(
-      '<span class="block">5 Market St<span class="sr-only">, </span></span>' +
+      '<span class="block">5 Market St<span class="sr-only">,</span> </span>' +
         '<span class="block text-gray-11">Cambridge CB2 3QJ<svg',
     )
     // A tap with a little movement would otherwise start a sheet drag and lose the click.

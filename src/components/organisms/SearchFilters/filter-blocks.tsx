@@ -392,13 +392,7 @@ export function MoreFilters({ value, patch, facets, compact = false }: FilterBlo
  * the place is the visitor's own answer (`useFilterEditor`'s `answeredPlace`): a place page's
  * place is the page.
  */
-export function PlaceFilter({
-  value,
-  patch,
-  facets,
-  compact = false,
-  name,
-}: FilterBlockProps & { name: string }) {
+export function PlaceFilter({ value, patch, facets, name }: FilterBlockProps & { name: string }) {
   const { t } = useTranslation()
   const { region } = value
 
@@ -415,10 +409,9 @@ export function PlaceFilter({
         <Choices
           className="grid grid-cols-1"
           control={control}
-          itemClassName={clsx(
-            'justify-start gap-2.5 px-4 [&>span:last-child]:ms-auto',
-            compact && 'h-auto py-1.5',
-          )}
+          // Full height even in the compact panel, as FormatFilter's own single-line choices are:
+          // one line under 44px draws no tap area of its own and crowds the question's Clear.
+          itemClassName="justify-start gap-2.5 px-4 [&>span:last-child]:ms-auto"
           options={[
             {
               value: region,

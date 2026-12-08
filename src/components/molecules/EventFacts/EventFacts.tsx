@@ -278,11 +278,13 @@ function CopyAddress({
         {/* The address stays laid out under "Copied", so a wrapped line keeps its height. Inline,
             so the icon follows its last word. */}
         <span className={copied ? 'invisible' : undefined}>
-          {/* The comma is unseen, so the line break reads and copies by hand as the address does. */}
+          {/* The comma is unseen, so the line break reads and copies by hand as the address does.
+              The space after it is the only separator an accessible-name check sees between the
+              two lines: with none, "St" and "Cambridge" read as one word no name can contain. */}
           {lead && (
             <span className="block">
               {lead}
-              <span className="sr-only">, </span>
+              <span className="sr-only">,</span>{' '}
             </span>
           )}
           <span className={lead ? `block ${fadedClassName ?? ''}` : undefined}>
