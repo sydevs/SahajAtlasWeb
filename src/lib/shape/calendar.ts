@@ -121,8 +121,8 @@ export const eventsToCalendarEntries = (
       approximate: hasApproximatePlace(event),
     })
     const town = parts.town && tidyPlaceCase(parts.town)
+    const place = listPlaceLine({ ...parts, town }) || undefined
     const title = event.title.trim()
-    const place = listPlaceLine({ ...parts, town }, title) || undefined
     const name = title || place || ''
 
     for (const occurrence of occurrences) {
