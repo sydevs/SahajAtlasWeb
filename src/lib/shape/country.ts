@@ -55,32 +55,30 @@ const readableSlug = (slug: string): string =>
 
 /**
  * What the place behind a region SLUG is called, for a surface holding a slug where another
- * holds the place itself: `placeName`'s answer, then a two-letter slug in capitals, then the slug
- * made readable.
+ * holds the place itself: `placeName`'s answer, then a country's code, then the slug made
+ * readable.
  *
  * `place` is what the region tree says about that slug, passed in because the tree is fetched.
  * Four surfaces named a slug for themselves and each stopped a rung short — the chips and the
  * scope pill fell through to the raw slug, the Where button and the calendar's title to nothing,
  * and none of the four reached the visitor's own language for a country (#572).
  *
- * A country is named by its own `isoCode` (SahajCloud#1360), never its slug. The capitals rung is
- * only a stand-in while the tree has not arrived, or names nothing: "GB" reads better than "Gb".
- * ⚠ Slugs are unique across the whole tree rather than per level, so a two-letter slug further
- * down is a namesake: a city `as` keeps "As", and the level decides.
+ * A country is named by its own `isoCode` (SahajCloud#1360), never its slug, and a country the
+ * tree names nothing else for reads as that code. Only a slug the tree has not placed yet stands
+ * in as its own capitals, since "GB" reads better than "Gb" until it arrives. ⚠ Slugs are unique
+ * across the whole tree rather than per level, so a two-letter slug further down is a namesake: a
+ * city `as` keeps "As", and the level decides.
  */
 export const slugPlaceName = (
   slug: string,
   place: { level?: string | null; name?: string | null; isoCode?: string | null } | undefined,
   countryName: ((code: string) => string | undefined) | undefined,
 ): string => {
-  const mayBeCountry = !place?.level || place.level === 'country'
+  const code = place?.level === 'country' ? place.isoCode : undefined
 
   return (
-    placeName(
-      { countryCode: place?.level === 'country' ? place.isoCode : undefined, name: place?.name },
-      countryName,
-    ) ??
-    (mayBeCountry ? isoCountryCode(slug) : undefined) ??
+    placeName({ countryCode: code, name: place?.name }, countryName) ??
+    isoCountryCode(place?.level ? code : slug) ??
     readableSlug(slug)
   )
 }

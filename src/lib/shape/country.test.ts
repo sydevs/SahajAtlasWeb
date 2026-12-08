@@ -209,6 +209,9 @@ describe('slugPlaceName', () => {
     expect(slugPlaceName('uk', country('Great Britain'), countryName)).toBe('United Kingdom')
     expect(slugPlaceName('as', country('Great Britain'), countryName)).toBe('United Kingdom')
     expect(slugPlaceName('gb', country('Great Britain', null), countryName)).toBe('Great Britain')
+    // A country the tree names nothing for reads as its own code, never its slug's letters.
+    expect(slugPlaceName('as', country(null, 'AT'), () => undefined)).toBe('AT')
+    expect(slugPlaceName('as', country(null, null), () => undefined)).toBe('As')
   })
 
   it('names every other place by its own data', () => {
