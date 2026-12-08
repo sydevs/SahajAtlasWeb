@@ -92,10 +92,16 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
-//   356/357  353.8/354.9  #645  the place line every surface reads (`lib/shape/place-line`), the
+//   356/357  353.7/354.8  #645  the place line every surface reads (`lib/shape/place-line`), the
 //                           region ancestry the slim view-models carry and the scope each list
-//                           passes it, +1.6/+1.3 KiB over the row below. Standalone keeps 0.6 KiB
-//                           spare, embed 0.4
+//                           passes it, +0.2/+0.2 KiB over #644 below, which raised the budget to
+//                           the same figures. Standalone keeps 0.7 KiB spare, embed 0.5
+//   356/357  353.5/354.6  #644  the four country readers find a country in the tree by its
+//                           `isoCode`, so `countryOfPath`, the browsed country's lookup and
+//                           the recovery offer's home node are +0.3/+0.4 KiB over `main` at
+//                           05bba0f, measured at 353.2/354.2. Standalone had 0.2 KiB spare
+//                           there and embed 0.1, as #531 and #435 were. Standalone keeps
+//                           0.9 KiB spare, embed 0.7
 //   355/356  352.2/353.6  #318  re-measured over #576 below, whose +0.4 KiB on both graphs it
 //                           takes as it stands; this flow's checks load in chunks of their
 //                           own. Standalone keeps 1.2 KiB spare, embed 0.7

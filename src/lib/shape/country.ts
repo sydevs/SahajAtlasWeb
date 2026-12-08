@@ -1,4 +1,5 @@
 import { type RegionTreeNode, indexRegions, subtreeIds } from './hierarchy'
+import { safeDecode } from './path'
 
 /**
  * Countries: the one canonical ISO alpha-2 form, and "does this country list any
@@ -17,7 +18,7 @@ import { type RegionTreeNode, indexRegions, subtreeIds } from './hierarchy'
  * "United Kingdom". Callers needing lower (`CircleFlag`, a region slug) lowercase it
  * at the call site.
  *
- * Guarding the shape here means a malformed value — an un-migrated region slug, a
+ * Guarding the shape here means a malformed value — a hand-entered `isoCode`, a
  * hand-typed `?cc=USA` — yields no country rather than throwing downstream in
  * `Intl.DisplayNames` / `CircleFlag`. Shared by the region tree's `countryCodeOf`
  * (src/config/api/fetch.ts), the searched-country reader, and the IP guess.
@@ -53,35 +54,50 @@ const readableSlug = (slug: string): string =>
     .join(' ')
 
 /**
+ * The least any surface needs to name a place: what the region tree says about it. Declared once
+ * here because `NavNaming.regionNode` answers it and `slugPlaceName` takes it, and two copies of
+ * the shape had to gain `isoCode` in lockstep.
+ */
+export type NamedPlace = { level?: string | null; name?: string | null; isoCode?: string | null }
+
+/**
+ * A place's country code: a country's own `isoCode` (SahajCloud#1360), never its slug, and
+ * nothing for every other level.
+ *
+ * ⚠ The level is half the question, not a caller's precondition. Slugs are unique across the
+ * whole tree rather than per level, so a two-letter slug further down is a namesake — a city `as`
+ * is not American Samoa — and `isoCode` names a state as well as a country (`IN-MH`).
+ */
+export const countryCodeOf = (
+  node: Pick<NamedPlace, 'isoCode' | 'level'> | undefined,
+): string | undefined => (node?.level === 'country' ? isoCountryCode(node.isoCode) : undefined)
+
+/**
  * What the place behind a region SLUG is called, for a surface holding a slug where another
- * holds the place itself: `placeName`'s answer, then the slug read as a country code, then the
- * slug made readable.
+ * holds the place itself: `placeName`'s answer, then a country's code, then the slug made
+ * readable.
  *
  * `place` is what the region tree says about that slug, passed in because the tree is fetched.
  * Four surfaces named a slug for themselves and each stopped a rung short — the chips and the
  * scope pill fell through to the raw slug, the Where button and the calendar's title to nothing,
  * and none of the four reached the visitor's own language for a country (#572).
  *
- * ⚠ **Only a COUNTRY's slug is a country code**, which is why the level decides and not the
- * slug's shape, on the code rung as well as the name one. Slugs are unique across the whole
- * tree rather than per level, so a two-letter slug further down is a namesake: a city `as` is
- * not American Samoa, and `name` is nullish, so a tree that names nothing would otherwise still
- * title it "AS". `countryHasPrograms` guards the same hazard with the same test.
+ * A country is named by its own `isoCode` (SahajCloud#1360), never its slug, and a country the
+ * tree names nothing else for reads as that code. Only a slug the tree has not placed yet stands
+ * in as its own capitals, since "GB" reads better than "Gb" until it arrives. ⚠ Slugs are unique
+ * across the whole tree rather than per level, so a two-letter slug further down is a namesake: a
+ * city `as` keeps "As", and the level decides.
  */
 export const slugPlaceName = (
   slug: string,
-  place: { level?: string | null; name?: string | null } | undefined,
+  place: NamedPlace | undefined,
   countryName: ((code: string) => string | undefined) | undefined,
 ): string => {
-  // An unloaded slug carries no level, and "GB" is still the better stand-in there.
-  const mayBeCountry = !place?.level || place.level === 'country'
+  const code = countryCodeOf(place)
 
   return (
-    placeName(
-      { countryCode: place?.level === 'country' ? slug : undefined, name: place?.name },
-      countryName,
-    ) ??
-    (mayBeCountry ? isoCountryCode(slug) : undefined) ??
+    placeName({ countryCode: code, name: place?.name }, countryName) ??
+    (place?.level ? code : isoCountryCode(slug)) ??
     readableSlug(slug)
   )
 }
@@ -108,11 +124,25 @@ export const searchCountryScope = (
   released && released.country === country && released.query === query ? undefined : country
 
 /**
- * The minimal region-tree shape the country lookup needs — `RegionTreeNode` plus the
- * `level` the slug match is qualified by. Structural (not `RegionNode`) to keep this
- * module free of the entity types, like `hierarchy.ts`.
+ * The minimal region-tree shape the country lookups need — `RegionTreeNode` plus its `level` and
+ * `isoCode`. Structural (not `RegionNode`) to keep this module free of the entity types, like
+ * `hierarchy.ts`.
  */
-export type CountryTreeNode = RegionTreeNode & { level: string }
+export type CountryTreeNode = RegionTreeNode & { level: string; isoCode?: string | null }
+
+/**
+ * The country a route sits under: the country node whose slug is the route's first segment, or
+ * `undefined` on a route no country heads (the root, the search, the calendar). Its code is its
+ * `isoCode`, never that slug (SahajCloud#1360).
+ */
+export const countryOfPath = (
+  path: string | null | undefined,
+  regions: readonly CountryTreeNode[] | undefined,
+): CountryTreeNode | undefined => {
+  const slug = path ? safeDecode(path).split('/').filter(Boolean)[0] : undefined
+
+  return slug ? regions?.find((node) => node.level === 'country' && node.slug === slug) : undefined
+}
 
 /**
  * The minimal feed-feature shape the check needs: each event's direct region, which
@@ -125,10 +155,9 @@ export type RegionedFeature = { properties: { region: { id: number } } }
 /**
  * Whether any event in `features` falls under `countryCode`'s region subtree.
  *
- * Country slugs *are* lowercase ISO codes post-SahajCloud#556, so the country node
- * is found by slug and the test is a subtree membership check over the wholesale
- * `['regions']` tree — an event pinned to a city or venue several levels down still
- * counts as one of its country's programs.
+ * The country node is the one whose `isoCode` is that code (SahajCloud#1360), and the test is a
+ * subtree membership check over the wholesale `['regions']` tree — an event pinned to a city or
+ * venue several levels down still counts as one of its country's programs.
  *
  * Pass the FULL feed, not a filtered list: the question is whether the country has
  * anything at all, independent of the active filters. Both inputs are required — the
@@ -147,17 +176,17 @@ export const countryHasPrograms = (
   features: readonly RegionedFeature[],
   countryCode: string,
 ): boolean => {
-  const index = indexRegions(regions)
-  const country = index.bySlug.get(countryCode.toLowerCase())
+  const code = isoCountryCode(countryCode)
+  const country = code ? regions.find((node) => countryCodeOf(node) === code) : undefined
 
-  // A country absent from the tree has no programs by definition. That is
-  // exactly the case the offer exists to catch. `level` qualifies the match
-  // because slugs are unique across the whole tree, not per level. Without
-  // it, a two-letter slug at any level (a city `as`) would answer for its
-  // namesake country (American Samoa).
-  if (country?.level !== 'country') return false
+  // A country absent from the tree has no programs — the case the offer exists to catch. ⚠ One
+  // the tree holds under no code is indistinguishable from it here, so a country with classes and
+  // no `isoCode` is offered its own national website instead.
+  // shortcut: a code-less country reads as program-less, upgrade when SahajCloud requires a
+  // country's isoCode.
+  if (!country) return false
 
-  const subtree = subtreeIds(index, country.id)
+  const subtree = subtreeIds(indexRegions(regions), country.id)
 
   return features.some((feature) => subtree.has(feature.properties.region.id))
 }

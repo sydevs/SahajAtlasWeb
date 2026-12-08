@@ -29,7 +29,17 @@ vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ locale: geocoder.loca
 vi.mock('@/hooks/use-mapbox', () => ({ useMapbox: () => ({ mapbox: undefined }) }))
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
-  useQuery: () => ({ data: undefined }),
+  // The region tree the route's country is looked up in. `uk` is a country whose slug is not its
+  // code, so only its `isoCode` can scope the search.
+  useQuery: ({ queryKey }: { queryKey: string[] }) => ({
+    data:
+      queryKey[0] === 'regions'
+        ? [
+            { id: 1, slug: 'gb', level: 'country', isoCode: 'GB' },
+            { id: 2, slug: 'uk', level: 'country', isoCode: 'GB' },
+          ]
+        : undefined,
+  }),
   useQueryClient: () => ({ getQueryData: () => undefined }),
 }))
 vi.mock('@/config/api', () => ({
@@ -78,6 +88,12 @@ describe('MapSearch — the options a mount hands the geocoder', () => {
     expect(
       optionsOf(<MapSearch value="" onChange={() => {}} onSelect={() => {}} />),
     ).not.toHaveProperty('country')
+  })
+
+  it("reads the route's country off its code, never its slug", () => {
+    expect(
+      optionsOf(<MapSearch value="" onChange={() => {}} onSelect={() => {}} />, '/uk').country,
+    ).toBe('GB')
   })
 
   // The locale is read per render, so a switch reaches the options the element is handed and the

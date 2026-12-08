@@ -38,9 +38,9 @@ export const mockCountries: RegionListItem[] = [
  * options, the region matcher, and the country-website check all read. Seeded for
  * every view story by the harness.
  *
- * Country slugs are the **lowercase ISO code** (`gb`, `in`), matching the live data
- * post-SahajCloud#556 rather than `mockCountries`' display slugs — the ISO-slug
- * invariant is exactly what `countryHasPrograms` looks a country up by. Ids match
+ * Country slugs are the **lowercase ISO code** (`gb`, `in`), as most live ones are, rather than
+ * `mockCountries`' display slugs; each country also carries its `isoCode`, which is what
+ * `countryHasPrograms` and the flags look a country up by (SahajCloud#1360). Ids match
  * `mockCountries`, and the two UK descendants match the feed's own region refs
  * (`mockEventSlim.region`, id 8001), so a feed feature really does resolve two levels
  * under `gb`. Iceland is deliberately absent: it is the program-less country the

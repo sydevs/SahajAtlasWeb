@@ -38,6 +38,7 @@ import {
   byDistance,
   byNextOccurrence,
   countUnder,
+  countryCodeOf,
   eventsUnder,
   childRoute,
   childrenOf,
@@ -48,7 +49,6 @@ import {
   regionIndexOf,
   isOnline,
   isUnverified,
-  isoCountryCode,
   listsPlaces,
   matchesFilters,
   parentOf,
@@ -488,10 +488,6 @@ const toSlim = (
 export const regionRoute = (node: RegionNode): string =>
   safePath(node.webPath) ?? safePath(`/${node.slug}`) ?? '/'
 
-// The ISO alpha-2 country code, which drives the flag and the localized name. It is the country's
-// own `isoCode` (SahajCloud#1360), not its slug: a country with no code shows no flag.
-const countryCodeOf = (node: RegionNode): string | undefined => isoCountryCode(node.isoCode)
-
 // A place holding exactly one class has no list worth showing, so its row opens the class, at
 // its own address under the place. `under` is every class under the place, online ones included:
 // one located class beside an online one is still two to choose from.
@@ -705,7 +701,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
     name: node.name ?? node.slug,
     level: node.level,
     subtitle: node.subtitle,
-    countryCode: node.level === 'country' ? countryCodeOf(node) : undefined,
+    countryCode: countryCodeOf(node),
     // This total counts located events plus online events.
     // So a subtree holding only online events still renders.
     eventCount,

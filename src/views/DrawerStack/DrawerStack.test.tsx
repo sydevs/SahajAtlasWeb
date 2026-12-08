@@ -176,6 +176,12 @@ describe('Back', () => {
 describe('the browsed country', () => {
   it('follows the page, holds through routes naming none, and clears on the world', async () => {
     await mount(LONDON, [LONDON])
+    // The code is the country node's, so it waits for the tree.
+    expect(useBrowsedCountry.getState().code).toBeUndefined()
+
+    await act(async () => {
+      client.setQueryData(['regions'], mockRegionNodes)
+    })
     expect(useBrowsedCountry.getState().code).toBe('GB')
 
     await act(async () => navigate('/search'))
@@ -183,5 +189,15 @@ describe('the browsed country', () => {
 
     await act(async () => navigate('/'))
     expect(useBrowsedCountry.getState().code).toBeUndefined()
+  })
+
+  it("reads the country's own code, never its slug", async () => {
+    client.setQueryData(
+      ['regions'],
+      mockRegionNodes.map((node) => (node.slug === 'de' ? { ...node, slug: 'deutschland' } : node)),
+    )
+    await mount('/deutschland', ['/deutschland'])
+
+    expect(useBrowsedCountry.getState().code).toBe('DE')
   })
 })
