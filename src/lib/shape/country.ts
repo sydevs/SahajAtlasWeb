@@ -54,6 +54,13 @@ const readableSlug = (slug: string): string =>
     .join(' ')
 
 /**
+ * The least any surface needs to name a place: what the region tree says about it. Declared once
+ * here because `NavNaming.regionNode` answers it and `slugPlaceName` takes it, and two copies of
+ * the shape had to gain `isoCode` in lockstep.
+ */
+export type NamedPlace = { level?: string | null; name?: string | null; isoCode?: string | null }
+
+/**
  * What the place behind a region SLUG is called, for a surface holding a slug where another
  * holds the place itself: `placeName`'s answer, then a country's code, then the slug made
  * readable.
@@ -71,7 +78,7 @@ const readableSlug = (slug: string): string =>
  */
 export const slugPlaceName = (
   slug: string,
-  place: { level?: string | null; name?: string | null; isoCode?: string | null } | undefined,
+  place: NamedPlace | undefined,
   countryName: ((code: string) => string | undefined) | undefined,
 ): string => {
   const code = place?.level === 'country' ? place.isoCode : undefined
