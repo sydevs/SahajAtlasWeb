@@ -33,6 +33,23 @@ import { annotate } from './_ci-output.mjs'
 import { MIME } from './_mime.mjs'
 
 /**
+ * One asset a release serves, at the path it serves it at.
+ * @typedef {{ path: string; shipped: string }} ReleaseAsset
+ */
+
+/**
+ * The slice of `fetch` this script uses. Narrow on purpose: the spec answers with a stub, and
+ * standing in for a whole `Response` would be noise.
+ * @typedef {(url: string) => Promise<{
+ *   ok: boolean
+ *   status: number
+ *   headers: { get(name: string): string | null }
+ *   text(): Promise<string>
+ *   arrayBuffer(): Promise<ArrayBuffer>
+ * }>} AssetFetch
+ */
+
+/**
  * How long a retired asset is carried. A page open for longer than this is accepted as lost:
  * the window is what bounds the asset set a version has to hold.
  *
@@ -52,6 +69,9 @@ const MANIFEST_FILE = 'release-assets.json'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 
+/** @param {unknown} error */
+const reasonFor = (error) => (error instanceof Error ? error.message : String(error))
+
 /** A flat, content-hashed name under `/assets/`, and nothing that could escape the directory. */
 const ASSET_PATH = /^\/assets\/[A-Za-z0-9][A-Za-z0-9._-]*$/
 
@@ -63,6 +83,9 @@ const ASSET_PATH = /^\/assets\/[A-Za-z0-9][A-Za-z0-9._-]*$/
  * chunk can sit in the output for months — and a first-shipped date would then put it outside
  * the window on the very release that retires it, which is the one release a page open across
  * it needs it for.
+ *
+ * @param {string} text
+ * @returns {ReleaseAsset[] | null} `null` where the body is not a manifest at all.
  */
 export function manifestAssets(text) {
   let parsed
@@ -88,6 +111,9 @@ export function manifestAssets(text) {
  *
  * An asset this build emits itself is never carried: it is already in the output, and its
  * `shipped` restarts at this release.
+ *
+ * @param {{ assets: ReleaseAsset[]; own: string[]; now: Date; retentionDays?: number }} options
+ * @returns {ReleaseAsset[]}
  */
 export function planCarry({ assets, own, now, retentionDays = RETENTION_DAYS }) {
   const ownPaths = new Set(own)
@@ -96,7 +122,11 @@ export function planCarry({ assets, own, now, retentionDays = RETENTION_DAYS }) 
   return assets.filter((asset) => !ownPaths.has(asset.path) && Date.parse(asset.shipped) >= cutoff)
 }
 
-/** The manifest this release serves, own assets first shipped now, carried ones keeping theirs. */
+/**
+ * The manifest this release serves: its own assets dated now, carried ones keeping their date.
+ *
+ * @param {{ own: string[]; carried: ReleaseAsset[]; now: Date }} options
+ */
 export function manifestFor({ own, carried, now }) {
   const shipped = now.toISOString()
   const assets = [...own.map((path) => ({ path, shipped })), ...carried]
@@ -113,6 +143,9 @@ export function manifestFor({ own, carried, now }) {
  *
  * Matched against `_mime.mjs`, so an extension that table does not carry is refused rather
  * than written on trust — the conservative direction, since a wrong file is worse than none.
+ *
+ * @param {string} path
+ * @param {string | null} contentType
  */
 export function servesAsExpected(path, contentType) {
   const expected = MIME[extname(path)]
@@ -128,7 +161,7 @@ async function readPreviousManifest({ origin, fetchImpl, warn }) {
   try {
     response = await fetchImpl(`${origin}/${MANIFEST_FILE}`)
   } catch (error) {
-    warn(`${origin} is unreachable (${error.message}), so this build carries nothing.`)
+    warn(`${origin} is unreachable (${reasonFor(error)}), so this build carries nothing.`)
     return []
   }
 
@@ -174,19 +207,26 @@ async function download({ assets, origin, distDir, fetchImpl, warn }) {
         continue
       }
 
-      await writeFile(
-        join(distDir, asset.path.slice(1)),
-        Buffer.from(await response.arrayBuffer()),
-      )
+      await writeFile(join(distDir, asset.path.slice(1)), Buffer.from(await response.arrayBuffer()))
       written.push(asset)
     } catch (error) {
-      warn(`${url} failed to download (${error.message}), so it is not carried.`)
+      warn(`${url} failed to download (${reasonFor(error)}), so it is not carried.`)
     }
   }
 
   return written
 }
 
+/**
+ * @param {{
+ *   distDir: string
+ *   origin?: string
+ *   now?: Date
+ *   fetchImpl?: AssetFetch
+ *   log?: (message: string) => void
+ *   warn?: (message: string) => void
+ * }} options
+ */
 export async function carryReleaseAssets({
   distDir,
   origin = PRODUCTION_ORIGIN,

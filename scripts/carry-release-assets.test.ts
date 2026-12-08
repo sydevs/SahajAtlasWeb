@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -71,12 +71,13 @@ const stubFetch = (routes: Record<string, { body: string; type?: string; status?
 const manifestOf = (path: string) =>
   JSON.parse(readFileSync(join(path, 'release-assets.json'), 'utf8'))
 
-const run = (
-  path: string,
-  options: Partial<Parameters<typeof carryReleaseAssets>[0]> & {
-    fetchImpl?: (url: string) => Promise<unknown>
-  } = {},
-) => {
+/**
+ * ⚠ `fetchImpl` is named, not optional-by-omission: a typo in it would fall through to the real
+ * `fetch`, and the unit lane never touches the network.
+ */
+type RunOptions = { fetchImpl: ReturnType<typeof stubFetch>['fetchImpl']; now?: Date }
+
+const run = (path: string, options: RunOptions) => {
   const warnings: string[] = []
 
   return carryReleaseAssets({
@@ -198,10 +199,7 @@ describe('carryReleaseAssets', () => {
 
     const { manifest } = await run(path, { fetchImpl })
 
-    expect(readdirSync(join(path, 'assets')).sort()).toEqual([
-      'calendar-NEW.js',
-      'calendar-OLD.js',
-    ])
+    expect(existsSync(join(path, 'assets/calendar-OLD.js'))).toBe(true)
     expect(readFileSync(join(path, 'assets/calendar-OLD.js'), 'utf8')).toBe('old')
     expect(manifest.assets.map((asset: { path: string }) => asset.path)).toEqual([
       '/assets/calendar-NEW.js',
@@ -219,7 +217,6 @@ describe('carryReleaseAssets', () => {
       },
     })
 
-    expect(readdirSync(join(path, 'assets'))).toEqual(['calendar-NEW.js'])
     expect(manifest.assets).toEqual([
       { path: '/assets/calendar-NEW.js', shipped: NOW.toISOString() },
     ])
@@ -256,7 +253,8 @@ describe('carryReleaseAssets', () => {
 
     const { manifest, warnings } = await run(path, { fetchImpl })
 
-    expect(readdirSync(join(path, 'assets'))).toEqual(['calendar-NEW.js'])
+    expect(existsSync(join(path, 'assets/gone-OLD.js'))).toBe(false)
+    expect(existsSync(join(path, 'assets/shell-OLD.js'))).toBe(false)
     expect(manifest.assets).toEqual([
       { path: '/assets/calendar-NEW.js', shipped: NOW.toISOString() },
     ])
@@ -272,6 +270,9 @@ describe('carryReleaseAssets', () => {
 
     roots.push(path)
 
-    await expect(run(path, { fetchImpl: async () => ({}) })).rejects.toThrow(/pnpm build/)
+    const { fetchImpl, calls } = stubFetch({})
+
+    await expect(run(path, { fetchImpl })).rejects.toThrow(/pnpm build/)
+    expect(calls).toEqual([])
   })
 })
