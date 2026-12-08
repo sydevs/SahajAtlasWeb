@@ -133,17 +133,3 @@ export const fullPlaceLine = (parts: PlaceParts): string => {
 
   return line.join(', ')
 }
-
-/**
- * Where an online class is run from: its town, which says whose clock the class keeps, so no page
- * leaves it out, and its country where the page does not name it.
- */
-export const hostedFromPlace = (
-  event: PlaceableEvent,
-  countryName: CountryName,
-  scope?: number,
-): string | undefined =>
-  unique([
-    placeParts(event, countryName).town,
-    placeParts(event, countryName, { scope }).country,
-  ]).join(', ') || undefined

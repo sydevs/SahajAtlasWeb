@@ -3,7 +3,7 @@ import type { PlaceableEvent } from './place-line'
 
 import { describe, expect, it } from 'vitest'
 
-import { fullPlaceLine, hostedFromPlace, listPlaceLine, placeParts } from './place-line'
+import { fullPlaceLine, listPlaceLine, placeParts } from './place-line'
 
 const countryName = (code: string) => ({ GB: 'United Kingdom', SG: 'Singapore' })[code]
 
@@ -146,29 +146,5 @@ describe('fullPlaceLine — the postcode', () => {
     }
 
     expect(fullPlaceLine(placeParts(brno, countryName))).toBe('32 Cejl, Brno 602 00')
-  })
-})
-
-describe('hostedFromPlace', () => {
-  const online: PlaceableEvent = {
-    address: null,
-    region: { name: 'London' },
-    ancestry: [LONDON, ENGLAND, GB],
-  }
-
-  it('names the town and country, never the state', () => {
-    expect(hostedFromPlace(online, countryName)).toBe('London, United Kingdom')
-  })
-
-  it('leaves out the country on its own page', () => {
-    expect(hostedFromPlace(online, countryName, GB.id)).toBe('London')
-  })
-
-  it('keeps the town where the page names both', () => {
-    expect(hostedFromPlace(online, countryName, LONDON.id)).toBe('London')
-  })
-
-  it('is undefined with nothing to name', () => {
-    expect(hostedFromPlace({}, countryName)).toBeUndefined()
   })
 })

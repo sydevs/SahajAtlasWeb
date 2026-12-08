@@ -339,3 +339,49 @@ describe('useEventDisplay — the postcode on the class page', () => {
     expect(fullLine(event)).toBeNull()
   })
 })
+
+describe('useEventDisplay — where an online class is hosted from', () => {
+  const GB = { id: 1, level: 'country' as const, name: 'United Kingdom', isoCode: 'GB' }
+  const ENGLAND = { id: 2, level: 'region' as const, name: 'England', isoCode: 'GB-ENG' }
+  // The town differs from the city the mock's own clock is named for, so a case that keeps the
+  // town cannot pass through the clock fallback instead.
+  const BRIGHTON = { id: 3, level: 'city' as const, name: 'Brighton' }
+
+  const online: DisplayableEvent = {
+    ...mockEvent,
+    eventType: 'online',
+    address: null,
+    region: { id: BRIGHTON.id, slug: 'brighton', name: 'Brighton', level: 'city' },
+    ancestry: [BRIGHTON, ENGLAND, GB],
+  }
+
+  const hostedFrom = (event: DisplayableEvent, scope?: number) => {
+    let line = ''
+    const Probe = () => {
+      line = useEventDisplay(event, scope).whereLine
+
+      return null
+    }
+
+    renderToStaticMarkup(createElement(Probe))
+
+    return line
+  }
+
+  it('names the town and the country, never the state', () => {
+    expect(hostedFrom(online)).toBe('Hosted from Brighton, United Kingdom')
+  })
+
+  it('leaves the country out on the country’s own page', () => {
+    expect(hostedFrom(online, GB.id)).toBe('Hosted from Brighton')
+  })
+
+  // The town says whose clock the class keeps, so no page drops it.
+  it('keeps the town on the town’s own page', () => {
+    expect(hostedFrom(online, BRIGHTON.id)).toBe('Hosted from Brighton')
+  })
+
+  it('falls back to the city the class’s clock is named for', () => {
+    expect(hostedFrom({ ...online, region: null, ancestry: undefined })).toBe('Hosted from London')
+  })
+})

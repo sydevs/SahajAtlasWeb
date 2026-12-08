@@ -10,7 +10,6 @@ import { useLocale } from './use-locale'
 import {
   fullPlaceLine,
   hasApproximatePlace,
-  hostedFromPlace,
   listPlaceLine,
   placeParts,
   resolveEventDisplay,
@@ -270,9 +269,14 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
       ? withZone(formatTimeRange(next, schedule?.endTime ? nextEnd : null, formatLocale))
       : null
 
-    // The host's town and country where they are known, else the city its clock is named for.
+    // Where an online class is run from: its town, which says whose clock the class keeps, so no
+    // page leaves it out, and its country where the page does not name it. Failing both, the city
+    // its clock is named for.
     const hostedFrom = (within?: number) =>
-      hostedFromPlace(event, countryName, within) ?? zoneCity(origin?.zoneName)
+      listPlaceLine({
+        town: placeParts(event, countryName).town,
+        country: placeParts(event, countryName, { scope: within }).country,
+      }) || zoneCity(origin?.zoneName)
 
     // ── Where ──
     // An inactive venue, or a street that names no place, has no precise location (#15).
