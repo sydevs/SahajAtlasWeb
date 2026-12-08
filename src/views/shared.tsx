@@ -288,7 +288,7 @@ export function FilterButton({
  */
 export type SearchNear = 'home' | Pick<Region, 'level' | 'countryCode' | 'center'>
 
-export function SearchField({ label }: Pick<MapSearchProps, 'label'> = {}) {
+export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'within'> = {}) {
   const { t } = useTranslation()
   const navigate = useAtlasNavigate()
   const queryClient = useQueryClient()
@@ -397,6 +397,7 @@ export function SearchField({ label }: Pick<MapSearchProps, 'label'> = {}) {
           label={label}
           value={text}
           whenEmpty={nearMeOffer}
+          within={within}
           onChange={setText}
           onSelect={handleSelect}
         />

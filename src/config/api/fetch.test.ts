@@ -526,6 +526,20 @@ describe('getRegion (region-tree derivation)', () => {
     ).toBeUndefined()
   })
 
+  // The place search on a city's page narrows to the box SahajCloud holds for it; a country's
+  // keeps its country scope alone.
+  it('carries the place’s own box for its search', async () => {
+    const box = [4.24, 50.76, 4.48, 50.91]
+
+    mockBackend(countryFeed, [
+      ...tree.filter((node) => node.id !== 470),
+      { ...tree.find((node) => node.id === 470), bbox: box },
+    ])
+
+    expect((await api.getRegion('brussels')).searchArea).toEqual({ name: 'Brussels', bounds: box })
+    expect((await api.getRegion('belgium')).searchArea).toBeNull()
+  })
+
   // A filtered link (`/belgium?format=online`) shows filtered pins. The list and the counts must
   // agree with them, while framing still covers every class.
   it('counts and lists only what the filters let through, framing on everything', async () => {

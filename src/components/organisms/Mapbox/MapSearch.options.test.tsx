@@ -37,6 +37,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
         ? [
             { id: 1, slug: 'gb', level: 'country', isoCode: 'GB' },
             { id: 2, slug: 'uk', level: 'country', isoCode: 'GB' },
+            { id: 3, slug: 'it', level: 'country', isoCode: 'IT' },
           ]
         : undefined,
   }),
@@ -94,6 +95,19 @@ describe('MapSearch — the options a mount hands the geocoder', () => {
     expect(
       optionsOf(<MapSearch value="" onChange={() => {}} onSelect={() => {}} />, '/uk').country,
     ).toBe('GB')
+  })
+
+  it('narrows to a place page’s box inside its country, and sends no box elsewhere', () => {
+    const genova = {
+      name: 'Genova',
+      bounds: [8.7, 44.38, 9.1, 44.52] as [number, number, number, number],
+    }
+
+    expect(optionsOf(<SearchField within={genova} />, '/it/liguria/genova')).toMatchObject({
+      bbox: genova.bounds,
+      country: 'IT',
+    })
+    expect(optionsOf(<SearchField />, '/it')).not.toHaveProperty('bbox')
   })
 
   // The locale is read per render, so a switch reaches the options the element is handed and the
