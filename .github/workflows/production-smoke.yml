@@ -56,7 +56,9 @@ jobs:
       (github.event.check_run.check_suite.head_branch == github.event.repository.default_branch ||
       github.event.check_run.check_suite.head_sha == github.sha)) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # ⚠ Two reads and the confirm delay between them must fit: a cancelled
+    # job files no alert (`tests/smoke/_helpers/preview.ts`).
+    timeout-minutes: 15
     # Job-level so the alert step below names the same host the specs read.
     # Two spellings of a constant drift, and `ci-workflows.test.ts` pins
     # exactly one of them.
