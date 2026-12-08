@@ -10,6 +10,7 @@ import { DateTime } from 'luxon'
 
 import { WEEKDAY_CODES, mockEventImages } from './events'
 import { mockReportForm } from './report-form'
+import { regionShape } from './region-shapes'
 import {
   SAHAJCLOUD_EVENT,
   onePage,
@@ -392,6 +393,8 @@ function place(
   const node: DemoNode = {
     id: nextRegionId++,
     slug: unique,
+    // Every demo country's slug is its code.
+    isoCode: level === 'country' ? unique.toUpperCase() : null,
     name,
     subtitle: null,
     level,
@@ -508,6 +511,19 @@ for (const [index, country] of COUNTRIES.entries()) {
   if (index % 3 === 0) addClass(n++, country, country.zone, countryNode)
 }
 
+// ── The outlines ────────────────────────────────────────────────────────────────
+
+/** Each country's and state's outline, keyed by region id. */
+const outlines = Object.fromEntries(
+  nodes.flatMap((node) => {
+    if (node.level !== 'country' && node.level !== 'region') return []
+    const country = node.level === 'country' ? node : nodes.find((n) => n.id === node.parent)
+    const outline = regionShape(country?.isoCode, node.level, node.name)
+
+    return outline ? [[String(node.id), outline as Json]] : []
+  }),
+)
+
 // ── The atlas ───────────────────────────────────────────────────────────────────
 
 const allFeatures = [...(sahajCloud.feed as { features: Json[] }).features, ...features]
@@ -530,6 +546,7 @@ export const demo: typeof sahajCloud = {
   atlasConfig: toJson({ id: 1, availableLocales: ['en'], reportIssueForm: mockReportForm.id }),
   forms: { [mockReportForm.id]: toJson(mockReportForm) },
   regions: paginated(nodes),
+  regionShapes: outlines,
   feed: toJson({
     type: 'FeatureCollection',
     features: allFeatures,

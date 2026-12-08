@@ -474,6 +474,8 @@ describe('getRegion (region-tree derivation)', () => {
     sdk.request.mockResolvedValue(
       jsonResponse({ type: 'FeatureCollection', features: feed, totalPages: 1 }),
     )
+    // A country's or state's own outline: none, as SahajCloud answers a place it has no shape for.
+    sdk.findByID.mockImplementation(({ id }: { id: number }) => Promise.resolve({ id }))
   }
 
   it('cards every child with a located event and rolls up online', async () => {
@@ -482,9 +484,7 @@ describe('getRegion (region-tree derivation)', () => {
     const region = await api.getRegion('belgium')
 
     // This asserts the core derivations: level, path, canonical URL, and bounds of located events.
-    // The ISO code now comes from the slug alone, with no `legacyData` fallback.
-    // So a non-ISO slug like 'belgium', an un-migrated seed, yields no country code instead of an error.
-    // The next test below covers the ISO-slug case.
+    // The tree gives Belgium no `isoCode`, so it has no country code rather than an error.
     expect(region.level).toBe('country')
     expect(region.countryCode).toBeUndefined()
     expect(region.path).toBe('/belgium')
@@ -604,21 +604,74 @@ describe('getRegion (region-tree derivation)', () => {
     expect(sdk.request).toHaveBeenCalledTimes(1)
   })
 
-  it('derives an UPPERCASE country code from an ISO slug (post-#556), with no legacyData', async () => {
+  it("reads a country's code off its isoCode, never its slug", async () => {
     const isoTree = [
-      { id: 9, slug: 'de', level: 'country', name: 'Germany', parent: null, webPath: '/de' },
+      { id: 9, slug: 'germany', isoCode: 'de', level: 'country', name: 'Germany', parent: null, webPath: '/germany' }, // prettier-ignore
+      { id: 10, slug: 'fr', level: 'country', name: 'France', parent: null, webPath: '/fr' },
     ]
 
-    mockBackend([feature({ id: 1, regionId: 9, slug: 'de', coordinates: [13.4, 52.5] })], isoTree)
+    mockBackend(
+      [
+        feature({ id: 1, regionId: 9, slug: 'germany', coordinates: [13.4, 52.5] }),
+        feature({ id: 2, regionId: 10, slug: 'fr', coordinates: [2.35, 48.85] }),
+      ],
+      isoTree,
+    )
 
-    const region = await api.getRegion('de')
+    // `Intl.DisplayNames({ type: 'region' })` is case-sensitive, so a lowercase code would echo
+    // back through `fallback: 'code'` and the views would render "de" instead of the name.
+    const germany = await api.getRegion('germany')
 
-    // The migrated slug is lowercase, `de`, but the stored code must be UPPERCASE.
-    // `Intl.DisplayNames({ type: 'region' })` is case-sensitive.
-    // So a lowercase code echoes back through `fallback: 'code'`, and the views render "de" instead of the country name.
-    // This asserts both the normalization and that the name actually resolves.
-    expect(region.countryCode).toBe('DE')
-    expect(new Intl.DisplayNames('en', { type: 'region' }).of(region.countryCode!)).toBe('Germany')
+    expect(germany.countryCode).toBe('DE')
+    expect(new Intl.DisplayNames('en', { type: 'region' }).of(germany.countryCode!)).toBe('Germany')
+
+    expect((await api.getRegion('fr')).countryCode).toBeUndefined()
+  })
+
+  describe('the outline', () => {
+    const shape = {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [3, 50],
+          [6, 50],
+          [6, 52],
+          [3, 50],
+        ],
+      ],
+    }
+
+    it('reads a country’s or state’s shape alone, by id', async () => {
+      mockBackend()
+      sdk.findByID.mockResolvedValue({ id: 28, shape })
+
+      expect((await api.getRegion('belgium')).shape).toEqual(shape)
+      expect(sdk.findByID).toHaveBeenCalledWith(
+        expect.objectContaining({ collection: 'regions', id: 28, select: { shape: true } }),
+      )
+    })
+
+    it('leaves a place SahajCloud holds no shape for, or whose read fails, without one', async () => {
+      mockBackend()
+      sdk.findByID.mockResolvedValue({ id: 28 })
+      expect((await api.getRegion('belgium')).shape).toBeNull()
+
+      queryClient.clear()
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+      sdk.findByID.mockRejectedValue(new Error('down'))
+      expect((await api.getRegion('belgium')).shape).toBeNull()
+      // Reported, since nothing else on the page says the outline is gone.
+      expect(logged).toHaveBeenCalled()
+      logged.mockRestore()
+    })
+
+    it('reads none for a city', async () => {
+      mockBackend()
+
+      expect((await api.getRegion('brussels')).shape).toBeNull()
+      expect(sdk.findByID).not.toHaveBeenCalled()
+    })
   })
 
   it('throws when the slug is not in the region tree', async () => {

@@ -177,6 +177,8 @@ export const sahajCloud = {
   }),
   /** `GET /api/regions`. */
   regions: paginated(regionNodes),
+  /** `GET /api/regions/:id?select[shape]=true`, by id: a place with none answers `shape: null`. */
+  regionShapes: {} as Record<string, Json>,
   /** `GET /api/events/geojson`: pagination rides as foreign members (`EventFeatureCollection`). */
   feed: toJson({ type: 'FeatureCollection', features, ...onePage(features.length) }),
   /** `GET /api/events?select[title]=true`. */
@@ -223,6 +225,18 @@ export function answerSahajCloud(
     if (path === '/globals/sy-atlas-config') return ok(fixtures.atlasConfig)
     if (path === '/globals/sy-atlas-translations') return ok(fixtures.translations)
     if (path === '/regions') return ok(fixtures.regions)
+
+    const region = /^\/regions\/(\d+)$/.exec(path)?.[1]
+
+    if (region) {
+      const known = (fixtures.regions as { docs: { id: number }[] }).docs.some(
+        (node) => String(node.id) === region,
+      )
+
+      return known
+        ? ok({ id: Number(region), shape: fixtures.regionShapes[region] ?? null })
+        : ok(fixtures.notFound, 404)
+    }
     if (path === '/events/geojson') return ok(fixtures.feed)
     if (path === '/events') return ok(fixtures.eventTitles)
 

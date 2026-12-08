@@ -12,18 +12,32 @@ export type { RegionLevel, RegionRef } from './region-ref'
 
 // Shared geo primitives for derived view-models.
 export const BoundsSchema = z.tuple([z.number(), z.number(), z.number(), z.number()])
+/** `[west, south, east, north]`, two-dimensional: what the camera fits. */
+export type Bounds = z.infer<typeof BoundsSchema>
 export const PositionSchema = z.tuple([z.number(), z.number()])
+
+const RingSchema = z.array(PositionSchema)
+
+/**
+ * A country's or state's outline as SahajCloud stores it: a bare GeoJSON geometry, WGS84. The map
+ * outlines a state by it, fades what lies outside, and frames either level by its parts.
+ */
+export const RegionShapeSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('Polygon'), coordinates: z.array(RingSchema) }),
+  z.object({ type: z.literal('MultiPolygon'), coordinates: z.array(z.array(RingSchema)) }),
+])
+export type RegionShape = z.infer<typeof RegionShapeSchema>
 
 // One node of the wholesale region tree from `GET /api/regions` (depth 0, every
 // level, read once). `parent` is the parent region's id — null for a country root —
 // and the widget walks these links client-side for ancestry + child lists, which
 // replaces the per-navigation region reads. `webPath`/`webUrl` are the
-// server-computed canonical route. The ISO country code is derived from the `slug`
-// (post-SahajCloud#556 the country slug *is* the ISO code), so the legacy blob is no
-// longer read or selected — dropping ~113 KB (64%) off this read's weight.
+// server-computed canonical route.
 export const RegionNodeSchema = z.object({
   id: z.number(),
   slug: z.string(),
+  // A country's ISO 3166-1 alpha-2 code, or a state's ISO 3166-2 code (SahajCloud#1360).
+  isoCode: z.string().nullish(),
   name: z.string().nullish(),
   subtitle: z.string().nullish(),
   level: RegionLevelSchema,
@@ -69,6 +83,8 @@ export const RegionSchema = z.object({
   countryCode: z.string().nullish(),
   eventCount: z.number(),
   bounds: BoundsSchema.nullable(),
+  /** A country's or state's own outline, where SahajCloud has one (`regionShapeQuery`). */
+  shape: RegionShapeSchema.nullish(),
   center: PositionSchema.nullable(),
   path: z.string(),
   parentPath: z.string().nullish(),

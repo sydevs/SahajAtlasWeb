@@ -11,7 +11,13 @@ import { filtersFromParams } from '@/lib/shape'
 import { EMPTY, EMPTY_FILTERED, NO_ERROR, ViewStory, stateControl } from '@/views/story-harness'
 import { RegionView } from '@/views/RegionView/RegionView'
 import { useLocale } from '@/hooks/use-locale'
-import { mockCityWithVenuesRegion, mockCountryRegion, mockLeafRegion } from '@/mocks/regions'
+import {
+  mockCityWithVenuesRegion,
+  mockCountryRegion,
+  mockLeafRegion,
+  mockParentRegion,
+} from '@/mocks/regions'
+import { regionShape } from '@/mocks/region-shapes'
 
 export default { title: 'Views' } satisfies StoryDefault
 
@@ -20,7 +26,7 @@ export default { title: 'Views' } satisfies StoryDefault
 // the State control's dead-link case resolves the rung a viewer at that URL would actually
 // get — see the story doc.
 const EXAMPLES: Record<string, Region> = {
-  Country: mockCountryRegion,
+  Country: { ...mockCountryRegion, shape: regionShape('GB', 'country') },
   // Not the visitor's own country (the stories place them in Cambridge), so the search carries
   // the location line under it: "Classes near Cambridge".
   'Another country': {
@@ -28,7 +34,10 @@ const EXAMPLES: Record<string, Region> = {
     name: 'Ireland',
     countryCode: 'IE',
     center: [-8.24, 53.41],
+    shape: regionShape('IE', 'country'),
   },
+  // A state, outlined from its own shape where a country's outline comes from Mapbox's tiles.
+  Region: { ...mockParentRegion, shape: regionShape('GB', 'region', 'Cambridgeshire') },
   City: mockLeafRegion,
   'City with Centers': mockCityWithVenuesRegion,
 }
@@ -53,7 +62,8 @@ const emptied = (region: Region): Region => ({
  * whose events all sit under its child regions; it is the visitor's own country, so its search
  * carries no location line, which "Another country" shows. "City" lists only its own events, with
  * online ones inline. "City with Centers" is a city whose children are SY Centers (venues),
- * led by an "Online classes" roll-up.
+ * led by an "Online classes" roll-up. "Region" is a state. A country's or state's page outlines
+ * the place on the map, fades the rest, and fits the camera to its land.
  *
  * **The two axes multiply, and both fall out of the example.** `Empty` empties whichever
  * region is selected. It is a state of a region, not a region of its own, so the header still

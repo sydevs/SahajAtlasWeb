@@ -522,7 +522,7 @@ export function useFrameEventOnTop(event: Event) {
   useFrameOnTop(
     ({ isEntry }) => {
       if (located) frameEvent(event, { isEntry })
-      else if (isEntry && region) frameRegion(region)
+      else if (isEntry && region) frameRegion(region, { focus: false })
     },
     [event, located, place, region, frameEvent, frameRegion],
   )

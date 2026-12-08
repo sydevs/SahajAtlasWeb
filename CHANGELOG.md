@@ -851,6 +851,13 @@ no-referrer`.
 
 ### Added
 
+- **A country's or state's page outlines it on the map and fades the rest.** ([#628]) The map
+  draws a line round the place, washes everything outside it, and fits the camera to the place's
+  land rather than only its classes. A country's line is the border the map already draws for the
+  visitor; a state's comes from SahajCloud, and a state it holds no outline for shows none. A city,
+  a venue or a class shows no outline. The country outline is a Mapbox tileset read from
+  `api.mapbox.com`, which the CSP already allows.
+
 - **A venue can be found by the building’s name.** ([#601]) "Address of the venue", in the
   add-a-class and correction panel, offered street addresses only, so typing a place a visitor
   knows — "Vancouver Central Library" — found nothing. Buildings now appear beside the addresses
@@ -1969,4 +1976,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#610]: https://github.com/sydevs/SahajAtlasWeb/pull/610
 [#615]: https://github.com/sydevs/SahajAtlasWeb/pull/615
 [#620]: https://github.com/sydevs/SahajAtlasWeb/pull/620
+[#628]: https://github.com/sydevs/SahajAtlasWeb/pull/628
 [#602]: https://github.com/sydevs/SahajAtlasWeb/pull/602

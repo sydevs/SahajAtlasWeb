@@ -11,6 +11,7 @@ import type {
   Region,
   RegionListItem,
   RegionNode,
+  RegionShape,
   ReportForm,
   TranslationTree,
 } from '@/types'
@@ -65,6 +66,7 @@ import {
   RegionListItemSchema,
   RegionNodeSchema,
   RegionSchema,
+  RegionShapeSchema,
   ReportFormSchema,
   TRANSLATION_METADATA_KEYS,
   TranslationBundleSchema,
@@ -151,11 +153,9 @@ const FEED_SELECT = {
 // This replaces the per-navigation `getRegionDoc` and `getChildRegions` reads.
 // It also replaces `getCountries`' own `/regions` read.
 // Region names do not depend on locale, so the app caches this once for every language.
-// The ISO country code now comes from the slug. SahajCloud#556 put slug-to-ISO live in production.
-// So this select no longer includes the `legacyData` blob, about 113 KB and 64% of this read's weight.
-// That blob was only ever a country-code fallback. See `countryCodeOf`.
 const REGIONS_SELECT = {
   slug: true,
+  isoCode: true,
   name: true,
   subtitle: true,
   level: true,
@@ -241,6 +241,41 @@ const loadRegions = (): Promise<RegionNode[]> =>
     retry: false,
     revalidateIfStale: true,
   })
+
+// ── A place's outline ───────────────────────────────────────────────────────────
+
+const getRegionShape = async (id: number): Promise<RegionShape | null> => {
+  const doc = validateSDKResponse(
+    await sdk.findByID({ collection: 'regions', id, depth: 0, select: { shape: true } }),
+    `region ${id} shape`,
+  )
+
+  return RegionShapeSchema.nullable().parse(doc.shape ?? null)
+}
+
+/**
+ * One country's or state's outline, read apart from the tree: a shape runs to tens of kilobytes,
+ * and the tree is every place at once. Not localized, and as slow to change as the tree.
+ */
+export const regionShapeQuery = (id: number) => ({
+  queryKey: ['region-shape', id] as const,
+  queryFn: () => getRegionShape(id),
+  staleTime: REGIONS_STALE_TIME,
+  gcTime: WHOLESALE_GC_TIME,
+})
+
+/** The outline a country's or state's page frames and draws, or null where it has none. */
+const loadRegionShape = (node: RegionNode): Promise<RegionShape | null> =>
+  node.level === 'country' || node.level === 'region'
+    ? queryClient
+        .ensureQueryData({ ...regionShapeQuery(node.id), retry: false, revalidateIfStale: true })
+        // The page frames by its classes without one, so a failed read costs only the outline.
+        .catch((error: unknown) => {
+          reportInternalError(error, `region ${node.id} shape`)
+
+          return null
+        })
+    : Promise.resolve(null)
 
 // ── GeoJSON feed (agnostic geometry + counts) ──────────────────────────────────
 
@@ -445,13 +480,9 @@ const toSlim = (feature: GeoFeature, title: string | undefined, from?: Position)
 export const regionRoute = (node: RegionNode): string =>
   safePath(node.webPath) ?? safePath(`/${node.slug}`) ?? '/'
 
-// This derives the ISO alpha-2 country code, which drives the flag and the localized name.
-// Since SahajCloud#556, the country slug is the ISO code itself.
-// So this derives the code straight from the slug, with no `legacyData` fallback.
-// `isoCountryCode` in `@/lib/shape/country` owns the guard and the uppercase normalization.
-// The searched-country reader shares that same function.
-// A non-ISO slug, such as an un-migrated local dev seed, yields no flag instead of an error.
-const countryCodeOf = (node: RegionNode): string | undefined => isoCountryCode(node.slug)
+// The ISO alpha-2 country code, which drives the flag and the localized name. It is the country's
+// own `isoCode` (SahajCloud#1360), not its slug: a country with no code shows no flag.
+const countryCodeOf = (node: RegionNode): string | undefined => isoCountryCode(node.isoCode)
 
 // A place holding exactly one class has no list worth showing, so its row opens the class, at
 // its own address under the place. `under` is every class under the place, online ones included:
@@ -590,6 +621,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
   const node = index.bySlug.get(slug)
 
   if (!node) throw atlasError('not-found', `Region not found: ${slug}`)
+  const shape = loadRegionShape(node)
 
   // A region with no events under it, located or online, still resolves.
   // The view then renders `EmptyEventList`.
@@ -670,6 +702,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
     // So a subtree holding only online events still renders.
     eventCount,
     bounds,
+    shape: await shape,
     center: bounds ? centerOfBounds(bounds) : null,
     path,
     parentPath: parentOf(path),

@@ -53,7 +53,7 @@ export const mockRegionNodes: RegionNode[] = [
     if (!countryCode) return []
     const slug = countryCode.toLowerCase()
 
-    return [{ id, slug, name, subtitle: null, level: 'country', parent: null, webPath: `/${slug}`, webUrl: null }] // prettier-ignore
+    return [{ id, slug, isoCode: countryCode, name, subtitle: null, level: 'country', parent: null, webPath: `/${slug}`, webUrl: null }] // prettier-ignore
   }),
   { id: 8000, slug: 'cambridgeshire', name: 'Cambridgeshire', subtitle: null, level: 'region', parent: 9001, webPath: '/gb/cambridgeshire', webUrl: null }, // prettier-ignore
   // The parent of `mockCityWithVenuesRegion`. Present for the same reason as

@@ -1,4 +1,4 @@
-import type { EventSlim } from '@/types'
+import type { Bounds, EventSlim } from '@/types'
 import type { OnlinePlace } from '@/lib/shape'
 import type { MapController } from './use-map-controller'
 
@@ -16,6 +16,7 @@ import { MIN_MAP_STRIP_PX, SHEET_OPEN_PX, WidgetWidthContext, useIsWide } from '
 import { eventFrameZoom, hasMapPoint, worldViewCamera } from '@/lib/camera'
 import { hasApproximatePlace, isOnline } from '@/lib/shape'
 import { frameElement } from '@/lib/overlay'
+import { focusOf, shapeFrame } from '@/lib/region-shape'
 
 // These are the fixed left-drawer footprint and the mobile sheet's open height.
 // The code feeds them to map padding directly, so the camera and controls stay unoccluded.
@@ -58,8 +59,6 @@ const AREA_MAX_ZOOM = 11.5
 const REGION_FIT_PADDING = 48
 // Room past a selected ring's edge, on top of the panel's own padding.
 const RING_FIT_PADDING = 16
-
-type Bounds = [number, number, number, number]
 
 type PointedEvent = Pick<EventSlim, 'id' | 'address' | 'eventType' | 'inactive' | 'schedule'>
 
@@ -116,6 +115,7 @@ export function MapboxControllerProvider({
   const setSelection = useViewState((s) => s.setSelection)
   const setHover = useViewState((s) => s.setHover)
   const setBoundary = useViewState((s) => s.setBoundary)
+  const setFocus = useViewState((s) => s.setFocus)
   const sheetCover = useSheetCover((s) => s.bottom)
   // This is the box the map actually occupies.
   // It is the frame when the expanded dialog has taken the containing block. See issue #169.
@@ -171,26 +171,32 @@ export function MapboxControllerProvider({
   const controller = useMemo<MapController>(
     () => ({
       hasMap: true,
-      frameRegion(region) {
+      frameRegion(region, opts) {
         // The emphasized point belongs to whatever framed the camera last.
         // So framing a region drops the event pin. See the note on `frameSearch`.
         setSelection(null)
+        // The outline too: only the place's own page draws it, never a class framed by its place.
+        setFocus(opts?.focus === false ? null : focusOf(region))
+        // A place with a shape fits its land, not just its classes.
+        const bounds = region.shape ? shapeFrame(region.shape, region.bounds) : region.bounds
+
         // A venue is a point, not an area.
         // So this frames it by flying to its derived center, instead of fitting its zero-area bbox.
         if (region.level === 'venue') {
           setBoundary(undefined)
           if (region.center) flyTo(region.center, VENUE_MAX_ZOOM)
-        } else if (region.bounds) {
-          setBoundary(bboxPolygon(region.bounds))
+        } else if (bounds) {
+          setBoundary(bboxPolygon(bounds))
           // This caps the fit and pads the edges.
           // A single-event or tight-event region cannot zoom past `AREA_MAX_ZOOM`. This cap has no effect on a large region that already fits wider.
           // The padding keeps events clear of the border.
-          fitBounds(region.bounds, { maxZoom: AREA_MAX_ZOOM, padding: REGION_FIT_PADDING })
+          fitBounds(bounds, { maxZoom: AREA_MAX_ZOOM, padding: REGION_FIT_PADDING })
         } else {
           setBoundary(undefined)
         }
       },
       frameEvent(event, opts) {
+        setFocus(null)
         const point = eventPoint(event, places.current)
 
         if (!point) return
@@ -219,6 +225,7 @@ export function MapboxControllerProvider({
       },
       framePlace(point) {
         setSelection(point)
+        setFocus(null)
         // A place with no venue frames its area, as a class with no real place does.
         if (point.kind) frameRing(point)
         else flyTo([point.longitude, point.latitude], EVENT_ZOOM)
@@ -232,6 +239,7 @@ export function MapboxControllerProvider({
         // So a resize while an event was open cleared the pin, with no navigation at all.
         setSelection(null)
         setBoundary(undefined)
+        setFocus(null)
         if (bbox) fitBounds(bbox, { maxZoom: VENUE_MAX_ZOOM, padding: REGION_FIT_PADDING })
         else if (center) flyTo(center, EVENT_ZOOM)
         // No bbox and no center means nothing was searched.
@@ -244,6 +252,7 @@ export function MapboxControllerProvider({
       restore(camera) {
         setSelection(camera.selection ?? null)
         setBoundary(camera.boundary)
+        setFocus(camera.focus ?? null)
         // This flies back to the remembered viewport.
         // So going back reads as smoothly as going in, such as the zoom-out from an event to its region.
         // It never reads as a sudden jump.
@@ -256,6 +265,7 @@ export function MapboxControllerProvider({
         // `restore` would have reinstated the pin only for a POP.
         setSelection(null)
         setBoundary(undefined)
+        setFocus(null)
         // One world, filling the map at any window size, so no copy shows at the sides.
         // `worldViewCamera` picks a zoom and centre that fill it around our lopsided padding, the
         // padding `moveMap` moves with.
@@ -282,6 +292,7 @@ export function MapboxControllerProvider({
       setSelection,
       setHover,
       setBoundary,
+      setFocus,
       frameRing,
     ],
   )

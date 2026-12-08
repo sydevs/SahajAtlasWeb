@@ -67,6 +67,6 @@ describe('area framing — Back from a class zooms out to the whole place', () =
   })
 
   it('fits an area by the area cap', () => {
-    expect(controller).toMatch(/fitBounds\(region\.bounds, \{ maxZoom: AREA_MAX_ZOOM/)
+    expect(controller).toMatch(/fitBounds\(bounds, \{ maxZoom: AREA_MAX_ZOOM/)
   })
 })

@@ -36,6 +36,16 @@ export type MapPoint = {
   onVenue?: boolean
 }
 
+/**
+ * The country or state a page framed: the map outlines it and fades the rest. A country is drawn
+ * from Mapbox's country tileset by its ISO code, a state from its own SahajCloud shape.
+ *
+ * ⚠ **Both arms are identifiers, never geometry.** Every camera snapshot carries a copy of this
+ * (`CameraSnapshot`, `MAX_SNAPSHOTS` of them), and a state's shape runs to tens of kilobytes. The
+ * map reads it from `regionShapeQuery`, which already holds it.
+ */
+export type MapFocus = { level: 'country'; countryCode: string } | { level: 'region'; id: number }
+
 type ViewState = {
   zoom: number
   latitude: number
@@ -43,6 +53,7 @@ type ViewState = {
   selection?: MapPoint | null
   hover?: MapPoint | null
   boundary?: Feature
+  focus?: MapFocus | null
 }
 
 type ViewAction = {
@@ -50,6 +61,7 @@ type ViewAction = {
   setSelection: (selection: ViewState['selection']) => void
   setHover: (hover: ViewState['hover']) => void
   setBoundary: (bounds: ViewState['boundary']) => void
+  setFocus: (focus: ViewState['focus']) => void
 }
 
 export const useViewState = create<ViewState & ViewAction>((set) => ({
@@ -62,6 +74,7 @@ export const useViewState = create<ViewState & ViewAction>((set) => ({
   setSelection: (selection: ViewState['selection']) => set(() => ({ selection })),
   setHover: (hover: ViewState['hover']) => set(() => ({ hover })),
   setBoundary: (boundary: ViewState['boundary']) => set(() => ({ boundary })),
+  setFocus: (focus: ViewState['focus']) => set(() => ({ focus })),
 }))
 
 // Search filters no longer live here.
@@ -79,7 +92,7 @@ export const useViewState = create<ViewState & ViewAction>((set) => ({
 // `location.key` stays stable per history entry, so browser back and forward hit the same snapshot for free.
 export type CameraSnapshot = Pick<
   ViewState,
-  'zoom' | 'latitude' | 'longitude' | 'selection' | 'boundary'
+  'zoom' | 'latitude' | 'longitude' | 'selection' | 'boundary' | 'focus'
 >
 
 type CameraHistoryState = {
@@ -136,10 +149,10 @@ export const rememberCamera = (key: string): void => {
 
 /** The camera this screen is showing, as `rememberCamera` snapshots it. */
 export const currentCamera = (): CameraSnapshot => {
-  const { zoom, latitude, longitude, selection, boundary } = useViewState.getState()
+  const { zoom, latitude, longitude, selection, boundary, focus } = useViewState.getState()
   const camera = useCameraTarget.getState().target ?? { zoom, latitude, longitude }
 
-  return { ...camera, selection, boundary }
+  return { ...camera, selection, boundary, focus }
 }
 
 // ===== CAMERA SETTLED ===== //

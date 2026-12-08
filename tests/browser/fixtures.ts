@@ -189,6 +189,22 @@ const MAP_STYLE = {
   layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#dfe9ec' } }],
 }
 
+/**
+ * The free tileset the focus layers read a country's border from (`Mapbox/layers.ts`). mapbox-gl
+ * resolves it to this TileJSON and then to its tiles, so the lane answers both. The tiles are
+ * empty: no scenario asserts the border, and a fixture holding real geometry would be the
+ * basemap's job.
+ */
+const COUNTRY_TILESET_PATH = '/v4/mapbox.country-boundaries-v1'
+
+const COUNTRY_TILEJSON = {
+  tilejson: '2.2.0',
+  tiles: [`https://api.mapbox.com${COUNTRY_TILESET_PATH}/{z}/{x}/{y}.vector.pbf`],
+  minzoom: 0,
+  maxzoom: 6,
+  vector_layers: [{ id: 'country_boundaries', fields: {} }],
+}
+
 type Fulfilment = Parameters<Route['fulfill']>[0]
 
 /** The fixture answering one request, or `undefined` to leave it to the catch-all. */
@@ -220,6 +236,15 @@ const answerMapbox: Answer = (url) => {
   // nothing in the lane reads them off the canvas.
   if (url.pathname.startsWith('/fonts/v1/')) {
     return { contentType: 'application/x-protobuf', body: Buffer.alloc(0) }
+  }
+  if (url.pathname === `${COUNTRY_TILESET_PATH}.json`) return json(COUNTRY_TILEJSON)
+  // An empty protobuf is a valid vector tile holding no layer, so the focus layers draw nothing.
+  if (url.pathname.startsWith(`${COUNTRY_TILESET_PATH}/`)) {
+    return {
+      contentType: 'application/x-protobuf',
+      headers: { 'access-control-allow-origin': '*' },
+      body: Buffer.alloc(0),
+    }
   }
   if (url.pathname.startsWith('/map-sessions/v1')) return json({})
   if (url.pathname.startsWith('/search/searchbox/v1/retrieve/')) return json(SEARCHBOX_RETRIEVE)

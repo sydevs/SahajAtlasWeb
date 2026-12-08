@@ -292,6 +292,13 @@ export const hoveredAreaLayer: SymbolLayerProps = {
  * on screen shows whether its color is right — the node lane asserts it
  * instead.
  */
+/**
+ * The brand line colour the two brand-coloured line layers share. Step 9 stays visible on both
+ * basemaps: it caps its lightness in light mode and floors it in dark.
+ */
+const brandSolid = (palette: PaletteRoles, mode: ThemeMode) =>
+  scaleHex(buildScale(seedOrDefault('primary', palette.primary), mode), SOLID_STEP)
+
 export const boundsLayer = (palette: PaletteRoles, mode: ThemeMode): LayerProps => ({
   id: LAYER_IDS.bounds,
   type: 'line',
@@ -301,9 +308,119 @@ export const boundsLayer = (palette: PaletteRoles, mode: ThemeMode): LayerProps 
     'line-cap': 'round',
   },
   paint: {
-    // The brand solid stays visible on both basemaps: step 9 caps its
-    // lightness in light mode and floors it in dark.
-    'line-color': scaleHex(buildScale(seedOrDefault('primary', palette.primary), mode), SOLID_STEP),
+    'line-color': brandSolid(palette, mode),
     'line-width': 4,
   },
 })
+
+// ===== REGION FOCUS ===== //
+
+/** Mapbox's free country polygons, readable by every account (Boundaries v4 is licensed). */
+export const COUNTRY_TILESET = 'mapbox://mapbox.country-boundaries-v1'
+
+/**
+ * How strongly the map outside the focused place fades. A wash lightens and greys what is under it,
+ * which reads as faded: Mapbox GL has no per-area saturation for a vector basemap.
+ */
+const WASH: Record<ThemeMode, { color: string; opacity: number }> = {
+  light: { color: '#ffffff', opacity: 0.5 },
+  dark: { color: '#0b0b0b', opacity: 0.45 },
+}
+
+const shown = (on: boolean) => ({ visibility: on ? 'visible' : 'none' }) as const
+
+/** The map's own copy of each country: the tileset holds one per worldview that draws it apart. */
+const inWorldview = (worldview: string): ExpressionSpecification => [
+  'any',
+  ['==', ['get', 'worldview'], 'all'],
+  ['in', worldview, ['get', 'worldview']],
+]
+
+const outline = (
+  brand: string,
+  on: boolean,
+  source: Pick<LayerProps, 'source' | 'source-layer' | 'filter'>,
+  id: string,
+): LayerProps[] => [
+  {
+    id: `${id}-glow`,
+    type: 'line',
+    ...source,
+    layout: { ...shown(on), 'line-join': 'round' },
+    paint: { 'line-color': brand, 'line-width': 8, 'line-blur': 4, 'line-opacity': 0.25 },
+  } as LayerProps,
+  {
+    id: `${id}-line`,
+    type: 'line',
+    ...source,
+    layout: { ...shown(on), 'line-join': 'round', 'line-cap': 'round' },
+    paint: {
+      'line-color': brand,
+      'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1.5, 8, 2.5],
+    },
+  } as LayerProps,
+]
+
+/**
+ * The focus layers, in drawing order: the fade outside the place, then its outline. A country is
+ * read from `COUNTRY_TILESET` (its own source, `focus-countries`), so its borders are the ones the
+ * basemap draws in the visitor's worldview; a state from its shape (`focus-shape`) and the world
+ * with that shape cut out (`focus-mask`). Every layer exists whatever is focused, hidden when off.
+ */
+export const focusLayers = (
+  palette: PaletteRoles,
+  mode: ThemeMode,
+  worldview: string,
+  focus: { countryCode: string | null; shape: boolean },
+) => {
+  const brand = brandSolid(palette, mode)
+  const wash = { 'fill-color': WASH[mode].color, 'fill-opacity': WASH[mode].opacity }
+  const country = focus.countryCode ?? ''
+  const tiles = { source: 'focus-countries', 'source-layer': 'country_boundaries' } as const
+
+  return {
+    country: {
+      // The tileset has no sea, so the sea and every lake fade from the basemap's own streets tiles
+      // (`composite`, in both styles), which costs no source of its own.
+      // shortcut: a lake inside the country fades too; cut it out if a big one ever reads wrong.
+      // shortcut: `composite` and `water` are names a Mapbox Studio style owns, edited outside this
+      // repo, and mapbox-gl answers a missing source with an error event nothing reads — so a
+      // rename there drops the sea fade in silence. Give the sea a source of ours if that happens.
+      water: {
+        id: 'focus-country-water',
+        type: 'fill',
+        source: 'composite',
+        'source-layer': 'water',
+        layout: shown(!!focus.countryCode),
+        paint: wash,
+      } as LayerProps,
+      wash: {
+        id: 'focus-country-wash',
+        type: 'fill',
+        ...tiles,
+        filter: ['all', inWorldview(worldview), ['!=', ['get', 'iso_3166_1'], country]],
+        layout: shown(!!focus.countryCode),
+        paint: wash,
+      } as LayerProps,
+      outline: outline(
+        brand,
+        !!focus.countryCode,
+        {
+          ...tiles,
+          filter: ['all', inWorldview(worldview), ['==', ['get', 'iso_3166_1'], country]],
+        },
+        'focus-country',
+      ),
+    },
+    region: {
+      wash: {
+        id: 'focus-region-wash',
+        type: 'fill',
+        source: 'focus-mask',
+        layout: shown(focus.shape),
+        paint: wash,
+      } as LayerProps,
+      outline: outline(brand, focus.shape, { source: 'focus-shape' }, 'focus-region'),
+    },
+  }
+}
