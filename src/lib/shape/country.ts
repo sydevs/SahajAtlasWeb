@@ -61,6 +61,18 @@ const readableSlug = (slug: string): string =>
 export type NamedPlace = { level?: string | null; name?: string | null; isoCode?: string | null }
 
 /**
+ * A place's country code: a country's own `isoCode` (SahajCloud#1360), never its slug, and
+ * nothing for every other level.
+ *
+ * ⚠ The level is half the question, not a caller's precondition. Slugs are unique across the
+ * whole tree rather than per level, so a two-letter slug further down is a namesake — a city `as`
+ * is not American Samoa — and `isoCode` names a state as well as a country (`IN-MH`).
+ */
+export const countryCodeOf = (
+  node: Pick<NamedPlace, 'isoCode' | 'level'> | undefined,
+): string | undefined => (node?.level === 'country' ? isoCountryCode(node.isoCode) : undefined)
+
+/**
  * What the place behind a region SLUG is called, for a surface holding a slug where another
  * holds the place itself: `placeName`'s answer, then a country's code, then the slug made
  * readable.
@@ -81,11 +93,11 @@ export const slugPlaceName = (
   place: NamedPlace | undefined,
   countryName: ((code: string) => string | undefined) | undefined,
 ): string => {
-  const code = place?.level === 'country' ? place.isoCode : undefined
+  const code = countryCodeOf(place)
 
   return (
     placeName({ countryCode: code, name: place?.name }, countryName) ??
-    isoCountryCode(place?.level ? code : slug) ??
+    (place?.level ? code : isoCountryCode(slug)) ??
     readableSlug(slug)
   )
 }
@@ -165,9 +177,7 @@ export const countryHasPrograms = (
   countryCode: string,
 ): boolean => {
   const code = isoCountryCode(countryCode)
-  const country = code
-    ? regions.find((node) => node.level === 'country' && isoCountryCode(node.isoCode) === code)
-    : undefined
+  const country = code ? regions.find((node) => countryCodeOf(node) === code) : undefined
 
   // A country absent from the tree, or carrying no code, has no programs by definition. That is
   // exactly the case the offer exists to catch.

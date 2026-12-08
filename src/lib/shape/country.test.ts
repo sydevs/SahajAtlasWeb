@@ -3,6 +3,7 @@ import type { CountryTreeNode, RegionedFeature } from './country'
 import { describe, it, expect } from 'vitest'
 
 import {
+  countryCodeOf,
   countryHasPrograms,
   countryOfPath,
   isoCountryCode,
@@ -80,6 +81,25 @@ describe('countryHasPrograms', () => {
     // `as` is a city here. Without the level check its events would answer for
     // American Samoa, wrongly suppressing that country's offer.
     expect(countryHasPrograms(regions, [at(6)], 'AS')).toBe(false)
+  })
+})
+
+describe('countryCodeOf', () => {
+  it("is a country's own isoCode, normalized", () => {
+    expect(countryCodeOf({ level: 'country', isoCode: 'gb' })).toBe('GB')
+  })
+
+  it('is nothing for a country the tree gave no usable code', () => {
+    expect(countryCodeOf({ level: 'country', isoCode: null })).toBeUndefined()
+    expect(countryCodeOf({ level: 'country', isoCode: 'GBR' })).toBeUndefined()
+    expect(countryCodeOf(undefined)).toBeUndefined()
+  })
+
+  it('is nothing at every other level, so a namesake slug cannot borrow a code', () => {
+    // `as` is a city here. A state carries a code of its own shape (`GB-CAM`), which names no
+    // country either.
+    expect(countryCodeOf({ level: 'city', isoCode: 'AS' })).toBeUndefined()
+    expect(countryCodeOf({ level: 'region', isoCode: 'GB-CAM' })).toBeUndefined()
   })
 })
 

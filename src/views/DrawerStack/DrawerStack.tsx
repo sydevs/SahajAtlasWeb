@@ -43,13 +43,13 @@ import {
   type StackEntry,
   backStep,
   baseStackEntry,
+  countryCodeOf,
   countryOfPath,
   isCalendarFullWidth,
   isFilterOverlay,
   isOnline,
   isSubmitOverlay,
   type SubmitEntry,
-  isoCountryCode,
   passablePlaces,
   placePathsOf,
   resolveStack,
@@ -298,7 +298,7 @@ export function DrawerStack({
     )
 
     if (!location.pathname.split('/')[1] || country) {
-      setBrowsedCountry(isoCountryCode(country?.isoCode))
+      setBrowsedCountry(countryCodeOf(country))
     }
   }, [location.pathname, setBrowsedCountry, queryClient, cachesFilled])
 

@@ -19,6 +19,7 @@ import { useMapbox } from '@/hooks/use-mapbox'
 import {
   type ReleasedScope,
   SEARCH_COUNTRY_PARAM,
+  countryCodeOf,
   countryOfPath,
   isoCountryCode,
   searchCountryScope,
@@ -179,10 +180,10 @@ export function MapSearch({
   const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
   const home = client?.region && typeof client.region === 'object' ? client.region : null
   const country =
-    isoCountryCode(countryOfPath(pathname, regions)?.isoCode) ??
+    countryCodeOf(countryOfPath(pathname, regions)) ??
     isoCountryCode(searchParams.get(SEARCH_COUNTRY_PARAM)) ??
     browsed ??
-    isoCountryCode(countryOfPath(home?.webPath, regions)?.isoCode)
+    countryCodeOf(countryOfPath(home?.webPath, regions))
   const [released, setReleased] = React.useState<ReleasedScope>()
   const scope = searchCountryScope(country, value, released)
   // "Searching…" holds the line's place while a search runs, so typing on after an empty answer
