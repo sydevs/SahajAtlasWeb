@@ -84,8 +84,20 @@ jobs:
       #
       # The summary is written BEFORE the specs, so a red run names the
       # deploy it read.
+      #
+      # ⚠ A red first read is confirmed by a second, CONFIRM_DELAY later,
+      # before it counts (#643). The check run fires as soon as Workers
+      # Builds finishes, while the new version is still propagating, so for
+      # a few seconds `embed.js` and the chunks it names can come from two
+      # versions — and a chunk only one of them holds answers the SPA shell.
+      # #643 read exactly that ~25s after the #628 build: a different,
+      # shrinking set of chunks per retry, green on re-run. The specs stay
+      # instant (`docs/testing.md`): a deploy truly missing a chunk is red
+      # on both reads, so the alert costs a real fault only the delay.
       - name: Run the smoke specs against production
         id: smoke
+        env:
+          CONFIRM_DELAY: 120
         run: |
           if [ -z "$PREVIEW_URL" ]; then
             echo "::error::No deploy to read — every smoke spec would skip itself and report green."
@@ -96,6 +108,12 @@ jobs:
             echo ""
             echo "🚀 Reading \`$PREVIEW_URL\`."
           } >> "$GITHUB_STEP_SUMMARY"
+          if pnpm test:smoke; then
+            exit 0
+          fi
+          echo "::warning::First read red; reading again in ${CONFIRM_DELAY}s, after propagation."
+          echo "⏳ First read red — re-read after ${CONFIRM_DELAY}s." >> "$GITHUB_STEP_SUMMARY"
+          sleep "$CONFIRM_DELAY"
           pnpm test:smoke
 
       # Until this step, a red production read reached nobody: GitHub's
