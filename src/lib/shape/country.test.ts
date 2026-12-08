@@ -12,6 +12,7 @@ import {
   searchAreaOf,
   slugPlaceName,
 } from './country'
+import { indexRegions } from './hierarchy'
 
 // A country is found by its own `isoCode` (SahajCloud#1360), never its slug: India's slug is not
 // its code here, and Germany's names the wrong country. Iceland is deliberately absent — the "no
@@ -235,7 +236,7 @@ describe('searchAreaOf', () => {
       bbox: [177, -21, -178, -12] as typeof box,
     },
   ]
-  const index = { byId: new Map(nodes.map((node) => [node.id, node])) }
+  const index = indexRegions(nodes)
   const area = (id: number) => searchAreaOf(index.byId.get(id)!, index)
 
   it('is a state’s or city’s own box, by its name', () => {

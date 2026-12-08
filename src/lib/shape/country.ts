@@ -1,6 +1,6 @@
 import type { Bounds, SearchArea } from '@/types'
 
-import { type RegionTreeNode, indexRegions, subtreeIds } from './hierarchy'
+import { type RegionIndex, type RegionTreeNode, indexRegions, subtreeIds } from './hierarchy'
 import { safeDecode } from './path'
 
 /**
@@ -119,7 +119,7 @@ export type AreaNode = RegionTreeNode & {
  */
 export const searchAreaOf = <T extends AreaNode>(
   node: T,
-  index: { byId: Map<number, T> },
+  index: RegionIndex<T>,
 ): SearchArea | null => {
   const place = node.level === 'venue' ? index.byId.get(node.parent ?? Number.NaN) : node
 
