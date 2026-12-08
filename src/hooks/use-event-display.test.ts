@@ -38,6 +38,8 @@ describe('surfaceView', () => {
     timeRange: '7:30 – 9 PM',
     typeLabel: 'Weekly class',
     isDefaultType: true,
+    listWhere: '120 Heath St, London',
+    pageWhere: '120 Heath St, London NW3 1DR, England, United Kingdom',
   }
   const today: SurfaceParts = { ...weekly, status: 'today', whenLine: 'Today' }
   const oneOff: SurfaceParts = {
@@ -111,6 +113,13 @@ describe('surfaceView', () => {
 
     expect(surfaceView({ ...started, kind: 'course' }, 'card').when.detail).toBe('Started 5 Nov')
     expect(surfaceView(started, 'page').when.detail).toBeNull()
+  })
+
+  it('gives each surface its own where line, so no component picks between them', () => {
+    expect(surfaceView(weekly, 'card').where).toBe('120 Heath St, London')
+    expect(surfaceView(weekly, 'page').where).toBe(
+      '120 Heath St, London NW3 1DR, England, United Kingdom',
+    )
   })
 
   it('leaves the plain weekly type off a card only', () => {
@@ -299,9 +308,9 @@ describe('useEventDisplay — the postcode on the class page', () => {
   const fullLine = (event: DisplayableEvent) => {
     let line: string | null = 'unset'
     const Probe = () => {
-      const { showsStreet, pageWhereLine } = useEventDisplay(event)
+      const { showsStreet, surfaces } = useEventDisplay(event)
 
-      line = showsStreet ? pageWhereLine : null
+      line = showsStreet ? surfaces.page.where : null
 
       return null
     }
@@ -358,7 +367,7 @@ describe('useEventDisplay — where an online class is hosted from', () => {
   const hostedFrom = (event: DisplayableEvent, scope?: number) => {
     let line = ''
     const Probe = () => {
-      line = useEventDisplay(event, scope).whereLine
+      line = useEventDisplay(event, scope).surfaces.card.where
 
       return null
     }

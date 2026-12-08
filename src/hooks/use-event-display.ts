@@ -34,14 +34,8 @@ export type EventDisplayStrings = {
   surfaces: Record<EventSurface, EventSurfaceView>
   /** Whether the time lines name the zone they are in ("7:00 PM London time"). */
   namesZone: boolean
-  /** A list row's one-line location, less what the listing page names: "Hosted from London,
-   *  United Kingdom" online, else the building or street, town, state and country. */
-  whereLine: string
-  /** The class page's: "Online • Hosted from …", else the full address with its postcode, scoped
-   *  to nothing: "120 Heath St, London NW3 1DR, England, United Kingdom". */
-  pageWhereLine: string
-  /** Whether `pageWhereLine` is a street address, which the page offers to copy. False for an
-   *  online event, and for a listing that hides its street. */
+  /** Whether the page's where line is a street address, which the page offers to copy. False for
+   *  an online event, and for a listing that hides its street. */
   showsStreet: boolean
   /** The building's own name, such as "Quaker Meeting House", for a physical, non-inactive event
    *  that names one. */
@@ -78,6 +72,11 @@ export type EventSurfaceView = {
   /** The calendar fact. `primary` leads: the pattern ("Every Wednesday") for a recurring event,
    *  else the when line, which is the date or a message. `detail` is faded beneath it. */
   when: { primary: string; time: string | null; detail: string | null }
+  /** The one-line location. A card's leaves out what the listing page names: "Hosted from London,
+   *  United Kingdom" online, else the building or street, town, state and country. The page's is
+   *  "Online • Hosted from …", else the full address with its postcode, scoped to nothing:
+   *  "120 Heath St, London NW3 1DR, England, United Kingdom". */
+  where: string
   /** "Weekly class", "Course · 8 sessions", "One-off class", or null. */
   type: string | null
   /** The Today chip. A full class gets none, so it never invites joining a session it cannot;
@@ -103,6 +102,10 @@ export type SurfaceParts = {
   typeLabel: string | null
   /** A plain weekly class, the default shape. */
   isDefaultType: boolean
+  /** A row's location line, less what the listing page names. */
+  listWhere: string
+  /** The class page's, with its postcode and nothing left out. */
+  pageWhere: string
 }
 
 /**
@@ -116,6 +119,7 @@ export function surfaceView(parts: SurfaceParts, surface: EventSurface): EventSu
   const card = surface === 'card'
   // A card is for triage: the start time, and no "Next session" line. The panel carries the detail.
   const time = card ? parts.startTime : parts.timeRange
+  const where = card ? parts.listWhere : parts.pageWhere
   const todayChip = card && recurrenceLine !== null && status === 'today' && !full
 
   if (!recurrenceLine) {
@@ -123,6 +127,7 @@ export function surfaceView(parts: SurfaceParts, surface: EventSurface): EventSu
     // when a session is ahead.
     return {
       when: { primary: whenLine, time: hasNext ? time : null, detail: null },
+      where,
       type: parts.typeLabel,
       today: false,
     }
@@ -136,6 +141,7 @@ export function surfaceView(parts: SurfaceParts, surface: EventSurface): EventSu
 
   return {
     when: { primary: recurrenceLine, time, detail },
+    where,
     // The plain weekly class is the default shape, and naming it on a card adds nothing.
     type: card && parts.isDefaultType ? null : parts.typeLabel,
     today: todayChip,
@@ -284,11 +290,11 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
     // One predicate, which the map reads too, so the two cannot describe the same listing
     // differently — `hasApproximatePlace` owns what counts as inactive.
     const approximate = hasApproximatePlace(event)
-    const whereLine = display.online
+    const listWhere = display.online
       ? t('event.display.hosted_from', { city: hostedFrom(scope) })
       : listPlaceLine(placeParts(event, countryName, { scope, approximate }), event.title)
     // The page has no Online tag beside its title, so its line says it.
-    const pageWhereLine = display.online
+    const pageWhere = display.online
       ? `${t('common.format.online')} • ${t('event.display.hosted_from', { city: hostedFrom() })}`
       : fullPlaceLine(placeParts(event, countryName, { approximate }))
     // A listing that hides the street hides its postcode, building and room too: each is a
@@ -362,6 +368,8 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
       timeRange: eventTimeRange,
       typeLabel,
       isDefaultType,
+      listWhere,
+      pageWhere,
     }
 
     return {
@@ -371,8 +379,6 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
         card: surfaceView(parts, 'card'),
       },
       namesZone: zoneLabel !== null,
-      whereLine,
-      pageWhereLine,
       showsStreet,
       venueLine,
       roomLine,

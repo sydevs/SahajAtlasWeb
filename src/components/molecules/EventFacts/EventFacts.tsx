@@ -109,17 +109,9 @@ export function EventFacts({
   className,
 }: EventFactsProps) {
   const { t } = useTranslation()
-  const {
-    display,
-    surfaces,
-    whereLine,
-    pageWhereLine,
-    showsStreet,
-    venueLine,
-    roomLine,
-    whereSubtext,
-  } = strings
-  const { primary, time, detail } = surfaces[surface].when
+  const { display, surfaces, showsStreet, venueLine, roomLine, whereSubtext } = strings
+  const { when, where: line } = surfaces[surface]
+  const { primary, time, detail } = when
   const page = surface === 'page'
 
   const items: Fact[] =
@@ -143,8 +135,6 @@ export function EventFacts({
             subtext: detail ?? undefined,
           },
         ]
-
-  const line = page ? pageWhereLine : whereLine
 
   if (only !== 'when' && line && display.status !== 'ended') {
     // The room, the building on a line of its own and the copyable full address are for finding the
