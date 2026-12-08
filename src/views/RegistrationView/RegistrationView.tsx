@@ -43,7 +43,7 @@ export function RegistrationView({
   const { data: fetched } = useEventFromPath(eventPath)
   const event = usePlacedEvent(fetched)
   const strings = useEventDisplay(event)
-  const { display, blockedMessage, pageWhereLine } = strings
+  const { display, blockedMessage, surfaces } = strings
   // One answer serves both surfaces the confirmation screen puts a URL on — the calendar
   // entry and the invite-a-friend block — so they cannot word the same event two ways. This is
   // `undefined` where there is no honest link (issue #115). Both then degrade, rather than
@@ -78,8 +78,8 @@ export function RegistrationView({
   // trimmed feed deliberately omits. A feed event would silently export a series missing its
   // cancelled sessions and its end date.
   //
-  // `pageWhereLine` is the class page's full address, so the calendar entry names the place the
-  // way the panel does, in a form a maps app resolves — but only for a PHYSICAL event.
+  // The page's where line is the class page's full address, so the calendar entry names the place
+  // the way the panel does, in a form a maps app resolves — but only for a PHYSICAL event.
   // Online, that line reads "hosted from <somewhere>", which is where the class originates,
   // not anywhere the viewer goes. As a calendar LOCATION it would send them to a city they
   // have no business in. The event's own page carries the join link in its description
@@ -95,7 +95,7 @@ export function RegistrationView({
         // finished — the same guard the date picker above needed, and the one thing
         // `lib/ics.ts` cannot re-derive on its own.
         schedule: { ...event.schedule, upcomingDates: futureDates },
-        location: isOnline(event) ? undefined : pageWhereLine,
+        location: isOnline(event) ? undefined : surfaces.page.where,
         // The SAME resolution the share block uses, so the two cannot disagree about what
         // this event's link is. `webUrl` is `SafeUrlSchema` (`.nullish().catch(null)`), so
         // passing it raw would leave the exported event with no link back for exactly the

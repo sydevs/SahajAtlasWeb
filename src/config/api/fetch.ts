@@ -45,8 +45,8 @@ import {
   DEFAULT_FILTERS,
   filtersKey,
   hasActiveFilters,
+  indexRegions,
   placeAncestry,
-  regionIndexOf,
   isOnline,
   isUnverified,
   listsPlaces,
@@ -428,7 +428,7 @@ let feedMemo: {
 const indexedFeed = (regions: RegionNode[], geojson: Geojson) => {
   if (feedMemo && feedMemo.regions === regions && feedMemo.geojson === geojson) return feedMemo
 
-  const index = regionIndexOf(regions)
+  const index = indexRegions(regions)
 
   feedMemo = { regions, geojson, index, events: indexFeatures(geojson, index) }
 

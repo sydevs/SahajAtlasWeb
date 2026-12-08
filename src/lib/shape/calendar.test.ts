@@ -216,8 +216,8 @@ describe('eventsToCalendarEntries', () => {
         { id: 1, level: 'country' as const, name: 'UK', isoCode: 'GB' },
       ],
     }
-    const place = (scope?: number) =>
-      eventsToCalendarEntries([evt], DEFAULT_FILTERS, { ...RANGE, scope })[0].place
+    const place = (listedUnder?: number) =>
+      eventsToCalendarEntries([evt], DEFAULT_FILTERS, { ...RANGE, listedUnder })[0].place
 
     expect(place()).toBe('1 Park Row, Leeds, North of England, UK')
     expect(place(2)).toBe('1 Park Row, Leeds')

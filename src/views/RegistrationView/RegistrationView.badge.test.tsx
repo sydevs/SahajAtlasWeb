@@ -44,7 +44,7 @@ vi.mock('@/hooks/use-event-display', () => ({
   useEventDisplay: () => ({
     display: displayMock,
     blockedMessage: displayMock.registration === 'open' ? null : 'registration closed',
-    pageWhereLine: 'London',
+    surfaces: { page: { where: 'London' }, card: { where: 'London' } },
   }),
 }))
 

@@ -226,13 +226,13 @@ export function RegionView({ slug }: { slug: string }) {
               />
             ))}
             {region.events.map((event) => (
-              <EventListItem key={`event-${event.id}`} event={event} scope={region.id} />
+              <EventListItem key={`event-${event.id}`} event={event} listedUnder={region.id} />
             ))}
             {/* A region without an online roll-up card lists its online events inline,
                 after the located ones. */}
             {!showOnlineCard &&
               region.onlineEvents.map((event) => (
-                <EventListItem key={`online-${event.id}`} event={event} scope={region.id} />
+                <EventListItem key={`online-${event.id}`} event={event} listedUnder={region.id} />
               ))}
           </List>
         )}
