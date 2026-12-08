@@ -10,6 +10,7 @@ import {
   filtersToParams,
   listsFilteredClasses,
   pageRegion,
+  regionIsAnswer,
 } from '@/lib/shape'
 
 /**
@@ -61,6 +62,8 @@ export function useFilterEditor(surface: FilterSurface) {
   return {
     filters,
     write,
+    /** The region the visitor narrowed the results to, which the filters offer to take back. */
+    answeredPlace: regionIsAnswer(location.pathname) ? filters.region : null,
     /**
      * Clear resets the answers, not the place: the visitor is still looking in the same place.
      * Results the buttons opened from a place's page go back to it, as if never touched.

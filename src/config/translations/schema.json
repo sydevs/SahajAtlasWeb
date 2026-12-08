@@ -454,6 +454,18 @@
           },
           "additionalProperties": false
         },
+        "place": {
+          "type": "object",
+          "description": "The place search results are narrowed to, shown so it can be removed.",
+          "properties": {
+            "label": {
+              "type": "string",
+              "default": "Place",
+              "description": "Heading of the place question in the filters, and the name of the button above the map that shows the place."
+            }
+          },
+          "additionalProperties": false
+        },
         "format": {
           "type": "object",
           "description": "Online or in person. The two option words are under Common › Format.",
@@ -811,11 +823,6 @@
               "type": "string",
               "default": "Contact host for timings",
               "description": "Shown when a class has no times listed."
-            },
-            "room": {
-              "type": "string",
-              "default": "Room: %{room}",
-              "description": "The room inside the building. %{room} = room name."
             },
             "hosted_from": {
               "type": "string",

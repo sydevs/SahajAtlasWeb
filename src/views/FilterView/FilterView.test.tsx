@@ -29,10 +29,17 @@ vi.mock('@/hooks/use-locale', () => ({
     languageLabel: (code: string) => code,
   }),
 }))
-vi.mock('@/config/api', () => ({ regionQuery: () => ({ queryKey: ['region'] }) }))
+vi.mock('@/config/api', () => ({
+  regionQuery: () => ({ queryKey: ['region'] }),
+  regionsQuery: () => ({ queryKey: ['regions'] }),
+}))
 vi.mock('@/hooks/use-filter-counts', () => ({ useFilterCounts: () => facets.current }))
 vi.mock('@/components/organisms', () => ({
-  SearchFilters: ({ value }: { value: EventFilters }) => <i>region:{value.region ?? '∅'}</i>,
+  SearchFilters: ({ value, answeredPlace }: { value: EventFilters; answeredPlace?: string }) => (
+    <i>
+      region:{value.region ?? '∅'} place:{answeredPlace ?? '∅'}
+    </i>
+  ),
 }))
 vi.mock('@/views/nav', () => ({ NavHeader: () => null }))
 vi.mock('@/views/shared', () => ({
@@ -74,6 +81,12 @@ describe('FilterView — the place it is scoped to', () => {
 
   it('is unscoped over the country list', () => {
     expect(view('/filters')).toContain('region:∅')
+  })
+
+  // Over a place page the place is the page; over the results it is an answer to take back.
+  it('offers to take back a place only over the results', () => {
+    expect(view('/gb/london/filters')).toContain('place:∅')
+    expect(view('/search/filters?region=london')).toContain('place:London')
   })
 })
 

@@ -47,7 +47,7 @@ export type EventDisplayStrings = {
   /** The building's own name, such as "Quaker Meeting House", for a physical, non-inactive event
    *  that names one. */
   venueLine: string | null
-  /** The room inside the venue, such as "Room: Hall B", for a physical, non-inactive event that names one. */
+  /** The room inside the venue, such as "Hall B", for a physical, non-inactive event that names one. */
   roomLine: string | null
   /** For an online event only, the HOST's clock, faded below the where line, such as
    *  "Wed 7:30 PM Prague time." This is null for a physical event. */
@@ -295,7 +295,7 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
     const showsStreet = !display.online && !approximate
     const venueLine = (showsStreet && event.address?.venueName?.trim()) || null
     const room = event.address?.room?.trim()
-    const roomLine = showsStreet && room ? t('event.display.room', { room }) : null
+    const roomLine = showsStreet && room ? room : null
     // For an online event only, the host's own clock, faded under the where line, such as
     // "Wed 7:30 PM Prague time" — named like the viewer's time above it, so the two clocks read
     // the same way. The weekday shows ONLY when the host's day differs from the viewer's.

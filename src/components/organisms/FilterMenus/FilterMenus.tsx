@@ -12,14 +12,15 @@ import {
   FilterFoot,
   LanguageFilter,
   MoreFilters,
+  PlaceFilter,
   SearchFilters,
   TimeFilter,
 } from '@/components/organisms/SearchFilters'
 import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
-import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
+import { usePlaceName } from '@/hooks/use-place-name'
 import {
   type EventFilters,
   hasActiveFilters,
@@ -32,7 +33,7 @@ import {
 const summarize = (parts: (string | null | undefined)[]): string =>
   parts.filter(Boolean).join(' · ')
 
-type Menu = 'when' | 'language'
+type Menu = 'place' | 'when' | 'language'
 
 type Variant = 'inline' | 'floating'
 
@@ -97,10 +98,12 @@ function MenuBody({
   menu,
   value,
   onChange,
+  placeName = '',
 }: {
   menu: Menu
   value: EventFilters
   onChange: (next: EventFilters) => void
+  placeName?: string
 }) {
   const facets = useFilterCounts(value)
   const block = {
@@ -111,6 +114,7 @@ function MenuBody({
 
   return (
     <>
+      {menu === 'place' && <PlaceFilter {...block} name={placeName} />}
       {menu === 'when' && (
         <>
           <DayFilter {...block} />
@@ -181,9 +185,15 @@ function FilterMenu({
  */
 function FilterPanelButton() {
   const { t } = useLocale()
-  const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
+  const {
+    filters: value,
+    write: onChange,
+    clear: onClear,
+    answeredPlace,
+  } = useFilterEditor('buttons')
+  const placeName = usePlaceName(answeredPlace)
   const [open, setOpen] = useState(false)
-  const { count, label } = useFiltersLabel(ignoringRegion(useEventFilters()))
+  const { count, label } = useFiltersLabel(answeredPlace ? value : ignoringRegion(value))
 
   return (
     <>
@@ -195,6 +205,7 @@ function FilterPanelButton() {
         <ModalContent closeLabel={t('common.chrome.close')} title={t('filters.chrome.title')}>
           {/* Mounted only while open, so the live counts are taken only while someone chooses. */}
           <FilterPanel
+            answeredPlace={placeName}
             value={value}
             onChange={onChange}
             onClear={onClear}
@@ -217,7 +228,9 @@ function FilterPanel({
   onClear,
   onDone,
   compact,
+  answeredPlace,
 }: {
+  answeredPlace: string | undefined
   value: EventFilters
   onChange: (next: EventFilters) => void
   onClear: () => void
@@ -229,7 +242,13 @@ function FilterPanel({
   return (
     <>
       <ModalBody className="pb-4">
-        <SearchFilters compact={compact} facets={facets} value={value} onChange={onChange} />
+        <SearchFilters
+          answeredPlace={answeredPlace}
+          compact={compact}
+          facets={facets}
+          value={value}
+          onChange={onChange}
+        />
       </ModalBody>
       <FilterFoot
         facets={facets}
@@ -257,7 +276,13 @@ export function FilterSidePanel({
   hideRef?: Ref<HTMLButtonElement>
 }) {
   const { t } = useLocale()
-  const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
+  const {
+    filters: value,
+    write: onChange,
+    clear: onClear,
+    answeredPlace,
+  } = useFilterEditor('buttons')
+  const placeName = usePlaceName(answeredPlace)
   const titleId = useId()
   const hideId = useId()
 
@@ -291,7 +316,13 @@ export function FilterSidePanel({
           </Button>
         )}
       </div>
-      <FilterPanel compact value={value} onChange={onChange} onClear={onClear} />
+      <FilterPanel
+        compact
+        answeredPlace={placeName}
+        value={value}
+        onChange={onChange}
+        onClear={onClear}
+      />
     </aside>
   )
 }
@@ -307,7 +338,8 @@ export function FilterSideButton({
   onShow: () => void
   ref?: Ref<HTMLButtonElement>
 }) {
-  const { count, label } = useFiltersLabel(ignoringRegion(useEventFilters()))
+  const { filters, answeredPlace } = useFilterEditor('buttons')
+  const { count, label } = useFiltersLabel(answeredPlace ? filters : ignoringRegion(filters))
 
   return (
     <Button
@@ -327,9 +359,10 @@ export function FilterSideButton({
 /**
  * The filters on a computer: Online, a toggle with a switch at its end that shows only online
  * classes, then When and Language, each a button whose menu asks the phone's own questions
- * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs. They read and write the URL
- * (`useFilterEditor`), and every tap applies at once. A button with an answer is filled and names
- * it ("Tue · Evening").
+ * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs, so a
+ * place button leads the row only while the results are narrowed to a place, its menu the form's
+ * own block for taking it back. They read and write the URL (`useFilterEditor`), and every tap
+ * applies at once. A button with an answer is filled and names it ("Tue · Evening").
  */
 export function FilterMenus({
   variant = 'inline',
@@ -337,7 +370,13 @@ export function FilterMenus({
   collapse = false,
 }: FilterMenusProps) {
   const { t } = useLocale()
-  const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
+  const {
+    filters: value,
+    write: onChange,
+    clear: onClear,
+    answeredPlace,
+  } = useFilterEditor('buttons')
+  const placeName = usePlaceName(answeredPlace)
   const scope = useFilterScope(value)
   const labels = useFilterLabels(value)
   const menu = { value, onChange }
@@ -396,6 +435,11 @@ export function FilterMenus({
       role="group"
     >
       {clear}
+      {placeName && (
+        <FilterMenu label={t('filters.place.label')} summary={placeName} variant={variant}>
+          <MenuBody {...menu} menu="place" placeName={placeName} />
+        </FilterMenu>
+      )}
       {offers.format && (
         <Button
           {...buttonLook(variant, online)}

@@ -47,7 +47,7 @@ afterEach(() => {
 })
 
 /** Mount the form over `filters` and return the drafts it reports. */
-function mount(filters: EventFilters) {
+function mount(filters: EventFilters, answeredPlace?: string) {
   const drafts: EventFilters[] = []
   const host = document.createElement('div')
 
@@ -56,7 +56,13 @@ function mount(filters: EventFilters) {
   const root = createRoot(host)
 
   act(() => {
-    root.render(<SearchFilters value={filters} onChange={(next) => drafts.push(next)} />)
+    root.render(
+      <SearchFilters
+        answeredPlace={answeredPlace}
+        value={filters}
+        onChange={(next) => drafts.push(next)}
+      />,
+    )
   })
 
   cleanup = () => {
@@ -106,6 +112,18 @@ describe('SearchFilters — pressing the selected option clears the filter', () 
 
     expect(drafts).toHaveLength(1)
     expect(drafts[0].cadence).toBe('any')
+  })
+
+  it('reports region: null when the place the results were narrowed to is pressed', () => {
+    const { drafts, host } = mount({ ...DEFAULT_FILTERS, region: 'london' }, 'London')
+    const selected = itemIn(host, 'filters.place.label', 'London')
+
+    expect(selected.getAttribute('data-state')).toBe('on')
+
+    act(() => selected.click())
+
+    expect(drafts).toHaveLength(1)
+    expect(drafts[0].region).toBeNull()
   })
 
   // Selecting a DIFFERENT option must still select it. The clearing path

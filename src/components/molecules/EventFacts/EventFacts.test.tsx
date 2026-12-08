@@ -37,14 +37,13 @@ const Facts = ({
 
 const ROOM = 'Community Hall B'
 const withRoom = { ...mockEvent, address: { ...mockEvent.address, room: ROOM } }
-const roomLine = `event.display.room:${ROOM}`
 const NOT_PANEL = [['the list card and the summary that reuses it', 'card']] as const
 
 describe('EventFacts — the room line (#316)', () => {
   it('leads the panel with the room, the whole address faded under it', () => {
     const html = renderToStaticMarkup(<Facts event={withRoom} />)
 
-    expect(html).toContain(`<div>${roomLine}</div></div><div class="text-gray-11"><button`)
+    expect(html).toContain(`<div>${ROOM}</div></div><div class="text-gray-11"><button`)
     expect(html).toContain('<span>5 Market St, Cambridge CB2 3QJ<svg')
   })
 
@@ -62,7 +61,7 @@ describe('EventFacts — the room line (#316)', () => {
   it.each(NOT_PANEL)('leaves %s without it', (_, surface) => {
     const html = renderToStaticMarkup(<Facts event={withRoom} surface={surface} />)
 
-    expect(html).not.toContain('event.display.room')
+    expect(html).not.toContain(ROOM)
   })
 
   it.each([
@@ -77,7 +76,7 @@ describe('EventFacts — the room line (#316)', () => {
       { ...mockEventInactive, address: { ...mockEventInactive.address, room: ROOM } },
     ],
   ])('adds no line for %s', (_, event) => {
-    expect(renderToStaticMarkup(<Facts event={event} />)).not.toContain('event.display.room')
+    expect(renderToStaticMarkup(<Facts event={event} />)).not.toContain(ROOM)
   })
 })
 
@@ -89,7 +88,7 @@ describe('EventFacts — the building', () => {
     const html = renderToStaticMarkup(<Facts event={withVenue} />)
 
     expect(html).toContain(
-      `<div>${VENUE}</div><div>${roomLine}</div></div><div class="text-gray-11"><button`,
+      `<div>${VENUE}</div><div>${ROOM}</div></div><div class="text-gray-11"><button`,
     )
   })
 
@@ -248,7 +247,7 @@ describe('EventFacts — one fact, and a preview', () => {
     const html = renderToStaticMarkup(<Facts event={withRoom} only="when" />)
 
     expect(html).not.toContain(street)
-    expect(html).not.toContain(roomLine)
+    expect(html).not.toContain(ROOM)
     expect(html).toContain('lucide-calendar-days')
   })
 
@@ -256,7 +255,7 @@ describe('EventFacts — one fact, and a preview', () => {
     const html = renderToStaticMarkup(<Facts event={withRoom} only="where" />)
 
     expect(html).not.toContain('lucide-calendar-days')
-    expect(html).toContain(roomLine)
+    expect(html).toContain(ROOM)
     expect(html).toContain(street)
   })
 

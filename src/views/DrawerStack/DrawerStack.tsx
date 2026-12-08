@@ -156,6 +156,8 @@ function TopView({ entry, secondary }: { entry: StackEntry | null; secondary: Se
 
 /** The two wholesale caches the climb reads, by the hash the query cache keys them under. */
 const WATCHED_CACHES = new Set([hashKey(regionsQuery().queryKey), hashKey(geojsonQuery().queryKey)])
+// The query actions that write `dataUpdatedAt`: a fetch arriving, `setQueryData`, a reset.
+const DATA_WRITES = new Set(['success', 'setState'])
 
 // The whole drawer navigation, derived purely from the pathname. ONE persistent vaul
 // drawer holds the active (top) view. The sheet renders once — DrawerStack owns the
@@ -257,14 +259,20 @@ export function DrawerStack({
   // mounted all session, and an observer would keep the wholesale caches from ever being
   // collected. `cachesFilled` re-reads them when either arrives, since a deep link renders this
   // before they do.
-  // ⚠ The cache notifies synchronously when another component's render BUILDS a query, so a
-  // snapshot that moves on that event updates this component inside someone else's render. A
-  // query built with no data reads as 0, as an absent one does: only data arriving moves it.
+  // ⚠ The cache notifies synchronously while another component's render builds or observes a
+  // query. Those events move no data, but one arriving after data did, before this component has
+  // re-rendered for it, would schedule that update inside the other render. So only a write of
+  // data, or the query going, re-reads. A query built with no data reads as 0, as an absent one.
   const cachesFilled = useSyncExternalStore(
     useCallback(
       (onChange: () => void) =>
-        queryClient.getQueryCache().subscribe(({ query }) => {
-          if (WATCHED_CACHES.has(query.queryHash)) onChange()
+        queryClient.getQueryCache().subscribe((event) => {
+          if (!WATCHED_CACHES.has(event.query.queryHash)) return
+          if (
+            event.type === 'removed' ||
+            (event.type === 'updated' && DATA_WRITES.has(event.action.type))
+          )
+            onChange()
         }),
       [queryClient],
     ),

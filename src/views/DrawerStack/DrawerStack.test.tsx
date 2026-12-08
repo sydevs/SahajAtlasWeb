@@ -237,4 +237,28 @@ describe('the caches the climb reads', () => {
     )
     error.mockRestore()
   })
+
+  // The feed arrives, and before the stack has re-rendered for it, a view's render observes the
+  // tree: that event moves no data, so it must not hand the stack its pending update mid-render.
+  it('holds a pending re-read through a view observing the tree', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const node = (view: ReactNode) => (
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={[LONDON]}>
+          <DrawerStack inline view={{ path: LONDON, node: view }} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+
+    await act(async () => root.render(node(<ViewProbe />)))
+    await act(async () => {
+      client.setQueryData(['geojson'], { type: 'FeatureCollection', features: [] })
+      root.render(node(<BuildsTree />))
+    })
+
+    expect(error.mock.calls.map(([message]) => String(message))).not.toContainEqual(
+      expect.stringContaining('while rendering a different component'),
+    )
+    error.mockRestore()
+  })
 })

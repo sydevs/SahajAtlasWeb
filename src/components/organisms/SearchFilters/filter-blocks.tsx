@@ -3,7 +3,7 @@ import type { TranslationKey } from '@/types/i18next'
 import { type ReactNode, useMemo } from 'react'
 import clsx from 'clsx'
 import { useTranslation } from 'react-i18next'
-import { Moon, MoonStar, Sun, Sunrise } from 'lucide-react'
+import { MapPin, Moon, MoonStar, Sun, Sunrise } from 'lucide-react'
 
 import { Disclosure } from '@/components/atoms/Disclosure'
 import { Dropdown } from '@/components/atoms/Dropdown'
@@ -383,6 +383,56 @@ export function MoreFilters({ value, patch, facets, compact = false }: FilterBlo
         </Question>
       </div>
     </Disclosure>
+  )
+}
+
+/**
+ * The place the results are narrowed to, `name`d, as one pressed choice. Pressing it, or the
+ * question's Clear, takes the place back and widens the results. Its caller shows it only where
+ * the place is the visitor's own answer (`useFilterEditor`'s `answeredPlace`): a place page's
+ * place is the page.
+ */
+export function PlaceFilter({
+  value,
+  patch,
+  facets,
+  compact = false,
+  name,
+}: FilterBlockProps & { name: string }) {
+  const { t } = useTranslation()
+  const { region } = value
+
+  if (!region) return null
+
+  return (
+    <Question
+      active
+      label={t('filters.place.label')}
+      name="filter-place"
+      onClear={() => patch({ region: null })}
+    >
+      {(control) => (
+        <Choices
+          className="grid grid-cols-1"
+          control={control}
+          itemClassName={clsx(
+            'justify-start gap-2.5 px-4 [&>span:last-child]:ms-auto',
+            compact && 'h-auto py-1.5',
+          )}
+          options={[
+            {
+              value: region,
+              icon: <MapPin aria-hidden className="shrink-0" size={18} />,
+              label: <span className="truncate">{name}</span>,
+              count: facets?.counts.total,
+            },
+          ]}
+          type="single"
+          value={region}
+          onValueChange={(next) => patch({ region: next || null })}
+        />
+      )}
+    </Question>
   )
 }
 
