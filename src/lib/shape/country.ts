@@ -102,26 +102,75 @@ export const slugPlaceName = (
   )
 }
 
-/**
- * The query whose search inside `country` came back empty, so the place search dropped the
- * country and repeated itself worldwide.
- */
-export type ReleasedScope = { country: string; query: string }
+/** `[west, south, east, north]` — `Bounds`, restated so this module stays free of the entity types. */
+type Box = [number, number, number, number]
+
+/** A place page's own extent, which the place search narrows to there. */
+export type SearchArea = { name: string; bounds: Box }
+
+/** The minimal node shape `searchAreaOf` reads: `RegionNode`'s level, name and SahajCloud `bbox`. */
+export type AreaNode = RegionTreeNode & {
+  level: string
+  name?: string | null
+  bbox?: Box | null
+}
 
 /**
- * Which country a place search restricts itself to: the one being looked at, unless this exact
- * query already came back empty inside it.
+ * What a place page's search narrows to: a state's or city's own box, and a venue's city's, since
+ * a venue's own extent is a building. None for a country, which the country scope already covers,
+ * nor where SahajCloud holds no box. ⚠ Nor for a box over the antimeridian, whose west exceeds its
+ * east: Geocoding refuses it, so that page keeps the country scope.
+ */
+export const searchAreaOf = <T extends AreaNode>(
+  node: T,
+  index: { byId: Map<number, T> },
+): SearchArea | null => {
+  const place = node.level === 'venue' ? index.byId.get(node.parent ?? Number.NaN) : node
+
+  if (!place?.bbox || place.level === 'country' || place.level === 'venue') return null
+  if (place.bbox[0] > place.bbox[2]) return null
+
+  return { name: place.name ?? place.slug, bounds: place.bbox }
+}
+
+/**
+ * The query whose search inside `scope` came back empty, so the place search dropped its scope
+ * and repeated itself worldwide.
+ */
+export type ReleasedScope = { scope: string; query: string }
+
+/** What a place search narrows to, and whether this query already widened past it. */
+export type PlaceSearchScope = {
+  /** Names the scope, for a release to match. None when the search is worldwide anyway. */
+  key?: string
+  country?: string
+  bbox?: Box
+  /** This query came back empty inside the scope, so it now searches the world. */
+  released: boolean
+}
+
+/**
+ * Where a place search looks: inside the page's area and its country, else inside the country
+ * being looked at — unless this exact query already came back empty there, which searches the
+ * world. An area widens straight to the world, not to its country, and the field says so above
+ * the wider results (`MapSearch`).
  *
  * The release has to carry the query that earned it. An unkeyed release holds for the field's
  * whole life, and Mapbox ranks Hampstead, Quebec above Hampstead, London once no country is
- * given — so one typo would undo the country scope for every later search in that field.
+ * given — so one typo would undo the scope for every later search in that field.
  */
-export const searchCountryScope = (
+export const placeSearchScope = (
   country: string | undefined,
+  area: SearchArea | undefined,
   query: string,
   released: ReleasedScope | undefined,
-): string | undefined =>
-  released && released.country === country && released.query === query ? undefined : country
+): PlaceSearchScope => {
+  const key = area ? `area:${area.bounds.join(',')}` : country
+
+  if (key && released?.scope === key && released.query === query) return { released: true }
+
+  return { key, country, bbox: area?.bounds, released: false }
+}
 
 /**
  * The minimal region-tree shape the country lookups need — `RegionTreeNode` plus its `level` and

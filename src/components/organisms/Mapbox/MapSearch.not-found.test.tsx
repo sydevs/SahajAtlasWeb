@@ -15,6 +15,7 @@ import { MapSearch } from './MapSearch'
  */
 
 const geocoder = vi.hoisted(() => ({
+  options: {} as { bbox?: unknown; country?: unknown },
   suggest: (_: unknown) => {},
   change: (_: string) => {},
   fail: () => {},
@@ -22,10 +23,12 @@ const geocoder = vi.hoisted(() => ({
 
 vi.mock('@mapbox/search-js-react', () => ({
   Geocoder: (props: {
+    options: { bbox?: unknown; country?: unknown }
     onSuggest: (r: unknown) => void
     onChange: (v: string) => void
     onSuggestError: () => void
   }) => {
+    geocoder.options = props.options
     geocoder.suggest = props.onSuggest
     geocoder.change = props.onChange
     geocoder.fail = props.onSuggestError
@@ -33,7 +36,12 @@ vi.mock('@mapbox/search-js-react', () => ({
     return null
   },
 }))
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, values?: { place?: string }) =>
+      values?.place ? `${key}:${values.place}` : key,
+  }),
+}))
 vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({ locale: 'en', formatLocale: 'en-US' }),
@@ -59,22 +67,35 @@ const status = () => host.querySelector('[role="status"]')?.textContent ?? ''
 
 // The field's text lives with its owner, so the test owns it the way `SearchField` and the Where
 // step do. Without that the typing below would never reach the field.
+const GENOVA = {
+  name: 'Genova',
+  bounds: [8.7, 44.38, 9.1, 44.52] as [number, number, number, number],
+}
+let within: typeof GENOVA | undefined
+let route = '/'
+
 function Host() {
   const [text, setText] = useState('')
 
-  return <MapSearch value={text} onChange={setText} onSelect={() => {}} />
+  return <MapSearch value={text} within={within} onChange={setText} onSelect={() => {}} />
 }
 
-beforeEach(() => {
+const mount = () => {
   host = document.createElement('div')
   document.body.append(host)
   act(() =>
     createRoot(host).render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[route]}>
         <Host />
       </MemoryRouter>,
     ),
   )
+}
+
+beforeEach(() => {
+  within = undefined
+  route = '/'
+  mount()
 })
 
 afterEach(() => {
@@ -161,5 +182,36 @@ describe('MapSearch — putting the answer away', () => {
     expect(status()).toBe(SEARCHING)
     answer(nothing)
     expect(status()).toBe(NOT_FOUND)
+  })
+})
+
+describe('MapSearch — a place page’s search', () => {
+  beforeEach(() => {
+    host.remove()
+    within = GENOVA
+    route = '/it/liguria/genova'
+    mount()
+  })
+
+  it('looks in the place, then the whole world, and says so above what it found', () => {
+    type('Milano')
+    expect(geocoder.options).toMatchObject({ bbox: GENOVA.bounds, country: 'IT' })
+
+    answer(nothing)
+    expect(geocoder.options).not.toHaveProperty('bbox')
+    expect(geocoder.options).not.toHaveProperty('country')
+
+    answer(rows)
+    expect(status()).toBe('search.chrome.not_in_place:Genova')
+  })
+
+  it('looks in the place again for the next query', () => {
+    type('Milano')
+    answer(nothing)
+    answer(rows)
+    type('Nervi')
+
+    expect(geocoder.options).toMatchObject({ bbox: GENOVA.bounds })
+    expect(status()).toBe('')
   })
 })

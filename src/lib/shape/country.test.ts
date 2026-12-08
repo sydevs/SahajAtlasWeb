@@ -8,7 +8,8 @@ import {
   countryOfPath,
   isoCountryCode,
   placeName,
-  searchCountryScope,
+  placeSearchScope,
+  searchAreaOf,
   slugPlaceName,
 } from './country'
 
@@ -152,31 +153,104 @@ describe('isoCountryCode', () => {
   })
 })
 
-describe('searchCountryScope', () => {
+describe('placeSearchScope', () => {
+  const liguria = {
+    name: 'Liguria',
+    bounds: [7.5, 43.78, 10.07, 44.68] as [number, number, number, number],
+  }
+  const AREA = 'area:7.5,43.78,10.07,44.68'
+
   it('restricts the search to the country being looked at', () => {
-    expect(searchCountryScope('GB', 'Hampstead', undefined)).toBe('GB')
+    expect(placeSearchScope('GB', undefined, 'Hampstead', undefined)).toEqual({
+      key: 'GB',
+      country: 'GB',
+      released: false,
+    })
   })
 
   it('drops the country for the one query that came back empty inside it', () => {
-    expect(searchCountryScope('GB', 'Prague', { country: 'GB', query: 'Prague' })).toBeUndefined()
+    expect(placeSearchScope('GB', undefined, 'Prague', { scope: 'GB', query: 'Prague' })).toEqual({
+      released: true,
+    })
   })
 
   it('keeps the country for every other query', () => {
     // The defect this holds: an unkeyed release let the typo that proves #34 hand every later
     // search the worldwide ranking, which puts Hampstead, Quebec above Hampstead, London.
-    const released = { country: 'GB', query: 'zzqqxx' }
+    const released = { scope: 'GB', query: 'zzqqxx' }
 
-    expect(searchCountryScope('GB', 'Hampstead', released)).toBe('GB')
-    expect(searchCountryScope('GB', 'zzqqx', released)).toBe('GB')
-    expect(searchCountryScope('GB', '', released)).toBe('GB')
+    for (const query of ['Hampstead', 'zzqqx', ''])
+      expect(placeSearchScope('GB', undefined, query, released)).toMatchObject({ country: 'GB' })
   })
 
   it('keeps the country once the visitor moves to another one', () => {
-    expect(searchCountryScope('CZ', 'Prague', { country: 'GB', query: 'Prague' })).toBe('CZ')
+    expect(
+      placeSearchScope('CZ', undefined, 'Prague', { scope: 'GB', query: 'Prague' }),
+    ).toMatchObject({ country: 'CZ', released: false })
   })
 
   it('stays worldwide where there is no country to stay in', () => {
-    expect(searchCountryScope(undefined, 'Hampstead', undefined)).toBeUndefined()
+    expect(placeSearchScope(undefined, undefined, 'Hampstead', undefined)).toEqual({
+      released: false,
+    })
+  })
+
+  it('narrows to a place page’s box inside its country', () => {
+    expect(placeSearchScope('IT', liguria, 'Genova', undefined)).toEqual({
+      key: AREA,
+      country: 'IT',
+      bbox: liguria.bounds,
+      released: false,
+    })
+  })
+
+  it('widens an empty area search straight to the world, not to the country', () => {
+    expect(placeSearchScope('IT', liguria, 'Milano', { scope: AREA, query: 'Milano' })).toEqual({
+      released: true,
+    })
+  })
+
+  it('keeps the area once the visitor is on another place, though the query is the same', () => {
+    // A release earned by the country's search is not the area's.
+    expect(
+      placeSearchScope('IT', liguria, 'Milano', { scope: 'IT', query: 'Milano' }),
+    ).toMatchObject({ bbox: liguria.bounds, released: false })
+  })
+})
+
+describe('searchAreaOf', () => {
+  const box = [7.5, 43.78, 10.07, 44.68] as [number, number, number, number]
+  const nodes = [
+    { id: 1, slug: 'it', level: 'country', bbox: [6.6, 35.5, 18.5, 47.1] as typeof box },
+    { id: 2, slug: 'liguria', name: 'Liguria', level: 'region', parent: 1, bbox: box },
+    { id: 3, slug: 'genova', name: 'Genova', level: 'city', parent: 2, bbox: box },
+    { id: 4, slug: 'hall', name: 'Hall', level: 'venue', parent: 3, bbox: null },
+    { id: 5, slug: 'nowhere', name: 'Nowhere', level: 'city', parent: 1, bbox: null },
+    {
+      id: 6,
+      slug: 'fiji',
+      name: 'Fiji',
+      level: 'region',
+      parent: 1,
+      bbox: [177, -21, -178, -12] as typeof box,
+    },
+  ]
+  const index = { byId: new Map(nodes.map((node) => [node.id, node])) }
+  const area = (id: number) => searchAreaOf(index.byId.get(id)!, index)
+
+  it('is a state’s or city’s own box, by its name', () => {
+    expect(area(2)).toEqual({ name: 'Liguria', bounds: box })
+    expect(area(3)).toEqual({ name: 'Genova', bounds: box })
+  })
+
+  it('is a venue’s city’s box', () => {
+    expect(area(4)).toEqual({ name: 'Genova', bounds: box })
+  })
+
+  it('is none for a country, a place with no box, or a box over the antimeridian', () => {
+    expect(area(1)).toBeNull()
+    expect(area(5)).toBeNull()
+    expect(area(6)).toBeNull()
   })
 })
 

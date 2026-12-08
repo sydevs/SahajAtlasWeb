@@ -98,6 +98,19 @@ describe('MapSearch — the options a mount hands the geocoder', () => {
 
   // The locale is read per render, so a switch reaches the options the element is handed and the
   // geocoder needs no relabelling call of its own — unlike the map, which reads `language` once.
+  it('narrows to a place page’s box inside its country, and sends no box elsewhere', () => {
+    const genova = {
+      name: 'Genova',
+      bounds: [8.7, 44.38, 9.1, 44.52] as [number, number, number, number],
+    }
+
+    expect(optionsOf(<SearchField within={genova} />, '/it/liguria/genova')).toMatchObject({
+      bbox: genova.bounds,
+      country: 'IT',
+    })
+    expect(optionsOf(<SearchField />, '/it')).not.toHaveProperty('bbox')
+  })
+
   it('hands the geocoder the current locale, and the next one after a switch', () => {
     geocoder.locale = 'en'
     expect(optionsOf(<MapSearch value="" onChange={() => {}} onSelect={() => {}} />).language).toBe(

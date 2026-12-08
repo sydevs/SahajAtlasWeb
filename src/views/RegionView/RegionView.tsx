@@ -149,9 +149,9 @@ export function RegionView({ slug }: { slug: string }) {
         title={header}
       />
       {/* A field, not an icon, so a visitor who landed in the wrong place can search again from
-          here. */}
+          here. It looks in this place first, and anywhere once nothing here matches. */}
       <DrawerToolbar field>
-        <SearchField />
+        <SearchField within={region.searchArea ?? undefined} />
       </DrawerToolbar>
       {/* The location line this region allows. Not while the acknowledgement is up: two prompts
           are more than the screen can carry. */}
