@@ -292,6 +292,13 @@ export const hoveredAreaLayer: SymbolLayerProps = {
  * on screen shows whether its color is right — the node lane asserts it
  * instead.
  */
+/**
+ * The brand line colour the two brand-coloured line layers share. Step 9 stays visible on both
+ * basemaps: it caps its lightness in light mode and floors it in dark.
+ */
+const brandSolid = (palette: PaletteRoles, mode: ThemeMode) =>
+  scaleHex(buildScale(seedOrDefault('primary', palette.primary), mode), SOLID_STEP)
+
 export const boundsLayer = (palette: PaletteRoles, mode: ThemeMode): LayerProps => ({
   id: LAYER_IDS.bounds,
   type: 'line',
@@ -301,9 +308,7 @@ export const boundsLayer = (palette: PaletteRoles, mode: ThemeMode): LayerProps 
     'line-cap': 'round',
   },
   paint: {
-    // The brand solid stays visible on both basemaps: step 9 caps its
-    // lightness in light mode and floors it in dark.
-    'line-color': scaleHex(buildScale(seedOrDefault('primary', palette.primary), mode), SOLID_STEP),
+    'line-color': brandSolid(palette, mode),
     'line-width': 4,
   },
 })
@@ -368,7 +373,7 @@ export const focusLayers = (
   worldview: string,
   focus: { countryCode: string | null; shape: boolean },
 ) => {
-  const brand = scaleHex(buildScale(seedOrDefault('primary', palette.primary), mode), SOLID_STEP)
+  const brand = brandSolid(palette, mode)
   const wash = { 'fill-color': WASH[mode].color, 'fill-opacity': WASH[mode].opacity }
   const country = focus.countryCode ?? ''
   const tiles = { source: 'focus-countries', 'source-layer': 'country_boundaries' } as const
