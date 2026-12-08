@@ -97,11 +97,13 @@ describe('FilterMenus — Tuesday evening, online', () => {
 describe('FilterMenus — results narrowed to a place', () => {
   const text = (html: string) => buttons(html).map((button) => button.replace(/<[^>]+>/g, ''))
 
-  it('leads the row with the place, filled, as a menu', () => {
+  it('leads the row with the place as a pressed toggle, as Online is, not a menu', () => {
     const [place] = buttons(render({ region: 'london' }, { answered: true }))
 
     expect(place).toMatch(/<span class="sr-only">filters\.place\.label: <\/span>London/)
-    expect(place).toContain('aria-haspopup')
+    expect(place).toContain('aria-pressed="true"')
+    expect(place).toContain('data-state="checked"')
+    expect(place).not.toContain('aria-haspopup')
     expect(filled(place)).toBe(true)
   })
 

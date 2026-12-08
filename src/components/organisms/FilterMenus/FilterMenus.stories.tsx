@@ -127,12 +127,12 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="Results narrowed to a place, as a place page's filters open them: the place leads the row, filled, and its menu takes it back. Clear leaves it, as it leaves the place of a place page. The side panel leads with the same question."
+        description="Results narrowed to a place, as a place page's filters open them: the place leads the row as a pressed toggle, as Online does, and pressing it takes the place back. Clear leaves it, as it leaves the place of a place page. The side panel leads with a Place question that does the same."
         title="Results narrowed to a place"
       >
         <div className="flex flex-col gap-4">
-          <Example path="/search?region=london&days=2" />
-          <StoryAddress path="/search?region=london&days=2">
+          <Example path="/search?region=gb&days=2" />
+          <StoryAddress path="/search?region=gb&days=2">
             <div className="flex flex-wrap items-start gap-6">
               <div className="w-[240px]">
                 <FilterSidePanel />

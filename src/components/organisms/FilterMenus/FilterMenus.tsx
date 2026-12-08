@@ -12,7 +12,6 @@ import {
   FilterFoot,
   LanguageFilter,
   MoreFilters,
-  PlaceFilter,
   SearchFilters,
   TimeFilter,
 } from '@/components/organisms/SearchFilters'
@@ -33,7 +32,7 @@ import {
 const summarize = (parts: (string | null | undefined)[]): string =>
   parts.filter(Boolean).join(' · ')
 
-type Menu = 'place' | 'when' | 'language'
+type Menu = 'when' | 'language'
 
 type Variant = 'inline' | 'floating'
 
@@ -72,7 +71,7 @@ export type FilterMenusProps = {
 const switchMark = switchSurface({ color: 'current', size: 'xs' })
 
 /**
- * The switch at the end of the Online button, so it reads as on or off at a glance. A picture only:
+ * The switch at the end of the Online and place toggles, so each reads as on or off at a glance. A picture only:
  * the button is the toggle, and says so with `aria-pressed`.
  */
 function SwitchMark({ on }: { on: boolean }) {
@@ -98,12 +97,10 @@ function MenuBody({
   menu,
   value,
   onChange,
-  placeName = '',
 }: {
   menu: Menu
   value: EventFilters
   onChange: (next: EventFilters) => void
-  placeName?: string
 }) {
   const facets = useFilterCounts(value)
   const block = {
@@ -114,7 +111,6 @@ function MenuBody({
 
   return (
     <>
-      {menu === 'place' && <PlaceFilter {...block} name={placeName} />}
       {menu === 'when' && (
         <>
           <DayFilter {...block} />
@@ -359,9 +355,9 @@ export function FilterSideButton({
 /**
  * The filters on a computer: Online, a toggle with a switch at its end that shows only online
  * classes, then When and Language, each a button whose menu asks the phone's own questions
- * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs, so a
- * place button leads the row only while the results are narrowed to a place, its menu the form's
- * own block for taking it back. They read and write the URL (`useFilterEditor`), and every tap
+ * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs, so the
+ * place shows only while the results are narrowed to it: a toggle leading the row, pressed, whose
+ * press takes the place back. They read and write the URL (`useFilterEditor`), and every tap
  * applies at once. A button with an answer is filled and names it ("Tue · Evening").
  */
 export function FilterMenus({
@@ -436,9 +432,20 @@ export function FilterMenus({
     >
       {clear}
       {placeName && (
-        <FilterMenu label={t('filters.place.label')} summary={placeName} variant={variant}>
-          <MenuBody {...menu} menu="place" placeName={placeName} />
-        </FilterMenu>
+        // Pressed for as long as it shows: let go, the place is gone, and so is the toggle.
+        <Button
+          {...buttonLook(variant, true)}
+          aria-pressed
+          className={clsx('max-w-56', buttonLook(variant, true).className)}
+          radius="full"
+          onClick={() => onChange({ ...value, region: null })}
+        >
+          <span className="min-w-0 truncate">
+            <span className="sr-only">{t('filters.place.label')}: </span>
+            {placeName}
+          </span>
+          <SwitchMark on />
+        </Button>
       )}
       {offers.format && (
         <Button
