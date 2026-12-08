@@ -10,7 +10,7 @@ import { repairGeocoderDom } from './geocoder-dom'
 import { controlTheme, inlineControlTheme } from './themes'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
-import { clientQuery } from '@/config/api'
+import { clientQuery, regionsQuery } from '@/config/api'
 import { type GeocodeScope } from '@/lib/geocode'
 import { useBrowsedCountry } from '@/config/store'
 import atlasAuth from '@/config/api/auth'
@@ -19,6 +19,8 @@ import { useMapbox } from '@/hooks/use-mapbox'
 import {
   type ReleasedScope,
   SEARCH_COUNTRY_PARAM,
+  countryCodeOf,
+  countryOfPath,
   isoCountryCode,
   searchCountryScope,
 } from '@/lib/shape'
@@ -172,15 +174,16 @@ export function MapSearch({
   // puts Hampstead, Quebec above Hampstead, London even when told it is near the UK, and it offers
   // no way to prefer a country short of this filter. A search that finds nothing in that country
   // looks everywhere instead, by itself, so a visitor on the UK page can still find Prague. The
-  // client comes from the bootstrap's cache; the field never fetches it.
+  // client and the region tree come from the bootstrap's cache; the field never fetches either.
   const browsed = useBrowsedCountry((s) => s.code)
   const { data: client } = useQuery({ ...clientQuery(atlasAuth.apiKey), enabled: false })
+  const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
   const home = client?.region && typeof client.region === 'object' ? client.region : null
   const country =
-    isoCountryCode(pathname.split('/')[1]) ??
+    countryCodeOf(countryOfPath(pathname, regions)) ??
     isoCountryCode(searchParams.get(SEARCH_COUNTRY_PARAM)) ??
     browsed ??
-    isoCountryCode(home?.webPath?.split('/').filter(Boolean)[0])
+    countryCodeOf(countryOfPath(home?.webPath, regions))
   const [released, setReleased] = React.useState<ReleasedScope>()
   const scope = searchCountryScope(country, value, released)
   // "Searching…" holds the line's place while a search runs, so typing on after an empty answer

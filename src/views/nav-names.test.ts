@@ -30,7 +30,7 @@ const t = ((key: string, opts?: { title?: string; place?: string }) => {
 // further down must keep the tree's own name (`slugPlaceName`).
 const regionNode = (slug: string) =>
   ({
-    gb: { level: 'country', name: 'United Kingdom' },
+    gb: { level: 'country', name: 'United Kingdom', isoCode: 'GB' },
     london: { level: 'city', name: 'London' },
   })[slug as 'gb' | 'london']
 const naming = { t, regionNode }
