@@ -298,7 +298,7 @@ export function useEventDisplay(
     const approximate = hasApproximatePlace(event)
     const listWhere = display.online
       ? t('event.display.hosted_from', { city: hostedFrom(listedUnder) })
-      : listPlaceLine(placeParts(event, countryName, { listedUnder, approximate }), event.title)
+      : listPlaceLine(placeParts(event, countryName, { listedUnder, approximate }))
     const pageAddressLines = display.online
       ? []
       : fullPlaceLines(placeParts(event, countryName, { approximate }))

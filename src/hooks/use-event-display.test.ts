@@ -349,6 +349,27 @@ describe('useEventDisplay — the postcode on the class page', () => {
   })
 })
 
+// Owner decision (#645): the row says where, whatever the title says.
+describe('useEventDisplay — the row’s building beside a title naming it', () => {
+  it('still leads the row with the building', () => {
+    let where: string | null = null
+    const event = {
+      ...mockEvent,
+      title: 'Evening Meditation at Quaker Meeting House',
+      address: { ...mockEvent.address, street: '120 Heath St', venueName: 'Quaker Meeting House' },
+    }
+    const Probe = () => {
+      where = useEventDisplay(event).surfaces.card.where
+
+      return null
+    }
+
+    renderToStaticMarkup(createElement(Probe))
+
+    expect(where).toMatch(/^Quaker Meeting House\b/)
+  })
+})
+
 describe('useEventDisplay — where an online class is hosted from', () => {
   const GB = { id: 1, level: 'country' as const, name: 'United Kingdom', isoCode: 'GB' }
   const ENGLAND = { id: 2, level: 'region' as const, name: 'England', isoCode: 'GB-ENG' }

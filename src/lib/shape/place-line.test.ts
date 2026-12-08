@@ -36,21 +36,6 @@ describe('listPlaceLine', () => {
     expect(list(withBuilding)).toBe('Quaker Meeting House, London, England, United Kingdom')
   })
 
-  it('drops a building the listing’s own title already names', () => {
-    expect(
-      listPlaceLine(
-        placeParts(withBuilding, countryName),
-        'Evening Meditation at Quaker Meeting House',
-      ),
-    ).toBe('120 Heath St, London, England, United Kingdom')
-  })
-
-  it('keeps a building the title names nothing of', () => {
-    expect(listPlaceLine(placeParts(withBuilding, countryName), 'Saturday morning class')).toBe(
-      'Quaker Meeting House, London, England, United Kingdom',
-    )
-  })
-
   it.each([
     ['a country', GB.id, '120 Heath St, London, England'],
     ['a state', ENGLAND.id, '120 Heath St, London'],

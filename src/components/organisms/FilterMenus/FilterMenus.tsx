@@ -1,6 +1,7 @@
 import { type ReactNode, type Ref, useId, useLayoutEffect, useState } from 'react'
 import { ChevronDown, Funnel, FunnelX, PanelRightClose } from 'lucide-react'
 import clsx from 'clsx'
+import { useLocation } from 'react-router'
 
 import { Button } from '@/components/atoms/Button'
 import { switchSurface } from '@/components/atoms/Checkbox'
@@ -87,6 +88,34 @@ function SwitchMark({ on }: { on: boolean }) {
       <span className={switchMark.thumb()} data-state={state} />
     </span>
   )
+}
+
+/**
+ * The place the toggle offers: the results' own, pressed, or one just let go, unpressed, so it can
+ * be pressed back. A place let go is forgotten once the visitor leaves these results or searches
+ * another place, where it would narrow nothing they are looking at.
+ */
+function useOfferedPlace(
+  answeredPlace: string | null,
+  value: EventFilters,
+  onChange: (next: EventFilters) => void,
+) {
+  const location = useLocation()
+  const params = new URLSearchParams(location.search)
+  const results = [location.pathname, params.get('q'), params.get('center')].join('|')
+  const [letGo, setLetGo] = useState<{ place: string; results: string } | null>(null)
+
+  // While rendering, not in an effect, so no frame offers a place from other results.
+  if (letGo && letGo.results !== results) setLetGo(null)
+
+  return {
+    place: answeredPlace ?? letGo?.place ?? null,
+    pressed: answeredPlace !== null,
+    toggle: () => {
+      if (answeredPlace) setLetGo({ place: answeredPlace, results })
+      onChange({ ...value, region: answeredPlace ? null : (letGo?.place ?? null) })
+    },
+  }
 }
 
 /**
@@ -357,7 +386,7 @@ export function FilterSideButton({
  * classes, then When and Language, each a button whose menu asks the phone's own questions
  * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs, so the
  * place shows only while the results are narrowed to it: a toggle leading the row, pressed, whose
- * press takes the place back. They read and write the URL (`useFilterEditor`), and every tap
+ * press takes the place back and leaves it offered (`useOfferedPlace`). They read and write the URL (`useFilterEditor`), and every tap
  * applies at once. A button with an answer is filled and names it ("Tue · Evening").
  */
 export function FilterMenus({
@@ -372,7 +401,8 @@ export function FilterMenus({
     clear: onClear,
     answeredPlace,
   } = useFilterEditor('buttons')
-  const placeName = usePlaceName(answeredPlace)
+  const offered = useOfferedPlace(answeredPlace, value, onChange)
+  const placeName = usePlaceName(offered.place)
   const scope = useFilterScope(value)
   const labels = useFilterLabels(value)
   const menu = { value, onChange }
@@ -432,19 +462,18 @@ export function FilterMenus({
     >
       {clear}
       {placeName && (
-        // Pressed for as long as it shows: let go, the place is gone, and so is the toggle.
         <Button
-          {...buttonLook(variant, true)}
-          aria-pressed
-          className={clsx('max-w-56', buttonLook(variant, true).className)}
+          {...buttonLook(variant, offered.pressed)}
+          aria-pressed={offered.pressed}
+          className={clsx('max-w-56', buttonLook(variant, offered.pressed).className)}
           radius="full"
-          onClick={() => onChange({ ...value, region: null })}
+          onClick={offered.toggle}
         >
           <span className="min-w-0 truncate">
             <span className="sr-only">{t('filters.place.label')}: </span>
             {placeName}
           </span>
-          <SwitchMark on />
+          <SwitchMark on={offered.pressed} />
         </Button>
       )}
       {offers.format && (
