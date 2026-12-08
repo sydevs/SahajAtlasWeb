@@ -43,6 +43,16 @@
 /embed.js
   Cache-Control: public, max-age=0, must-revalidate
 
+# `release-assets.json`, which names every `/assets/*` file this version serves — its own and
+# the ones it carried forward from the release before it, so a host page open across a deploy
+# can still fetch the chunks its `embed.js` names (`scripts/carry-release-assets.mjs`).
+#
+# Every release replaces it, and the next build READS it off the deploy to decide what to
+# carry, so a stale copy would make a release carry the wrong set. It sits at the output root
+# rather than under `/assets/*` for that reason: that rule is immutable for a year.
+/release-assets.json
+  Cache-Control: public, max-age=0, must-revalidate
+
 
 # CORS. The widget is embedded in OTHER sites, so everything it loads at runtime is a
 # cross-origin request from the host page's point of view. A font is always fetched in CORS
