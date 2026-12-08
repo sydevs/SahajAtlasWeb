@@ -207,7 +207,8 @@ function FilterPanel({ onDone, compact }: { onDone?: () => void; compact?: boole
 
   return (
     <>
-      <ModalBody className="pb-4">
+      {/* Room above for the first question's Clear, whose tap area the scrolling body would clip. */}
+      <ModalBody className="pb-4 pointer-coarse:pt-4">
         <SearchFilters
           compact={compact}
           facets={facets}
