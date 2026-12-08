@@ -1429,6 +1429,12 @@ own location, is `private, max-age=0, no-store`.
   or service worker will ask for chunk filenames the CDN no longer serves, and those 404s kill
   the widget with no fallback. Let it revalidate. The hashed chunks underneath it are immutable
   and safe to cache hard.
+- **A page already open when we deploy keeps working, for a week.** A deploy serves its own
+  chunks and the ones the deploy before it served, so a page that loaded `embed.js` yesterday can
+  still fetch the chunk names that build asked for. Nothing here is yours to configure. Two
+  limits are worth knowing: a page open for longer than a week can still lose a lazy chunk, and
+  for a few seconds after a deploy the two halves of our own CDN can disagree. In both cases the
+  widget shows an error panel in the part that failed, and a reload fixes it.
 - Because there is no pinning, a breaking change is a change you receive. The changelog is the
   channel — if you need advance notice for a large deployment, say so to the maintainers rather
   than pinning a URL.
