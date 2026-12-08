@@ -164,11 +164,11 @@ export function DynamicEventsList({
           <EmptyResults nearbyKm={more === 'farther' ? nearbyKm : undefined} />
         ) : (
           <EventsList
-          events={rows}
-          scope={placeScope}
-          searchedPlace={searchedPlace}
-          showDistance={hasSearchCenter}
-        />
+            events={rows}
+            scope={placeScope}
+            searchedPlace={searchedPlace}
+            showDistance={hasSearchCenter}
+          />
         )}
       </div>
       {rows.length > 0 && hidden > 0 && <FilterNotice count={hidden} kind="hidden" />}
