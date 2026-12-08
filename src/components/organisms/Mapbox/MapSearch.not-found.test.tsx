@@ -43,7 +43,11 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useQuery: () => ({ data: undefined }),
 }))
-vi.mock('@/config/api', () => ({ default: {}, clientQuery: () => ({ queryKey: ['client'] }) }))
+vi.mock('@/config/api', () => ({
+  default: {},
+  clientQuery: () => ({ queryKey: ['client'] }),
+  regionsQuery: () => ({ queryKey: ['regions'] }),
+}))
 
 const NOT_FOUND = 'errors.page.not_found_region'
 const SEARCHING = 'search.chrome.searching'

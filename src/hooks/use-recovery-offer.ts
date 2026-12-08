@@ -106,10 +106,13 @@ export const useRecoveryOffer = (): RecoveryOffer => {
       const homePath = home ? safePath(home.webPath) : undefined
 
       if (home && homePath && homePath !== '/' && !isCanonicalPath(location.pathname, homePath)) {
+        // The client's copy of its region carries no `isoCode`; the tree's names a country.
+        const node = regions?.find((region) => region.id === home.id) ?? home
+
         return {
           kind: 'region',
           path: homePath,
-          name: slugPlaceName(home.slug, home, countryName),
+          name: slugPlaceName(home.slug, node, countryName),
         }
       }
 

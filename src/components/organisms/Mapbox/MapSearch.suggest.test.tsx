@@ -46,9 +46,18 @@ vi.mock('@/hooks/use-locale', () => ({
 vi.mock('@/hooks/use-mapbox', () => ({ useMapbox: () => ({ mapbox: undefined }) }))
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
-  useQuery: () => ({ data: undefined }),
+  useQuery: ({ queryKey }: { queryKey: string[] }) => ({
+    data:
+      queryKey[0] === 'regions'
+        ? [{ id: 1, slug: 'gb', level: 'country', isoCode: 'GB' }]
+        : undefined,
+  }),
 }))
-vi.mock('@/config/api', () => ({ default: {}, clientQuery: () => ({ queryKey: ['client'] }) }))
+vi.mock('@/config/api', () => ({
+  default: {},
+  clientQuery: () => ({ queryKey: ['client'] }),
+  regionsQuery: () => ({ queryKey: ['regions'] }),
+}))
 
 const library = { properties: { name: 'Balham Library' } } as unknown as GeocodingFeature
 const nothing = { features: [] } as unknown as GeocodingResponse

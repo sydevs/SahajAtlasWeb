@@ -43,6 +43,7 @@ import {
   type StackEntry,
   backStep,
   baseStackEntry,
+  countryOfPath,
   isCalendarFullWidth,
   isFilterOverlay,
   isOnline,
@@ -291,11 +292,15 @@ export function DrawerStack({
   const setBrowsedCountry = useBrowsedCountry((s) => s.setCode)
 
   useEffect(() => {
-    const first = location.pathname.split('/')[1]
-    const code = isoCountryCode(first)
+    const country = countryOfPath(
+      location.pathname,
+      queryClient.getQueryData<RegionNode[]>(regionsQuery().queryKey),
+    )
 
-    if (!first || code) setBrowsedCountry(code)
-  }, [location.pathname, setBrowsedCountry])
+    if (!location.pathname.split('/')[1] || country) {
+      setBrowsedCountry(isoCountryCode(country?.isoCode))
+    }
+  }, [location.pathname, setBrowsedCountry, queryClient, cachesFilled])
 
   const canCollapse = sheeted && direction === 'bottom'
 

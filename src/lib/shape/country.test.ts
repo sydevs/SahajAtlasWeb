@@ -4,22 +4,26 @@ import { describe, it, expect } from 'vitest'
 
 import {
   countryHasPrograms,
+  countryOfPath,
   isoCountryCode,
   placeName,
   searchCountryScope,
   slugPlaceName,
 } from './country'
 
-// Country slugs are lowercase ISO codes (SahajCloud#556); Iceland is deliberately
-// absent — the "no programs" country the offer exists for. `as` is a two-letter slug
-// at CITY level, standing in for a namesake country code (American Samoa).
+// A country is found by its own `isoCode` (SahajCloud#1360), never its slug: India's slug is not
+// its code here, and Germany's names the wrong country. Iceland is deliberately absent — the "no
+// programs" country the offer exists for. `as` is a two-letter slug at CITY level, standing in
+// for a namesake country code (American Samoa), and Atlantis is a country with no code.
 const regions: CountryTreeNode[] = [
-  { id: 1, slug: 'gb', level: 'country' },
-  { id: 2, slug: 'cambridgeshire', level: 'region', parent: 1 },
+  { id: 1, slug: 'gb', level: 'country', isoCode: 'GB' },
+  { id: 2, slug: 'cambridgeshire', level: 'region', parent: 1, isoCode: 'GB-CAM' },
   { id: 3, slug: 'cambridge', level: 'city', parent: 2 },
-  { id: 4, slug: 'de', level: 'country' },
+  { id: 4, slug: 'at', level: 'country', isoCode: 'DE' },
   { id: 5, slug: 'berlin', level: 'city', parent: 4 },
   { id: 6, slug: 'as', level: 'city', parent: 1 },
+  { id: 7, slug: 'india', level: 'country', isoCode: 'IN' },
+  { id: 8, slug: 'atlantis', level: 'country' },
 ]
 
 const at = (regionId: number): RegionedFeature => ({ properties: { region: { id: regionId } } })
@@ -45,7 +49,17 @@ describe('countryHasPrograms', () => {
     expect(countryHasPrograms(regions, [at(5)], 'GB')).toBe(false)
   })
 
-  it('accepts either case of the code (the slug is lowercase)', () => {
+  it('finds the country by its own code, whatever its slug says', () => {
+    expect(countryHasPrograms(regions, [at(7)], 'IN')).toBe(true)
+    expect(countryHasPrograms(regions, [at(5)], 'DE')).toBe(true)
+    expect(countryHasPrograms(regions, [at(5)], 'AT')).toBe(false)
+  })
+
+  it('is false for a country that carries no code', () => {
+    expect(countryHasPrograms(regions, [at(8)], 'AT')).toBe(false)
+  })
+
+  it('accepts either case of the code', () => {
     expect(countryHasPrograms(regions, [at(3)], 'gb')).toBe(true)
     expect(countryHasPrograms(regions, [at(3)], 'Gb')).toBe(true)
   })
@@ -66,6 +80,27 @@ describe('countryHasPrograms', () => {
     // `as` is a city here. Without the level check its events would answer for
     // American Samoa, wrongly suppressing that country's offer.
     expect(countryHasPrograms(regions, [at(6)], 'AS')).toBe(false)
+  })
+})
+
+describe('countryOfPath', () => {
+  it('is the country node whose slug heads the route', () => {
+    expect(countryOfPath('/gb/cambridgeshire/cambridge', regions)?.isoCode).toBe('GB')
+    expect(countryOfPath('/india', regions)?.isoCode).toBe('IN')
+  })
+
+  it('is nothing on a route no country heads', () => {
+    expect(countryOfPath('/', regions)).toBeUndefined()
+    expect(countryOfPath('/search', regions)).toBeUndefined()
+    expect(countryOfPath('/as', regions)).toBeUndefined()
+    expect(countryOfPath(undefined, regions)).toBeUndefined()
+    expect(countryOfPath('/gb', undefined)).toBeUndefined()
+  })
+
+  it('matches a slug however the address encodes it', () => {
+    const tree = [{ id: 9, slug: 'österreich', level: 'country', isoCode: 'AT' }]
+
+    expect(countryOfPath('/%C3%B6sterreich/wien', tree)?.isoCode).toBe('AT')
   })
 })
 
@@ -157,13 +192,23 @@ describe('slugPlaceName', () => {
   const countryName = (code: string) =>
     ({ GB: 'United Kingdom', AS: 'American Samoa' })[code as 'GB' | 'AS']
 
-  const country = (name?: string | null) => ({ level: 'country', name })
+  const country = (name?: string | null, isoCode: string | null = 'GB') => ({
+    level: 'country',
+    name,
+    isoCode,
+  })
   const city = (name?: string | null) => ({ level: 'city', name })
 
   it("prefers the visitor's own name for a country over the tree's", () => {
     // The drift this family exists to stop: four surfaces showed SahajCloud's own name while
     // the region page showed the visitor's.
     expect(slugPlaceName('gb', country('Great Britain'), countryName)).toBe('United Kingdom')
+  })
+
+  it('names a country by its own code, never its slug', () => {
+    expect(slugPlaceName('uk', country('Great Britain'), countryName)).toBe('United Kingdom')
+    expect(slugPlaceName('as', country('Great Britain'), countryName)).toBe('United Kingdom')
+    expect(slugPlaceName('gb', country('Great Britain', null), countryName)).toBe('Great Britain')
   })
 
   it('names every other place by its own data', () => {
@@ -180,7 +225,7 @@ describe('slugPlaceName', () => {
   it("falls back to the tree where the lookup declines the country's code", () => {
     // The loading chrome of a dead link passes no lookup at all, and `CountriesView` relies on
     // this arm too.
-    expect(slugPlaceName('zz', country('Elbonia'), countryName)).toBe('Elbonia')
+    expect(slugPlaceName('zz', country('Elbonia', 'ZZ'), countryName)).toBe('Elbonia')
     expect(slugPlaceName('gb', country('Great Britain'), undefined)).toBe('Great Britain')
   })
 

@@ -36,11 +36,10 @@ type NavTranslate = {
 
 export type NavNaming = {
   t: NavTranslate
-  /**
-   * What the cached region tree says about a slug. The LEVEL comes with the name because only a
-   * country's slug is its ISO code — `slugPlaceName` owns why.
-   */
-  regionNode?: (slug: string) => { level?: string | null; name?: string | null } | undefined
+  /** What the cached region tree says about a slug: a country is named by its `isoCode`. */
+  regionNode?: (
+    slug: string,
+  ) => { level?: string | null; name?: string | null; isoCode?: string | null } | undefined
   /**
    * A country's name in the visitor's language, by its ISO code: the name RegionView's heading
    * shows, known before the region tree arrives, so a deep link never reads "GB" meanwhile.

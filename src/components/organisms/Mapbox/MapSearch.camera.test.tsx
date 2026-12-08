@@ -48,7 +48,11 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useQuery: () => ({ data: undefined }),
 }))
-vi.mock('@/config/api', () => ({ default: {}, clientQuery: () => ({ queryKey: ['client'] }) }))
+vi.mock('@/config/api', () => ({
+  default: {},
+  clientQuery: () => ({ queryKey: ['client'] }),
+  regionsQuery: () => ({ queryKey: ['regions'] }),
+}))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let root: ReturnType<typeof createRoot>
