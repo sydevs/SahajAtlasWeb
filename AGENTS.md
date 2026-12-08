@@ -120,8 +120,9 @@ pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
   declared in `src/config/translations/schema.json` (#559), with its English and its translator
   note — added, renamed or removed in the same PR as the `t()` that reads it, and copied to
   SahajCloud on merge by sydevs/claude-workflow#335. A rename that keeps its translations carries
-  `renamedFrom` — and drops it once SahajCloud has applied it, so none is pending at present. The boot English is built from those `default`s, which also type every `t()`
-  key; there is no committed snapshot and no `pnpm sync:translations` any more. **Do not hand-edit
+  `renamedFrom` — and drops it once SahajCloud has applied it, so none is pending at present. The
+  boot English is built from those `default`s, which also type every `t()` key; there is no
+  committed snapshot and no `pnpm sync:translations` any more. **Do not hand-edit
   copy for a live widget here** — wording in every language, English included, is edited in
   SahajCloud's admin, and a `default` is only where a key starts. **This file declares the keys
   SahajCloud's own server reads too** — `emails`, `seo`, `event.auto_title` and
