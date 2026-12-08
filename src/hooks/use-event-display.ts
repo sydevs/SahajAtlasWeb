@@ -21,6 +21,8 @@ import { formatDate, formatTimeRange, formatWeekday, sameWallClock, zoneCity } f
 /** This is what the formatting layer reads on top of the resolver input: the address and
  *  region refs that feed the where and origin strings, when the surface has them. */
 export type DisplayableEvent = DisplayEventLike & {
+  /** Read only to keep a list row from repeating a building the title already names. */
+  title?: string | null
   address?: EventAddress | null
   region?: RegionRef | null
   ancestry?: readonly PlaceAncestor[] | null
@@ -280,7 +282,7 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
     const approximate = hasApproximatePlace(event)
     const whereLine = display.online
       ? t('event.display.hosted_from', { city: hostedFrom(scope) })
-      : listPlaceLine(placeParts(event, countryName, { scope, approximate }))
+      : listPlaceLine(placeParts(event, countryName, { scope, approximate }), event.title)
     // The page has no Online tag beside its title, so its line says it.
     const pageWhereLine = display.online
       ? `${t('common.format.online')} • ${t('event.display.hosted_from', { city: hostedFrom() })}`

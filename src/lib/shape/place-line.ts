@@ -2,7 +2,7 @@ import type { EventAddress, PlaceAncestor, RegionLevel, RegionNode } from '@/typ
 import type { RegionIndex } from './hierarchy'
 
 import { placeName } from './country'
-import { localityName, sameName } from './event'
+import { foldAccents, localityName, sameName } from './event'
 import { ancestorIds } from './hierarchy'
 
 /** What the place lines read off a class: its address, its region, and the regions above it. */
@@ -117,9 +117,22 @@ const unique = (parts: (string | undefined)[]): string[] => {
   return kept
 }
 
-/** A list row's place, for triage: the building, else the street, then town, state and country. */
-export const listPlaceLine = (parts: PlaceParts): string =>
-  unique([parts.building ?? parts.street, parts.town, parts.state, parts.country]).join(', ')
+/** Whether a title already names a place, so a line beside it would say it twice. */
+const namesPlace = (title: string | null | undefined, place: string): boolean =>
+  foldAccents(title).includes(foldAccents(place))
+
+/**
+ * A list row's place, for triage: the building, else the street, then town, state and country.
+ *
+ * A listing with no title of its own is titled after its building by SahajCloud
+ * (`addressPlaceName`), so the row drops a building its own title already names and falls back to
+ * the street, rather than printing "Evening Meditation at Quaker Meeting House" twice over.
+ */
+export const listPlaceLine = (parts: PlaceParts, title?: string | null): string => {
+  const building = parts.building && !namesPlace(title, parts.building) ? parts.building : undefined
+
+  return unique([building ?? parts.street, parts.town, parts.state, parts.country]).join(', ')
+}
 
 /**
  * The class page's full address: street, town and postcode, state, country — one line a maps app
