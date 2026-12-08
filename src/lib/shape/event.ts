@@ -572,6 +572,16 @@ export const localityName = (
   regionName?: string | null,
 ): string | undefined => city?.trim() || regionName?.trim() || undefined
 
+let baseCollator: Intl.Collator | undefined
+
+/**
+ * Whether two place names are the same name, case and accents aside ("brno" and "Brno"). One
+ * collator for every call: `localeCompare` with options builds a new one each time, about 2µs, and
+ * a place line makes several calls per row.
+ */
+export const sameName = (a: string, b: string): boolean =>
+  (baseCollator ??= new Intl.Collator(undefined, { sensitivity: 'base' })).compare(a, b) === 0
+
 /**
  * An in-person class's street and town as one line, without saying the town twice. Hosts often
  * type the town into the street field as well ("32 Cejl, 602 00, Brno", or just "Sneek"), and a
@@ -586,5 +596,5 @@ export const streetAndCity = (street?: string | null, city?: string | null): str
 
   const last = s.split(',').at(-1)?.trim() ?? ''
 
-  return last.localeCompare(c, undefined, { sensitivity: 'base' }) === 0 ? s : `${s}, ${c}`
+  return sameName(last, c) ? s : `${s}, ${c}`
 }

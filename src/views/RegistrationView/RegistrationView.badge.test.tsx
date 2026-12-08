@@ -44,13 +44,14 @@ vi.mock('@/hooks/use-event-display', () => ({
   useEventDisplay: () => ({
     display: displayMock,
     blockedMessage: displayMock.registration === 'open' ? null : 'registration closed',
-    whereLine: 'London',
+    pageWhereLine: 'London',
   }),
 }))
 
 const { eventMock } = vi.hoisted(() => ({ eventMock: { current: null as unknown } }))
 
 vi.mock('@/views/nav', () => ({ NavHeader: () => null }))
+vi.mock('@/hooks/use-placed-event', () => ({ usePlacedEvent: (event: unknown) => event }))
 vi.mock('@/views/shared', () => ({
   useDrawerControl: () => ({ dismiss: () => {} }),
   useEventFromPath: () => ({ data: eventMock.current }),

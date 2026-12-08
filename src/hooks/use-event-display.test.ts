@@ -299,7 +299,9 @@ describe('useEventDisplay — the postcode on the class page', () => {
   const fullLine = (event: DisplayableEvent) => {
     let line: string | null = 'unset'
     const Probe = () => {
-      line = useEventDisplay(event).fullAddress
+      const { showsStreet, pageWhereLine } = useEventDisplay(event)
+
+      line = showsStreet ? pageWhereLine : null
 
       return null
     }

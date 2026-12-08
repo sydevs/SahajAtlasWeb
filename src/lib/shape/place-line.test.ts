@@ -1,5 +1,5 @@
 import type { PlaceAncestor } from '@/types'
-import type { PlacedEvent } from './place-line'
+import type { PlaceableEvent } from './place-line'
 
 import { describe, expect, it } from 'vitest'
 
@@ -12,18 +12,18 @@ const ENGLAND: PlaceAncestor = { id: 2, level: 'region', name: 'England', isoCod
 const LONDON: PlaceAncestor = { id: 3, level: 'city', name: 'London' }
 const VENUE: PlaceAncestor = { id: 4, level: 'venue', name: 'Hampstead Centre' }
 
-const heath: PlacedEvent = {
+const heath: PlaceableEvent = {
   address: { street: '120 Heath St', city: 'London', postCode: 'NW3 1DR', country: 'GB' },
   region: { name: 'Hampstead Centre' },
   ancestry: [VENUE, LONDON, ENGLAND, GB],
 }
-const withBuilding: PlacedEvent = {
+const withBuilding: PlaceableEvent = {
   ...heath,
   address: { ...heath.address, venueName: 'Quaker Meeting House' },
 }
 
-const list = (event: PlacedEvent, scope?: number, approximate = false) =>
-  listPlaceLine(placeParts(event, countryName, scope), approximate)
+const list = (event: PlaceableEvent, scope?: number, approximate = false) =>
+  listPlaceLine(placeParts(event, countryName, { scope, approximate }))
 
 describe('listPlaceLine', () => {
   it('names the street, town, state and country, the country in the visitor’s language', () => {
@@ -60,7 +60,7 @@ describe('listPlaceLine', () => {
   })
 
   it('says a city-state once', () => {
-    const singapore: PlacedEvent = {
+    const singapore: PlaceableEvent = {
       address: { street: '1 Raffles Pl', city: 'Singapore', country: 'SG' },
       ancestry: [
         { id: 10, level: 'city', name: 'Singapore' },
@@ -72,7 +72,7 @@ describe('listPlaceLine', () => {
   })
 
   it('keeps a town the street already ends in once', () => {
-    const brno: PlacedEvent = { address: { street: '32 Cejl, Brno', city: 'Brno' } }
+    const brno: PlaceableEvent = { address: { street: '32 Cejl, Brno', city: 'Brno' } }
 
     expect(list(brno)).toBe('32 Cejl, Brno')
   })
@@ -80,20 +80,42 @@ describe('listPlaceLine', () => {
 
 describe('fullPlaceLine', () => {
   it('names the street, town and postcode, state and country, whatever the page', () => {
-    expect(fullPlaceLine(placeParts(withBuilding, countryName), false)).toBe(
+    expect(fullPlaceLine(placeParts(withBuilding, countryName))).toBe(
       '120 Heath St, London NW3 1DR, England, United Kingdom',
     )
   })
 
   it('names the town and the places above it for a place standing for its town', () => {
-    expect(fullPlaceLine(placeParts(heath, countryName), true)).toBe(
+    expect(fullPlaceLine(placeParts(heath, countryName, { approximate: true }))).toBe(
       'London, England, United Kingdom',
     )
   })
 })
 
+describe('fullPlaceLine — the postcode', () => {
+  it('cannot hide a city-state named twice', () => {
+    const singapore: PlaceableEvent = {
+      address: { street: '1 Raffles Pl', city: 'Singapore', postCode: '048616', country: 'SG' },
+      ancestry: [
+        { id: 10, level: 'city', name: 'Singapore' },
+        { id: 11, level: 'country', name: 'Singapore', isoCode: 'SG' },
+      ],
+    }
+
+    expect(fullPlaceLine(placeParts(singapore, countryName))).toBe('1 Raffles Pl, Singapore 048616')
+  })
+
+  it('follows a street that already ends in its town', () => {
+    const brno: PlaceableEvent = {
+      address: { street: '32 Cejl, Brno', city: 'Brno', postCode: '602 00' },
+    }
+
+    expect(fullPlaceLine(placeParts(brno, countryName))).toBe('32 Cejl, Brno 602 00')
+  })
+})
+
 describe('hostedFromPlace', () => {
-  const online: PlacedEvent = {
+  const online: PlaceableEvent = {
     address: null,
     region: { name: 'London' },
     ancestry: [LONDON, ENGLAND, GB],

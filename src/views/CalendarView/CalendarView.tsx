@@ -79,7 +79,7 @@ function useSetCalendarView() {
 
 // The place the calendar is scoped to: its name from the one naming rule, the route to its own
 // list, which is a different question from what it is called, and its id, which the entries'
-// places leave out with the regions above it. The node answers both, so this
+// places leave out with the regions above it. The node answers all three, so this
 // calls the rule rather than `usePlaceName`, which would read the same tree a second time.
 function usePlace(slug: string | null) {
   const { countryName } = useLocale()

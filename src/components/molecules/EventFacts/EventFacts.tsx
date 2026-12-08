@@ -114,12 +114,13 @@ export function EventFacts({
     surfaces,
     whereLine,
     pageWhereLine,
-    fullAddress,
+    showsStreet,
     venueLine,
     roomLine,
     whereSubtext,
   } = strings
   const { primary, time, detail } = surfaces[surface].when
+  const page = surface === 'page'
 
   const items: Fact[] =
     only === 'where'
@@ -130,7 +131,7 @@ export function EventFacts({
             label: t('event.display.fact_time'),
             // The class page gives the pattern and the time a line each; a card keeps them on one.
             text:
-              surface === 'page' && primary && time ? (
+              page && primary && time ? (
                 <>
                   <div>{primary}</div>
                   <div>{time}</div>
@@ -138,26 +139,21 @@ export function EventFacts({
               ) : (
                 [primary, time].filter(Boolean).join(' · ')
               ),
-            stacked: surface === 'page' && Boolean(primary && time),
+            stacked: page && Boolean(primary && time),
             subtext: detail ?? undefined,
           },
         ]
 
-  const page = surface === 'page'
+  const line = page ? pageWhereLine : whereLine
 
-  if (only !== 'when' && (page ? pageWhereLine : whereLine) && display.status !== 'ended') {
-    // The building, the room and the copyable full address are for finding the place, so only the
-    // panel carries them. The list card, and the summary that reuses it, are triage and recap (#316).
+  if (only !== 'when' && line && display.status !== 'ended') {
+    // The room, the building on a line of its own and the copyable full address are for finding the
+    // place, so only the panel carries them. The list card, and the summary that reuses it, are
+    // triage and recap (#316).
     const venue = page ? venueLine : null
     const room = page ? roomLine : null
     const stacked = Boolean(venue || room)
-    const where = !page ? (
-      whereLine
-    ) : fullAddress && !preview ? (
-      <CopyAddress value={fullAddress} />
-    ) : (
-      pageWhereLine
-    )
+    const where = page && showsStreet && !preview ? <CopyAddress value={line} /> : line
 
     items.push({
       icon: display.online ? Monitor : MapPin,
@@ -191,10 +187,7 @@ export function EventFacts({
   return (
     // `data-sheet-fold`: the panel's facts end a class's key-facts stop (`foldHeight`). A preview
     // is not that panel.
-    <div
-      className={slots.base({ className })}
-      data-sheet-fold={(surface === 'page' && !preview) || undefined}
-    >
+    <div className={slots.base({ className })} data-sheet-fold={(page && !preview) || undefined}>
       {items.map(({ icon: Icon, label, text, subtext: line, stacked }, index) => {
         const subtext = hideSubtext ? undefined : line
         // Alignment is per-fact. Only a stacked fact, one with two lines,

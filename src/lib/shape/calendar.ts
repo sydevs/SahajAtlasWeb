@@ -5,11 +5,11 @@ import { DateTime } from 'luxon'
 import {
   DEFAULT_DURATION,
   eventTimeZone,
-  hasVagueAddress,
+  hasApproximatePlace,
   scheduleTimeZone,
   withEndTime,
 } from './event'
-import { type PlacedEvent, listPlaceLine, placeParts } from './place-line'
+import { type PlaceableEvent, listPlaceLine, placeParts } from './place-line'
 import { type EventFilters, dateFloor, occurrenceMatchesFilters } from './filters'
 import { isDate } from './iso'
 import { WEEK_PARAM } from './calendar-view'
@@ -22,8 +22,9 @@ import { WEEK_PARAM } from './calendar-view'
  */
 
 /** The minimal event shape the expansion reads (a feed event + its joined title/route). */
-export type CalendarSourceEvent = PlacedEvent & {
+export type CalendarSourceEvent = PlaceableEvent & {
   id: number
+  inactive?: boolean | null
   title: string
   /** Route to the event (drives the EventView navigation on click). */
   path: string
@@ -114,9 +115,12 @@ export const eventsToCalendarEntries = (
     const eventZone = event.schedule ? scheduleTimeZone(event.schedule) : 'UTC'
     const endTime = event.schedule?.endTime
     const online = event.eventType === 'online'
-    const parts = placeParts(event, opts?.countryName, opts?.scope)
+    const parts = placeParts(event, opts?.countryName, {
+      scope: opts?.scope,
+      approximate: hasApproximatePlace(event),
+    })
     const town = parts.town && tidyPlaceCase(parts.town)
-    const place = listPlaceLine({ ...parts, town }, hasVagueAddress(event.address)) || undefined
+    const place = listPlaceLine({ ...parts, town }) || undefined
     const title = event.title.trim()
     const name = title || place || ''
 

@@ -252,8 +252,6 @@ export const EventTitleSchema = z.object({
 } satisfies PartialZodShape<CmsEvent>)
 export type EventTitle = z.infer<typeof EventTitleSchema>
 
-// Derived list/map view-model: a feed event plus its route and (when sorting by
-// proximity) the distance from the search point in kilometres.
 /**
  * One region a class sits under, as the region tree names it. Built client-side from the wholesale
  * tree, never read from SahajCloud: it names a class's state and country, and tells a place's page
@@ -267,13 +265,13 @@ export const PlaceAncestorSchema = z.object({
 })
 export type PlaceAncestor = z.infer<typeof PlaceAncestorSchema>
 
-// A class's region and every region above it, nearest first. Absent where the tree is not to hand.
-const AncestrySchema = z.array(PlaceAncestorSchema).optional()
-
+// Derived list/map view-model: a feed event plus its route and (when sorting by
+// proximity) the distance from the search point in kilometres.
 export const EventSlimSchema = FeedEventSchema.extend({
   path: z.string(),
   distance: z.number().optional(),
-  ancestry: AncestrySchema,
+  // The class's region and every region above it, nearest first.
+  ancestry: z.array(PlaceAncestorSchema).optional(),
 })
 export type EventSlim = z.infer<typeof EventSlimSchema>
 
@@ -329,6 +327,5 @@ export type EventDoc = z.infer<typeof EventDocSchema>
 // Derived event-detail view-model: the document plus its route.
 export const EventSchema = EventDocSchema.extend({
   path: z.string(),
-  ancestry: AncestrySchema,
 })
 export type Event = z.infer<typeof EventSchema>

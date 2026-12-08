@@ -36,11 +36,12 @@ export type EventDisplayStrings = {
   /** A list row's one-line location, less what the listing page names: "Hosted from London,
    *  United Kingdom" online, else the building or street, town, state and country. */
   whereLine: string
-  /** The class page's: "Online • Hosted from …", else the full address, scoped to nothing. */
+  /** The class page's: "Online • Hosted from …", else the full address with its postcode, scoped
+   *  to nothing: "120 Heath St, London NW3 1DR, England, United Kingdom". */
   pageWhereLine: string
-  /** The full address with its postcode, for Copy: "120 Heath St, London NW3 1DR, England, United
-   *  Kingdom". Null when no street shows: an online event, or a listing that hides it. */
-  fullAddress: string | null
+  /** Whether `pageWhereLine` is a street address, which the page offers to copy. False for an
+   *  online event, and for a listing that hides its street. */
+  showsStreet: boolean
   /** The building's own name, such as "Quaker Meeting House", for a physical, non-inactive event
    *  that names one. */
   venueLine: string | null
@@ -144,8 +145,7 @@ export function surfaceView(parts: SurfaceParts, surface: EventSurface): EventSu
  * This is the one formatting layer over `resolveEventDisplay`.
  * Every surface that renders event strings, the panel, the card, the form and share headers, reads them from here.
  * So type, status, and time copy can never diverge between surfaces. See issue #52.
- */
-/**
+ *
  * `scope` is the region whose page lists the event: the list line leaves out that region and every
  * one above it, which the page already names.
  */
@@ -277,18 +277,17 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
     // This shows only the town and the places above it, never the street address.
     // One predicate, which the map reads too, so the two cannot describe the same listing
     // differently — `hasApproximatePlace` owns what counts as inactive.
-    const townOnly = hasApproximatePlace(event)
+    const approximate = hasApproximatePlace(event)
     const whereLine = display.online
       ? t('event.display.hosted_from', { city: hostedFrom(scope) })
-      : listPlaceLine(placeParts(event, countryName, scope), townOnly)
+      : listPlaceLine(placeParts(event, countryName, { scope, approximate }))
     // The page has no Online tag beside its title, so its line says it.
     const pageWhereLine = display.online
       ? `${t('common.format.online')} • ${t('event.display.hosted_from', { city: hostedFrom() })}`
-      : fullPlaceLine(placeParts(event, countryName), townOnly)
+      : fullPlaceLine(placeParts(event, countryName, { approximate }))
     // A listing that hides the street hides its postcode, building and room too: each is a
     // near-exact place.
-    const showsStreet = !display.online && !townOnly
-    const fullAddress = showsStreet ? pageWhereLine || null : null
+    const showsStreet = !display.online && !approximate
     const venueLine = (showsStreet && event.address?.venueName?.trim()) || null
     const room = event.address?.room?.trim()
     const roomLine = showsStreet && room ? t('event.display.room', { room }) : null
@@ -368,7 +367,7 @@ export function useEventDisplay(event: DisplayableEvent, scope?: number): EventD
       namesZone: zoneLabel !== null,
       whereLine,
       pageWhereLine,
-      fullAddress,
+      showsStreet,
       venueLine,
       roomLine,
       whereSubtext,

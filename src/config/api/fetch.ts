@@ -8,7 +8,6 @@ import type {
   EventSlim,
   GeoFeature,
   Geojson,
-  PlaceAncestor,
   Region,
   RegionListItem,
   RegionNode,
@@ -45,7 +44,8 @@ import {
   DEFAULT_FILTERS,
   filtersKey,
   hasActiveFilters,
-  indexRegions,
+  placeAncestry,
+  regionIndexOf,
   isOnline,
   isUnverified,
   isoCountryCode,
@@ -428,7 +428,7 @@ let feedMemo: {
 const indexedFeed = (regions: RegionNode[], geojson: Geojson) => {
   if (feedMemo && feedMemo.regions === regions && feedMemo.geojson === geojson) return feedMemo
 
-  const index = indexRegions(regions)
+  const index = regionIndexOf(regions)
 
   feedMemo = { regions, geojson, index, events: indexFeatures(geojson, index) }
 
@@ -460,7 +460,7 @@ const visibleFeatures = (
 const toSlim = (
   feature: GeoFeature,
   title: string | undefined,
-  ancestry: PlaceAncestor[],
+  regions: RegionIndex<RegionNode>,
   from?: Position,
 ): EventSlim =>
   EventSlimSchema.parse({
@@ -468,15 +468,7 @@ const toSlim = (
     title: title ?? '',
     path: safePath(feature.properties.webPath) ?? `/${feature.properties.id}`,
     distance: from && feature.geometry ? distanceKm(from, feature.geometry.coordinates) : undefined,
-    ancestry,
-  })
-
-/** A class's region and every region above it, nearest first, as the place lines name them. */
-const ancestryOf = (index: RegionIndex<RegionNode>, regionId: number): PlaceAncestor[] =>
-  ancestorIds(index, regionId).flatMap((id) => {
-    const node = index.byId.get(id)
-
-    return node ? [{ id, level: node.level, name: node.name, isoCode: node.isoCode }] : []
+    ancestry: placeAncestry(regions, feature.properties.region.id),
   })
 
 // ── Region-tree derivation (routes, ISO code, list items) ───────────────────────
@@ -687,11 +679,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
   // An event's own `webPath` is flat, and often null.
   // Without this nesting, the event would stack straight on the country list instead.
   const nest = (indexed: IndexedFeature): EventSlim => {
-    const slim = toSlim(
-      indexed.feature,
-      titles.get(indexed.feature.properties.id),
-      ancestryOf(index, indexed.feature.properties.region.id),
-    )
+    const slim = toSlim(indexed.feature, titles.get(indexed.feature.properties.id), index)
 
     return { ...slim, path: childRoute(path, slim.id) }
   }
@@ -803,14 +791,7 @@ const getEvents = async (
   // Without the cap, online events always form the list's tail.
   // So this guarded comparator is the correct one to use.
   return features
-    .map((feature) =>
-      toSlim(
-        feature,
-        titles.get(feature.properties.id),
-        ancestryOf(index, feature.properties.region.id),
-        from,
-      ),
-    )
+    .map((feature) => toSlim(feature, titles.get(feature.properties.id), index, from))
     .sort(byDistance)
 }
 
@@ -834,7 +815,8 @@ const getCalendarEvents = async (
     schedule: feature.properties.schedule,
     address: feature.properties.address,
     region: feature.properties.region,
-    ancestry: ancestryOf(index, feature.properties.region.id),
+    inactive: feature.properties.inactive,
+    ancestry: placeAncestry(index, feature.properties.region.id),
   }))
 }
 
@@ -915,17 +897,7 @@ const getEventDoc = async (id: number): Promise<EventDoc> => {
 // Live preview in issue #40 seeds `useLivePreview` with the unshaped document.
 // It also merges live messages against that unshaped document.
 // The caller shapes the result only afterward, before injection.
-//
-// The region tree names the class's state and country on its page. It is read beside the
-// document, never before it, and a failed read leaves the page without them rather than failing it.
-const getEvent = async (id: number): Promise<Event> => {
-  const [doc, regions] = await Promise.all([getEventDoc(id), loadRegions().catch(() => undefined)])
-  const event = shapeEventDoc(doc)
-
-  return regions && event.region
-    ? { ...event, ancestry: ancestryOf(indexRegions(regions), event.region.id) }
-    : event
-}
+const getEvent = async (id: number): Promise<Event> => shapeEventDoc(await getEventDoc(id))
 
 // ── Widget bootstrap (client config + atlas-wide defaults) ───────────────────────
 
