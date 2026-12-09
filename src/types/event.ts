@@ -1,4 +1,8 @@
-import type { Event as CmsEvent, Image as SahajCloudImage } from '@/types/payload/payload-types'
+import type {
+  Event as CmsEvent,
+  Region as SahajCloudRegion,
+  Image as SahajCloudImage,
+} from '@/types/payload/payload-types'
 import type { PartialZodShape } from './zod-shape'
 
 import z from 'zod'
@@ -256,13 +260,17 @@ export type EventTitle = z.infer<typeof EventTitleSchema>
  * One region a class sits under, as the region tree names it. Built client-side from the wholesale
  * tree, never read from SahajCloud: it names a class's state and country, and tells a place's page
  * which of them it already says.
+ *
+ * It restates `RegionNodeSchema`'s four fields rather than picking from it: `event.ts` may not
+ * import `region.ts` (`region-ref.ts` says why), and a `.pick` there reads the schema as
+ * `undefined` at module init. The pin below is what holds the names to the tree's own instead.
  */
 export const PlaceAncestorSchema = z.object({
   id: z.number(),
   level: RegionLevelSchema,
   name: z.string().nullish(),
   isoCode: z.string().nullish(),
-})
+} satisfies PartialZodShape<SahajCloudRegion>)
 export type PlaceAncestor = z.infer<typeof PlaceAncestorSchema>
 
 // Derived list/map view-model: a feed event plus its route and (when sorting by
