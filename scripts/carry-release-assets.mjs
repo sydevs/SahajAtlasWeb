@@ -4,14 +4,8 @@
  * Carries the previous release's `/assets/*` files into this build's output, so a host page that
  * was already open when a deploy lands can still fetch the chunks its `embed.js` names.
  *
- * A Workers version serves only its own assets, so every lazy chunk an older page asks for after
- * a deploy — the calendar, the event details, registration, share, the map library — answers the
- * SPA shell instead, and the import fails. Cloudflare calls this version skew and documents the
- * fix as including what older pages need in each new version:
- * https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/
- *
- * ⚠ **Only `pnpm build:worker` runs this, never `pnpm build`.** What that buys, and the three
- * things carrying does not cover, are in `docs/rules/deployment.md` § "Version skew".
+ * ⚠ **Only `pnpm build:worker` runs this, never `pnpm build`.**
+ * `docs/rules/deployment.md` § "Version skew" holds why, and what it does not cover.
  */
 
 import { readdir, writeFile } from 'node:fs/promises'
