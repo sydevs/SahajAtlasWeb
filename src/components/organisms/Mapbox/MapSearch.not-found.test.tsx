@@ -17,9 +17,10 @@ import { MapSearch } from './MapSearch'
 const geocoder = vi.hoisted(() => ({
   options: {} as { bbox?: unknown; country?: unknown },
   // What the element holds, written in a passive effect as the real wrapper writes it, and what it
-  // held at each search the field's own input started.
+  // held at each search, with the query, after `interceptSearch` ran.
   applied: {} as { bbox?: unknown; country?: unknown },
-  searches: [] as Array<{ bbox?: unknown; country?: unknown }>,
+  searches: [] as Array<{ q: string; bbox?: unknown; country?: unknown }>,
+  search: (_: string) => {},
   // The listbox the element renders its rows through, standing in for the real one.
   listbox: null as (HTMLElement & { handleSuggest: (rows: Array<{ id: string }>) => void }) | null,
   suggest: (_: unknown) => {},
@@ -49,6 +50,7 @@ vi.mock('@mapbox/search-js-react', async () => {
   return {
     Geocoder: (props: {
       options: { bbox?: unknown; country?: unknown }
+      interceptSearch: (text: string) => string
       onSuggest: (r: unknown) => void
       onChange: (v: string) => void
       onSuggestError: () => void
@@ -60,12 +62,22 @@ vi.mock('@mapbox/search-js-react', async () => {
       useEffect(() => {
         geocoder.applied = props.options
       }, [props.options])
+      // As the element does on input: the hook, then a search with whatever options it then holds.
+      geocoder.search = (text) => {
+        const element = document.querySelector('mapbox-geocoder') as HTMLElement & {
+          options?: object
+        }
 
-      return (
-        <>
-          <input onInput={() => geocoder.searches.push(geocoder.applied)} />
-          {createElement('mapbox-search-listbox', { ref: listbox })}
-        </>
+        element.options = geocoder.applied
+        props.interceptSearch(text)
+        geocoder.searches.push({ q: text, ...element.options })
+      }
+
+      return createElement(
+        'mapbox-geocoder',
+        null,
+        <input onInput={(event) => geocoder.search(event.currentTarget.value)} />,
+        createElement('mapbox-search-listbox', { ref: listbox }),
       )
     },
   }
@@ -136,12 +148,26 @@ afterEach(() => {
   host.remove()
 })
 
-const type = (text: string) => act(() => geocoder.change(text))
-// The element draws the answer's rows, then reports it.
-const answer = (response: GeocodingResponse) =>
+// A keystroke: the element searches, then reports the text.
+const type = (text: string) =>
   act(() => {
+    const input = host.querySelector('input') as HTMLInputElement
+
+    input.value = text
+    if (text) geocoder.search(text)
+    geocoder.change(text)
+  })
+// The element draws the answer's rows, then reports it, carrying the request it answers: the
+// last search, or the one `asked` names.
+const answer = (response: GeocodingResponse, asked = geocoder.searches.at(-1)) =>
+  act(() => {
+    const url = new URL('https://geocode.test/forward')
+
+    url.searchParams.set('q', asked?.q ?? '')
+    if (asked?.bbox) url.searchParams.set('bbox', String(asked.bbox))
+    if (asked?.country) url.searchParams.set('country', String(asked.country))
     geocoder.listbox?.handleSuggest(response.features as unknown as Array<{ id: string }>)
-    geocoder.suggest(response)
+    geocoder.suggest({ ...response, url: url.toString() })
   })
 const places = (...ids: string[]) =>
   ({ features: ids.map((id) => ({ id })) }) as unknown as GeocodingResponse
@@ -285,21 +311,40 @@ describe('MapSearch — a place page’s search', () => {
     expect(listed().every((row) => !row.band)).toBe(true)
   })
 
-  // The repeat once ran a frame after the release, and a frame can come before the wrapper's
-  // effect writes the wider options, so the place was searched twice and the world never.
-  it('repeats the query only once the element holds the wider options', () => {
-    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
-      run(0)
-
-      return 0
-    })
+  // The repeat once ran before the wrapper's effect wrote the wider options, so the place was
+  // searched twice and the world never.
+  it('repeats the query in the world at once, ahead of any render', () => {
     geocoder.searches = []
     type('Milano')
     answer(nothing)
-    vi.unstubAllGlobals()
 
-    expect(geocoder.searches).toHaveLength(1)
-    expect(geocoder.searches[0]).not.toHaveProperty('bbox')
+    expect(geocoder.searches.map((search) => [search.q, !!search.bbox])).toEqual([
+      ['Milano', true],
+      ['Milano', false],
+    ])
+  })
+
+  // "Germ" found one row in Toscana and widened; the "a" typed next searched with the world's
+  // options the element still held, so "Germany" came back worldwide with no band (Ladle, 12-09).
+  it('searches the place for a query typed on after a widened one', () => {
+    type('Germ')
+    answer(places('germ-street'))
+    type('Germa')
+    expect(geocoder.searches.at(-1)).toMatchObject({ q: 'Germa', bbox: GENOVA.bounds })
+
+    answer(nothing)
+    answer(places('germany'))
+    expect(listed()).toEqual([{ id: 'germany', band: 'search.chrome.not_in_place:Genova' }])
+  })
+
+  it('reads a late answer by the query it was asked, not the text now in the field', () => {
+    type('Germ')
+    const germ = geocoder.searches.at(-1)
+
+    type('Germa')
+    answer(places('one-row'), germ)
+
+    expect(geocoder.searches.at(-1)).toMatchObject({ q: 'Germa', bbox: GENOVA.bounds })
   })
 
   it('looks in the place again for the next query', () => {
