@@ -261,9 +261,10 @@ translates your page keeps the atlas in the language it resolved. A plugin that 
 browser and ignores the attribute (check Weglot's
 JavaScript integration) needs `sahaj-atlas` on its list of excluded elements.
 
-**Grammarly leaves the widget's text boxes alone.** Each carries Grammarly's opt-out attributes,
-because its overlays, which the widget cannot style, broke a text box's layout as a visitor
-typed. A visitor who uses Grammarly gets no suggestions there.
+**Grammarly leaves the widget's multi-line text boxes alone** — the registration form's question
+box, the report form and the add-a-class notes. Each carries Grammarly's opt-out attributes,
+because its overlays, which the widget cannot style, broke a text box's layout as a visitor typed.
+Single-line fields are untouched. A visitor who uses Grammarly gets no suggestions in those boxes.
 
 #### `?locale=` on your page's URL
 

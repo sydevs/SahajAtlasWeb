@@ -1099,7 +1099,8 @@ no-referrer`.
   text, up to 240px, before they scroll, where the browser supports it (Chrome, Edge, recent
   Safari); elsewhere they keep their fixed size. They also tell Grammarly not to attach: a Safari
   Grammarly that failed to load its own styles broke the question box's layout as a visitor
-  typed. A visitor who uses Grammarly no longer gets its suggestions in the widget's text boxes.
+  typed. A visitor who uses Grammarly no longer gets its suggestions in those boxes; the widget's single-line
+  fields are untouched.
 
 - **A class's description beside the map reads as body text, not semibold.** ([#660])
 
