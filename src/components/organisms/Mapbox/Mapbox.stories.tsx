@@ -1,5 +1,6 @@
 import type { Story, StoryDefault } from '@ladle/react'
 
+import { useState } from 'react'
 import { MapProvider } from 'react-map-gl/mapbox'
 
 import { StoryWrapper, StorySection } from '../../ladle'
@@ -25,6 +26,20 @@ const NeedsToken = ({ what }: { what: string }) => (
   </div>
 )
 
+// Toscana's stored box, which reaches past the region to villages near Bologna.
+const TOSCANA = {
+  name: 'Toscana',
+  bounds: [9.686, 42.237, 12.372, 44.473] as [number, number, number, number],
+}
+
+// A place page's search. "Venezia" finds one row in the box and the world's under a band;
+// "Milano" finds none there, so the band heads the whole list; "Firenze" stays in the place.
+const PlaceSearch = () => {
+  const [text, setText] = useState('')
+
+  return <MapSearch value={text} within={TOSCANA} onChange={setText} onSelect={() => {}} />
+}
+
 /**
  * Mapbox is the app's map surfaces: the full interactive map (clustered
  * event points, selection, camera), and the geocoder search box that
@@ -48,6 +63,21 @@ export const Default: Story = () => (
         <MapProvider>
           <div className="max-w-md">
             <MapSearch value="" onChange={() => {}} onSelect={() => {}} />
+          </div>
+        </MapProvider>
+      ) : (
+        <NeedsToken what="geocoder" />
+      )}
+    </StorySection>
+
+    <StorySection
+      description="On a place's page: a few rows from the place, then the world's under a band naming it. Try Venezia, Milano and Firenze."
+      title="Search in a place"
+    >
+      {hasToken ? (
+        <MapProvider>
+          <div className="max-w-md pb-[360px]">
+            <PlaceSearch />
           </div>
         </MapProvider>
       ) : (
