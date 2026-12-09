@@ -99,9 +99,9 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
-//   357/358  354.4/355.4  #653  the Sentry gap re-measured at the 14 chunks both graphs
-//                           emit, +0.5/+0.4 on their shipped figures. Both budgets hold:
-//                           standalone keeps 0.5 KiB spare, embed 0.5
+//   357/358  354.4/355.5  #653  the Sentry gap re-measured at the 15 chunks both graphs
+//                           emit, +0.7/+0.6 on their shipped figures. Both budgets hold:
+//                           standalone keeps 0.3 KiB spare, embed 0.2
 //   357/358  354.3/355.4  #645  the place line every surface reads (`lib/shape/place-line`), the
 //                           region ancestry the slim view-models carry, and the place filter's
 //                           toggle and Place question, +0.6/+0.6 KiB over `main` at 2ebbf73d,
@@ -195,7 +195,7 @@ export const BUDGET_KIB = {
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph,
 // in KiB, for a build with no token to trigger it. It scales with chunk count
 // rather than bytes, so it is per-graph: 0.5 KiB is 15% of the loader graph and
-// 2.1 KiB is 0.6% of the embed graph.
+// 2.3 KiB is 0.6% of the embed graph.
 //
 // Measured with `@sentry/vite-plugin` 11.15.0, built both ways — `pnpm build`,
 // then again under `ci.yml`'s "Source-map upload chain (offline dry run)"
@@ -203,23 +203,23 @@ export const BUDGET_KIB = {
 // token (`docs/rules/deployment.md`). Each entry's own `chunks` is what dates
 // it, with the plugin version, which writes the snippet:
 //
-//   standalone  354.352 → 356.455 KiB
-//   loader        3.069 →   3.539 KiB
-//   embed       355.425 → 357.542 KiB
+//   standalone  354.438 → 356.707 KiB
+//   loader        3.094 →   3.562 KiB
+//   embed       355.511 → 357.791 KiB
 //
 // ⚠ Measure a new graph before giving it an entry, and re-measure all three
 // when a graph's chunk count moves — the gate fails until you do. Deriving a
 // figure from a neighbour, or leaving one at a count it was not taken at, is
-// how it stops being a measurement: `standalone` read 1.1 at
-// ca3f207, 1.2 at 8 chunks, 1.6 at 11, and 2.1 at the 14 it emits now — about
-// 0.15 a chunk each time, so a figure left at a lower count understates the
+// how it stops being a measurement: `standalone` read 1.1 at ca3f207, 1.2 at 8
+// chunks, 1.6 at 11, 2.1 at 14, and 2.3 at the 15 it emits now — about 0.15 a
+// chunk each time, so a figure left at a lower count understates the
 // shipped payload, which is the #413 direction. Every derived figure in the
 // block above is the one these entries produce, so a re-measure moves them
 // too.
 export const SENTRY_GAP_KIB = {
-  standalone: { kib: 2.1, chunks: 14 },
+  standalone: { kib: 2.3, chunks: 15 },
   loader: { kib: 0.5, chunks: 3 },
-  embed: { kib: 2.1, chunks: 14 },
+  embed: { kib: 2.3, chunks: 15 },
 }
 
 // Both gap failures end on this. The CI step's name is the half that drifts
