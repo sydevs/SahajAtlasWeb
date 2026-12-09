@@ -28,7 +28,7 @@ export const fieldChrome = tv({
     /** A trigger lays its value out against the chevron. A plain input does not. */
     trigger: { true: 'inline-flex items-center justify-between gap-2' },
     /** Textareas grow with their content instead of holding the field height. */
-    multiline: { true: 'h-auto py-2' },
+    multiline: { true: 'field-sizing-content h-auto max-h-60 field-rows py-2' },
     /** Active-filter tint: a primary background makes an in-use field stand out. */
     highlight: { true: 'border-primary-7 bg-primary-2' },
   },
