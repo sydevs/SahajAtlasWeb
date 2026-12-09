@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "%{shown} von %{total} Kursen werden angezeigt",
+    "outside_place": "Einige Ergebnisse liegen außerhalb von %{place}.",
     "dismiss_nearby_prompt": "Schließen"
   },
   "share": {

@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "Announced after more results load. `%{shown}` = results now listed, `%{total}` = results found.",
+    "outside_place": "Announced when a place's own results are followed by results from elsewhere. `%{place}` = the place being searched in. The list shows a shorter band, so this says in a sentence what that band heads.",
     "dismiss_nearby_prompt": "Names the close button on the “use my location” prompt, which hides it for this visit."
   },
   "share": {

@@ -134,6 +134,12 @@ const FEW_IN_PLACE = 2
 // "Germany" typed on Toscana at 120ms a key sent 10 requests widening at once, against 7 before.
 const WIDEN_AFTER_MS = 250
 
+// What the band in the list reads, and what a screen reader hears in its place.
+const bandKey = (afterRows: boolean) =>
+  afterRows ? ('search.chrome.outside_place' as const) : ('search.chrome.not_in_place' as const)
+const spokenKey = (afterRows: boolean) =>
+  afterRows ? ('search.a11y.outside_place' as const) : ('search.chrome.not_in_place' as const)
+
 // Below this zoom the map shows a continent or more, so its centre says nothing about the visitor.
 const LOCAL_BIAS_MIN_ZOOM = 3
 
@@ -431,16 +437,15 @@ export function MapSearch({
     const kept = (wide && releasedFor(asked.query)?.rows) || []
     const ids = new Set(kept.map((row) => row.id))
     const added = found.filter((row) => !ids.has(row.id))
-    const words =
-      !wide || !within || !added.length
-        ? undefined
-        : t(kept.length ? 'search.chrome.outside_place' : 'search.chrome.not_in_place', {
-            place: within.name,
-          })
+    const heads = wide && !!within && added.length > 0
+    // The band is short, and `aria-hidden`: "Outside Genova" alone names no rows. So the status
+    // line says it as a sentence instead. The not-found wording is already one.
+    const words = !heads ? undefined : t(bandKey(!!kept.length), { place: within.name })
+    const spoken = !heads ? undefined : t(spokenKey(!!kept.length), { place: within.name })
 
     if (kept.length) showRows(field.current, [...kept, ...added])
     headRow(field.current, kept.length, words)
-    setElsewhere(words)
+    setElsewhere(spoken)
     setLookup(none && !kept.length ? 'nothing' : 'rows')
   }
 

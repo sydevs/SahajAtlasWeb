@@ -351,7 +351,8 @@ describe('MapSearch — a place page’s search', () => {
       { id: 'venezia', band: 'search.chrome.outside_place:Genova' },
       { id: 'venezia-province', band: undefined },
     ])
-    expect(status()).toBe('search.chrome.outside_place:Genova')
+    // The band is a short fragment and `aria-hidden`, so the status line says it as a sentence.
+    expect(status()).toBe('search.a11y.outside_place:Genova')
   })
 
   it('heads nothing when the world adds no row of its own', () => {

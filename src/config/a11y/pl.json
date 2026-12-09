@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "Wyświetlono zajęć: %{shown} z %{total}",
+    "outside_place": "Niektóre wyniki znajdują się poza %{place}.",
     "dismiss_nearby_prompt": "Odrzuć"
   },
   "share": {

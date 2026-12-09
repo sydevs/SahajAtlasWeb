@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "Showing %{shown} of %{total} classes",
+    "outside_place": "Some results are from outside %{place}.",
     "dismiss_nearby_prompt": "Dismiss"
   },
   "share": {

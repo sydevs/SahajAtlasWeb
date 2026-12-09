@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "%{total} dersin %{shown} tanesi gösteriliyor",
+    "outside_place": "Bazı sonuçlar %{place} dışında.",
     "dismiss_nearby_prompt": "Yoksay"
   },
   "share": {

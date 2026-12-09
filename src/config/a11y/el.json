@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "Εμφανίζονται %{shown} από %{total} μαθήματα",
+    "outside_place": "Ορισμένα αποτελέσματα βρίσκονται εκτός %{place}.",
     "dismiss_nearby_prompt": "Απόρριψη"
   },
   "share": {

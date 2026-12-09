@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "Visualizzati %{shown} corsi su %{total}",
+    "outside_place": "Alcuni risultati si trovano fuori da %{place}.",
     "dismiss_nearby_prompt": "Chiudi"
   },
   "share": {

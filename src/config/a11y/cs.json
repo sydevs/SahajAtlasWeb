@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "Zobrazeno lekcí: %{shown} z %{total}",
+    "outside_place": "Některé výsledky jsou mimo %{place}.",
     "dismiss_nearby_prompt": "Skrýt"
   },
   "share": {
