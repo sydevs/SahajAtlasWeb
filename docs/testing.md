@@ -755,11 +755,11 @@ Seven things about it are deliberate:
   away.
 - **The keyboard walk starts from an anchor it focuses at the top of the body, and an empty walk
   is a finding** (#515). `document.body.focus()` is a no-op, so the walk used to start wherever
-  the page had put focus — Schedule-X's month agenda focuses its day cell on any attribute change
-  inside it, the audit's own stamping included, and `views--calendar` walked 0 of its 9 stops and
-  passed. A skipped Radix focus sentinel no longer spends one of the walk's presses either, which
-  had left `atoms--drawer` at 0 of 1. A walk that reaches none of a story's stops now fails as
-  `keyboard-walk`; a roving-tabindex group still ends one short of the count legitimately.
+  the page had put focus — a calendar grid's month agenda focused its day cell on any attribute
+  change inside it, the audit's own stamping included, and `views--calendar` walked 0 of its 9
+  stops and passed. A skipped Radix focus sentinel no longer spends one of the walk's presses
+  either, which had left `atoms--drawer` at 0 of 1. A walk that reaches none of a story's stops now
+  fails as `keyboard-walk`; a roving-tabindex group still ends one short of the count legitimately.
 - **It reads a BUILD, never `ladle serve`.** The dev server compiles a story when it is opened,
   so a story that failed to build would pass by never having been built. `--origin
 http://localhost:61000` points it at the dev server anyway, for the local fix loop only.
@@ -977,7 +977,7 @@ them rolled their own `readdirSync`, in three shapes that were not interchangeab
 would inherit whichever one its author copied.
 `sourceFiles()` (`src/test-support/source-tree.ts`) is the one walk now, with
 `readSource` / `readSourceWithoutComments` beside it and `parseSource`
-(`src/test-support/source-ast.ts`) for the three specs that parse. **A hand-rolled walk fails
+(`src/test-support/source-ast.ts`) for the specs that parse. **A hand-rolled walk fails
 `pnpm lint`**: `no-restricted-imports` in `eslint.config.js` bans `readdirSync` from `node:fs` and `fs`
 everywhere under `src/` but `test-support/`, so regrowth is caught at the import instead of by a
 grep nobody runs. `importNames` is what leaves a spec's single-file `readFileSync` alone.
