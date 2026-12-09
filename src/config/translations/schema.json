@@ -466,7 +466,7 @@
             "label": {
               "type": "string",
               "default": "Place",
-              "description": "Heading of the place question in the filters, and the name of the button above the map that shows the place."
+              "description": "Heading of the place question in the filters. It is also the screen-reader prefix before the place name on the filter button that shows the place — the button itself reads as the place's own name."
             }
           },
           "additionalProperties": false
