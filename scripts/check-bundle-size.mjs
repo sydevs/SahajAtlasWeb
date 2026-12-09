@@ -614,8 +614,11 @@ function main() {
   }
 
   const over = graphs.filter((g) => g.over)
-  const under = graphs.filter((g) => g.under)
   const stale = graphs.filter((g) => g.stale)
+  // `under`'s advice prints in the report, which is above the stale exit, so a
+  // stale graph would collect "lower BUDGET_KIB" off a column the same report
+  // calls wrong. `over` reaches only an annotate the stale exit precedes.
+  const under = graphs.filter((g) => g.under && !g.stale)
   const moved = (list) =>
     list.map((g) => `${g.name} was measured at ${g.gapChunks}, emits ${g.chunks}`).join('; ')
   // Each graph carries its own budget: two graphs can fail against different ones.
@@ -641,8 +644,8 @@ function main() {
 
   report(lines)
 
-  // First of the three: a graph pushed over by a stale gap would collect the
-  // advice to raise its budget, and one held under it the advice to lower it.
+  // First of the three: a graph pushed over by a stale gap would otherwise
+  // collect the advice to raise its budget.
   if (stale.length) {
     annotate(
       'error',
