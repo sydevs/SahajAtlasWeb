@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 
 import { EventsList } from './EventsList'
@@ -18,6 +18,7 @@ import {
   hiddenInPerson,
   ignoringRegion,
   placeName,
+  indexRegions,
   revealKey,
   revealRows,
   searchedPlaceName,
@@ -29,7 +30,7 @@ import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
 import { useReveal } from '@/hooks/use-reveal'
 import { useSearchCountry } from '@/hooks/use-search-country'
-import { eventsQuery } from '@/config/api'
+import { eventsQuery, regionsQuery } from '@/config/api'
 
 export interface DynamicEventsListProps {
   latitude: number
@@ -100,15 +101,24 @@ export function DynamicEventsList({
   // count stays at one page.
   const revealed = shown > DEFAULT_REVEAL || showAll
 
+  const scope = useFilterScope(filters)
   // The in-person classes around the searched place that the filters hide, by the same nearby
   // rule as the list. Without a searched place there is no area to speak of.
-  const scope = useFilterScope(filters)
   const hidden = useMemo(
     () =>
       hasSearchCenter && scope && hasActiveFilters(ignoringRegion(filters))
         ? hiddenInPerson(scope, filters)
         : 0,
     [hasSearchCenter, scope, filters],
+  )
+
+  // The region the filter narrows to: each row leaves out it and the regions above it, as that
+  // region's own page does. Cache-only, since `eventsQuery` has already read the tree.
+  const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
+  const listedUnder = useMemo(
+    () =>
+      filters.region && regions ? indexRegions(regions).bySlug.get(filters.region)?.id : undefined,
+    [regions, filters.region],
   )
 
   const listRef = useRef<HTMLDivElement>(null)
@@ -157,7 +167,12 @@ export function DynamicEventsList({
         {rows.length === 0 ? (
           <EmptyResults nearbyKm={more === 'farther' ? nearbyKm : undefined} />
         ) : (
-          <EventsList events={rows} searchedPlace={searchedPlace} showDistance={hasSearchCenter} />
+          <EventsList
+            events={rows}
+            listedUnder={listedUnder}
+            searchedPlace={searchedPlace}
+            showDistance={hasSearchCenter}
+          />
         )}
       </div>
       {rows.length > 0 && hidden > 0 && <FilterNotice count={hidden} kind="hidden" />}

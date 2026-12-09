@@ -28,14 +28,22 @@ const makeEvent = (opts: {
   endTime?: string | null
   regionName?: string | null
   locality?: string | null
+  venue?: string | null
+  street?: string | null
+  inactive?: boolean
   occurrences: DateTime[]
 }): CalendarSourceEvent => ({
   id: opts.id ?? 1,
   title: opts.title ?? 'Meditation',
   path: opts.path ?? '/1',
   eventType: opts.eventType ?? 'offline',
-  regionName: opts.regionName ?? null,
-  locality: opts.locality ?? null,
+  region: opts.regionName ? { name: opts.regionName } : null,
+  address: {
+    city: opts.locality ?? null,
+    venueName: opts.venue ?? null,
+    street: opts.street ?? null,
+  },
+  inactive: opts.inactive,
   schedule: {
     firstDate: opts.occurrences[0]?.toJSDate() ?? new Date('2026-01-01T00:00:00Z'),
     firstDate_tz: opts.zone === undefined ? 'Asia/Kolkata' : opts.zone,
@@ -182,10 +190,74 @@ describe('eventsToCalendarEntries', () => {
     expect(entry).toMatchObject({ name: 'Harrogate', place: undefined })
   })
 
+  it('names the street, but not for an inactive listing, which stands for its town', () => {
+    const evt = (inactive: boolean) =>
+      makeEvent({
+        locality: 'Harrogate',
+        street: '12 High St',
+        inactive,
+        occurrences: [at('UTC', '2026-07-06T09:30')],
+      })
+    const [listed, inactive] = eventsToCalendarEntries(
+      [evt(false), evt(true)],
+      DEFAULT_FILTERS,
+      RANGE,
+    )
+
+    expect(listed.place).toBe('12 High St, Harrogate')
+    expect(inactive.place).toBe('Harrogate')
+  })
+
+  it('leaves out the place the calendar is scoped to and those above it', () => {
+    const evt = {
+      ...makeEvent({
+        locality: 'Leeds',
+        street: '1 Park Row',
+        occurrences: [at('UTC', '2026-07-06T09:30')],
+      }),
+      ancestry: [
+        { id: 3, level: 'city' as const, name: 'Leeds' },
+        { id: 2, level: 'region' as const, name: 'North of England' },
+        { id: 1, level: 'country' as const, name: 'UK', isoCode: 'GB' },
+      ],
+    }
+    const place = (listedUnder?: number) =>
+      eventsToCalendarEntries([evt], DEFAULT_FILTERS, { ...RANGE, listedUnder })[0].place
+
+    expect(place()).toBe('1 Park Row, Leeds, North of England, UK')
+    expect(place(2)).toBe('1 Park Row, Leeds')
+  })
+
   it('recases a town typed all in capitals', () => {
     const evt = makeEvent({ locality: 'HARROGATE', occurrences: [at('UTC', '2026-07-06T09:30')] })
 
     expect(eventsToCalendarEntries([evt], DEFAULT_FILTERS, RANGE)[0].place).toBe('Harrogate')
+  })
+
+  it('recases the building and the street a host types, leaving a curated name alone', () => {
+    const place = (parts: { venue?: string; street?: string }) =>
+      eventsToCalendarEntries(
+        [
+          {
+            ...makeEvent({
+              ...parts,
+              locality: 'HARROGATE',
+              occurrences: [at('UTC', '2026-07-06T09:30')],
+            }),
+            ancestry: [
+              { id: 3, level: 'city' as const, name: 'Harrogate' },
+              { id: 2, level: 'region' as const, name: 'NORTH OF ENGLAND' },
+            ],
+          },
+        ],
+        DEFAULT_FILTERS,
+        RANGE,
+      )[0].place
+
+    expect(place({ venue: 'THE QUAKER MEETING HOUSE', street: '12 HIGH ST' })).toBe(
+      'The Quaker Meeting House, Harrogate, NORTH OF ENGLAND',
+    )
+    expect(place({ street: '12 HIGH ST' })).toBe('12 High St, Harrogate, NORTH OF ENGLAND')
   })
 
   it('builds the online end time from the event-local endTime (converted, not applied in the viewer zone)', () => {

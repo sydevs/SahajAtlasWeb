@@ -77,8 +77,9 @@ function useSetCalendarView() {
   }
 }
 
-// The place the calendar is scoped to: its name from the one naming rule, and the route to its
-// own list, which is a different question from what it is called. The node answers both, so this
+// The place the calendar is scoped to: its name from the one naming rule, the route to its own
+// list, which is a different question from what it is called, and its id, which the entries'
+// places leave out with the regions above it. The node answers all three, so this
 // calls the rule rather than `usePlaceName`, which would read the same tree a second time.
 function usePlace(slug: string | null) {
   const { countryName } = useLocale()
@@ -88,6 +89,7 @@ function usePlace(slug: string | null) {
   return {
     name: slug ? slugPlaceName(slug, node, countryName) : undefined,
     path: node ? regionRoute(node) : '/',
+    id: node?.id,
   }
 }
 
@@ -314,7 +316,8 @@ function CalendarBody({
   week: CalendarWindow
 }) {
   const { t } = useTranslation()
-  const { locale, formatLocale, formatRegion } = useLocale()
+  const { locale, formatLocale, formatRegion, countryName } = useLocale()
+  const listedUnder = usePlace(filters.region).id
   const isWide = useIsWideWidget()
   const focused = useFocusedDate()
   const setView = useSetCalendarView()
@@ -332,9 +335,9 @@ function CalendarBody({
   // Keyed on the filters' string form, so a page of the Week does not expand the whole feed again.
   const shownKey = filtersKey(filters)
   const entries = useMemo(
-    () => eventsToCalendarEntries(source, filters),
+    () => eventsToCalendarEntries(source, filters, { countryName, listedUnder }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `shownKey` stands in for the filters it is built from.
-    [source, shownKey],
+    [source, shownKey, countryName, listedUnder],
   )
   // The days on screen: the Week's seven, or the Month's month.
   const onScreen = (day: string) =>

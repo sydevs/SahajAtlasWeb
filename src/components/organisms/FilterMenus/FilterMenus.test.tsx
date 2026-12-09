@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
 import { FilterMenus, FilterSideButton, FilterSidePanel } from './FilterMenus'
@@ -15,10 +16,19 @@ const MIXED = [{ eventType: 'online' }, { eventType: 'offline' }]
 const state = vi.hoisted(() => ({
   filters: {} as EventFilters,
   scope: undefined as unknown,
+  answered: false,
 }))
 
 vi.mock('@/hooks/use-filter-editor', () => ({
-  useFilterEditor: () => ({ filters: state.filters, write() {}, clear() {} }),
+  useFilterEditor: () => ({
+    filters: state.filters,
+    write() {},
+    clear() {},
+    answers: state.answered ? state.filters : { ...state.filters, region: null },
+  }),
+}))
+vi.mock('@/hooks/use-place-name', () => ({
+  usePlaceName: (slug: string | null) => (slug === 'london' ? 'London' : undefined),
 }))
 vi.mock('@/hooks/use-filters', () => ({ useEventFilters: () => state.filters }))
 vi.mock('@/hooks/use-locale', () => ({
@@ -37,12 +47,16 @@ vi.mock('@/hooks/use-filter-counts', () => ({
 
 const render = (
   value: Partial<EventFilters> = {},
-  { scope = MIXED as unknown } = {},
+  { scope = MIXED as unknown, answered = false } = {},
   variant: 'inline' | 'floating' = 'floating',
 ) => {
-  Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope })
+  Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope, answered })
 
-  return renderToStaticMarkup(<FilterMenus variant={variant} />)
+  return renderToStaticMarkup(
+    <MemoryRouter>
+      <FilterMenus variant={variant} />
+    </MemoryRouter>,
+  )
 }
 
 const buttons = (html: string) => html.match(/<button[^>]*>.*?<\/button>/g) ?? []
@@ -82,6 +96,37 @@ describe('FilterMenus — Tuesday evening, online', () => {
 
   it('says the question before the answer to a screen reader', () => {
     expect(when).toMatch(/<span class="sr-only">filters\.when\.label: <\/span>Tue · /)
+  })
+})
+
+describe('FilterMenus — results narrowed to a place', () => {
+  const text = (html: string) => buttons(html).map((button) => button.replace(/<[^>]+>/g, ''))
+
+  it('leads the row with the place as a pressed toggle, as Online is, not a menu', () => {
+    const [, place] = buttons(render({ region: 'london' }, { answered: true }))
+
+    expect(place).toMatch(/<span class="sr-only">filters\.place\.label: <\/span>London/)
+    expect(place).toContain('aria-pressed="true"')
+    expect(place).toContain('data-state="checked"')
+    expect(place).not.toContain('aria-haspopup')
+    expect(filled(place)).toBe(true)
+  })
+
+  // The place is an answer here, so it alone brings Clear, ahead of it.
+  it('brings Clear, as any answer does', () => {
+    expect(text(render({ region: 'london' }, { answered: true }))).toEqual([
+      '',
+      'filters.place.label: London',
+      'common.format.online',
+      'filters.when.label',
+    ])
+  })
+
+  it('is left out where the place is the page’s own', () => {
+    expect(text(render({ region: 'london' }))).toEqual([
+      'common.format.online',
+      'filters.when.label',
+    ])
   })
 })
 
@@ -168,7 +213,11 @@ describe('FilterMenus — the inline toolbar', () => {
   // What shows, past the hidden copy of the row that measures whether it fits.
   const shown = (collapse: boolean) => {
     Object.assign(state, { filters: DEFAULT_FILTERS, scope: MIXED })
-    const html = renderToStaticMarkup(<FilterMenus fit collapse={collapse} />)
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <FilterMenus fit collapse={collapse} />
+      </MemoryRouter>,
+    )
     const probeEnd = '</div></div></div>'
 
     return html.slice(html.indexOf(probeEnd) + probeEnd.length)
@@ -186,11 +235,33 @@ describe('FilterMenus — the inline toolbar', () => {
 })
 
 describe('FilterSidePanel — open beside the list', () => {
-  const side = (value: Partial<EventFilters> = {}) => {
-    Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope: MIXED })
+  const side = (value: Partial<EventFilters> = {}, answered = false) => {
+    Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope: MIXED, answered })
 
-    return renderToStaticMarkup(<FilterSidePanel />)
+    return renderToStaticMarkup(
+      <MemoryRouter>
+        <FilterSidePanel />
+      </MemoryRouter>,
+    )
   }
+
+  it('leads with a place the results were narrowed to, pressed, so it can be let go', () => {
+    const html = side({ region: 'london' }, true)
+    const place = html.indexOf('filters.place.label')
+
+    expect(place).toBeGreaterThan(-1)
+    expect(place).toBeLessThan(html.indexOf('filters.format.label'))
+    expect(html).toMatch(/aria-checked="true"[^>]*>.*?London/)
+  })
+
+  it('asks nothing of a place that is the page’s own', () => {
+    expect(side({ region: 'london' })).not.toContain('filters.place.label')
+  })
+
+  it('offers Clear for the place alone where it is an answer, and none for the page’s own', () => {
+    expect(buttons(side({ region: 'london' }, true)).join()).toContain('filters.chrome.clear<')
+    expect(buttons(side({ region: 'london' })).join()).not.toContain('filters.chrome.clear<')
+  })
 
   it('asks every question at once, under its name, with no foot while nothing is chosen', () => {
     const html = side()
@@ -218,7 +289,11 @@ describe('FilterSidePanel — open beside the list', () => {
   // A bare "Hide" would not say what goes.
   it('names its Hide by the word on it and the panel it hides', () => {
     Object.assign(state, { filters: DEFAULT_FILTERS, scope: MIXED })
-    const html = renderToStaticMarkup(<FilterSidePanel onHide={() => {}} />)
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <FilterSidePanel onHide={() => {}} />
+      </MemoryRouter>,
+    )
     const title = html.match(/<aside aria-labelledby="([^"]+)"/)?.[1]
     const hide = buttons(html).find((button) => button.includes('filters.chrome.hide'))
 
@@ -228,8 +303,8 @@ describe('FilterSidePanel — open beside the list', () => {
 })
 
 describe('FilterSideButton — the folded panel', () => {
-  const button = (value: Partial<EventFilters> = {}) => {
-    Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope: MIXED })
+  const button = (value: Partial<EventFilters> = {}, answered = false) => {
+    Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope: MIXED, answered })
 
     return renderToStaticMarkup(<FilterSideButton onShow={() => {}} />)
   }
@@ -242,5 +317,9 @@ describe('FilterSideButton — the folded panel', () => {
   // The place a list is scoped to is the place search's answer, which no filter asks.
   it('does not count the place', () => {
     expect(button({ format: 'offline', region: 'gb' })).toContain('filters.chrome.title (1)')
+  })
+
+  it('counts a place the results were narrowed to, which the panel takes back', () => {
+    expect(button({ format: 'offline', region: 'gb' }, true)).toContain('filters.chrome.title (2)')
   })
 })

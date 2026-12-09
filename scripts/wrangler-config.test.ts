@@ -164,6 +164,14 @@ describe('the targets', () => {
     expect(PACKAGE.scripts.build).not.toContain('_redirects')
   })
 
+  // `pnpm size`, `pnpm assert:maps` and `pnpm check:wrangler` each read `dist/`, and each must
+  // read this commit's own output rather than a mixture of releases — so the carry belongs to
+  // `build:worker` alone (#651). Only prose held this pairing, in four places.
+  it('carries the previous release in `build:worker`, never in `build`', () => {
+    expect(PACKAGE.scripts['build:worker']).toContain('carry-release-assets.mjs')
+    expect(PACKAGE.scripts.build).not.toContain('carry-release-assets')
+  })
+
   // GitHub's runners and macOS pass SWC's cache-root ancestor check, so nothing but the Workers
   // build image would notice this prefix going missing (#405).
   it('lets Ladle load SWC on Workers Builds only', () => {

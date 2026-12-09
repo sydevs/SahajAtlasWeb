@@ -40,9 +40,10 @@ const Row = ({ variant, children }: { variant?: string; children: ReactNode }) =
 /**
  * FilterMenus — the filters on a computer: Online, pressed to show only online classes, then When
  * and Language, each opening a small menu with the same questions and live counts as the phone's
- * filters. Where is the place search's question, so no button asks it. They read and write the
- * URL, and every tap applies at once. The row is right-aligned, and Clear (an ×, named "Clear
- * filters") leads it once anything is chosen, so its arrival moves nothing already there.
+ * filters. Where is the place search's question, so no button asks it, except to take back a place
+ * the results were narrowed to. They read and write the URL, and every tap applies at once. The row
+ * is right-aligned, and Clear (an ×, named "Clear filters") leads it once anything is chosen, so
+ * its arrival moves nothing already there.
  *
  * Each row below sits at its own address, so each is live. A set that matches nothing is not the
  * menus' to explain: the list of classes says so, with the way out (`FilterNotice`).
@@ -127,7 +128,26 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="The calendar's buttons are the same, over its own place."
+        description="Results narrowed to a place, as a place page's filters open them: the place leads the row as a pressed toggle, as Online does, and pressing it takes the place back, leaving it offered until the visitor leaves the results or searches another place. Clear takes it too, unlike a place page's own place. The side panel leads with a Place question that does the same and lingers the same way."
+        title="Results narrowed to a place"
+      >
+        <div className="flex flex-col gap-4">
+          <Example path="/search?region=gb&days=2" />
+          <StoryAddress path="/search?region=gb&days=2">
+            <div className="flex flex-wrap items-start gap-6">
+              <div className="w-[240px]">
+                <FilterSidePanel />
+              </div>
+              <div className="rounded-lg bg-gray-4 p-4">
+                <FilterSideButton onShow={() => {}} />
+              </div>
+            </div>
+          </StoryAddress>
+        </div>
+      </StorySection>
+
+      <StorySection
+        description="The calendar's buttons are the same, over its own place, which is its title rather than a button."
         title="On the calendar"
       >
         <Example path="/calendar?region=gb" />

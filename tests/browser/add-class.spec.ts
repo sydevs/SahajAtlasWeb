@@ -144,8 +144,13 @@ test.describe('on a map-less embed', () => {
     await address.press('Enter')
 
     // The card reads the STREET ADDRESS, never the building: Mapbox allows storing only what a
-    // permanent Geocoding lookup answered.
-    await expect(atlas.getByText('16 Ramsden Road, London SW12 9BS, United Kingdom')).toBeVisible()
+    // permanent Geocoding lookup answered. Read off the address field itself, since the listing's
+    // preview below repeats the address under the building, as the class page will (#645).
+    await expect(
+      atlas
+        .getByRole('group', { name: en.submit.where.venue_address_label })
+        .getByText('16 Ramsden Road, London SW12 9BS, United Kingdom'),
+    ).toBeVisible()
     // The name the visitor picked it by fills "Name of the building", which they can still edit
     // (owner decision, #601).
     await expect(atlas.getByLabel(new RegExp(en.submit.where.venue_name_label))).toHaveValue(

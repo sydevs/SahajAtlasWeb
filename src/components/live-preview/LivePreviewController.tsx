@@ -10,7 +10,7 @@ import { SERVER_ORIGIN, populateHandler } from './populate'
 import { useLivePreviewRouteLock } from './route-lock'
 import { SubmissionLivePreview } from './SubmissionLivePreview'
 
-import { eventQuery, regionQuery } from '@/config/api'
+import { eventQuery, regionQuery, regionsQuery } from '@/config/api'
 import { shapeEventDoc } from '@/config/api/fetch'
 import livePreview, { documentPreviewActive } from '@/config/live-preview/protocol'
 import { useLocale } from '@/hooks/use-locale'
@@ -61,7 +61,10 @@ function useLivePreviewLinkGuard(): void {
  * rather than inline effects so the node lane can drive them against a real `QueryClient`.
  */
 export function writeEventEdit(queryClient: QueryClient, locale: string, doc: EventDoc): void {
-  queryClient.setQueryData(eventQuery(doc.id, locale).queryKey, shapeEventDoc(doc))
+  queryClient.setQueryData(
+    eventQuery(doc.id, locale).queryKey,
+    shapeEventDoc(doc, queryClient.getQueryData(regionsQuery().queryKey)),
+  )
 }
 
 /**

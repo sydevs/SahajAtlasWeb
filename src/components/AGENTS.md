@@ -671,7 +671,7 @@ replaces the other.
 cannot see and nothing moves on a desktop. A drawn `pointer-coarse:` size asks the same query:
 `globals.css` redefines Tailwind's variant, whose built-in asks `(pointer: coarse)` alone (#512),
 and `focus-ring.test.ts` holds the two together. `touch-target` needs `relative` beside it, and
-three things defeat it:
+four things defeat it:
 
 - **`overflow: hidden` clips it**, so a `truncate` on the control itself takes the area away and
   leaves the class in the DOM saying nothing. Put `truncate` on an inner span.
@@ -682,6 +682,10 @@ three things defeat it:
   one, so both controls measure short. Controls that sit flush — the toggle group's items — are
   drawn at 44px instead, and rows that sit close get `pointer-coarse:` spacing. The gate
   measures the result by hit test, so neither fix can be assumed from the class list.
+- **A scrolling box's edge clips it too**, so the first control in a scrolled body loses the
+  `::after`'s overhang above it ((44 − its height) / 2) and the last loses it below. Pad the
+  body's top or bottom `pointer-coarse:` (FilterMenus' `FilterPanel`, whose Place question leads
+  with a Clear, #645).
 
 ⚠ **Join the classes with `tv()`, never `clsx`, wherever a caller may pass its own position.**
 `relative` is later than `absolute` and `fixed` in Tailwind's own order, so a joined list wins

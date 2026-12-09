@@ -388,6 +388,11 @@ jobs:
       # returning (#280, #295, #283). #252 planned to bring it back, then withdrew that step and
       # closed, so no ticket plans it today.
       #
+      # ⚠ `build:worker` also runs the release-asset carry against production (#651), so the
+      # preview this job publishes holds the chunks production's current release serves and
+      # `release-assets.smoke.test.ts` has something to read. The gate job's `pnpm build` must
+      # stay as it is: `pnpm size` and `assert:maps` read this commit's own output alone.
+      #
       # `VITE_SENTRY_DSN` is here because `tests/smoke/boot-origins.smoke.test.ts` FAILS when an
       # origin pattern finds nothing, and the DSN is one of its two (#232). The API key and the
       # Mapbox token are what make the preview render the world list keyless, rather than the

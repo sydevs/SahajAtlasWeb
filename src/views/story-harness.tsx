@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Client } from '@/types'
+import type { Client, Event } from '@/types'
 
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
@@ -18,7 +18,7 @@ import { useApproxLocation } from '@/config/store'
 import { setFrame } from '@/lib/overlay'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { mockErrors, mockNotFound } from '@/mocks/errors'
-import { parentOf } from '@/lib/shape'
+import { indexRegions, parentOf, placeAncestry } from '@/lib/shape'
 import { mockApproxLocation, mockGeojson, mockRegionNodes } from '@/mocks/regions'
 import { MapLayer, MapProviders } from '@/views/FullInterface'
 import {
@@ -397,3 +397,11 @@ function ExpandedForm({ path, children }: { path: string; children: ReactNode })
     </div>
   )
 }
+
+/** A class as `getEvent` reads it over the stories' region tree, its state and country named. */
+export const placedEvent = (event: Event): Event => ({
+  ...event,
+  ancestry: event.region
+    ? placeAncestry(indexRegions(mockRegionNodes), event.region.id)
+    : undefined,
+})

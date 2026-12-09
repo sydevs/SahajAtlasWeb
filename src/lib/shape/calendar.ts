@@ -5,10 +5,11 @@ import { DateTime } from 'luxon'
 import {
   DEFAULT_DURATION,
   eventTimeZone,
-  localityName,
+  hasApproximatePlace,
   scheduleTimeZone,
   withEndTime,
 } from './event'
+import { type PlaceParts, type PlaceableEvent, listPlaceLine, placeParts } from './place-line'
 import { type EventFilters, dateFloor, occurrenceMatchesFilters } from './filters'
 import { isDate } from './iso'
 import { WEEK_PARAM } from './calendar-view'
@@ -21,23 +22,20 @@ import { WEEK_PARAM } from './calendar-view'
  */
 
 /** The minimal event shape the expansion reads (a feed event + its joined title/route). */
-export type CalendarSourceEvent = {
+export type CalendarSourceEvent = PlaceableEvent & {
   id: number
+  inactive?: boolean | null
   title: string
   /** Route to the event (drives the EventView navigation on click). */
   path: string
   eventType: EventType
   schedule?: EventSchedule | null
-  /** The event's parent region name — where it is when it has no address. */
-  regionName?: string | null
-  /** The event's locality (address city) — where it is. */
-  locality?: string | null
 }
 
 /**
- * A town typed all in capitals ("HARROGATE") reads as shouting beside the rest, so it is recased.
+ * A place typed all in capitals ("HARROGATE") reads as shouting beside the rest, so it is recased.
  * Any other name keeps the case it was given ("McLean"), and so does one of three letters or
- * fewer, which is likelier an abbreviation ("NYC") than a town.
+ * fewer, which is likelier an abbreviation ("NYC") than a place.
  */
 export const tidyPlaceCase = (name: string): string =>
   name !== name.toUpperCase() || name.length <= 3
@@ -50,12 +48,23 @@ export const tidyPlaceCase = (name: string): string =>
           (_, before: string, letter: string) => before + letter.toUpperCase(),
         )
 
+/**
+ * The parts a host types, recased. The state and the country are curated region names, so they
+ * keep theirs.
+ */
+const tidyPlaceParts = (parts: PlaceParts): PlaceParts => ({
+  ...parts,
+  building: parts.building && tidyPlaceCase(parts.building),
+  street: parts.street && tidyPlaceCase(parts.street),
+  town: parts.town && tidyPlaceCase(parts.town),
+})
+
 /** One occurrence, as the wall clock of its display zone (`YYYY-MM-DD HH:mm`, no zone). */
 export type CalendarEntry = {
   /** Unique per occurrence: `${eventId}-${startMillis}`. */
   id: string
   name: string
-  /** The town it is in, left out where the name already is the place. */
+  /** Where it is, as a list row says it, left out where the name already is the place. */
   place?: string
   start: string
   end: string
@@ -90,7 +99,15 @@ export const entryTime = (at: string): DateTime =>
 export const eventsToCalendarEntries = (
   events: CalendarSourceEvent[],
   filters: EventFilters,
-  opts?: { from?: DateTime; to?: DateTime; today?: string },
+  opts?: {
+    from?: DateTime
+    to?: DateTime
+    today?: string
+    /** The visitor's own name for a country. */
+    countryName?: (code: string) => string | undefined
+    /** The region the calendar is scoped to, whose own name and those above it its title says. */
+    listedUnder?: number
+  },
 ): CalendarEntry[] => {
   const from = opts?.from ?? DateTime.now().startOf('day')
   const to = opts?.to ?? from.plus({ months: 12 })
@@ -110,8 +127,11 @@ export const eventsToCalendarEntries = (
     const eventZone = event.schedule ? scheduleTimeZone(event.schedule) : 'UTC'
     const endTime = event.schedule?.endTime
     const online = event.eventType === 'online'
-    const where = localityName(event.locality, event.regionName)
-    const place = where ? tidyPlaceCase(where) : undefined
+    const parts = placeParts(event, opts?.countryName, {
+      listedUnder: opts?.listedUnder,
+      approximate: hasApproximatePlace(event),
+    })
+    const place = listPlaceLine(tidyPlaceParts(parts)) || undefined
     const title = event.title.trim()
     const name = title || place || ''
 

@@ -22,4 +22,10 @@ describe('DynamicEventsList', () => {
     expect(source.match(/sortEvents\(/g)).toHaveLength(1)
     expect(source).toContain('sortEvents(events,languageCode)')
   })
+
+  // A row under the region filter reads as it does on that region's own page.
+  it('scopes each row to the region the filter narrows to', () => {
+    expect(source).toContain('indexRegions(regions).bySlug.get(filters.region)?.id')
+    expect(source).toContain('listedUnder={listedUnder}')
+  })
 })

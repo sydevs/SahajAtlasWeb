@@ -10,6 +10,7 @@ import {
   climbDestination,
   loneClassExit,
   pageRegion,
+  regionIsAnswer,
   passablePlaces,
   sameRoute,
 } from './navigation'
@@ -314,6 +315,20 @@ describe('pageRegion', () => {
     expect(pageRegion('/search/filters')).toBeNull()
     expect(pageRegion('/calendar/filters')).toBeNull()
     expect(pageRegion('/gb/london/507/filters')).toBeNull()
+  })
+})
+
+describe('regionIsAnswer', () => {
+  it('is the search results’ answer, and the filters’ over them', () => {
+    expect(regionIsAnswer('/search')).toBe(true)
+    expect(regionIsAnswer('/search/filters')).toBe(true)
+  })
+
+  it('is the page’s own place on a place page and its calendar', () => {
+    expect(regionIsAnswer('/gb/london')).toBe(false)
+    expect(regionIsAnswer('/gb/london/filters')).toBe(false)
+    expect(regionIsAnswer('/calendar')).toBe(false)
+    expect(regionIsAnswer('/calendar/week/filters')).toBe(false)
   })
 })
 

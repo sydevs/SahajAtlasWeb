@@ -1,5 +1,5 @@
 ---
-description: Deploy topology (Cloudflare Workers), the `public/` deploy files, the source-map policy, the deploy-side CI gates, and the rollback runbook.
+description: Deploy topology (Cloudflare Workers), the `public/` deploy files, the source-map policy, version skew and the asset carry, the deploy-side CI gates, and the rollback runbook.
 paths:
   - 'public/_headers'
   - 'public/_redirects'
@@ -7,6 +7,8 @@ paths:
   - 'wrangler*.jsonc'
   - 'vite.config.ts'
   - 'scripts/_wrangler-config.mjs'
+  - 'scripts/carry-release-assets.mjs'
+  - 'scripts/carry-release-assets.test.ts'
   - 'scripts/assert-no-sourcemaps.mjs'
   - 'scripts/assert-no-sourcemaps.test.ts'
   - 'scripts/deploy-headers.test.ts'
@@ -91,7 +93,7 @@ Two deploy files live in `public/`, copied into both build outputs, and both gov
 
 - **`_headers`** — one site-wide `/*` rule carrying CORS (#91: a font always fetches in CORS
   mode) and `X-Robots-Tag: noindex` (#106), plus `Cache-Control` on `/assets/*`, on the country-flag
-  `/flags/*` (built from the pinned `circle-flags` package by `scripts/circle-flags.mjs`), and on the three unhashed entry files (#148). The `/locales/*` rule went with the
+  `/flags/*` (built from the pinned `circle-flags` package by `scripts/circle-flags.mjs`), on the three unhashed entry files (#148), and on `/release-assets.json` (§ "Version skew" below). The `/locales/*` rule went with the
   bundles in #198. ⚠ **`/flags/*` takes a month, not `/assets/*`'s immutable year**: a flag SVG
   carries no content hash, so a flag from a bumped `circle-flags` version ships under the same URL and an immutable
   response could never be replaced.
@@ -213,6 +215,76 @@ check proves the two address lines on every full-lane pull request. It proves no
 signatures, which only a live failure prints, so `scripts/ci-workflows.test.ts` reds a bump instead
 and the recorded failure logs are re-recorded against the new version.
 
+## Version skew: each release carries the one before it
+
+**A Workers version serves only its own static assets.** A host page that was open when a deploy
+landed still runs the old `embed.js`, so every lazy chunk it asks for afterwards — the calendar,
+the event details, registration, share, the map library — names a hash the new version does not
+hold. `assets.not_found_handling` answers the SPA shell, the import fails, and that part of the
+widget shows its error panel until the visitor reloads. `main` deploys several times a day, so
+any page open across one of those deploys was exposed. Cloudflare calls this version skew and
+documents the fix for every static-assets site:
+https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/
+
+`scripts/carry-release-assets.mjs` is that fix, and five things about it are deliberate:
+
+- **`pnpm build:worker` runs it, and `pnpm build` does not.** `pnpm size`, `pnpm assert:maps` and
+  `pnpm check:wrangler` each read `dist/`, and each must keep reading this commit's own output
+  rather than a mixture of releases. `ci.yml`'s gate job builds with `pnpm build`; its preview
+  job builds with `pnpm build:worker`, so every pull request runs the carry against production.
+- **`/release-assets.json` is the handover**, at the output root, listing every `/assets/*` path
+  the version serves with the date of the newest release that emitted it. The next build reads it
+  off the deploy to decide what to carry, so `public/_headers` gives it
+  `max-age=0, must-revalidate`; under `/assets/*` it would be immutable for a year.
+  ⚠ **The date is not when a file FIRST shipped** — `manifestFor` holds why.
+- **The window is `RETENTION_DAYS` in the script.** It bounds the asset set a version has
+  to hold, and a page open for longer than it is accepted as lost.
+- **Neither read trusts a 200.** A path the version does not hold answers the SPA shell with
+  `200 text/html`, so the manifest read parses, and each file read refuses a `text/html` answer.
+  Without that, a release would write an HTML page over a chunk name and deploy a file that is
+  broken rather than absent. The first release of the file reads exactly that shell, because
+  production had no manifest to answer with.
+- **It never fails a deploy, and cannot hang one.** An unreachable origin, a missing manifest or
+  a file that will not download leaves the build as `pnpm build` wrote it, with a warning naming
+  the cause. ⚠ A **stalled** origin is the failure warn-and-ship cannot catch, because nothing is
+  thrown, so each read carries a deadline and the carry as a whole a wall-clock budget. Shipping
+  a fix for skew matters more than carrying.
+
+**What carrying does not cover.** Five things, and the first two are what a reader of the bullets
+above would otherwise assume away:
+
+- **A build reads live production, not the release it replaces.** Two deploys close together, or a
+  queued Workers build, can both read the same predecessor's manifest — so the middle release's
+  own new chunks are listed by nobody and carried by nobody. It is likeliest on the busiest days,
+  which are the days this is for.
+- **A build that cannot read the manifest forgets the whole retired set, not just its own carry.**
+  The manifest it writes names its own files alone, and the files it did not carry are already
+  un-deployed, so one blip costs the chain rather than one release. This repo has measured a fresh
+  version answering 500 for files it holds (`docs/testing.md` § "A fresh version can 5xx for its
+  own assets"), so it is not hypothetical. Both of these want the carry source to live outside the
+  artifact being replaced — an R2 bucket or a CI store, keyed per release.
+- **A browser that already failed a chunk request holds the shell under that URL for a year.**
+  `/assets/*` is `immutable`, and the fallback is served under the chunk's own URL, so that one
+  cached answer cannot be replaced by carrying or by anything else. It costs only the page that
+  failed, whose next load asks for the new release's names.
+- **The few seconds after a deploy in which edge locations serve two versions, in the other
+  direction:** a page loads the new `embed.js` and its chunk request reaches a location still on
+  the old version. Cloudflare's version-affinity and gradual-deployment options target that, and
+  this repo takes neither (#643 handles the same window in the smoke lane, with a confirming
+  second read).
+- **The unhashed entry files**, which are mutable and revalidated — `public/_headers` owns that
+  half (#148).
+
+**The alternative #651 settled against**, recorded so it is not re-proposed as new: a
+`vite:preloadError` listener that reloads the widget once. It covers every case above, at the cost
+of an automatic reload losing an in-flight registration draft. The owner chose carrying on
+2026-12-08. The two are complements rather than alternatives, so that handler is still the
+backstop for this list.
+
+**Where it is checked.** `scripts/carry-release-assets.test.ts` holds the arithmetic and the
+manifest's `public/_headers` pairing (#148); `tests/smoke/release-assets.smoke.test.ts` and
+`cache-headers.smoke.test.ts` hold the deploy half.
+
 ## Rolling production back
 
 ⚠ **Not rehearsed.** These steps are read off Cloudflare's documentation as of 2026-11-19 and off
@@ -280,8 +352,9 @@ change to reach every location. After that, `public/_headers` decides what a bro
   `public, max-age=0, must-revalidate`. Read it off the live response all the same: #148 was a
   default nobody had read.
 
-A page that was already open keeps running the faulty build until it reloads. It can fail to load
-a further chunk meanwhile, because the restored version does not hold the faulty build's files.
+A rollback is not covered. The version it restores holds its own files and its predecessor's,
+never the faulty build's, so a page loaded from the faulty version can still ask for a chunk
+nothing serves, and its only cure is a reload.
 
 ## Retired: the Accent translation workflows (#99)
 

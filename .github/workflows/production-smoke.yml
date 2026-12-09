@@ -56,12 +56,16 @@ jobs:
       (github.event.check_run.check_suite.head_branch == github.event.repository.default_branch ||
       github.event.check_run.check_suite.head_sha == github.sha)) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # ⚠ Two reads and the confirm delay between them must fit: a cancelled
+    # job files no alert (`tests/smoke/_helpers/preview.ts`).
+    timeout-minutes: 15
     # Job-level so the alert step below names the same host the specs read.
     # Two spellings of a constant drift, and `ci-workflows.test.ts` pins
     # exactly one of them.
     env:
       PREVIEW_URL: https://sahajatlas.com
+      # Seconds between a red read and the read that confirms it (#643).
+      CONFIRM_DELAY: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Reads `packageManager` from package.json.
@@ -84,6 +88,11 @@ jobs:
       #
       # The summary is written BEFORE the specs, so a red run names the
       # deploy it read.
+      #
+      # ⚠ Only a second red read counts (#643). The check run fires while the
+      # new version is still propagating, and in that window a chunk can come
+      # from the other version as the SPA shell. Why the wait lives here and
+      # not in the specs: `docs/testing.md`.
       - name: Run the smoke specs against production
         id: smoke
         run: |
@@ -96,6 +105,12 @@ jobs:
             echo ""
             echo "🚀 Reading \`$PREVIEW_URL\`."
           } >> "$GITHUB_STEP_SUMMARY"
+          if pnpm test:smoke; then
+            exit 0
+          fi
+          echo "::warning::First read red; reading again in ${CONFIRM_DELAY}s, after propagation."
+          echo "⏳ First read red — re-read after ${CONFIRM_DELAY}s." >> "$GITHUB_STEP_SUMMARY"
+          sleep "$CONFIRM_DELAY"
           pnpm test:smoke
 
       # Until this step, a red production read reached nobody: GitHub's
@@ -147,7 +162,8 @@ jobs:
           gh issue create --repo "$GITHUB_REPOSITORY" --label "$ALERT_LABEL" \
             --title "Production smoke is red on $PREVIEW_URL" \
             --body "$(printf '%s\n' \
-              "\`pnpm test:smoke\` failed against \`$PREVIEW_URL\` after a production deploy." \
+              "\`pnpm test:smoke\` failed against \`$PREVIEW_URL\` after a production deploy, on two" \
+              "reads ${CONFIRM_DELAY}s apart, so this is not the version-skew window right after a deploy (#643)." \
               "" \
               "- Failing run: $RUN_URL" \
               "- Commit: \`$GITHUB_SHA\`" \
