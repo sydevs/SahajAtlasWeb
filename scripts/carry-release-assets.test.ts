@@ -225,6 +225,7 @@ describe('carryReleaseAssets', () => {
   // The acceptance criterion a broken production must not cost: the build ships regardless.
   it('ships this build alone when the origin is unreachable, naming the cause', async () => {
     const path = dist({ 'calendar-NEW.js': 'new' })
+
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('fetch failed')
     })
@@ -252,6 +253,7 @@ describe('carryReleaseAssets', () => {
   // hunting for it, and tell a reader the carry had worked.
   it('never lists an asset that did not download', async () => {
     const path = dist({ 'calendar-NEW.js': 'new' })
+
     stubFetch({
       [`/${MANIFEST_FILE}`]: {
         body: JSON.stringify({
