@@ -174,7 +174,7 @@ export const isBuildingFeature = (feature: GeocodingFeature): feature is Buildin
  */
 export type GeocodeScope = {
   locale?: string
-  /** The ISO country the field is searching in, as `placeSearchScope` resolved it. */
+  /** The ISO country the field is searching in, as `MapSearch`'s `scopeFor` resolved it. */
   country?: string
 }
 

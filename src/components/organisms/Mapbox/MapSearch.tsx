@@ -1,4 +1,4 @@
-import type { SearchArea } from '@/types'
+import type { Bounds, SearchArea } from '@/types'
 
 import React, { Component, type ReactNode } from 'react'
 import { Geocoder } from '@mapbox/search-js-react'
@@ -26,7 +26,6 @@ import {
   countryOfPath,
   isoCountryCode,
   placeScopeKey,
-  placeSearchScope,
 } from '@/lib/shape'
 
 export interface MapSearchProps {
@@ -209,12 +208,20 @@ export function MapSearch({
   const released = React.useRef<ReleasedScope & { rows: GeocodingFeature[] }>(undefined)
   // The widen a short answer asked for, still waiting out the typing. The next search cancels it.
   const widening = React.useRef<ReturnType<typeof setTimeout>>(undefined)
-  const scopeFor = (text: string) => placeSearchScope(country, within, text, released.current)
+  /**
+   * The release has to carry the query that earned it. An unkeyed release holds for the field's
+   * whole life, and Mapbox ranks Hampstead, Quebec above Hampstead, London once no country is
+   * given — so one typo would undo the scope for every later search in that field.
+   */
   const releasedFor = (query: string) => {
     const held = released.current
 
     return held?.query === query && held.scope === placeScopeKey(country, within) ? held : undefined
   }
+  // Where this query looks: the page's area and its country, else the country being looked at —
+  // and the whole world once that query has been released. An area widens straight to the world.
+  const scopeFor = (text: string): { country?: string; bbox?: Bounds } =>
+    releasedFor(text) ? {} : { country, bbox: within?.bounds }
   // The band heading the world's rows, which the status line also says for a screen reader.
   const [elsewhere, setElsewhere] = React.useState<string>()
   // "Searching…" holds the line's place while a search runs, so typing on after an empty answer

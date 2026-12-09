@@ -135,12 +135,6 @@ export const searchAreaOf = <T extends AreaNode>(
  */
 export type ReleasedScope = { scope: string; query: string }
 
-/** What a place search narrows to. Nothing for a query released from its scope. */
-export type PlaceSearchScope = {
-  country?: string
-  bbox?: Bounds
-}
-
 /**
  * Names the scope a place search narrows to, for a release to match: the page's area, else its
  * country. None when the search is worldwide anyway.
@@ -149,28 +143,6 @@ export const placeScopeKey = (
   country: string | undefined,
   area: SearchArea | null | undefined,
 ): string | undefined => (area ? `area:${area.bounds.join(',')}` : country)
-
-/**
- * Where a place search looks: inside the page's area and its country, else inside the country
- * being looked at — unless this exact query already came back short there, which searches the
- * world. An area widens straight to the world, not to its country.
- *
- * The release has to carry the query that earned it. An unkeyed release holds for the field's
- * whole life, and Mapbox ranks Hampstead, Quebec above Hampstead, London once no country is
- * given — so one typo would undo the scope for every later search in that field.
- */
-export const placeSearchScope = (
-  country: string | undefined,
-  area: SearchArea | null | undefined,
-  query: string,
-  released: ReleasedScope | undefined,
-): PlaceSearchScope => {
-  const key = placeScopeKey(country, area)
-
-  if (key && released?.scope === key && released.query === query) return {}
-
-  return { country, bbox: area?.bounds }
-}
 
 /**
  * The minimal region-tree shape the country lookups need — `RegionTreeNode` plus its `level` and
