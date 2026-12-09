@@ -574,15 +574,13 @@ first, the world's follow once each, and a band inside the list heads them with 
 from (`geocoder-list.ts`). ⚠ **That widen waits `WIDEN_AFTER_MS` for the typing to stop, and the
 next keystroke cancels it** (owner decision, #659): each one is a second billed request, and the
 prefixes of a word come back short one after another. An answer with no rows at all widens at
-once, since nothing is on screen to read meanwhile. ⚠ The band sits inside a row, because the listbox takes its list's nth
-child as its nth row. ⚠ A box crossing the antimeridian is never sent, since Geocoding takes no
+once, since nothing is on screen to read meanwhile. ⚠ The band sits inside a row
+(`geocoder-list.ts`). ⚠ A box crossing the antimeridian is never sent, since Geocoding takes no
 box that wraps. ⚠ `suggest` is not handed the box: no mount passing `within` lists rows of its
 own, and one that does must narrow them too.
 
-⚠ **The scope is written onto the element as each search starts** (`interceptSearch`), and an
-answer is read by the query its own request carried (`answeredQuery`). The wrapper applies
-`options` only after the render a keystroke causes, by which time the element has already searched
-with the last render's: a query typed on after a widened one went out worldwide with no band.
+⚠ **The scope is written onto the element as each search starts, not through `options`** —
+`interceptSearch` and `answeredQuery` own why.
 
 **Only the mount whose answer SahajCloud stores may open a Search Box session**, so the venue
 domain lives in `hooks/use-building-search.ts` rather than in the `MapSearch` three mounts share.
