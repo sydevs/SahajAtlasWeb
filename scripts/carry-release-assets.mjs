@@ -235,19 +235,10 @@ export async function carryReleaseAssets({
     throw new Error(`${assetsDir} does not exist — run \`pnpm build\` before carrying.`)
   }
 
-  // Anything the reading side would refuse is reported here rather than published into a
-  // manifest the next build silently drops it from. `readdir` lists directories too, and the
-  // path shape is the same one `manifestAssets` enforces.
-  const own = []
-
-  for (const entry of entries) {
-    const path = `/assets/${entry.name}`
-
-    if (!entry.isFile()) warn(`${path} is not a file, so no release can carry it.`)
-    else if (!ASSET_PATH.test(path))
-      warn(`${path} is not a flat, content-hashed name, so no release can carry it.`)
-    else own.push(path)
-  }
+  const own = entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => `/assets/${entry.name}`)
+    .filter((path) => ASSET_PATH.test(path))
 
   const plan = planCarry({
     assets: await readPreviousManifest({ origin, warn }),

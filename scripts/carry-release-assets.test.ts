@@ -301,23 +301,21 @@ describe('carryReleaseAssets', () => {
     expect(warnings[0]).toMatch(/budget ran out, so 1 of the previous release/)
   })
 
-  // The reading side refuses these, so publishing one would have the next build drop it with
-  // nothing said anywhere.
-  it('reports an asset no release could carry, and leaves it out', async () => {
+  // `manifestAssets` refuses these on the reading side, so a manifest naming one would have
+  // the next build drop it silently. This build cannot emit either shape — vite writes flat
+  // `[name]-[hash]` names and `public/` has no `assets/` — so the filter is what keeps that
+  // true if one ever appears.
+  it('leaves an asset no release could carry out of the manifest', async () => {
     const path = dist({ 'calendar-NEW.js': 'new', '.hidden.js': 'x' })
 
     mkdirSync(join(path, 'assets/nested'))
 
     stubFetch({})
-    const { manifest, warnings } = await run(path)
+    const { manifest } = await run(path)
 
     expect(manifest.assets).toEqual([
       { path: '/assets/calendar-NEW.js', shipped: NOW.toISOString() },
     ])
-    expect(warnings).toContain('/assets/nested is not a file, so no release can carry it.')
-    expect(warnings).toContain(
-      '/assets/.hidden.js is not a flat, content-hashed name, so no release can carry it.',
-    )
   })
 
   // The `own` filter rejects a name that is not a plain file, so a manifest naming it reaches
