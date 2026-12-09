@@ -571,7 +571,10 @@ worded like the row it came from. Nothing but the field can resolve that scope.
 **A place page narrows the search to its own box** (`within`, from `searchAreaOf`). A query that
 finds two rows or fewer there also searches the world, not the country: the place's rows stay
 first, the world's follow once each, and a band inside the list heads them with where they are
-from (`geocoder-list.ts`). ⚠ The band sits inside a row, because the listbox takes its list's nth
+from (`geocoder-list.ts`). ⚠ **That widen waits `WIDEN_AFTER_MS` for the typing to stop, and the
+next keystroke cancels it** (owner decision, #659): each one is a second billed request, and the
+prefixes of a word come back short one after another. An answer with no rows at all widens at
+once, since nothing is on screen to read meanwhile. ⚠ The band sits inside a row, because the listbox takes its list's nth
 child as its nth row. ⚠ A box crossing the antimeridian is never sent, since Geocoding takes no
 box that wraps. ⚠ `suggest` is not handed the box: no mount passing `within` lists rows of its
 own, and one that does must narrow them too.

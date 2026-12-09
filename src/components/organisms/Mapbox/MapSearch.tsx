@@ -130,6 +130,11 @@ const PLACE_TYPES = 'country,region,postcode,district,place,locality,neighborhoo
 // found one street-level place near Bologna. So the world is searched too, its rows listed after.
 const FEW_IN_PLACE = 2
 
+// How long a short answer waits for the typing to stop before the world is searched. Each widen
+// is a second billed request, and the prefixes of a word come back short one after another:
+// "Germany" typed on Toscana at 120ms a key sent 10 requests widening at once, against 7 before.
+const WIDEN_AFTER_MS = 250
+
 // Below this zoom the map shows a continent or more, so its centre says nothing about the visitor.
 const LOCAL_BIAS_MIN_ZOOM = 3
 
@@ -202,6 +207,8 @@ export function MapSearch({
   // The query that came back short in this place, with the rows it found there: those are listed
   // above the world's. A ref, read as each search starts, ahead of any render.
   const released = React.useRef<ReleasedScope & { rows: GeocodingFeature[] }>(undefined)
+  // The widen a short answer asked for, still waiting out the typing. The next search cancels it.
+  const widening = React.useRef<ReturnType<typeof setTimeout>>(undefined)
   const scopeFor = (text: string) => placeSearchScope(country, within, text, released.current)
   const releasedFor = (query: string) => {
     const held = released.current
@@ -277,6 +284,8 @@ export function MapSearch({
 
     return repairGeocoderDom(node)
   }, [])
+
+  React.useEffect(() => () => clearTimeout(widening.current), [])
 
   // A native listener: the key lands on the geocoder's own input, and a handler on this wrapper
   // would make it a static element with a key interaction.
@@ -359,6 +368,9 @@ export function MapSearch({
   // time the element has searched with the last render's, so a query typed on after a widened one
   // searched the world, and no band said so.
   const interceptSearch = (text: string) => {
+    // This search is the keystroke that cancels a widen still waiting.
+    clearTimeout(widening.current)
+
     const element = field.current?.querySelector<HTMLElement & { options: object }>(
       'mapbox-geocoder',
     )
@@ -379,17 +391,31 @@ export function MapSearch({
 
     // A query released already is never released again, whatever its request carried.
     if (asked && key && (none || few) && !releasedFor(asked.query)) {
-      released.current = { scope: key, query: asked.query, rows: found }
       setElsewhere(undefined)
       headRow(field.current)
       // The place's rows stay on screen while the world is searched.
       if (found.length) setLookup('rows')
 
-      const input = field.current?.querySelector('input')
+      const widen = () => {
+        const input = field.current?.querySelector('input')
 
-      // The same query again, which `interceptSearch` now sends to the world. Re-fired on the
-      // field rather than through the ref's `search(text)`, which writes the text it is given.
-      if (input?.value === asked.query) input.dispatchEvent(new Event('input', { bubbles: true }))
+        // The field has moved on, so this widen is not the one its text is waiting for.
+        if (input?.value !== asked.query) return
+
+        released.current = { scope: key, query: asked.query, rows: found }
+        // The same query again, which `interceptSearch` now sends to the world. Re-fired on the
+        // field rather than through the ref's `search(text)`, which writes the text it is given.
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+
+      // ⚠ Two answers to one search arm two widens a moment apart, and the second fires before
+      // the first's re-fired search can cancel it: the session debounces, the timers do not.
+      clearTimeout(widening.current)
+      // An answer with rows in it waits out the typing first: the prefixes of a word come back
+      // short one after another, and each widen is a second billed request. An empty one does
+      // not — nothing is on screen, and the visitor is waiting on whatever the world holds.
+      if (none) widen()
+      else widening.current = setTimeout(widen, WIDEN_AFTER_MS)
 
       return
     }

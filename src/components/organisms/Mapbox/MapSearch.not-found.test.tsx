@@ -280,11 +280,48 @@ describe('MapSearch — putting the answer away', () => {
 })
 
 describe('MapSearch — a place page’s search', () => {
+  // The widen waits out the typing, so every case here decides when that pause happens.
+  const pause = () => act(() => vi.advanceTimersByTime(300))
+
   beforeEach(() => {
     host.remove()
     within = GENOVA
     route = '/it/liguria/genova'
+    vi.useFakeTimers()
     mount()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('waits for the typing to stop before it widens a short answer', () => {
+    type('Milano')
+    answer(places('via-milano'))
+    expect(geocoder.searches).toHaveLength(1)
+
+    pause()
+    expect(geocoder.searches).toHaveLength(2)
+    expect(searched()).not.toHaveProperty('bbox')
+  })
+
+  // Nothing is on screen to read, so the world's rows are what the visitor is waiting for.
+  it('widens an empty answer at once, without waiting', () => {
+    type('Xqzv')
+    answer(nothing)
+
+    expect(geocoder.searches).toHaveLength(2)
+    expect(searched()).not.toHaveProperty('bbox')
+  })
+
+  // Each prefix of a word being typed comes back short, and widening every one doubles the bill.
+  it('sends no world search for a prefix the next keystroke replaces', () => {
+    type('Germ')
+    answer(places('germ-street'))
+    type('Germa')
+    pause()
+
+    expect(geocoder.searches.map((search) => search.q)).toEqual(['Germ', 'Germa'])
   })
 
   it('looks in the place, then the whole world, and heads what it found with where', () => {
@@ -303,6 +340,7 @@ describe('MapSearch — a place page’s search', () => {
   it('lists a few rows from the place first, then the world’s, each once', () => {
     type('Venezia')
     answer(places('via-venezia', 'venezia-quarter'))
+    pause()
     expect(searched()).not.toHaveProperty('bbox')
     expect(status()).toBe('')
 
@@ -319,6 +357,7 @@ describe('MapSearch — a place page’s search', () => {
   it('heads nothing when the world adds no row of its own', () => {
     type('Nervi')
     answer(places('nervi'))
+    pause()
     answer(places('nervi'))
 
     expect(listed()).toEqual([{ id: 'nervi', band: undefined }])
@@ -364,6 +403,7 @@ describe('MapSearch — a place page’s search', () => {
 
     type('Germa')
     answer(places('one-row'), germ)
+    pause()
 
     expect(geocoder.searches.at(-1)).toMatchObject({ q: 'Germa', bbox: GENOVA.bounds })
   })
@@ -376,6 +416,7 @@ describe('MapSearch — a place page’s search', () => {
 
     answer(places('via-venezia'), inPlace)
     answer(places('via-venezia'), inPlace)
+    pause()
     expect(geocoder.searches).toHaveLength(2)
 
     answer(places('venezia'))
@@ -385,6 +426,7 @@ describe('MapSearch — a place page’s search', () => {
   it('searches the world again for a query the last place released, on the next place’s page', () => {
     type('Milano')
     answer(places('via-milano'))
+    pause()
     answer(places('milano'))
     within = { name: 'Savona', bounds: [8.3, 44.25, 8.55, 44.35] }
     type('Milan')
@@ -392,6 +434,7 @@ describe('MapSearch — a place page’s search', () => {
     expect(searched()).toMatchObject({ q: 'Milano', bbox: within.bounds })
 
     answer(places('corso-milano'))
+    pause()
     expect(searched()).toMatchObject({ q: 'Milano' })
     expect(searched()).not.toHaveProperty('bbox')
 
