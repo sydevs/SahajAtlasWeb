@@ -8,10 +8,6 @@
  * served as `application/octet-stream`, which a browser refuses to execute or style, so a
  * missing row fails loudly rather than silently.
  *
- * ⚠ **A third consumer reads it the other way round**: `carry-release-assets.mjs` asks what a
- * path's extension should have been served as, to tell a retired chunk from the SPA shell the
- * deploy answers in its place. A row removed from here stops that file being carried.
- *
  * The underscore marks this a helper rather than a runnable script, as `_ci-output.mjs` does.
  */
 export const MIME = {

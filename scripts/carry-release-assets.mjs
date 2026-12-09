@@ -1,46 +1,31 @@
 #!/usr/bin/env node
 
 /**
- * Carries the previous release's `/assets/*` files into this build's output, so a host page
- * that was already open when a deploy lands can still fetch the chunks its `embed.js` names.
+ * Carries the previous release's `/assets/*` files into this build's output, so a host page that
+ * was already open when a deploy lands can still fetch the chunks its `embed.js` names.
  *
- * A Workers version serves only its own assets, so every lazy chunk an older page asks for
- * after a deploy — the calendar, the event details, the registration flow, the map library —
- * answers the SPA shell instead, the import fails, and that part of the widget shows its error
- * panel until the visitor reloads. Cloudflare calls this version skew and documents the fix as
- * including what older pages need in each new version:
+ * A Workers version serves only its own assets, so every lazy chunk an older page asks for after
+ * a deploy — the calendar, the event details, registration, share, the map library — answers the
+ * SPA shell instead, and the import fails. Cloudflare calls this version skew and documents the
+ * fix as including what older pages need in each new version:
  * https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/
  *
- * ⚠ **Only `pnpm build:worker` runs this, never `pnpm build`.** `pnpm size`, `pnpm assert:maps`
- * and `pnpm check:wrangler` all read `dist/`, and each must keep reading this commit's own
- * output rather than a mixture of releases.
- *
- * ⚠ **It never fails a deploy.** An unreachable origin, a missing manifest or a file that will
- * not download leaves the build exactly as `pnpm build` wrote it. Shipping a fix for skew
- * matters more than carrying, and the first deploy finds no manifest at all.
- *
- * ⚠ **A 200 is not proof the file exists.** `assets.not_found_handling` answers the SPA shell
- * with `200 text/html` for any path the version does not hold, so both reads below check the
- * content type. Without that, this script would write an HTML page over a chunk name and
- * deploy a file that is broken rather than absent.
+ * ⚠ **Only `pnpm build:worker` runs this, never `pnpm build`.** What that buys, and the three
+ * things carrying does not cover, are in `docs/rules/deployment.md` § "Version skew".
  */
 
-import { mkdir, readdir, writeFile } from 'node:fs/promises'
-import { dirname, extname, join } from 'node:path'
+import { readdir, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { annotate } from './_ci-output.mjs'
-import { MIME } from './_mime.mjs'
+
+/** @typedef {{ path: string; shipped: string }} ReleaseAsset */
 
 /**
- * One asset a release serves, at the path it serves it at.
- * @typedef {{ path: string; shipped: string }} ReleaseAsset
- */
-
-/**
- * The slice of `fetch` this script uses. Narrow on purpose: the spec answers with a stub, and
- * standing in for a whole `Response` would be noise.
- * @typedef {(url: string) => Promise<{
+ * The slice of `fetch` this script uses. Narrow on purpose, so a spec can answer with a stub.
+ *
+ * @typedef {(url: string, init?: { signal?: AbortSignal }) => Promise<{
  *   ok: boolean
  *   status: number
  *   headers: { get(name: string): string | null }
@@ -50,39 +35,51 @@ import { MIME } from './_mime.mjs'
  */
 
 /**
- * How long a retired asset is carried. A page open for longer than this is accepted as lost:
- * the window is what bounds the asset set a version has to hold.
+ * How long a retired asset is carried. The window is what bounds the asset set a version holds.
  *
  * shortcut: a visitor whose page has been open more than a week still loses a lazy chunk.
  * Raise this if a report of a dead panel ever names a page older than the window.
  */
-const RETENTION_DAYS = 7
+export const RETENTION_DAYS = 7
 
-/** The deployed origin the manifest and the retired files are read from. */
+/**
+ * ⚠ Unhashed, at the output root. `/assets/*` is cached immutable for a year, and the next build
+ * reads this file off the deploy, so a stale copy would make a release carry the wrong set.
+ * `public/_headers` is what keeps it revalidated, and `carry-release-assets.test.ts` pins that.
+ */
+export const MANIFEST_FILE = 'release-assets.json'
+
 const PRODUCTION_ORIGIN = 'https://sahajatlas.com'
 
 /**
- * At the output root, deliberately: `/assets/*` is cached immutable for a year, and this file
- * is replaced by every release. `public/_headers` gives it `max-age=0, must-revalidate`.
+ * ⚠ Bounds on the network, because a `fetch` carries no deadline of its own. Without them a
+ * stalled origin holds the deploy until the platform kills it — the one failure the
+ * warn-and-ship path below cannot catch, since nothing is thrown. Per read, the smoke lane's
+ * figure; over the whole carry, one wall clock, as `SETTLE_BUDGET_MS` is for that lane.
  */
-const MANIFEST_FILE = 'release-assets.json'
+const READ_TIMEOUT_MS = 10_000
+const CARRY_BUDGET_MS = 120_000
+
+/** A flat, content-hashed name under `/assets/`, and nothing that could escape the directory. */
+const ASSET_PATH = /^\/assets\/[A-Za-z0-9][A-Za-z0-9._-]*$/
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 
 /** @param {unknown} error */
 const reasonFor = (error) => (error instanceof Error ? error.message : String(error))
 
-/** A flat, content-hashed name under `/assets/`, and nothing that could escape the directory. */
-const ASSET_PATH = /^\/assets\/[A-Za-z0-9][A-Za-z0-9._-]*$/
+/**
+ * Whether a response is the SPA shell standing in for a file the version does not hold.
+ *
+ * `assets.not_found_handling` answers it with `200 text/html` for any such path, so a status
+ * alone would have a release write an HTML page over a chunk name — broken rather than absent.
+ *
+ * @param {string | null} contentType
+ */
+export const isSpaShell = (contentType) => /text\/html/i.test(contentType ?? '')
 
 /**
- * The manifest's own assets, as `{ path, shipped }` pairs, dropping anything malformed.
- *
- * `shipped` is **the newest release that served the file as its own build output**, not the
- * first one to ship it. A chunk's hash is stable while its content is, so the mapbox vendor
- * chunk can sit in the output for months — and a first-shipped date would then put it outside
- * the window on the very release that retires it, which is the one release a page open across
- * it needs it for.
+ * The manifest's assets, dropping anything malformed.
  *
  * @param {string} text
  * @returns {ReleaseAsset[] | null} `null` where the body is not a manifest at all.
@@ -107,17 +104,17 @@ export function manifestAssets(text) {
 }
 
 /**
- * Which of the previous release's assets this build has to carry, and which it may forget.
+ * Which of the previous release's assets this build has to carry.
  *
- * An asset this build emits itself is never carried: it is already in the output, and its
- * `shipped` restarts at this release.
+ * An asset this build emits itself is never carried: it is in the output already, and its date
+ * restarts at this release.
  *
- * @param {{ assets: ReleaseAsset[]; own: string[]; now: Date; retentionDays?: number }} options
+ * @param {{ assets: ReleaseAsset[]; own: string[]; now: Date }} options
  * @returns {ReleaseAsset[]}
  */
-export function planCarry({ assets, own, now, retentionDays = RETENTION_DAYS }) {
+export function planCarry({ assets, own, now }) {
   const ownPaths = new Set(own)
-  const cutoff = now.getTime() - retentionDays * 24 * 60 * 60 * 1000
+  const cutoff = now.getTime() - RETENTION_DAYS * 24 * 60 * 60 * 1000
 
   return assets.filter((asset) => !ownPaths.has(asset.path) && Date.parse(asset.shipped) >= cutoff)
 }
@@ -125,41 +122,32 @@ export function planCarry({ assets, own, now, retentionDays = RETENTION_DAYS }) 
 /**
  * The manifest this release serves: its own assets dated now, carried ones keeping their date.
  *
+ * ⚠ **The date is the newest release that EMITTED the file, never the first one to ship it.** A
+ * chunk's hash is stable while its content is, so a vendor chunk can sit in the output for
+ * months — and a first-shipped date would put it outside the window on the one release a page
+ * open across the deploy needs it for, which is the release that retires it.
+ *
  * @param {{ own: string[]; carried: ReleaseAsset[]; now: Date }} options
  */
 export function manifestFor({ own, carried, now }) {
   const shipped = now.toISOString()
-  const assets = [...own.map((path) => ({ path, shipped })), ...carried]
 
   return {
-    retentionDays: RETENTION_DAYS,
     generatedAt: shipped,
-    assets: assets.sort((a, b) => a.path.localeCompare(b.path)),
+    assets: [...own.map((path) => ({ path, shipped })), ...carried].sort((a, b) =>
+      a.path.localeCompare(b.path),
+    ),
   }
 }
 
-/**
- * Whether a response is the file its path names rather than the SPA shell standing in for it.
- *
- * Matched against `_mime.mjs`, so an extension that table does not carry is refused rather
- * than written on trust — the conservative direction, since a wrong file is worse than none.
- *
- * @param {string} path
- * @param {string | null} contentType
- */
-export function servesAsExpected(path, contentType) {
-  const expected = MIME[extname(path)]
-
-  if (!expected) return false
-
-  return (contentType ?? '').split(';')[0].trim().toLowerCase() === expected.split(';')[0]
-}
+/** @param {AssetFetch} fetchImpl */
+const read = (fetchImpl, url) => fetchImpl(url, { signal: AbortSignal.timeout(READ_TIMEOUT_MS) })
 
 async function readPreviousManifest({ origin, fetchImpl, warn }) {
   let response
 
   try {
-    response = await fetchImpl(`${origin}/${MANIFEST_FILE}`)
+    response = await read(fetchImpl, `${origin}/${MANIFEST_FILE}`)
   } catch (error) {
     warn(`${origin} is unreachable (${reasonFor(error)}), so this build carries nothing.`)
     return []
@@ -185,29 +173,45 @@ async function readPreviousManifest({ origin, fetchImpl, warn }) {
 }
 
 /** @returns the assets actually written, so the manifest never claims a file that failed. */
-async function download({ assets, origin, distDir, fetchImpl, warn }) {
+async function download({ assets, origin, distDir, fetchImpl, warn, deadline }) {
   const written = []
 
-  for (const asset of assets) {
+  for (const [index, asset] of assets.entries()) {
+    if (Date.now() > deadline) {
+      warn(
+        `The carry budget ran out, so ${assets.length - index} of the ` +
+          `previous release's assets are not carried.`,
+      )
+      break
+    }
+
     const url = `${origin}${asset.path}`
 
     try {
-      const response = await fetchImpl(url)
+      const response = await read(fetchImpl, url)
+      const type = response.headers.get('content-type')
 
       if (!response.ok) {
         warn(`${url} answered ${response.status}, so it is not carried.`)
         continue
       }
 
-      if (!servesAsExpected(asset.path, response.headers.get('content-type'))) {
-        warn(
-          `${url} answered ${response.headers.get('content-type')}, not the type its name ` +
-            `claims, so it is not carried.`,
-        )
+      if (isSpaShell(type)) {
+        warn(`${url} answered ${type}, the SPA shell rather than the file, so it is not carried.`)
         continue
       }
 
-      await writeFile(join(distDir, asset.path.slice(1)), Buffer.from(await response.arrayBuffer()))
+      // ⚠ `wx`, so the write fails rather than replacing anything already at that path. A
+      // carried asset is by definition one this build did not emit, so a name that is taken —
+      // by a file the `own` filter rejected, or by a symlink planted in the output — is a
+      // disagreement to report, not a file to overwrite through.
+      await writeFile(
+        join(distDir, asset.path.slice(1)),
+        Buffer.from(await response.arrayBuffer()),
+        {
+          flag: 'wx',
+        },
+      )
       written.push(asset)
     } catch (error) {
       warn(`${url} failed to download (${reasonFor(error)}), so it is not carried.`)
@@ -222,6 +226,7 @@ async function download({ assets, origin, distDir, fetchImpl, warn }) {
  *   distDir: string
  *   origin?: string
  *   now?: Date
+ *   budgetMs?: number
  *   fetchImpl?: AssetFetch
  *   log?: (message: string) => void
  *   warn?: (message: string) => void
@@ -231,35 +236,54 @@ export async function carryReleaseAssets({
   distDir,
   origin = PRODUCTION_ORIGIN,
   now = new Date(),
+  budgetMs = CARRY_BUDGET_MS,
   fetchImpl = fetch,
   log = console.log,
   warn = (message) => annotate('warning', message),
 }) {
   const assetsDir = join(distDir, 'assets')
-  let own
+  let entries
 
   try {
-    own = (await readdir(assetsDir)).map((name) => `/assets/${name}`)
+    entries = await readdir(assetsDir, { withFileTypes: true })
   } catch {
     throw new Error(`${assetsDir} does not exist — run \`pnpm build\` before carrying.`)
   }
 
-  const previous = await readPreviousManifest({ origin, fetchImpl, warn })
+  // Anything the reading side would refuse is reported here rather than published into a
+  // manifest the next build silently drops it from. `readdir` lists directories too, and the
+  // path shape is the same one `manifestAssets` enforces.
+  const own = []
+
+  for (const entry of entries) {
+    const path = `/assets/${entry.name}`
+
+    if (!entry.isFile()) warn(`${path} is not a file, so no release can carry it.`)
+    else if (!ASSET_PATH.test(path))
+      warn(`${path} is not a flat, content-hashed name, so no release can carry it.`)
+    else own.push(path)
+  }
+
+  const plan = planCarry({
+    assets: await readPreviousManifest({ origin, fetchImpl, warn }),
+    own,
+    now,
+  })
   const carried = await download({
-    assets: planCarry({ assets: previous, own, now }),
+    assets: plan,
     origin,
     distDir,
     fetchImpl,
     warn,
+    deadline: Date.now() + budgetMs,
   })
 
   const manifest = manifestFor({ own, carried, now })
 
-  await mkdir(distDir, { recursive: true })
   await writeFile(join(distDir, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`)
 
   log(
-    `Carried ${carried.length} of ${previous.length} assets from ${origin}; ` +
+    `Carried ${carried.length} of ${plan.length} retired assets from ${origin}; ` +
       `/${MANIFEST_FILE} lists ${manifest.assets.length} (${own.length} this build's own).`,
   )
 
