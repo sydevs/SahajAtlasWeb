@@ -48,8 +48,8 @@ paths:
 This repo had a hand comment sweep in #197. What remains is mostly already minimal. Compress, do
 not clear-cut.
 
-- **`src/mocks/regions.ts` ends each region literal with a trailing `// prettier-ignore`**, keeping
-  it on a single line. Delete them and the next format run explodes the file.
+- **`src/mocks/regions.ts` holds trailing `// prettier-ignore` comments**, each keeping one region
+  literal on a single line. Delete them and the next format run explodes the file.
 - **`jsx-sort-props` autofix moves props and leaves comments where they sat.** In #161 it swapped a
   note for `measureAgainst` onto `handleOnly`, and lint stayed green. Insert a new prop in its
   alphabetical position by hand. Never edit a comment inside a JSX opening element. Re-read the
