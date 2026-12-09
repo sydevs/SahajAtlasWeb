@@ -20,15 +20,17 @@ export const skipWithoutPreview = !PREVIEW_URL
  * A 5xx is never how a MISSING file answers: `assets.not_found_handling` serves the SPA
  * shell with 200 `text/html`, which each spec's own body or content-type check reports with
  * no waiting at all. What a 5xx does mean is a version uploaded seconds ago that has not
- * finished serving its own assets — measured on PR #466, where four chunks answered 500 for
- * about 25 seconds and 200 after. The lane's own `retry: 2` cannot buy that time, because
- * each retry reads from scratch and so races the same window again.
+ * finished serving its own assets — four chunks for about 25 seconds on PR #466, and on
+ * PR #656 the whole deploy, read as 500 up to 63 seconds after the upload step returned.
+ * The lane's own `retry: 2` cannot buy that time, because each retry reads from scratch and
+ * so races the same window again.
  *
- * ⚠ Keep `SETTLE_BUDGET_MS` above that window. Under it the lane is back to depending on
- * the retry, which is the defect this replaced. It is the whole headroom over the measured
- * 25s, because `settling()` spends it once rather than per read.
+ * ⚠ Keep `SETTLE_BUDGET_MS` above the WIDEST window measured, never the typical one. At 45s
+ * it sat under #656's and the lane was back to depending on the retry, which is the defect
+ * this replaced. It is the whole headroom, because `settling()` spends it once rather than
+ * per read.
  */
-export const SETTLE_BUDGET_MS = 45_000
+export const SETTLE_BUDGET_MS = 90_000
 
 /** How long a settling read waits before it re-reads. */
 const SETTLE_WAIT_MS = 3_000
