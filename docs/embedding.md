@@ -709,6 +709,12 @@ site builder's own frame (a Wix HTML embed) has a frame's address rather than yo
 point at the canonical page. So does a page whose own router drops `?atlas=` before the widget
 reads it back, since a link naming your page would then open the atlas at its root.
 
+**Your page's own query parameters ride along in those links.** The widget builds them from your
+page's URL with `atlas` set, so whatever else is on it — a campaign tag, a session parameter,
+WordPress's `?p=123` — travels into the clipboard, the share sheet and the printed QR poster. It
+is kept on purpose: on WordPress's default permalinks the query is what makes the page resolve at
+all.
+
 ## Metadata for your page's `<head>`
 
 **Your page's metadata describes the atlas route the widget mounted with.** Not the atlas in
