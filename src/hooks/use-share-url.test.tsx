@@ -1,3 +1,5 @@
+import type { EmbedFingerprint } from '@/loader/detect'
+
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -5,7 +7,6 @@ import { useShareUrl } from './use-share-url'
 
 import embed from '@/config/embed'
 import { RoutingContext, type HrefFor } from '@/config/routing'
-import type { EmbedFingerprint } from '@/loader/detect'
 
 // `shareableUrl`, in `lib/url.test.ts`, pins the decision itself, exhaustively.
 // So what is left to cover here is only what a pure test cannot see: whether the route resolver
