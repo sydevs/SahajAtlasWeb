@@ -65,8 +65,9 @@ cover everything a host would notice since the widget was first deployed.
   route, Share, Copy link, the printable QR code and the link on the registration confirmation
   now open the class on your site, even when another site is its canonical page. Before, they
   named the canonical page wherever there was one. A page inside a site builder's frame (a Wix
-  HTML embed) still gets the canonical page, since its own address is the frame's. Your page's
-  other query parameters ride along, as they already did for a class with no canonical page.
+  HTML embed) still gets the canonical page, since its own address is the frame's, and so does a
+  page whose own router drops `?atlas=`. Your page's other query parameters ride along, as they
+  already did for a class with no canonical page.
 - **The inline widget keeps 16px clear of what follows it**, as it keeps 24px above it ([#660]),
   so a map at its foot no longer meets your footer edge to edge. A frame, and an element you give
   a height it cannot grow past, get neither.

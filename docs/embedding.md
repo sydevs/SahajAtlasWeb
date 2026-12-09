@@ -706,7 +706,8 @@ registration confirmation point at your page**: `https://your-site.example/class
 the path under your prefix with `routing=path`. That holds even when another site is the class's
 canonical page — a visitor who found the class on your site passes on your site. A page inside a
 site builder's own frame (a Wix HTML embed) has a frame's address rather than yours, so there they
-point at the canonical page.
+point at the canonical page. So does a page whose own router drops `?atlas=` before the widget
+reads it back, since a link naming your page would then open the atlas at its root.
 
 ## Metadata for your page's `<head>`
 

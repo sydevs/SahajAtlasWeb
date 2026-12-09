@@ -157,9 +157,9 @@ host pages, and it also runs standalone in dev. Because of that:
   mode. **"Is the route on screen in the URL?"** is `linkable` on `WidgetMode`
   (`src/config/mode.ts`).
   **Never put `window.location.href` in front of a viewer.** For an event, ask
-  `useShareUrl(event.webUrl, event.path)`: on a host's own page the event's URL there
-  wins, even over a canonical on another site; elsewhere the canonical wins, and either
-  stands in for the other. `undefined` means render no share block — not the host
+  `useShareUrl(event.webUrl, event.path)`: on a host page that can carry the route
+  (`canonicalViable`, what the loader measured) the event's URL there wins, even over a
+  canonical on another site; elsewhere the canonical wins, and either stands in for the other. `undefined` means render no share block — not the host
   page's own address, which names their article, not the meditation.
 - **One `<sahaj-atlas>` per page.** `connectedCallback` refuses a second element,
   since the API key and the theme root are page-global singletons it
