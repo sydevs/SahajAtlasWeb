@@ -281,14 +281,9 @@ of an automatic reload losing an in-flight registration draft. The owner chose c
 2026-12-08. The two are complements rather than alternatives, so that handler is still the
 backstop for this list.
 
-**Where it is checked.** `scripts/carry-release-assets.test.ts` settles which files a release
-carries, what its manifest claims, and that `public/_headers` carries a revalidated rule for the
-manifest's own path — a pairing nothing else holds, and a rename that moved one and not the other
-would leave a release reading a set up to four hours stale (#148).
-`tests/smoke/release-assets.smoke.test.ts` reads the manifest off the deploy and HEADs every file
-it lists, the carried ones included, which `embed.smoke.test.ts`'s crawl cannot reach — a carried
-chunk is one no current entry file names. `tests/smoke/cache-headers.smoke.test.ts` reads the
-manifest's headers beside the entry files', since it is the same rule.
+**Where it is checked.** `scripts/carry-release-assets.test.ts` holds the arithmetic and the
+manifest's `public/_headers` pairing (#148); `tests/smoke/release-assets.smoke.test.ts` and
+`cache-headers.smoke.test.ts` hold the deploy half.
 
 ## Rolling production back
 
