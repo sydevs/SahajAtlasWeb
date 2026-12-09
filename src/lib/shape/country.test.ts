@@ -165,14 +165,13 @@ describe('placeSearchScope', () => {
     expect(placeSearchScope('GB', undefined, 'Hampstead', undefined)).toEqual({
       key: 'GB',
       country: 'GB',
-      released: false,
     })
   })
 
   it('drops the country for the one query that came back empty inside it', () => {
-    expect(placeSearchScope('GB', undefined, 'Prague', { scope: 'GB', query: 'Prague' })).toEqual({
-      released: true,
-    })
+    expect(placeSearchScope('GB', undefined, 'Prague', { scope: 'GB', query: 'Prague' })).toEqual(
+      {},
+    )
   })
 
   it('keeps the country for every other query', () => {
@@ -187,12 +186,14 @@ describe('placeSearchScope', () => {
   it('keeps the country once the visitor moves to another one', () => {
     expect(
       placeSearchScope('CZ', undefined, 'Prague', { scope: 'GB', query: 'Prague' }),
-    ).toMatchObject({ country: 'CZ', released: false })
+    ).toMatchObject({ key: 'CZ', country: 'CZ' })
   })
 
   it('stays worldwide where there is no country to stay in', () => {
     expect(placeSearchScope(undefined, undefined, 'Hampstead', undefined)).toEqual({
-      released: false,
+      key: undefined,
+      country: undefined,
+      bbox: undefined,
     })
   })
 
@@ -201,21 +202,18 @@ describe('placeSearchScope', () => {
       key: AREA,
       country: 'IT',
       bbox: liguria.bounds,
-      released: false,
     })
   })
 
   it('widens an empty area search straight to the world, not to the country', () => {
-    expect(placeSearchScope('IT', liguria, 'Milano', { scope: AREA, query: 'Milano' })).toEqual({
-      released: true,
-    })
+    expect(placeSearchScope('IT', liguria, 'Milano', { scope: AREA, query: 'Milano' })).toEqual({})
   })
 
   it('keeps the area once the visitor is on another place, though the query is the same', () => {
     // A release earned by the country's search is not the area's.
     expect(
       placeSearchScope('IT', liguria, 'Milano', { scope: 'IT', query: 'Milano' }),
-    ).toMatchObject({ bbox: liguria.bounds, released: false })
+    ).toMatchObject({ key: AREA, bbox: liguria.bounds })
   })
 })
 

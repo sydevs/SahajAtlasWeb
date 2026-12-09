@@ -53,6 +53,20 @@ export const geocodeBounds = (feature: GeocodingFeature): BBox | undefined => {
 }
 
 /**
+ * The query a Geocoding answer was asked, and whether a place's box or a country bounded it, read
+ * off the request `GeocodingCore` stamps on every answer (`url`). Nothing for a request with no
+ * query: a typed coordinate, which Mapbox answers by reverse lookup, sending no box.
+ */
+export const answeredQuery = ({ url }: GeocodingResponse) => {
+  const params = url ? new URL(url).searchParams : undefined
+  const query = params?.get('q')
+
+  if (!params || query == null) return undefined
+
+  return { query, bounded: params.has('bbox') || params.has('country') }
+}
+
+/**
  * One Geocoding lookup's first feature `accept` takes, or `null`.
  *
  * ⚠ **It never throws, and a missing access token answers `null` too.** Both lookups below run

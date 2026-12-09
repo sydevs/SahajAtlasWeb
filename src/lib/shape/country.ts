@@ -130,26 +130,29 @@ export const searchAreaOf = <T extends AreaNode>(
 }
 
 /**
- * The query whose search inside `scope` came back empty, so the place search dropped its scope
- * and repeated itself worldwide.
+ * The query whose search inside `scope` came back short, so the place search repeated it
+ * worldwide (`MapSearch`).
  */
 export type ReleasedScope = { scope: string; query: string }
 
-/** What a place search narrows to, and whether this query already widened past it. */
+/** What a place search narrows to. Nothing for a query released from its scope. */
 export type PlaceSearchScope = {
   /** Names the scope, for a release to match. None when the search is worldwide anyway. */
   key?: string
   country?: string
   bbox?: Bounds
-  /** This query came back empty inside the scope, so it now searches the world. */
-  released: boolean
 }
+
+/** Names the scope a place search narrows to: the page's area, else its country. */
+export const placeScopeKey = (
+  country: string | undefined,
+  area: SearchArea | null | undefined,
+): string | undefined => (area ? `area:${area.bounds.join(',')}` : country)
 
 /**
  * Where a place search looks: inside the page's area and its country, else inside the country
- * being looked at — unless this exact query already came back empty there, which searches the
- * world. An area widens straight to the world, not to its country, and the field says so above
- * the wider results (`MapSearch`).
+ * being looked at — unless this exact query already came back short there, which searches the
+ * world. An area widens straight to the world, not to its country.
  *
  * The release has to carry the query that earned it. An unkeyed release holds for the field's
  * whole life, and Mapbox ranks Hampstead, Quebec above Hampstead, London once no country is
@@ -161,11 +164,11 @@ export const placeSearchScope = (
   query: string,
   released: ReleasedScope | undefined,
 ): PlaceSearchScope => {
-  const key = area ? `area:${area.bounds.join(',')}` : country
+  const key = placeScopeKey(country, area)
 
-  if (key && released?.scope === key && released.query === query) return { released: true }
+  if (key && released?.scope === key && released.query === query) return {}
 
-  return { key, country, bbox: area?.bounds, released: false }
+  return { key, country, bbox: area?.bounds }
 }
 
 /**

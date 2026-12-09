@@ -1,8 +1,8 @@
-import type { GeocodingFeature } from '@mapbox/search-js-core'
+import type { GeocodingFeature, GeocodingResponse } from '@mapbox/search-js-core'
 
 import { describe, it, expect } from 'vitest'
 
-import { geocodeCountryCode, geocodeRegionIds } from './geocode'
+import { answeredQuery, geocodeCountryCode, geocodeRegionIds } from './geocode'
 
 // A geocoder result reduced to what the reader touches: its `feature_type` (only to
 // distinguish the cases below — the read itself is level-independent by design) and
@@ -72,5 +72,30 @@ describe('geocodeRegionIds', () => {
   it('yields nothing for a feature that carries no id', () => {
     expect(geocodeRegionIds({} as GeocodingFeature)).toEqual([])
     expect(geocodeRegionIds(picked('neighborhood', ''))).toEqual([])
+  })
+})
+
+describe('answeredQuery', () => {
+  const answered = (url?: string) =>
+    answeredQuery({ type: 'FeatureCollection', features: [], url } as unknown as GeocodingResponse)
+  const FORWARD = 'https://api.mapbox.com/search/geocode/v6/forward'
+
+  it('reads the query as it was sent, spaces and all', () => {
+    expect(answered(`${FORWARD}?q=Venezia%20&language=it`)).toEqual({
+      query: 'Venezia ',
+      bounded: false,
+    })
+  })
+
+  it('counts a box or a country as bounding the search', () => {
+    expect(answered(`${FORWARD}?q=Milano&bbox=8.7,44.38,9.1,44.52`)?.bounded).toBe(true)
+    expect(answered(`${FORWARD}?q=Milano&country=it`)?.bounded).toBe(true)
+  })
+
+  it('answers nothing for a reverse lookup, which sends no query, or an answer with no request', () => {
+    expect(
+      answered('https://api.mapbox.com/search/geocode/v6/reverse?longitude=9&latitude=44'),
+    ).toBe(undefined)
+    expect(answered()).toBe(undefined)
   })
 })

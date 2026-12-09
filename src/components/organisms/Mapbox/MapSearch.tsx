@@ -14,18 +14,18 @@ import { controlTheme, inlineControlTheme } from './themes'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
 import { clientQuery, regionsQuery } from '@/config/api'
-import { type GeocodeScope } from '@/lib/geocode'
+import { type GeocodeScope, answeredQuery } from '@/lib/geocode'
 import { useBrowsedCountry } from '@/config/store'
 import atlasAuth from '@/config/api/auth'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapbox } from '@/hooks/use-mapbox'
 import {
-  type PlaceSearchScope,
   type ReleasedScope,
   SEARCH_COUNTRY_PARAM,
   countryCodeOf,
   countryOfPath,
   isoCountryCode,
+  placeScopeKey,
   placeSearchScope,
 } from '@/lib/shape'
 
@@ -51,9 +51,9 @@ export interface MapSearchProps {
    */
   proximity?: { lng: number; lat: number }
   /**
-   * Narrows the suggestions to a place page's own box (`searchAreaOf`). A query that finds
-   * `FEW_IN_PLACE` or fewer there also searches the world, and the list heads what it found
-   * elsewhere with where it is from.
+   * Narrows the suggestions to a place page's own box (`searchAreaOf`). A query that finds two
+   * rows or fewer there also searches the world, and the list heads what it found elsewhere with
+   * where it is from.
    */
   within?: SearchArea | null
   /**
@@ -152,20 +152,6 @@ const THEMES = {
 }
 
 /**
- * What an answer was asked, read off its own request: it can land after the next keystroke, so
- * the field's text is not its query. `wide` is a search neither the place nor the country bounded.
- */
-const askedOf = (response: GeocodingResponse, text: string) => {
-  const url = (response as { url?: string }).url
-  const params = url ? new URL(url).searchParams : new URLSearchParams()
-
-  return {
-    query: params.get('q') ?? text,
-    wide: !!url && !params.has('bbox') && !params.has('country'),
-  }
-}
-
-/**
  * Where the field's answer line stands. `rows` means the geocoder's list has rows on screen, which
  * it keeps while the next keystroke's search runs, so the line stays out of its way.
  */
@@ -213,12 +199,15 @@ export function MapSearch({
     isoCountryCode(searchParams.get(SEARCH_COUNTRY_PARAM)) ??
     browsed ??
     countryCodeOf(countryOfPath(home?.webPath, regions))
-  const [released, setReleased] = React.useState<ReleasedScope>()
-  // The same release, for `interceptSearch` to read as a search starts, ahead of any render.
-  const releasedNow = React.useRef<ReleasedScope>(undefined)
-  const scope = placeSearchScope(country, within, value, released)
-  // The rows the place answered while this query also searches the world, listed above its rows.
-  const placeRows = React.useRef<{ query: string; rows: GeocodingFeature[] }>(undefined)
+  // The query that came back short in this place, with the rows it found there: those are listed
+  // above the world's. A ref, read as each search starts, ahead of any render.
+  const released = React.useRef<ReleasedScope & { rows: GeocodingFeature[] }>(undefined)
+  const scopeFor = (text: string) => placeSearchScope(country, within, text, released.current)
+  const releasedFor = (query: string) => {
+    const held = released.current
+
+    return held?.query === query && held.scope === placeScopeKey(country, within) ? held : undefined
+  }
   // The band heading the world's rows, which the status line also says for a screen reader.
   const [elsewhere, setElsewhere] = React.useState<string>()
   // "Searching…" holds the line's place while a search runs, so typing on after an empty answer
@@ -242,14 +231,14 @@ export function MapSearch({
   // depends on the caller memoising its callbacks.
   const alsoSuggest = React.useRef(suggest)
   const dismissNote = React.useRef(onNoteDismiss)
-  const searchScope = React.useRef<GeocodeScope>({})
+  const searchScope = React.useRef<(text: string) => GeocodeScope>(() => ({}))
 
   alsoSuggest.current = suggest
   dismissNote.current = onNoteDismiss
-  searchScope.current = { locale, country: scope.country }
+  searchScope.current = (text) => ({ locale, country: scopeFor(text).country })
 
   const merge = React.useCallback(async (text: string) => {
-    const features = (await alsoSuggest.current?.(text, searchScope.current)) ?? []
+    const features = (await alsoSuggest.current?.(text, searchScope.current(text))) ?? []
 
     alsoOffered.current = features.length > 0
 
@@ -267,8 +256,8 @@ export function MapSearch({
     [!suggest, merge], // eslint-disable-line react-hooks/exhaustive-deps -- only whether a caller offers any, never which function: `merge` reads the latest off a ref.
   )
 
-  // `searchBias` reads the camera at render, and nothing else re-renders this field when the map
-  // stops, so a pan would leave suggestions biased toward wherever the field last rendered.
+  // Keeps the `options` the element holds in step with the camera, which nothing else re-renders
+  // this field for; a search reads the camera afresh through `interceptSearch`.
   const [, cameraStopped] = React.useReducer((stops: number) => stops + 1, 0)
 
   React.useEffect(() => {
@@ -348,50 +337,49 @@ export function MapSearch({
     return () => observer.disconnect()
   }, [])
 
-  const optionsFor = (at: PlaceSearchScope) => ({
-    // Follows a locale switch: this object is rebuilt every render, and the React wrapper
-    // re-applies `options` to the element whenever it changes.
-    language: locale,
-    // `country` is left out rather than undefined: the geocoder serializes what it's
-    // given. ⚠ A spread's keys escape the excess-property check, so a misspelled one
-    // here is not caught by the compiler.
-    ...(at.country ? { country: at.country } : {}),
-    ...(at.bbox ? { bbox: at.bbox } : {}),
-    ...(permanent ? { permanent } : {}),
-    proximity: proximity ?? searchBias(mapbox?.getZoom(), mapbox?.getCenter()),
-    types: types ?? PLACE_TYPES,
-  })
-  const optionsAt = React.useRef((_: string) => optionsFor(scope))
+  const optionsFor = (text: string) => {
+    const at = scopeFor(text)
 
-  optionsAt.current = (text) =>
-    optionsFor(placeSearchScope(country, within, text, releasedNow.current))
-
+    return {
+      // Follows a locale switch: this object is rebuilt every render, and the React wrapper
+      // re-applies `options` to the element whenever it changes.
+      language: locale,
+      // `country` is left out rather than undefined: the geocoder serializes what it's
+      // given. ⚠ A spread's keys escape the excess-property check, so a misspelled one
+      // here is not caught by the compiler.
+      ...(at.country ? { country: at.country } : {}),
+      ...(at.bbox ? { bbox: at.bbox } : {}),
+      ...(permanent ? { permanent } : {}),
+      proximity: proximity ?? searchBias(mapbox?.getZoom(), mapbox?.getCenter()),
+      types: types ?? PLACE_TYPES,
+    }
+  }
   // ⚠ The scope is set on the element as each search starts: it calls this just before it reads
   // its options. The wrapper writes `options` only after the render a keystroke causes, by which
   // time the element has searched with the last render's, so a query typed on after a widened one
   // searched the world, and no band said so.
-  const interceptSearch = React.useCallback((text: string) => {
+  const interceptSearch = (text: string) => {
     const element = field.current?.querySelector<HTMLElement & { options: object }>(
       'mapbox-geocoder',
     )
 
-    if (element) element.options = optionsAt.current(text)
+    if (element) element.options = optionsFor(text)
 
     return text
-  }, [])
+  }
 
   const onSuggest = (response: GeocodingResponse) => {
     const found = response.features
-    const asked = askedOf(response, value)
+    // Read off the answer's own request: it can land after the next keystroke.
+    const asked = answeredQuery(response)
     const none = found.length === 0 && !alsoOffered.current
     // ⚠ Never on a mount listing rows of its own: re-listing the answer would drop them.
     const few = !!within && !suggest && found.length <= FEW_IN_PLACE
-    const key = asked.wide ? undefined : placeSearchScope(country, within, asked.query, undefined).key
+    const key = asked?.bounded ? placeScopeKey(country, within) : undefined
 
-    if (key && (none || few)) {
-      placeRows.current = { query: asked.query, rows: found }
-      releasedNow.current = { scope: key, query: asked.query }
-      setReleased(releasedNow.current)
+    // A query released already is never released again, whatever its request carried.
+    if (asked && key && (none || few) && !releasedFor(asked.query)) {
+      released.current = { scope: key, query: asked.query, rows: found }
       setElsewhere(undefined)
       headRow(field.current)
       // The place's rows stay on screen while the world is searched.
@@ -406,11 +394,12 @@ export function MapSearch({
       return
     }
 
-    const kept = asked.wide && placeRows.current?.query === asked.query ? placeRows.current.rows : []
+    const wide = !!asked && !asked.bounded
+    const kept = (wide && releasedFor(asked.query)?.rows) || []
     const ids = new Set(kept.map((row) => row.id))
     const added = found.filter((row) => !ids.has(row.id))
     const words =
-      !asked.wide || !within || !added.length
+      !wide || !within || !added.length
         ? undefined
         : t(kept.length ? 'search.chrome.outside_place' : 'search.chrome.not_in_place', {
             place: within.name,
@@ -496,7 +485,7 @@ export function MapSearch({
           accessToken={import.meta.env.VITE_MAPBOX_ACCESSTOKEN}
           componentOptions={componentOptions}
           interceptSearch={interceptSearch}
-          options={optionsFor(scope)}
+          options={optionsFor(value)}
           placeholder={fieldLabel}
           theme={THEMES[inline ? 'inline' : 'floating'][isInvalid ? 'invalid' : 'valid']}
           value={value}

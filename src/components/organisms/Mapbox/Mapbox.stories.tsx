@@ -1,4 +1,5 @@
 import type { Story, StoryDefault } from '@ladle/react'
+import type { SearchArea } from '@/types'
 
 import { useState } from 'react'
 import { MapProvider } from 'react-map-gl/mapbox'
@@ -27,13 +28,8 @@ const NeedsToken = ({ what }: { what: string }) => (
 )
 
 // Toscana's stored box, which reaches past the region to villages near Bologna.
-const TOSCANA = {
-  name: 'Toscana',
-  bounds: [9.686, 42.237, 12.372, 44.473] as [number, number, number, number],
-}
+const TOSCANA: SearchArea = { name: 'Toscana', bounds: [9.686, 42.237, 12.372, 44.473] }
 
-// A place page's search. "Venezia" finds one row in the box and the world's under a band;
-// "Milano" finds none there, so the band heads the whole list; "Firenze" stays in the place.
 const PlaceSearch = () => {
   const [text, setText] = useState('')
 

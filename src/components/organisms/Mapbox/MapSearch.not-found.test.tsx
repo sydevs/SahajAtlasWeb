@@ -10,12 +10,12 @@ import { MapSearch } from './MapSearch'
 
 /**
  * jsdom, because the subject is a re-render over time: the keystrokes, and the answers between
- * them. The geocoder is a custom element that cannot mount here, so a stub hands the test the
- * two callbacks the real one calls.
+ * them. The geocoder is a custom element that cannot mount here, so a stub stands in for what
+ * the field leans on: its callbacks, the search it starts on input, and its listbox. The real
+ * element's side of that is pinned in `geocoder-list.test.ts`.
  */
 
 const geocoder = vi.hoisted(() => ({
-  options: {} as { bbox?: unknown; country?: unknown },
   // What the element holds, written in a passive effect as the real wrapper writes it, and what it
   // held at each search, with the query, after `interceptSearch` ran.
   applied: {} as { bbox?: unknown; country?: unknown },
@@ -51,11 +51,11 @@ vi.mock('@mapbox/search-js-react', async () => {
     Geocoder: (props: {
       options: { bbox?: unknown; country?: unknown }
       interceptSearch: (text: string) => string
+      componentOptions?: { customSearch?: (text: string) => Promise<unknown> }
       onSuggest: (r: unknown) => void
       onChange: (v: string) => void
       onSuggestError: () => void
     }) => {
-      geocoder.options = props.options
       geocoder.suggest = props.onSuggest
       geocoder.change = props.onChange
       geocoder.fail = props.onSuggestError
@@ -71,6 +71,7 @@ vi.mock('@mapbox/search-js-react', async () => {
         element.options = geocoder.applied
         props.interceptSearch(text)
         geocoder.searches.push({ q: text, ...element.options })
+        void props.componentOptions?.customSearch?.(text)
       }
 
       return createElement(
@@ -119,11 +120,28 @@ const GENOVA = {
 }
 let within: typeof GENOVA | undefined
 let route = '/'
+// The scope each of the caller's own searches was handed, where the caller offers rows.
+let offers: Array<string | undefined> | undefined
 
 function Host() {
   const [text, setText] = useState('')
 
-  return <MapSearch value={text} within={within} onChange={setText} onSelect={() => {}} />
+  return (
+    <MapSearch
+      suggest={
+        offers &&
+        (async (_, scope) => {
+          offers?.push(scope.country)
+
+          return []
+        })
+      }
+      value={text}
+      within={within}
+      onChange={setText}
+      onSelect={() => {}}
+    />
+  )
 }
 
 const mount = () => {
@@ -141,6 +159,8 @@ const mount = () => {
 beforeEach(() => {
   within = undefined
   route = '/'
+  offers = undefined
+  geocoder.searches = []
   mount()
 })
 
@@ -171,6 +191,8 @@ const answer = (response: GeocodingResponse, asked = geocoder.searches.at(-1)) =
   })
 const places = (...ids: string[]) =>
   ({ features: ids.map((id) => ({ id })) }) as unknown as GeocodingResponse
+// What the element last searched with, which `interceptSearch` decides.
+const searched = () => geocoder.searches.at(-1)
 const listed = () =>
   [...(geocoder.listbox?.querySelectorAll('[role="option"]') ?? [])].map((row) => ({
     id: row.lastChild?.textContent,
@@ -267,10 +289,10 @@ describe('MapSearch — a place page’s search', () => {
 
   it('looks in the place, then the whole world, and heads what it found with where', () => {
     type('Milano')
-    expect(geocoder.options).toMatchObject({ bbox: GENOVA.bounds })
+    expect(searched()).toMatchObject({ bbox: GENOVA.bounds })
 
     answer(nothing)
-    expect(geocoder.options).not.toHaveProperty('bbox')
+    expect(searched()).not.toHaveProperty('bbox')
 
     answer(places('milano'))
     expect(listed()).toEqual([{ id: 'milano', band: 'search.chrome.not_in_place:Genova' }])
@@ -281,7 +303,7 @@ describe('MapSearch — a place page’s search', () => {
   it('lists a few rows from the place first, then the world’s, each once', () => {
     type('Venezia')
     answer(places('via-venezia', 'venezia-quarter'))
-    expect(geocoder.options).not.toHaveProperty('bbox')
+    expect(searched()).not.toHaveProperty('bbox')
     expect(status()).toBe('')
 
     answer(places('venezia', 'venezia-quarter', 'venezia-province'))
@@ -307,14 +329,13 @@ describe('MapSearch — a place page’s search', () => {
     type('Via')
     answer(places('a', 'b', 'c'))
 
-    expect(geocoder.options).toMatchObject({ bbox: GENOVA.bounds })
+    expect(searched()).toMatchObject({ bbox: GENOVA.bounds })
     expect(listed().every((row) => !row.band)).toBe(true)
   })
 
   // The repeat once ran before the wrapper's effect wrote the wider options, so the place was
   // searched twice and the world never.
   it('repeats the query in the world at once, ahead of any render', () => {
-    geocoder.searches = []
     type('Milano')
     answer(nothing)
 
@@ -325,7 +346,7 @@ describe('MapSearch — a place page’s search', () => {
   })
 
   // "Germ" found one row in Toscana and widened; the "a" typed next searched with the world's
-  // options the element still held, so "Germany" came back worldwide with no band (Ladle, 12-09).
+  // options the element still held, so "Germany" came back worldwide with no band.
   it('searches the place for a query typed on after a widened one', () => {
     type('Germ')
     answer(places('germ-street'))
@@ -347,13 +368,69 @@ describe('MapSearch — a place page’s search', () => {
     expect(geocoder.searches.at(-1)).toMatchObject({ q: 'Germa', bbox: GENOVA.bounds })
   })
 
+  // A duplicate of the place's answer, landing after the repeat went out, would search the world a
+  // second time and drop the place's rows the first one held.
+  it('repeats a query in the world once, however many of the place’s answers land', () => {
+    type('Venezia')
+    const inPlace = searched()
+
+    answer(places('via-venezia'), inPlace)
+    answer(places('via-venezia'), inPlace)
+    expect(geocoder.searches).toHaveLength(2)
+
+    answer(places('venezia'))
+    expect(listed().map((row) => row.id)).toEqual(['via-venezia', 'venezia'])
+  })
+
+  it('searches the world again for a query the last place released, on the next place’s page', () => {
+    type('Milano')
+    answer(places('via-milano'))
+    answer(places('milano'))
+    within = { name: 'Savona', bounds: [8.3, 44.25, 8.55, 44.35] }
+    type('Milan')
+    type('Milano')
+    expect(searched()).toMatchObject({ q: 'Milano', bbox: within.bounds })
+
+    answer(places('corso-milano'))
+    expect(searched()).toMatchObject({ q: 'Milano' })
+    expect(searched()).not.toHaveProperty('bbox')
+
+    answer(places('milano'))
+    expect(listed()).toEqual([
+      { id: 'corso-milano', band: undefined },
+      { id: 'milano', band: 'search.chrome.outside_place:Savona' },
+    ])
+  })
+
   it('looks in the place again for the next query', () => {
     type('Milano')
     answer(nothing)
     answer(rows)
     type('Nervi')
 
-    expect(geocoder.options).toMatchObject({ bbox: GENOVA.bounds })
+    expect(searched()).toMatchObject({ bbox: GENOVA.bounds })
     expect(status()).toBe('')
+  })
+})
+
+describe('MapSearch — a country’s search, with rows of the caller’s own', () => {
+  beforeEach(() => {
+    host.remove()
+    route = '/?cc=GB'
+    offers = []
+    mount()
+  })
+
+  // One list is scoped one way, and the repeat starts before any render could hand the caller
+  // the wider scope.
+  it('hands the caller the world for the repeat, as the field searches it', () => {
+    type('Xqzv')
+    answer(nothing)
+
+    expect(geocoder.searches.map((search) => [search.q, search.country])).toEqual([
+      ['Xqzv', 'GB'],
+      ['Xqzv', undefined],
+    ])
+    expect(offers).toEqual(['GB', undefined])
   })
 })

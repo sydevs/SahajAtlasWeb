@@ -29,13 +29,16 @@ export function showRows(scope: HTMLElement | null, rows: GeocodingFeature[]) {
 
 /**
  * Heads the row at `index` with `text`, drawn as a band across the list that is not a row of its
- * own: no hover, no pick, and hidden from a screen reader, which hears it from the field's status
- * line instead. No index takes any band away.
+ * own: pressing it picks nothing, and a screen reader hears it from the field's status line
+ * instead. Hovering it highlights the row it heads, as the rest of that row does. No index takes
+ * any band away.
  */
 export function headRow(scope: HTMLElement | null, index?: number, text?: string) {
   const listbox = listboxIn(scope)
 
   if (!listbox) return
+  // ⚠ The listbox refills the rows it already drew, so a band left in one would head the next
+  // answer's row there.
   listbox.querySelectorAll(`[${BAND}]`).forEach((band) => band.remove())
   listbox.querySelectorAll(`[${BANDED}]`).forEach((row) => row.removeAttribute(BANDED))
 
