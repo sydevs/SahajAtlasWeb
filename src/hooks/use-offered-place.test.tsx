@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
-import { useCountedPlace } from './use-offered-place'
+import { useOfferedPlace } from './use-offered-place'
 
 import { DEFAULT_FILTERS, type EventFilters, type FilterFacets } from '@/lib/shape'
 
@@ -18,9 +18,9 @@ vi.mock('@/hooks/use-place-name', () => ({
 // The form's own count, distinct from every count the mock above can give.
 const facets = { counts: { total: 42 } } as FilterFacets
 
-const counted = (answered: string | null, filters: EventFilters) => {
+const render = (answered: string | null, counting?: { filters: EventFilters }) => {
   function Probe() {
-    const place = useCountedPlace(answered, filters, facets)
+    const place = useOfferedPlace(answered, counting && { ...counting, facets })
 
     return <>{place ? `${place.name} ${place.pressed} ${place.count}` : '∅'}</>
   }
@@ -32,12 +32,18 @@ const counted = (answered: string | null, filters: EventFilters) => {
   )
 }
 
-describe('useCountedPlace', () => {
+const counted = (answered: string | null, filters: EventFilters) => render(answered, { filters })
+
+describe('useOfferedPlace', () => {
   it("counts the answered place with the form's own count", () => {
     expect(counted('london', { ...DEFAULT_FILTERS, region: 'london' })).toBe('London true 42')
   })
 
   it('offers nothing before a place is answered', () => {
     expect(counted(null, DEFAULT_FILTERS)).toBe('∅')
+  })
+
+  it('offers the place to a surface that asked for no count', () => {
+    expect(render('london')).toBe('London true undefined')
   })
 })

@@ -1,4 +1,4 @@
-import type { CountedPlace } from '@/hooks/use-offered-place'
+import type { OfferedPlace } from '@/hooks/use-offered-place'
 
 import {
   DayFilter,
@@ -25,9 +25,9 @@ export type SearchFiltersProps = {
   compact?: boolean
   /**
    * The place the results are narrowed to, or were until the visitor let it go
-   * (`useCountedPlace`): the form leads with it, so it can be taken back or pressed again.
+   * (`useOfferedPlace`): the form leads with it, so it can be taken back or pressed again.
    */
-  place?: CountedPlace | null
+  place?: OfferedPlace | null
 }
 
 /**

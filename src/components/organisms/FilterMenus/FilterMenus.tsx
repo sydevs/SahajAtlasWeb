@@ -19,7 +19,7 @@ import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
 import { useLocale } from '@/hooks/use-locale'
-import { useCountedPlace, useOfferedPlace } from '@/hooks/use-offered-place'
+import { useOfferedPlace } from '@/hooks/use-offered-place'
 import { type EventFilters, hasActiveFilters, isDateRestricted, scopeOffers } from '@/lib/shape'
 
 /** The parts of an answer that are set, as one line: "Tue, Wed · Evening". */
@@ -203,7 +203,7 @@ function FilterPanelButton() {
 function FilterPanel({ onDone, compact }: { onDone?: () => void; compact?: boolean }) {
   const { filters: value, write: onChange, clear: onClear, answers } = useFilterEditor('buttons')
   const facets = useFilterCounts(value)
-  const place = useCountedPlace(answers.region, value, facets)
+  const place = useOfferedPlace(answers.region, { filters: value, facets })
 
   return (
     <>

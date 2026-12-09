@@ -12,7 +12,7 @@ import { useIsWideWidget } from '@/config/responsive'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterCounts } from '@/hooks/use-filter-counts'
 import { useLocale } from '@/hooks/use-locale'
-import { useCountedPlace } from '@/hooks/use-offered-place'
+import { useOfferedPlace } from '@/hooks/use-offered-place'
 import { useMapController } from '@/hooks/use-map-controller'
 import { pageRegion, parseBounds, parseCenter } from '@/lib/shape'
 import { NavHeader } from '@/views/nav'
@@ -32,7 +32,7 @@ export function FilterView() {
   const { filters, write, clear, answers } = useFilterEditor('drawer')
   const originRegion = pageRegion(location.pathname)
   const facets = useFilterCounts(filters)
-  const offered = useCountedPlace(answers.region, filters, facets)
+  const offered = useOfferedPlace(answers.region, { filters, facets })
 
   // A fresh link to the filters has no view beneath that framed the map, so the filters frame
   // their own place, once.

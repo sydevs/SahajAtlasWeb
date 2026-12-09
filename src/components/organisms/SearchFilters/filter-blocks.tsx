@@ -1,4 +1,4 @@
-import type { CountedPlace } from '@/hooks/use-offered-place'
+import type { OfferedPlace } from '@/hooks/use-offered-place'
 import type { TranslationKey } from '@/types/i18next'
 
 import { type ReactNode, useMemo } from 'react'
@@ -396,7 +396,7 @@ export function MoreFilters({ value, patch, facets, compact = false }: FilterBlo
 export function PlaceFilter({
   patch,
   place,
-}: Pick<FilterBlockProps, 'patch'> & { place: CountedPlace }) {
+}: Pick<FilterBlockProps, 'patch'> & { place: OfferedPlace }) {
   const { t } = useTranslation()
 
   return (
