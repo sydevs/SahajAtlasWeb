@@ -236,10 +236,7 @@ https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/
   the version serves with the date of the newest release that emitted it. The next build reads it
   off the deploy to decide what to carry, so `public/_headers` gives it
   `max-age=0, must-revalidate`; under `/assets/*` it would be immutable for a year.
-  ⚠ **The date is not when a file FIRST shipped.** A chunk's hash is stable while its content is,
-  so a vendor chunk can sit in the output for months — and a first-shipped date would put it
-  outside the window on the one release a page open across the deploy needs it for, which is the
-  release that retires it.
+  ⚠ **The date is not when a file FIRST shipped** — `manifestFor` holds why.
 - **The window is one constant in the script, at 7 days.** It bounds the asset set a version has
   to hold, and a page open for longer than it is accepted as lost.
 - **Neither read trusts a 200.** A path the version does not hold answers the SPA shell with
