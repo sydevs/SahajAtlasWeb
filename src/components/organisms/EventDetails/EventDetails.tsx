@@ -142,7 +142,8 @@ export function EventDetails({
             // `colored-links` carries the host-prose treatment, wrapping included.
             className={clsx(
               'flex flex-col colored-links normal-nums',
-              detailed ? 'gap-3 text-lg leading-normal' : 'gap-2 text-sm leading-snug',
+              // ⚠ `text-lg` is a title size and carries a 600 weight; prose takes it back to 400.
+              detailed ? 'gap-3 text-lg leading-normal font-normal' : 'gap-2 text-sm leading-snug',
             )}
           />
         </div>

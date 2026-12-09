@@ -158,6 +158,8 @@
   --text-sm--line-height: 1.42857;
   --text-base: 15px;
   --text-base--line-height: 1.46667;
+  /* ⚠ `lg` and `xl` are title sizes and carry a weight (and `xl` its tracking): 16px prose resets
+     it with `font-normal`. */
   --text-lg: 16px;
   --text-lg--line-height: 1.375;
   --text-lg--font-weight: 600;

@@ -1,18 +1,37 @@
+import type { EmbedFingerprint } from '@/loader/detect'
+
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { useShareUrl } from './use-share-url'
 
+import embed from '@/config/embed'
 import { RoutingContext, type HrefFor } from '@/config/routing'
 
 // `shareableUrl`, in `lib/url.test.ts`, pins the decision itself, exhaustively.
-// So what is left to cover here is only what a pure test cannot see.
-// That is whether the route resolver actually reaches the hook through context, and whether its absence is what "no link" means.
+// So what is left to cover here is only what a pure test cannot see: whether the route resolver
+// reaches the hook through context, whether its absence is what "no link" means, and which
+// runtimes count as a host's own page.
 const CANONICAL = 'https://wemeditate.example/uk/cambridge/monday'
 const EVENT_ROUTE = '/united-kingdom/cambridge/101'
 
 /** This is a resolver shaped like the real one: the host's page, with our route as a parameter. */
 const resolver: HrefFor = (route) => `https://host.example/classes?atlas=${route}`
+
+/**
+ * What a loader boot leaves behind on an ideal host page. `canonicalViable` is the field the hook
+ * reads; the three signals are carried so each case names the page it describes.
+ * `loader/detect.ts` owns how the four relate, and `detect.test.ts` pins it.
+ */
+const booted = (signals: Partial<EmbedFingerprint> = {}): EmbedFingerprint => ({
+  topLevel: true,
+  urlWritable: true,
+  paramPersisted: true,
+  mode: 'inline',
+  routing: 'query',
+  canonicalViable: true,
+  ...signals,
+})
 
 function Probe({ canonical }: { canonical: string | null }) {
   return <>{useShareUrl(canonical, EVENT_ROUTE) ?? 'no-link'}</>
@@ -26,13 +45,35 @@ const render = (canonical: string | null, hrefFor?: HrefFor) =>
   )
 
 describe('useShareUrl', () => {
+  afterEach(() => {
+    embed.observed = null
+  })
+
   it("resolves the EVENT's route, not whatever screen the sharer is on", () => {
     // Issue #115 recorded this fix, and could not make it while the route was a fragment.
     // Handing over `window.location.href` handed over the share drawer itself.
     expect(render(null, resolver)).toBe(`https://host.example/classes?atlas=${EVENT_ROUTE}`)
   })
 
-  it('prefers the canonical even when a resolver is available', () => {
+  it("prefers the host's own page over the canonical when embedded", () => {
+    embed.observed = booted()
+    expect(render(CANONICAL, resolver)).toBe(resolver(EVENT_ROUTE))
+  })
+
+  it('prefers the canonical where no loader booted — the standalone page, and Ladle', () => {
+    expect(render(CANONICAL, resolver)).toBe(CANONICAL)
+  })
+
+  it("prefers the canonical where the host's page is itself framed", () => {
+    // A Wix HTML embed: the resolver answers the platform frame's address, not the host's page.
+    embed.observed = booted({ topLevel: false, mode: 'iframe', canonicalViable: false })
+    expect(render(CANONICAL, resolver)).toBe(CANONICAL)
+  })
+
+  it("prefers the canonical where the host's router eats the route parameter", () => {
+    // The resolver still answers, and the link it builds opens the atlas root on that host.
+    // `topLevel` alone cannot see this, which is why the hook reads `canonicalViable`.
+    embed.observed = booted({ paramPersisted: false, canonicalViable: false })
     expect(render(CANONICAL, resolver)).toBe(CANONICAL)
   })
 

@@ -61,6 +61,17 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A class's share links and QR code point at your page.** ([#660]) Where your page carries the
+  route, Share, Copy link, the printable QR code and the link on the registration confirmation
+  now open the class on your site, even when another site is its canonical page. Before, they
+  named the canonical page wherever there was one. A page inside a site builder's frame (a Wix
+  HTML embed) still gets the canonical page, since its own address is the frame's, and so does a
+  page whose own router drops `?atlas=`. Your page's other query parameters ride along, as they
+  already did for a class with no canonical page.
+- **The inline widget keeps 16px clear of what follows it**, as it keeps 24px above it ([#660]),
+  so a map at its foot no longer meets your footer edge to edge. A frame, and an element you give
+  a height it cannot grow past, get neither.
+
 - **A class's row names only the place parts a visitor needs, and leaves out what the page names.**
   ([#645]) A row reads the building (or the street), town, state and country, the building even
   where the class's title names it too. On a city, state or country page it drops that place and
@@ -1090,6 +1101,8 @@ no-referrer`.
   Grammarly that failed to load its own styles broke the question box's layout as a visitor
   typed. A visitor who uses Grammarly no longer gets its suggestions in the widget's text boxes.
 
+- **A class's description beside the map reads as body text, not semibold.** ([#660])
+
 - **A page left open across one of our deploys keeps working.** ([#651]) We deploy `main` several
   times a day, and each deploy used to serve only its own files. A page open since before one of
   them would then ask for a chunk filename the new build no longer had, and the calendar, an
@@ -2012,4 +2025,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#602]: https://github.com/sydevs/SahajAtlasWeb/pull/602
 [#645]: https://github.com/sydevs/SahajAtlasWeb/pull/645
 [#651]: https://github.com/sydevs/SahajAtlasWeb/issues/651
+[#660]: https://github.com/sydevs/SahajAtlasWeb/pull/660
 [#661]: https://github.com/sydevs/SahajAtlasWeb/pull/661
