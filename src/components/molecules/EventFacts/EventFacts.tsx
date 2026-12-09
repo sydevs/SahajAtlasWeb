@@ -79,7 +79,10 @@ export type EventFactsProps = {
   /** Distance from the searched location, shown faded under the address. List
    *  cards only: the panel has no search origin to measure from. */
   distance?: ReactNode
-  /** Drops every faded second line. */
+  /**
+   * Drops every faded second line. On the class page that takes the full address with it, which
+   * fades under the building and the room, leaving a page caller no street anywhere.
+   */
   hideSubtext?: boolean
   /** The class page's larger treatment, for a page-wide column. `page` surface only. */
   detailed?: boolean
