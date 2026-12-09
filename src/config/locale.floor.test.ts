@@ -7,11 +7,12 @@ import { DECLARED_ENGLISH } from './translations'
 /**
  * The declaration's English is a FLOOR under every bundle SahajCloud serves (#559).
  *
- * The reason it has to be: the declaration is this repo's, and SahajCloud reconciles it on its
- * own next boot (sydevs/SahajCloud#1317). So between a merge here and that boot there is a window
- * in which a key the widget reads is one the CMS has never heard of — and a bundle that replaced
- * the bundled English wholesale would render that key as its own dotted name, in front of a
- * visitor, on every host page.
+ * The reason it has to be: the declaration is this repo's, and SahajCloud learns it only once the
+ * sync PR copying it there merges and deploys (sydevs/claude-workflow#335; sydevs/SahajCloud#1377
+ * retired #1317's boot reconcile). So between a merge here and that deploy there is a window in
+ * which a key the widget reads is one the CMS has never heard of — and a bundle that replaced the
+ * bundled English wholesale would render that key as its own dotted name, in front of a visitor,
+ * on every host page.
  *
  * ⚠ **Two different mechanisms hold the floor, and only one of them is ours.** For a translated
  * locale it is i18next's `fallbackLng`. For **English** it is `applyBundle`'s `deep` flag
