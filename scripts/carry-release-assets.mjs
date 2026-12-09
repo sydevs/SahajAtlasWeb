@@ -37,7 +37,9 @@ const PRODUCTION_ORIGIN = 'https://sahajatlas.com'
  * ⚠ Bounds on the network, because a `fetch` carries no deadline of its own. Without them a
  * stalled origin holds the deploy until the platform kills it — the one failure the
  * warn-and-ship path below cannot catch, since nothing is thrown. Per read, the smoke lane's
- * figure; over the whole carry, one wall clock, as `SETTLE_BUDGET_MS` is for that lane.
+ * figure; over every read the carry makes, one wall clock, as `SETTLE_BUDGET_MS` is for that
+ * lane. ⚠ It is checked between reads, so a read already in flight when it expires still runs to
+ * its own deadline: the bound is their sum, not `CARRY_BUDGET_MS` alone.
  */
 const READ_TIMEOUT_MS = 10_000
 const CARRY_BUDGET_MS = 120_000
@@ -230,6 +232,7 @@ export async function carryReleaseAssets({
     .map((entry) => `/assets/${entry.name}`)
     .filter((path) => ASSET_PATH.test(path))
 
+  const deadline = Date.now() + budgetMs
   const plan = planCarry({
     assets: await readPreviousManifest({ origin, warn }),
     own,
@@ -240,7 +243,7 @@ export async function carryReleaseAssets({
     origin,
     distDir,
     warn,
-    deadline: Date.now() + budgetMs,
+    deadline,
   })
 
   const manifest = manifestFor({ own, carried, now })
