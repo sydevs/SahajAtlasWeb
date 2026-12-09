@@ -137,11 +137,12 @@ export const previewEvent = (
 
   const before = base.patch ?? draftToPatch(base.draft)
   const untouched = (key: keyof ProposedEventPatch) => same(before[key], patch[key])
-  const samePlace = untouched('eventType') && same(draft.city, base.draft.city)
-  // The regions above the class name its state and country, so they hold only while its town
-  // does: an address moved to another town is placed anew, as a new listing is.
-  const sameTown =
-    samePlace &&
+  // The class's region and the regions above it, which name its town, state and country, hold only
+  // while its town does: one moved to another town, or hosted from another city, is placed anew,
+  // as a new listing is. An online class's town is `draft.city`; an in-person one's, its address's.
+  const samePlace =
+    untouched('eventType') &&
+    same(draft.city, base.draft.city) &&
     same(before.address?.city, patch.address?.city) &&
     same(before.address?.country, patch.address?.country)
 
@@ -157,7 +158,7 @@ export const previewEvent = (
     schedule: untouched('schedule') ? base.event.schedule : fresh.schedule,
     description: untouched('description') ? base.event.description : fresh.description,
     region: samePlace ? base.event.region : fresh.region,
-    ancestry: sameTown ? base.event.ancestry : undefined,
+    ancestry: samePlace ? base.event.ancestry : undefined,
     path,
   }
 }

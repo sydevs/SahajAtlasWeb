@@ -478,6 +478,16 @@ describe('getRegion (region-tree derivation)', () => {
     sdk.findByID.mockImplementation(({ id }: { id: number }) => Promise.resolve({ id }))
   }
 
+  it('hands every list the one ancestry the feed derived for a class', async () => {
+    mockBackend()
+
+    const near = (await api.getEvents(51.2, 4.4)).find((event) => event.id === 1)
+    const calendar = (await api.getCalendarEvents()).find((event) => event.id === 1)
+
+    expect(near?.ancestry?.map((node) => node.name)).toEqual(['Antwerpen', 'Belgium'])
+    expect(near?.ancestry).toBe(calendar?.ancestry)
+  })
+
   it('cards every child with a located event and rolls up online', async () => {
     mockBackend()
 
@@ -990,14 +1000,14 @@ describe('shapeEventDoc', () => {
     })
 
   it('derives path from a safe site-relative webPath', () => {
-    expect(shapeEventDoc(parse({ webPath: '/russia/voronezh/13' })).path).toBe(
+    expect(shapeEventDoc(parse({ webPath: '/russia/voronezh/13' }), undefined).path).toBe(
       '/russia/voronezh/13',
     )
   })
 
   it('falls back to /:id when webPath is missing or unsafe', () => {
-    expect(shapeEventDoc(parse()).path).toBe('/13')
-    expect(shapeEventDoc(parse({ webPath: 'https://evil.example' })).path).toBe('/13')
+    expect(shapeEventDoc(parse(), undefined).path).toBe('/13')
+    expect(shapeEventDoc(parse({ webPath: 'https://evil.example' }), undefined).path).toBe('/13')
   })
 
   it('resolves relative image urls at the boundary, leaving null urls null', () => {
@@ -1008,6 +1018,7 @@ describe('shapeEventDoc', () => {
           { id: 3, url: null, alt: 'no file' },
         ],
       }),
+      undefined,
     )
 
     expect(shaped.images[0].url).toMatch(/^https?:\/\/.*\/api\/images\/file\/pic\.jpg$/)

@@ -461,22 +461,28 @@ describe('the live listing', () => {
     expect(preview.contactName).toBe('Alex')
   })
 
-  it('keeps the regions above the class while its town stays, and drops them once it moves', () => {
+  it('keeps the class placed while its town stays, and places it anew once it moves', () => {
     const ancestry = [{ id: 9, level: 'city' as const, name: 'Oxford' }]
     const event = publishedEvent({ ancestry })
     const base = { event, draft: eventToDraft(event) }
     const edited = (
       draft: Partial<ListingDraft>,
       address: Partial<NonNullable<ListingDraft['address']>> = {},
-    ) =>
-      previewEvent(
+    ) => {
+      const { region, ancestry } = previewEvent(
         { ...base.draft, ...draft, address: { ...base.draft.address!, ...address } },
         { path: '/x', title: '', base },
-      ).ancestry
+      )
 
-    expect(edited({ room: 'Hall 2' }, { street: '2 High Street' })).toBe(ancestry)
-    expect(edited({}, { city: 'Abingdon' })).toBeUndefined()
-    expect(edited({}, { country: 'IE' })).toBeUndefined()
+      return { region, ancestry }
+    }
+
+    expect(edited({ room: 'Hall 2' }, { street: '2 High Street' })).toEqual({
+      region: event.region,
+      ancestry,
+    })
+    expect(edited({}, { city: 'Abingdon' })).toEqual({ region: null, ancestry: undefined })
+    expect(edited({}, { country: 'IE' })).toEqual({ region: null, ancestry: undefined })
   })
 
   it('takes a memoized schedule as given, and builds the same one itself otherwise', () => {

@@ -417,21 +417,11 @@ const indexFeatures = (geojson: Geojson, regions: RegionIndex<RegionNode>): Inde
     ancestry: placeAncestry(regions, feature.properties.region.id),
   }))
 
-// The tree's index, kept while the cached tree is the same array: the feed's memo below and a
-// class's own read share it.
-let indexMemo: { regions: RegionNode[]; index: RegionIndex<RegionNode> } | null = null
-
-const regionIndex = (regions: RegionNode[]): RegionIndex<RegionNode> => {
-  if (indexMemo?.regions !== regions) indexMemo = { regions, index: indexRegions(regions) }
-
-  return indexMemo.index
-}
-
 // The region index and the per-feature ancestry are pure derivations of the cached region tree and geojson feed.
 // React Query returns both with a stable reference until a refetch replaces them.
 // So this memoizes the derivation on those references.
 // The app computes the derivation once per feed load and reuses it across every navigation.
-// This avoids an O(regions) plus O(features) re-index on each `getCountries` or `getRegion` call.
+// This avoids an O(regions) plus O(features) re-index on each read.
 // A refetch swaps the reference, and the memo recomputes on the next read.
 let feedMemo: {
   regions: RegionNode[]
@@ -443,7 +433,7 @@ let feedMemo: {
 const indexedFeed = (regions: RegionNode[], geojson: Geojson) => {
   if (feedMemo && feedMemo.regions === regions && feedMemo.geojson === geojson) return feedMemo
 
-  const index = regionIndex(regions)
+  const index = indexRegions(regions)
 
   feedMemo = { regions, geojson, index, events: indexFeatures(geojson, index) }
 
@@ -472,18 +462,21 @@ const visibleFeatures = (
 // It falls back to an empty string if a title is missing, so a data gap cannot fail the parse.
 // The feed carries the canonical `webPath` value.
 // This falls back to a flat `/id` route only when `webPath` is absent.
+// The ancestry is joined after the parse, so every row shares the feed memo's arrays rather than
+// a copy per row: it is built here, never read from SahajCloud.
 const toSlim = (
   { feature, ancestry }: IndexedFeature,
   title: string | undefined,
   from?: Position,
-): EventSlim =>
-  EventSlimSchema.parse({
+): EventSlim => ({
+  ...EventSlimSchema.parse({
     ...feature.properties,
     title: title ?? '',
     path: safePath(feature.properties.webPath) ?? `/${feature.properties.id}`,
     distance: from && feature.geometry ? distanceKm(from, feature.geometry.coordinates) : undefined,
-    ancestry,
-  })
+  }),
+  ancestry,
+})
 
 // ── Region-tree derivation (routes, ISO code, list items) ───────────────────────
 
@@ -827,14 +820,14 @@ const getCalendarEvents = async (
  * This function is exported so live preview in issue #40 reuses the same shaping.
  * Live preview applies this shaping to documents pushed over the postMessage stream, not only to fetched ones.
  */
-export const shapeEventDoc = (event: EventDoc, regions?: RegionNode[]): Event => ({
+export const shapeEventDoc = (event: EventDoc, regions: RegionNode[] | undefined): Event => ({
   ...event,
   images: event.images.map((image) =>
     image.url ? { ...image, url: resolveImageUrl(image.url) } : image,
   ),
   path: safePath(event.webPath) ?? `/${event.id}`,
   ancestry:
-    regions && event.region ? placeAncestry(regionIndex(regions), event.region.id) : undefined,
+    regions && event.region ? placeAncestry(indexRegions(regions), event.region.id) : undefined,
 })
 
 const getEventDoc = async (id: number): Promise<EventDoc> => {
@@ -896,10 +889,16 @@ const getEventDoc = async (id: number): Promise<EventDoc> => {
 // Live preview in issue #40 seeds `useLivePreview` with the unshaped document.
 // It also merges live messages against that unshaped document.
 // The caller shapes the result only afterward, before injection.
-// The tree is read beside the document, and warm from boot: a failed read leaves the page without
-// a state and country rather than failing it.
 const getEvent = async (id: number): Promise<Event> => {
-  const [doc, regions] = await Promise.all([getEventDoc(id), loadRegions().catch(() => undefined)])
+  const [doc, regions] = await Promise.all([
+    getEventDoc(id),
+    // A failed read costs the page only its state and country.
+    loadRegions().catch((error: unknown) => {
+      reportInternalError(error, 'regions for an event')
+
+      return undefined
+    }),
+  ])
 
   return shapeEventDoc(doc, regions)
 }
