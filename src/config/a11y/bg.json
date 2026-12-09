@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "Показани занимания: %{shown} от %{total}",
+    "outside_place": "Някои резултати са извън %{place}.",
     "dismiss_nearby_prompt": "Скриване"
   },
   "share": {

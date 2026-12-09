@@ -130,43 +130,19 @@ export const searchAreaOf = <T extends AreaNode>(
 }
 
 /**
- * The query whose search inside `scope` came back empty, so the place search dropped its scope
- * and repeated itself worldwide.
+ * The query whose search inside `scope` came back short, so the place search repeated it
+ * worldwide (`MapSearch`).
  */
 export type ReleasedScope = { scope: string; query: string }
 
-/** What a place search narrows to, and whether this query already widened past it. */
-export type PlaceSearchScope = {
-  /** Names the scope, for a release to match. None when the search is worldwide anyway. */
-  key?: string
-  country?: string
-  bbox?: Bounds
-  /** This query came back empty inside the scope, so it now searches the world. */
-  released: boolean
-}
-
 /**
- * Where a place search looks: inside the page's area and its country, else inside the country
- * being looked at — unless this exact query already came back empty there, which searches the
- * world. An area widens straight to the world, not to its country, and the field says so above
- * the wider results (`MapSearch`).
- *
- * The release has to carry the query that earned it. An unkeyed release holds for the field's
- * whole life, and Mapbox ranks Hampstead, Quebec above Hampstead, London once no country is
- * given — so one typo would undo the scope for every later search in that field.
+ * Names the scope a place search narrows to, for a release to match: the page's area, else its
+ * country. None when the search is worldwide anyway.
  */
-export const placeSearchScope = (
+export const placeScopeKey = (
   country: string | undefined,
   area: SearchArea | null | undefined,
-  query: string,
-  released: ReleasedScope | undefined,
-): PlaceSearchScope => {
-  const key = area ? `area:${area.bounds.join(',')}` : country
-
-  if (key && released?.scope === key && released.query === query) return { released: true }
-
-  return { key, country, bbox: area?.bounds, released: false }
-}
+): string | undefined => (area ? `area:${area.bounds.join(',')}` : country)
 
 /**
  * The minimal region-tree shape the country lookups need — `RegionTreeNode` plus its `level` and

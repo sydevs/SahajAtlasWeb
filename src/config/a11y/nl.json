@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "%{shown} van %{total} lessen weergegeven",
+    "outside_place": "Sommige resultaten liggen buiten %{place}.",
     "dismiss_nearby_prompt": "Negeren"
   },
   "share": {

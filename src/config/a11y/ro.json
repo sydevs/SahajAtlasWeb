@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "Se afișează %{shown} din %{total} cursuri",
+    "outside_place": "Unele rezultate sunt în afara %{place}.",
     "dismiss_nearby_prompt": "Respinge"
   },
   "share": {

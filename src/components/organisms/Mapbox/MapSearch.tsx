@@ -1,4 +1,4 @@
-import type { SearchArea } from '@/types'
+import type { Bounds, SearchArea } from '@/types'
 
 import React, { Component, type ReactNode } from 'react'
 import { Geocoder } from '@mapbox/search-js-react'
@@ -9,15 +9,15 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { repairGeocoderDom } from './geocoder-dom'
+import { headRow, showRows } from './geocoder-list'
 import { controlTheme, inlineControlTheme } from './themes'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
 import { clientQuery, regionsQuery } from '@/config/api'
-import { type GeocodeScope } from '@/lib/geocode'
+import { type GeocodeScope, answeredQuery } from '@/lib/geocode'
 import { useBrowsedCountry } from '@/config/store'
 import atlasAuth from '@/config/api/auth'
 import { useLocale } from '@/hooks/use-locale'
-import { useElementHeight } from '@/hooks/use-measured'
 import { useMapbox } from '@/hooks/use-mapbox'
 import {
   type ReleasedScope,
@@ -25,7 +25,7 @@ import {
   countryCodeOf,
   countryOfPath,
   isoCountryCode,
-  placeSearchScope,
+  placeScopeKey,
 } from '@/lib/shape'
 
 export interface MapSearchProps {
@@ -50,8 +50,9 @@ export interface MapSearchProps {
    */
   proximity?: { lng: number; lat: number }
   /**
-   * Narrows the suggestions to a place page's own box (`searchAreaOf`). A query that finds nothing
-   * there searches the world, and the field says it was not in this place above what it found.
+   * Narrows the suggestions to a place page's own box (`searchAreaOf`). A query that finds two
+   * rows or fewer there also searches the world, and the list heads what it found elsewhere with
+   * where it is from.
    */
   within?: SearchArea | null
   /**
@@ -124,6 +125,21 @@ class GeocoderBoundary extends Component<
 // towns, so "Hampstead" offered four streets near Manchester above the London district.
 const PLACE_TYPES = 'country,region,postcode,district,place,locality,neighborhood'
 
+// A place answering this few rows may not hold what was meant: "Venezia" typed on Toscana's page
+// found one street-level place near Bologna. So the world is searched too, its rows listed after.
+const FEW_IN_PLACE = 2
+
+// How long a short answer waits for the typing to stop before the world is searched. Each widen
+// is a second billed request, and the prefixes of a word come back short one after another:
+// "Germany" typed on Toscana at 120ms a key sent 10 requests widening at once, against 7 before.
+const WIDEN_AFTER_MS = 250
+
+// What the band in the list reads, and what a screen reader hears in its place.
+const bandKey = (afterRows: boolean) =>
+  afterRows ? ('search.chrome.outside_place' as const) : ('search.chrome.not_in_place' as const)
+const spokenKey = (afterRows: boolean) =>
+  afterRows ? ('search.a11y.outside_place' as const) : ('search.chrome.not_in_place' as const)
+
 // Below this zoom the map shows a continent or more, so its centre says nothing about the visitor.
 const LOCAL_BIAS_MIN_ZOOM = 3
 
@@ -193,11 +209,27 @@ export function MapSearch({
     isoCountryCode(searchParams.get(SEARCH_COUNTRY_PARAM)) ??
     browsed ??
     countryCodeOf(countryOfPath(home?.webPath, regions))
-  const [released, setReleased] = React.useState<ReleasedScope>()
-  const scope = placeSearchScope(country, within, value, released)
-  // The query found nothing in this page's place and now searches the world: its rows are from
-  // elsewhere, and the line above them says so.
-  const widenedFrom = scope.released ? within?.name : undefined
+  // The query that came back short in this place, with the rows it found there: those are listed
+  // above the world's. A ref, read as each search starts, ahead of any render.
+  const released = React.useRef<ReleasedScope & { rows: GeocodingFeature[] }>(undefined)
+  // The widen a short answer asked for, still waiting out the typing. The next search cancels it.
+  const widening = React.useRef<ReturnType<typeof setTimeout>>(undefined)
+  /**
+   * The release has to carry the query that earned it. An unkeyed release holds for the field's
+   * whole life, and Mapbox ranks Hampstead, Quebec above Hampstead, London once no country is
+   * given — so one typo would undo the scope for every later search in that field.
+   */
+  const releasedFor = (query: string) => {
+    const held = released.current
+
+    return held?.query === query && held.scope === placeScopeKey(country, within) ? held : undefined
+  }
+  // Where this query looks: the page's area and its country, else the country being looked at —
+  // and the whole world once that query has been released. An area widens straight to the world.
+  const scopeFor = (text: string): { country?: string; bbox?: Bounds } =>
+    releasedFor(text) ? {} : { country, bbox: within?.bounds }
+  // The band heading the world's rows, which the status line also says for a screen reader.
+  const [elsewhere, setElsewhere] = React.useState<string>()
   // "Searching…" holds the line's place while a search runs, so typing on after an empty answer
   // swaps its words rather than taking the line away and putting it back under the field.
   const [lookup, setLookup] = React.useState<Lookup>()
@@ -219,14 +251,14 @@ export function MapSearch({
   // depends on the caller memoising its callbacks.
   const alsoSuggest = React.useRef(suggest)
   const dismissNote = React.useRef(onNoteDismiss)
-  const searchScope = React.useRef<GeocodeScope>({})
+  const searchScope = React.useRef<(text: string) => GeocodeScope>(() => ({}))
 
   alsoSuggest.current = suggest
   dismissNote.current = onNoteDismiss
-  searchScope.current = { locale, country: scope.country }
+  searchScope.current = (text) => ({ locale, country: scopeFor(text).country })
 
   const merge = React.useCallback(async (text: string) => {
-    const features = (await alsoSuggest.current?.(text, searchScope.current)) ?? []
+    const features = (await alsoSuggest.current?.(text, searchScope.current(text))) ?? []
 
     alsoOffered.current = features.length > 0
 
@@ -244,8 +276,8 @@ export function MapSearch({
     [!suggest, merge], // eslint-disable-line react-hooks/exhaustive-deps -- only whether a caller offers any, never which function: `merge` reads the latest off a ref.
   )
 
-  // `searchBias` reads the camera at render, and nothing else re-renders this field when the map
-  // stops, so a pan would leave suggestions biased toward wherever the field last rendered.
+  // Keeps the `options` the element holds in step with the camera, which nothing else re-renders
+  // this field for; a search reads the camera afresh through `interceptSearch`.
   const [, cameraStopped] = React.useReducer((stops: number) => stops + 1, 0)
 
   React.useEffect(() => {
@@ -265,6 +297,8 @@ export function MapSearch({
 
     return repairGeocoderDom(node)
   }, [])
+
+  React.useEffect(() => () => clearTimeout(widening.current), [])
 
   // A native listener: the key lands on the geocoder's own input, and a handler on this wrapper
   // would make it a static element with a key interaction.
@@ -325,35 +359,94 @@ export function MapSearch({
     return () => observer.disconnect()
   }, [])
 
-  // The not-in-this-place line stands where the list opens, so the list opens under it. Measured,
-  // because the line wraps with the field's width and the place's name.
-  const [line, setLine] = React.useState<HTMLParagraphElement | null>(null)
-  const lineHeight = useElementHeight(line)
+  const optionsFor = (text: string) => {
+    const at = scopeFor(text)
 
-  const aboveList = !dismissed && !note && lookup === 'rows' && widenedFrom ? lineHeight : 0
-  // 10px is the geocoder's own gap under the field; 6px sits the list under the measured line.
-  // ⚠ Memoised: the wrapper re-applies a new object, and the element re-positions its list on it.
-  const popoverOptions = React.useMemo(
-    () => ({ offset: 10 + (aboveList ? aboveList + 6 : 0) }),
-    [aboveList],
-  )
+    return {
+      // Follows a locale switch: this object is rebuilt every render, and the React wrapper
+      // re-applies `options` to the element whenever it changes.
+      language: locale,
+      // `country` is left out rather than undefined: the geocoder serializes what it's
+      // given. ⚠ A spread's keys escape the excess-property check, so a misspelled one
+      // here is not caught by the compiler.
+      ...(at.country ? { country: at.country } : {}),
+      ...(at.bbox ? { bbox: at.bbox } : {}),
+      ...(permanent ? { permanent } : {}),
+      proximity: proximity ?? searchBias(mapbox?.getZoom(), mapbox?.getCenter()),
+      types: types ?? PLACE_TYPES,
+    }
+  }
+  // ⚠ The scope is set on the element as each search starts: it calls this just before it reads
+  // its options. The wrapper writes `options` only after the render a keystroke causes, by which
+  // time the element has searched with the last render's, so a query typed on after a widened one
+  // searched the world, and no band said so.
+  const interceptSearch = (text: string) => {
+    // This search is the keystroke that cancels a widen still waiting.
+    clearTimeout(widening.current)
+
+    const element = field.current?.querySelector<HTMLElement & { options: object }>(
+      'mapbox-geocoder',
+    )
+
+    if (element) element.options = optionsFor(text)
+
+    return text
+  }
 
   const onSuggest = (response: GeocodingResponse) => {
-    const none = response.features.length === 0 && !alsoOffered.current
+    const found = response.features
+    // Read off the answer's own request: it can land after the next keystroke.
+    const asked = answeredQuery(response)
+    const none = found.length === 0 && !alsoOffered.current
+    // ⚠ Never on a mount listing rows of its own: re-listing the answer would drop them.
+    const few = !!within && !suggest && found.length <= FEW_IN_PLACE
+    const key = asked?.bounded ? placeScopeKey(country, within) : undefined
 
-    if (none && scope.key) {
-      setReleased({ scope: scope.key, query: value })
-      // The geocoder searches on input, so wait for it to take the wider options, then repeat the
-      // query. Re-fired on the field rather than through the ref's `search(text)`, which writes
-      // the text it is given: a keystroke landing in this frame would be undone.
-      requestAnimationFrame(() => {
-        field.current?.querySelector('input')?.dispatchEvent(new Event('input', { bubbles: true }))
-      })
+    // A query released already is never released again, whatever its request carried.
+    if (asked && key && (none || few) && !releasedFor(asked.query)) {
+      setElsewhere(undefined)
+      headRow(field.current)
+      // The place's rows stay on screen while the world is searched.
+      if (found.length) setLookup('rows')
+
+      const widen = () => {
+        const input = field.current?.querySelector('input')
+
+        // The field has moved on, so this widen is not the one its text is waiting for.
+        if (input?.value !== asked.query) return
+
+        released.current = { scope: key, query: asked.query, rows: found }
+        // The same query again, which `interceptSearch` now sends to the world. Re-fired on the
+        // field rather than through the ref's `search(text)`, which writes the text it is given.
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+
+      // ⚠ Two answers to one search arm two widens a moment apart, and the second fires before
+      // the first's re-fired search can cancel it: the session debounces, the timers do not.
+      clearTimeout(widening.current)
+      // An answer with rows in it waits out the typing first: the prefixes of a word come back
+      // short one after another, and each widen is a second billed request. An empty one does
+      // not — nothing is on screen, and the visitor is waiting on whatever the world holds.
+      if (none) widen()
+      else widening.current = setTimeout(widen, WIDEN_AFTER_MS)
 
       return
     }
 
-    setLookup(none ? 'nothing' : 'rows')
+    const wide = !!asked && !asked.bounded
+    const kept = (wide && releasedFor(asked.query)?.rows) || []
+    const ids = new Set(kept.map((row) => row.id))
+    const added = found.filter((row) => !ids.has(row.id))
+    const heads = wide && !!within && added.length > 0
+    // The band is short, and `aria-hidden`: "Outside Genova" alone names no rows. So the status
+    // line says it as a sentence instead. The not-found wording is already one.
+    const words = !heads ? undefined : t(bandKey(!!kept.length), { place: within.name })
+    const spoken = !heads ? undefined : t(spokenKey(!!kept.length), { place: within.name })
+
+    if (kept.length) showRows(field.current, [...kept, ...added])
+    headRow(field.current, kept.length, words)
+    setElsewhere(spoken)
+    setLookup(none && !kept.length ? 'nothing' : 'rows')
   }
 
   // ⚠ While it shows, `data-sy-search-open` tells the add-a-class panel that Escape is this
@@ -365,12 +458,14 @@ export function MapSearch({
         ? t('search.chrome.searching')
         : lookup === 'nothing'
           ? t('errors.page.not_found_region')
-          : lookup === 'rows' && widenedFrom
-            ? t('search.chrome.not_in_place', { place: widenedFrom })
+          : lookup === 'rows'
+            ? (elsewhere ?? null)
             : null
   // The caller's note outranks it: that answers a pick, which is later and more specific than
   // "nothing matches what you typed".
   const answer = note ?? lookupLine
+  // The band in the list shows these words, so here they are for a screen reader alone.
+  const heardOnly = !note && lookup === 'rows'
 
   return (
     // The Geocoder permanently reserves ~40px of right padding for its
@@ -427,26 +522,15 @@ export function MapSearch({
         <Geocoder
           accessToken={import.meta.env.VITE_MAPBOX_ACCESSTOKEN}
           componentOptions={componentOptions}
-          options={{
-            // Follows a locale switch: this object is rebuilt every render, and the React wrapper
-            // re-applies `options` to the element whenever it changes.
-            language: locale,
-            // `country` is left out rather than undefined: the geocoder serializes what it's
-            // given. ⚠ A spread's keys escape the excess-property check, so a misspelled one
-            // here is not caught by the compiler.
-            ...(scope.country ? { country: scope.country } : {}),
-            ...(scope.bbox ? { bbox: scope.bbox } : {}),
-            ...(permanent ? { permanent } : {}),
-            proximity: proximity ?? searchBias(mapbox?.getZoom(), mapbox?.getCenter()),
-            types: types ?? PLACE_TYPES,
-          }}
+          interceptSearch={interceptSearch}
+          options={optionsFor(value)}
           placeholder={fieldLabel}
-          popoverOptions={popoverOptions}
           theme={THEMES[inline ? 'inline' : 'floating'][isInvalid ? 'invalid' : 'valid']}
           value={value}
           onChange={(text: string) => {
             onChange(text)
             setDismissed(false)
+            setElsewhere(undefined)
             // Rows on screen stay until this text's own answer replaces them.
             setLookup((was) => (!text.trim() ? undefined : was === 'rows' ? was : 'searching'))
             onNoteDismiss?.()
@@ -462,13 +546,16 @@ export function MapSearch({
           shadow, or in the page under an inline field. The region stays mounted, so a screen
           reader announces the text when it arrives. */}
       <p
-        ref={setLine}
-        className={clsx(
-          'mx-px rounded-lg border border-gray-7 bg-background p-[14px] text-sm leading-[1.2] text-gray-12 empty:hidden',
-          inline
-            ? 'mt-[9px]'
-            : 'absolute inset-x-0 top-[calc(100%+9px)] z-10 shadow-[0_0_0_1px_hsl(var(--background)),0_8px_24px_rgb(0_0_0/0.16)]',
-        )}
+        className={
+          heardOnly
+            ? 'sr-only'
+            : clsx(
+                'mx-px rounded-lg border border-gray-7 bg-background p-[14px] text-sm leading-[1.2] text-gray-12 empty:hidden',
+                inline
+                  ? 'mt-[9px]'
+                  : 'absolute inset-x-0 top-[calc(100%+9px)] z-10 shadow-[0_0_0_1px_hsl(var(--background)),0_8px_24px_rgb(0_0_0/0.16)]',
+              )
+        }
         role="status"
       >
         {answer}

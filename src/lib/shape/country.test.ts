@@ -8,7 +8,7 @@ import {
   countryOfPath,
   isoCountryCode,
   placeName,
-  placeSearchScope,
+  placeScopeKey,
   searchAreaOf,
   slugPlaceName,
 } from './country'
@@ -154,68 +154,19 @@ describe('isoCountryCode', () => {
   })
 })
 
-describe('placeSearchScope', () => {
+describe('placeScopeKey', () => {
   const liguria = {
     name: 'Liguria',
     bounds: [7.5, 43.78, 10.07, 44.68] as [number, number, number, number],
   }
-  const AREA = 'area:7.5,43.78,10.07,44.68'
 
-  it('restricts the search to the country being looked at', () => {
-    expect(placeSearchScope('GB', undefined, 'Hampstead', undefined)).toEqual({
-      key: 'GB',
-      country: 'GB',
-      released: false,
-    })
+  it('names an area by its box, ahead of its country', () => {
+    expect(placeScopeKey('IT', liguria)).toBe('area:7.5,43.78,10.07,44.68')
+    expect(placeScopeKey('IT', undefined)).toBe('IT')
   })
 
-  it('drops the country for the one query that came back empty inside it', () => {
-    expect(placeSearchScope('GB', undefined, 'Prague', { scope: 'GB', query: 'Prague' })).toEqual({
-      released: true,
-    })
-  })
-
-  it('keeps the country for every other query', () => {
-    // The defect this holds: an unkeyed release let the typo that proves #34 hand every later
-    // search the worldwide ranking, which puts Hampstead, Quebec above Hampstead, London.
-    const released = { scope: 'GB', query: 'zzqqxx' }
-
-    for (const query of ['Hampstead', 'zzqqx', ''])
-      expect(placeSearchScope('GB', undefined, query, released)).toMatchObject({ country: 'GB' })
-  })
-
-  it('keeps the country once the visitor moves to another one', () => {
-    expect(
-      placeSearchScope('CZ', undefined, 'Prague', { scope: 'GB', query: 'Prague' }),
-    ).toMatchObject({ country: 'CZ', released: false })
-  })
-
-  it('stays worldwide where there is no country to stay in', () => {
-    expect(placeSearchScope(undefined, undefined, 'Hampstead', undefined)).toEqual({
-      released: false,
-    })
-  })
-
-  it('narrows to a place page’s box inside its country', () => {
-    expect(placeSearchScope('IT', liguria, 'Genova', undefined)).toEqual({
-      key: AREA,
-      country: 'IT',
-      bbox: liguria.bounds,
-      released: false,
-    })
-  })
-
-  it('widens an empty area search straight to the world, not to the country', () => {
-    expect(placeSearchScope('IT', liguria, 'Milano', { scope: AREA, query: 'Milano' })).toEqual({
-      released: true,
-    })
-  })
-
-  it('keeps the area once the visitor is on another place, though the query is the same', () => {
-    // A release earned by the country's search is not the area's.
-    expect(
-      placeSearchScope('IT', liguria, 'Milano', { scope: 'IT', query: 'Milano' }),
-    ).toMatchObject({ bbox: liguria.bounds, released: false })
+  it('names nothing where the search is worldwide anyway', () => {
+    expect(placeScopeKey(undefined, undefined)).toBeUndefined()
   })
 })
 

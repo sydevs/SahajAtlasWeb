@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "نمایش %{shown} از %{total} کلاس",
+    "outside_place": "برخی از نتایج خارج از %{place} هستند.",
     "dismiss_nearby_prompt": "رد کردن"
   },
   "share": {

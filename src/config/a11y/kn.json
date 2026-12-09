@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "%{total} ತರಗತಿಗಳಲ್ಲಿ %{shown} ತೋರಿಸಲಾಗುತ್ತಿದೆ",
+    "outside_place": "ಕೆಲವು ಫಲಿತಾಂಶಗಳು %{place} ಹೊರಗಿನಿಂದ ಬಂದಿವೆ.",
     "dismiss_nearby_prompt": "ಮುಚ್ಚಿ"
   },
   "share": {

@@ -569,10 +569,18 @@ not searched worldwide beside addresses confined to a country, and the stored st
 worded like the row it came from. Nothing but the field can resolve that scope.
 
 **A place page narrows the search to its own box** (`within`, from `searchAreaOf`). A query that
-finds nothing there searches the world, not the country, and the line above the list names the
-place it was not in. ⚠ A box crossing the antimeridian is never sent, since Geocoding takes no box
-that wraps. ⚠ `suggest` is not handed the box: no mount passing `within` lists rows of its own, and
-one that does must narrow them too.
+finds two rows or fewer there also searches the world, not the country: the place's rows stay
+first, the world's follow once each, and a band inside the list heads them with where they are
+from (`geocoder-list.ts`). ⚠ **That widen waits `WIDEN_AFTER_MS` for the typing to stop, and the
+next keystroke cancels it** (owner decision, #659): each one is a second billed request, and the
+prefixes of a word come back short one after another. An answer with no rows at all widens at
+once, since nothing is on screen to read meanwhile. ⚠ The band sits inside a row
+(`geocoder-list.ts`). ⚠ A box crossing the antimeridian is never sent, since Geocoding takes no
+box that wraps. ⚠ `suggest` is not handed the box: no mount passing `within` lists rows of its
+own, and one that does must narrow them too.
+
+⚠ **The scope is written onto the element as each search starts, not through `options`** —
+`interceptSearch` and `answeredQuery` own why.
 
 **Only the mount whose answer SahajCloud stores may open a Search Box session**, so the venue
 domain lives in `hooks/use-building-search.ts` rather than in the `MapSearch` three mounts share.

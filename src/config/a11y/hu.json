@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "Megjelenítve: %{shown} / %{total} foglalkozás",
+    "outside_place": "Néhány találat %{place} területén kívül esik.",
     "dismiss_nearby_prompt": "Elvetés"
   },
   "share": {

@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "Ցուցադրված՝ %{shown}, ընդամենը՝ %{total} դաս",
+    "outside_place": "Որոշ արդյունքներ գտնվում են %{place}-ից դուրս։",
     "dismiss_nearby_prompt": "Անտեսել"
   },
   "share": {

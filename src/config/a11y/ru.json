@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "Показано занятий: %{shown} из %{total}",
+    "outside_place": "Некоторые результаты находятся за пределами %{place}.",
     "dismiss_nearby_prompt": "Скрыть"
   },
   "share": {
