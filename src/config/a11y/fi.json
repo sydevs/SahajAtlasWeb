@@ -1,0 +1,36 @@
+{
+  "calendar": {
+    "previous": "Edellinen",
+    "next": "Seuraava",
+    "pick_date": "Valitse päivämäärä"
+  },
+  "common": {
+    "loading": "Ladataan…",
+    "finding_classes": "Etsitään tilaisuuksia…",
+    "expanded_map": "Kartta"
+  },
+  "event": {
+    "view_photo": "Näytä kuva",
+    "photo_position": "Kuva %{current} / %{total}",
+    "previous_photo": "Edellinen kuva",
+    "next_photo": "Seuraava kuva",
+    "close_photo": "Sulje kuva",
+    "copy_address": "Kopioi osoite"
+  },
+  "filters": {
+    "remove": "Poista %{label}",
+    "search_languages": "Hae kieliä"
+  },
+  "search": {
+    "results_showing": "Näytetään %{shown} / %{total} tilaisuutta",
+    "dismiss_nearby_prompt": "Sulje"
+  },
+  "share": {
+    "share_on": "Jaa palvelussa %{platform}",
+    "qr_code": "QR-koodi: %{title}"
+  },
+  "submit": {
+    "progress_label": "Edistyminen",
+    "last_date": "Viimeinen tilaisuus"
+  }
+}

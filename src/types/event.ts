@@ -1,9 +1,13 @@
-import type { Event as CmsEvent, Image as SahajCloudImage } from '@/types/payload/payload-types'
+import type {
+  Event as CmsEvent,
+  Region as SahajCloudRegion,
+  Image as SahajCloudImage,
+} from '@/types/payload/payload-types'
 import type { PartialZodShape } from './zod-shape'
 
 import z from 'zod'
 
-import { RegionRefSchema } from './region-ref'
+import { RegionLevelSchema, RegionRefSchema } from './region-ref'
 
 type SahajCloudAddress = NonNullable<CmsEvent['address']>
 type SahajCloudSchedule = NonNullable<CmsEvent['schedule']>
@@ -60,8 +64,7 @@ export type ScheduleExclusion = z.infer<typeof ScheduleExclusionSchema>
 // geojson geometry comes from latitude/longitude when present.
 export const EventAddressSchema = z.object({
   mapboxId: z.string().nullish(),
-  // The building's own name. Read off a class's own document only: the feed's select leaves it
-  // out, since no list or map surface shows it.
+  // The building's own name. A list row leads with it in place of the street.
   venueName: z.string().nullish(),
   street: z.string().nullish(),
   room: z.string().nullish(),
@@ -253,11 +256,30 @@ export const EventTitleSchema = z.object({
 } satisfies PartialZodShape<CmsEvent>)
 export type EventTitle = z.infer<typeof EventTitleSchema>
 
+/**
+ * One region a class sits under, as the region tree names it. Built client-side from the wholesale
+ * tree, never read from SahajCloud: it names a class's state and country, and tells a place's page
+ * which of them it already says.
+ *
+ * It restates `RegionNodeSchema`'s four fields rather than picking from it: `event.ts` may not
+ * import `region.ts` (`region-ref.ts` says why), and a `.pick` there reads the schema as
+ * `undefined` at module init. The pin below is what holds the names to the tree's own instead.
+ */
+export const PlaceAncestorSchema = z.object({
+  id: z.number(),
+  level: RegionLevelSchema,
+  name: z.string().nullish(),
+  isoCode: z.string().nullish(),
+} satisfies PartialZodShape<SahajCloudRegion>)
+export type PlaceAncestor = z.infer<typeof PlaceAncestorSchema>
+
 // Derived list/map view-model: a feed event plus its route and (when sorting by
 // proximity) the distance from the search point in kilometres.
 export const EventSlimSchema = FeedEventSchema.extend({
   path: z.string(),
   distance: z.number().optional(),
+  // The class's region and every region above it, nearest first.
+  ancestry: z.array(PlaceAncestorSchema).optional(),
 })
 export type EventSlim = z.infer<typeof EventSlimSchema>
 
@@ -310,8 +332,10 @@ export const EventDocSchema = z.object({
 } satisfies PartialZodShape<CmsEvent>)
 export type EventDoc = z.infer<typeof EventDocSchema>
 
-// Derived event-detail view-model: the document plus its route.
+// Derived event-detail view-model: the document plus its route, and the regions above it once the
+// region tree is at hand.
 export const EventSchema = EventDocSchema.extend({
   path: z.string(),
+  ancestry: z.array(PlaceAncestorSchema).optional(),
 })
 export type Event = z.infer<typeof EventSchema>

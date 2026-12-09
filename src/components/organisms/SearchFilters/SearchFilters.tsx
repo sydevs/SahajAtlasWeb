@@ -1,4 +1,13 @@
-import { DayFilter, FormatFilter, LanguageFilter, MoreFilters, TimeFilter } from './filter-blocks'
+import type { OfferedPlace } from '@/hooks/use-offered-place'
+
+import {
+  DayFilter,
+  FormatFilter,
+  LanguageFilter,
+  MoreFilters,
+  PlaceFilter,
+  TimeFilter,
+} from './filter-blocks'
 
 import { type EventFilters, type FilterFacets } from '@/lib/shape'
 
@@ -14,19 +23,31 @@ export type SearchFiltersProps = {
    * dropdowns, and the time of day folded into "More filters".
    */
   compact?: boolean
+  /**
+   * The place the results are narrowed to, or were until the visitor let it go
+   * (`useOfferedPlace`): the form leads with it, so it can be taken back or pressed again.
+   */
+  place?: OfferedPlace | null
 }
 
 /**
  * The whole event-filters form, in the order a visitor decides: online or in person, day, time of
  * day, language, then Frequency and Dates under "More filters". Where is the place search's
- * question, above the list, not the form's. It composes the same
+ * question, above the list; the form asks it only to take back a place the results were narrowed
+ * to, or offer it back, ahead of the rest. It composes the same
  * blocks the filter buttons on a computer split between their menus (`filter-blocks.tsx`), so the
  * two always ask alike. Fully controlled: it edits `value` and reports every change.
  *
  * A question that cannot change the results in this scope is not asked, unless it is already
  * answered (`shownGroups`).
  */
-export function SearchFilters({ value, onChange, facets, compact = false }: SearchFiltersProps) {
+export function SearchFilters({
+  value,
+  onChange,
+  facets,
+  compact = false,
+  place,
+}: SearchFiltersProps) {
   const block = {
     value,
     facets,
@@ -36,6 +57,7 @@ export function SearchFilters({ value, onChange, facets, compact = false }: Sear
 
   return (
     <div className="flex flex-col gap-5">
+      {place && <PlaceFilter patch={block.patch} place={place} />}
       <FormatFilter {...block} />
       <DayFilter {...block} />
       {!compact && <TimeFilter {...block} />}

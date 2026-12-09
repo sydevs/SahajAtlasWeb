@@ -254,14 +254,18 @@ export function DrawerStack({
   // mounted all session, and an observer would keep the wholesale caches from ever being
   // collected. `cachesFilled` re-reads them when either arrives, since a deep link renders this
   // before they do.
+  // ⚠ The cache notifies synchronously while another component's render builds or observes a
+  // query, so the re-read waits a microtask: read there, a change since this component last
+  // rendered would schedule its update inside the other render. A query with no data reads as 0.
   const cachesFilled = useSyncExternalStore(
     useCallback(
-      (onChange: () => void) => queryClient.getQueryCache().subscribe(onChange),
+      (onChange: () => void) =>
+        queryClient.getQueryCache().subscribe(() => queueMicrotask(onChange)),
       [queryClient],
     ),
     () =>
-      `${queryClient.getQueryState(regionsQuery().queryKey)?.dataUpdatedAt}:${
-        queryClient.getQueryState(geojsonQuery().queryKey)?.dataUpdatedAt
+      `${queryClient.getQueryState(regionsQuery().queryKey)?.dataUpdatedAt ?? 0}:${
+        queryClient.getQueryState(geojsonQuery().queryKey)?.dataUpdatedAt ?? 0
       }`,
   )
   // Both caches, read once for every reader below, since `cachesFilled` is what re-reads them and

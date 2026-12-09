@@ -47,6 +47,13 @@
  * a different gzip level, or brotli instead. Treat these numbers as a
  * *regression detector*, comparable build-to-build, not as the exact
  * bytes sent over the wire.
+ *
+ * ⚠ The same bytes gzip to different sizes under different zlib builds. A
+ * Homebrew Node links macOS's own zlib, and on 2026-12-08 it read both big
+ * graphs about 0.5 KiB under the official Node CI runs, chunk for identical
+ * chunk (#645). Quote a figure, or move a budget, only from the Node
+ * `.node-version` pins: `pnpm dlx node@$(cat .node-version)
+ * scripts/check-bundle-size.mjs` measures as CI does.
  */
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
@@ -92,9 +99,14 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
-//   356/357  353.7/354.8  #653  the Sentry gap re-measured at the 14 chunks both graphs
+//   357/358  354.4/355.4  #653  the Sentry gap re-measured at the 14 chunks both graphs
 //                           emit, +0.5/+0.4 on their shipped figures. Both budgets hold:
-//                           standalone keeps 0.2 KiB spare, embed 0.1
+//                           standalone keeps 0.5 KiB spare, embed 0.5
+//   357/358  354.3/355.4  #645  the place line every surface reads (`lib/shape/place-line`), the
+//                           region ancestry the slim view-models carry, and the place filter's
+//                           toggle and Place question, +0.6/+0.6 KiB over `main` at 2ebbf73d,
+//                           353.7/354.8 by CI's Node. Shipped 355.9/357.1, so standalone keeps
+//                           1.1 KiB spare and embed 0.9
 //   356/357  353.5/354.6  #644  the four country readers find a country in the tree by its
 //                           `isoCode`, so `countryOfPath`, the browsed country's lookup and
 //                           the recovery offer's home node are +0.3/+0.4 KiB over `main` at
@@ -175,9 +187,9 @@ import { annotate, report } from './_ci-output.mjs'
 // glyphs cost less than the hand-drawn path data they replaced. A swap that
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
-  standalone: 356,
+  standalone: 357,
   loader: 3.6,
-  embed: 357,
+  embed: 358,
 }
 
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph,
@@ -191,9 +203,9 @@ export const BUDGET_KIB = {
 // token (`docs/rules/deployment.md`). Each entry's own `chunks` is what dates
 // it, with the plugin version, which writes the snippet:
 //
-//   standalone  353.712 → 355.829 KiB
-//   loader        3.068 →   3.537 KiB
-//   embed       354.787 → 356.918 KiB
+//   standalone  354.352 → 356.455 KiB
+//   loader        3.069 →   3.539 KiB
+//   embed       355.425 → 357.542 KiB
 //
 // ⚠ Measure a new graph before giving it an entry, and re-measure all three
 // when a graph's chunk count moves — the gate fails until you do. Deriving a

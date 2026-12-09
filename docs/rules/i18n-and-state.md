@@ -57,7 +57,9 @@ paths:
   (sydevs/SahajCloud#1317) — so a key change is one commit in one repo, where it used to be
   three PRs across two in a fixed order.
   - **A rename that keeps its translations carries `renamedFrom`**, naming the key it takes them
-    from. Without it the new key starts from its `default` in every language.
+    from. Without it the new key starts from its `default` in every language. Remove the mark once
+    SahajCloud has applied it: a spent mark carries nothing (sydevs/SahajCloud#1377 spent every
+    mark at once).
   - **Live wording is edited in SahajCloud's admin, in every language including English.** A
     `default` here is where a key STARTS: what the widget boots with, and what SahajCloud writes
     for a key nobody has translated. Rewording one does not retranslate anything, and never

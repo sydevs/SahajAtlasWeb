@@ -8,8 +8,10 @@ import {
   type EventFilters,
   clearsBackToPlace,
   filtersToParams,
+  ignoringRegion,
   listsFilteredClasses,
   pageRegion,
+  regionIsAnswer,
 } from '@/lib/shape'
 
 /**
@@ -58,16 +60,23 @@ export function useFilterEditor(surface: FilterSurface) {
     })
   }
 
+  // Over the results, the place is the visitor's own answer, which the filters offer to take back;
+  // a place page's place is the page.
+  const answers = regionIsAnswer(location.pathname) ? filters : ignoringRegion(filters)
+
   return {
     filters,
     write,
+    /** The answers the visitor chose, which the filters count, label and clear. */
+    answers,
     /**
-     * Clear resets the answers, not the place: the visitor is still looking in the same place.
-     * Results the buttons opened from a place's page go back to it, as if never touched.
+     * Clear resets the answers, the place too where it is one; a place page's own place stays,
+     * since the visitor is still looking there. Results the buttons opened from a place's page go
+     * back to it, as if never touched.
      */
     clear: () =>
       surface === 'buttons' && clearsBackToPlace(location, filters.region)
         ? push(-1)
-        : write({ ...DEFAULT_FILTERS, region: filters.region }),
+        : write({ ...DEFAULT_FILTERS, region: answers.region ? null : filters.region }),
   }
 }

@@ -145,7 +145,7 @@ export function SubmissionLivePreview({ submissionId }: { submissionId: string }
     // `shapeEventDoc` resolves the image URLs, and keys the path off `webPath` — which names
     // the TARGET event's page, not this proposal. The route is the reserved preview one.
     return {
-      ...shapeEventDoc(shapePreviewEvent(preview, { regions })),
+      ...shapeEventDoc(shapePreviewEvent(preview, { regions }), regions),
       path: SUBMISSION_PREVIEW_PATH,
     }
   }, [preview, regions])

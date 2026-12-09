@@ -1,0 +1,139 @@
+import type { EventAddress, PlaceAncestor, RegionLevel, RegionNode } from '@/types'
+import type { RegionIndex } from './hierarchy'
+
+import { placeName } from './country'
+import { localityName, sameName } from './event'
+import { ancestorIds } from './hierarchy'
+
+/** What the place lines read off a class: its address, its region, and the regions above it. */
+export type PlaceableEvent = {
+  address?: Pick<
+    EventAddress,
+    'venueName' | 'room' | 'street' | 'postCode' | 'city' | 'country'
+  > | null
+  region?: { name?: string | null } | null
+  ancestry?: readonly PlaceAncestor[] | null
+}
+
+type CountryName = ((code: string) => string | undefined) | undefined
+
+/** Where a class is, part by part. A part left out is absent. */
+export type PlaceParts = {
+  building?: string
+  room?: string
+  street?: string
+  postCode?: string
+  town?: string
+  state?: string
+  country?: string
+}
+
+/** A region and every region above it, nearest first, as the place lines name them. */
+export const placeAncestry = (index: RegionIndex<RegionNode>, regionId: number): PlaceAncestor[] =>
+  ancestorIds(index, regionId).flatMap((id) => {
+    const node = index.byId.get(id)
+
+    return node ? [{ id, level: node.level, name: node.name, isoCode: node.isoCode }] : []
+  })
+
+const trimmed = (value?: string | null): string | undefined => value?.trim() || undefined
+
+/**
+ * A class's place, part by part. The town is the address's own (`localityName`), left out where
+ * the page's own place is the one that name belongs to; the state is the nearest region-level
+ * ancestor, so a city filed straight under its country has none. A country is named in the
+ * visitor's language.
+ */
+export const placeParts = (
+  event: PlaceableEvent,
+  countryName: CountryName,
+  {
+    listedUnder,
+    approximate = false,
+  }: {
+    /** The region whose page lists the class: it and every region above it are left out. */
+    listedUnder?: number
+    /**
+     * The place stands for its town (`hasApproximatePlace`): no building, room, street or postcode.
+     */
+    approximate?: boolean
+  } = {},
+): PlaceParts => {
+  const chain = event.ancestry ?? []
+  const listed = chain.findIndex((node) => node.id === listedUnder)
+  const hidden = listed < 0 ? [] : chain.slice(listed)
+  const shown = (node?: PlaceAncestor) => !node || !hidden.includes(node)
+  const nearest = (level: RegionLevel) => chain.find((node) => node.level === level)
+  const city = nearest('city')
+  const state = nearest('region')
+  const country = nearest('country')
+  const address = event.address
+  const exact = (value?: string | null) => (approximate ? undefined : trimmed(value))
+  const town = localityName(address?.city, city?.name ?? event.region?.name)
+  // Which place in the chain the town's own NAME belongs to, if any. A class filed under London
+  // whose address names Chelsea keeps "Chelsea" on London's page, which the page does not say;
+  // one with no address town at all is named by its nearest region, which the page may be saying
+  // already — a class filed straight under a region or a country has no city node to go by.
+  const named = chain.find((node) => town && node.name && sameName(town, node.name))
+
+  return {
+    building: exact(address?.venueName),
+    room: exact(address?.room),
+    street: exact(address?.street),
+    postCode: exact(address?.postCode),
+    town: shown(named) ? town : undefined,
+    state: shown(state) ? trimmed(state?.name) : undefined,
+    country: shown(country)
+      ? placeName(
+          country
+            ? { countryCode: country.isoCode, name: country.name }
+            : { countryCode: address?.country },
+          countryName,
+        )
+      : undefined,
+  }
+}
+
+/**
+ * Parts each said once: a city-state's town, state and country are one name ("Singapore"), and a
+ * street typed with its town ends in it already ("32 Cejl, Brno").
+ */
+const unique = (parts: (string | undefined)[]): string[] => {
+  const kept: string[] = []
+
+  for (const part of parts) {
+    if (!part) continue
+    if (kept.some((earlier) => earlier.split(',').some((piece) => sameName(piece.trim(), part))))
+      continue
+    kept.push(part)
+  }
+
+  return kept
+}
+
+/**
+ * A list row's place, for triage: the building, else the street, then town, state and country.
+ *
+ * The building shows even where the title already names it, as SahajCloud's own titles for an
+ * untitled listing do (`addressPlaceName`): the row says where, whatever the title says (owner,
+ * #645).
+ */
+export const listPlaceLine = (parts: PlaceParts): string =>
+  unique([parts.building ?? parts.street, parts.town, parts.state, parts.country]).join(', ')
+
+/**
+ * The class page's full address, part by part: street, town and postcode, state, country — one
+ * line a maps app resolves anywhere once joined, and what Copy and the calendar export carry. The
+ * page sets the first part apart from the rest, and the building and room are lines of their own.
+ */
+export const fullPlaceLines = (parts: PlaceParts): string[] => {
+  const located = unique([parts.street, parts.town]).length
+  const line = unique([parts.street, parts.town, parts.state, parts.country])
+
+  // Joined after the names are compared, so "Singapore 048616" cannot hide a repeated "Singapore".
+  // As typed, even where the street seems to hold it already: a house number can read the same as
+  // a postcode, and a coordinator sees a real repeat on the page and fixes it.
+  if (parts.postCode && located) line[located - 1] += ` ${parts.postCode}`
+
+  return line
+}

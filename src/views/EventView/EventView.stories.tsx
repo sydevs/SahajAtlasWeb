@@ -3,9 +3,10 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { StoryFallbackArg } from '@/views/story-harness'
 import type { Event } from '@/types'
 
-import { NO_ERROR, ViewStory, stateControl } from '@/views/story-harness'
+import { NO_ERROR, ViewStory, placedEvent, stateControl } from '@/views/story-harness'
 import { EventView } from '@/views/EventView/EventView'
 import { useLocale } from '@/hooks/use-locale'
+import { eventQuery } from '@/config/api'
 import {
   mockEvent,
   mockEventCourse,
@@ -72,7 +73,9 @@ export const Default: Story<{ example: ExampleKey; state: StoryFallbackArg }> = 
     <ViewStory
       example={example}
       path={event.path}
-      seed={(client: QueryClient) => client.setQueryData<Event>(['event', event.id, locale], event)}
+      seed={(client: QueryClient) =>
+        client.setQueryData<Event>(eventQuery(event.id, locale).queryKey, placedEvent(event))
+      }
       state={state}
     >
       <EventView basePath={event.path} id={event.id} />

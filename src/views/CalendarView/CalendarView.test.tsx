@@ -44,8 +44,6 @@ const onlineInJanuary: CalendarSourceEvent = {
   title: 'Online Meditation',
   path: '/1',
   eventType: 'online',
-  regionName: null,
-  locality: null,
   schedule: {
     firstDate: new Date('2027-01-12T12:00:00Z'),
     firstDate_tz: null,

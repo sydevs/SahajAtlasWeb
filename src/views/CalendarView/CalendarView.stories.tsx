@@ -53,8 +53,8 @@ const weekly = (
     title,
     path: `/${id}`,
     eventType: online ? 'online' : 'offline',
-    regionName: online ? 'United Kingdom' : city,
-    locality: online ? null : city,
+    region: { name: online ? 'United Kingdom' : city },
+    address: online ? null : { city },
     schedule: {
       firstDate: at(dayOffset, hour, minute, zone),
       firstDate_tz: online ? null : EVENT_ZONE,
@@ -88,8 +88,8 @@ const mockCalendarEvents = (): CalendarSourceEvent[] => [
     title: 'Weekend Meditation Workshop',
     path: '/14',
     eventType: 'offline',
-    regionName: 'Cambridge',
-    locality: 'Cambridge',
+    region: { name: 'Cambridge' },
+    address: { city: 'Cambridge' },
     schedule: {
       firstDate: at(6, 14, 0, EVENT_ZONE),
       firstDate_tz: EVENT_ZONE,

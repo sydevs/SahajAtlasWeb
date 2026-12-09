@@ -45,9 +45,8 @@ export function useFilterLabels(
 
 /**
  * "Filters", counting the answers once there are some: "Filters (2)". Two surfaces name that
- * button — the inline toolbar's collapsed form and the header's — and each counts its own
- * answers: the side filters leave the place out, since the place search asks it and no filter
- * offers to undo it, while the header counts whatever the view hands it.
+ * button — the inline toolbar's collapsed form and the header's — and each counts the answers it
+ * is handed (`useFilterEditor`'s `answers`).
  */
 export function useFiltersLabel(filters: EventFilters): { count: number; label: string } {
   // `useTranslation` rather than `useLocale`: the header's filter button renders in the loading

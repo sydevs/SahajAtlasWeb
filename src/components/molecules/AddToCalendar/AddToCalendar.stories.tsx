@@ -83,7 +83,7 @@ export const Default: Story = () => (
     </StorySection>
 
     <StorySection
-      description="An online class carries no LOCATION: the event's `whereLine` there names where the class is hosted FROM, which as a calendar location would send the viewer to a city they have no business in. The event's own page rides the description instead."
+      description="An online class carries no LOCATION: the event's page where line there names where the class is hosted FROM, which as a calendar location would send the viewer to a city they have no business in. The event's own page rides the description instead."
       title="Online (no location)"
     >
       <div className="max-w-md rounded-lg border border-divider p-4">

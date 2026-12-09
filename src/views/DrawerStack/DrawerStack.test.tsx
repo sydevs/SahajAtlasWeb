@@ -6,6 +6,7 @@
 // routed view through the stack's `view` prop and reads the control it is given.
 //
 // Deliberately no @testing-library/react. React exports `act`, and `createRoot` is enough.
+import type { ReactNode } from 'react'
 import type { DrawerControl } from '@/views/shared'
 
 import { act } from 'react'
@@ -18,11 +19,12 @@ import {
   useNavigate,
   useNavigationType,
 } from 'react-router'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DrawerStack } from './DrawerStack'
 
+import { regionsQuery } from '@/config/api'
 import { useBrowsedCountry } from '@/config/store'
 import { LandingViewContext } from '@/hooks/use-landing-view'
 import { mockRegionNodes } from '@/mocks/regions'
@@ -199,5 +201,63 @@ describe('the browsed country', () => {
     await mount('/deutschland', ['/deutschland'])
 
     expect(useBrowsedCountry.getState().code).toBe('DE')
+  })
+})
+
+describe('the caches the climb reads', () => {
+  // A view that reads the tree builds its query while it renders, and the cache tells every
+  // subscriber at once. A stack that moved on that, with no data yet, updated itself inside the
+  // view's render, which React refuses with a console error on every page.
+  function BuildsTree() {
+    useQuery({ ...regionsQuery(), enabled: false })
+
+    return null
+  }
+
+  const stack = (view: ReactNode) => (
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[LONDON]}>
+        <DrawerStack inline view={{ path: LONDON, node: view }} />
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+
+  /** Whether React reported a setState inside another component's render while `run` ran. */
+  const updatesMidRender = async (run: () => Promise<void>) => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    try {
+      await run()
+
+      return error.mock.calls.some(([message]) =>
+        String(message).includes('while rendering a different component'),
+      )
+    } finally {
+      error.mockRestore()
+    }
+  }
+
+  it('re-reads when data arrives, never when a view builds the query', async () => {
+    const midRender = await updatesMidRender(async () => {
+      // Mounted first, so the stack is already listening when the view builds the query.
+      await act(async () => root.render(stack(<ViewProbe />)))
+      await act(async () => root.render(stack(<BuildsTree />)))
+    })
+
+    expect(midRender).toBe(false)
+  })
+
+  // The feed arrives, and before the stack has re-rendered for it, a view's render observes the
+  // tree: that event moves no data, so it must not hand the stack its pending update mid-render.
+  it('holds a pending re-read through a view observing the tree', async () => {
+    const midRender = await updatesMidRender(async () => {
+      await act(async () => root.render(stack(<ViewProbe />)))
+      await act(async () => {
+        client.setQueryData(['geojson'], { type: 'FeatureCollection', features: [] })
+        root.render(stack(<BuildsTree />))
+      })
+    })
+
+    expect(midRender).toBe(false)
   })
 })

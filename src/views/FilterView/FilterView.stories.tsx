@@ -19,9 +19,14 @@ const EXAMPLES = {
   'No match': 'days=1&time=evening',
   'No single way out': 'days=2&time=evening',
   'Night classes': '',
+  'Results narrowed to a place': 'region=gb',
 } as const
 
 type Example = keyof typeof EXAMPLES
+
+// Where a case's filters sit. The place leads the form only over the results it narrows: over a
+// place page it is the page's own.
+const PATHS: Partial<Record<Example, string>> = { 'Results narrowed to a place': '/search/filters' }
 
 // The feed plus an online class at 2 AM, so the filters offer Night.
 const withNightClass = () => {
@@ -52,8 +57,9 @@ const withNightClass = () => {
  * FilterView — the filter form drawer, which applies every tap at once. With nothing picked its
  * button reads Close; with an answer, "Show N classes" beside Clear filters; when nothing matches it
  * says so and offers the one removal that brings the most classes back, or makes Clear filters the way
- * out when no single removal helps. The language options and counts resolve from the cached feed
- * the harness seeds.
+ * out when no single removal helps. Over search results narrowed to a place, the form leads with a
+ * Place question, one pressed toggle that a press or its Clear takes back. The language options
+ * and counts resolve from the cached feed the harness seeds.
  *
  * **No error case, deliberately.** Every read here is non-suspense — `useQuery` for the feed,
  * `useRegionMatcher` over the cached region tree — so this view cannot reach an error boundary
@@ -67,7 +73,7 @@ export const Default: Story<{ example: Example }> = ({ example }) => {
 
   return (
     <ViewHarness
-      path="/filters"
+      path={PATHS[example] ?? '/filters'}
       seed={(client) => {
         if (example === 'Night classes') {
           client.setQueryData(geojsonQuery().queryKey, withNightClass())
