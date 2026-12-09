@@ -66,8 +66,9 @@ export const isWebUrl = (value: string): boolean => {
  * resolved URL, because `hrefFor` preserves it — and on a host's page that string reaches the
  * clipboard, `navigator.share`, every `react-share` intent and the printable QR poster.
  * `hostPageUrl` (`lib/report.ts`) reduces the same URL to `origin + pathname` before telemetry,
- * for the reason stated there. Sharing does NOT follow suit, because the host's query is sometimes what makes the page resolve at all:
- * WordPress's default permalinks are `/?p=123`, and this whole feature exists for WordPress hosts.
+ * for the reason stated there. Sharing does NOT follow suit, because the host's query is sometimes
+ * what makes the page resolve at all: WordPress's default permalinks are `/?p=123`, and this whole
+ * feature exists for WordPress hosts.
  * The trade — leak a host param, or break the link on a query-routed host — is a product call.
  */
 export const shareableUrl = (

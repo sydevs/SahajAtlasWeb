@@ -454,9 +454,10 @@ to read it.
 lines up with yours — unless your page gives it none, running it to the window's edge, where it
 keeps 16px off the sides on a phone and 24px on a wider page. It keeps 24px clear of what sits
 above it, your header included, and 16px clear of what follows it — a frame gets neither, and nor
-does an element you give a height it cannot grow past. It draws no background of its own where your page is white or a light, muted
-colour such as a warm grey (black or a dark, muted colour when the widget is dark): its own
-shades are adjusted to your background so everything still stands out. On a stronger colour, or
+does an element you give a height it cannot grow past. It draws no background of its own where
+your page is white or a light, muted colour such as a warm grey (black or a dark, muted colour
+when the widget is dark): its own shades are adjusted to your background so everything still
+stands out. On a stronger colour, or
 an image, a gradient or a video behind it, it takes its own white or black background, rounded, with
 padding. A background your page paints in a layer of its own behind the widget, as Wix does,
 counts as much as one on an element around it. It grows no wider than 1280px, centred in
