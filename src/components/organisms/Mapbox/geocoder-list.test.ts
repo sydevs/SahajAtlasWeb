@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { headRow, showRows } from './geocoder-list'
+import { controlTheme } from './themes'
 
 /**
  * jsdom, against the installed `@mapbox/search-js-web` build rather than a stand-in: what this
@@ -113,5 +114,25 @@ describe('geocoder-list — the element’s own suggestion list', () => {
     headRow(scope)
     expect(bands()).toEqual([undefined, undefined])
     expect(scope.querySelector('[data-sy-banded]')).toBeNull()
+  })
+
+  // jsdom lays nothing out, so where the band's edges land is not measurable here. What is: that
+  // this module writes no length at all, and that the skin reads the row's own `--padding`. The
+  // band copied the row's 14px in three places, so a change to `unit` unhooked it in silence.
+  it('writes no length of its own, leaving the row’s padding to the theme', () => {
+    showRows(scope, [feature('Bologna'), feature('Venezia')])
+    headRow(scope, 1, 'Outside Toscana')
+
+    const band = scope.querySelector<HTMLElement>('[data-sy-band]') as HTMLElement
+
+    const skin = controlTheme.cssText.match(/\[data-sy-band\]\s*\{([^}]*)\}/s)?.[1] ?? ''
+
+    expect(band.getAttribute('class')).toBeNull()
+    expect(band.getAttribute('style')).toBeNull()
+    expect(skin).toMatch(/width:[^;]*var\(--padding\)/)
+    expect(skin).toMatch(/margin:[^;]*var\(--padding\)/)
+    expect(skin).toMatch(/padding:[^;]*var\(--padding\)/)
+    // A px here would be the row's own padding, copied.
+    expect(skin).not.toMatch(/(?:width|margin):[^;]*\dpx/)
   })
 })

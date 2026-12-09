@@ -1,4 +1,4 @@
-import { BANDED } from './geocoder-list'
+import { BAND, BANDED } from './geocoder-list'
 
 import { FONT_FAMILY } from '@/styles/fonts'
 
@@ -61,6 +61,20 @@ export const controlTheme = {
     }
     /* A row headed by \`MapSearch\`'s band gives it a line of its own, flush with the list's top. */
     .Suggestion[${BANDED}] { flex-wrap: wrap; padding-top: 0; }
+    /* The band reaches past the row's own padding to the list's edges. \`--padding\` is the row's,
+       so it takes no font size of its own: the variable is an em, read where it is used. */
+    .Suggestion[${BANDED}] > [${BAND}] {
+      flex: none;
+      width: calc(100% + var(--padding) * 2);
+      margin: 0 calc(var(--padding) * -1) var(--padding);
+      padding: 10px var(--padding);
+      border-bottom: 1px solid var(--gray-6);
+      background-color: var(--gray-2);
+      color: var(--gray-11);
+      line-height: 1.3;
+      cursor: default;
+    }
+    .Suggestion[${BANDED}] > [${BAND}='mid'] { border-top: 1px solid var(--gray-6); }
   `,
 }
 

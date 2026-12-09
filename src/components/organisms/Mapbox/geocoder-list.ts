@@ -14,7 +14,8 @@ import type { GeocodingFeature } from '@mapbox/search-js-core'
  */
 type Listbox = HTMLElement & { handleSuggest?: (rows: GeocodingFeature[] | null) => void }
 
-const BAND = 'data-sy-band'
+/** On the band itself, valued `top` or `mid` by whether it heads the list. `themes.ts` skins it. */
+export const BAND = 'data-sy-band'
 
 /** On the row holding the band; `themes.ts` wraps such a row so the band takes its own line. */
 export const BANDED = 'data-sy-banded'
@@ -48,10 +49,10 @@ export function headRow(scope: HTMLElement | null, index?: number, text?: string
 
   const band = document.createElement('div')
 
-  band.setAttribute(BAND, '')
+  // The skin is `themes.ts`'s, beside the row's own: the band reaches past the row's padding to
+  // the list's edges, which only the geocoder's `--padding` knows.
+  band.setAttribute(BAND, index ? 'mid' : 'top')
   band.setAttribute('aria-hidden', 'true')
-  // The row pads 14px all round, so the band reaches past it to the list's edges.
-  band.className = `-mx-[14px] mb-[14px] w-[calc(100%+28px)] shrink-0 cursor-default border-b border-gray-6 bg-gray-2 px-[14px] py-[10px] text-[13px] leading-[1.3] text-gray-11 ${index ? 'border-t' : ''}`
   band.textContent = text
   // Pressing it must neither blur the field nor reach the row's own click, which picks it.
   band.addEventListener('mousedown', (event) => event.preventDefault())
