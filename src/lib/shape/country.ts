@@ -137,13 +137,14 @@ export type ReleasedScope = { scope: string; query: string }
 
 /** What a place search narrows to. Nothing for a query released from its scope. */
 export type PlaceSearchScope = {
-  /** Names the scope, for a release to match. None when the search is worldwide anyway. */
-  key?: string
   country?: string
   bbox?: Bounds
 }
 
-/** Names the scope a place search narrows to: the page's area, else its country. */
+/**
+ * Names the scope a place search narrows to, for a release to match: the page's area, else its
+ * country. None when the search is worldwide anyway.
+ */
 export const placeScopeKey = (
   country: string | undefined,
   area: SearchArea | null | undefined,
@@ -168,7 +169,7 @@ export const placeSearchScope = (
 
   if (key && released?.scope === key && released.query === query) return {}
 
-  return { key, country, bbox: area?.bounds }
+  return { country, bbox: area?.bounds }
 }
 
 /**

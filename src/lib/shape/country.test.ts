@@ -8,6 +8,7 @@ import {
   countryOfPath,
   isoCountryCode,
   placeName,
+  placeScopeKey,
   placeSearchScope,
   searchAreaOf,
   slugPlaceName,
@@ -162,10 +163,7 @@ describe('placeSearchScope', () => {
   const AREA = 'area:7.5,43.78,10.07,44.68'
 
   it('restricts the search to the country being looked at', () => {
-    expect(placeSearchScope('GB', undefined, 'Hampstead', undefined)).toEqual({
-      key: 'GB',
-      country: 'GB',
-    })
+    expect(placeSearchScope('GB', undefined, 'Hampstead', undefined)).toEqual({ country: 'GB' })
   })
 
   it('drops the country for the one query that came back empty inside it', () => {
@@ -186,12 +184,11 @@ describe('placeSearchScope', () => {
   it('keeps the country once the visitor moves to another one', () => {
     expect(
       placeSearchScope('CZ', undefined, 'Prague', { scope: 'GB', query: 'Prague' }),
-    ).toMatchObject({ key: 'CZ', country: 'CZ' })
+    ).toMatchObject({ country: 'CZ' })
   })
 
   it('stays worldwide where there is no country to stay in', () => {
     expect(placeSearchScope(undefined, undefined, 'Hampstead', undefined)).toEqual({
-      key: undefined,
       country: undefined,
       bbox: undefined,
     })
@@ -199,7 +196,6 @@ describe('placeSearchScope', () => {
 
   it('narrows to a place page’s box inside its country', () => {
     expect(placeSearchScope('IT', liguria, 'Genova', undefined)).toEqual({
-      key: AREA,
       country: 'IT',
       bbox: liguria.bounds,
     })
@@ -213,7 +209,12 @@ describe('placeSearchScope', () => {
     // A release earned by the country's search is not the area's.
     expect(
       placeSearchScope('IT', liguria, 'Milano', { scope: 'IT', query: 'Milano' }),
-    ).toMatchObject({ key: AREA, bbox: liguria.bounds })
+    ).toMatchObject({ bbox: liguria.bounds })
+  })
+
+  it('names an area by its box, ahead of its country', () => {
+    expect(placeScopeKey('IT', liguria)).toBe(AREA)
+    expect(placeScopeKey('IT', undefined)).toBe('IT')
   })
 })
 
