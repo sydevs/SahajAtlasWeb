@@ -213,8 +213,9 @@ export const SENTRY_GAP_KIB = {
 // Both gap failures end on this. The CI step's name is the half that drifts
 // when there are two copies of it.
 const REMEASURE =
-  "Build the graph twice — once plain, once under ci.yml's offline source-map dry run — " +
-  'and enter the difference in scripts/check-bundle-size.mjs with the chunk count you took it at.'
+  'Build the graph twice — once plain, once under the ' +
+  '"Source-map upload chain (offline dry run)" step in ci.yml — and enter the difference ' +
+  'in scripts/check-bundle-size.mjs with the chunk count you took it at.'
 
 // `@sentry/vite-plugin` names the snippet it injects, so a build that already
 // carries it is recognisable and the gap must not be added twice. ⚠ Match this
