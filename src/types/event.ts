@@ -324,8 +324,10 @@ export const EventDocSchema = z.object({
 } satisfies PartialZodShape<CmsEvent>)
 export type EventDoc = z.infer<typeof EventDocSchema>
 
-// Derived event-detail view-model: the document plus its route.
+// Derived event-detail view-model: the document plus its route, and the regions above it once the
+// region tree is at hand.
 export const EventSchema = EventDocSchema.extend({
   path: z.string(),
+  ancestry: z.array(PlaceAncestorSchema).optional(),
 })
 export type Event = z.infer<typeof EventSchema>

@@ -16,7 +16,6 @@ import {
 } from '@/components/organisms/EventDetails/EventRegister'
 import { ReportDetailsLink } from '@/components/organisms/EventDetails/ReportDetailsLink'
 import { useEventDisplay } from '@/hooks/use-event-display'
-import { usePlacedEvent } from '@/hooks/use-placed-event'
 import { eventQuery } from '@/config/api'
 import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
@@ -61,8 +60,7 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
   const isWide = useIsWideWidget()
   const { collapsed } = useDrawerControl()
 
-  const { data: fetched } = useSuspenseQuery(eventQuery(id, locale))
-  const event = usePlacedEvent(fetched)
+  const { data: event } = useSuspenseQuery(eventQuery(id, locale))
   // A reader redirected here by the post-event email confirmed the class DID take place (#164).
   // Only `confirmed` lands on an event page — `denied` goes to the region — so a stray `denied`
   // renders nothing here, while the hook still takes the parameter out of the URL.
@@ -73,8 +71,7 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
   // calls a function initializer, and `lazy()` returns an object, so this reads once.
   const [EventDetails, setEventDetails] = useState(loadEventDetails)
 
-  // The class as read, so the tree's arrival does not frame it a second time.
-  useFrameEventOnTop(fetched)
+  useFrameEventOnTop(event)
 
   // The snap-ladder bottom sheet is the one surface where in-flow content can scroll the CTA
   // away. Pin Register there. Keep it inline everywhere else. Never pin an empty bar —

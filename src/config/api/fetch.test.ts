@@ -918,6 +918,41 @@ describe('getEvent', () => {
     expect(options.select.verificationStage).toBe(true)
     expect(options.select).not.toHaveProperty('confidenceScore')
   })
+
+  const node = (id: number, level: string, parent: number | null, name: string) => ({
+    id,
+    slug: name.toLowerCase(),
+    level,
+    name,
+    parent,
+  })
+
+  it('names the regions above the class from the region tree, nearest first', async () => {
+    sdk.findByID.mockResolvedValue(rawEvent)
+    queryClient.setQueryData(regionsQuery().queryKey, [
+      node(1, 'country', null, 'Russia'),
+      node(4, 'region', 1, 'Voronezh Oblast'),
+      node(5, 'city', 4, 'Voronezh'),
+    ])
+
+    const { ancestry } = await api.getEvent(13)
+
+    expect(ancestry?.map(({ id, level, name }) => [id, level, name])).toEqual([
+      [5, 'city', 'Voronezh'],
+      [4, 'region', 'Voronezh Oblast'],
+      [1, 'country', 'Russia'],
+    ])
+  })
+
+  it('still reads the class when the region tree cannot be read', async () => {
+    sdk.findByID.mockResolvedValue(rawEvent)
+    sdk.find.mockRejectedValue(new Error('regions down'))
+
+    const event = await api.getEvent(13)
+
+    expect(event.title).toBe('Voronezh Class')
+    expect(event.ancestry).toBeUndefined()
+  })
 })
 
 describe('getEvent — the mailing-list flag', () => {

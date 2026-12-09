@@ -51,7 +51,6 @@ vi.mock('@/hooks/use-event-display', () => ({
 const { eventMock } = vi.hoisted(() => ({ eventMock: { current: null as unknown } }))
 
 vi.mock('@/views/nav', () => ({ NavHeader: () => null }))
-vi.mock('@/hooks/use-placed-event', () => ({ usePlacedEvent: (event: unknown) => event }))
 vi.mock('@/views/shared', () => ({
   useDrawerControl: () => ({ dismiss: () => {} }),
   useEventFromPath: () => ({ data: eventMock.current }),

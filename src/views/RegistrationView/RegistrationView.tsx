@@ -9,7 +9,6 @@ import { RegistrationForm } from '@/components/organisms/RegistrationForm'
 import { useIsWideWidget } from '@/config/responsive'
 import { useWidgetMode } from '@/config/mode'
 import { useEventDisplay } from '@/hooks/use-event-display'
-import { usePlacedEvent } from '@/hooks/use-placed-event'
 import { useShareUrl } from '@/hooks/use-share-url'
 import { enabledQuestions, eventTimeZone, isOnline, isUnverified } from '@/lib/shape'
 import { NavHeader } from '@/views/nav'
@@ -40,8 +39,7 @@ export function RegistrationView({
   const isWide = useIsWideWidget()
   const pinned = hasMap && !isWide
 
-  const { data: fetched } = useEventFromPath(eventPath)
-  const event = usePlacedEvent(fetched)
+  const { data: event } = useEventFromPath(eventPath)
   const strings = useEventDisplay(event)
   const { display, blockedMessage, surfaces } = strings
   // One answer serves both surfaces the confirmation screen puts a URL on — the calendar
@@ -50,8 +48,7 @@ export function RegistrationView({
   // carry the host page's address.
   const eventUrl = useShareUrl(event.webUrl, event.path)
 
-  // The class as read, so the tree's arrival does not frame it a second time.
-  useFrameEventOnTop(fetched)
+  useFrameEventOnTop(event)
 
   const open = display.registration === 'open'
   // Registration for an external event never happens on Atlas — a deep link
