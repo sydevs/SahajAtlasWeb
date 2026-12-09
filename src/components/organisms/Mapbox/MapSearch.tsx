@@ -338,17 +338,26 @@ export function MapSearch({
     [aboveList],
   )
 
+  // The geocoder searches on input, so a released scope repeats the query once the element holds
+  // the wider options. ⚠ An effect here, never a frame: the wrapper writes `options` in its own
+  // passive effect, which a frame can beat, and the repeat then searched the place again.
+  // A child's effects run before its parent's, so by this one the element has them.
+  // Re-fired on the field rather than through the ref's `search(text)`, which writes the text it
+  // is given: a keystroke landing meanwhile would be undone.
+  const repeat = React.useRef(false)
+
+  React.useEffect(() => {
+    if (!repeat.current) return
+    repeat.current = false
+    field.current?.querySelector('input')?.dispatchEvent(new Event('input', { bubbles: true }))
+  }, [released])
+
   const onSuggest = (response: GeocodingResponse) => {
     const none = response.features.length === 0 && !alsoOffered.current
 
     if (none && scope.key) {
+      repeat.current = true
       setReleased({ scope: scope.key, query: value })
-      // The geocoder searches on input, so wait for it to take the wider options, then repeat the
-      // query. Re-fired on the field rather than through the ref's `search(text)`, which writes
-      // the text it is given: a keystroke landing in this frame would be undone.
-      requestAnimationFrame(() => {
-        field.current?.querySelector('input')?.dispatchEvent(new Event('input', { bubbles: true }))
-      })
 
       return
     }

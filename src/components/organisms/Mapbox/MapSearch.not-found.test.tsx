@@ -16,26 +16,37 @@ import { MapSearch } from './MapSearch'
 
 const geocoder = vi.hoisted(() => ({
   options: {} as { bbox?: unknown; country?: unknown },
+  // What the element holds, written in a passive effect as the real wrapper writes it, and what it
+  // held at each search the field's own input started.
+  applied: {} as { bbox?: unknown; country?: unknown },
+  searches: [] as Array<{ bbox?: unknown; country?: unknown }>,
   suggest: (_: unknown) => {},
   change: (_: string) => {},
   fail: () => {},
 }))
 
-vi.mock('@mapbox/search-js-react', () => ({
-  Geocoder: (props: {
-    options: { bbox?: unknown; country?: unknown }
-    onSuggest: (r: unknown) => void
-    onChange: (v: string) => void
-    onSuggestError: () => void
-  }) => {
-    geocoder.options = props.options
-    geocoder.suggest = props.onSuggest
-    geocoder.change = props.onChange
-    geocoder.fail = props.onSuggestError
+vi.mock('@mapbox/search-js-react', async () => {
+  const { useEffect } = await import('react')
 
-    return null
-  },
-}))
+  return {
+    Geocoder: (props: {
+      options: { bbox?: unknown; country?: unknown }
+      onSuggest: (r: unknown) => void
+      onChange: (v: string) => void
+      onSuggestError: () => void
+    }) => {
+      geocoder.options = props.options
+      geocoder.suggest = props.onSuggest
+      geocoder.change = props.onChange
+      geocoder.fail = props.onSuggestError
+      useEffect(() => {
+        geocoder.applied = props.options
+      }, [props.options])
+
+      return <input onInput={() => geocoder.searches.push(geocoder.applied)} />
+    },
+  }
+})
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, values?: { place?: string }) =>
@@ -202,6 +213,23 @@ describe('MapSearch — a place page’s search', () => {
 
     answer(rows)
     expect(status()).toBe('search.chrome.not_in_place:Genova')
+  })
+
+  // The repeat once ran a frame after the release, and a frame can come before the wrapper's
+  // effect writes the wider options, so the place was searched twice and the world never.
+  it('repeats the query only once the element holds the wider options', () => {
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
+      run(0)
+
+      return 0
+    })
+    geocoder.searches = []
+    type('Milano')
+    answer(nothing)
+    vi.unstubAllGlobals()
+
+    expect(geocoder.searches).toHaveLength(1)
+    expect(geocoder.searches[0]).not.toHaveProperty('bbox')
   })
 
   it('looks in the place again for the next query', () => {
