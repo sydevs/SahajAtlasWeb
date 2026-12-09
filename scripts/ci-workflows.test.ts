@@ -592,6 +592,31 @@ describe("ci.yml's gate job, on formatting", () => {
   })
 })
 
+// `pnpm size` sends whoever re-measures the Sentry gap to the one credentialed build CI runs,
+// and names it in an operator instruction. Nothing else couples that spelling to the step, and
+// the rename is silent both ways: the instruction would name a step `ci.yml` no longer has,
+// while the gate kept failing until someone re-measured. The step is found by the token it
+// sets, so this cannot pass by matching the name against itself.
+describe("ci.yml's gate job, on the credentialed build", () => {
+  const credentialed = steps(gateJob).filter((step) => /^\s*SENTRY_AUTH_TOKEN:/m.test(step))
+
+  it('is one step, identified by the token rather than by its name', () => {
+    expect(credentialed).toHaveLength(1)
+  })
+
+  // Scoped to `REMEASURE` itself, never to the whole file: the comment beside the constant
+  // quotes the same name, so a file-wide match stays green against the very paraphrase this
+  // pins — measured.
+  it('is named verbatim by the re-measure instruction', () => {
+    const instruction = match(
+      readRepoSource('scripts/check-bundle-size.mjs'),
+      /\nconst REMEASURE =\n([\s\S]*?)\n\n/,
+    )
+
+    expect(instruction).toContain(`"${match(credentialed[0], /^name: (.+)$/m)}"`)
+  })
+})
+
 // Nothing couples `.node-version` to the floor `package.json` declares, so CI installed an engine
 // this repo itself called unsupported for months — visible only as a `WARN Unsupported engine`
 // line in a green job nobody opens (#593). The Workers build image reads the same file

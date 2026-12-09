@@ -49,11 +49,11 @@ It is built so passing proves something real:
   #413). A build that _did_ emit the snippet is detected from the chunks themselves and
   charged nothing, so the figures stay honest either way. **The gap is per-graph, not a
   constant**: it scales with chunk count, not bytes, so one flat figure is wrong in both
-  directions at once. The values, the commit and the chunk counts they were taken at live
-  beside the constant — **measure a new graph before giving it an entry**, and re-measure
-  all three when a chunk count moves. Set the token to re-measure: `ci.yml`'s
-  "Source-map upload chain (offline dry run)" step is a credentialed build needing no
-  real credential.
+  directions at once. ⚠ **The values, and the count each was taken at, live beside the
+  constant, and the gate refuses a build emitting another count** (#653). So **measure a
+  new graph before giving it an entry**, and re-measure all three when a count moves. Set
+  the token to re-measure: `ci.yml`'s "Source-map upload chain (offline dry run)" step is
+  a credentialed build needing no real credential.
 
 ## `pnpm build:worker`'s asset carry
 
