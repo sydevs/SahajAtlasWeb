@@ -61,6 +61,14 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **Three sentences read more clearly.** ([#662]) Past two answers, the When and Language filter
+  buttons name the filter with the count — "When (3)", "Languages (3)" — where they read
+  "3 timings" and "3 languages". The consent line under the sign-up fields now says "follow-up
+  messages about this and similar classes", where it said "follow up messages about this and
+  similar events"; what a registrant agrees to is unchanged. Same timing note as [#566], since the
+  copy is served from our CMS rather than compiled in: English takes the new wording as the CMS
+  takes the change, and the other languages follow as each one's translation of these sentences is
+  updated. No parameter, origin or CSP change.
 - **A class's share links and QR code point at your page.** ([#660]) Where your page carries the
   route, Share, Copy link, the printable QR code and the link on the registration confirmation
   now open the class on your site, even when another site is its canonical page. Before, they
@@ -2028,3 +2036,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#651]: https://github.com/sydevs/SahajAtlasWeb/issues/651
 [#660]: https://github.com/sydevs/SahajAtlasWeb/pull/660
 [#661]: https://github.com/sydevs/SahajAtlasWeb/pull/661
+[#662]: https://github.com/sydevs/SahajAtlasWeb/pull/662
