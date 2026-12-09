@@ -23,6 +23,7 @@
   },
   "search": {
     "results_showing": "Näytetään %{shown} / %{total} tilaisuutta",
+    "outside_place": "Jotkin tulokset ovat alueen %{place} ulkopuolella.",
     "dismiss_nearby_prompt": "Sulje"
   },
   "share": {
