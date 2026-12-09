@@ -428,8 +428,8 @@
               "type": "string",
               "plural": true,
               "default": {
-                "one": "%{count} timing",
-                "other": "%{count} timings"
+                "one": "When (%{count})",
+                "other": "When (%{count})"
               },
               "description": "The When button once several answers are picked. %{count} = how many."
             }
@@ -528,8 +528,8 @@
               "type": "string",
               "plural": true,
               "default": {
-                "one": "%{count} language",
-                "other": "%{count} languages"
+                "one": "Languages (%{count})",
+                "other": "Languages (%{count})"
               },
               "description": "The Language button once several languages are picked. %{count} = how many."
             }
@@ -721,7 +721,7 @@
             "unverified_title": {
               "type": "string",
               "default": "Unverified listing",
-              "description": "Heading of the notice on a class not yet checked by a local organiser."
+              "description": "Heading of the notice on a class not yet checked by a local coordinator."
             },
             "unverified_note": {
               "type": "string",
@@ -1186,7 +1186,7 @@
             },
             "privacy_policy": {
               "type": "string",
-              "default": "By registering you confirm you agree to receive follow up messages about this and similar events, in accordance with our <link>privacy policy</link>.",
+              "default": "By registering you confirm you agree to receive follow-up messages about this and similar classes, in accordance with our <link>privacy policy</link>.",
               "description": "Consent text. Keep <link>…</link> around the words that open the privacy policy."
             },
             "submit": {
