@@ -179,8 +179,8 @@ export const BUDGET_KIB = {
 
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph,
 // in KiB, for a build with no token to trigger it. It scales with chunk count
-// rather than bytes, so it is per-graph: 0.5 KiB is 16% of the loader graph and
-// 1.7 KiB is 0.5% of the embed graph.
+// rather than bytes, so it is per-graph: 0.5 KiB is 15% of the loader graph and
+// 2.1 KiB is 0.6% of the embed graph.
 //
 // Measured with `@sentry/vite-plugin` 11.15.0, built both ways — `pnpm build`,
 // then again under `ci.yml`'s "Source-map upload chain (offline dry run)"
@@ -188,21 +188,22 @@ export const BUDGET_KIB = {
 // token (`docs/rules/deployment.md`). The chunk count each figure was taken at
 // is what dates it, and the plugin version, which writes the snippet:
 //
-//   standalone  347.501 → 349.136 KiB  11 chunks
-//   loader        2.953 →   3.420 KiB   3 chunks
-//   embed       348.890 → 350.560 KiB  11 chunks
+//   standalone  353.712 → 355.829 KiB  14 chunks
+//   loader        3.068 →   3.537 KiB   3 chunks
+//   embed       354.787 → 356.918 KiB  14 chunks
 //
 // ⚠ Measure a new graph before giving it an entry, and re-measure all three
 // when a graph's chunk count moves. Deriving a figure from a neighbour, or
 // leaving one at a count it was not taken at, is how it stops being a
-// measurement: `standalone` read 1.1 at ca3f207, 1.2 at 8 chunks, and 1.6 at
-// the 11 it emits now — three chunks the figure never saw, each worth about
-// 0.15. Every derived figure in the block above is the one these entries
+// measurement: `standalone` read 1.1 at ca3f207, 1.2 at 8 chunks, 1.6 at 11,
+// and 2.1 at the 14 it emits now — about 0.15 a chunk each time, so a figure
+// left at a lower count understates the shipped payload, which is the #413
+// direction. Every derived figure in the block above is the one these entries
 // produce, so a re-measure moves them too.
 export const SENTRY_GAP_KIB = {
-  standalone: 1.6,
+  standalone: 2.1,
   loader: 0.5,
-  embed: 1.7,
+  embed: 2.1,
 }
 
 // `@sentry/vite-plugin` names the snippet it injects, so a build that already
