@@ -27,7 +27,7 @@ describe('score', () => {
   // — #413's shape, expressed against whatever the budget is today rather than
   // the 334 it was then.
   it('fails a graph whose shipped size is over budget though its measured size is not', () => {
-    const embed = score('embed', BUDGET_KIB.embed - SENTRY_GAP_KIB.embed / 2)
+    const embed = score('embed', BUDGET_KIB.embed - SENTRY_GAP_KIB.embed.kib / 2)
 
     expect(embed.kib).toBeLessThan(embed.budget)
     expect(embed.shipped).toBeGreaterThan(embed.budget)
@@ -42,6 +42,21 @@ describe('score', () => {
   // budget. Charged the gap a second time it reads 3.72 and fails.
   it('adds no gap to a build that already emitted the snippet', () => {
     expect(score('loader', 3.224, true)).toMatchObject({ shipped: 3.224, over: false })
+  })
+
+  // The gap scales with chunk count, so one taken at another count mis-states
+  // the shipped figure every verdict reads — #413's direction when the build
+  // emits more chunks than the figure saw.
+  it('refuses a gap measured at another chunk count', () => {
+    const count = SENTRY_GAP_KIB.embed.chunks
+
+    expect(score('embed', 333.003, false, count).stale).toBe(false)
+    expect(score('embed', 333.003, false, count + 1).stale).toBe(true)
+    expect(score('embed', 333.003, false, count - 1).stale).toBe(true)
+  })
+
+  it('reads a caller that counted no chunks as saying nothing', () => {
+    expect(score('embed', 333.003).stale).toBe(false)
   })
 
   // 2.759 sits 0.84 KiB under the 3.6 budget — past the 15% the ratchet
@@ -63,6 +78,17 @@ describe('score', () => {
   // graph would score `NaN`, which fails every comparison the script makes.
   it('gaps every graph it budgets', () => {
     expect(Object.keys(SENTRY_GAP_KIB).sort()).toEqual(Object.keys(BUDGET_KIB).sort())
+  })
+
+  // A gap with no count would read stale against every build and red the gate,
+  // which is the safe direction but a confusing one to debug.
+  it('dates every gap with the chunk count it was taken at', () => {
+    for (const [name, gap] of Object.entries(SENTRY_GAP_KIB)) {
+      expect(gap, name).toMatchObject({
+        kib: expect.any(Number),
+        chunks: expect.any(Number),
+      })
+    }
   })
 })
 
