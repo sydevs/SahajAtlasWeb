@@ -17,18 +17,23 @@ import context from './context.json'
 /**
  * Every locale SahajCloud defines bar the English ones, as a type-checked set: a locale added
  * upstream fails `pnpm typecheck` here until its file exists and is listed.
+ *
+ * `fi` and `kn` are named outright until `pnpm types:cms` brings them into `Config['locale']`
+ * (SahajCloud's machine-translations change); after that the two names are redundant, harmlessly.
  */
-const TRANSLATED: Record<Exclude<Config['locale'], 'en' | 'en-AU'>, true> = {
+const TRANSLATED: Record<Exclude<Config['locale'], 'en' | 'en-AU'> | 'fi' | 'kn', true> = {
   bg: true,
   cs: true,
   de: true,
   el: true,
   es: true,
   fa: true,
+  fi: true,
   fr: true,
   hu: true,
   hy: true,
   it: true,
+  kn: true,
   nl: true,
   pl: true,
   'pt-BR': true,
