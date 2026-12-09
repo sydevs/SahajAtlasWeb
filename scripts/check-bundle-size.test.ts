@@ -15,6 +15,11 @@ import {
   staticImports,
 } from './check-bundle-size.mjs'
 
+/** The count each graph's gap was taken at, which `stale` is judged against. */
+type Graph = keyof typeof SENTRY_GAP_KIB
+const scored = (name: Graph, kib: number, credentialed = false) =>
+  score(name, kib, SENTRY_GAP_KIB[name].chunks, credentialed)
+
 /**
  * A build with no Sentry token emits none of the per-chunk debug-ID snippet
  * production ships, so the files on disk are not the files a visitor downloads.
@@ -27,7 +32,7 @@ describe('score', () => {
   // — #413's shape, expressed against whatever the budget is today rather than
   // the 334 it was then.
   it('fails a graph whose shipped size is over budget though its measured size is not', () => {
-    const embed = score('embed', BUDGET_KIB.embed - SENTRY_GAP_KIB.embed.kib / 2)
+    const embed = scored('embed', BUDGET_KIB.embed - SENTRY_GAP_KIB.embed.kib / 2)
 
     expect(embed.kib).toBeLessThan(embed.budget)
     expect(embed.shipped).toBeGreaterThan(embed.budget)
@@ -35,13 +40,13 @@ describe('score', () => {
   })
 
   it('passes a graph inside its budget in shipped terms', () => {
-    expect(score('embed', 333.003)).toMatchObject({ over: false, under: false })
+    expect(scored('embed', 333.003)).toMatchObject({ over: false, under: false })
   })
 
   // 3.224 is the loader graph of a credentialed build, 0.34 KiB inside its
   // budget. Charged the gap a second time it reads 3.72 and fails.
   it('adds no gap to a build that already emitted the snippet', () => {
-    expect(score('loader', 3.224, true)).toMatchObject({ shipped: 3.224, over: false })
+    expect(scored('loader', 3.224, true)).toMatchObject({ shipped: 3.224, over: false })
   })
 
   // The gap scales with chunk count, so one taken at another count mis-states
@@ -50,28 +55,40 @@ describe('score', () => {
   it('refuses a gap measured at another chunk count', () => {
     const count = SENTRY_GAP_KIB.embed.chunks
 
-    expect(score('embed', 333.003, false, count).stale).toBe(false)
-    expect(score('embed', 333.003, false, count + 1).stale).toBe(true)
-    expect(score('embed', 333.003, false, count - 1).stale).toBe(true)
+    expect(score('embed', 333.003, count).stale).toBe(false)
+    expect(score('embed', 333.003, count + 1).stale).toBe(true)
+    expect(score('embed', 333.003, count - 1).stale).toBe(true)
   })
 
-  it('reads a caller that counted no chunks as saying nothing', () => {
-    expect(score('embed', 333.003).stale).toBe(false)
+  // A credentialed build is charged no gap, so a moved count cannot make its
+  // shipped column wrong — and refusing it would red the second of the two
+  // builds a re-measure has to run.
+  it('reads a credentialed build at any chunk count', () => {
+    expect(score('embed', 356.918, SENTRY_GAP_KIB.embed.chunks + 1, true).stale).toBe(false)
+  })
+
+  // The message names the counts, so it has to read them off the verdict it
+  // explains rather than counting the files a second time.
+  it('carries both counts out with the verdict', () => {
+    expect(score('embed', 333.003, 9)).toMatchObject({
+      chunks: 9,
+      gapChunks: SENTRY_GAP_KIB.embed.chunks,
+    })
   })
 
   // 2.759 sits 0.84 KiB under the 3.6 budget — past the 15% the ratchet
   // allows — while the 3.26 it ships sits 0.34 under it. A ratchet reading
   // the measured figure would demand a budget production is already over.
   it('ratchets on the shipped figure, not the measured one', () => {
-    expect(score('loader', 2.759).under).toBe(false)
+    expect(scored('loader', 2.759).under).toBe(false)
   })
 
   it('still ratchets a graph that really shrank', () => {
-    expect(score('loader', 2.0).under).toBe(true)
+    expect(scored('loader', 2.0).under).toBe(true)
   })
 
   it('refuses a graph with no budget rather than scoring it as NaN', () => {
-    expect(() => score('ghost', 1)).toThrow(/BUDGET_KIB/)
+    expect(() => score('ghost', 1, 1)).toThrow(/BUDGET_KIB/)
   })
 
   // What keeps score()'s own SENTRY_GAP_KIB guard unreachable. An ungapped
@@ -80,8 +97,6 @@ describe('score', () => {
     expect(Object.keys(SENTRY_GAP_KIB).sort()).toEqual(Object.keys(BUDGET_KIB).sort())
   })
 
-  // A gap with no count would read stale against every build and red the gate,
-  // which is the safe direction but a confusing one to debug.
   it('dates every gap with the chunk count it was taken at', () => {
     for (const [name, gap] of Object.entries(SENTRY_GAP_KIB)) {
       expect(gap, name).toMatchObject({

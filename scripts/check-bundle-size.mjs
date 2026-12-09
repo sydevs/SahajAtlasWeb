@@ -92,6 +92,9 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
+//   356/357  353.7/354.8  #653  the Sentry gap re-measured at the 14 chunks both graphs
+//                           emit, +0.5/+0.4 on their shipped figures. Both budgets hold:
+//                           standalone keeps 0.2 KiB spare, embed 0.1
 //   356/357  353.5/354.6  #644  the four country readers find a country in the tree by its
 //                           `isoCode`, so `countryOfPath`, the browsed country's lookup and
 //                           the recovery offer's home node are +0.3/+0.4 KiB over `main` at
@@ -193,10 +196,9 @@ export const BUDGET_KIB = {
 //   embed       354.787 → 356.918 KiB
 //
 // ⚠ Measure a new graph before giving it an entry, and re-measure all three
-// when a graph's chunk count moves — `chunks` is what the gate reads the figure
-// against, so a moved count fails it rather than mis-stating the shipped
-// column. Deriving a figure from a neighbour, or leaving one at a count it was
-// not taken at, is how it stops being a measurement: `standalone` read 1.1 at
+// when a graph's chunk count moves — the gate fails until you do. Deriving a
+// figure from a neighbour, or leaving one at a count it was not taken at, is
+// how it stops being a measurement: `standalone` read 1.1 at
 // ca3f207, 1.2 at 8 chunks, 1.6 at 11, and 2.1 at the 14 it emits now — about
 // 0.15 a chunk each time, so a figure left at a lower count understates the
 // shipped payload, which is the #413 direction. Every derived figure in the
@@ -207,6 +209,12 @@ export const SENTRY_GAP_KIB = {
   loader: { kib: 0.5, chunks: 3 },
   embed: { kib: 2.1, chunks: 14 },
 }
+
+// Both gap failures end on this. The CI step's name is the half that drifts
+// when there are two copies of it.
+const REMEASURE =
+  "Build the graph twice — once plain, once under ci.yml's offline source-map dry run — " +
+  'and enter the difference in scripts/check-bundle-size.mjs with the chunk count you took it at.'
 
 // `@sentry/vite-plugin` names the snippet it injects, so a build that already
 // carries it is recognisable and the gap must not be added twice. ⚠ Match this
@@ -342,15 +350,16 @@ export function htmlGraph(html, dist = DIST) {
  * graph sitting 0.34 KiB inside its budget.
  *
  * `chunks` is how many this build emitted. The gap scales with that count, so
- * one taken at another measures a different build, and `stale` refuses the
- * verdict rather than publishing it. A caller that counts none states nothing.
+ * one taken at another measures a different build and `stale` refuses the
+ * verdict rather than publishing it — except on a credentialed build, which is
+ * charged no gap and so has none to be wrong about.
  *
  * @param {string} name
  * @param {number} kib
+ * @param {number} chunks
  * @param {boolean} [credentialed]
- * @param {number | null} [chunks]
  */
-export function score(name, kib, credentialed = false, chunks = null) {
+export function score(name, kib, chunks, credentialed = false) {
   const budget = BUDGET_KIB[name]
   const gap = SENTRY_GAP_KIB[name]
 
@@ -361,12 +370,8 @@ export function score(name, kib, credentialed = false, chunks = null) {
     throw new Error(`No BUDGET_KIB entry for the "${name}" graph.`)
   }
 
-  if (gap === undefined) {
-    throw new Error(
-      `No SENTRY_GAP_KIB entry for the "${name}" graph. Build it twice — once plain, ` +
-        "once under ci.yml's offline source-map dry run — and enter the difference in " +
-        'scripts/check-bundle-size.mjs, with the chunk count you took it at.',
-    )
+  if (typeof gap?.kib !== 'number' || typeof gap?.chunks !== 'number') {
+    throw new Error(`No usable SENTRY_GAP_KIB entry for the "${name}" graph. ${REMEASURE}`)
   }
 
   const shipped = credentialed ? kib : kib + gap.kib
@@ -379,9 +384,11 @@ export function score(name, kib, credentialed = false, chunks = null) {
     budget,
     spare,
     credentialed,
+    chunks,
+    gapChunks: gap.chunks,
     over: spare < 0,
     under: spare > budget * SLACK_RATIO,
-    stale: chunks !== null && chunks !== gap.chunks,
+    stale: !credentialed && chunks !== gap.chunks,
   }
 }
 
@@ -398,8 +405,8 @@ function measure(name, files) {
     ...score(
       name,
       kib,
-      hasDebugIds(files, (f) => readFileSync(f, 'utf8')),
       files.length,
+      hasDebugIds(files, (f) => readFileSync(f, 'utf8')),
     ),
   }
 }
@@ -610,12 +617,7 @@ function main() {
   const under = graphs.filter((g) => g.under)
   const stale = graphs.filter((g) => g.stale)
   const moved = (list) =>
-    list
-      .map(
-        (g) =>
-          `${g.name} was measured at ${SENTRY_GAP_KIB[g.name].chunks}, emits ${g.parts.length}`,
-      )
-      .join('; ')
+    list.map((g) => `${g.name} was measured at ${g.gapChunks}, emits ${g.chunks}`).join('; ')
   // Each graph carries its own budget: two graphs can fail against different ones.
   const name = (list) =>
     list.map((g) => `${g.name} ships ${g.shipped.toFixed(1)} of ${g.budget} KiB`).join('; ')
@@ -645,9 +647,7 @@ function main() {
     annotate(
       'error',
       `The Sentry gap was measured at another chunk count: ${moved(stale)}. It scales with ` +
-        'that count at about 0.15 KiB a chunk, so the shipped column above is wrong. Build ' +
-        "twice — once plain, once under ci.yml's offline source-map dry run — and enter each " +
-        "graph's difference in scripts/check-bundle-size.mjs with the count you took it at.",
+        `that count, so the shipped column above is wrong. ${REMEASURE}`,
     )
     process.exit(1)
   }
