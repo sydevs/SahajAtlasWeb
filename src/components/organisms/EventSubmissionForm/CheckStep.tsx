@@ -398,7 +398,7 @@ function DuplicateNotice({
 function DuplicateRow({ listed }: { listed: PossibleDuplicate }) {
   const strings = useEventDisplay(listed.event)
   // A class whose title never loaded is named by where it meets, which is why it is listed here.
-  const name = listed.title || strings.surfaces.card.where
+  const name = listed.title || strings.surfaces.page.where
 
   return (
     <ListRow className="rounded-lg bg-background px-3 py-2 text-foreground" href={listed.path}>
