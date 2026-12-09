@@ -1,3 +1,5 @@
+import { BANDED } from './geocoder-list'
+
 import { FONT_FAMILY } from '@/styles/fonts'
 
 // This themes the Mapbox Search JS Geocoder (used by MapSearch) to match the
@@ -57,6 +59,8 @@ export const controlTheme = {
       /* The list sits 1px inside the field. The ring closes that gap, so no row shows past it. */
       box-shadow: 0 0 0 1px hsl(var(--background)), 0 8px 24px rgb(0 0 0 / 0.16);
     }
+    /* A row headed by \`MapSearch\`'s band gives it a line of its own, flush with the list's top. */
+    .Suggestion[${BANDED}] { flex-wrap: wrap; padding-top: 0; }
   `,
 }
 

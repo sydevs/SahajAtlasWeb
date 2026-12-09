@@ -569,8 +569,10 @@ not searched worldwide beside addresses confined to a country, and the stored st
 worded like the row it came from. Nothing but the field can resolve that scope.
 
 **A place page narrows the search to its own box** (`within`, from `searchAreaOf`). A query that
-finds nothing there searches the world, not the country, and the line above the list names the
-place it was not in. ⚠ A box crossing the antimeridian is never sent, since Geocoding takes no box
+finds `FEW_IN_PLACE` rows or fewer there also searches the world, not the country: the place's
+rows stay first, the world's follow once each, and a band inside the list heads them with where
+they are from (`geocoder-list.ts`). ⚠ The band sits inside a row, because the listbox takes its
+list's nth child as its nth row. ⚠ A box crossing the antimeridian is never sent, since Geocoding takes no box
 that wraps. ⚠ `suggest` is not handed the box: no mount passing `within` lists rows of its own, and
 one that does must narrow them too.
 

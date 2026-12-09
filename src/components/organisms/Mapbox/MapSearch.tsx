@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { repairGeocoderDom } from './geocoder-dom'
+import { headRow, showRows } from './geocoder-list'
 import { controlTheme, inlineControlTheme } from './themes'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
@@ -17,7 +18,6 @@ import { type GeocodeScope } from '@/lib/geocode'
 import { useBrowsedCountry } from '@/config/store'
 import atlasAuth from '@/config/api/auth'
 import { useLocale } from '@/hooks/use-locale'
-import { useElementHeight } from '@/hooks/use-measured'
 import { useMapbox } from '@/hooks/use-mapbox'
 import {
   type ReleasedScope,
@@ -50,8 +50,9 @@ export interface MapSearchProps {
    */
   proximity?: { lng: number; lat: number }
   /**
-   * Narrows the suggestions to a place page's own box (`searchAreaOf`). A query that finds nothing
-   * there searches the world, and the field says it was not in this place above what it found.
+   * Narrows the suggestions to a place page's own box (`searchAreaOf`). A query that finds
+   * `FEW_IN_PLACE` or fewer there also searches the world, and the list heads what it found
+   * elsewhere with where it is from.
    */
   within?: SearchArea | null
   /**
@@ -124,6 +125,10 @@ class GeocoderBoundary extends Component<
 // towns, so "Hampstead" offered four streets near Manchester above the London district.
 const PLACE_TYPES = 'country,region,postcode,district,place,locality,neighborhood'
 
+// A place answering this few rows may not hold what was meant: "Venezia" typed on Toscana's page
+// found one street-level place near Bologna. So the world is searched too, its rows listed after.
+const FEW_IN_PLACE = 2
+
 // Below this zoom the map shows a continent or more, so its centre says nothing about the visitor.
 const LOCAL_BIAS_MIN_ZOOM = 3
 
@@ -195,9 +200,10 @@ export function MapSearch({
     countryCodeOf(countryOfPath(home?.webPath, regions))
   const [released, setReleased] = React.useState<ReleasedScope>()
   const scope = placeSearchScope(country, within, value, released)
-  // The query found nothing in this page's place and now searches the world: its rows are from
-  // elsewhere, and the line above them says so.
-  const widenedFrom = scope.released ? within?.name : undefined
+  // The rows the place answered while this query also searches the world, listed above its rows.
+  const placeRows = React.useRef<{ query: string; rows: GeocodingFeature[] }>(undefined)
+  // The band heading the world's rows, which the status line also says for a screen reader.
+  const [elsewhere, setElsewhere] = React.useState<string>()
   // "Searching…" holds the line's place while a search runs, so typing on after an empty answer
   // swaps its words rather than taking the line away and putting it back under the field.
   const [lookup, setLookup] = React.useState<Lookup>()
@@ -325,19 +331,6 @@ export function MapSearch({
     return () => observer.disconnect()
   }, [])
 
-  // The not-in-this-place line stands where the list opens, so the list opens under it. Measured,
-  // because the line wraps with the field's width and the place's name.
-  const [line, setLine] = React.useState<HTMLParagraphElement | null>(null)
-  const lineHeight = useElementHeight(line)
-
-  const aboveList = !dismissed && !note && lookup === 'rows' && widenedFrom ? lineHeight : 0
-  // 10px is the geocoder's own gap under the field; 6px sits the list under the measured line.
-  // ⚠ Memoised: the wrapper re-applies a new object, and the element re-positions its list on it.
-  const popoverOptions = React.useMemo(
-    () => ({ offset: 10 + (aboveList ? aboveList + 6 : 0) }),
-    [aboveList],
-  )
-
   // The geocoder searches on input, so a released scope repeats the query once the element holds
   // the wider options. ⚠ An effect here, never a frame: the wrapper writes `options` in its own
   // passive effect, which a frame can beat, and the repeat then searched the place again.
@@ -353,16 +346,37 @@ export function MapSearch({
   }, [released])
 
   const onSuggest = (response: GeocodingResponse) => {
-    const none = response.features.length === 0 && !alsoOffered.current
+    const found = response.features
+    const none = found.length === 0 && !alsoOffered.current
+    // ⚠ Never on a mount listing rows of its own: re-listing the answer would drop them.
+    const few = !!within && !suggest && found.length <= FEW_IN_PLACE
 
-    if (none && scope.key) {
+    if (scope.key && (none || few)) {
+      placeRows.current = { query: value, rows: found }
       repeat.current = true
       setReleased({ scope: scope.key, query: value })
+      setElsewhere(undefined)
+      headRow(field.current)
+      // The place's rows stay on screen while the world is searched.
+      if (found.length) setLookup('rows')
 
       return
     }
 
-    setLookup(none ? 'nothing' : 'rows')
+    const kept = scope.released && placeRows.current?.query === value ? placeRows.current.rows : []
+    const ids = new Set(kept.map((row) => row.id))
+    const added = found.filter((row) => !ids.has(row.id))
+    const words =
+      !scope.released || !within || !added.length
+        ? undefined
+        : t(kept.length ? 'search.chrome.outside_place' : 'search.chrome.not_in_place', {
+            place: within.name,
+          })
+
+    if (kept.length) showRows(field.current, [...kept, ...added])
+    headRow(field.current, kept.length, words)
+    setElsewhere(words)
+    setLookup(none && !kept.length ? 'nothing' : 'rows')
   }
 
   // ⚠ While it shows, `data-sy-search-open` tells the add-a-class panel that Escape is this
@@ -374,12 +388,14 @@ export function MapSearch({
         ? t('search.chrome.searching')
         : lookup === 'nothing'
           ? t('errors.page.not_found_region')
-          : lookup === 'rows' && widenedFrom
-            ? t('search.chrome.not_in_place', { place: widenedFrom })
+          : lookup === 'rows'
+            ? (elsewhere ?? null)
             : null
   // The caller's note outranks it: that answers a pick, which is later and more specific than
   // "nothing matches what you typed".
   const answer = note ?? lookupLine
+  // The band in the list shows these words, so here they are for a screen reader alone.
+  const heardOnly = !note && lookup === 'rows'
 
   return (
     // The Geocoder permanently reserves ~40px of right padding for its
@@ -450,12 +466,12 @@ export function MapSearch({
             types: types ?? PLACE_TYPES,
           }}
           placeholder={fieldLabel}
-          popoverOptions={popoverOptions}
           theme={THEMES[inline ? 'inline' : 'floating'][isInvalid ? 'invalid' : 'valid']}
           value={value}
           onChange={(text: string) => {
             onChange(text)
             setDismissed(false)
+            setElsewhere(undefined)
             // Rows on screen stay until this text's own answer replaces them.
             setLookup((was) => (!text.trim() ? undefined : was === 'rows' ? was : 'searching'))
             onNoteDismiss?.()
@@ -471,13 +487,16 @@ export function MapSearch({
           shadow, or in the page under an inline field. The region stays mounted, so a screen
           reader announces the text when it arrives. */}
       <p
-        ref={setLine}
-        className={clsx(
-          'mx-px rounded-lg border border-gray-7 bg-background p-[14px] text-sm leading-[1.2] text-gray-12 empty:hidden',
-          inline
-            ? 'mt-[9px]'
-            : 'absolute inset-x-0 top-[calc(100%+9px)] z-10 shadow-[0_0_0_1px_hsl(var(--background)),0_8px_24px_rgb(0_0_0/0.16)]',
-        )}
+        className={
+          heardOnly
+            ? 'sr-only'
+            : clsx(
+                'mx-px rounded-lg border border-gray-7 bg-background p-[14px] text-sm leading-[1.2] text-gray-12 empty:hidden',
+                inline
+                  ? 'mt-[9px]'
+                  : 'absolute inset-x-0 top-[calc(100%+9px)] z-10 shadow-[0_0_0_1px_hsl(var(--background)),0_8px_24px_rgb(0_0_0/0.16)]',
+              )
+        }
         role="status"
       >
         {answer}

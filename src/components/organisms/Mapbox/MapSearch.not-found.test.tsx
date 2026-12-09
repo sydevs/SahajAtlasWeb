@@ -20,13 +20,31 @@ const geocoder = vi.hoisted(() => ({
   // held at each search the field's own input started.
   applied: {} as { bbox?: unknown; country?: unknown },
   searches: [] as Array<{ bbox?: unknown; country?: unknown }>,
+  // The listbox the element renders its rows through, standing in for the real one.
+  listbox: null as (HTMLElement & { handleSuggest: (rows: Array<{ id: string }>) => void }) | null,
   suggest: (_: unknown) => {},
   change: (_: string) => {},
   fail: () => {},
 }))
 
 vi.mock('@mapbox/search-js-react', async () => {
-  const { useEffect } = await import('react')
+  const { createElement, useEffect } = await import('react')
+  const listbox = (node: HTMLElement | null) => {
+    if (!node) return
+    geocoder.listbox = Object.assign(node, {
+      handleSuggest: (rows: Array<{ id: string }>) =>
+        node.replaceChildren(
+          ...rows.map((row) => {
+            const option = document.createElement('div')
+
+            option.setAttribute('role', 'option')
+            option.textContent = row.id
+
+            return option
+          }),
+        ),
+    })
+  }
 
   return {
     Geocoder: (props: {
@@ -43,7 +61,12 @@ vi.mock('@mapbox/search-js-react', async () => {
         geocoder.applied = props.options
       }, [props.options])
 
-      return <input onInput={() => geocoder.searches.push(geocoder.applied)} />
+      return (
+        <>
+          <input onInput={() => geocoder.searches.push(geocoder.applied)} />
+          {createElement('mapbox-search-listbox', { ref: listbox })}
+        </>
+      )
     },
   }
 })
@@ -114,7 +137,19 @@ afterEach(() => {
 })
 
 const type = (text: string) => act(() => geocoder.change(text))
-const answer = (response: GeocodingResponse) => act(() => geocoder.suggest(response))
+// The element draws the answer's rows, then reports it.
+const answer = (response: GeocodingResponse) =>
+  act(() => {
+    geocoder.listbox?.handleSuggest(response.features as unknown as Array<{ id: string }>)
+    geocoder.suggest(response)
+  })
+const places = (...ids: string[]) =>
+  ({ features: ids.map((id) => ({ id })) }) as unknown as GeocodingResponse
+const listed = () =>
+  [...(geocoder.listbox?.querySelectorAll('[role="option"]') ?? [])].map((row) => ({
+    id: row.lastChild?.textContent,
+    band: row.querySelector('[data-sy-band]')?.textContent,
+  }))
 const fail = () => act(() => geocoder.fail())
 
 describe('MapSearch — the answer line under the field', () => {
@@ -204,15 +239,50 @@ describe('MapSearch — a place page’s search', () => {
     mount()
   })
 
-  it('looks in the place, then the whole world, and says so above what it found', () => {
+  it('looks in the place, then the whole world, and heads what it found with where', () => {
     type('Milano')
     expect(geocoder.options).toMatchObject({ bbox: GENOVA.bounds })
 
     answer(nothing)
     expect(geocoder.options).not.toHaveProperty('bbox')
 
-    answer(rows)
+    answer(places('milano'))
+    expect(listed()).toEqual([{ id: 'milano', band: 'search.chrome.not_in_place:Genova' }])
     expect(status()).toBe('search.chrome.not_in_place:Genova')
+  })
+
+  // Typed on Toscana's page, "Venezia" found one place near Bologna, and Venice was never offered.
+  it('lists a few rows from the place first, then the world’s, each once', () => {
+    type('Venezia')
+    answer(places('via-venezia', 'venezia-quarter'))
+    expect(geocoder.options).not.toHaveProperty('bbox')
+    expect(status()).toBe('')
+
+    answer(places('venezia', 'venezia-quarter', 'venezia-province'))
+    expect(listed()).toEqual([
+      { id: 'via-venezia', band: undefined },
+      { id: 'venezia-quarter', band: undefined },
+      { id: 'venezia', band: 'search.chrome.outside_place:Genova' },
+      { id: 'venezia-province', band: undefined },
+    ])
+    expect(status()).toBe('search.chrome.outside_place:Genova')
+  })
+
+  it('heads nothing when the world adds no row of its own', () => {
+    type('Nervi')
+    answer(places('nervi'))
+    answer(places('nervi'))
+
+    expect(listed()).toEqual([{ id: 'nervi', band: undefined }])
+    expect(status()).toBe('')
+  })
+
+  it('stays in the place when it answers more than a few rows', () => {
+    type('Via')
+    answer(places('a', 'b', 'c'))
+
+    expect(geocoder.options).toMatchObject({ bbox: GENOVA.bounds })
+    expect(listed().every((row) => !row.band)).toBe(true)
   })
 
   // The repeat once ran a frame after the release, and a frame can come before the wrapper's
