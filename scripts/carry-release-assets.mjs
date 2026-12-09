@@ -23,18 +23,6 @@ import { annotate } from './_ci-output.mjs'
 /** @typedef {{ path: string; shipped: string }} ReleaseAsset */
 
 /**
- * The slice of `fetch` this script uses. Narrow on purpose, so a spec can answer with a stub.
- *
- * @typedef {(url: string, init?: { signal?: AbortSignal }) => Promise<{
- *   ok: boolean
- *   status: number
- *   headers: { get(name: string): string | null }
- *   text(): Promise<string>
- *   arrayBuffer(): Promise<ArrayBuffer>
- * }>} AssetFetch
- */
-
-/**
  * How long a retired asset is carried. The window is what bounds the asset set a version holds.
  *
  * shortcut: a visitor whose page has been open more than a week still loses a lazy chunk.
@@ -140,14 +128,13 @@ export function manifestFor({ own, carried, now }) {
   }
 }
 
-/** @param {AssetFetch} fetchImpl */
-const read = (fetchImpl, url) => fetchImpl(url, { signal: AbortSignal.timeout(READ_TIMEOUT_MS) })
+const read = (url) => fetch(url, { signal: AbortSignal.timeout(READ_TIMEOUT_MS) })
 
-async function readPreviousManifest({ origin, fetchImpl, warn }) {
+async function readPreviousManifest({ origin, warn }) {
   let response
 
   try {
-    response = await read(fetchImpl, `${origin}/${MANIFEST_FILE}`)
+    response = await read(`${origin}/${MANIFEST_FILE}`)
   } catch (error) {
     warn(`${origin} is unreachable (${reasonFor(error)}), so this build carries nothing.`)
     return []
@@ -173,7 +160,7 @@ async function readPreviousManifest({ origin, fetchImpl, warn }) {
 }
 
 /** @returns the assets actually written, so the manifest never claims a file that failed. */
-async function download({ assets, origin, distDir, fetchImpl, warn, deadline }) {
+async function download({ assets, origin, distDir, warn, deadline }) {
   const written = []
 
   for (const [index, asset] of assets.entries()) {
@@ -188,7 +175,7 @@ async function download({ assets, origin, distDir, fetchImpl, warn, deadline }) 
     const url = `${origin}${asset.path}`
 
     try {
-      const response = await read(fetchImpl, url)
+      const response = await read(url)
       const type = response.headers.get('content-type')
 
       if (!response.ok) {
@@ -227,7 +214,6 @@ async function download({ assets, origin, distDir, fetchImpl, warn, deadline }) 
  *   origin?: string
  *   now?: Date
  *   budgetMs?: number
- *   fetchImpl?: AssetFetch
  *   log?: (message: string) => void
  *   warn?: (message: string) => void
  * }} options
@@ -237,7 +223,6 @@ export async function carryReleaseAssets({
   origin = PRODUCTION_ORIGIN,
   now = new Date(),
   budgetMs = CARRY_BUDGET_MS,
-  fetchImpl = fetch,
   log = console.log,
   warn = (message) => annotate('warning', message),
 }) {
@@ -265,7 +250,7 @@ export async function carryReleaseAssets({
   }
 
   const plan = planCarry({
-    assets: await readPreviousManifest({ origin, fetchImpl, warn }),
+    assets: await readPreviousManifest({ origin, warn }),
     own,
     now,
   })
@@ -273,7 +258,6 @@ export async function carryReleaseAssets({
     assets: plan,
     origin,
     distDir,
-    fetchImpl,
     warn,
     deadline: Date.now() + budgetMs,
   })

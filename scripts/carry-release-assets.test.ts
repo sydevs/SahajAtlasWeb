@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 import { readRepoSource } from '../src/test-support/repo-source'
 
@@ -38,6 +38,10 @@ afterAll(() => {
   for (const root of roots) rmSync(root, { recursive: true, force: true })
 })
 
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 const dist = (assets: Record<string, string>) => {
   const root = mkdtempSync(join(tmpdir(), 'carry-release-assets-'))
   const path = join(root, 'dist')
@@ -51,8 +55,11 @@ const dist = (assets: Record<string, string>) => {
 }
 
 /**
- * A `fetch` answering from `routes`, and answering everything else the way the deploy does:
- * the SPA shell, `200 text/html` (`docs/testing.md`'s second smoke invariant).
+ * Answers `fetch` from `routes`, and answers everything else the way the deploy does: the SPA
+ * shell, `200 text/html` (`docs/testing.md`'s second smoke invariant).
+ *
+ * ⚠ It replaces the global, so a case that forgets to stub reaches the real `fetch` — and the
+ * unit lane never touches the network. `afterEach` restores it.
  */
 const stubFetch = (routes: Record<string, { body: string; type?: string; status?: number }>) => {
   const calls: string[] = []
@@ -77,22 +84,19 @@ const stubFetch = (routes: Record<string, { body: string; type?: string; status?
     }
   }
 
-  return { fetchImpl, calls, signals }
+  vi.stubGlobal('fetch', fetchImpl)
+
+  return { calls, signals }
 }
 
 const manifestOf = (path: string) => JSON.parse(readFileSync(join(path, MANIFEST_FILE), 'utf8'))
 
-/**
- * ⚠ `fetchImpl` is named, not optional-by-omission: a typo in it would fall through to the real
- * `fetch`, and the unit lane never touches the network.
- */
 type RunOptions = {
-  fetchImpl: ReturnType<typeof stubFetch>['fetchImpl']
   now?: Date
   budgetMs?: number
 }
 
-const run = (path: string, options: RunOptions) => {
+const run = (path: string, options: RunOptions = {}) => {
   const warnings: string[] = []
 
   return carryReleaseAssets({
@@ -190,7 +194,7 @@ describe('isSpaShell', () => {
 describe('carryReleaseAssets', () => {
   it('writes the previous release’s retired chunks beside this build’s own', async () => {
     const path = dist({ 'calendar-NEW.js': 'new' })
-    const { fetchImpl, signals } = stubFetch({
+    const { signals } = stubFetch({
       [`/${MANIFEST_FILE}`]: {
         body: JSON.stringify({
           assets: [
@@ -203,7 +207,7 @@ describe('carryReleaseAssets', () => {
       '/assets/calendar-OLD.js': { body: 'old' },
     })
 
-    const { manifest } = await run(path, { fetchImpl })
+    const { manifest } = await run(path)
 
     expect(existsSync(join(path, 'assets/calendar-OLD.js'))).toBe(true)
     expect(readFileSync(join(path, 'assets/calendar-OLD.js'), 'utf8')).toBe('old')
@@ -221,11 +225,11 @@ describe('carryReleaseAssets', () => {
   // The acceptance criterion a broken production must not cost: the build ships regardless.
   it('ships this build alone when the origin is unreachable, naming the cause', async () => {
     const path = dist({ 'calendar-NEW.js': 'new' })
-    const { warnings, manifest } = await run(path, {
-      fetchImpl: async () => {
-        throw new TypeError('fetch failed')
-      },
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('fetch failed')
     })
+
+    const { warnings, manifest } = await run(path)
 
     expect(manifest.assets).toEqual([
       { path: '/assets/calendar-NEW.js', shipped: NOW.toISOString() },
@@ -237,8 +241,8 @@ describe('carryReleaseAssets', () => {
 
   it('reads a manifest the deploy does not hold as nothing to carry', async () => {
     const path = dist({ 'calendar-NEW.js': 'new' })
-    const { fetchImpl, calls } = stubFetch({})
-    const { warnings } = await run(path, { fetchImpl })
+    const { calls } = stubFetch({})
+    const { warnings } = await run(path)
 
     expect(calls).toEqual([`https://sahajatlas.test/${MANIFEST_FILE}`])
     expect(warnings[0]).toContain('is not a release manifest')
@@ -248,7 +252,7 @@ describe('carryReleaseAssets', () => {
   // hunting for it, and tell a reader the carry had worked.
   it('never lists an asset that did not download', async () => {
     const path = dist({ 'calendar-NEW.js': 'new' })
-    const { fetchImpl } = stubFetch({
+    stubFetch({
       [`/${MANIFEST_FILE}`]: {
         body: JSON.stringify({
           assets: [
@@ -261,7 +265,7 @@ describe('carryReleaseAssets', () => {
       '/assets/gone-OLD.js': { body: 'nope', status: 404 },
     })
 
-    const { manifest, warnings } = await run(path, { fetchImpl })
+    const { manifest, warnings } = await run(path)
 
     expect(existsSync(join(path, 'assets/gone-OLD.js'))).toBe(false)
     expect(existsSync(join(path, 'assets/shell-OLD.js'))).toBe(false)
@@ -279,7 +283,7 @@ describe('carryReleaseAssets', () => {
   // read just under it would otherwise add unbounded wall clock to every deploy.
   it('stops carrying once the budget is spent, and ships what it has', async () => {
     const path = dist({ 'calendar-NEW.js': 'new' })
-    const { fetchImpl, calls } = stubFetch({
+    const { calls } = stubFetch({
       [`/${MANIFEST_FILE}`]: {
         body: JSON.stringify({ assets: [{ path: '/assets/calendar-OLD.js', shipped: ago(1) }] }),
         type: 'application/json',
@@ -287,7 +291,7 @@ describe('carryReleaseAssets', () => {
       '/assets/calendar-OLD.js': { body: 'old' },
     })
 
-    const { manifest, warnings } = await run(path, { fetchImpl, budgetMs: -1 })
+    const { manifest, warnings } = await run(path, { budgetMs: -1 })
 
     expect(calls).toEqual([`https://sahajatlas.test/${MANIFEST_FILE}`])
     expect(existsSync(join(path, 'assets/calendar-OLD.js'))).toBe(false)
@@ -304,8 +308,8 @@ describe('carryReleaseAssets', () => {
 
     mkdirSync(join(path, 'assets/nested'))
 
-    const { fetchImpl } = stubFetch({})
-    const { manifest, warnings } = await run(path, { fetchImpl })
+    stubFetch({})
+    const { manifest, warnings } = await run(path)
 
     expect(manifest.assets).toEqual([
       { path: '/assets/calendar-NEW.js', shipped: NOW.toISOString() },
@@ -325,7 +329,7 @@ describe('carryReleaseAssets', () => {
     writeFileSync(outside, 'untouched')
     symlinkSync(outside, join(path, 'assets/decoy.js'))
 
-    const { fetchImpl } = stubFetch({
+    stubFetch({
       [`/${MANIFEST_FILE}`]: {
         body: JSON.stringify({ assets: [{ path: '/assets/decoy.js', shipped: ago(1) }] }),
         type: 'application/json',
@@ -333,7 +337,7 @@ describe('carryReleaseAssets', () => {
       '/assets/decoy.js': { body: 'carried' },
     })
 
-    const { manifest, warnings } = await run(path, { fetchImpl })
+    const { manifest, warnings } = await run(path)
 
     expect(readFileSync(outside, 'utf8')).toBe('untouched')
     expect(manifest.assets).toEqual([
@@ -346,11 +350,11 @@ describe('carryReleaseAssets', () => {
 
   it('refuses to run before a build has written the assets directory', async () => {
     const path = join(mkdtempSync(join(tmpdir(), 'carry-release-assets-')), 'dist')
-    const { fetchImpl, calls } = stubFetch({})
+    const { calls } = stubFetch({})
 
     roots.push(path)
 
-    await expect(run(path, { fetchImpl })).rejects.toThrow(/pnpm build/)
+    await expect(run(path)).rejects.toThrow(/pnpm build/)
     expect(calls).toEqual([])
   })
 })
