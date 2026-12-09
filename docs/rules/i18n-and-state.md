@@ -122,7 +122,7 @@ paths:
   initialises from it synchronously, `src/types/i18next.d.ts` derives every `t()` key's type from
   the same file, and Ladle and the node lane read it. It is also what a viewer sees when a CMS
   read fails, and the FLOOR under every bundle that succeeds: `applyBundle` merges deep, so a key
-  SahajCloud has not reconciled yet renders English rather than its own dotted name
+  the sync PR has not carried to SahajCloud yet renders English rather than its own dotted name
   (`locale.floor.test.ts`).
   ⚠ **Only the `default`s reach the bundle** (`scripts/bundle-translation-defaults.mjs`, whose
   header holds the measurements). A JSON import is one object literal, so nothing tree-shakes the
