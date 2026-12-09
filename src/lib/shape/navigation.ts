@@ -251,6 +251,13 @@ export const listsFilteredClasses = (pathname: string): boolean => {
   return kind === 'search' || kind === 'calendar'
 }
 
+/** The view whose list a path shows, stepping over a trailing filter drawer. */
+const listEntry = (pathname: string) => {
+  const entries = resolveStack(pathname)
+
+  return entries.at(-1)?.kind === 'filters' ? entries.at(-2) : entries.at(-1)
+}
+
 /**
  * The region a path is about, or `null` off one: `/gb/south-east/london` → `london`.
  *
@@ -260,11 +267,17 @@ export const listsFilteredClasses = (pathname: string): boolean => {
  * and filtering "evenings" from the UK would list evenings everywhere.
  */
 export const pageRegion = (pathname: string): string | null => {
-  const entries = resolveStack(pathname)
-  const entry = entries.at(-1)?.kind === 'filters' ? entries.at(-2) : entries.at(-1)
+  const entry = listEntry(pathname)
 
   return entry?.kind === 'region' ? entry.slug : null
 }
+
+/**
+ * Whether the region filter is the visitor's own answer, one the filters offer to take back: on
+ * the search results and the filters over them. A place page's place is the page, and the
+ * calendar's is its title.
+ */
+export const regionIsAnswer = (pathname: string): boolean => listEntry(pathname)?.kind === 'search'
 
 /**
  * Whether clearing every filter on the results goes back to the place page they were opened from,

@@ -178,7 +178,10 @@ or HTML descriptions — the client derives all of these:
   so the order ranked only the nearest 50 and match #51 was permanently unreachable. Treat paging as a render budget, not a network one — the
   feed fetches once and the results list reveals it a page at a time
   (`revealRows`, `src/lib/shape/reveal.ts`).
-- **`getEvent`** → raw `/api/events/:id` (depth 1, region plus images populated).
+- **`getEvent`** → raw `/api/events/:id` (depth 1, region plus images populated), read beside
+  the cached region tree, which names the class's state and country (`ancestry`, as every feed
+  row carries). A failed tree read leaves the page without them rather than failing it, and a
+  writer of the `['event', …]` key passes the tree to `shapeEventDoc` the same way.
   Serialize the Lexical `description` to HTML client-side
   (`src/lib/shape/lexical.ts`) and render it through `sanitizeDescription`
   (`components/organisms/EventDetails/sanitize.ts`) into
@@ -399,8 +402,8 @@ the shared client.
   refetch.
 - **Memoize the region index per feed load.** `indexedFeed(regions, geojson)`
   derives the region index and per-feature ancestry once per cached feed
-  reference. `getCountries` and `getRegion` both reuse it instead of rebuilding it
-  per navigation. A background revalidation swaps the reference and the memo
+  reference. `getCountries`, `getRegion`, `getEvents` and `getCalendarEvents` all reuse it
+  instead of rebuilding it per navigation. A background revalidation swaps the reference and the memo
   recomputes on the next read.
 - **Warm the bootstrap caches in parallel with the client bootstrap.**
   `api.warmCaches()` (fired from `App`'s mount effect) kicks the locale-agnostic

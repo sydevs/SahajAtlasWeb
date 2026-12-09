@@ -61,6 +61,17 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A class's row names only the place parts a visitor needs, and leaves out what the page names.**
+  ([#645]) A row reads the building (or the street), town, state and country, the building even
+  where the class's title names it too. On a city, state or country page it drops that place and
+  every place above it, so a London page's rows show only the building or street, or that and the address's own town where it is not the page's city ("The Hut,
+  Chelsea"). Search results narrowed to a place by a place page's filters do the same, and now name
+  that place in their heading. Beside the list, a pressed place toggle leads the filter buttons, as
+  Online does; the filters panel leads with a Place question. Either, or Clear, takes the place back, and the place stays offered, unpressed: beside the list until the visitor leaves the results or searches another place, in the panel until it closes. An online class
+  reads "Hosted from" its town and country. The class page leads its place with the building and
+  the room (no longer prefixed "Room:"), with the full address faded under them (the street leads
+  where there is neither); the address now ends with the state and country, and Copy and the
+  calendar download carry it whole.
 - **The view you open the atlas on has no Back button.** ([#620]) It is the place your page chose
   — your `atlas` default, or your home region — so Back there led out of it, to its country or the
   world list. Every view a visitor reaches from it still has one, and so does a view a visitor's
@@ -1986,4 +1997,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#620]: https://github.com/sydevs/SahajAtlasWeb/pull/620
 [#628]: https://github.com/sydevs/SahajAtlasWeb/pull/628
 [#602]: https://github.com/sydevs/SahajAtlasWeb/pull/602
+[#645]: https://github.com/sydevs/SahajAtlasWeb/pull/645
 [#651]: https://github.com/sydevs/SahajAtlasWeb/issues/651

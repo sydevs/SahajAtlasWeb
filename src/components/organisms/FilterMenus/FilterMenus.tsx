@@ -18,15 +18,9 @@ import {
 import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
-import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
-import {
-  type EventFilters,
-  hasActiveFilters,
-  ignoringRegion,
-  isDateRestricted,
-  scopeOffers,
-} from '@/lib/shape'
+import { useOfferedPlace } from '@/hooks/use-offered-place'
+import { type EventFilters, hasActiveFilters, isDateRestricted, scopeOffers } from '@/lib/shape'
 
 /** The parts of an answer that are set, as one line: "Tue, Wed · Evening". */
 const summarize = (parts: (string | null | undefined)[]): string =>
@@ -71,8 +65,8 @@ export type FilterMenusProps = {
 const switchMark = switchSurface({ color: 'current', size: 'xs' })
 
 /**
- * The switch at the end of the Online button, so it reads as on or off at a glance. A picture only:
- * the button is the toggle, and says so with `aria-pressed`.
+ * The switch at the end of the Online and place toggles, so each reads as on or off at a glance. A
+ * picture only: the button is the toggle, and says so with `aria-pressed`.
  */
 function SwitchMark({ on }: { on: boolean }) {
   const state = on ? 'checked' : 'unchecked'
@@ -181,9 +175,9 @@ function FilterMenu({
  */
 function FilterPanelButton() {
   const { t } = useLocale()
-  const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
+  const { answers } = useFilterEditor('buttons')
   const [open, setOpen] = useState(false)
-  const { count, label } = useFiltersLabel(ignoringRegion(useEventFilters()))
+  const { count, label } = useFiltersLabel(answers)
 
   return (
     <>
@@ -194,12 +188,7 @@ function FilterPanelButton() {
       <Modal open={open} onOpenChange={setOpen}>
         <ModalContent closeLabel={t('common.chrome.close')} title={t('filters.chrome.title')}>
           {/* Mounted only while open, so the live counts are taken only while someone chooses. */}
-          <FilterPanel
-            value={value}
-            onChange={onChange}
-            onClear={onClear}
-            onDone={() => setOpen(false)}
-          />
+          <FilterPanel onDone={() => setOpen(false)} />
         </ModalContent>
       </Modal>
     </>
@@ -211,27 +200,25 @@ function FilterPanelButton() {
  * `onDone` the foot also closes onto the classes; the side panel has none, since the list it
  * narrows is already beside it. `compact` is the side panel's narrower form (`SearchFilters`).
  */
-function FilterPanel({
-  value,
-  onChange,
-  onClear,
-  onDone,
-  compact,
-}: {
-  value: EventFilters
-  onChange: (next: EventFilters) => void
-  onClear: () => void
-  onDone?: () => void
-  compact?: boolean
-}) {
+function FilterPanel({ onDone, compact }: { onDone?: () => void; compact?: boolean }) {
+  const { filters: value, write: onChange, clear: onClear, answers } = useFilterEditor('buttons')
   const facets = useFilterCounts(value)
+  const place = useOfferedPlace(answers.region, { filters: value, facets })
 
   return (
     <>
-      <ModalBody className="pb-4">
-        <SearchFilters compact={compact} facets={facets} value={value} onChange={onChange} />
+      {/* Room for the first question's Clear, whose tap area the scrolling body would clip. */}
+      <ModalBody className="pb-4 pointer-coarse:pt-4">
+        <SearchFilters
+          compact={compact}
+          facets={facets}
+          place={place}
+          value={value}
+          onChange={onChange}
+        />
       </ModalBody>
       <FilterFoot
+        answers={answers}
         facets={facets}
         footer={(rows) => <ModalFooter className="flex-wrap items-center">{rows}</ModalFooter>}
         value={value}
@@ -257,7 +244,6 @@ export function FilterSidePanel({
   hideRef?: Ref<HTMLButtonElement>
 }) {
   const { t } = useLocale()
-  const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
   const titleId = useId()
   const hideId = useId()
 
@@ -291,7 +277,7 @@ export function FilterSidePanel({
           </Button>
         )}
       </div>
-      <FilterPanel compact value={value} onChange={onChange} onClear={onClear} />
+      <FilterPanel compact />
     </aside>
   )
 }
@@ -307,7 +293,8 @@ export function FilterSideButton({
   onShow: () => void
   ref?: Ref<HTMLButtonElement>
 }) {
-  const { count, label } = useFiltersLabel(ignoringRegion(useEventFilters()))
+  const { answers } = useFilterEditor('buttons')
+  const { count, label } = useFiltersLabel(answers)
 
   return (
     <Button
@@ -327,9 +314,11 @@ export function FilterSideButton({
 /**
  * The filters on a computer: Online, a toggle with a switch at its end that shows only online
  * classes, then When and Language, each a button whose menu asks the phone's own questions
- * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs. They read and write the URL
- * (`useFilterEditor`), and every tap applies at once. A button with an answer is filled and names
- * it ("Tue · Evening").
+ * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs, so the
+ * place shows only while the results are narrowed to it: a toggle leading the row, pressed, whose
+ * press takes the place back and leaves it offered (`useOfferedPlace`); Clear takes it too. They
+ * read and write the URL (`useFilterEditor`), and every tap applies at once. A button with an
+ * answer is filled and names it ("Tue · Evening").
  */
 export function FilterMenus({
   variant = 'inline',
@@ -337,7 +326,8 @@ export function FilterMenus({
   collapse = false,
 }: FilterMenusProps) {
   const { t } = useLocale()
-  const { filters: value, write: onChange, clear: onClear } = useFilterEditor('buttons')
+  const { filters: value, write: onChange, clear: onClear, answers } = useFilterEditor('buttons')
+  const offered = useOfferedPlace(answers.region)
   const scope = useFilterScope(value)
   const labels = useFilterLabels(value)
   const menu = { value, onChange }
@@ -361,7 +351,7 @@ export function FilterMenus({
   // out from under the pointer. So it leads a row that ends on the right, and ends one that starts
   // on the left (a fitted row where the embed stacks). On the map the row is centred, so Clear
   // hangs off its start, outside it. Its funnel keeps it from reading as a close button.
-  const clear = hasActiveFilters(ignoringRegion(value)) && (
+  const clear = hasActiveFilters(answers) && (
     <span
       className={clsx(
         'flex',
@@ -396,6 +386,21 @@ export function FilterMenus({
       role="group"
     >
       {clear}
+      {offered && (
+        <Button
+          {...buttonLook(variant, offered.pressed)}
+          aria-pressed={offered.pressed}
+          className={clsx('max-w-56', buttonLook(variant, offered.pressed).className)}
+          radius="full"
+          onClick={() => onChange({ ...value, region: offered.pressed ? null : offered.slug })}
+        >
+          <span className="min-w-0 truncate">
+            <span className="sr-only">{t('filters.place.label')}: </span>
+            {offered.name}
+          </span>
+          <SwitchMark on={offered.pressed} />
+        </Button>
+      )}
       {offers.format && (
         <Button
           {...buttonLook(variant, online)}

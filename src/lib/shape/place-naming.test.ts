@@ -24,8 +24,8 @@ const sources = sourceFiles({ includeDeclarations: false, includeGeneratedTypes:
 const SLUG_SURFACES = ['components/molecules/ActiveFilterChips/ActiveFilterChips.tsx'] as const
 
 /**
- * Every module that resolves a region slug against the tree. A tenth entry is a new surface
- * naming a place for itself — the defect this list refuses.
+ * Every module that resolves a region slug against the tree. An entry beyond these is a new
+ * surface naming a place for itself — the defect this list refuses.
  *
  * Reads that produce a NAME, and must go through the rule:
  * - `hooks/use-place-name.ts` — the naming layer, which hands the node to `slugPlaceName`.
@@ -42,8 +42,11 @@ const SLUG_SURFACES = ['components/molecules/ActiveFilterChips/ActiveFilterChips
  * - `lib/shape/hierarchy.ts` — the index itself, and `ancestorSlugs`.
  * - `lib/shape/filters.ts` — `buildRegionMatcher`, which maps a slug to its subtree's ids.
  * - `config/api/fetch.ts` — resolves the node a view-model is built from.
+ * - `components/organisms/EventsList/DynamicEventsList.tsx` — the region filter's id, which each
+ *   result row leaves out of its place line with the regions above it.
  */
 const TREE_LOOKUPS = [
+  'components/organisms/EventsList/DynamicEventsList.tsx',
   'config/api/fetch.ts',
   'hooks/use-add-class-link.ts',
   'hooks/use-place-name.ts',

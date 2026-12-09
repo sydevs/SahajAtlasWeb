@@ -262,6 +262,19 @@ describe('a class that may already be listed', () => {
     await act(async () => root.unmount())
   })
 
+  it('names an untitled online class as online, as its own page does', async () => {
+    const untitled = {
+      ...listed[0],
+      title: '',
+      event: { ...mockEvent, eventType: 'online' as const },
+    }
+    const root = await mount({ initial: inPerson, duplicates: [untitled] })
+
+    expect(noticed()?.textContent).toContain('common.format.online')
+
+    await act(async () => root.unmount())
+  })
+
   it('takes the notice away once the sender says it is a different class', async () => {
     const root = await mount({ initial: inPerson, duplicates: listed })
 

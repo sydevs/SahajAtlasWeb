@@ -23,17 +23,17 @@ import {
 /**
  * Live counts for the filter form, cut to the scope the visitor is in: a searched place's nearby
  * area plus online classes, by the results list's own rule (`isNearby`), else the selected region,
- * else the whole feed. `undefined` until the feed has loaded, and the form then shows every group
- * but Language, without numbers.
+ * else the whole feed. `undefined` until the feed has loaded, when the form shows every group but
+ * Language without numbers, and for `null` filters, which take no count.
  */
-export function useFilterCounts(filters: EventFilters): FilterFacets | undefined {
+export function useFilterCounts(filters: EventFilters | null): FilterFacets | undefined {
   const scope = useFilterScope(filters)
 
   // Judged with nothing picked, so answering one question never removes another from the form.
   const unfiltered = useMemo(() => (scope ? scopeFacets(scope) : undefined), [scope])
 
   return useMemo(() => {
-    if (!scope || !unfiltered) return undefined
+    if (!scope || !unfiltered || !filters) return undefined
     // The region is the scope itself, so filters with only a region picked count as the scope does.
     if (!hasActiveFilters(ignoringRegion(filters))) return unfiltered
 
@@ -50,17 +50,19 @@ export function useFilterCounts(filters: EventFilters): FilterFacets | undefined
 /**
  * The classes the counts are taken over, uncounted. Cheap beside `useFilterCounts`, so a surface
  * that only needs to know what the scope holds (the filter buttons, closed) reads this instead.
+ * Null takes nothing, for a caller that counts only sometimes.
  */
-export function useFilterScope(filters: EventFilters): FilterableEvent[] | undefined {
+export function useFilterScope(filters: EventFilters | null): FilterableEvent[] | undefined {
   const [searchParams] = useSearchParams()
   const center = parseCenter(searchParams.get('center'))
   const centerKey = center?.join(',')
   const searchCountry = useSearchCountry()
-  const matchesRegion = useRegionMatcher(filters.region)
+  const matchesRegion = useRegionMatcher(filters?.region ?? null)
+  const off = filters === null
   const { data: geojson } = useQuery(geojsonQuery())
 
   return useMemo(() => {
-    if (!geojson) return undefined
+    if (!geojson || off) return undefined
 
     return geojson.features.flatMap(({ properties, geometry }) => {
       if (matchesRegion && !matchesRegion(properties)) return []
@@ -72,5 +74,5 @@ export function useFilterScope(filters: EventFilters): FilterableEvent[] | undef
       return isNearby({ ...properties, distance }, searchCountry) ? [properties] : []
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `center` is rebuilt every render, so its string form stands in for it.
-  }, [geojson, matchesRegion, centerKey, searchCountry])
+  }, [geojson, matchesRegion, centerKey, searchCountry, off])
 }

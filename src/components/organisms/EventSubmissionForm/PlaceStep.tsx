@@ -166,7 +166,9 @@ export function PlaceStep({
       )}
 
       <ListingPreview>
-        {placed && strings.whereLine && <EventFacts preview only="where" strings={strings} />}
+        {placed && strings.surfaces.page.where && (
+          <EventFacts preview only="where" strings={strings} />
+        )}
       </ListingPreview>
     </div>
   )

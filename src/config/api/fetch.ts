@@ -8,6 +8,7 @@ import type {
   EventSlim,
   GeoFeature,
   Geojson,
+  PlaceAncestor,
   Region,
   RegionListItem,
   RegionNode,
@@ -46,6 +47,7 @@ import {
   filtersKey,
   hasActiveFilters,
   indexRegions,
+  placeAncestry,
   isOnline,
   isUnverified,
   listsPlaces,
@@ -108,6 +110,7 @@ const FEED_SELECT = {
   languages: true,
   inactive: true,
   address: {
+    venueName: true,
     street: true,
     room: true,
     postCode: true,
@@ -394,9 +397,10 @@ const loadEventTitles = (): Promise<Map<number, string>> =>
 
 // This type pairs a feature with its region ancestry: the direct region plus the full parent chain.
 // It is compatible with `GeoEvent`, so the hierarchy helpers can aggregate over it.
-// The `feature` field stays attached, for building the event list.
+// The `feature` field stays attached, for building the event list, and `ancestry` names the chain
+// on every surface that lists the class.
 // The app computes this once per feature.
-type IndexedFeature = GeoEvent & { feature: GeoFeature }
+type IndexedFeature = GeoEvent & { feature: GeoFeature; ancestry: PlaceAncestor[] }
 
 const indexFeatures = (geojson: Geojson, regions: RegionIndex<RegionNode>): IndexedFeature[] =>
   geojson.features.map((feature) => ({
@@ -410,13 +414,14 @@ const indexFeatures = (geojson: Geojson, regions: RegionIndex<RegionNode>): Inde
     // It walks up the region tree from the event's direct region id.
     // The feed needs no breadcrumbs field for this.
     ancestorIds: ancestorIds(regions, feature.properties.region.id),
+    ancestry: placeAncestry(regions, feature.properties.region.id),
   }))
 
 // The region index and the per-feature ancestry are pure derivations of the cached region tree and geojson feed.
 // React Query returns both with a stable reference until a refetch replaces them.
 // So this memoizes the derivation on those references.
 // The app computes the derivation once per feed load and reuses it across every navigation.
-// This avoids an O(regions) plus O(features) re-index on each `getCountries` or `getRegion` call.
+// This avoids an O(regions) plus O(features) re-index on each read.
 // A refetch swaps the reference, and the memo recomputes on the next read.
 let feedMemo: {
   regions: RegionNode[]
@@ -457,13 +462,21 @@ const visibleFeatures = (
 // It falls back to an empty string if a title is missing, so a data gap cannot fail the parse.
 // The feed carries the canonical `webPath` value.
 // This falls back to a flat `/id` route only when `webPath` is absent.
-const toSlim = (feature: GeoFeature, title: string | undefined, from?: Position): EventSlim =>
-  EventSlimSchema.parse({
+// The ancestry is joined after the parse, so every row shares the feed memo's arrays rather than
+// a copy per row: it is built here, never read from SahajCloud.
+const toSlim = (
+  { feature, ancestry }: IndexedFeature,
+  title: string | undefined,
+  from?: Position,
+): EventSlim => ({
+  ...EventSlimSchema.parse({
     ...feature.properties,
     title: title ?? '',
     path: safePath(feature.properties.webPath) ?? `/${feature.properties.id}`,
     distance: from && feature.geometry ? distanceKm(from, feature.geometry.coordinates) : undefined,
-  })
+  }),
+  ancestry,
+})
 
 // ── Region-tree derivation (routes, ISO code, list items) ───────────────────────
 
@@ -669,7 +682,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
   // An event's own `webPath` is flat, and often null.
   // Without this nesting, the event would stack straight on the country list instead.
   const nest = (indexed: IndexedFeature): EventSlim => {
-    const slim = toSlim(indexed.feature, titles.get(indexed.feature.properties.id))
+    const slim = toSlim(indexed, titles.get(indexed.feature.properties.id))
 
     return { ...slim, path: childRoute(path, slim.id) }
   }
@@ -726,30 +739,20 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
 
 // ── Filtered feed (shared by the events list + the calendar) ─────────────────────
 
-// This returns the feed features that pass the applied filters.
-// The region cut uses the SAME `matchesFilters` predicate that the map, list, and count share.
+// This returns the feed's indexed features that pass the applied filters, through the SAME
+// `visibleFeatures` cut that the map, the browse lists and the counts share.
 // This return value also carries the per-locale titles, for joining.
 // This keeps `getEvents` and `getCalendarEvents` on exactly one predicate.
 const filteredFeed = async (
   filters: EventFilters,
-): Promise<{ features: GeoFeature[]; titles: Map<number, string> }> => {
+): Promise<{ events: IndexedFeature[]; titles: Map<number, string> }> => {
   const [geojson, titles, regions] = await Promise.all([
     loadGeojson(),
     loadEventTitles(),
     loadRegions(),
   ])
-  // The region cut needs the region tree.
-  // This builds the matcher only when a viewer selects a region.
-  // An undefined matcher means no restriction, so the common path is unaffected.
-  const matchesRegion = buildRegionMatcher(regions, filters.region)
-  const today = todayISO()
 
-  return {
-    features: geojson.features.filter((f) =>
-      matchesFilters(f.properties, filters, today, matchesRegion),
-    ),
-    titles,
-  }
+  return { events: visibleFeatures(indexedFeed(regions, geojson).events, regions, filters), titles }
 }
 
 // ── Events near a point (from the feed, sorted by distance) ─────────────────────
@@ -759,7 +762,7 @@ const getEvents = async (
   longitude: number,
   filters: EventFilters = DEFAULT_FILTERS,
 ): Promise<EventSlim[]> => {
-  const { features, titles } = await filteredFeed(filters)
+  const { events, titles } = await filteredFeed(filters)
   const from: Position = [longitude, latitude]
 
   // This returns the WHOLE matching set, ranked by distance, with no cap. `getCalendarEvents` works the same way.
@@ -776,8 +779,8 @@ const getEvents = async (
   // That bug stayed hidden while the nearest-50 slice kept online events off the rendered list.
   // Without the cap, online events always form the list's tail.
   // So this guarded comparator is the correct one to use.
-  return features
-    .map((feature) => toSlim(feature, titles.get(feature.properties.id), from))
+  return events
+    .map((event) => toSlim(event, titles.get(event.feature.properties.id), from))
     .sort(byDistance)
 }
 
@@ -791,16 +794,18 @@ const getEvents = async (
 const getCalendarEvents = async (
   filters: EventFilters = DEFAULT_FILTERS,
 ): Promise<CalendarSourceEvent[]> => {
-  const { features, titles } = await filteredFeed(filters)
+  const { events, titles } = await filteredFeed(filters)
 
-  return features.map((feature) => ({
-    id: feature.properties.id,
-    title: titles.get(feature.properties.id) ?? '',
-    path: safePath(feature.properties.webPath) ?? `/${feature.properties.id}`,
-    eventType: feature.properties.eventType,
-    schedule: feature.properties.schedule,
-    regionName: feature.properties.region?.name ?? null,
-    locality: feature.properties.address?.city ?? null,
+  return events.map(({ feature: { properties }, ancestry }) => ({
+    id: properties.id,
+    title: titles.get(properties.id) ?? '',
+    path: safePath(properties.webPath) ?? `/${properties.id}`,
+    eventType: properties.eventType,
+    schedule: properties.schedule,
+    address: properties.address,
+    region: properties.region,
+    inactive: properties.inactive,
+    ancestry,
   }))
 }
 
@@ -810,16 +815,19 @@ const getCalendarEvents = async (
  * This shapes a parsed event document into the view-model `Event` type.
  * It resolves image URLs at the data boundary.
  * SahajCloud serves relative URLs in dev. A null url means a file-less image, and it stays null so the UI skips it.
- * It also derives a safe `path` value from `webPath`.
+ * It also derives a safe `path` value from `webPath`, and, given the region tree, the class's
+ * `ancestry`, which names its state and country.
  * This function is exported so live preview in issue #40 reuses the same shaping.
  * Live preview applies this shaping to documents pushed over the postMessage stream, not only to fetched ones.
  */
-export const shapeEventDoc = (event: EventDoc): Event => ({
+export const shapeEventDoc = (event: EventDoc, regions: RegionNode[] | undefined): Event => ({
   ...event,
   images: event.images.map((image) =>
     image.url ? { ...image, url: resolveImageUrl(image.url) } : image,
   ),
   path: safePath(event.webPath) ?? `/${event.id}`,
+  ancestry:
+    regions && event.region ? placeAncestry(indexRegions(regions), event.region.id) : undefined,
 })
 
 const getEventDoc = async (id: number): Promise<EventDoc> => {
@@ -881,7 +889,19 @@ const getEventDoc = async (id: number): Promise<EventDoc> => {
 // Live preview in issue #40 seeds `useLivePreview` with the unshaped document.
 // It also merges live messages against that unshaped document.
 // The caller shapes the result only afterward, before injection.
-const getEvent = async (id: number): Promise<Event> => shapeEventDoc(await getEventDoc(id))
+const getEvent = async (id: number): Promise<Event> => {
+  const [doc, regions] = await Promise.all([
+    getEventDoc(id),
+    // A failed read costs the page only its state and country.
+    loadRegions().catch((error: unknown) => {
+      reportInternalError(error, 'regions for an event')
+
+      return undefined
+    }),
+  ])
+
+  return shapeEventDoc(doc, regions)
+}
 
 // ── Widget bootstrap (client config + atlas-wide defaults) ───────────────────────
 

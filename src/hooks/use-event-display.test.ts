@@ -25,6 +25,19 @@ vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({ locale: 'en', formatLocale: 'en-US' }),
 }))
 
+const stringsFor = (event: DisplayableEvent, listedUnder?: number) => {
+  let strings: ReturnType<typeof useEventDisplay> | undefined
+  const Probe = () => {
+    strings = useEventDisplay(event, listedUnder)
+
+    return null
+  }
+
+  renderToStaticMarkup(createElement(Probe))
+
+  return strings!
+}
+
 // What each surface says, as pure decisions over the resolved state and its strings.
 describe('surfaceView', () => {
   const weekly: SurfaceParts = {
@@ -38,6 +51,8 @@ describe('surfaceView', () => {
     timeRange: '7:30 – 9 PM',
     typeLabel: 'Weekly class',
     isDefaultType: true,
+    listWhere: '120 Heath St, London',
+    pageWhere: '120 Heath St, London NW3 1DR, England, United Kingdom',
   }
   const today: SurfaceParts = { ...weekly, status: 'today', whenLine: 'Today' }
   const oneOff: SurfaceParts = {
@@ -111,6 +126,13 @@ describe('surfaceView', () => {
 
     expect(surfaceView({ ...started, kind: 'course' }, 'card').when.detail).toBe('Started 5 Nov')
     expect(surfaceView(started, 'page').when.detail).toBeNull()
+  })
+
+  it('gives each surface its own where line, so no component picks between them', () => {
+    expect(surfaceView(weekly, 'card').where).toBe('120 Heath St, London')
+    expect(surfaceView(weekly, 'page').where).toBe(
+      '120 Heath St, London NW3 1DR, England, United Kingdom',
+    )
   })
 
   it('leaves the plain weekly type off a card only', () => {
@@ -249,18 +271,6 @@ describe('useEventDisplay — an in-person class names its clock only for a view
 })
 
 describe('useEventDisplay — the type label', () => {
-  const stringsFor = (event: DisplayableEvent) => {
-    let strings: ReturnType<typeof useEventDisplay> | undefined
-    const Probe = () => {
-      strings = useEventDisplay(event)
-
-      return null
-    }
-
-    renderToStaticMarkup(createElement(Probe))
-
-    return strings!
-  }
   const labelFor = (event: DisplayableEvent) => stringsFor(event).surfaces.page.type
 
   // The resolver reads an absent recurrence as `oneoff`, and a listing with no schedule at all
@@ -297,16 +307,9 @@ describe('useEventDisplay — the type label', () => {
 
 describe('useEventDisplay — the postcode on the class page', () => {
   const fullLine = (event: DisplayableEvent) => {
-    let line: string | null = 'unset'
-    const Probe = () => {
-      line = useEventDisplay(event).whereLineWithPostCode
+    const { pageAddress, surfaces } = stringsFor(event)
 
-      return null
-    }
-
-    renderToStaticMarkup(createElement(Probe))
-
-    return line
+    return pageAddress ? surfaces.page.where : null
   }
   // A running weekly class, so the street shows.
   const heath = {
@@ -333,7 +336,57 @@ describe('useEventDisplay — the postcode on the class page', () => {
   it.each([
     ['an online class', { ...heath, eventType: 'online' as const }],
     ['an inactive listing', { ...heath, inactive: true }],
+    ['a class placed nowhere', { ...heath, address: null, region: null }],
   ])('is null for %s, which shows no street', (_, event) => {
     expect(fullLine(event)).toBeNull()
+  })
+})
+
+// Owner decision (#645): the row says where, whatever the title says.
+describe('useEventDisplay — the row’s building beside a title naming it', () => {
+  it('still leads the row with the building', () => {
+    const event = {
+      ...mockEvent,
+      title: 'Evening Meditation at Quaker Meeting House',
+      address: { ...mockEvent.address, street: '120 Heath St', venueName: 'Quaker Meeting House' },
+    }
+
+    expect(stringsFor(event).surfaces.card.where).toMatch(/^Quaker Meeting House\b/)
+  })
+})
+
+describe('useEventDisplay — where an online class is hosted from', () => {
+  const GB = { id: 1, level: 'country' as const, name: 'United Kingdom', isoCode: 'GB' }
+  const ENGLAND = { id: 2, level: 'region' as const, name: 'England', isoCode: 'GB-ENG' }
+  // The town differs from the city the mock's own clock is named for, so a case that keeps the
+  // town cannot pass through the clock fallback instead.
+  const BRIGHTON = { id: 3, level: 'city' as const, name: 'Brighton' }
+
+  const online: DisplayableEvent = {
+    ...mockEvent,
+    eventType: 'online',
+    address: null,
+    region: { id: BRIGHTON.id, slug: 'brighton', name: 'Brighton', level: 'city' },
+    ancestry: [BRIGHTON, ENGLAND, GB],
+  }
+
+  const hostedFrom = (event: DisplayableEvent, listedUnder?: number) =>
+    stringsFor(event, listedUnder).surfaces.card.where
+
+  it('names the town and the country, never the state', () => {
+    expect(hostedFrom(online)).toBe('Hosted from Brighton, United Kingdom')
+  })
+
+  it('leaves the country out on the country’s own page', () => {
+    expect(hostedFrom(online, GB.id)).toBe('Hosted from Brighton')
+  })
+
+  // The town says whose clock the class keeps, so no page drops it.
+  it('keeps the town on the town’s own page', () => {
+    expect(hostedFrom(online, BRIGHTON.id)).toBe('Hosted from Brighton')
+  })
+
+  it('falls back to the city the class’s clock is named for', () => {
+    expect(hostedFrom({ ...online, region: null, ancestry: undefined })).toBe('Hosted from London')
   })
 })

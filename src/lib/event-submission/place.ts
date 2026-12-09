@@ -87,7 +87,7 @@ export const searchProximity = (
 /** The place a published class's stored address reads as, for a correction's base draft. */
 export const placeFromAddress = (address: EventAddress): PickedPlace => ({
   mapboxId: address.mapboxId ?? undefined,
-  // As the class page reads it: a street already ending in its town does not repeat it.
+  // A street already ending in its town does not repeat it.
   label: streetAndCity(address.street, address.city),
   street: address.street ?? undefined,
   postCode: address.postCode ?? undefined,

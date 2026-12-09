@@ -1,9 +1,10 @@
+import type { OfferedPlace } from '@/hooks/use-offered-place'
 import type { TranslationKey } from '@/types/i18next'
 
 import { type ReactNode, useMemo } from 'react'
 import clsx from 'clsx'
 import { useTranslation } from 'react-i18next'
-import { Moon, MoonStar, Sun, Sunrise } from 'lucide-react'
+import { MapPin, Moon, MoonStar, Sun, Sunrise } from 'lucide-react'
 
 import { Disclosure } from '@/components/atoms/Disclosure'
 import { Dropdown } from '@/components/atoms/Dropdown'
@@ -383,6 +384,48 @@ export function MoreFilters({ value, patch, facets, compact = false }: FilterBlo
         </Question>
       </div>
     </Disclosure>
+  )
+}
+
+/**
+ * The place the results are narrowed to, as one pressed choice. Pressing it, or the question's
+ * Clear, takes the place back and widens the results; the choice stays, unpressed, to press again
+ * (`useOfferedPlace`). Its caller shows it only where the place is the visitor's own answer
+ * (`useFilterEditor`'s `answers`): a place page's place is the page.
+ */
+export function PlaceFilter({
+  patch,
+  place,
+}: Pick<FilterBlockProps, 'patch'> & { place: OfferedPlace }) {
+  const { t } = useTranslation()
+
+  return (
+    <Question
+      active={place.pressed}
+      label={t('filters.place.label')}
+      name="filter-place"
+      onClear={() => patch({ region: null })}
+    >
+      {(control) => (
+        <Choices
+          className="grid grid-cols-1"
+          control={control}
+          itemClassName="justify-start gap-2.5 px-4"
+          options={[
+            {
+              value: place.slug,
+              icon: <MapPin aria-hidden className="shrink-0" size={18} />,
+              // `me-auto` puts the count at the end, and keeps the name at the start without one.
+              label: <span className="me-auto truncate">{place.name}</span>,
+              count: place.count,
+            },
+          ]}
+          type="single"
+          value={place.pressed ? place.slug : ''}
+          onValueChange={(next) => patch({ region: next || null })}
+        />
+      )}
+    </Question>
   )
 }
 
