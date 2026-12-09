@@ -55,7 +55,7 @@ not clear-cut.
   alphabetical position by hand. Never edit a comment inside a JSX opening element. Re-read the
   block after `--fix`.
 - **`src/lib/brand.test.ts` reads raw file text**, comments included, and fails if a visitor-facing
-  brand name appears in any file on its `COPY_FILES` list (#156). It fired once on a comment reflowed onto one
-  line. The hyphenated form is safe. The spaced form is not.
+  brand name appears in any file on its `COPY_FILES` list (#156). It fired once on a comment
+  reflowed onto one line. The hyphenated form is safe. The spaced form is not.
 - **Keep each lint ignore narrow and commented** (`docs/rules/mapbox.md`).
 - Ladle renders a story's leading JSDoc as its description.
