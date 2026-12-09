@@ -38,7 +38,7 @@ version behind them.
 - **Name the producer, not the category: `SahajCloud`, never `CMS`.** The type that pins a
   schema to the generated ones is `PinnedToSahajCloud`, and its helpers are
   `SahajCloudFormField` and `SahajCloudBlock` (`src/types/report.ts` is the worked example). The same preference holds
-  in identifiers and in prose — `src/AGENTS.md` carries it as a naming rule. ⚠ A helper that
+  in identifiers and in prose that names the API itself — `src/AGENTS.md` carries it as a naming rule. ⚠ A helper that
   names no SahajCloud type is named for its function instead: `PartialZodShape<T>` takes any
   `T`, and a producer in its name would be a claim about where it may be used.
 - **Every schema that mirrors a generated type is pinned to it at compile time, and every pin
