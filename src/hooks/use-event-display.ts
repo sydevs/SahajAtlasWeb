@@ -308,7 +308,9 @@ export function useEventDisplay(
         ? null
         : named.length
           ? { named }
-          : { street, rest: rest.join(', ') }
+          : street
+            ? { street, rest: rest.join(', ') }
+            : null
     // For an online event only, the host's own clock, faded under the where line, such as
     // "Wed 7:30 PM Prague time" — named like the viewer's time above it, so the two clocks read
     // the same way. The weekday shows ONLY when the host's day differs from the viewer's.

@@ -336,6 +336,7 @@ describe('useEventDisplay — the postcode on the class page', () => {
   it.each([
     ['an online class', { ...heath, eventType: 'online' as const }],
     ['an inactive listing', { ...heath, inactive: true }],
+    ['a class placed nowhere', { ...heath, address: null, region: null }],
   ])('is null for %s, which shows no street', (_, event) => {
     expect(fullLine(event)).toBeNull()
   })
