@@ -81,7 +81,7 @@ Permissions Policy table holds the specifics.
 ## Essential commands
 
 ```bash
-pnpm build:worker # the app Worker's Builds command (#280) — pnpm build, plus a dormant rm -f
+pnpm build:worker # the app Worker's Builds command (#280) — pnpm build, a dormant rm -f, and the release-asset carry (#651)
 pnpm test:smoke   # smoke specs vs a deployed preview (needs PREVIEW_URL)
 pnpm test:browser # build for the browser lane, then Playwright against fixtures (CI gate)
 pnpm test:coverage # the unit lane with coverage, failing under its floor (CI's gate job runs this one)

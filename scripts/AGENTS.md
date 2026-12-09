@@ -63,14 +63,12 @@ this build no longer emits, so a host page open across a deploy can still fetch 
 `embed.js` names (#651).
 
 - **Read `docs/rules/deployment.md` § "Version skew: each release carries the one before it"
-  before changing it.** That is where the five deliberate properties live — why only
-  `build:worker` runs it, what the manifest's date means and does not mean, the window, why
-  neither read trusts a 200, and why it never fails a deploy.
+  before changing it.** It holds the five deliberate properties, the five things carrying does
+  **not** cover, and the alternative #651 settled against.
 - **`pnpm build` must stay untouched by it.** `pnpm size`, `pnpm assert:maps` and
   `pnpm check:wrangler` all read `dist/`, and each reads this commit's own output.
-- **Its arithmetic is in the unit lane** (`scripts/carry-release-assets.test.ts`): which assets a
-  release carries, what its manifest claims, and both reads that must tell a file from the SPA
-  shell. Only the deploy half needs a deploy, and that is
-  `tests/smoke/release-assets.smoke.test.ts`.
+- **Its arithmetic is in the unit lane** (`scripts/carry-release-assets.test.ts`), the manifest's
+  `public/_headers` pairing included. Only the deploy half needs a deploy, and that is
+  `tests/smoke/release-assets.smoke.test.ts` beside `cache-headers.smoke.test.ts`.
 - `--origin <url>` reads a different deploy. That is for checking the failure path — an
   unreachable origin must leave `dist/` exactly as `pnpm build` wrote it — never for a release.

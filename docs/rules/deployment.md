@@ -243,25 +243,55 @@ https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/
 - **The window is one constant in the script, at 7 days.** It bounds the asset set a version has
   to hold, and a page open for longer than it is accepted as lost.
 - **Neither read trusts a 200.** A path the version does not hold answers the SPA shell with
-  `200 text/html`, so the manifest read parses and each file read checks its content type against
-  `scripts/_mime.mjs`. Without that, a release would write an HTML page over a chunk name and
-  deploy a file that is broken rather than absent. The first release of the file reads exactly
-  that shell, because production had no manifest to answer with.
-- **It never fails a deploy.** An unreachable origin, a missing manifest or a file that will not
-  download leaves the build as `pnpm build` wrote it, with a warning naming the cause. Shipping a
-  fix for skew matters more than carrying.
+  `200 text/html`, so the manifest read parses, and each file read refuses a `text/html` answer.
+  Without that, a release would write an HTML page over a chunk name and deploy a file that is
+  broken rather than absent. The first release of the file reads exactly that shell, because
+  production had no manifest to answer with.
+- **It never fails a deploy, and cannot hang one.** An unreachable origin, a missing manifest or
+  a file that will not download leaves the build as `pnpm build` wrote it, with a warning naming
+  the cause. ⚠ A **stalled** origin is the failure warn-and-ship cannot catch, because nothing is
+  thrown, so each read carries a deadline and the whole carry a wall-clock budget — two constants
+  beside the window. Shipping a fix for skew matters more than carrying.
 
-**What carrying does not cover.** The few seconds after a deploy in which edge locations serve two
-versions, in the other direction: a page loads the new `embed.js` and its chunk request reaches a
-location still on the old version. Cloudflare's version-affinity and gradual-deployment options
-target that, and this repo takes neither (#643 handles the same window in the smoke lane, with a
-confirming second read). Nor does it cover the unhashed entry files, which are mutable and
-revalidated — `public/_headers` owns that half (#148).
+**What carrying does not cover.** Five things, and the first two are what a reader of the bullets
+above would otherwise assume away:
+
+- **A build reads live production, not the release it replaces.** Two deploys close together, or a
+  queued Workers build, can both read the same predecessor's manifest — so the middle release's
+  own new chunks are listed by nobody and carried by nobody. It is likeliest on the busiest days,
+  which are the days this is for.
+- **A build that cannot read the manifest forgets the whole retired set, not just its own carry.**
+  The manifest it writes names its own files alone, and the files it did not carry are already
+  un-deployed, so one blip costs the chain rather than one release. This repo has measured a fresh
+  version answering 500 for files it holds (`docs/testing.md` § "A fresh version can 5xx for its
+  own assets"), so it is not hypothetical. Both of these want the carry source to live outside the
+  artifact being replaced — an R2 bucket or a CI store, keyed per release.
+- **A browser that already failed a chunk request holds the shell under that URL for a year.**
+  `/assets/*` is `immutable`, and the fallback is served under the chunk's own URL, so that one
+  cached answer cannot be replaced by carrying or by anything else. It costs only the page that
+  failed, whose next load asks for the new release's names.
+- **The few seconds after a deploy in which edge locations serve two versions, in the other
+  direction:** a page loads the new `embed.js` and its chunk request reaches a location still on
+  the old version. Cloudflare's version-affinity and gradual-deployment options target that, and
+  this repo takes neither (#643 handles the same window in the smoke lane, with a confirming
+  second read).
+- **The unhashed entry files**, which are mutable and revalidated — `public/_headers` owns that
+  half (#148).
+
+**The alternative #651 settled against**, recorded so it is not re-proposed as new: a
+`vite:preloadError` listener that reloads the widget once. It covers every case above, at the cost
+of an automatic reload losing an in-flight registration draft. The owner chose carrying on
+2026-12-08. The two are complements rather than alternatives, so that handler is still the
+backstop for this list.
 
 **Where it is checked.** `scripts/carry-release-assets.test.ts` settles which files a release
-carries and what its manifest claims; `tests/smoke/release-assets.smoke.test.ts` reads the
-manifest off the deploy and fetches every file it says it carried, which
-`embed.smoke.test.ts`'s crawl cannot reach — a carried chunk is one no current entry file names.
+carries, what its manifest claims, and that `public/_headers` carries a revalidated rule for the
+manifest's own path — a pairing nothing else holds, and a rename that moved one and not the other
+would leave a release reading a set up to four hours stale (#148).
+`tests/smoke/release-assets.smoke.test.ts` reads the manifest off the deploy and HEADs every file
+it lists, the carried ones included, which `embed.smoke.test.ts`'s crawl cannot reach — a carried
+chunk is one no current entry file names. `tests/smoke/cache-headers.smoke.test.ts` reads the
+manifest's headers beside the entry files', since it is the same rule.
 
 ## Rolling production back
 
@@ -331,7 +361,7 @@ change to reach every location. After that, `public/_headers` decides what a bro
   default nobody had read.
 
 A page that was already open keeps running the faulty build until it reloads, and a rollback is
-the one case the asset carry above does not help with. Carrying runs forward: each release holds
+one of the cases the asset carry above does not help with. Carrying runs forward: each release holds
 the files of the release before it, so an older page survives a **deploy**. The version a
 rollback restores was built before the faulty one existed, so it holds its own files and its
 predecessor's — never the faulty build's. A page loaded from the faulty version can therefore

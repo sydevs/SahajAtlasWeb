@@ -43,13 +43,10 @@
 /embed.js
   Cache-Control: public, max-age=0, must-revalidate
 
-# `release-assets.json`, which names every `/assets/*` file this version serves — its own and
-# the ones it carried forward from the release before it, so a host page open across a deploy
-# can still fetch the chunks its `embed.js` names (`scripts/carry-release-assets.mjs`).
-#
-# Every release replaces it, and the next build READS it off the deploy to decide what to
-# carry, so a stale copy would make a release carry the wrong set. It sits at the output root
-# rather than under `/assets/*` for that reason: that rule is immutable for a year.
+# The release manifest (`scripts/carry-release-assets.mjs`). The NEXT build reads it off the
+# deploy to decide which retired chunks to carry, so a stale copy makes a release carry the
+# wrong set — which is also why it sits outside `/assets/*`'s immutable year.
+# `docs/rules/deployment.md` § "Version skew" owns the mechanism.
 /release-assets.json
   Cache-Control: public, max-age=0, must-revalidate
 
