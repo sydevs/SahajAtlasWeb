@@ -1083,6 +1083,13 @@ no-referrer`.
 
 ### Fixed
 
+- **Text boxes grow as a visitor types, and Grammarly leaves them alone.** ([#661]) The
+  registration form's question box, the report form and the add-a-class notes now grow with their
+  text, up to 240px, before they scroll, where the browser supports it (Chrome, Edge, recent
+  Safari); elsewhere they keep their fixed size. They also tell Grammarly not to attach: a Safari
+  Grammarly that failed to load its own styles broke the question box's layout as a visitor
+  typed. A visitor who uses Grammarly no longer gets its suggestions in the widget's text boxes.
+
 - **A page left open across one of our deploys keeps working.** ([#651]) We deploy `main` several
   times a day, and each deploy used to serve only its own files. A page open since before one of
   them would then ask for a chunk filename the new build no longer had, and the calendar, an
@@ -2005,3 +2012,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#602]: https://github.com/sydevs/SahajAtlasWeb/pull/602
 [#645]: https://github.com/sydevs/SahajAtlasWeb/pull/645
 [#651]: https://github.com/sydevs/SahajAtlasWeb/issues/651
+[#661]: https://github.com/sydevs/SahajAtlasWeb/pull/661
