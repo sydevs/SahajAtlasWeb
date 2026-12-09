@@ -9,7 +9,7 @@ import {
   scheduleTimeZone,
   withEndTime,
 } from './event'
-import { type PlaceableEvent, listPlaceLine, placeParts } from './place-line'
+import { type PlaceParts, type PlaceableEvent, listPlaceLine, placeParts } from './place-line'
 import { type EventFilters, dateFloor, occurrenceMatchesFilters } from './filters'
 import { isDate } from './iso'
 import { WEEK_PARAM } from './calendar-view'
@@ -33,9 +33,9 @@ export type CalendarSourceEvent = PlaceableEvent & {
 }
 
 /**
- * A town typed all in capitals ("HARROGATE") reads as shouting beside the rest, so it is recased.
+ * A place typed all in capitals ("HARROGATE") reads as shouting beside the rest, so it is recased.
  * Any other name keeps the case it was given ("McLean"), and so does one of three letters or
- * fewer, which is likelier an abbreviation ("NYC") than a town.
+ * fewer, which is likelier an abbreviation ("NYC") than a place.
  */
 export const tidyPlaceCase = (name: string): string =>
   name !== name.toUpperCase() || name.length <= 3
@@ -47,6 +47,17 @@ export const tidyPlaceCase = (name: string): string =>
           /(^|[\s-]|['’](?=\p{L}{2}))(\p{L})/gu,
           (_, before: string, letter: string) => before + letter.toUpperCase(),
         )
+
+/**
+ * The parts a host types, recased. The state and the country are curated region names, so they
+ * keep theirs.
+ */
+const tidyPlaceParts = (parts: PlaceParts): PlaceParts => ({
+  ...parts,
+  building: parts.building && tidyPlaceCase(parts.building),
+  street: parts.street && tidyPlaceCase(parts.street),
+  town: parts.town && tidyPlaceCase(parts.town),
+})
 
 /** One occurrence, as the wall clock of its display zone (`YYYY-MM-DD HH:mm`, no zone). */
 export type CalendarEntry = {
@@ -120,8 +131,7 @@ export const eventsToCalendarEntries = (
       listedUnder: opts?.listedUnder,
       approximate: hasApproximatePlace(event),
     })
-    const town = parts.town && tidyPlaceCase(parts.town)
-    const place = listPlaceLine({ ...parts, town }) || undefined
+    const place = listPlaceLine(tidyPlaceParts(parts)) || undefined
     const title = event.title.trim()
     const name = title || place || ''
 
