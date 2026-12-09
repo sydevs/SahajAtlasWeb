@@ -157,8 +157,9 @@ host pages, and it also runs standalone in dev. Because of that:
   mode. **"Is the route on screen in the URL?"** is `linkable` on `WidgetMode`
   (`src/config/mode.ts`).
   **Never put `window.location.href` in front of a viewer.** For an event, ask
-  `useShareUrl(event.webUrl, event.path)`: the canonical page wins in every mode,
-  the event's own widget URL stands in otherwise, and `undefined` means render no
+  `useShareUrl(event.webUrl, event.path)`: on a host's page that carries the route,
+  the event's own URL on that page wins, even over a canonical on another site; off one
+  (standalone, memory mode) the canonical wins and the widget URL stands in; `undefined` means render no
   share block — not the host page's own address, which names their article, not
   the meditation.
 - **One `<sahaj-atlas>` per page.** `connectedCallback` refuses a second element,
@@ -301,7 +302,8 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   cannot say: the bands keep their place, because following the header live made them jump; and the
   strip sits behind any header that sets a z-index, which the widget's `isolate` box cannot
   outrank.
-- **Inline, the widget keeps 24px clear of what is above it**, a host header included, outside
+- **Inline, the widget keeps 24px clear of what is above it**, a host header included, and 16px
+  clear of what follows it (the map's foot met sahajayoga.at's footer edge to edge), outside
   the box so its container queries still measure the box. Not where `boxed`, and not in a frame
   (no host element), which has no header to clear.
 - **Inline, the widget has no padding of its own and, by default, no background.** The host pads

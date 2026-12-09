@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { useShareUrl } from './use-share-url'
 
+import { DEFAULT_WIDGET_MODE, WidgetModeContext } from '@/config/mode'
 import { RoutingContext, type HrefFor } from '@/config/routing'
 
 // `shareableUrl`, in `lib/url.test.ts`, pins the decision itself, exhaustively.
@@ -18,11 +19,13 @@ function Probe({ canonical }: { canonical: string | null }) {
   return <>{useShareUrl(canonical, EVENT_ROUTE) ?? 'no-link'}</>
 }
 
-const render = (canonical: string | null, hrefFor?: HrefFor) =>
+const render = (canonical: string | null, hrefFor?: HrefFor, standalone = false) =>
   renderToStaticMarkup(
-    <RoutingContext.Provider value={hrefFor}>
-      <Probe canonical={canonical} />
-    </RoutingContext.Provider>,
+    <WidgetModeContext.Provider value={{ ...DEFAULT_WIDGET_MODE, standalone }}>
+      <RoutingContext.Provider value={hrefFor}>
+        <Probe canonical={canonical} />
+      </RoutingContext.Provider>
+    </WidgetModeContext.Provider>,
   )
 
 describe('useShareUrl', () => {
@@ -32,8 +35,12 @@ describe('useShareUrl', () => {
     expect(render(null, resolver)).toBe(`https://host.example/classes?atlas=${EVENT_ROUTE}`)
   })
 
-  it('prefers the canonical even when a resolver is available', () => {
-    expect(render(CANONICAL, resolver)).toBe(CANONICAL)
+  it("prefers the host's own page over the canonical when embedded", () => {
+    expect(render(CANONICAL, resolver)).toBe(`https://host.example/classes?atlas=${EVENT_ROUTE}`)
+  })
+
+  it('prefers the canonical over its own URL on the standalone page', () => {
+    expect(render(CANONICAL, resolver, true)).toBe(CANONICAL)
   })
 
   it('offers nothing when there is no resolver — memory mode', () => {

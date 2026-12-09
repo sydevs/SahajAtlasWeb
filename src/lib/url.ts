@@ -44,16 +44,18 @@ export const isWebUrl = (value: string): boolean => {
  * The URL an event's share / calendar-export surfaces should hand out, or `undefined` when there
  * honestly is not one (issues #115, #154).
  *
- * Two rules, in this order:
+ * Which wins depends on where the widget runs:
  *
- * 1. **The canonical wins in every mode.** `event.webUrl` is the event's own public page on the
- *    owning site: it is indexable, it unfurls with a title/description/image in a share sheet, and
- *    it outlives the widget session that produced it. A widget URL is none of those things even
- *    when it works, so this is a preference, not a fallback.
- * 2. **Otherwise the event's own widget URL, if the widget's route is in a URL at all.** With no
- *    canonical (an unpublished or publication-gated event has a null `webUrl`) this is the next
- *    best thing, and since #154 it is a genuinely good one: query routing puts the route in the
- *    host's own address bar, so `hrefFor(event.path)` is a real, linkable URL on their domain.
+ * - **On a host's page whose routing puts the route in its URL (`onHost`), the host's own URL
+ *   wins.** `hrefFor(event.path)` is then a real page on the site the visitor is reading, query
+ *   or path routing alike, and a code or link printed there should bring the next visitor back to
+ *   that site, not hand them to whichever site owns the canonical. The canonical stands in only
+ *   where that URL is unusable.
+ * - **Everywhere else the canonical wins**: the standalone page, whose own URL is ours rather than
+ *   a host's, and memory mode, which has no route URL at all. `event.webUrl` is the event's own
+ *   public page on the owning site: indexable, it unfurls in a share sheet, and it outlives the
+ *   session. The event's own widget URL stands in where there is no canonical (an unpublished or
+ *   publication-gated event has a null `webUrl`).
  *
  * **`hrefFor(route)` rather than the address bar, and that is a fix rather than a refactor.**
  * Handing over `window.location.href` handed over *the drawer the sharer was standing in* — a
@@ -77,4 +79,8 @@ export const isWebUrl = (value: string): boolean => {
 export const shareableUrl = (
   canonical: string | null | undefined,
   routeUrl: string | null | undefined,
-): string | undefined => validateWebUrl(canonical) ?? validateWebUrl(routeUrl)
+  onHost = false,
+): string | undefined =>
+  onHost
+    ? (validateWebUrl(routeUrl) ?? validateWebUrl(canonical))
+    : (validateWebUrl(canonical) ?? validateWebUrl(routeUrl))

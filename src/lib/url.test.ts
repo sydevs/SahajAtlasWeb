@@ -29,12 +29,19 @@ describe('shareableUrl', () => {
   const EMBEDDED_QUERY =
     'https://host.example/?p=123&mc_eid=abc&atlas=/united-kingdom/cambridge/101'
 
-  it('prefers the canonical URL in every mode', () => {
+  it('prefers the canonical URL off a host page', () => {
     // Not a fallback order — the event's own public page unfurls and outlives the
     // session, so it wins even where the widget's own URL would have worked.
     expect(shareableUrl(CANONICAL, STANDALONE)).toBe(CANONICAL)
-    expect(shareableUrl(CANONICAL, EMBEDDED_QUERY)).toBe(CANONICAL)
     expect(shareableUrl(CANONICAL, undefined)).toBe(CANONICAL)
+    expect(shareableUrl(CANONICAL, undefined, true)).toBe(CANONICAL)
+  })
+
+  it("prefers the host's own URL on a host page that routes", () => {
+    // The visitor is reading the host's site; its code and links bring the next one back there,
+    // even when another site owns the canonical.
+    expect(shareableUrl(CANONICAL, EMBEDDED_QUERY, true)).toBe(EMBEDDED_QUERY)
+    expect(shareableUrl(CANONICAL, 'file:///Users/x/demo.html', true)).toBe(CANONICAL)
   })
 
   // The load-bearing no-regression check: with no canonical, the event's own widget URL is
