@@ -237,7 +237,7 @@ https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/
   off the deploy to decide what to carry, so `public/_headers` gives it
   `max-age=0, must-revalidate`; under `/assets/*` it would be immutable for a year.
   ⚠ **The date is not when a file FIRST shipped** — `manifestFor` holds why.
-- **The window is one constant in the script, at 7 days.** It bounds the asset set a version has
+- **The window is `RETENTION_DAYS` in the script.** It bounds the asset set a version has
   to hold, and a page open for longer than it is accepted as lost.
 - **Neither read trusts a 200.** A path the version does not hold answers the SPA shell with
   `200 text/html`, so the manifest read parses, and each file read refuses a `text/html` answer.
@@ -247,8 +247,8 @@ https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/
 - **It never fails a deploy, and cannot hang one.** An unreachable origin, a missing manifest or
   a file that will not download leaves the build as `pnpm build` wrote it, with a warning naming
   the cause. ⚠ A **stalled** origin is the failure warn-and-ship cannot catch, because nothing is
-  thrown, so each read carries a deadline and the whole carry a wall-clock budget — two constants
-  beside the window. Shipping a fix for skew matters more than carrying.
+  thrown, so each read carries a deadline and the carry as a whole a wall-clock budget. Shipping
+  a fix for skew matters more than carrying.
 
 **What carrying does not cover.** Five things, and the first two are what a reader of the bullets
 above would otherwise assume away:
