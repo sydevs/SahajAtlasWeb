@@ -426,12 +426,8 @@
             },
             "count": {
               "type": "string",
-              "plural": true,
-              "default": {
-                "one": "When (%{count})",
-                "other": "When (%{count})"
-              },
-              "description": "The When button once several answers are picked. %{count} = how many."
+              "default": "When (%{number})",
+              "description": "The When button once several answers are picked. %{number} = how many."
             }
           },
           "additionalProperties": false
@@ -526,12 +522,8 @@
             },
             "count": {
               "type": "string",
-              "plural": true,
-              "default": {
-                "one": "Languages (%{count})",
-                "other": "Languages (%{count})"
-              },
-              "description": "The Language button once several languages are picked. %{count} = how many."
+              "default": "Languages (%{number})",
+              "description": "The Language button once several languages are picked. %{number} = how many."
             }
           },
           "additionalProperties": false
