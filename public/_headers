@@ -43,6 +43,13 @@
 /embed.js
   Cache-Control: public, max-age=0, must-revalidate
 
+# The release manifest (`scripts/carry-release-assets.mjs`). The NEXT build reads it off the
+# deploy to decide which retired chunks to carry, so a stale copy makes a release carry the
+# wrong set — which is also why it sits outside `/assets/*`'s immutable year.
+# `docs/rules/deployment.md` § "Version skew" owns the mechanism.
+/release-assets.json
+  Cache-Control: public, max-age=0, must-revalidate
+
 
 # CORS. The widget is embedded in OTHER sites, so everything it loads at runtime is a
 # cross-origin request from the host page's point of view. A font is always fetched in CORS

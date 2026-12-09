@@ -24,8 +24,22 @@ import { fetchPreviewSettled, skipWithoutPreview } from './_helpers/preview'
 // the deploy no longer serves. `docs/embedding.md` states the result plainly: those
 // 404 errors kill the widget with no fallback.
 
-/** The unhashed files at the dist root. Hosts hardcode the first, and each names the next. */
-const ENTRY_FILES = ['/auto.js', '/loader.js', '/embed.js']
+/**
+ * The unhashed files at the dist root, each with the type it must serve as. Hosts hardcode the
+ * first script, and each names the next.
+ *
+ * `/release-assets.json` is here because it is the same rule for a second reason: it names the
+ * `/assets/*` files this version serves, and the NEXT build reads it off the deploy to decide
+ * what to carry forward (`scripts/carry-release-assets.mjs`), so a stale copy would make a
+ * release carry the wrong set. Its own `public/_headers` pairing is pinned before a deploy in
+ * `scripts/carry-release-assets.test.ts`.
+ */
+const ENTRY_FILES: [string, RegExp][] = [
+  ['/auto.js', /javascript|ecmascript/i],
+  ['/loader.js', /javascript|ecmascript/i],
+  ['/embed.js', /javascript|ecmascript/i],
+  ['/release-assets.json', /application\/json/i],
+]
 
 /** Seconds a cached copy may be reused without asking. Anything above this is the #148 defect. */
 const MAX_FRESHNESS_SECONDS = 60
@@ -33,14 +47,14 @@ const MAX_FRESHNESS_SECONDS = 60
 describe('entry-file caching', () => {
   test.skipIf(skipWithoutPreview).each(ENTRY_FILES)(
     '%s revalidates rather than going stale',
-    async (path) => {
+    async (path, type) => {
       const res = await fetchPreviewSettled(path)
 
       // Checks content type, not status. The SPA fallback answers `/* /index.html 200`, so
       // a file missing from the build also answers 200 as the SPA shell. Every header
       // assertion below would then describe an HTML page instead. This is the lane's
       // second invariant.
-      expect(res.headers.get('content-type')).toMatch(/javascript|ecmascript/i)
+      expect(res.headers.get('content-type')).toMatch(type)
 
       const cacheControl = res.headers.get('cache-control') ?? ''
 
@@ -61,21 +75,24 @@ describe('entry-file caching', () => {
     },
   )
 
-  test.skipIf(skipWithoutPreview).each(ENTRY_FILES)('%s is readable cross-origin', async (path) => {
-    const res = await fetchPreviewSettled(path)
+  test.skipIf(skipWithoutPreview).each(ENTRY_FILES)(
+    '%s is readable cross-origin',
+    async (path, type) => {
+      const res = await fetchPreviewSettled(path)
 
-    // The lane's second invariant, as the sibling case above states it: the site-wide rule
-    // carries this header on an error page and on the SPA shell too, so without the type
-    // this case passes for a file the deploy cannot serve at all.
-    expect(res.headers.get('content-type')).toMatch(/javascript|ecmascript/i)
+      // The lane's second invariant, as the sibling case above states it: the site-wide rule
+      // carries this header on an error page and on the SPA shell too, so without the type
+      // this case passes for a file the deploy cannot serve at all.
+      expect(res.headers.get('content-type')).toMatch(type)
 
-    // A `type="module"` script fetches in CORS mode, so this header is a rendering
-    // requirement, not a nicety. The font makes the same argument (#91).
-    //
-    // This observes the symptom on one URL. What forbids the `*, *` collision across the
-    // whole file is `scripts/deploy-headers.test.ts`, before a deploy.
-    expect(res.headers.get('access-control-allow-origin')).toBe('*')
-  })
+      // A `type="module"` script fetches in CORS mode, so this header is a rendering
+      // requirement, not a nicety. The font makes the same argument (#91).
+      //
+      // This observes the symptom on one URL. What forbids the `*, *` collision across the
+      // whole file is `scripts/deploy-headers.test.ts`, before a deploy.
+      expect(res.headers.get('access-control-allow-origin')).toBe('*')
+    },
+  )
 
   // The platform applies every matching rule, and joins repeated header values with a comma, so a
   // new rule can silently collide with an existing one. This asserts the live result, the
@@ -83,13 +100,13 @@ describe('entry-file caching', () => {
   // what rules the collision out in the first place.
   test.skipIf(skipWithoutPreview).each(ENTRY_FILES)(
     '%s still carries the site-wide noindex header',
-    async (path) => {
+    async (path, type) => {
       const res = await fetchPreviewSettled(path)
 
       // The lane's second invariant, as both cases above state it: `x-robots-tag` comes from
       // the site-wide rule and the collision check is a negative, so without the type this
       // case passes for an entry file the deploy cannot serve at all.
-      expect(res.headers.get('content-type')).toMatch(/javascript|ecmascript/i)
+      expect(res.headers.get('content-type')).toMatch(type)
 
       expect(res.headers.get('x-robots-tag')).toMatch(/noindex/i)
       expect(res.headers.get('cache-control')).not.toMatch(/,\s*public.*,\s*public/i)

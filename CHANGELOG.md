@@ -1078,6 +1078,14 @@ no-referrer`.
 
 ### Fixed
 
+- **A page left open across one of our deploys keeps working.** ([#651]) We deploy `main` several
+  times a day, and each deploy used to serve only its own files. A page open since before one of
+  them would then ask for a chunk filename the new build no longer had, and the calendar, an
+  event, registration, sharing or the map itself showed an error panel until the visitor
+  reloaded. Each deploy now keeps serving the files the one before it served, for a week after
+  they stop being built, so that page still loads what it asks for. Nothing about this is
+  observable in the snippet, the parameters or the CSP. A page open for longer than a week can
+  still lose a chunk, and the cure is the same as it always was: reload.
 - **The atlas finds a header your theme pins only once the page scrolls.** Until then such a
   header is laid out absolutely at the top of the page, and the widget did not count it: a map
   expanded from the top of the page started under it, with its top controls out of reach, and the
@@ -1990,3 +1998,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#628]: https://github.com/sydevs/SahajAtlasWeb/pull/628
 [#602]: https://github.com/sydevs/SahajAtlasWeb/pull/602
 [#645]: https://github.com/sydevs/SahajAtlasWeb/pull/645
+[#651]: https://github.com/sydevs/SahajAtlasWeb/issues/651
