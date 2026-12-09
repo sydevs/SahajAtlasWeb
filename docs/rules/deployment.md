@@ -93,7 +93,7 @@ Two deploy files live in `public/`, copied into both build outputs, and both gov
 
 - **`_headers`** — one site-wide `/*` rule carrying CORS (#91: a font always fetches in CORS
   mode) and `X-Robots-Tag: noindex` (#106), plus `Cache-Control` on `/assets/*`, on the country-flag
-  `/flags/*` (built from the pinned `circle-flags` package by `scripts/circle-flags.mjs`), and on the three unhashed entry files (#148). The `/locales/*` rule went with the
+  `/flags/*` (built from the pinned `circle-flags` package by `scripts/circle-flags.mjs`), on the three unhashed entry files (#148), and on `/release-assets.json` (§ "Version skew" below). The `/locales/*` rule went with the
   bundles in #198. ⚠ **`/flags/*` takes a month, not `/assets/*`'s immutable year**: a flag SVG
   carries no content hash, so a flag from a bumped `circle-flags` version ships under the same URL and an immutable
   response could never be replaced.
