@@ -22,6 +22,15 @@ const withBuilding: PlaceableEvent = {
   address: { ...heath.address, venueName: 'Quaker Meeting House' },
 }
 
+// A city-state: its city, state and country are all "Singapore".
+const singapore: PlaceableEvent = {
+  address: { street: '1 Raffles Pl', city: 'Singapore', postCode: '048616', country: 'SG' },
+  ancestry: [
+    { id: 10, level: 'city', name: 'Singapore' },
+    { id: 11, level: 'country', name: 'Singapore', isoCode: 'SG' },
+  ],
+}
+
 const fullLine = (parts: Parameters<typeof fullPlaceLines>[0]) => fullPlaceLines(parts).join(', ')
 
 const list = (event: PlaceableEvent, listedUnder?: number, approximate = false) =>
@@ -91,14 +100,6 @@ describe('listPlaceLine', () => {
   })
 
   it('says a city-state once', () => {
-    const singapore: PlaceableEvent = {
-      address: { street: '1 Raffles Pl', city: 'Singapore', country: 'SG' },
-      ancestry: [
-        { id: 10, level: 'city', name: 'Singapore' },
-        { id: 11, level: 'country', name: 'Singapore', isoCode: 'SG' },
-      ],
-    }
-
     expect(list(singapore)).toBe('1 Raffles Pl, Singapore')
     expect(list(singapore, 11)).toBe('1 Raffles Pl, Singapore')
   })
@@ -144,14 +145,6 @@ describe('placeParts — a place standing for its town', () => {
 
 describe('fullPlaceLines — the postcode', () => {
   it('cannot hide a city-state named twice', () => {
-    const singapore: PlaceableEvent = {
-      address: { street: '1 Raffles Pl', city: 'Singapore', postCode: '048616', country: 'SG' },
-      ancestry: [
-        { id: 10, level: 'city', name: 'Singapore' },
-        { id: 11, level: 'country', name: 'Singapore', isoCode: 'SG' },
-      ],
-    }
-
     expect(fullLine(placeParts(singapore, countryName))).toBe('1 Raffles Pl, Singapore 048616')
   })
 

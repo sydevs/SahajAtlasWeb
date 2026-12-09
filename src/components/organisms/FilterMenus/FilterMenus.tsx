@@ -65,8 +65,8 @@ export type FilterMenusProps = {
 const switchMark = switchSurface({ color: 'current', size: 'xs' })
 
 /**
- * The switch at the end of the Online and place toggles, so each reads as on or off at a glance. A picture only:
- * the button is the toggle, and says so with `aria-pressed`.
+ * The switch at the end of the Online and place toggles, so each reads as on or off at a glance. A
+ * picture only: the button is the toggle, and says so with `aria-pressed`.
  */
 function SwitchMark({ on }: { on: boolean }) {
   const state = on ? 'checked' : 'unchecked'
@@ -207,7 +207,7 @@ function FilterPanel({ onDone, compact }: { onDone?: () => void; compact?: boole
 
   return (
     <>
-      {/* Room above for the first question's Clear, whose tap area the scrolling body would clip. */}
+      {/* Room for the first question's Clear, whose tap area the scrolling body would clip. */}
       <ModalBody className="pb-4 pointer-coarse:pt-4">
         <SearchFilters
           compact={compact}
@@ -316,8 +316,9 @@ export function FilterSideButton({
  * classes, then When and Language, each a button whose menu asks the phone's own questions
  * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs, so the
  * place shows only while the results are narrowed to it: a toggle leading the row, pressed, whose
- * press takes the place back and leaves it offered (`useOfferedPlace`); Clear takes it too. They read and write the URL (`useFilterEditor`), and every tap
- * applies at once. A button with an answer is filled and names it ("Tue · Evening").
+ * press takes the place back and leaves it offered (`useOfferedPlace`); Clear takes it too. They
+ * read and write the URL (`useFilterEditor`), and every tap applies at once. A button with an
+ * answer is filled and names it ("Tue · Evening").
  */
 export function FilterMenus({
   variant = 'inline',

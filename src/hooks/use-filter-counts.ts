@@ -23,8 +23,8 @@ import {
 /**
  * Live counts for the filter form, cut to the scope the visitor is in: a searched place's nearby
  * area plus online classes, by the results list's own rule (`isNearby`), else the selected region,
- * else the whole feed. `undefined` until the feed has loaded, and the form then shows every group
- * but Language, without numbers, and for null.
+ * else the whole feed. `undefined` until the feed has loaded, when the form shows every group but
+ * Language without numbers, and for `null` filters, which take no count.
  */
 export function useFilterCounts(filters: EventFilters | null): FilterFacets | undefined {
   const scope = useFilterScope(filters)

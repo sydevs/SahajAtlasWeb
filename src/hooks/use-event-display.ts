@@ -25,6 +25,9 @@ export type DisplayableEvent = DisplayEventLike & {
   ancestry?: readonly PlaceAncestor[] | null
 }
 
+/** The class page's address: what a visitor looks for at the door leads, the rest fades below. */
+export type PageAddress = { named: string[] } | { named?: undefined; street: string; rest: string }
+
 export type EventDisplayStrings = {
   /** The raw resolved state, for surfaces that need more than strings. */
   display: EventDisplay
@@ -32,17 +35,12 @@ export type EventDisplayStrings = {
   surfaces: Record<EventSurface, EventSurfaceView>
   /** Whether the time lines name the zone they are in ("7:00 PM London time"). */
   namesZone: boolean
-  /** The page's where line's address part by part, the street first where it shows one. Empty
-   *  online. */
-  pageAddressLines: string[]
-  /** Whether the page's where line is a street address, which the page offers to copy. False for
-   *  an online event, and for a listing that hides its street. */
-  showsStreet: boolean
-  /** The building's own name, such as "Quaker Meeting House", for a physical, non-inactive event
-   *  that names one. */
-  venueLine: string | null
-  /** The room inside the venue, such as "Hall B", for a physical, non-inactive event that names one. */
-  roomLine: string | null
+  /**
+   * The class page's street address, which it offers to copy, laid out: the building and the room
+   * lead where it names either ("Quaker Meeting House", "Hall B"), else the street leads the rest.
+   * Null online, and for a listing that hides its street.
+   */
+  pageAddress: PageAddress | null
   /** For an online event only, the HOST's clock, faded below the where line, such as
    *  "Wed 7:30 PM Prague time." This is null for a physical event. */
   whereSubtext: string | null
@@ -303,9 +301,14 @@ export function useEventDisplay(
     const pageWhere = display.online
       ? `${t('common.format.online')} • ${t('event.display.hosted_from', { city: hostedFrom() })}`
       : pageAddressLines.join(', ')
-    const showsStreet = !display.online && !approximate
-    const venueLine = pageParts?.building ?? null
-    const roomLine = pageParts?.room ?? null
+    const named = [pageParts?.building, pageParts?.room].filter((part): part is string => !!part)
+    const [street, ...rest] = pageAddressLines
+    const pageAddress: PageAddress | null =
+      !pageParts || approximate
+        ? null
+        : named.length
+          ? { named }
+          : { street, rest: rest.join(', ') }
     // For an online event only, the host's own clock, faded under the where line, such as
     // "Wed 7:30 PM Prague time" — named like the viewer's time above it, so the two clocks read
     // the same way. The weekday shows ONLY when the host's day differs from the viewer's.
@@ -382,10 +385,7 @@ export function useEventDisplay(
         card: surfaceView(parts, 'card'),
       },
       namesZone: zoneLabel !== null,
-      pageAddressLines,
-      showsStreet,
-      venueLine,
-      roomLine,
+      pageAddress,
       whereSubtext,
       registerLabel,
       microcopy,

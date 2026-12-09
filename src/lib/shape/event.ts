@@ -110,24 +110,42 @@ const eventKind = (schedule?: EventSchedule | null): EventKind =>
 /**
  * A schedule's sessions in the event's zone: SahajCloud's `upcomingDates`, which arrive with
  * exclusions applied, or the first session alone while it has not finished and no list came.
- * The annotation is load-bearing: `@types/luxon` narrows `setZone`'s return, so an inferred array
- * could not hold `scheduleStart`'s plain `DateTime`.
  */
 const sessionsOf = (schedule: EventSchedule, now: DateTime): DateTime[] => {
   const eventTz = scheduleTimeZone(schedule)
-  const listed: DateTime[] = (schedule.upcomingDates ?? []).map((date) =>
-    DateTime.fromJSDate(date).setZone(eventTz),
-  )
-  const first = scheduleStart(schedule)
+  const listed = schedule.upcomingDates ?? []
 
-  if (listed.length === 0 && occurrenceEnd(first, schedule.endTime) > now) return [first]
+  if (listed.length) return listed.map((date) => DateTime.fromJSDate(date).setZone(eventTz))
 
-  return listed
+  const next = nextSessionOf(schedule, now)
+
+  return next ? [next] : []
 }
 
-/** The first session not yet over. Today's counts until its end time passes. */
-const nextSession = (sessions: DateTime[], schedule: EventSchedule, now: DateTime) =>
-  sessions.find((start) => occurrenceEnd(start, schedule.endTime) > now) ?? null
+/**
+ * The first of `sessionsOf` not yet over: today's counts until its end time passes. Converted one
+ * date at a time up to it, since `isInactive` asks this of every class a calendar draws.
+ */
+const nextSessionOf = (schedule: EventSchedule, now: DateTime): DateTime | null => {
+  const listed = schedule.upcomingDates ?? []
+  const live = (start: DateTime) => occurrenceEnd(start, schedule.endTime) > now
+
+  if (!listed.length) {
+    const first = scheduleStart(schedule)
+
+    return live(first) ? first : null
+  }
+
+  const eventTz = scheduleTimeZone(schedule)
+
+  for (const date of listed) {
+    const start = DateTime.fromJSDate(date).setZone(eventTz)
+
+    if (live(start)) return start
+  }
+
+  return null
+}
 
 /**
  * An inactive listing has no session to name, so it reads "Contact host for timings" and carries
@@ -143,7 +161,7 @@ export const isInactive = (
 
   if (event.inactive || !schedule) return true
 
-  return eventKind(schedule) === 'class' && !nextSession(sessionsOf(schedule, now), schedule, now)
+  return eventKind(schedule) === 'class' && !nextSessionOf(schedule, now)
 }
 
 /**
@@ -242,16 +260,10 @@ export const eventTimeZone = (event: EventLike): string =>
 
 // ── Schedule time primitives (shared with the occurrence expansion in shape/calendar.ts) ──
 
-// `isValidZone` builds an `Intl.DateTimeFormat` on every call, about 32µs, and a calendar asks it
-// several times per class (#645), so each name is checked once.
-const zoneValidity = new Map<string, boolean>()
-const isValidZone = (zone: string): boolean => {
-  let valid = zoneValidity.get(zone)
-
-  if (valid === undefined) zoneValidity.set(zone, (valid = IANAZone.isValidZone(zone)))
-
-  return valid
-}
+// `IANAZone.create` caches one zone per name, and with it the validity check, where
+// `IANAZone.isValidZone` builds an `Intl.DateTimeFormat` on every call: about 32µs, several times
+// per class in a calendar (#645).
+const isValidZone = (zone: string): boolean => IANAZone.create(zone).isValid
 
 /** The schedule's own IANA zone. This is validated, so a malformed CMS value
  *  degrades to UTC, instead of yielding invalid DateTimes. */
@@ -498,7 +510,7 @@ export function resolveEventDisplay(
   const endTime = schedule.endTime
   const firstStart = scheduleStart(schedule)
   const candidates = sessionsOf(schedule, now)
-  const next = nextSession(candidates, schedule, now)
+  const next = nextSessionOf(schedule, now)
 
   // A class with none left is inactive, above. A one-off or course is over.
   if (!next) return terminalDisplay(base, 'ended', hasContact, hasWebsite)

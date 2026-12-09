@@ -349,9 +349,9 @@ export function matchesFilters(
 }
 
 /**
- * The same filters without the place a list is scoped to. On a place's page that place is not an
- * answer the filters offer to undo — the page is the place — so `useFilterEditor`'s `answers`
- * reads it out there; over the results it is the visitor's own answer and stays.
+ * The same filters without the place a list is scoped to, which is not an answer the filters offer
+ * to undo: on a place's page the page is the place. Over the results the place is the visitor's own
+ * answer (`useFilterEditor`'s `answers`).
  */
 export const ignoringRegion = (filters: EventFilters): EventFilters => ({
   ...filters,

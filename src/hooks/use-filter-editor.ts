@@ -62,10 +62,7 @@ export function useFilterEditor(surface: FilterSurface) {
 
   // Over the results, the place is the visitor's own answer, which the filters offer to take back;
   // a place page's place is the page.
-  const answers = useMemo(
-    () => (regionIsAnswer(location.pathname) ? filters : ignoringRegion(filters)),
-    [filters, location.pathname],
-  )
+  const answers = regionIsAnswer(location.pathname) ? filters : ignoringRegion(filters)
 
   return {
     filters,

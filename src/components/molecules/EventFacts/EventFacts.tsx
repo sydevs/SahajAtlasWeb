@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { EventDisplayStrings, EventSurface } from '@/hooks/use-event-display'
 
 import { useTranslation } from 'react-i18next'
+import clsx from 'clsx'
 import { CalendarDays, Check, Copy, MapPin, Monitor } from 'lucide-react'
 
 import { MeditateFigure } from '@/components/atoms/Icons'
@@ -109,8 +110,7 @@ export function EventFacts({
   className,
 }: EventFactsProps) {
   const { t } = useTranslation()
-  const { display, surfaces, pageAddressLines, showsStreet, venueLine, roomLine, whereSubtext } =
-    strings
+  const { display, surfaces, pageAddress, whereSubtext } = strings
   const { when, where: placeLine } = surfaces[surface]
   const { primary, time, detail } = when
   const page = surface === 'page'
@@ -141,7 +141,7 @@ export function EventFacts({
   if (only !== 'when' && placeLine && display.status !== 'ended') {
     // The room, the building and the copyable full address are for finding the place, so only the
     // panel carries them. The list card, and the summary that reuses it, are triage and recap (#316).
-    const where = page && showsStreet ? placeLines(venueLine, roomLine, pageAddressLines) : null
+    const where = page ? pageAddress : null
     const faded = slots.subtext()
     const otherwise = display.online ? (whereSubtext ?? undefined) : (distance ?? undefined)
 
@@ -221,23 +221,6 @@ export function EventFacts({
   )
 }
 
-/**
- * The class page's place: what a visitor looks for at the door leads — the building and the room —
- * with the whole address faded under them. With neither, the street leads and the rest of the
- * address fades under it.
- */
-const placeLines = (
-  venue: string | null,
-  room: string | null,
-  address: string[],
-): { named: string[] } | { named?: undefined; street: string; rest: string } => {
-  const named = [venue, room].filter((part): part is string => Boolean(part))
-
-  if (named.length) return { named }
-
-  return { street: address[0], rest: address.slice(1).join(', ') }
-}
-
 /** The class page's street address, which copies itself when tapped. The Directions menu beside it
  *  opens a handful of maps apps from the stored point (`lib/maps/providers.ts`), so the clipboard
  *  is the route to any other, or to a message. */
@@ -283,7 +266,7 @@ function CopyAddress({
               <span className="sr-only">,</span>{' '}
             </span>
           )}
-          <span className={lead ? `block ${fadedClassName ?? ''}` : undefined}>
+          <span className={lead ? clsx('block', fadedClassName) : undefined}>
             {shown}
             <Copy aria-hidden className="ms-1.5 inline align-[-2px] text-gray-11" size={14} />
           </span>

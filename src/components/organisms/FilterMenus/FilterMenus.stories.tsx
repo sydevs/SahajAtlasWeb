@@ -41,8 +41,9 @@ const Row = ({ variant, children }: { variant?: string; children: ReactNode }) =
  * FilterMenus — the filters on a computer: Online, pressed to show only online classes, then When
  * and Language, each opening a small menu with the same questions and live counts as the phone's
  * filters. Where is the place search's question, so no button asks it, except to take back a place
- * the results were narrowed to. They read and write the URL, and every tap applies at once. The row is right-aligned, and Clear (an ×, named "Clear
- * filters") leads it once anything is chosen, so its arrival moves nothing already there.
+ * the results were narrowed to. They read and write the URL, and every tap applies at once. The row
+ * is right-aligned, and Clear (an ×, named "Clear filters") leads it once anything is chosen, so
+ * its arrival moves nothing already there.
  *
  * Each row below sits at its own address, so each is live. A set that matches nothing is not the
  * menus' to explain: the list of classes says so, with the way out (`FilterNotice`).

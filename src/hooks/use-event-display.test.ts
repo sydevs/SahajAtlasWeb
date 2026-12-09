@@ -25,6 +25,19 @@ vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({ locale: 'en', formatLocale: 'en-US' }),
 }))
 
+const stringsFor = (event: DisplayableEvent, listedUnder?: number) => {
+  let strings: ReturnType<typeof useEventDisplay> | undefined
+  const Probe = () => {
+    strings = useEventDisplay(event, listedUnder)
+
+    return null
+  }
+
+  renderToStaticMarkup(createElement(Probe))
+
+  return strings!
+}
+
 // What each surface says, as pure decisions over the resolved state and its strings.
 describe('surfaceView', () => {
   const weekly: SurfaceParts = {
@@ -258,18 +271,6 @@ describe('useEventDisplay — an in-person class names its clock only for a view
 })
 
 describe('useEventDisplay — the type label', () => {
-  const stringsFor = (event: DisplayableEvent) => {
-    let strings: ReturnType<typeof useEventDisplay> | undefined
-    const Probe = () => {
-      strings = useEventDisplay(event)
-
-      return null
-    }
-
-    renderToStaticMarkup(createElement(Probe))
-
-    return strings!
-  }
   const labelFor = (event: DisplayableEvent) => stringsFor(event).surfaces.page.type
 
   // The resolver reads an absent recurrence as `oneoff`, and a listing with no schedule at all
@@ -306,18 +307,9 @@ describe('useEventDisplay — the type label', () => {
 
 describe('useEventDisplay — the postcode on the class page', () => {
   const fullLine = (event: DisplayableEvent) => {
-    let line: string | null = 'unset'
-    const Probe = () => {
-      const { showsStreet, surfaces } = useEventDisplay(event)
+    const { pageAddress, surfaces } = stringsFor(event)
 
-      line = showsStreet ? surfaces.page.where : null
-
-      return null
-    }
-
-    renderToStaticMarkup(createElement(Probe))
-
-    return line
+    return pageAddress ? surfaces.page.where : null
   }
   // A running weekly class, so the street shows.
   const heath = {
@@ -352,21 +344,13 @@ describe('useEventDisplay — the postcode on the class page', () => {
 // Owner decision (#645): the row says where, whatever the title says.
 describe('useEventDisplay — the row’s building beside a title naming it', () => {
   it('still leads the row with the building', () => {
-    let where: string | null = null
     const event = {
       ...mockEvent,
       title: 'Evening Meditation at Quaker Meeting House',
       address: { ...mockEvent.address, street: '120 Heath St', venueName: 'Quaker Meeting House' },
     }
-    const Probe = () => {
-      where = useEventDisplay(event).surfaces.card.where
 
-      return null
-    }
-
-    renderToStaticMarkup(createElement(Probe))
-
-    expect(where).toMatch(/^Quaker Meeting House\b/)
+    expect(stringsFor(event).surfaces.card.where).toMatch(/^Quaker Meeting House\b/)
   })
 })
 
@@ -385,18 +369,8 @@ describe('useEventDisplay — where an online class is hosted from', () => {
     ancestry: [BRIGHTON, ENGLAND, GB],
   }
 
-  const hostedFrom = (event: DisplayableEvent, listedUnder?: number) => {
-    let line = ''
-    const Probe = () => {
-      line = useEventDisplay(event, listedUnder).surfaces.card.where
-
-      return null
-    }
-
-    renderToStaticMarkup(createElement(Probe))
-
-    return line
-  }
+  const hostedFrom = (event: DisplayableEvent, listedUnder?: number) =>
+    stringsFor(event, listedUnder).surfaces.card.where
 
   it('names the town and the country, never the state', () => {
     expect(hostedFrom(online)).toBe('Hosted from Brighton, United Kingdom')

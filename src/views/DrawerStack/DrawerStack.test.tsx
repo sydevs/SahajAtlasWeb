@@ -214,51 +214,50 @@ describe('the caches the climb reads', () => {
     return null
   }
 
-  it('re-reads when data arrives, never when a view builds the query', async () => {
+  const stack = (view: ReactNode) => (
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[LONDON]}>
+        <DrawerStack inline view={{ path: LONDON, node: view }} />
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+
+  /** Whether React reported a setState inside another component's render while `run` ran. */
+  const updatesMidRender = async (run: () => Promise<void>) => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    const render = (node: ReactNode) =>
-      act(async () =>
-        root.render(
-          <QueryClientProvider client={client}>
-            <MemoryRouter initialEntries={[LONDON]}>
-              <DrawerStack inline view={{ path: LONDON, node }} />
-            </MemoryRouter>
-          </QueryClientProvider>,
-        ),
+    try {
+      await run()
+
+      return error.mock.calls.some(([message]) =>
+        String(message).includes('while rendering a different component'),
       )
+    } finally {
+      error.mockRestore()
+    }
+  }
 
-    // Mounted first, so the stack is already listening when the view builds the query.
-    await render(<ViewProbe />)
-    await render(<BuildsTree />)
+  it('re-reads when data arrives, never when a view builds the query', async () => {
+    const midRender = await updatesMidRender(async () => {
+      // Mounted first, so the stack is already listening when the view builds the query.
+      await act(async () => root.render(stack(<ViewProbe />)))
+      await act(async () => root.render(stack(<BuildsTree />)))
+    })
 
-    expect(error.mock.calls.map(([message]) => String(message))).not.toContainEqual(
-      expect.stringContaining('while rendering a different component'),
-    )
-    error.mockRestore()
+    expect(midRender).toBe(false)
   })
 
   // The feed arrives, and before the stack has re-rendered for it, a view's render observes the
   // tree: that event moves no data, so it must not hand the stack its pending update mid-render.
   it('holds a pending re-read through a view observing the tree', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const node = (view: ReactNode) => (
-      <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={[LONDON]}>
-          <DrawerStack inline view={{ path: LONDON, node: view }} />
-        </MemoryRouter>
-      </QueryClientProvider>
-    )
-
-    await act(async () => root.render(node(<ViewProbe />)))
-    await act(async () => {
-      client.setQueryData(['geojson'], { type: 'FeatureCollection', features: [] })
-      root.render(node(<BuildsTree />))
+    const midRender = await updatesMidRender(async () => {
+      await act(async () => root.render(stack(<ViewProbe />)))
+      await act(async () => {
+        client.setQueryData(['geojson'], { type: 'FeatureCollection', features: [] })
+        root.render(stack(<BuildsTree />))
+      })
     })
 
-    expect(error.mock.calls.map(([message]) => String(message))).not.toContainEqual(
-      expect.stringContaining('while rendering a different component'),
-    )
-    error.mockRestore()
+    expect(midRender).toBe(false)
   })
 })
