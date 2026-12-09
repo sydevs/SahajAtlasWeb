@@ -30,10 +30,12 @@ const NeedsToken = ({ what }: { what: string }) => (
 // Toscana's stored box, which reaches past the region to villages near Bologna.
 const TOSCANA: SearchArea = { name: 'Toscana', bounds: [9.686, 42.237, 12.372, 44.473] }
 
-const PlaceSearch = () => {
+// One mount for both sections: the field is only itself once it can be typed in, and a place is
+// the one thing that differs between them.
+const Search = ({ within }: { within?: SearchArea }) => {
   const [text, setText] = useState('')
 
-  return <MapSearch value={text} within={TOSCANA} onChange={setText} onSelect={() => {}} />
+  return <MapSearch value={text} within={within} onChange={setText} onSelect={() => {}} />
 }
 
 /**
@@ -58,7 +60,7 @@ export const Default: Story = () => (
       {hasToken ? (
         <MapProvider>
           <div className="max-w-md">
-            <MapSearch value="" onChange={() => {}} onSelect={() => {}} />
+            <Search />
           </div>
         </MapProvider>
       ) : (
@@ -73,7 +75,7 @@ export const Default: Story = () => (
       {hasToken ? (
         <MapProvider>
           <div className="max-w-md pb-[360px]">
-            <PlaceSearch />
+            <Search within={TOSCANA} />
           </div>
         </MapProvider>
       ) : (
