@@ -33,6 +33,9 @@
   // deploy. `build:worker` is `build` plus the `rm -f`, a dormant guard against the file
   // returning (#280, #283). #252 planned to bring it back with a `/map  /  301` rule a Worker
   // accepts, then withdrew that step and closed: the legacy forward already drops `/map`.
+  // ⚠ It is also what carries the previous release's chunks into this version, so a page open
+  // across a deploy keeps working (#651, `docs/rules/deployment.md` § "Version skew"). A build
+  // from `pnpm build` alone deploys a version that serves its own assets only.
   // `check:wrangler` cannot catch a regression here — the dry run never reaches the API — so
   // `scripts/wrangler-config.test.ts` pins the pairing instead.
   "assets": {

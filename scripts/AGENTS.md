@@ -54,3 +54,16 @@ It is built so passing proves something real:
   all three when a chunk count moves. Set the token to re-measure: `ci.yml`'s
   "Source-map upload chain (offline dry run)" step is a credentialed build needing no
   real credential.
+
+## `pnpm build:worker`'s asset carry
+
+`scripts/carry-release-assets.mjs` runs after `pnpm build` inside `pnpm build:worker`. It writes
+`dist/release-assets.json` and downloads the `/assets/*` files the previous release listed and
+this build no longer emits, so a host page open across a deploy can still fetch the chunks its
+`embed.js` names (#651).
+
+- **Read `docs/rules/deployment.md` § "Version skew: each release carries the one before it"
+  before changing it.** It holds the five deliberate properties, the five things carrying does
+  **not** cover, and the alternative #651 settled against.
+- `--origin <url>` reads a different deploy. That is for checking the failure path — an
+  unreachable origin must leave `dist/` exactly as `pnpm build` wrote it — never for a release.

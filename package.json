@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build && pnpm assert:css && pnpm assert:maps && pnpm assert:classic",
-    "build:worker": "pnpm build && rm -f dist/_redirects",
+    "build:worker": "pnpm build && rm -f dist/_redirects && node scripts/carry-release-assets.mjs",
     "assert:css": "node scripts/assert-css-scoped.mjs",
     "assert:maps": "node scripts/assert-no-sourcemaps.mjs",
     "assert:classic": "node scripts/assert-classic-bridge.mjs",
