@@ -63,9 +63,10 @@ paths:
   - **An editor's wording in SahajCloud's admin wins, in every language including English.** A
     `default` here is the English: what the widget boots with, and what SahajCloud's machine
     translations are made from. Rewording one leaves an editor's override alone, but makes the
-    key's machine text owed again in every locale, so the sync PR carrying it is translated before
-    it merges (sydevs/claude-workflow#356). The weekly English sync turns an editor's English
-    override into the `default` here.
+    key's machine text owed again in every locale. SahajCloud's machine check holds the sync PR
+    until an agent fills them with `pnpm translations:machine` there; sydevs/claude-workflow#356,
+    still open, is what will do that as the sync PR opens. The weekly English sync turns an
+    editor's English override into the `default` here.
   - **A key SahajCloud's own server reads is declared here too, carrying `reader`**
     (sydevs/SahajCloud#1324): `emails` is its registrant mail, `seo` the atlas landing page's
     `<head>`, `event.auto_title` its auto-titles, and `common.chrome.widget_label` that page's
