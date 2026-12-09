@@ -290,7 +290,7 @@ export async function carryReleaseAssets({
   return manifest
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const originFlag = process.argv.indexOf('--origin')
 
   await carryReleaseAssets({
