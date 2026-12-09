@@ -142,11 +142,7 @@ async function readPreviousManifest({ origin, warn }) {
   const assets = manifestAssets(await response.text())
 
   if (!assets) {
-    warn(
-      `${origin}/${MANIFEST_FILE} is not a release manifest — the deploy serves the SPA shell ` +
-        `for a path it does not hold, which is what the first release of this file reads. ` +
-        `This build carries nothing.`,
-    )
+    warn(`${origin}/${MANIFEST_FILE} is not a release manifest, so this build carries nothing.`)
     return []
   }
 
