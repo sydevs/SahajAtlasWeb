@@ -352,12 +352,9 @@ change to reach every location. After that, `public/_headers` decides what a bro
   `public, max-age=0, must-revalidate`. Read it off the live response all the same: #148 was a
   default nobody had read.
 
-A page that was already open keeps running the faulty build until it reloads, and a rollback is
-one of the cases the asset carry above does not help with. Carrying runs forward: each release holds
-the files of the release before it, so an older page survives a **deploy**. The version a
-rollback restores was built before the faulty one existed, so it holds its own files and its
-predecessor's — never the faulty build's. A page loaded from the faulty version can therefore
-still ask for a chunk nothing serves, and its only cure is a reload.
+A rollback is not covered. The version it restores holds its own files and its predecessor's,
+never the faulty build's, so a page loaded from the faulty version can still ask for a chunk
+nothing serves, and its only cure is a reload.
 
 ## Retired: the Accent translation workflows (#99)
 
