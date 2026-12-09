@@ -139,11 +139,11 @@ export function EventDetails({
           </h2>
           <div
             dangerouslySetInnerHTML={{ __html: sanitizeDescription(descriptionHtml) }}
-            // `colored-links` carries the host-prose treatment, wrapping included. ⚠ `font-normal`:
-            // the `text-lg` token carries a 600 weight, which set the whole description semibold.
+            // `colored-links` carries the host-prose treatment, wrapping included.
             className={clsx(
-              'flex flex-col font-normal colored-links normal-nums',
-              detailed ? 'gap-3 text-lg leading-normal' : 'gap-2 text-sm leading-snug',
+              'flex flex-col colored-links normal-nums',
+              // ⚠ `text-lg` is a title size and carries a 600 weight; prose takes it back to 400.
+              detailed ? 'gap-3 text-lg leading-normal font-normal' : 'gap-2 text-sm leading-snug',
             )}
           />
         </div>

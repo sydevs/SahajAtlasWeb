@@ -453,8 +453,8 @@ to read it.
 **Pad it as you pad your own content.** The widget draws no padding at its sides, so its text
 lines up with yours — unless your page gives it none, running it to the window's edge, where it
 keeps 16px off the sides on a phone and 24px on a wider page. It keeps 24px clear of what sits
-above it, your header included, and 16px clear of what follows it — a frame gets none, and nor does an element you give a height it
-cannot grow past. It draws no background of its own where your page is white or a light, muted
+above it, your header included, and 16px clear of what follows it — a frame gets neither, and nor
+does an element you give a height it cannot grow past. It draws no background of its own where your page is white or a light, muted
 colour such as a warm grey (black or a dark, muted colour when the widget is dark): its own
 shades are adjusted to your background so everything still stands out. On a stronger colour, or
 an image, a gradient or a video behind it, it takes its own white or black background, rounded, with
@@ -703,8 +703,9 @@ honestly no link, it offers none rather than handing somebody your page's URL.
 **Where your page carries the route, a class's share links, its QR code and the link on the
 registration confirmation point at your page**: `https://your-site.example/classes?atlas=/…`, or
 the path under your prefix with `routing=path`. That holds even when another site is the class's
-canonical page — a visitor who found the class on your site passes on your site. Where the route
-is not in your URL (above), they point at the canonical page.
+canonical page — a visitor who found the class on your site passes on your site. A page inside a
+site builder's own frame (a Wix HTML embed) has a frame's address rather than yours, so there they
+point at the canonical page.
 
 ## Metadata for your page's `<head>`
 

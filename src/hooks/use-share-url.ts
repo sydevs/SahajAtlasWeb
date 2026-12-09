@@ -1,16 +1,18 @@
+import embed from '@/config/embed'
 import { useWidgetMode } from '@/config/mode'
 import { useHrefFor } from '@/config/routing'
 import { shareableUrl } from '@/lib/url'
 
 /**
- * This returns the URL to put in front of a human for the event being viewed: on a host's page
- * whose routing puts the route in its URL, that page; elsewhere the canonical page when one exists,
- * the widget's own URL when the route is in a URL at all; `undefined` when neither is true. See
- * issues #115 and #154.
+ * The URL to put in front of a human for the event being viewed, or `undefined` when there is none
+ * (issues #115, #154). `shareableUrl` decides which; this hook feeds it what a pure function cannot
+ * reach: the route resolver (`undefined` in memory mode), and whether that resolver answers on a
+ * host's own page.
  *
- * The decision itself lives in `shareableUrl`, in `lib/url.ts`, pure and covered in the node lane.
- * This hook feeds it what a pure function cannot reach: the route resolver, `undefined` in memory
- * mode, and whether the widget is on a host's page at all.
+ * That second read is not `linkable` coming back (#154): the resolver still says whether there is a
+ * route URL, and `hostPage` only says whose site it is on. The standalone page's own URL is ours,
+ * and a host page inside a platform's frame (a Wix HTML embed) answers the frame's address, so both
+ * keep the canonical first.
  *
  * Consumers take the answer and decide what to render without one, deliberately.
  * "No link" is not a share block with an empty field: the event's Share action leaves the row.
@@ -21,6 +23,7 @@ export function useShareUrl(
 ): string | undefined {
   const hrefFor = useHrefFor()
   const { standalone } = useWidgetMode()
+  const hostPage = !standalone && embed.observed?.topLevel !== false
 
-  return shareableUrl(canonical, route && hrefFor ? hrefFor(route) : undefined, !standalone)
+  return shareableUrl(canonical, route && hrefFor ? hrefFor(route) : undefined, { hostPage })
 }

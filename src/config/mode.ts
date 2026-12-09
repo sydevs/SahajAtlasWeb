@@ -5,6 +5,7 @@ import { createContext, useContext } from 'react'
 //  - `standalone`: this is the standalone SPA build, BrowserRouter and `main.tsx`, versus the
 //    embedded `<sahaj-atlas>` element, which uses query routing.
 //    Canonical and `og:url` tags appear only in the standalone build. The widget's hash URLs are not canonical.
+//    `useShareUrl` reads it too: off the standalone page, a host's own route URL outranks the canonical.
 //    NOT every crawler directive the app emits gates on this flag.
 //    The `noindex` directive from issue #106 ships from `index.html`, which the embed never serves,
 //    and from `public/_headers`, which governs our OWN URLs, `embed.js` and its assets, but never a host page's document.
@@ -19,7 +20,7 @@ import { createContext, useContext } from 'react'
 //    This defaults to TRUE, so a component that never heard of this axis behaves as it always has.
 //
 //    **This flag is no longer for two things it used to warn about. See #154.**
-//    `useShareUrl` no longer reads it.
+//    `useShareUrl` no longer reads `linkable`.
 //    It asks `useHrefFor`, in `config/routing.tsx`, instead.
 //    A resolver that is `undefined` answers the same question, and it also resolves the EVENT's route, rather than whatever drawer the sharer was standing in.
 //    The `Link` atom's hrefs are now correct everywhere the route is in a URL, because `createHref` returns an absolute host-origin URL.

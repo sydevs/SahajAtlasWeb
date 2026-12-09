@@ -34,14 +34,14 @@ describe('shareableUrl', () => {
     // session, so it wins even where the widget's own URL would have worked.
     expect(shareableUrl(CANONICAL, STANDALONE)).toBe(CANONICAL)
     expect(shareableUrl(CANONICAL, undefined)).toBe(CANONICAL)
-    expect(shareableUrl(CANONICAL, undefined, true)).toBe(CANONICAL)
   })
 
-  it("prefers the host's own URL on a host page that routes", () => {
+  it("prefers the route's URL on a host's own page", () => {
     // The visitor is reading the host's site; its code and links bring the next one back there,
     // even when another site owns the canonical.
-    expect(shareableUrl(CANONICAL, EMBEDDED_QUERY, true)).toBe(EMBEDDED_QUERY)
-    expect(shareableUrl(CANONICAL, 'file:///Users/x/demo.html', true)).toBe(CANONICAL)
+    expect(shareableUrl(CANONICAL, EMBEDDED_QUERY, { hostPage: true })).toBe(EMBEDDED_QUERY)
+    // Memory mode on a host page has no route URL, so the canonical stands in.
+    expect(shareableUrl(CANONICAL, undefined, { hostPage: true })).toBe(CANONICAL)
   })
 
   // The load-bearing no-regression check: with no canonical, the event's own widget URL is
@@ -69,6 +69,7 @@ describe('shareableUrl', () => {
     expect(shareableUrl(null, 'file:///Users/x/demo.html')).toBeUndefined()
     expect(shareableUrl('javascript:alert(1)', STANDALONE)).toBe(STANDALONE)
     expect(shareableUrl('javascript:alert(1)', undefined)).toBeUndefined()
+    expect(shareableUrl(CANONICAL, 'file:///Users/x/demo.html', { hostPage: true })).toBe(CANONICAL)
   })
 })
 

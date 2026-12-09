@@ -778,11 +778,10 @@ function InlineLayout() {
 
   return (
     <>
-      {/* Clear of what sits above it in the host's page, its header included, and of what follows
-          it, which the map's foot otherwise meets edge to edge: not in a frame, which has none,
-          nor where the host holds it in a box of its own. Clear of the window's sides where the
-          host gives it no room (`useHostGutter`). Outside the box, so its container queries keep
-          measuring the box. */}
+      {/* Clear of the host's page above, its header included, and below, which the map's foot
+          otherwise meets edge to edge: not in a frame, which has neither, nor where the host holds
+          it in a box of its own. Clear of the window's sides where the host gives it no room
+          (`useHostGutter`). Outside the box, so its container queries keep measuring the box. */}
       <div
         className={boxed ? 'h-full' : host ? 'pt-6 pb-4' : undefined}
         style={{ paddingInline: gutter }}

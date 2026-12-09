@@ -157,11 +157,10 @@ host pages, and it also runs standalone in dev. Because of that:
   mode. **"Is the route on screen in the URL?"** is `linkable` on `WidgetMode`
   (`src/config/mode.ts`).
   **Never put `window.location.href` in front of a viewer.** For an event, ask
-  `useShareUrl(event.webUrl, event.path)`: on a host's page that carries the route,
-  the event's own URL on that page wins, even over a canonical on another site; off one
-  (standalone, memory mode) the canonical wins and the widget URL stands in; `undefined` means render no
-  share block — not the host page's own address, which names their article, not
-  the meditation.
+  `useShareUrl(event.webUrl, event.path)`: on a host's own page the event's URL there
+  wins, even over a canonical on another site; elsewhere the canonical wins, and either
+  stands in for the other. `undefined` means render no share block — not the host
+  page's own address, which names their article, not the meditation.
 - **One `<sahaj-atlas>` per page.** `connectedCallback` refuses a second element,
   since the API key and the theme root are page-global singletons it
   would silently share. A second copy of the embed script is also a no-op
@@ -303,9 +302,9 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   strip sits behind any header that sets a z-index, which the widget's `isolate` box cannot
   outrank.
 - **Inline, the widget keeps 24px clear of what is above it**, a host header included, and 16px
-  clear of what follows it (the map's foot met sahajayoga.at's footer edge to edge), outside
-  the box so its container queries still measure the box. Not where `boxed`, and not in a frame
-  (no host element), which has no header to clear.
+  of what follows, which the map's foot would otherwise meet edge to edge; outside the box so its
+  container queries still measure the box. Not where `boxed`, and not in a frame (no host
+  element), which has no page around it to clear.
 - **Inline, the widget has no padding of its own and, by default, no background.** The host pads
   its own content, so `--spacing-gutter` is 0 inside the inline box and the text lines up with the
   host's; the columns keep their own gap. **Where the host pads nothing** — its element's content
