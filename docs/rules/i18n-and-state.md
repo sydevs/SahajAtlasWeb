@@ -53,17 +53,19 @@ paths:
   SahajCloud's own schema format. A key, its English and its translator note are added, renamed
   or removed there, in the same PR as the `t()` that reads it. A bot copies the file into
   SahajCloud's `sy-atlas-translations` on every merge that changes it
-  (sydevs/claude-workflow#335), and SahajCloud reconciles the change on its next boot
-  (sydevs/SahajCloud#1317) — so a key change is one commit in one repo, where it used to be
-  three PRs across two in a fixed order.
+  (sydevs/claude-workflow#335), and that copy is SahajCloud's whole declaration of the key
+  (sydevs/SahajCloud#1377 retired the boot reconcile of #1317) — so a key change is one commit in
+  one repo, where it used to be three PRs across two in a fixed order.
   - **A rename that keeps its translations carries `renamedFrom`**, naming the key it takes them
     from. Without it the new key starts from its `default` in every language. Remove the mark once
     SahajCloud has applied it: a spent mark carries nothing (sydevs/SahajCloud#1377 spent every
     mark at once).
-  - **Live wording is edited in SahajCloud's admin, in every language including English.** A
-    `default` here is where a key STARTS: what the widget boots with, and what SahajCloud writes
-    for a key nobody has translated. Rewording one does not retranslate anything, and never
-    overwrites an edit an editor made.
+  - **An editor's wording in SahajCloud's admin wins, in every language including English.** A
+    `default` here is the English: what the widget boots with, and what SahajCloud's machine
+    translations are made from. Rewording one leaves an editor's override alone, but makes the
+    key's machine text owed again in every locale, so the sync PR carrying it is translated before
+    it merges (sydevs/claude-workflow#356). The weekly English sync turns an editor's English
+    override into the `default` here.
   - **A key SahajCloud's own server reads is declared here too, carrying `reader`**
     (sydevs/SahajCloud#1324): `emails` is its registrant mail, `seo` the atlas landing page's
     `<head>`, `event.auto_title` its auto-titles, and `common.chrome.widget_label` that page's
