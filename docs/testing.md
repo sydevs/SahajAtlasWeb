@@ -757,9 +757,9 @@ Seven things about it are deliberate:
   is a finding** (#515). `document.body.focus()` is a no-op, so the walk used to start wherever
   the page had put focus — a calendar grid's month agenda focused its day cell on any attribute
   change inside it, the audit's own stamping included, and `views--calendar` walked 0 of its 9
-  stops and passed. A skipped Radix focus sentinel no longer spends one of the walk's presses either, which
-  had left `atoms--drawer` at 0 of 1. A walk that reaches none of a story's stops now fails as
-  `keyboard-walk`; a roving-tabindex group still ends one short of the count legitimately.
+  stops and passed. A skipped Radix focus sentinel no longer spends one of the walk's presses
+  either, which had left `atoms--drawer` at 0 of 1. A walk that reaches none of a story's stops now
+  fails as `keyboard-walk`; a roving-tabindex group still ends one short of the count legitimately.
 - **It reads a BUILD, never `ladle serve`.** The dev server compiles a story when it is opened,
   so a story that failed to build would pass by never having been built. `--origin
 http://localhost:61000` points it at the dev server anyway, for the local fix loop only.
