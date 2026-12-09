@@ -37,7 +37,8 @@ beforeAll(async () => {
     }),
     de: createListingChecks({
       locale: 'de-AT',
-      freeWords: ['kostenlos', 'gratis'],
+      // A translator writes ", " between words, so every entry after the first arrives padded.
+      freeWords: ['kostenlos', ' gratis '],
       libraries: await loadScanLibraries('de-AT'),
     }),
     // No chrono-node language: patterns and Intl's weekday names alone.
@@ -79,6 +80,7 @@ describe('what a one-line field may not hold', () => {
     expect(check('room', 'Raum 3, Dienstag 19 Uhr', 'de').errors).toEqual(['time'])
     expect(check('room', 'Großer Saal, am Montag', 'de').warnings).toEqual(['day'])
     expect(check('title', 'Meditation kostenlos', 'de').warnings).toEqual(['free'])
+    expect(check('title', 'Meditation gratis', 'de').warnings).toEqual(['free'])
     expect(check('room', 'Sala 2, wtorek', 'pl').warnings).toEqual(['day'])
     expect(check('room', 'Sala 2, 19:30', 'pl').errors).toEqual(['time'])
   })
