@@ -520,6 +520,13 @@ html.sy-atlas {
   @apply h-10 pointer-coarse:h-11;
 }
 
+/* A textarea's floor: `--sy-field-rows` lines plus `fieldChrome`'s 8px padding and 1px border on
+   each side. The recipe's `field-sizing: content` ignores `rows`, so the Textarea atom passes it
+   here; with no `rows`, 2 is the element's own default. */
+@utility field-rows {
+  min-height: calc(var(--sy-field-rows, 2) * 1lh + 18px);
+}
+
 /* An inline header band holding nothing but the place's title, which gives way to the page
    heading (`drawer-style.ts`): an empty Back row and a title marked `data-sy-place`
    (`DrawerTitle`). Hidden with it, so its padding pushes nothing down. `sticky-search` repeats

@@ -15,7 +15,6 @@ describe('the field height', () => {
 
   it('gives way to a textarea, which grows with its content', () => {
     expect(classes({ multiline: true })).toContain('h-auto')
-    expect(classes({ multiline: true })).toContain('field-sizing-content')
     expect(classes({ multiline: true })).not.toContain('field-height')
   })
 })

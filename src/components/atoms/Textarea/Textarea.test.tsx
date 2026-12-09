@@ -15,11 +15,14 @@ describe('Textarea', () => {
     expect(html).toContain('data-enable-grammarly="false"')
   })
 
-  it('keeps `rows` lines as the floor it grows from, in px', () => {
-    expect(markup({ rows: 3 })).toContain('min-height:calc(3lh + 18px)')
+  it('grows from a floor of `rows` lines', () => {
+    const html = markup({ rows: 3 })
+
+    expect(html).toContain('field-rows')
+    expect(html).toContain('--sy-field-rows:3')
   })
 
-  it('lets a caller style replace the floor', () => {
-    expect(markup({ style: { minHeight: '160px' } })).toContain('min-height:160px')
+  it('keeps the floor beside a caller style', () => {
+    expect(markup({ rows: 3, style: { color: 'red' } })).toContain('--sy-field-rows:3;color:red')
   })
 })
