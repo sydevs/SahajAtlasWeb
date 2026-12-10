@@ -121,10 +121,11 @@ pre-fix for Markdown (`src/AGENTS.md`). Never import a value across the
   note — added, renamed or removed in the same PR as the `t()` that reads it, and copied to
   SahajCloud on merge by sydevs/claude-workflow#335. A rename that keeps its translations carries
   `renamedFrom`. The boot English is built from those `default`s, which also type every `t()`
-  key; there is no committed snapshot and no `pnpm sync:translations` any more. **Do not hand-edit
-  copy for a live widget here** — wording in every language, English included, is edited in
-  SahajCloud's admin, and a `default` is only where a key starts. **This file declares the keys
-  SahajCloud's own server reads too** — `emails`, `seo`, `event.auto_title` and
+  key; there is no committed snapshot and no `pnpm sync:translations` any more. **An editor's
+  wording in SahajCloud's admin wins**, in every language, English included. A `default` is the
+  English SahajCloud machine-translates from, so rewording one here retranslates the key in every
+  locale (`docs/rules/i18n-and-state.md`). **This file declares the keys SahajCloud's own server
+  reads too** — `emails`, `seo`, `event.auto_title` and
   `common.chrome.widget_label` — each marked `reader`, which keeps it out of the boot
   English, the `t()` key type and the bundle, and a marked TAB out of the widget's `select`
   (sydevs/SahajCloud#1324).

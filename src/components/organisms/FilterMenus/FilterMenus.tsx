@@ -340,7 +340,7 @@ export function FilterMenus({
   // Past two answers a button names how many, not which: a list would not fit it.
   const whenSummary =
     whenCount > MAX_NAMED
-      ? t('filters.when.count', { count: whenCount })
+      ? t('filters.when.count', { number: whenCount })
       : summarize([labels.days, labels.time, labels.cadence, labels.dates])
   const offers = scopeOffers(value, scope ?? [])
   // In person is not offered here, though a link or the phone's Filters can ask for it: then
@@ -420,7 +420,7 @@ export function FilterMenus({
           label={t('filters.language.label')}
           summary={
             value.languages.length > MAX_NAMED
-              ? t('filters.language.count', { count: value.languages.length })
+              ? t('filters.language.count', { number: value.languages.length })
               : labels.languages
           }
           variant={variant}

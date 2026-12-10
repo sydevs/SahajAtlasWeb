@@ -12,10 +12,10 @@
 // declares no key of its own, so one file answers "who may name a translation key". Each such
 // node carries `reader`, and everything below reads that mark rather than a list of tab names.
 //
-// ⚠ **Live wording is still edited in SahajCloud's admin, in every language including English.**
-// A `default` here is the value a key STARTS from — what the widget boots with before the CMS
-// answers, and what SahajCloud writes into English for a key nobody has translated yet. Editing
-// one does not retranslate anything (`docs/rules/i18n-and-state.md`).
+// ⚠ **An editor's wording in SahajCloud's admin wins, in every language including English.**
+// A `default` here is the English the widget boots with before SahajCloud answers, and the source
+// SahajCloud machine-translates every other locale from, so rewording one retranslates the key
+// everywhere (`docs/rules/i18n-and-state.md`).
 import type { TranslationTree } from '@/types'
 
 // ⚠ The import attribute is required, not decoration: the browser lane's specs reach this module

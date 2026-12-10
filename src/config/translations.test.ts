@@ -207,8 +207,8 @@ describe('the declaration', () => {
 
   it('marks a plural leaf, and only a plural leaf, with an object default', () => {
     // ⚠ The flag is what `englishDefaults` and `PluralKeys` both read, and the shape of `default`
-    // is what SahajCloud reconciles. Disagree, and a leaf types as one key and renders as two —
-    // a raw dotted name in front of a visitor, through every other gate.
+    // is the CLDR family SahajCloud stores. Disagree, and a leaf types as one key and renders as
+    // two — a raw dotted name in front of a visitor, through every other gate.
     const mismatched = leaves.filter(
       ([, leaf]) => Boolean(leaf.plural) !== (typeof leaf.default === 'object'),
     )
@@ -262,9 +262,10 @@ describe('the declaration', () => {
   })
 
   it('renames only from a key it no longer declares', () => {
-    // `renamedFrom` asks SahajCloud for another key's translations (sydevs/SahajCloud#1317). A
-    // source the declaration still holds is live copy, so claiming it would give one key's
-    // translations to two.
+    // `renamedFrom` carries another key's translations across in SahajCloud — its machine file
+    // keeps the old key's value, and a migration moves every locale's override
+    // (sydevs/SahajCloud#1377). A source the declaration still holds is live copy, so claiming it
+    // would give one key's translations to two.
     const declared = new Set(leaves.map(([key]) => key))
     const renames = leaves.filter(([, leaf]) => leaf.renamedFrom)
     const live = renames.filter(([, leaf]) => declared.has(leaf.renamedFrom!))
