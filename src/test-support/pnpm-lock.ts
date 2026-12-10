@@ -1,12 +1,13 @@
 /**
  * The one reader of `pnpm-lock.yaml`'s `engines.node` records (#627).
  *
- * Two specs ask about them from opposite ends — `src/config/api/payload-pins.test.ts` about
- * `payload`'s own range, `scripts/ci-workflows.test.ts` about the whole installed tree — and
- * each had grown its own regex. The narrower one read to the closing brace, which hands
- * `semver` the `npm` range of any package declaring both; it survived only because `payload`
- * declares `node` alone. `src/test-support/source-tree.ts`'s header records this repo's verdict
- * on the same situation at nine walkers.
+ * Both regexes it replaces were `src/config/api/payload-pins.test.ts`'s, asking about `payload`'s
+ * own range. `scripts/ci-workflows.test.ts` is the second caller, asking the same file about the
+ * whole installed tree — so this module is justified by two consumers, not by duplication it
+ * found. The narrower regex read to the closing brace, which hands `semver` the `npm` range of
+ * any package declaring both; it survived only because `payload` declares `node` alone.
+ * `src/test-support/source-tree.ts`'s header records this repo's verdict on the same situation
+ * at nine walkers.
  *
  * No YAML parser is a dependency here, and adding one for two specs would cost more than the
  * ~2 ms this takes over the 5,583 lines of the `packages:` section.
