@@ -1,6 +1,7 @@
 import { subset } from 'semver'
 import { describe, expect, it } from 'vitest'
 
+import { lockedEngines } from '@/test-support/pnpm-lock'
 import { readRepoSource } from '@/test-support/repo-source'
 
 /**
@@ -71,20 +72,18 @@ describe('the @payloadcms packages pinned to SahajCloud', () => {
   it("declares an engines.node inside payload's own range", () => {
     const [version] = pinned.map(([, range]) => range)
 
-    const block = readRepoSource('pnpm-lock.yaml').split(
-      new RegExp(`^  payload@${version.replace(/\./g, '\\.')}:$`, 'm'),
-    )[1]
-
-    expect(block, `pnpm-lock.yaml records no payload@${version}`).toBeTruthy()
-
-    // A later package's `engines` would answer for payload's, so the read stops at the next key.
-    const [, producer] = /^ {4}engines: \{node: ([^}]+)\}$/m.exec(block.split(/^ {2}\S/m)[0]) ?? []
-
-    expect(producer, `payload@${version} records no engines.node`).toBeTruthy()
+    const producer = lockedEngines(readRepoSource('pnpm-lock.yaml')).find(
+      ({ id }) => id === `payload@${version}`,
+    )
 
     expect(
-      subset(manifest.engines.node, producer),
-      `engines.node ${manifest.engines.node} admits a release payload@${version} (${producer}) refuses`,
+      producer,
+      `pnpm-lock.yaml records no payload@${version} with an engines.node`,
+    ).toBeTruthy()
+
+    expect(
+      subset(manifest.engines.node, producer!.node),
+      `engines.node ${manifest.engines.node} admits a release payload@${version} (${producer!.node}) refuses`,
     ).toBe(true)
   })
 

@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { readPackage } from './_wrangler-config.mjs'
 import {
   DEFAULT_REF,
-  PAYLOAD_DEPENDENCY,
   RECORD_FLAG,
   REPOSITORY,
   SOURCES,
@@ -22,7 +21,6 @@ import {
   readSnapshot,
   recordStep,
   serializeProvenance,
-  withPayloadVersion,
 } from './sync-cms-types.mjs'
 
 // The pure half of `pnpm types:cms`. Nothing here reaches the network: the script's own `main`
@@ -135,8 +133,8 @@ describe("the payload version read off SahajCloud's manifest", () => {
   // first match would record `"payload"` and the pins spec would assert against it.
   it('reads the dependency, not a script of the same name', () => {
     const manifest = JSON.stringify({
-      scripts: { [PAYLOAD_DEPENDENCY]: PAYLOAD_DEPENDENCY },
-      dependencies: { [PAYLOAD_DEPENDENCY]: PAYLOAD },
+      scripts: { payload: 'payload' },
+      dependencies: { payload: PAYLOAD },
     })
 
     expect(payloadVersionFrom(manifest)).toBe(PAYLOAD)
@@ -245,28 +243,26 @@ describe('the provenance record', () => {
     }
   })
 
-  // The exemption: a payload bump that changed no generated type is the common case, and under
-  // the rule above the recorded version would lag it with every gate green.
-  it('moves the payload version alone while the files are unchanged', () => {
+  // The second half of the rule. A payload bump that changed no generated type is the common
+  // case, and on the types alone the recorded version would lag it with every gate green.
+  it('is rewritten when the payload version moved and the files did not', () => {
     for (const starts of [false, true]) {
-      expect(recordStep({ previous: record, contents, payload: '3.95.0', starts })).toBe('version')
+      expect(recordStep({ previous: record, contents, payload: '3.95.0', starts })).toBe('write')
     }
 
     // A record predating the field has none to compare, so the first run after it writes one.
     const { payload: dropped, ...older } = record
 
     expect(dropped).toBe(PAYLOAD)
-    expect(recordStep({ previous: older, contents, payload: PAYLOAD, starts: false })).toBe(
-      'version',
-    )
+    expect(recordStep({ previous: older, contents, payload: PAYLOAD, starts: false })).toBe('write')
   })
 
-  it('keeps the commit and the hashes when only the version moved', () => {
-    const moved = withPayloadVersion(record, '3.95.0')
+  // Nothing else would ever carry a reworded `$comment` to a checkout: the record is generated,
+  // so no edit reaches it, and every other field would still match.
+  it('is rewritten when its own comment was reworded', () => {
+    const stale = { ...record, $comment: 'Written by something that has since been reworded.' }
 
-    expect(moved).toEqual({ ...record, payload: '3.95.0' })
-    expect(describesSnapshot(moved, contents)).toBe(true)
-    expect(Object.keys(moved)).toEqual(Object.keys(record))
+    expect(recordStep({ previous: stale, contents, payload: PAYLOAD, starts: false })).toBe('write')
   })
 })
 
@@ -302,10 +298,12 @@ describe('what is checked in', () => {
 
   // `src/config/api/payload-pins.test.ts` asserts the three pins equal this, so a record without
   // it would turn that spec off rather than fail it.
-  it('records the payload version the pins are held against', () => {
+  // A range would reach the pins spec as a version no pin can equal, so it is refused here,
+  // where the message can say that SahajCloud stopped pinning `payload` exactly.
+  it('records one exact payload version for the pins to equal', () => {
     expect(
       record?.payload,
-      'provenance.json records no payload version. `pnpm types:cms` writes one.',
+      `provenance.json records ${record?.payload ?? 'no payload version'}, not one exact version. \`pnpm types:cms\` writes what SahajCloud's package.json declares.`,
     ).toMatch(/^\d+\.\d+\.\d+$/)
   })
 })

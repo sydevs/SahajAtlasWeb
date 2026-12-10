@@ -1,5 +1,5 @@
 {
-  "$comment": "Written by `pnpm types:cms` (scripts/sync-cms-types.mjs). Never edit by hand. `commit` is the SahajCloud commit these files were fetched at. It moves only when a generated file does, so a later commit that changed no type is not recorded. `payload` is exempt and is rewritten on every run, so it may name a later commit than `commit` does.",
+  "$comment": "Written by `pnpm types:cms` (scripts/sync-cms-types.mjs). Never edit by hand. `commit` is the SahajCloud commit these files and this `payload` version were read at. It moves only when one of them does, so a later commit that changed neither is not recorded.",
   "repository": "https://github.com/sydevs/SahajCloud",
   "ref": "refs/heads/main",
   "commit": "092e3cdbb05e69f6a1557c2b00ee55147d9b0e03",
