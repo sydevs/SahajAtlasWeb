@@ -300,9 +300,9 @@ export function homeRegionOf(
 }
 
 /**
- * The world list's own spelling where a home view exists: `{prefix}/world` in path mode,
- * `?atlas=/world` in query mode. Internally the world list is still the route `/`, so no view
- * knows this word.
+ * The world list's own spelling beside an H ({@link homeRouteFor}): `{prefix}/world` in path
+ * mode, `?atlas=/world` in query mode. Internally the world list is still the route `/`, so no
+ * view knows this word.
  */
 export const WORLD_ROUTE = `/${WORLD_SEGMENT}`
 
@@ -531,8 +531,8 @@ export function pathHrefFor(href: string, route: string, prefix: string, home?: 
   try {
     const url = new URL(href)
     const [routePath, routeSearch = ''] = route.split('?')
-    // The pathname holds a route's path and `?atlas=` only its query, so any route on the home
-    // route's path is the bare page, whatever query it carries. With no home view the root is.
+    // Here `?atlas=` holds only the query, so any route on H's path is the bare page whatever
+    // query it carries — unlike `hrefFor`, where a filter on H is written out.
     const bare = route === home || routePath === home || (routePath === '/' && !home)
     const path = bare ? '/' : routePath === '/' ? WORLD_ROUTE : routePath
 
@@ -587,18 +587,14 @@ export function pathHrefFor(href: string, route: string, prefix: string, home?: 
  * audience. Dropping the host's query would break the link on exactly the sites this
  * exists for.
  *
- * **The bare page is one route.** It is the home view H when there is one (the script's
- * `home`, else the client's home region), and the world list when there is none, so
- * writing either leaves the parameter off, and "no parameter" never means two things. The world
- * list beside a home view is `?atlas=/world` (`WORLD_ROUTE`).
+ * **The bare page is one route**: H ({@link homeRouteFor}), or the world list where there is no
+ * H. Writing either leaves the parameter off, so "no parameter" never means two things.
  */
 export function hrefFor(href: string, route: string, home?: string): string {
   try {
     const url = new URL(href)
-    // The parameter holds the whole route here, so only the home view itself is the bare page
-    // (a filter on it is written out), or the world list where there is none, and neither writes
-    // the parameter. The world list beside a home view is `?atlas=/world`, which keeps a query
-    // of its own (`/?days=2`).
+    // The parameter holds the whole route here, so a filter on H is written out rather than
+    // folded into the bare page, and `/world` keeps a query of its own (`/?days=2`).
     const bare = route === home || (route === '/' && !home)
     const world = home && (route === '/' || route.startsWith('/?'))
 

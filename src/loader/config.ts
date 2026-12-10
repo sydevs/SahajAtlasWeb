@@ -77,10 +77,10 @@ export type LoaderConfig = {
    */
   base?: string
   /**
-   * The script's `home` parameter (or its deprecated `atlas` alias), from `resolveRoute` below
-   * rather than read raw: the embed's home view, which the bare page address shows
-   * (`homeRouteFor`). It is fixed per embed. A route in the page's `?atlas=` only says where the
-   * visitor is, which the widget reads off the page itself.
+   * The script's `home` parameter, or its deprecated `atlas` alias — the embed's home view
+   * (`homeRouteFor`), fixed per embed and guarded through `resolveRoute` below rather than read
+   * raw. A route in the page's own `?atlas=` is the visitor's position, not this, and the widget
+   * reads that itself.
    */
   home?: string
   /** The script still spells its home view `atlas=`, which `index.ts` warns about once. */

@@ -32,10 +32,7 @@ export type AtlasRouterProps = {
   mode: RouterMode
   /** Where to boot. Under query routing this is only the fallback when the URL names no route. */
   path: string
-  /**
-   * The embed's home view (H): the script's `home`, else the client's home region where it is
-   * already known. The bare page address shows it, and nothing writes it.
-   */
+  /** The embed's home view (H), `homeRouteFor`'s answer as far as it is known at mount. */
   home?: string
   /**
    * Whether `home` is final at mount. Defaults to true. `false` holds every fold back until

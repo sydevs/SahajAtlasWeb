@@ -24,7 +24,7 @@ export const RoutingContext = createContext<HrefFor>(undefined)
 export const useHrefFor = (): HrefFor => useContext(RoutingContext)
 
 /**
- * The home view (H), which the bare page address shows, and how to hand the router one that arrives late.
+ * The home view (H, `homeRouteFor`), and how to hand the router one that arrives late.
  *
  * `route` is `undefined` with no home view, and in every router that has none to offer: the
  * standalone page, and a story. `adopt` is then a no-op, so a caller never has to ask which.

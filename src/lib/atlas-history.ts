@@ -139,10 +139,7 @@ export type QueryHistoryOptions = {
    * the world list as the bare page, so there the bare page IS the root.
    */
   initialPath: string
-  /**
-   * The home view (H): the script's `home`, else the client's home
-   * region. The URL never spells it out, and the world list takes `/world` while it exists.
-   */
+  /** The home view (H), from `homeRouteFor`. The URL never spells it out. */
   home?: string
   /**
    * Whether `home` is final. It is where the script's `home` outranks any region, and
