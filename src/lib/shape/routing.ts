@@ -156,11 +156,13 @@ export function mountDecision(input: {
   /** `window.location.hash` of the host page. Only an old `#!/…` link is read from it. */
   hash?: string
   /**
-   * The path prefix for `path` routing: the script's `base`, or for a script with none, the
-   * client record's `canonical.embed`.
-   *
-   * `undefined` means neither supplies anything usable. Path mode cannot be honoured without
-   * it — see the fallback below.
+   * The script's `base`, verbatim, checked here with {@link pageBase}. `undefined` means the
+   * script named none, and {@link prefix} stands in.
+   */
+  base?: string
+  /**
+   * The deprecated record-derived prefix (`mountPrefix` over `canonical.embed`), read only where
+   * the script names no `base`. `undefined` means it supplies nothing usable.
    */
   prefix?: string
   /**
@@ -172,7 +174,7 @@ export function mountDecision(input: {
   /** Whether the URL can be written at all. `undefined` means nobody probed — assume it can. */
   urlWritable?: boolean
 }): MountDecision {
-  const { routing, search, pathname, hash, prefix, home, urlWritable } = input
+  const { routing, search, pathname, hash, base, prefix: recordPrefix, home, urlWritable } = input
 
   // ⚠ An old `#!/…` link only fills a URL that names no route of its own. Since #154 the
   // widget keeps the host's fragment while it writes the route, so a fragment beside a
@@ -203,6 +205,19 @@ export function mountDecision(input: {
   if (urlWritable === false) return queryMode('memory')
 
   if (routing !== 'path') return queryMode('query')
+
+  const prefix = base === undefined ? recordPrefix : pageBase(base)
+
+  // A `base` the host sent and we cannot use is named, rather than quietly replaced by the
+  // record's prefix: they asked for something specific, so the console says what was wrong with
+  // the value rather than that the parameter is missing.
+  if (prefix === undefined && base !== undefined) {
+    return queryMode(
+      'query',
+      `routing=path ignored \`base=${base}\`: it is not a plain path such as \`/map\`. ` +
+        'The widget is using query routing instead.',
+    )
+  }
 
   // No usable `base`, and no usable record mount behind it. Every such case gets the same
   // answer: fall back to query, and say so. A routing mode that silently behaves as a

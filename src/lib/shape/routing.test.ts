@@ -334,6 +334,23 @@ describe('mountDecision', () => {
       expect(decision.warning).toMatch(/`base=`/)
     })
 
+    // The script's own declaration outranks the deprecated record-derived prefix.
+    it('mounts under the script base rather than the record prefix', () => {
+      const decision = mountDecision({ ...PATH, base: '/fr/map', pathname: '/fr/map/gb/london' })
+
+      expect(decision).toMatchObject({ mode: 'path', prefix: '/fr/map', path: '/gb/london' })
+    })
+
+    // ⚠ A `base` we cannot use names the VALUE, never the missing parameter above: the host did
+    // send one, and quietly using the record's prefix instead would hide that theirs was ignored.
+    it('names a base it refuses, rather than falling back to the record prefix', () => {
+      const decision = mountDecision({ ...PATH, base: '/map?p=1' })
+
+      expect(decision.mode).toBe('query')
+      expect(decision.warning).toContain('`base=/map?p=1`')
+      expect(decision.warning).toContain('not a plain path')
+    })
+
     // ⚠ #92's blank widget in its second form: react-router renders `null` on a basename miss,
     // silently. We refuse to enter path mode instead, and say which prefix we expected.
     it('falls back to query, loudly, when the page is outside the prefix', () => {

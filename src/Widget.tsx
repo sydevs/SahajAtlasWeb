@@ -29,7 +29,7 @@ import { adoptStyles } from './styles/sheet'
 // this entry's eager graph (`App.tsx` has the measurement).
 import { Spinner } from './components/atoms/Spinner'
 import { ErrorFallback, ResetErrorBoundary } from './components/molecules/Fallbacks'
-import { homeRegionOf, homeRouteFor, mountDecision, mountPrefix, pageBase } from './lib/shape'
+import { homeRegionOf, homeRouteFor, mountDecision, mountPrefix } from './lib/shape'
 
 // This implements the embeddable widget's custom element.
 //
@@ -84,11 +84,9 @@ function AtlasBoot() {
 
   if (config.routing !== 'path' || !config.key) return <Atlas />
 
-  if (config.base !== undefined) {
-    const prefix = pageBase(config.base)
-
-    return <Atlas prefix={prefix} refusedBase={prefix === undefined ? config.base : undefined} />
-  }
+  // Presence, not validity. `mountDecision` reads the value itself and names what was wrong with
+  // one it refuses, as it does for every other unhonourable path config.
+  if (config.base !== undefined) return <Atlas />
 
   return <PathBoot apiKey={config.key} />
 }
@@ -283,14 +281,11 @@ function Atlas({
   prefix,
   region,
   recordRead = false,
-  refusedBase,
 }: {
   prefix?: string
   region?: string
   /** The client record is already in hand, so its home region is final (deprecated path boot). */
   recordRead?: boolean
-  /** A `base` the script sent that is not a plain path, to name in the warning. */
-  refusedBase?: string
 }) {
   // Reads once per render from the boot singleton (`config/embed.ts`), rather than
   // from props. Configuration arrives on the loader's script URL, so it is known
@@ -339,6 +334,7 @@ function Atlas({
       search: window.location.search,
       pathname: window.location.pathname,
       hash: window.location.hash,
+      base: config.base,
       prefix,
       home,
       urlWritable: embed.observed?.urlWritable,
@@ -349,11 +345,7 @@ function Atlas({
   // be honoured — no usable `base`, or a page outside it — says so here, which
   // is the difference between a host discovering their server config is unused and
   // believing it works.
-  const warning =
-    refusedBase !== undefined && mount.current.mode === 'query'
-      ? `routing=path ignored \`base=${refusedBase}\`: it is not a plain path such as \`/map\`. ` +
-        'The widget is using query routing instead.'
-      : mount.current.warning
+  const { warning } = mount.current
 
   useEffect(() => {
     if (warning) reportIntegrationWarning(warning)
