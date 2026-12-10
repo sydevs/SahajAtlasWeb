@@ -10,9 +10,10 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { satisfies } from 'semver'
+import { satisfies, subset } from 'semver'
 import { afterAll, describe, expect, it } from 'vitest'
 
+import { installedHere, lockedEngines } from '../src/test-support/pnpm-lock'
 import { REPO_ROOT, readRepoSource } from '../src/test-support/repo-source'
 
 import { APP_CONFIG, appWorkerName, readPackage } from './_wrangler-config.mjs'
@@ -630,7 +631,8 @@ describe('the Node release every lane installs', () => {
   // the declaration admits and a dependency refuses therefore reds every lane's install, not this.
   // ⚠ One coupling is held elsewhere, because no install can see it: a declaration that merely
   // ADMITS a release the tree refuses installs green until a pin names one, so
-  // `src/config/api/payload-pins.test.ts` holds this one inside `payload`'s own range (#624).
+  // `src/config/api/payload-pins.test.ts` holds this one inside `payload`'s own range (#624) and
+  // the describe below holds it inside every installed package's (#627).
   it('names a release that satisfies the engines.node package.json declares', () => {
     const declared: string = readPackage().engines.node
 
@@ -652,6 +654,45 @@ describe('the Node release every lane installs', () => {
 
     expect([...yaml.matchAll(/^\s*node-version-file: \.node-version$/gm)]).toHaveLength(setups)
     expect([...yaml.matchAll(/^\s*node-version:/gm)]).toHaveLength(0)
+  })
+})
+
+// The assertion above is satisfiability — one release against the declaration — so it cannot see
+// a declaration WIDER than the tree, and the ⚠ above says why no install can either. Before #626
+// this repo's open-ended upper bound admitted Node 25 against seven installed packages, with
+// every gate green (#627).
+// Measured 2026-12-10 on 4 cores: 634 records, 507 installed here; the read, the YAML parse, the
+// count below and all 507 `subset` calls cost about 140 ms, well inside the per-edit budget
+// `docs/testing.md` holds.
+describe('the engines.node this repo declares', () => {
+  const lockfile = readRepoSource('pnpm-lock.yaml')
+  const locked = lockedEngines(lockfile)
+  const installed = locked.filter((entry) => installedHere(entry))
+
+  // A parse that silently dropped entries, or a filter that kept none or skipped none, would
+  // pass the assertion below on nothing. The count comes from a dumber expression than the
+  // parser's, so the two cannot agree by sharing a defect.
+  it('reads every engines.node the lockfile records, and skips only platform packages', () => {
+    const declaring = [...lockfile.matchAll(/^ {4}engines: \{.*\bnode:/gm)].length
+
+    expect(declaring).toBeGreaterThan(0)
+    expect(locked).toHaveLength(declaring)
+    expect(installed.length).toBeGreaterThan(locked.length / 2)
+    expect(locked.length).toBeGreaterThan(installed.length)
+  })
+
+  // Non-widening, never equality: equality would force this declaration to track whichever
+  // dependency is tightest today, forever.
+  it('admits no Node release an installed package refuses', () => {
+    const declared = readPackage().engines.node
+
+    expect(declared, 'package.json declares no engines.node').toBeTruthy()
+
+    expect(
+      installed
+        .filter(({ node }) => !subset(declared, node))
+        .map(({ id, node }) => `${id} ${node}`),
+    ).toEqual([])
   })
 })
 

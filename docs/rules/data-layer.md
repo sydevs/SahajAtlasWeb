@@ -27,9 +27,17 @@ names off both dependency sections so a fourth package cannot slip in with a ran
 included, since `@payloadcms/typescript-plugin` generates against the same producer. It also holds
 this repo's `engines.node` inside `payload`'s own range, read from the lockfile, because
 `engine-strict` fails an install only once a pin NAMES a refused release and never when the
-declaration merely admits one. It does **not** hold the
-version: nothing does, and the contract sync carries generated types rather than the `payload`
-version behind them.
+declaration merely admits one. **It holds the version too since #627**, against the one
+`pnpm types:cms` records in `provenance.json` — so a pin several minors behind SahajCloud is red
+rather than silent, still offline, on two file reads.
+
+⚠ **The lockfile half of that spec is `payload`'s range alone, and a declaration can be wider
+than the rest of the tree.** `scripts/ci-workflows.test.ts` holds the whole of it: every
+`engines.node` the lockfile records, skipping the packages pnpm installs on another platform.
+Before #626 this repo's declaration had been admitting Node 25 against seven installed packages,
+which satisfiability and `engine-strict` both read as healthy. Both specs read those records
+through one reader, `src/test-support/pnpm-lock.ts` — its header says what the two regexes it
+replaced got wrong.
 
 ## Generated types
 
@@ -65,14 +73,19 @@ version behind them.
   through `requestJson`, which nothing type-checks, has no other reader of it. Fix a name the pin
   refuses; never admit it.
 - **`pnpm types:cms` is `scripts/sync-cms-types.mjs`, and it fetches every file at ONE
-  commit.** Fetching each file off the branch name let a push land between two fetches. `pnpm types:cms <branch|tag|40-char-sha>`
+  commit** — the generated types, and SahajCloud's own `package.json` beside them. Fetching each
+  file off the branch name let a push land between two fetches. `pnpm types:cms <branch|tag|40-char-sha>`
   takes another commit, which is how a snapshot is reproduced.
 - **`src/types/payload/provenance.json` records that commit**, with a hash of each
-  generated file. Never edit it by hand. ⚠ It moves only when a generated file does:
-  upstream's branch moves far more often than its types, so a run that finds them unchanged
-  leaves the record naming the older commit, where they were already these.
+  generated file and the `payload` version SahajCloud declared there (#627). Never edit it by
+  hand. ⚠ It moves when one of those facts does, and not for a branch that moved without them:
+  a run that finds them unchanged leaves the record naming the older commit, where they were
+  already these.
   `scripts/sync-cms-types.test.ts` fails on types that no longer match their record, and on a
   missing record.
+- ⚠ **A `payload` bump opens a re-sync pull request even when no type changed** — which is most
+  bumps. That cost is what `scripts/sync-cms-types.mjs`'s header weighs the rule against; it owns
+  the reasoning, this owns the cross-repo consequence.
 - ⚠ **The shared re-sync commits the record only because its list names it.** That job runs
   `pnpm types:cms` and stages only the paths its own list names (sydevs/claude-workflow,
   `loop-config.json`, `contractSync.consumers.SahajAtlasWeb.paths`). The record is listed

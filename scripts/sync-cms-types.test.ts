@@ -6,6 +6,7 @@ import {
   RECORD_FLAG,
   REPOSITORY,
   SOURCES,
+  UPSTREAM_MANIFEST,
   capture,
   commitFromLsRemote,
   describesSnapshot,
@@ -13,6 +14,7 @@ import {
   isCommitSha,
   isRefName,
   parseArgs,
+  payloadVersionFrom,
   provenanceFor,
   rawUrl,
   readProvenance,
@@ -27,6 +29,7 @@ import {
 const MAIN = '4037f5fe009358bdbae7130a0c33521eca572877'
 const OTHER = '27f53951f1c1c5f92b35f60b819a733956e092cc'
 const TAG_OBJECT = 'c4c0a4cd16ee1eef6aef768f1e2dd6bac28cce45'
+const PAYLOAD = '3.94.2'
 
 /** `git ls-remote` output: one `<sha>\t<ref>` per line. */
 const listing = (...refs: [string, string][]) =>
@@ -103,11 +106,14 @@ describe('what the script accepts as an argument', () => {
 describe('where each file is fetched from', () => {
   // Two fetches of a branch name can straddle a push. Every URL carries the one resolved commit.
   it('names the resolved commit in every URL, and no branch', () => {
-    const urls = SOURCES.map(({ upstream }) => rawUrl(MAIN, upstream))
+    const urls = [...SOURCES.map(({ upstream }) => upstream), UPSTREAM_MANIFEST].map((upstream) =>
+      rawUrl(MAIN, upstream),
+    )
 
     expect(urls).toEqual([
       `https://raw.githubusercontent.com/sydevs/SahajCloud/${MAIN}/src/payload-types.ts`,
       `https://raw.githubusercontent.com/sydevs/SahajCloud/${MAIN}/src/collections/Events/endpoints/responseTypes.ts`,
+      `https://raw.githubusercontent.com/sydevs/SahajCloud/${MAIN}/package.json`,
     ])
     expect(urls.join('\n')).not.toMatch(/refs\/heads|\/main\//)
   })
@@ -122,12 +128,46 @@ describe('where each file is fetched from', () => {
   })
 })
 
+describe("the payload version read off SahajCloud's manifest", () => {
+  // SahajCloud declares a `payload` SCRIPT as well as the dependency, so a reader that took the
+  // first match would record `"payload"` and the pins spec would assert against it.
+  it('reads the dependency, not a script of the same name', () => {
+    const manifest = JSON.stringify({
+      scripts: { payload: 'payload' },
+      dependencies: { payload: PAYLOAD },
+    })
+
+    expect(payloadVersionFrom(manifest)).toBe(PAYLOAD)
+  })
+
+  // A range is handed on as written: the pins spec refuses it, where a guess here would pick a
+  // release SahajCloud never resolved.
+  it('hands on whatever the dependency declares', () => {
+    expect(payloadVersionFrom(JSON.stringify({ dependencies: { payload: '^3.94.2' } }))).toBe(
+      '^3.94.2',
+    )
+  })
+
+  it('answers null for a manifest that declares none, or does not parse', () => {
+    expect(payloadVersionFrom(JSON.stringify({ devDependencies: { payload: PAYLOAD } }))).toBeNull()
+    expect(payloadVersionFrom(JSON.stringify({ dependencies: { payload: 3 } }))).toBeNull()
+    expect(payloadVersionFrom(JSON.stringify({}))).toBeNull()
+    expect(payloadVersionFrom('null')).toBeNull()
+    expect(payloadVersionFrom('<!doctype html>')).toBeNull()
+  })
+})
+
 describe('the provenance record', () => {
   const contents = Object.fromEntries(SOURCES.map(({ file }, index) => [file, `// ${index}\n`]))
-  const record = provenanceFor({ ref: DEFAULT_REF, commit: MAIN, contents })
+  const record = provenanceFor({ ref: DEFAULT_REF, commit: MAIN, payload: PAYLOAD, contents })
 
   it('names the repository, what was asked for, and the commit that resolved to', () => {
-    expect(record).toMatchObject({ repository: REPOSITORY, ref: DEFAULT_REF, commit: MAIN })
+    expect(record).toMatchObject({
+      repository: REPOSITORY,
+      ref: DEFAULT_REF,
+      commit: MAIN,
+      payload: PAYLOAD,
+    })
     expect(Object.keys(record.files)).toEqual(SOURCES.map(({ file }) => file))
     expect(record.files['payload-types.ts'].upstream).toBe('src/payload-types.ts')
   })
@@ -182,11 +222,11 @@ describe('the provenance record', () => {
   // would sit untracked in every checkout that ran the contract step, and one committed from
   // there would go stale on the bot's next re-sync.
   it('is not started by a plain run', () => {
-    expect(recordStep({ previous: null, contents, starts: false })).toBe('none')
+    expect(recordStep({ previous: null, contents, payload: PAYLOAD, starts: false })).toBe('none')
   })
 
   it('is started when the run asks for one', () => {
-    expect(recordStep({ previous: null, contents, starts: true })).toBe('write')
+    expect(recordStep({ previous: null, contents, payload: PAYLOAD, starts: true })).toBe('write')
   })
 
   it('is kept while it describes the files, and rewritten once it does not', () => {
@@ -194,11 +234,35 @@ describe('the provenance record', () => {
     const moved = { ...contents, [file]: `${contents[file]}// more\n` }
 
     for (const starts of [false, true]) {
-      expect(recordStep({ previous: record, contents, starts })).toBe('keep')
-      expect(recordStep({ previous: record, contents: moved, starts })).toBe('write')
+      expect(recordStep({ previous: record, contents, payload: PAYLOAD, starts })).toBe('keep')
+      expect(recordStep({ previous: record, contents: moved, payload: PAYLOAD, starts })).toBe(
+        'write',
+      )
       // What an unreadable record is read as.
-      expect(recordStep({ previous: {}, contents, starts })).toBe('write')
+      expect(recordStep({ previous: {}, contents, payload: PAYLOAD, starts })).toBe('write')
     }
+  })
+
+  // The second half of the rule. A payload bump that changed no generated type is the common
+  // case, and on the types alone the recorded version would lag it with every gate green.
+  it('is rewritten when the payload version moved and the files did not', () => {
+    for (const starts of [false, true]) {
+      expect(recordStep({ previous: record, contents, payload: '3.95.0', starts })).toBe('write')
+    }
+
+    // A record predating the field has none to compare, so the first run after it writes one.
+    const { payload: dropped, ...older } = record
+
+    expect(dropped).toBe(PAYLOAD)
+    expect(recordStep({ previous: older, contents, payload: PAYLOAD, starts: false })).toBe('write')
+  })
+
+  // Nothing else would ever carry a reworded `$comment` to a checkout: the record is generated,
+  // so no edit reaches it, and every other field would still match.
+  it('is rewritten when its own comment was reworded', () => {
+    const stale = { ...record, $comment: 'Written by something that has since been reworded.' }
+
+    expect(recordStep({ previous: stale, contents, payload: PAYLOAD, starts: false })).toBe('write')
   })
 })
 
@@ -230,5 +294,16 @@ describe('what is checked in', () => {
       'src/types/payload/ no longer matches its provenance.json. Regenerate both with `pnpm types:cms`, and commit them together.',
     ).toBe(true)
     expect(isCommitSha(record?.commit ?? '')).toBe(true)
+  })
+
+  // `src/config/api/payload-pins.test.ts` asserts the three pins equal this, so a record without
+  // it would turn that spec off rather than fail it.
+  // A range would reach the pins spec as a version no pin can equal, so it is refused here,
+  // where the message can say that SahajCloud stopped pinning `payload` exactly.
+  it('records one exact payload version for the pins to equal', () => {
+    expect(
+      record?.payload,
+      `provenance.json records ${record?.payload ?? 'no payload version'}, not one exact version. \`pnpm types:cms\` writes what SahajCloud's package.json declares.`,
+    ).toMatch(/^\d+\.\d+\.\d+$/)
   })
 })
