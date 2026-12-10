@@ -99,7 +99,7 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
-//   358/359  354.8/356.2  #664  the landing route: the router codec reads and spells a bare page
+//   358/359  354.8/356.2  #666  the landing route: the router codec reads and spells a bare page
 //                           as the home region or script default, and the world list as
 //                           `/world`, +0.3/+0.6 KiB over `main` at 71045ed3, measured at
 //                           354.5/355.6 by CI's Node. Shipped 357.1/358.5, so standalone keeps
