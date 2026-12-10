@@ -2,9 +2,11 @@
 //
 // A DOM because the tracker is an agreement with react-router's own navigation type: a replace
 // settles the landing view, a push ends it, and only a real Router reports which one ran.
+import type { NavigationType, Navigator } from 'react-router'
+
 import { act, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MemoryRouter, useNavigate } from 'react-router'
+import { MemoryRouter, Router, useNavigate } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { useTrackLandingView } from './use-landing-view'
@@ -24,18 +26,40 @@ function Tracker() {
   return null
 }
 
-/** The widget opening on `path`, on a page whose bare address shows the landing route `route`. */
-const boot = (path: string, route?: string, strict = false) => {
-  const tracker = (
-    <LandingRouteContext.Provider value={{ route, adopt: () => {} }}>
-      <MemoryRouter initialEntries={[path]}>
-        <Tracker />
-      </MemoryRouter>
-    </LandingRouteContext.Provider>
+/** The widget on `path`, on a page whose bare address shows the landing route `route`. */
+const tracker = (path: string, route?: string) => (
+  <LandingRouteContext.Provider value={{ route, adopt: () => {} }}>
+    <MemoryRouter initialEntries={[path]}>
+      <Tracker />
+    </MemoryRouter>
+  </LandingRouteContext.Provider>
+)
+
+const boot = (path: string, route?: string, strict = false) =>
+  act(async () =>
+    root.render(strict ? <StrictMode>{tracker(path, route)}</StrictMode> : tracker(path, route)),
   )
 
-  return act(async () => root.render(strict ? <StrictMode>{tracker}</StrictMode> : tracker))
-}
+/**
+ * The router's own state, which moves the landing route and the location in one render, as
+ * `AtlasRouter` does. `MemoryRouter` queues a navigation apart from the context around it.
+ */
+const navigator = { createHref: String, go: () => {}, push: () => {}, replace: () => {} }
+
+const show = (path: string, type: 'POP' | 'REPLACE', route?: string) =>
+  act(async () =>
+    root.render(
+      <LandingRouteContext.Provider value={{ route, adopt: () => {} }}>
+        <Router
+          location={path}
+          navigationType={type as NavigationType}
+          navigator={navigator as unknown as Navigator}
+        >
+          <Tracker />
+        </Router>
+      </LandingRouteContext.Provider>,
+    ),
+  )
 
 const go = (to: string, replace = false) => act(async () => void navigate(to, { replace }))
 
@@ -82,6 +106,31 @@ describe('the landing view', () => {
     await go('/gb/cambridgeshire', true)
 
     expect(landing).toBe('/gb/cambridgeshire')
+  })
+
+  it('is nothing for the world list beside a landing route, which is a visitor’s own link', async () => {
+    await boot('/', '/gb/cambridgeshire')
+
+    expect(landing).toBeNull()
+    await go('/gb', true)
+    expect(landing).toBeNull()
+  })
+
+  it('follows the home region the record names, which moves the first route as it arrives', async () => {
+    await show('/', 'POP')
+    await show('/gb/cambridgeshire', 'REPLACE', '/gb/cambridgeshire')
+
+    expect(landing).toBe('/gb/cambridgeshire')
+  })
+
+  it('lets go of the world list once the record names a home region beside it', async () => {
+    await show('/', 'POP')
+    expect(landing).toBe('/')
+
+    await show('/', 'POP', '/gb/cambridgeshire')
+    expect(landing).toBeNull()
+    await show('/gb', 'REPLACE', '/gb/cambridgeshire')
+    expect(landing).toBeNull()
   })
 
   it('stays put once the visitor moves on, and through any replace after that', async () => {
