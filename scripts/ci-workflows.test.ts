@@ -661,8 +661,9 @@ describe('the Node release every lane installs', () => {
 // a declaration WIDER than the tree, and the ⚠ above says why no install can either. Before #626
 // this repo's open-ended upper bound admitted Node 25 against seven installed packages, with
 // every gate green (#627).
-// Measured 2026-12-10 on 4 cores: 634 records, 507 installed here; the read, the parse, the
-// count below and all 507 `subset` calls cost under 20 ms, against this spec's ~900 ms edit hook.
+// Measured 2026-12-10 on 4 cores: 634 records, 507 installed here; the read, the YAML parse, the
+// count below and all 507 `subset` calls cost about 140 ms, well inside the per-edit budget
+// `docs/testing.md` holds.
 describe('the engines.node this repo declares', () => {
   const lockfile = readRepoSource('pnpm-lock.yaml')
   const locked = lockedEngines(lockfile)

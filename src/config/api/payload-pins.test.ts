@@ -1,7 +1,7 @@
 import { subset } from 'semver'
 import { describe, expect, it } from 'vitest'
 
-import { lockedEngines } from '@/test-support/pnpm-lock'
+import { lockedEngines, lockedPackages } from '@/test-support/pnpm-lock'
 import { readRepoSource } from '@/test-support/repo-source'
 
 /**
@@ -90,12 +90,15 @@ describe('the @payloadcms packages pinned to SahajCloud', () => {
   // Equal declarations are the cause; one resolved copy is the property worth having, since
   // `live-preview-react` depends on `live-preview` at exactly its own version.
   it('resolves one @payloadcms/live-preview in the lockfile', () => {
-    const resolved = [
-      ...readRepoSource('pnpm-lock.yaml').matchAll(/'@payloadcms\/live-preview@([^'(]+)/g),
-    ].map(([, version]) => version)
+    const prefix = '@payloadcms/live-preview@'
 
-    expect(resolved.length).toBeGreaterThan(0)
+    const resolved = Object.keys(lockedPackages(readRepoSource('pnpm-lock.yaml'))).filter((id) =>
+      id.startsWith(prefix),
+    )
 
-    expect([...new Set(resolved)]).toHaveLength(1)
+    expect(
+      resolved,
+      'pnpm-lock.yaml must resolve exactly one @payloadcms/live-preview',
+    ).toHaveLength(1)
   })
 })

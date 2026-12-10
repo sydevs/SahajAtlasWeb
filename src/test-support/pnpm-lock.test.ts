@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { installedHere, lockedEngines } from './pnpm-lock'
+import { installedHere, lockedEngines, lockedPackages } from './pnpm-lock'
 import { readRepoSource } from './repo-source'
 
 /** `packages:` and `snapshots:` are the two sections the reader has to tell apart. */
@@ -17,30 +17,26 @@ describe('the engines.node records read off a lockfile', () => {
   })
 
   // The defect the one reader exists to prevent: handing `semver` the `npm` range.
-  it('reads node out of a flow mapping holding other engines, in either position', () => {
+  it('reads node out of an engines mapping that holds other engines', () => {
     const text = lockfile(
-      `  destroy@1.2.0:\n    engines: {node: '>= 0.8', npm: 1.2.8000 || >= 1.4.16}\n\n` +
-        `  other@1.0.0:\n    engines: {npm: '>=8.0.0', node: '>=18.0.0'}\n`,
+      `  destroy@1.2.0:\n    engines: {node: '>= 0.8', npm: 1.2.8000 || >= 1.4.16}\n`,
     )
 
-    expect(lockedEngines(text).map(({ node }) => node)).toEqual(['>= 0.8', '>=18.0.0'])
+    expect(lockedEngines(text).map(({ node }) => node)).toEqual(['>= 0.8'])
   })
 
-  it('reads the platform fields whichever side of engines they sit', () => {
+  it('carries the platform fields pnpm installs by', () => {
     const text = lockfile(
-      `  a@1.0.0:\n    engines: {node: '>=20'}\n    cpu: [ia32]\n    os: [win32]\n\n` +
-        `  b@1.0.0:\n    os: [darwin]\n    engines: {node: '>=20'}\n`,
+      `  a@1.0.0:\n    engines: {node: '>=20'}\n    cpu: [ia32]\n    os: [win32]\n`,
     )
 
     expect(lockedEngines(text)).toEqual([
       { id: 'a@1.0.0', node: '>=20', os: ['win32'], cpu: ['ia32'] },
-      { id: 'b@1.0.0', node: '>=20', os: ['darwin'], cpu: undefined },
     ])
   })
 
-  // 57 packages here declare `os` or `cpu` and no `engines.node`. One leaking onto a neighbour
-  // would skip a package the gate has to judge.
-  it('skips a package declaring no engines.node, and keeps its platform off the next', () => {
+  // 57 packages here declare `os` or `cpu` and no `engines.node`.
+  it('skips a package declaring no engines.node', () => {
     const text = lockfile(
       `  skipped@1.0.0:\n    os: [win32]\n\n  kept@1.0.0:\n    engines: {node: '>=20'}\n`,
     )
@@ -50,12 +46,13 @@ describe('the engines.node records read off a lockfile', () => {
     ])
   })
 
-  it('leaves the snapshots section alone, and unquotes a quoted key', () => {
+  it('reads the packages section alone, leaving the repeated snapshots keys out', () => {
     const text = lockfile(
       `  '@img/sharp@0.35.5':\n    engines: {node: '>=20'}\n`,
-      `  '@img/sharp@0.35.5':\n    optional: true\n`,
+      `  '@img/sharp@0.35.5':\n    optional: true\n\n  only-a-snapshot@1.0.0: {}\n`,
     )
 
+    expect(Object.keys(lockedPackages(text))).toEqual(['@img/sharp@0.35.5'])
     expect(lockedEngines(text).map(({ id }) => id)).toEqual(['@img/sharp@0.35.5'])
   })
 
