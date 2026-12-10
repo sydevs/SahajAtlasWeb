@@ -57,8 +57,6 @@ const PROVENANCE_FILE = 'provenance.json'
 /** SahajCloud's manifest, read at the same commit for the `payload` version the pins must equal. */
 export const UPSTREAM_MANIFEST = 'package.json'
 
-export const PAYLOAD_DEPENDENCY = 'payload'
-
 export const PROVENANCE_COMMENT =
   'Written by `pnpm types:cms` (scripts/sync-cms-types.mjs). Never edit by hand. `commit` is the SahajCloud commit these files and this `payload` version were read at. It moves only when one of them changes, or when this note is reworded, so a later commit that changed none of them is not recorded.'
 
@@ -161,8 +159,8 @@ export function payloadVersionFrom(text) {
     return null
   }
 
-  const version = /** @type {{ dependencies?: Record<string, unknown> }} */ (manifest)
-    ?.dependencies?.[PAYLOAD_DEPENDENCY]
+  const version = /** @type {{ dependencies?: Record<string, unknown> }} */ (manifest)?.dependencies
+    ?.payload
 
   return typeof version === 'string' ? version : null
 }
@@ -327,7 +325,7 @@ function main() {
   const payload =
     payloadVersionFrom(fetchAt(UPSTREAM_MANIFEST).toString('utf8')) ||
     fail(
-      `${UPSTREAM_MANIFEST} at ${commit} declares no \`${PAYLOAD_DEPENDENCY}\` dependency. Nothing was written.`,
+      `${UPSTREAM_MANIFEST} at ${commit} declares no \`payload\` dependency. Nothing was written.`,
     )
 
   mkdirSync(TYPES_DIR, { recursive: true })
@@ -381,7 +379,7 @@ function main() {
     ),
   )
   console.log(
-    `[types:cms] Wrote ${SOURCES.length} files from ${commit} (${ref}), with ${PAYLOAD_DEPENDENCY}@${payload}.`,
+    `[types:cms] Wrote ${SOURCES.length} files from ${commit} (${ref}), with payload@${payload}.`,
   )
 }
 
