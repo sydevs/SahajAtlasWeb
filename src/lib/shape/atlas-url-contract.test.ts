@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest'
 
 import contract from './atlas-url-contract.json'
 
-import { ROUTE_PARAM, pathHrefFor, routeFromParam, routeFromPathname } from '@/lib/shape/routing'
+import { safePath } from '@/lib/shape/path'
+import {
+  ROUTE_PARAM,
+  WORLD_ROUTE,
+  hrefFor,
+  pathHrefFor,
+  routeFromParam,
+  routeFromPathname,
+  spellingToRoute,
+} from '@/lib/shape/routing'
 
 /**
  * The shared canonical-URL contract — SahajCloud composes these URLs, we take them apart again.
@@ -33,7 +42,7 @@ import { ROUTE_PARAM, pathHrefFor, routeFromParam, routeFromPathname } from '@/l
 
 type Case = {
   name: string
-  target: { origin: string; mount: string; routing: 'query' | 'path' }
+  target: { origin: string; mount: string; routing: 'query' | 'path'; landing?: string }
   webPath: string
   expected: string | null
 }
@@ -41,6 +50,13 @@ type Case = {
 const cases = contract.cases as Case[]
 const emitted = cases.filter((c) => c.expected !== null)
 const refused = cases.filter((c) => c.expected === null)
+const EMITTED = emitted.length
+
+/**
+ * The landing route the widget would hold for a target. It arrives through the loader's
+ * `safeLoaderPath`, so a value that is not a path is no landing route, as the contract says.
+ */
+const landingOf = (target: Case['target']) => safePath(target.landing)
 
 /** The prefix the widget would hold for a target — the mount, minus a trailing slash. */
 const prefixFor = (mount: string) => mount.replace(/\/+$/, '')
@@ -49,7 +65,7 @@ describe('the shared atlas-url-contract fixture', () => {
   it('is the version this repo was written against', () => {
     // A bump means SahajCloud changed the shape of a canonical URL. That is not a merge conflict to
     // resolve — it is a behaviour change to read before re-pinning.
-    expect(contract.version).toBe(2)
+    expect(contract.version).toBe(3)
   })
 
   it('describes a slug as Unicode letters, so it must compile with the `u` flag', () => {
@@ -63,7 +79,11 @@ describe('the shared atlas-url-contract fixture', () => {
     expect(slug.test('/Bg/софия')).toBe(false)
     expect(slug.test('/bg/%D1%81')).toBe(false)
 
-    for (const { webPath } of emitted) expect(webPath).toMatch(slug)
+    for (const { webPath } of emitted) if (webPath !== '/') expect(webPath).toMatch(slug)
+  })
+
+  it('agrees with us about the world list’s spelling', () => {
+    expect(contract.worldRoute).toBe(WORLD_ROUTE)
   })
 
   it('agrees with us about the parameter name', () => {
@@ -71,7 +91,7 @@ describe('the shared atlas-url-contract fixture', () => {
   })
 
   it('still carries every case', () => {
-    expect(emitted).toHaveLength(15)
+    expect(emitted).toHaveLength(EMITTED)
     expect(refused).toHaveLength(8)
   })
 })
@@ -87,10 +107,12 @@ describe('parsing a canonical URL back into a route', () => {
 
   it.each(queryCases.map((c) => [c.name, c] as const))(
     'query: %s',
-    (_name, { expected, webPath }) => {
+    (_name, { expected, webPath, target }) => {
       // Exactly what the widget does on a cold load: read the parameter off the page's own URL.
       // `routeFromParam` runs it through `safePath`, which is where the percent-encoded form died.
-      expect(routeFromParam(new URL(expected!).search)).toBe(webPath)
+      expect(
+        spellingToRoute(routeFromParam(new URL(expected!).search), landingOf(target)).route ?? '/',
+      ).toBe(webPath)
     },
   )
 
@@ -99,7 +121,10 @@ describe('parsing a canonical URL back into a route', () => {
     (_name, { expected, webPath, target }) => {
       const url = new URL(expected!)
 
-      expect(routeFromPathname(url.pathname, prefixFor(target.mount))).toBe(webPath)
+      const spelled = routeFromPathname(url.pathname, prefixFor(target.mount))
+
+      // The bare page is the landing route when the target has one, and the world list when not.
+      expect(spellingToRoute(spelled, landingOf(target)).route ?? '/').toBe(webPath)
     },
   )
 })
@@ -115,7 +140,23 @@ describe('composing the same URL from our side', () => {
     (_name, { expected, webPath, target }) => {
       const page = `${target.origin.replace(/\/+$/, '')}${target.mount}`
 
-      expect(pathHrefFor(page, webPath, prefixFor(target.mount))).toBe(expected)
+      expect(pathHrefFor(page, webPath, prefixFor(target.mount), landingOf(target))).toBe(expected)
+    },
+  )
+})
+
+describe('composing the same URL in query routing', () => {
+  // The page a query-routed host serves IS its mount, so the widget composes onto it as it does
+  // on a visitor's first click. Only the cases that carry a landing route or the world list are
+  // new in version 3, but every query case is composed, so the two cannot drift apart.
+  const queryCases = emitted.filter((c) => c.target.routing === 'query')
+
+  it.each(queryCases.map((c) => [c.name, c] as const))(
+    'query: %s',
+    (_name, { expected, webPath, target }) => {
+      const page = `${target.origin.replace(/\/+$/, '')}${target.mount}`
+
+      expect(hrefFor(page, webPath, landingOf(target))).toBe(expected)
     },
   )
 })

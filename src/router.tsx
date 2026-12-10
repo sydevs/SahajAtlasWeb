@@ -5,7 +5,7 @@ import type { RouterMode } from './lib/shape/routing'
 import { Router } from 'react-router'
 import { useLayoutEffect, useMemo, useState } from 'react'
 
-import { RoutingContext } from './config/routing'
+import { LandingContext, RoutingContext } from './config/routing'
 import { createQueryHistory, pathShape, queryShape } from './lib/atlas-history'
 import { hrefFor, pathHrefFor } from './lib/shape/routing'
 
@@ -33,6 +33,11 @@ export type AtlasRouterProps = {
   mode: RouterMode
   /** Where to boot. Under query routing this is only the fallback when the URL names no route. */
   path: string
+  /**
+   * The route the bare page names (L): the script's `atlas` default, else the client's home
+   * region where it is already known. The page's own address shows it and nothing writes it.
+   */
+  landing?: string
   /** The path prefix, required when `mode === 'path'` and meaningless otherwise. */
   prefix?: string
   children: ReactNode
@@ -49,7 +54,13 @@ function useHistoryState(history: AtlasHistory) {
   return state
 }
 
-export default function AtlasRouter({ mode, path, prefix = '', children }: AtlasRouterProps) {
+export default function AtlasRouter({
+  mode,
+  path,
+  landing,
+  prefix = '',
+  children,
+}: AtlasRouterProps) {
   // Built once. A history recreated on re-render would reset the visitor to `path` every time the
   // locale changed — the failure the old `mount` ref existed to prevent, in a new place.
   // `path` is deliberately not a dependency: it is the boot route, and re-reading it would reset
@@ -57,6 +68,9 @@ export default function AtlasRouter({ mode, path, prefix = '', children }: Atlas
   const [history] = useState(() =>
     createQueryHistory({
       initialPath: path,
+      landing,
+      // Query mode mounts before the record, so with no script default the region is still to come.
+      settled: mode === 'path' || landing !== undefined,
       shape: mode === 'path' ? pathShape(prefix) : queryShape,
     }),
   )
@@ -68,16 +82,27 @@ export default function AtlasRouter({ mode, path, prefix = '', children }: Atlas
   // (WordPress permalinks, an analytics param) is reflected in the next link we hand out.
   const resolve = useMemo(() => {
     if (mode === 'memory') return undefined
-    if (mode === 'path') return (route: string) => pathHrefFor(window.location.href, route, prefix)
+    // The landing route is read live, as the page's URL is: the region arrives after mount.
+    if (mode === 'path')
+      return (route: string) => pathHrefFor(window.location.href, route, prefix, history.landing)
 
-    return (route: string) => hrefFor(window.location.href, route)
-  }, [mode, prefix])
+    return (route: string) => hrefFor(window.location.href, route, history.landing)
+  }, [mode, prefix, history])
+
+  // A new object per render is deliberate: `adoptLanding` re-renders the tree, and the links it
+  // changes are read from this live.
+  const landingControl = {
+    route: history.landing,
+    adopt: history.adoptLanding,
+  }
 
   return (
     <RoutingContext.Provider value={resolve}>
-      <Router location={location} navigationType={action} navigator={history}>
-        {children}
-      </Router>
+      <LandingContext.Provider value={landingControl}>
+        <Router location={location} navigationType={action} navigator={history}>
+          {children}
+        </Router>
+      </LandingContext.Provider>
     </RoutingContext.Provider>
   )
 }

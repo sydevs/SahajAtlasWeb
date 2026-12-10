@@ -22,6 +22,7 @@ describe('parseConfig', () => {
       theme: 'dark',
       routing: 'path',
       route: '/gb/london',
+      defaultRoute: '/gb/london',
       routeFromPage: false,
       filters: 'panel',
     })
@@ -137,6 +138,12 @@ describe('parseConfig', () => {
 
       expect(config).toMatchObject({ route: '/gb', routeFromPage: true })
     })
+
+    it('keeps the script default beside a page route, since the bare page shows it', () => {
+      const config = parseConfig('https://atlas.example/auto.js?key=k&atlas=/nl', '?atlas=/gb')
+
+      expect(config).toMatchObject({ route: '/gb', defaultRoute: '/nl' })
+    })
   })
 
   describe('routing', () => {
@@ -197,6 +204,7 @@ describe('resolveRoute', () => {
     it('is a deep link when the page carries no ?atlas=', () => {
       expect(resolveRoute('/nl', '', '#!/gb/london')).toEqual({
         route: '/gb/london',
+        defaultRoute: '/nl',
         fromPage: true,
       })
       expect(resolveRoute('/nl', '', '#/!/gb/london').route).toBe('/gb/london')
@@ -207,9 +215,21 @@ describe('resolveRoute', () => {
     })
 
     it('is not a deep link when the guard refuses it, or for a host’s own anchor', () => {
-      expect(resolveRoute('/nl', '', '#!//evil.example')).toEqual({ route: '/nl', fromPage: false })
-      expect(resolveRoute('/nl', '', '#respond')).toEqual({ route: '/nl', fromPage: false })
-      expect(resolveRoute('/nl', '', '#/!/')).toEqual({ route: '/nl', fromPage: false })
+      expect(resolveRoute('/nl', '', '#!//evil.example')).toEqual({
+        route: '/nl',
+        defaultRoute: '/nl',
+        fromPage: false,
+      })
+      expect(resolveRoute('/nl', '', '#respond')).toEqual({
+        route: '/nl',
+        defaultRoute: '/nl',
+        fromPage: false,
+      })
+      expect(resolveRoute('/nl', '', '#/!/')).toEqual({
+        route: '/nl',
+        defaultRoute: '/nl',
+        fromPage: false,
+      })
     })
 
     it('reaches it through parseConfig', () => {

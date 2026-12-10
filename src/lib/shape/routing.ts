@@ -162,12 +162,16 @@ export function mountDecision(input: {
    * cannot be honoured without it — see the fallback below.
    */
   prefix?: string
-  /** The embed's default route, already resolved by the loader (page wins over script). */
-  route?: string
+  /**
+   * The landing route L (`landingRouteFor`): the page's own address shows it, with nothing
+   * appended. Where the home region is not known yet it is the script's `atlas` default alone,
+   * and the router adopts the region when the record arrives (`adoptLanding`).
+   */
+  landing?: string
   /** Whether the URL can be written at all. `undefined` means nobody probed — assume it can. */
   urlWritable?: boolean
 }): MountDecision {
-  const { routing, search, pathname, hash, prefix, route, urlWritable } = input
+  const { routing, search, pathname, hash, prefix, landing, urlWritable } = input
 
   // ⚠ An old `#!/…` link only fills a URL that names no route of its own. Since #154 the
   // widget keeps the host's fragment while it writes the route, so a fragment beside a
@@ -175,18 +179,19 @@ export function mountDecision(input: {
   const legacyRoute = routeFromLegacyFragment(hash)
 
   // A route already in the page's URL always wins. That visitor deep-linked, or
-  // followed a shared link. The embed's default is only ever an answer to "nobody
-  // asked for anything".
-  const pageRoute = routeFromParam(search) ?? legacyRoute
+  // followed a shared link. The landing route is only ever an answer to "nobody asked for
+  // anything", which is what the bare page says, and a spelled-out landing route or `/world` is
+  // read back to the route it names (`spellingToRoute`).
+  const pageRoute = spellingToRoute(routeFromParam(search) ?? legacyRoute, landing).route
 
   // Every outcome but path mode makes the same decision: boot at the page's route, or
-  // the embed's default, with the route in `?atlas=`. Only `mode`, and whether we owe
+  // the landing route, with the route in `?atlas=`. Only `mode`, and whether we owe
   // the host an explanation, vary. Memory is included deliberately. It is a
   // degradation of the query shape, which is why it reports `routing: 'query'`.
   // Saying that once here beats repeating it at each return.
   const queryMode = (mode: 'query' | 'memory', warning?: string): MountDecision => ({
     mode,
-    path: pageRoute ?? route ?? '/',
+    path: pageRoute ?? '/',
     routing: 'query',
     warning,
   })
@@ -224,46 +229,118 @@ export function mountDecision(input: {
     )
   }
 
-  // In path mode the pathname is the route, so it always came from the page. There is
-  // no "nobody asked" state that falls back to a configured default — the prefix root IS
-  // the root view, with no other URL. The script's `atlas` default reaches it another way:
-  // as the home route, below.
+  // In path mode the pathname is the route, so it always came from the page. The prefix root
+  // is the bare page, which reads as the landing route when there is one (`spellingToRoute`),
+  // and as the world list when there is not.
   const pathRoute = fromPath === '/' && legacyRoute ? legacyRoute : fromPath
 
-  return { mode: 'path', path: pathRoute, routing: 'path', prefix }
+  return {
+    mode: 'path',
+    path: spellingToRoute(pathRoute, landing).route ?? '/',
+    routing: 'path',
+    prefix,
+  }
 }
 
 /**
- * Where the interface goes the first time it opens on the root view, or `undefined` to stay.
+ * The route the page's own address shows (L): the script's `atlas` default, else the client
+ * record's home region, else none (#1384).
  *
- * The client record's home region has always done this, from `FullInterface`. In path mode the
- * script's `atlas` default does it too, and outranks the region: the host chose it for this page,
- * and `mountDecision` cannot honour it at boot, because the prefix root already names the root
- * view. So a host on `routing=path` that sets `atlas=/gb` gets `/gb` the way query mode gets it,
- * down to Back: the move is a replace, which the landing tracker follows
- * (`useTrackLandingView`), so `/gb` is the view the host opened the widget on, and nothing climbs
- * out of it.
+ * The bare page IS this route. Nothing is written to the address to open on it, in either
+ * routing mode, and the world list, which would otherwise be the bare page, is spelled
+ * {@link WORLD_ROUTE} instead. `/` and `/world` name the world list, so neither can be a landing
+ * route: a host that sets one gets its home region, as it always has.
  *
- * In query mode the default was already the boot route, so the interface never opens on the root
- * because of it, and only the region applies. A route that came from the page is a visitor's
- * choice, never a default.
+ * The record arrives after the widget mounts in query mode, so the router adopts the region then
+ * (`AtlasHistory.adoptLanding`). Path mode waits for the record, and knows both at mount.
  */
-export function homePathFor({
-  routing,
+export function landingRouteFor({
   route,
-  routeFromPage,
   region,
 }: {
-  routing: 'query' | 'path'
+  /** The script's `atlas` default. */
   route?: string
-  routeFromPage: boolean
+  /** The client record's home region, as its `webPath`. */
   region?: string
 }): string | undefined {
-  const start = routing === 'path' && !routeFromPage ? route : undefined
+  const usable = (value?: string) =>
+    value && value !== '/' && splitRoute(value).path !== WORLD_ROUTE ? value : undefined
 
-  return (
-    (start && start !== '/' ? start : undefined) ?? (region && region !== '/' ? region : undefined)
-  )
+  return usable(route) ?? usable(region)
+}
+
+/** The client record's home region as a route, or `undefined` for none, or one that is not safe. */
+export function homeRegionOf(
+  client:
+    | {
+        region?: number | null | { webPath?: string | null }
+      }
+    | null
+    | undefined,
+): string | undefined {
+  const region = client?.region
+
+  return (region && typeof region === 'object' && safePath(region.webPath)) || undefined
+}
+
+/**
+ * The world list's own spelling where a landing route exists: `{prefix}/world` in path mode,
+ * `?atlas=/world` in query mode. Internally the world list is still the route `/`, so no view
+ * knows this word. `world` is in `RESERVED_SLUGS`, so no region can take it.
+ */
+export const WORLD_ROUTE = '/world'
+
+const splitRoute = (route: string) => {
+  const at = route.indexOf('?')
+
+  return at < 0 ? { path: route, query: '' } : { path: route.slice(0, at), query: route.slice(at) }
+}
+
+/**
+ * Reads a route as the URL spells it, into the route it names, given the landing route L.
+ *
+ * - No route in the URL, or the root: the bare page, which is L, else the world list.
+ * - {@link WORLD_ROUTE}: the world list. Without a landing route it is not a spelling the widget
+ *   writes, so it reads as the root and `alias` asks the caller to write the bare page back.
+ * - L spelled out (`?atlas=/nl`, `{prefix}/nl`): L, with `alias`, so an old link is replaced by
+ *   the bare page.
+ *
+ * `alias` only says the SPELLING is not the canonical one. The caller still compares the
+ * canonical URL with the current one before it writes, so a page already canonical is never
+ * written. A query on the URL's route is kept, over L's own path.
+ */
+export function spellingToRoute(
+  spelled: string | undefined,
+  landing: string | undefined,
+): { route: string | undefined; alias: boolean } {
+  if (spelled === undefined) return { route: landing, alias: false }
+
+  const { path, query } = splitRoute(spelled)
+  const landingPath = landing === undefined ? undefined : splitRoute(landing).path
+
+  if (path === '/') {
+    return {
+      route: query && landingPath ? `${landingPath}${query}` : (landing ?? spelled),
+      alias: true,
+    }
+  }
+
+  if (path === WORLD_ROUTE) return { route: `/${query}`, alias: landing === undefined }
+
+  return { route: spelled, alias: landingPath !== undefined && path === landingPath }
+}
+
+/**
+ * Whether `route` is the one the bare page names. In query mode the parameter holds the whole
+ * route, so only L itself is bare. In path mode the pathname holds the path and `?atlas=` only
+ * the query, so any route on L's path is, whatever query it carries, unless L carries a query of
+ * its own, which only the same route names.
+ */
+const isLanding = (route: string, landing: string | undefined, queryRides: boolean) => {
+  if (landing === undefined) return false
+  if (route === landing) return true
+
+  return queryRides && !landing.includes('?') && splitRoute(route).path === landing
 }
 
 /**
@@ -412,12 +489,23 @@ function queryFromParam(search: string | null | undefined): string | undefined {
  * difference is that the route's path goes in the pathname, leaving `?atlas=` to
  * carry its query — see {@link queryFromParam}.
  */
-export function pathHrefFor(href: string, route: string, prefix: string): string {
+export function pathHrefFor(href: string, route: string, prefix: string, landing?: string): string {
   try {
     const url = new URL(href)
     const [routePath, routeSearch = ''] = route.split('?')
+    const bare = isLanding(route, landing, true)
+    // With a landing route the world list is `/world` and the bare page is the landing route.
+    // Without one the root is the bare page.
+    const path = bare ? '/' : routePath === '/' && landing !== undefined ? WORLD_ROUTE : routePath
+    const onMount = url.pathname === prefix || url.pathname === `${prefix}/`
 
-    url.pathname = `${prefix}${routePath === '/' && prefix !== '' ? '' : routePath}`
+    // ⚠ A bare page keeps the mount's own trailing slash: the host serves `/locatelessons/` and
+    // `/locatelessons` as the one page, and the address the visitor is on is the one to leave.
+    if (path === '/' && prefix !== '') {
+      if (!onMount) url.pathname = prefix
+    } else {
+      url.pathname = `${prefix}${path}`
+    }
 
     // ⚠ This confines the result, because `safePath` does not do that on its own. It
     // only inspects the first two characters, so a CMS-authored `webPath` of
@@ -462,13 +550,24 @@ export function pathHrefFor(href: string, route: string, prefix: string): string
  * audience. Dropping the host's query would break the link on exactly the sites this
  * exists for.
  *
- * The parameter is written even for the root route. Omitting it there would make "no
- * parameter" mean two different things: the embed's default route, and the root. The
- * reader would have no way to tell which.
+ * **The bare page is one route.** It is the landing route L when there is one (the script's
+ * `atlas` default, else the client's home region), and the world list when there is none, so
+ * writing either leaves the parameter off, and "no parameter" never means two things. The world
+ * list beside a landing route is `?atlas=/world` (`WORLD_ROUTE`).
  */
-export function hrefFor(href: string, route: string): string {
+export function hrefFor(href: string, route: string, landing?: string): string {
   try {
     const url = new URL(href)
+
+    // The bare page is the landing route, or the world list where there is none, so neither
+    // writes the parameter. The world list beside a landing route is `?atlas=/world`.
+    if (isLanding(route, landing, false) || (route === '/' && landing === undefined)) {
+      url.search = searchWithout(url.search, ROUTE_PARAM)
+
+      return url.toString()
+    }
+
+    if (route === '/') route = WORLD_ROUTE
 
     // ⚠ This must answer a URL even where the route it writes is already the one on
     // screen, which is the commonest case in the app: it feeds `createHref` for every

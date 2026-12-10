@@ -13,11 +13,12 @@ import { BrandTheme } from './config/theme/BrandTheme'
 import { THEME_COLOR } from './config/theme/theme-color'
 import { useTheme } from './hooks/use-theme'
 
-import { homePathFor, pageLocaleOverride, safePath } from '@/lib/shape'
+import { homeRegionOf, landingRouteFor, pageLocaleOverride } from '@/lib/shape'
 import { atlasError, reportInternalError } from '@/lib/report'
 import { clearReadiness } from '@/lib/readiness'
 import { announceEmbed } from '@/lib/embed-announce'
 import embed from '@/config/embed'
+import { useLanding } from '@/config/routing'
 // ⚠ By folder path, NOT the `@/components/molecules` barrel, for the reason below: through the
 // barrel these three bring every molecule the interface renders into the eager graph, 30.9 KiB gz.
 import {
@@ -286,17 +287,17 @@ function AppShell({
   const { theme } = useTheme()
   const clientLoaded = !!client
 
-  // Where the interface goes when it first opens on the root view: a path-mode host's
-  // `atlas` default, else the client record's home region (`homePathFor`). The redirect
-  // that consumes it is `useInterfaceBoot`'s, in the interface chunk.
-  const homePath = homePathFor({
-    routing,
-    route: embed.config.route,
-    routeFromPage: embed.config.routeFromPage,
-    region:
-      (client?.region && typeof client.region === 'object' && safePath(client.region.webPath)) ||
-      undefined,
-  })
+  // The route the page's own address shows: the script's `atlas` default, else the client record's
+  // home region. Path mode knew it at mount (`Widget.tsx`). Query mode mounts before the record,
+  // so the router adopts the region here, as a replace that writes no address and adds no history
+  // entry. A layout effect, so the swap lands before the first paint: the drawer is held behind
+  // `ClientGate` until the record is in, so the world list is never drawn and then left.
+  const { adopt } = useLanding()
+
+  useLayoutEffect(() => {
+    if (!client) return
+    adopt(landingRouteFor({ route: embed.config.defaultRoute, region: homeRegionOf(client) }))
+  }, [adopt, client])
 
   /**
    * Attests that the widget booted, and tells SahajCloud what it found (#153).
@@ -410,17 +411,9 @@ function AppShell({
       )}
       <Suspense fallback={<StandIn fillsWindow={!inline} />}>
         {inline ? (
-          <InlineEmbedView
-            clientLoaded={clientLoaded}
-            homePath={homePath}
-            primaryDomain={primaryDomain}
-          />
+          <InlineEmbedView primaryDomain={primaryDomain} />
         ) : (
-          <FullInterface
-            clientLoaded={clientLoaded}
-            homePath={homePath}
-            primaryDomain={primaryDomain}
-          />
+          <FullInterface primaryDomain={primaryDomain} />
         )}
       </Suspense>
     </WidgetModeContext.Provider>

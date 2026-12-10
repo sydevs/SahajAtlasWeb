@@ -29,7 +29,7 @@ import { adoptStyles } from './styles/sheet'
 // this entry's eager graph (`App.tsx` has the measurement).
 import { Spinner } from './components/atoms/Spinner'
 import { ErrorFallback, ResetErrorBoundary } from './components/molecules/Fallbacks'
-import { mountDecision, mountPrefix } from './lib/shape'
+import { homeRegionOf, landingRouteFor, mountDecision, mountPrefix } from './lib/shape'
 
 // This implements the embeddable widget's custom element.
 //
@@ -118,7 +118,7 @@ function AtlasBoot() {
 function PathBoot({ apiKey }: { apiKey: string }) {
   // `undefined` means "not answered yet". `{ value: undefined }` means "answered: no
   // usable prefix", which is a real answer and must not be mistaken for still waiting.
-  const [resolved, setResolved] = useState<{ value?: string }>()
+  const [resolved, setResolved] = useState<{ value?: string; region?: string }>()
 
   // ⚠ **Path mode warms the language reads HERE, not only in `App`** (#198). This
   // component reads `clients/me` above `App`, so in path mode the whole widget waits
@@ -137,7 +137,7 @@ function PathBoot({ apiKey }: { apiKey: string }) {
     api.warmTranslations(bootLocale(window.location.search, embed.config.locale))
   }, [apiKey])
 
-  if (resolved) return <Atlas prefix={resolved.value} />
+  if (resolved) return <Atlas prefix={resolved.value} region={resolved.region} />
 
   return (
     /* Its OWN provider, over the same module-singleton client `Providers` uses — the
@@ -247,17 +247,18 @@ function PathPrefix({
   onResolved,
 }: {
   apiKey: string
-  onResolved: (resolved: { value?: string }) => void
+  onResolved: (resolved: { value?: string; region?: string }) => void
 }) {
   const { data: client } = useSuspenseQuery(clientQuery(apiKey))
   const value = mountPrefix(client.canonical?.embed, window.location.host)
+  const region = homeRegionOf(client)
 
   // An effect, not a render-body call: setting a parent's state during render is a
   // React error, and this component's whole job is to hand its answer upward and
   // unmount.
   useEffect(() => {
-    onResolved({ value })
-  }, [value, onResolved])
+    onResolved({ value, region })
+  }, [value, region, onResolved])
 
   return null
 }
@@ -267,7 +268,7 @@ function publishThemeRoot(element: HTMLDivElement | null) {
   bindThemeRoot(element, themeSetting(embed.config.theme))
 }
 
-function Atlas({ prefix }: { prefix?: string }) {
+function Atlas({ prefix, region }: { prefix?: string; region?: string }) {
   // Reads once per render from the boot singleton (`config/embed.ts`), rather than
   // from props. Configuration arrives on the loader's script URL, so it is known
   // before this element exists, and there is nothing for the element to observe —
@@ -304,6 +305,11 @@ function Atlas({ prefix }: { prefix?: string }) {
   // this is a pure read of the URL plus the config — it writes nothing.
   const mount = useRef<MountDecision>(undefined)
 
+  // The route the page's own address shows. Path mode has the record by now, so it knows the
+  // home region too. Query mode mounts before the record, so it starts with the script's default
+  // and `App` hands the router the region when the record arrives (`adoptLanding`).
+  const landing = landingRouteFor({ route: config.defaultRoute, region })
+
   if (!mount.current) {
     mount.current = mountDecision({
       routing: config.routing,
@@ -311,7 +317,7 @@ function Atlas({ prefix }: { prefix?: string }) {
       pathname: window.location.pathname,
       hash: window.location.hash,
       prefix,
-      route: config.route,
+      landing,
       urlWritable: embed.observed?.urlWritable,
     })
   }
@@ -408,7 +414,12 @@ function Atlas({ prefix }: { prefix?: string }) {
   // This never switches after the first render — `mount` is a ref — so it cannot
   // remount the tree mid-session.
   return (
-    <AtlasRouter mode={mount.current.mode} path={mount.current.path} prefix={mount.current.prefix}>
+    <AtlasRouter
+      landing={landing}
+      mode={mount.current.mode}
+      path={mount.current.path}
+      prefix={mount.current.prefix}
+    >
       {atlas}
     </AtlasRouter>
   )

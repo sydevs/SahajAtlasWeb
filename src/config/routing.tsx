@@ -22,3 +22,18 @@ export const RoutingContext = createContext<HrefFor>(undefined)
  * A second reading is how `linkable` and the address bar drifted apart in the first place. See #115.
  */
 export const useHrefFor = (): HrefFor => useContext(RoutingContext)
+
+/**
+ * The route the page's own address shows (L), and how to hand the router one that arrives late.
+ *
+ * `route` is `undefined` with no landing route, and in every router that has none to offer: the
+ * standalone page, and a story. `adopt` is then a no-op, so a caller never has to ask which.
+ */
+export type LandingControl = {
+  route: string | undefined
+  adopt: (route: string | undefined) => void
+}
+
+export const LandingContext = createContext<LandingControl>({ route: undefined, adopt: () => {} })
+
+export const useLanding = (): LandingControl => useContext(LandingContext)

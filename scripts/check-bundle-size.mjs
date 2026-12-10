@@ -187,9 +187,9 @@ import { annotate, report } from './_ci-output.mjs'
 // glyphs cost less than the hand-drawn path data they replaced. A swap that
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
-  standalone: 357,
-  loader: 3.6,
-  embed: 358,
+  standalone: 358,
+  loader: 3.7,
+  embed: 359,
 }
 
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph,

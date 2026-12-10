@@ -11,6 +11,7 @@ import {
   routeFromParam,
   routeFromPathname,
   routeToParam,
+  spellingToRoute,
 } from './shape/routing'
 
 /**
@@ -39,6 +40,16 @@ export type AtlasHistory = Navigator & {
   readonly action: NavigationType
   readonly location: Location
   createURL(to: To): URL
+  /** The route the bare page names (L), which the shape reads and writes against. */
+  readonly landing: string | undefined
+  /**
+   * Adopts the landing route once the client record has answered: its home region, in query mode,
+   * where the widget mounts before the record does. Called with `undefined` for a record with no
+   * home region, which settles the route as none. Where the visitor has
+   * not moved, the location becomes what the page now names, as a replace that writes no URL
+   * entry, and an old spelling of it is replaced by the bare page.
+   */
+  adoptLanding(landing: string | undefined): void
   listen(fn: (update: { action: NavigationType; location: Location }) => void): () => void
 }
 
@@ -81,16 +92,20 @@ function toLocation(route: string, state: AtlasState): Location {
  * differ. So those two functions are the seam, instead of a second history.
  */
 export type RouteShape = {
-  /** The route currently in the URL, or `undefined` when this URL names none. */
-  read(win: Window): string | undefined
+  /**
+   * The route the URL names, read against the landing route `landing` (the bare page IS it), or
+   * `undefined` when this URL names none and there is no landing route. `alias` says the URL
+   * spells a route in a form `href` would not write, so the caller replaces it.
+   */
+  read(win: Window, landing: string | undefined): { route: string | undefined; alias: boolean }
   /** The absolute URL that would carry `route`. */
-  href(win: Window, route: string): string
+  href(win: Window, route: string, landing: string | undefined): string
 }
 
 /** `?atlas=/gb/london` on the host's own page — the default. */
 export const queryShape: RouteShape = {
-  read: (win) => routeFromParam(win.location.search),
-  href: (win, route) => hrefFor(win.location.href, route),
+  read: (win, landing) => spellingToRoute(routeFromParam(win.location.search), landing),
+  href: (win, route, landing) => hrefFor(win.location.href, route, landing),
 }
 
 /**
@@ -102,8 +117,14 @@ export const queryShape: RouteShape = {
  * from under us afterwards.
  */
 export const pathShape = (prefix: string): RouteShape => ({
-  read: (win) => routeFromPathname(win.location.pathname, prefix, win.location.search),
-  href: (win, route) => pathHrefFor(win.location.href, route, prefix),
+  read: (win, landing) => {
+    const spelled = routeFromPathname(win.location.pathname, prefix, win.location.search)
+
+    return spelled === undefined
+      ? { route: undefined, alias: false }
+      : spellingToRoute(spelled, landing)
+  },
+  href: (win, route, landing) => pathHrefFor(win.location.href, route, prefix, landing),
 })
 
 export type QueryHistoryOptions = {
@@ -118,6 +139,19 @@ export type QueryHistoryOptions = {
    * chose.
    */
   initialPath: string
+  /**
+   * The route the bare page names (L): the script's `atlas` default, else the client's home
+   * region. The URL never spells it out, and the world list takes `/world` while it exists.
+   */
+  landing?: string
+  /**
+   * Whether `landing` is final. It is where the script's `atlas` default outranks any region, and
+   * where the client record is already in hand (path mode). It is not where the record is still to
+   * come, in query mode with no default: the home region may yet turn `/world` into the world list
+   * beside a landing route, so no URL is replaced until `adoptLanding` has the answer. Defaults
+   * to true.
+   */
+  settled?: boolean
   /** Where the route lives. Defaults to the query parameter. */
   shape?: RouteShape
 }
@@ -125,8 +159,13 @@ export type QueryHistoryOptions = {
 export function createQueryHistory({
   window: win = window,
   initialPath,
+  landing: initialLanding,
+  settled: initiallySettled = true,
   shape = queryShape,
 }: QueryHistoryOptions): AtlasHistory {
+  let landing = initialLanding
+  let settled = initiallySettled
+
   // Moves the boot route into the URL's current shape and drops an old `#!/…` link.
   //
   // ⚠ The widget keeps the host's fragment on every write, so a `#!` left in place would outrank
@@ -135,7 +174,7 @@ export function createQueryHistory({
   // this widget's, so it is ours to remove.
   if (LEGACY_FRAGMENT.test(win.location.hash)) {
     try {
-      const url = new URL(shape.href(win, initialPath))
+      const url = new URL(shape.href(win, initialPath, landing))
 
       url.hash = ''
       win.history.replaceState(win.history.state, '', url)
@@ -172,10 +211,33 @@ export function createQueryHistory({
     return { ...host, [STATE_KEY]: next }
   }
 
+  /**
+   * Replaces an old spelling of a route with the canonical one: `?atlas=/nl` where `/nl` is the
+   * landing route becomes the bare page, and `/world` with no landing route becomes the root.
+   * The entry is replaced, never added, and a URL already canonical is not written.
+   */
+  function foldAlias(read: { route: string | undefined; alias: boolean }) {
+    if (!settled || !read.alias || read.route === undefined) return
+
+    const url = shape.href(win, read.route, landing)
+
+    if (!url || url === win.location.href) return
+
+    try {
+      win.history.replaceState(win.history.state, '', url)
+    } catch {
+      // A refused write leaves the old spelling in the address bar, which still reads the same.
+    }
+  }
+
   function readLocation(): Location {
-    // The parameter first, then the embed's default. Never the root as a silent fallback — see
-    // `initialPath`.
-    return toLocation(shape.read(win) ?? initialPath, currentState())
+    // The URL's route first, then the landing route the bare page names, then `initialPath`.
+    // Never the root as a silent fallback — see `initialPath`.
+    const read = shape.read(win, landing)
+
+    foldAlias(read)
+
+    return toLocation(read.route ?? initialPath, currentState())
   }
 
   let location = readLocation()
@@ -186,7 +248,7 @@ export function createQueryHistory({
     // carry the same route. Built from the raw one, the address bar would keep `?view=week` under
     // a widget already showing `/calendar/week`.
     const route = canonicalCalendarRoute(typeof to === 'string' ? to : createPath(to))
-    const url = shape.href(win, route)
+    const url = shape.href(win, route, landing)
 
     // ⚠ Never write an identical URL. React-router will happily push a duplicate entry, and the
     // visible symptom is a Back press that appears to do nothing — the filter and sort writers
@@ -229,7 +291,36 @@ export function createQueryHistory({
      * for absolute-over-relative is in `hrefFor`.
      */
     createHref(to: To) {
-      return shape.href(win, typeof to === 'string' ? to : createPath(to))
+      return shape.href(win, typeof to === 'string' ? to : createPath(to), landing)
+    },
+
+    get landing() {
+      return landing
+    },
+
+    adoptLanding(next: string | undefined) {
+      if (next === landing && settled) return
+
+      landing = next
+      settled = true
+
+      // Only a visitor who has not moved has a location the URL still decides. Past that, each
+      // entry was written under the landing route it knew, and only what the links say changes.
+      if (index === 0) {
+        const read = shape.read(win, landing)
+        const route = read.route ?? initialPath
+
+        foldAlias(read)
+
+        if (canonicalCalendarRoute(route) !== createPath(location)) {
+          action = 'REPLACE' as NavigationType
+          location = toLocation(route, { usr: location.state, key: location.key, idx: index })
+        }
+      }
+
+      // Every reader of a link now answers differently, so the tree renders again either way.
+      location = { ...location }
+      listener?.({ action, location })
     },
 
     createURL(to: To) {
@@ -263,7 +354,10 @@ export function createQueryHistory({
         const state = currentState()
 
         action = 'POP' as NavigationType
-        location = toLocation(shape.read(win) ?? initialPath, state)
+        const read = shape.read(win, landing)
+
+        foldAlias(read)
+        location = toLocation(read.route ?? initialPath, state)
         index = state.idx
         fn({ action, location })
       }

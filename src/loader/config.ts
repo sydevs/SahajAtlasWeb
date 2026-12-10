@@ -78,6 +78,12 @@ export type LoaderConfig = {
    */
   route?: string
   /**
+   * The script's own `atlas` default, whether or not the page names a route of its own. The page's
+   * address shows it (the landing route, `landingRouteFor`), so `route` above, which the page
+   * outranks, cannot stand in for it.
+   */
+  defaultRoute?: string
+  /**
    * Did that route come from the PAGE's `?atlas=`, rather than the script URL's?
    *
    * The two mean opposite things, and `route` above cannot tell them apart once resolved. A page
@@ -145,7 +151,7 @@ export function resolveRoute(
   scriptValue: string | null,
   pageSearch: string | null | undefined,
   pageHash?: string | null,
-): { route?: string; fromPage: boolean } {
+): { route?: string; defaultRoute?: string; fromPage: boolean } {
   let raw: string | null = null
 
   try {
@@ -159,9 +165,11 @@ export function resolveRoute(
   // `fromPage` is the GUARDED value, not the raw presence of the parameter. A hostile
   // `?atlas=//evil.example` that `safeLoaderPath` rejects must not count as a deep link.
   // Otherwise the widget would mount eagerly and auto-open on a route it refused to honour.
-  if (fromPage) return { route: fromPage, fromPage: true }
+  const defaultRoute = safeLoaderPath(scriptValue)
 
-  return { route: safeLoaderPath(scriptValue), fromPage: false }
+  if (fromPage) return { route: fromPage, defaultRoute, fromPage: true }
+
+  return { route: defaultRoute, defaultRoute, fromPage: false }
 }
 
 /**
@@ -186,7 +194,11 @@ export function parseConfig(
     params = new URLSearchParams()
   }
 
-  const { route, fromPage } = resolveRoute(params.get(ROUTE_PARAM), pageSearch, pageHash)
+  const { route, defaultRoute, fromPage } = resolveRoute(
+    params.get(ROUTE_PARAM),
+    pageSearch,
+    pageHash,
+  )
 
   return {
     key: params.get('key') || null,
@@ -195,6 +207,7 @@ export function parseConfig(
     theme: text(params.get('theme')),
     routing: routingMode(params.get('routing')),
     route,
+    defaultRoute,
     routeFromPage: fromPage,
     filters: filterLayout(params.get('filters')),
   }
