@@ -18,7 +18,8 @@ experience, with a country → region → area → venue → event hierarchy.
   The install is that gate for a pin, so no spec duplicates it. ⚠ It never sees a declaration
   that merely ADMITS a refused release, which installs green until a pin names one — so
   `src/config/api/payload-pins.test.ts` holds this repo's own declaration inside `payload`'s
-  range (#624). ⚠ `pnpm install --force` skips the check.
+  range (#624), and `scripts/ci-workflows.test.ts` inside every installed package's (#627).
+  ⚠ `pnpm install --force` skips the check.
 - **Run `git` from the project root.** Do not chain `cd <project> && git …` or use
   `git -C <path> …`. A hook blocks both forms.
 - **Prefer an MCP tool over `WebFetch`** when an MCP server covers the source. Use the

@@ -9,9 +9,16 @@
  * generated file. So the snapshot says where it came from, `pnpm types:cms <sha>` reproduces it,
  * and `sync-cms-types.test.ts` fails on types that moved without their record.
  *
- * ⚠ **The record moves only when a generated file does.** SahajCloud's branch moves far more
- * often than its types. A run that rewrote the commit every time would leave a diff in every
- * checkout that ran the contract step, and open a re-sync for a merge that changed no type.
+ * ⚠ **The record moves only when a fact it records does** — a generated file, or the `payload`
+ * version the `@payloadcms/*` pins must equal (#627). SahajCloud's branch moves far more often
+ * than either. A run that rewrote the commit every time would leave a diff in every checkout
+ * that ran the contract step, and open a re-sync for a merge that changed nothing here.
+ *
+ * ⚠ **`commit` therefore names the newest commit at which these facts were already these**,
+ * which is still a commit `pnpm types:cms <sha>` reproduces the snapshot from. A record that
+ * moved on the types alone would leave `payload` lagging every patch bump that changed no type
+ * — the common case — and `src/config/api/payload-pins.test.ts` asserting against a stale
+ * version.
  *
  * ⚠ **A run keeps a record that is checked in, and never starts one: `--record` does.** The
  * shared re-sync runs this command and commits only the paths its own list names
@@ -47,6 +54,12 @@ export const SOURCES = [
 
 const PROVENANCE_FILE = 'provenance.json'
 
+/** SahajCloud's manifest, read at the same commit for the `payload` version the pins must equal. */
+export const UPSTREAM_MANIFEST = 'package.json'
+
+export const PROVENANCE_COMMENT =
+  'Written by `pnpm types:cms` (scripts/sync-cms-types.mjs). Never edit by hand. `commit` is the SahajCloud commit these files and this `payload` version were read at. It moves only when one of them changes, or when this note is reworded, so a later commit that changed none of them is not recorded.'
+
 export const RECORD_FLAG = '--record'
 
 // `payload-types.ts` is 281 KiB and grows with every collection. `execFileSync` keeps 1 MiB of
@@ -62,6 +75,7 @@ const TYPES_DIR = join(SCRIPT_DIR, '../src/types/payload')
  * @property {string} repository
  * @property {string} ref What the run was asked for.
  * @property {string} commit What that resolved to.
+ * @property {string} payload The `payload` version SahajCloud declared at the run's commit.
  * @property {Record<string, { upstream: string, sha256: string }>} files
  */
 
@@ -129,15 +143,38 @@ export const hashOf = (text) =>
   createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex')
 
 /**
- * @param {{ ref: string, commit: string, contents: Record<string, string> }} snapshot
+ * The exact `payload` version SahajCloud's manifest declares, or `null` for a manifest that does
+ * not parse or declares none. A range is returned as written, so the pins spec refuses it rather
+ * than this script guessing which release it meant.
+ * @param {string} text
+ * @returns {string | null}
+ */
+export function payloadVersionFrom(text) {
+  /** @type {unknown} */
+  let manifest
+
+  try {
+    manifest = JSON.parse(text)
+  } catch {
+    return null
+  }
+
+  const version = /** @type {{ dependencies?: Record<string, unknown> }} */ (manifest)?.dependencies
+    ?.payload
+
+  return typeof version === 'string' ? version : null
+}
+
+/**
+ * @param {{ ref: string, commit: string, payload: string, contents: Record<string, string> }} snapshot
  * @returns {Provenance}
  */
-export const provenanceFor = ({ ref, commit, contents }) => ({
-  $comment:
-    'Written by `pnpm types:cms` (scripts/sync-cms-types.mjs). Never edit by hand. `commit` is the SahajCloud commit these files were fetched at. It moves only when a generated file does, so a later commit that changed no type is not recorded.',
+export const provenanceFor = ({ ref, commit, payload, contents }) => ({
+  $comment: PROVENANCE_COMMENT,
   repository: REPOSITORY,
   ref,
   commit,
+  payload,
   files: Object.fromEntries(
     SOURCES.map(({ file, upstream }) => [file, { upstream, sha256: hashOf(contents[file]) }]),
   ),
@@ -171,13 +208,22 @@ export function describesSnapshot(provenance, contents) {
  *
  * `previous` is `null` where none is checked in, and starting one is opt-in: this file's header
  * says why.
- * @param {{ previous: unknown, contents: Record<string, string | undefined>, starts: boolean }} run
+ * @param {{ previous: unknown, contents: Record<string, string | undefined>, payload: string, starts: boolean }} run
  * @returns {'keep' | 'write' | 'none'}
  */
-export function recordStep({ previous, contents, starts }) {
+export function recordStep({ previous, contents, payload, starts }) {
   if (previous === null) return starts ? 'write' : 'none'
 
-  return describesSnapshot(previous, contents) ? 'keep' : 'write'
+  const record = /** @type {Partial<Provenance>} */ (previous)
+
+  // `ref` and `commit` are the sticky pair; everything else the script writes is compared,
+  // `$comment` included, so a reworded one reaches every checkout rather than never.
+  const unchanged =
+    describesSnapshot(previous, contents) &&
+    record.payload === payload &&
+    record.$comment === PROVENANCE_COMMENT
+
+  return unchanged ? 'keep' : 'write'
 }
 
 /**
@@ -264,14 +310,23 @@ function main() {
   const { ref, starts } = parseArgs(process.argv.slice(2))
   const commit = resolveCommit(ref)
 
-  // Every file is fetched before one is written, so a failed fetch leaves the snapshot whole.
-  const fetched = SOURCES.map(({ file, upstream }) => {
+  /** @param {string} upstream */
+  const fetchAt = (upstream) => {
     try {
-      return { file, bytes: capture('curl', ['-fsSL', rawUrl(commit, upstream)]) }
+      return capture('curl', ['-fsSL', rawUrl(commit, upstream)])
     } catch {
       return fail(`Could not fetch ${upstream} at ${commit}. Nothing was written.`)
     }
-  })
+  }
+
+  // Every file is fetched before one is written, so a failed fetch leaves the snapshot whole.
+  const fetched = SOURCES.map(({ file, upstream }) => ({ file, bytes: fetchAt(upstream) }))
+
+  const payload =
+    payloadVersionFrom(fetchAt(UPSTREAM_MANIFEST).toString('utf8')) ||
+    fail(
+      `${UPSTREAM_MANIFEST} at ${commit} declares no \`payload\` dependency. Nothing was written.`,
+    )
 
   mkdirSync(TYPES_DIR, { recursive: true })
 
@@ -294,11 +349,11 @@ function main() {
     previous = {}
   }
 
-  const step = recordStep({ previous, contents, starts })
+  const step = recordStep({ previous, contents, payload, starts })
 
   if (step === 'keep') {
     console.log(
-      `[types:cms] No generated file changed at ${commit}. ${PROVENANCE_FILE} still names ${/** @type {Provenance} */ (previous).commit}.`,
+      `[types:cms] Nothing recorded changed at ${commit}. ${PROVENANCE_FILE} still names ${/** @type {Provenance} */ (previous).commit}.`,
     )
 
     return
@@ -315,10 +370,17 @@ function main() {
   writeFileSync(
     join(TYPES_DIR, PROVENANCE_FILE),
     serializeProvenance(
-      provenanceFor({ ref, commit, contents: /** @type {Record<string, string>} */ (contents) }),
+      provenanceFor({
+        ref,
+        commit,
+        payload,
+        contents: /** @type {Record<string, string>} */ (contents),
+      }),
     ),
   )
-  console.log(`[types:cms] Wrote ${SOURCES.length} files from ${commit} (${ref}).`)
+  console.log(
+    `[types:cms] Wrote ${SOURCES.length} files from ${commit} (${ref}), with payload@${payload}.`,
+  )
 }
 
 // Lets the spec import the pure parts without touching the network. `realpathSync` on both
