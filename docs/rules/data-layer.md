@@ -35,7 +35,9 @@ rather than silent, still offline, on two file reads.
 than the rest of the tree.** `scripts/ci-workflows.test.ts` holds the whole of it: every
 `engines.node` the lockfile records, skipping the packages pnpm installs on another platform.
 Before #626 this repo's declaration had been admitting Node 25 against seven installed packages,
-which satisfiability and `engine-strict` both read as healthy.
+which satisfiability and `engine-strict` both read as healthy. Both specs read those records
+through one reader, `src/test-support/pnpm-lock.ts` — its header says what the two regexes it
+replaced got wrong.
 
 ## Generated types
 
@@ -71,21 +73,21 @@ which satisfiability and `engine-strict` both read as healthy.
   through `requestJson`, which nothing type-checks, has no other reader of it. Fix a name the pin
   refuses; never admit it.
 - **`pnpm types:cms` is `scripts/sync-cms-types.mjs`, and it fetches every file at ONE
-  commit.** Fetching each file off the branch name let a push land between two fetches. `pnpm types:cms <branch|tag|40-char-sha>`
+  commit** — the generated types, and SahajCloud's own `package.json` beside them. Fetching each
+  file off the branch name let a push land between two fetches. `pnpm types:cms <branch|tag|40-char-sha>`
   takes another commit, which is how a snapshot is reproduced.
 - **`src/types/payload/provenance.json` records that commit**, with a hash of each
-  generated file. Never edit it by hand. ⚠ It moves only when a generated file does:
-  upstream's branch moves far more often than its types, so a run that finds them unchanged
-  leaves the record naming the older commit, where they were already these.
+  generated file and the `payload` version SahajCloud declared there (#627). Never edit it by
+  hand. ⚠ It moves only when one of those facts does: upstream's branch moves far more often
+  than any of them, so a run that finds them unchanged leaves the record naming the older
+  commit, where they were already these.
   `scripts/sync-cms-types.test.ts` fails on types that no longer match their record, and on a
   missing record.
-- ⚠ **`payload` is the one field exempt from that rule, and is rewritten on every run** (#627).
-  It is the version SahajCloud's `package.json` declared at the commit the run read, which the
-  pins must equal — a fact about that commit rather than about the types it wrote. Under the
-  rule it would lag every patch bump that changed no type, which is most of them, and the pins
-  spec would assert against a stale version. The cost is that the record may name a later commit
-  in `payload` than in `commit`, and that a re-sync opens a pull request for a bump that moved no
-  type. Its `$comment` says so.
+- ⚠ **The `payload` version is a recorded fact, so a bump moves the record even when no type
+  changed** — which is most bumps. Recording it only alongside a type change would leave the
+  version lagging and `src/config/api/payload-pins.test.ts` asserting against a stale one. The
+  cost is a re-sync pull request for a bump that moved no type; the benefit is that `commit`
+  still answers for every field beside it.
 - ⚠ **The shared re-sync commits the record only because its list names it.** That job runs
   `pnpm types:cms` and stages only the paths its own list names (sydevs/claude-workflow,
   `loop-config.json`, `contractSync.consumers.SahajAtlasWeb.paths`). The record is listed
