@@ -29,7 +29,7 @@ import { adoptStyles } from './styles/sheet'
 // this entry's eager graph (`App.tsx` has the measurement).
 import { Spinner } from './components/atoms/Spinner'
 import { ErrorFallback, ResetErrorBoundary } from './components/molecules/Fallbacks'
-import { homeRegionOf, landingRouteFor, mountDecision, mountPrefix } from './lib/shape'
+import { homeRegionOf, homeRouteFor, mountDecision, mountPrefix } from './lib/shape'
 
 // This implements the embeddable widget's custom element.
 //
@@ -310,7 +310,7 @@ function Atlas({ prefix, region }: { prefix?: string; region?: string }) {
 
   // The route the page's own address shows. Path mode has the record by now, so it knows the home
   // region too. Query mode starts with the script's default, and `App` adopts the region later.
-  const landing = landingRouteFor({ route: config.defaultRoute, region })
+  const home = homeRouteFor({ route: config.home, region })
 
   if (!mount.current) {
     mount.current = mountDecision({
@@ -319,7 +319,7 @@ function Atlas({ prefix, region }: { prefix?: string; region?: string }) {
       pathname: window.location.pathname,
       hash: window.location.hash,
       prefix,
-      landing,
+      home,
       urlWritable: embed.observed?.urlWritable,
     })
   }
@@ -333,6 +333,18 @@ function Atlas({ prefix, region }: { prefix?: string; region?: string }) {
   useEffect(() => {
     if (warning) reportIntegrationWarning(warning)
   }, [warning])
+
+  // `atlas=` on the script is the old name of `home=`. ⚠ Said here and not in the loader, whose
+  // size every host pays on every page view: the loader only carries the flag across.
+  const usesAtlasAlias = config.alias
+
+  useEffect(() => {
+    if (usesAtlasAlias)
+      reportIntegrationWarning(
+        '`atlas=` on the embed script is deprecated: use `home=` for the view the bare page ' +
+          'shows. A script with both gets `home`.',
+      )
+  }, [usesAtlasAlias])
 
   // One name for the one decision: it picks the router below AND is the `linkable`
   // mode axis handed to the tree. Deriving both from the same const is what stops a
@@ -417,7 +429,7 @@ function Atlas({ prefix, region }: { prefix?: string; region?: string }) {
   // remount the tree mid-session.
   return (
     <AtlasRouter
-      landing={landing}
+      home={home}
       mode={mount.current.mode}
       path={mount.current.path}
       prefix={mount.current.prefix}

@@ -13,12 +13,12 @@ import { BrandTheme } from './config/theme/BrandTheme'
 import { THEME_COLOR } from './config/theme/theme-color'
 import { useTheme } from './hooks/use-theme'
 
-import { homeRegionOf, landingRouteFor, pageLocaleOverride } from '@/lib/shape'
+import { homeRegionOf, homeRouteFor, pageLocaleOverride } from '@/lib/shape'
 import { atlasError, reportInternalError } from '@/lib/report'
 import { clearReadiness } from '@/lib/readiness'
 import { announceEmbed } from '@/lib/embed-announce'
 import embed from '@/config/embed'
-import { useLandingRoute } from '@/config/routing'
+import { useHomeRoute } from '@/config/routing'
 // ⚠ By folder path, NOT the `@/components/molecules` barrel, for the reason below: through the
 // barrel these three bring every molecule the interface renders into the eager graph, 30.9 KiB gz.
 import {
@@ -288,14 +288,14 @@ function AppShell({
   const clientLoaded = !!client
 
   // Query mode mounts before the record, so the router adopts the home region here
-  // (`adoptLanding`). A layout effect, so the swap lands before the first paint: the drawer is
+  // (`adoptHome`). A layout effect, so the swap lands before the first paint: the drawer is
   // held behind `ClientGate` until the record is in, so the world list is never drawn and then
   // left. Path mode knew it at mount (`Widget.tsx`), and this then changes nothing.
-  const { adopt } = useLandingRoute()
+  const { adopt } = useHomeRoute()
 
   useLayoutEffect(() => {
     if (!client) return
-    adopt(landingRouteFor({ route: embed.config.defaultRoute, region: homeRegionOf(client) }))
+    adopt(homeRouteFor({ route: embed.config.home, region: homeRegionOf(client) }))
   }, [adopt, client])
 
   /**

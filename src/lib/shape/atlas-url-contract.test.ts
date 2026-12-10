@@ -34,7 +34,7 @@ import { ROUTE_PARAM, WORLD_ROUTE, hrefFor, mountDecision, pathHrefFor } from '@
 
 type Case = {
   name: string
-  target: { origin: string; mount: string; routing: 'query' | 'path'; landing?: string }
+  target: { origin: string; mount: string; routing: 'query' | 'path'; home?: string }
   webPath: string
   expected: string | null
 }
@@ -45,10 +45,10 @@ const refused = cases.filter((c) => c.expected === null)
 const EMITTED = emitted.length
 
 /**
- * The landing route the widget would hold for a target. It arrives through the loader's
- * `safeLoaderPath`, so a value that is not a path is no landing route, as the contract says.
+ * The home view the widget would hold for a target. It arrives through the loader's
+ * `safeLoaderPath`, so a value that is not a path is no home view, as the contract says.
  */
-const landingOf = (target: Case['target']) => safePath(target.landing)
+const homeOf = (target: Case['target']) => safePath(target.home)
 
 /** The prefix the widget would hold for a target — the mount, minus a trailing slash. */
 const prefixFor = (mount: string) => mount.replace(/\/+$/, '')
@@ -110,15 +110,13 @@ describe('parsing a canonical URL back into a route', () => {
 
   // Exactly what the widget does on a cold load: `mountDecision` reads the route off the page's own
   // URL. It runs the parameter through `safePath`, which is where the percent-encoded form died,
-  // and reads the bare page as the landing route when the target has one.
+  // and reads the bare page as the home view when the target has one.
   it.each(queryCases.map((c) => [c.name, c] as const))(
     'query: %s',
     (_name, { expected, webPath, target }) => {
       const { search } = new URL(expected!)
 
-      expect(mountDecision({ routing: 'query', search, landing: landingOf(target) }).path).toBe(
-        webPath,
-      )
+      expect(mountDecision({ routing: 'query', search, home: homeOf(target) }).path).toBe(webPath)
     },
   )
 
@@ -131,7 +129,7 @@ describe('parsing a canonical URL back into a route', () => {
         search,
         pathname,
         prefix: prefixFor(target.mount),
-        landing: landingOf(target),
+        home: homeOf(target),
       })
 
       expect(decision).toMatchObject({ mode: 'path', path: webPath })
@@ -147,12 +145,12 @@ describe('composing the same URL from our side', () => {
     '%s',
     (_name, { expected, webPath, target }) => {
       const page = `${target.origin.replace(/\/+$/, '')}${target.mount}`
-      const landing = landingOf(target)
+      const home = homeOf(target)
 
       expect(
         target.routing === 'path'
-          ? pathHrefFor(page, webPath, prefixFor(target.mount), landing)
-          : hrefFor(page, webPath, landing),
+          ? pathHrefFor(page, webPath, prefixFor(target.mount), home)
+          : hrefFor(page, webPath, home),
       ).toBe(expected)
     },
   )

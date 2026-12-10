@@ -5,7 +5,7 @@ import type { RouterMode } from './lib/shape/routing'
 import { Router } from 'react-router'
 import { useLayoutEffect, useMemo, useState } from 'react'
 
-import { LandingRouteContext, RoutingContext } from './config/routing'
+import { HomeRouteContext, RoutingContext } from './config/routing'
 import { createQueryHistory, pathShape, queryShape } from './lib/atlas-history'
 
 /**
@@ -33,10 +33,16 @@ export type AtlasRouterProps = {
   /** Where to boot. Under query routing this is only the fallback when the URL names no route. */
   path: string
   /**
-   * The route the bare page names (L): the script's `atlas` default, else the client's home
-   * region where it is already known. The page's own address shows it and nothing writes it.
+   * The embed's home view (H): the script's `home`, else the client's home region where it is
+   * already known. The bare page address shows it, and nothing writes it.
    */
-  landing?: string
+  home?: string
+  /**
+   * Whether `home` is final at mount. Defaults to path mode (the record is in hand) or a known
+   * home. The standalone page is path mode at the root with the record still to come, and passes
+   * `false`, so `AppShell` adopts the home region in place.
+   */
+  settled?: boolean
   /** The path prefix, required when `mode === 'path'` and meaningless otherwise. */
   prefix?: string
   children: ReactNode
@@ -46,7 +52,7 @@ export type AtlasRouterProps = {
 const snapshot = (history: AtlasHistory) => ({
   action: history.action,
   location: history.location,
-  landing: history.landing,
+  home: history.home,
 })
 
 /** The memory branch: react-router's own `MemoryRouter` would do, but this keeps one code path. */
@@ -63,7 +69,7 @@ function useHistoryState(history: AtlasHistory) {
     setState((seen) => {
       const now = snapshot(history)
 
-      return seen.location === now.location && seen.landing === now.landing ? seen : now
+      return seen.location === now.location && seen.home === now.home ? seen : now
     })
 
     return unlisten
@@ -75,7 +81,8 @@ function useHistoryState(history: AtlasHistory) {
 export default function AtlasRouter({
   mode,
   path,
-  landing,
+  home,
+  settled = mode === 'path' || home !== undefined,
   prefix = '',
   children,
 }: AtlasRouterProps) {
@@ -86,14 +93,14 @@ export default function AtlasRouter({
   const [history] = useState(() =>
     createQueryHistory({
       initialPath: path,
-      landing,
+      home,
       // Query mode mounts before the record, so with no script default the region is still to come.
-      settled: mode === 'path' || landing !== undefined,
+      settled,
       shape: mode === 'path' ? pathShape(prefix) : queryShape,
     }),
   )
 
-  const { action, location, landing: landingRoute } = useHistoryState(history)
+  const { action, location, home: homeRoute } = useHistoryState(history)
 
   // Memory mode has no URL to offer, and says so with `undefined` rather than a plausible-looking
   // string. `createHref` is read live off `window.location` so a host that rewrites their own query
@@ -103,21 +110,21 @@ export default function AtlasRouter({
     [mode, history],
   )
 
-  // Memoised on the route, so only a changed landing route renders its consumers again, and with
+  // Memoised on the route, so only a changed home view renders its consumers again, and with
   // them every link to the root or to it. A new object per navigation would render `AppShell`
   // each time, which `Router`'s own memoised location context otherwise spares it.
-  const landingControl = useMemo(
-    () => ({ route: landingRoute, adopt: history.adoptLanding }),
-    [landingRoute, history],
+  const homeControl = useMemo(
+    () => ({ route: homeRoute, adopt: history.adoptHome }),
+    [homeRoute, history],
   )
 
   return (
     <RoutingContext.Provider value={resolve}>
-      <LandingRouteContext.Provider value={landingControl}>
+      <HomeRouteContext.Provider value={homeControl}>
         <Router location={location} navigationType={action} navigator={history}>
           {children}
         </Router>
-      </LandingRouteContext.Provider>
+      </HomeRouteContext.Provider>
     </RoutingContext.Provider>
   )
 }

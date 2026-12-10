@@ -61,18 +61,22 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
-- **Your page's address no longer changes when the atlas opens on a home region.** ([#666]) A client
-  record's home region, or your `atlas` default, is now the **landing route**: your page's own
-  address shows it, in both routing modes, and nothing is written to the URL or the history. A
-  page at `sahajayoga.nl/locatelessons` used to become `/locatelessons/nl` on load, and query
-  mode gained `?atlas=/nl`. The world list, which that address used to be, is `?atlas=/world`
-  (`/world` under `routing=path`) wherever there is a landing route, and `world` can no longer be
-  a place's name. An old address that spells the landing route out opens the same view and is
-  replaced by your page's own. Under `routing=path` the `atlas` default now behaves as the home
-  region does, not as a redirect, so a host that passes its own page's route as `atlas` (one page
-  per route) should drop it: that address now spells the landing route out, and is replaced by
-  the bare page. Where the SEO endpoint is read for such a client, `?route=/` answers the landing
-  route and `?route=/world` answers the world document.
+- **Your page's address no longer changes when the atlas opens on a home region.** ([#666]) The
+  embed now has a **home view**, which your page's own address shows, in both routing modes, and
+  nothing is written to the URL or the history. A page at `sahajayoga.nl/locatelessons` used to
+  become `/locatelessons/nl` on load, and query mode gained `?atlas=/nl`. The home view is the new
+  script parameter **`home`**, else your client record's home region, else the world list. It is
+  fixed for the embed: a route on the page's own `?atlas=` says where the visitor is, and never
+  changes it. Wherever the home view is not the world list, the world list is `?atlas=/world`
+  (`/world` under `routing=path`), and `world` can no longer be a place's name. An old address that
+  spells the home view out opens the same view and is replaced by your page's own. The
+  same mapping holds in an iframe and on the standalone page, and nothing redirects at load. Where
+  the SEO endpoint is read for such a client, `?route=/` answers the home view and `?route=/world`
+  answers the world document.
+- **`atlas` on the script URL is deprecated: use `home`.** ([#666]) It still works and means the
+  same as `home`, and the loader logs one console warning that names the replacement. A script
+  with both gets `home`. A host that passed its own page's route (one page per route) should drop
+  it: the home view is one value for the whole embed.
 
 - **Three sentences read more clearly.** ([#662]) Past two answers, the When and Language filter
   buttons name the filter with the count — "When (3)", "Languages (3)" — where they read

@@ -50,6 +50,9 @@ export type FilterLayout = 'buttons' | 'panel'
 /** The query parameter the widget's route rides on, and the name of the boot-route setting. */
 export const ROUTE_PARAM = 'atlas'
 
+/** The script parameter that sets the home view. `atlas` on the script is its deprecated alias. */
+export const HOME_PARAM = 'home'
+
 export type LoaderConfig = {
   /** The published SahajCloud client key. `null` when absent — the widget shows its config error. */
   key: string | null
@@ -70,11 +73,14 @@ export type LoaderConfig = {
   /** Where the widget's route lives. */
   routing: RoutingMode
   /**
-   * The script's `atlas` default, from `resolveRoute` below rather than read raw: the landing
-   * route the page's own address shows when it names none (`landingRouteFor`). A route already in
-   * the page's `?atlas=` outranks it, which the widget reads off the page itself.
+   * The script's `home` parameter (or its deprecated `atlas` alias), from `resolveRoute` below
+   * rather than read raw: the embed's home view, which the bare page address shows
+   * (`homeRouteFor`). It is fixed per embed. A route in the page's `?atlas=` only says where the
+   * visitor is, which the widget reads off the page itself.
    */
-  defaultRoute?: string
+  home?: string
+  /** The script still spells its home view `atlas=`, which `index.ts` warns about once. */
+  alias: boolean
   /**
    * Does the PAGE's own URL name a route, in `?atlas=` or an old `#!/…` link?
    *
@@ -122,13 +128,12 @@ const filterLayout = (value: string | null): FilterLayout => (value === 'panel' 
 const text = (value: string | null): string | undefined => value || undefined
 
 /**
- * The script's `atlas` default, and whether the page names a route of its own.
+ * The script's home view, and whether the page names a route of its own.
  *
- * `?atlas=` on the **page** URL means a visitor deep-linked, navigated, or followed a shared link,
- * so it always wins, and the widget reads it off the page itself. `atlas=` on the **script** URL
- * is the host saying "when nobody asked for anything in particular, start here". That is the same
- * thing the old `base-path` attribute meant. It is now expressed in the route's own vocabulary,
- * instead of as a second name for the same idea.
+ * `?atlas=` on the **page** URL means a visitor deep-linked, navigated, or followed a shared link.
+ * It says where the visitor is, never what the home view is, and the widget reads it off the page
+ * itself. `home=` on the **script** URL is the host saying "the bare page shows this". `atlas=` on
+ * the script is the deprecated alias for it, and `home` wins when both are present.
  *
  * Both sources pass through `safeLoaderPath`, including the page's. A route is a route wherever
  * it comes from. A hostile `?atlas=//evil.example` on a clicked link is the more likely of the
@@ -141,7 +146,7 @@ export function resolveRoute(
   scriptValue: string | null,
   pageSearch: string | null | undefined,
   pageHash?: string | null,
-): { defaultRoute?: string; fromPage: boolean } {
+): { home?: string; fromPage: boolean } {
   let raw: string | null = null
 
   try {
@@ -151,7 +156,7 @@ export function resolveRoute(
   }
 
   return {
-    defaultRoute: safeLoaderPath(scriptValue),
+    home: safeLoaderPath(scriptValue),
     // The GUARDED value, not the raw presence of the parameter. A hostile `?atlas=//evil.example`
     // that `safeLoaderPath` rejects must not count as a deep link. Otherwise the widget would
     // mount eagerly and auto-open on a route it refused to honour.
@@ -181,7 +186,8 @@ export function parseConfig(
     params = new URLSearchParams()
   }
 
-  const { defaultRoute, fromPage } = resolveRoute(params.get(ROUTE_PARAM), pageSearch, pageHash)
+  const alias = params.get(ROUTE_PARAM)
+  const { home, fromPage } = resolveRoute(params.get(HOME_PARAM) || alias, pageSearch, pageHash)
 
   return {
     key: params.get('key') || null,
@@ -189,7 +195,8 @@ export function parseConfig(
     locale: text(params.get('locale')),
     theme: text(params.get('theme')),
     routing: routingMode(params.get('routing')),
-    defaultRoute,
+    home,
+    alias: !!alias,
     routeFromPage: fromPage,
     filters: filterLayout(params.get('filters')),
   }

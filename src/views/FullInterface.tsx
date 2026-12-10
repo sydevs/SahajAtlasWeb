@@ -297,10 +297,10 @@ export function MapInterface() {
 /** The map-first interface: the standalone page opened directly. */
 function FullInterface(props: InterfaceProps) {
   useInterfaceBoot(props)
-  const landing = useTrackLandingView()
+  const home = useTrackLandingView()
 
   return (
-    <LandingViewContext.Provider value={landing}>
+    <LandingViewContext.Provider value={home}>
       <MapInterface />
     </LandingViewContext.Provider>
   )

@@ -1,9 +1,11 @@
+import type { Page } from '@playwright/test'
+
 import { regionNodes, sahajCloud } from '../../src/mocks/sahajcloud'
 
 import { LANE_ORIGIN, atlasRoute, expect, hostPage, test, widget } from './fixtures'
 import { LANE_PORT } from './lane.mjs'
 
-// The landing route (L): where the page's own address opens, with no write to it. A host whose
+// The home view (H): where the page's own address opens, with no write to it. A host whose
 // client record names a home region used to see its page address rewritten on load
 // (`/locatelessons` became `/locatelessons/nl`), so every visit began on a different URL than the
 // host linked to. Now the bare page shows the home region, in both routing modes, and the world
@@ -88,5 +90,69 @@ test.describe('path routing', () => {
     await expect(atlas.getByRole('link', { name: CAMBRIDGESHIRE })).toBeVisible()
     await expect.poll(() => new URL(page.url()).pathname).toBe(PAGE)
     expect(new URL(page.url()).origin).toBe(LANE_ORIGIN)
+  })
+})
+
+/**
+ * Serves the host page with `extra` on its loader's script URL, which the fixture pages cannot.
+ * The page is rewritten rather than the request, because the loader reads its configuration off
+ * the script element's own `src`.
+ */
+const withScriptParams = (page: Page, extra: string) =>
+  page.route(/\/__review\/full-map\.html/, async (route) => {
+    const response = await route.fetch()
+    const body = (await response.text()).replace('/auto.js?', `/auto.js?${extra}&`)
+
+    await route.fulfill({ response, body })
+  })
+
+test.describe('the script parameters', () => {
+  test('home= sets the home view, and a page naming another route does not move it', async ({
+    page,
+  }) => {
+    await withScriptParams(page, 'home=/gb')
+    await page.goto(hostPage('full-map.html'))
+
+    const atlas = widget(page)
+
+    await expect(atlas.getByRole('link', { name: CAMBRIDGESHIRE })).toBeVisible()
+    expect(atlasRoute(page)).toBeNull()
+
+    // `/world` is the world list beside a home view, and the bare page is still the home view.
+    await page.goto(hostPage('full-map.html', '/world'))
+    await expect(widget(page).getByRole('link', { name: WORLD_UK })).toBeVisible()
+  })
+
+  test('atlas= still works as an alias, warns once, and loses to home=', async ({ page }) => {
+    const warnings: string[] = []
+
+    page.on('console', (message) => {
+      if (message.type() === 'warning' && message.text().includes('deprecated'))
+        warnings.push(message.text())
+    })
+    await withScriptParams(page, 'atlas=/nl&home=/gb')
+    await page.goto(hostPage('full-map.html'))
+
+    await expect(widget(page).getByRole('link', { name: CAMBRIDGESHIRE })).toBeVisible()
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toContain('home=')
+  })
+})
+
+test.describe('an iframe embed', () => {
+  test('opens on the home region at the bare address, with no redirect', async ({ page, lane }) => {
+    await lane.answerSahajCloud('/clients/me', clientWithHome(null))
+    await page.goto(hostPage('iframe.html'))
+
+    const frame = page.frameLocator('iframe').first()
+
+    await expect(frame.getByRole('link', { name: CAMBRIDGESHIRE })).toBeVisible()
+
+    const framed = page.frames().find((candidate) => candidate !== page.mainFrame())!
+
+    expect(new URL(framed.url()).pathname).toBe('/')
+    expect(new URL(framed.url()).search).toBe(
+      '?key=' + new URL(framed.url()).searchParams.get('key') + '&map=false',
+    )
   })
 })

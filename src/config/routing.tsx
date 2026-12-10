@@ -24,19 +24,19 @@ export const RoutingContext = createContext<HrefFor>(undefined)
 export const useHrefFor = (): HrefFor => useContext(RoutingContext)
 
 /**
- * The route the page's own address shows (L), and how to hand the router one that arrives late.
+ * The home view (H), which the bare page address shows, and how to hand the router one that arrives late.
  *
- * `route` is `undefined` with no landing route, and in every router that has none to offer: the
+ * `route` is `undefined` with no home view, and in every router that has none to offer: the
  * standalone page, and a story. `adopt` is then a no-op, so a caller never has to ask which.
  */
-export type LandingRouteControl = {
+export type HomeRouteControl = {
   route: string | undefined
   adopt: (route: string | undefined) => void
 }
 
-export const LandingRouteContext = createContext<LandingRouteControl>({
+export const HomeRouteContext = createContext<HomeRouteControl>({
   route: undefined,
   adopt: () => {},
 })
 
-export const useLandingRoute = (): LandingRouteControl => useContext(LandingRouteContext)
+export const useHomeRoute = (): HomeRouteControl => useContext(HomeRouteContext)

@@ -4,7 +4,7 @@ import {
   ROUTE_PARAM,
   WORLD_ROUTE,
   homeRegionOf,
-  landingRouteFor,
+  homeRouteFor,
   hrefFor,
   mountDecision,
   mountPrefix,
@@ -110,17 +110,17 @@ describe('hrefFor', () => {
     expect(once.match(/atlas=/g)).toHaveLength(1)
   })
 
-  it('writes no parameter for the world list when there is no landing route', () => {
+  it('writes no parameter for the world list when there is no home view', () => {
     // The bare page is the root then, so "no parameter" still means one thing.
     expect(hrefFor(`${HOST}?atlas=/gb`, '/')).toBe(HOST)
   })
 
-  describe('with a landing route', () => {
-    it('writes the bare page for the landing route itself, keeping the host’s parameters', () => {
+  describe('with a home view', () => {
+    it('writes the bare page for the home view itself, keeping the host’s parameters', () => {
       expect(hrefFor(`${HOST}?p=1&atlas=/gb/london#top`, '/nl', '/nl')).toBe(`${HOST}?p=1#top`)
     })
 
-    it('spells the world list /world, so the bare page can mean the landing route', () => {
+    it('spells the world list /world, so the bare page can mean the home view', () => {
       expect(hrefFor(HOST, '/', '/nl')).toBe(`${HOST}?atlas=/world`)
     })
 
@@ -128,11 +128,11 @@ describe('hrefFor', () => {
       expect(hrefFor(HOST, '/?days=2', '/nl')).toBe(`${HOST}?atlas=/world%3Fdays%3D2`)
     })
 
-    it('spells a route below the landing route out whole', () => {
+    it('spells a route below the home view out whole', () => {
       expect(hrefFor(HOST, '/nl/amsterdam', '/nl')).toBe(`${HOST}?atlas=/nl/amsterdam`)
     })
 
-    it('writes a landing route that carries a query out, since the parameter holds all of it', () => {
+    it('writes a home view that carries a query out, since the parameter holds all of it', () => {
       expect(hrefFor(HOST, '/nl?days=2', '/nl')).toBe(`${HOST}?atlas=/nl%3Fdays%3D2`)
     })
   })
@@ -203,37 +203,31 @@ describe('routeFromLegacyFragment', () => {
 })
 
 describe('mountDecision', () => {
-  it('takes the route already in the page’s URL over the landing route', () => {
-    expect(mountDecision({ routing: 'query', search: '?atlas=/nl', landing: '/gb' })).toMatchObject(
-      {
-        mode: 'query',
-        path: '/nl',
-      },
-    )
+  it('takes the route already in the page’s URL over the home view', () => {
+    expect(mountDecision({ routing: 'query', search: '?atlas=/nl', home: '/gb' })).toMatchObject({
+      mode: 'query',
+      path: '/nl',
+    })
   })
 
-  it('falls back to the landing route, then to the root', () => {
-    expect(mountDecision({ routing: 'query', search: '', landing: '/gb' }).path).toBe('/gb')
+  it('falls back to the home view, then to the root', () => {
+    expect(mountDecision({ routing: 'query', search: '', home: '/gb' }).path).toBe('/gb')
     expect(mountDecision({ routing: 'query', search: '' }).path).toBe('/')
   })
 
-  it('refuses a hostile route in the page URL and falls through to the landing route', () => {
+  it('refuses a hostile route in the page URL and falls through to the home view', () => {
     expect(
-      mountDecision({ routing: 'query', search: '?atlas=//evil.example', landing: '/gb' }).path,
+      mountDecision({ routing: 'query', search: '?atlas=//evil.example', home: '/gb' }).path,
     ).toBe('/gb')
   })
 
-  it('reads the world spelling as the world list, and a spelled-out landing route as itself', () => {
-    expect(mountDecision({ routing: 'query', search: '?atlas=/world', landing: '/nl' }).path).toBe(
-      '/',
-    )
-    expect(mountDecision({ routing: 'query', search: '?atlas=/nl', landing: '/nl' }).path).toBe(
-      '/nl',
-    )
+  it('reads the world spelling as the world list, and a spelled-out home view as itself', () => {
+    expect(mountDecision({ routing: 'query', search: '?atlas=/world', home: '/nl' }).path).toBe('/')
+    expect(mountDecision({ routing: 'query', search: '?atlas=/nl', home: '/nl' }).path).toBe('/nl')
   })
 
-  it('opens the bare page of a path-mode host on the landing route, and /world on the list', () => {
-    const PATH = { routing: 'path', search: '', prefix: '/locatelessons', landing: '/nl' } as const
+  it('opens the bare page of a path-mode host on the home view, and /world on the list', () => {
+    const PATH = { routing: 'path', search: '', prefix: '/locatelessons', home: '/nl' } as const
 
     expect(mountDecision({ ...PATH, pathname: '/locatelessons' })).toMatchObject({
       mode: 'path',
@@ -259,7 +253,7 @@ describe('mountDecision', () => {
   describe('an old #! link', () => {
     it('fills a URL that names no route', () => {
       expect(
-        mountDecision({ routing: 'query', search: '', hash: '#!/gb/london', landing: '/nl' }),
+        mountDecision({ routing: 'query', search: '', hash: '#!/gb/london', home: '/nl' }),
       ).toMatchObject({ path: '/gb/london' })
     })
 
@@ -547,10 +541,10 @@ describe('pathHrefFor', () => {
     },
   )
 
-  describe('with a landing route', () => {
+  describe('with a home view', () => {
     const PAGE = 'https://host.example/locatelessons'
 
-    it('writes the bare page for the landing route, and keeps its query in the parameter', () => {
+    it('writes the bare page for the home view, and keeps its query in the parameter', () => {
       expect(pathHrefFor(`${PAGE}/nl/amsterdam`, '/nl', '/locatelessons', '/nl')).toBe(PAGE)
       expect(pathHrefFor(PAGE, '/nl?days=2', '/locatelessons', '/nl')).toBe(
         `${PAGE}?atlas=days%3D2`,
@@ -615,23 +609,23 @@ describe('pathHrefFor', () => {
   })
 })
 
-describe('landingRouteFor', () => {
+describe('homeRouteFor', () => {
   it('is the script default, ahead of the home region', () => {
-    expect(landingRouteFor({ route: '/gb', region: '/nl' })).toBe('/gb')
+    expect(homeRouteFor({ route: '/gb', region: '/nl' })).toBe('/gb')
   })
 
   it('falls back to the home region when the script names no default', () => {
-    expect(landingRouteFor({ region: '/nl' })).toBe('/nl')
+    expect(homeRouteFor({ region: '/nl' })).toBe('/nl')
   })
 
   it('is nothing for a host with neither', () => {
-    expect(landingRouteFor({})).toBeUndefined()
+    expect(homeRouteFor({})).toBeUndefined()
   })
 
   it('treats the world list, spelled either way, as no default, so the region applies', () => {
-    expect(landingRouteFor({ route: '/', region: '/nl' })).toBe('/nl')
-    expect(landingRouteFor({ route: WORLD_ROUTE, region: '/nl' })).toBe('/nl')
-    expect(landingRouteFor({ route: '/', region: '/' })).toBeUndefined()
+    expect(homeRouteFor({ route: '/', region: '/nl' })).toBe('/nl')
+    expect(homeRouteFor({ route: WORLD_ROUTE, region: '/nl' })).toBe('/nl')
+    expect(homeRouteFor({ route: '/', region: '/' })).toBeUndefined()
   })
 })
 
@@ -645,17 +639,17 @@ describe('homeRegionOf', () => {
 })
 
 describe('spellingToRoute', () => {
-  it('reads the bare page as the landing route, or as nothing without one', () => {
+  it('reads the bare page as the home view, or as nothing without one', () => {
     expect(spellingToRoute(undefined, '/nl')).toEqual({ route: '/nl', alias: false })
     expect(spellingToRoute(undefined, undefined)).toEqual({ route: undefined, alias: false })
   })
 
-  it('reads /world as the world list, and asks a landing-less page to write it back as bare', () => {
+  it('reads /world as the world list, and asks a home-less page to write it back as bare', () => {
     expect(spellingToRoute('/world', '/nl')).toEqual({ route: '/', alias: false })
     expect(spellingToRoute('/world', undefined)).toEqual({ route: '/', alias: true })
   })
 
-  it('reads the landing route spelled out as itself, as an alias to fold', () => {
+  it('reads the home view spelled out as itself, as an alias to fold', () => {
     expect(spellingToRoute('/nl', '/nl')).toEqual({ route: '/nl', alias: true })
     expect(spellingToRoute('/nl/amsterdam', '/nl')).toEqual({
       route: '/nl/amsterdam',
@@ -663,7 +657,7 @@ describe('spellingToRoute', () => {
     })
   })
 
-  it('reads the root as the landing route, and keeps a query the URL carries', () => {
+  it('reads the root as the home view, and keeps a query the URL carries', () => {
     expect(spellingToRoute('/', '/nl')).toMatchObject({ route: '/nl' })
     expect(spellingToRoute('/?days=2', '/nl')).toMatchObject({ route: '/nl?days=2' })
     expect(spellingToRoute('/world?days=2', '/nl')).toMatchObject({ route: '/?days=2' })

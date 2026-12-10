@@ -189,8 +189,8 @@ Nothing below is needed to get a working embed. Reach for it when you want more:
 
 ## Parameters
 
-Seven parameters exist on the script URL, all optional except `key`. Percent-encode reserved
-characters as usual (`atlas=%2Fgb%2Flondon` and `atlas=/gb/london` are equivalent).
+Eight parameters exist on the script URL, all optional except `key`. Percent-encode reserved
+characters as usual (`home=%2Fgb%2Flondon` and `home=/gb/london` are equivalent).
 
 | Parameter | Default                       | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -199,7 +199,8 @@ characters as usual (`atlas=%2Fgb%2Flondon` and `atlas=/gb/london` are equivalen
 | `theme`   | `auto`                        | `light` or `dark` forces the colour scheme, in any case (`theme=Light` works). `auto`, or anything else, matches your page: the atlas reads the colour painted behind `<sahaj-atlas>` and takes the nearer of its light and dark themes, reading it again when your site restyles an element the atlas sits in. Where there is no one colour to read — an image or a gradient behind it, or a colour written in a form the atlas does not parse (it reads the `rgb()` forms a browser computes almost every colour to, and `oklch()`) — and in an iframe, it follows the visitor's operating-system setting, live. There is no picker in the atlas, so this is the only override. |
 | `map`     | `true`                        | `map=false` renders the atlas as lists and event pages with **no map canvas at all**. No map, no map token, and none of the Mapbox storage below. The one Mapbox request left is the address search in the add-a-class and correction panel, made only when a visitor opens it and types an address (`connect-src api.mapbox.com`). One column, with no map to expand (see [Sizing](#sizing-the-element)).                                                                                                                                                                                                                                                                        |
 | `routing` | `query`                       | Where the widget's route lives. `path` also needs your server to serve one page for everything under the atlas prefix — a prefix set on your client record, not here.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `atlas`   | —                             | The route to open when the page's own URL does not already name one, e.g. `/gb/london`. Must be site-relative.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `home`    | —                             | The embed's **home view**: the route your page's own address shows, e.g. `/gb/london`. Must be site-relative. Fixed for the embed: it never depends on the page the visitor is on. `atlas` is its deprecated alias (below).                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `atlas`   | —                             | **Deprecated: use `home`.** The old name of `home`, still read, with one console warning. When both are present, `home` wins.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `filters` | `buttons`                     | `filters=panel` shows every filter question at once, open on the right of the map, where your visitors may expect a filter sidebar. It needs a widget 960px wide or more; narrower, the Online, When and Language buttons stand in. Any other value keeps the buttons.                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 **`gestures` is no longer read.** The inline map is a still picture that a tap opens, so there
@@ -209,46 +210,46 @@ is no gesture left to share with your page; a leftover `gestures=cooperative` is
 Anything else — absent, empty, `true`, `no`, `FALSE` — leaves it **on**, so a typo can never
 silently disable it. It also means `map=no` does not do what it looks like.
 
-### `atlas`, and how the route is chosen
+### `home`, and how the route is chosen
 
-`atlas` is a **default, not an override**. A route already on the page's own URL always wins:
+**`home` is the embed's home view, and your page's own address shows it.** The home view is your
+`home` parameter, else the home region on your client record, else the world list. It is fixed
+for the embed: the page address says where the visitor is, never what the home view is. With
+neither a `home` nor a home region, the home view is the world list, which is the root `/`.
 
 ```
-your-page?atlas=/nl/amsterdam   +   auto.js?atlas=/gb/london   →   opens /nl/amsterdam
-your-page                       +   auto.js?atlas=/gb/london   →   opens /gb/london
+your-page                       →   shows the home view
+your-page?atlas=/nl/amsterdam   →   shows /nl/amsterdam, wherever your home view is
 ```
 
-A visitor with `?atlas=` in the URL deep-linked, navigated, or followed a shared link, and
-sending them to your default instead would discard where they asked to go. Use `atlas` for an
-embed that should always open somewhere specific, such as a single city page or a registration
-form.
+The same mapping holds in every embed kind: a script embed in either routing mode, a framed page,
+and the standalone page.
 
-**Your page's own address shows its landing route, in both routing modes.** The landing route is
-your `atlas` default, else the home region on your client record, else none. When your page's URL
-names no route (`your-page`, or `/classes` under `routing=path`), the widget shows the landing
-route there and **writes nothing to the address**: no `?atlas=/nl`, no `/classes/nl`, and no
-history entry. A page that opens on Dutch classes stays at the address you linked to. Your default
-outranks the home region, and the same rule decides both. A route on the page's own URL still wins
-over either. Where the home region has to come from the client record, which arrives a moment
-after the widget starts, the swap to it happens in place, before anything is drawn, and again
-writes nothing.
+- **The home view is the bare address.** The widget writes nothing to the address to open on it,
+  and adds no history entry. A page that opens on Dutch classes stays at the address you linked
+  to (`your-page`, or `/classes` under `routing=path`).
+- **If the home view is not the world list, the world list is `world`:** `your-page?atlas=/world`,
+  or `/classes/world` under `routing=path`. Every link the widget draws to the world list uses it.
+  When the home view is the world list, the world list is the bare address, and `world` reads as
+  that. `world` is reserved, so no place can take that name.
+- **A spelled-out home view folds to the bare address.** An old address that spells the home view
+  out opens the same view and is replaced by your page's own address: with a home view of `/nl`,
+  `?atlas=/nl` and `/classes/nl` both become the bare page, with no history entry added. So does
+  `/world` when the home view is the world list. A site that redirects the old spelling itself can
+  keep doing so. Nothing redirects at load.
+- **Where the home region has to come from the client record**, which arrives a moment after the
+  widget starts, the swap to it happens in place, before anything is drawn, and writes nothing.
 
-With a landing route, **the world list (every country) has a spelling of its own, `world`**:
-`your-page?atlas=/world`, or `/classes/world` under `routing=path`. Every link the widget draws
-to the world list uses it, and every link to the landing route is your page's own address. Without
-a landing route the world list is your page's own address, and `world` reads as that: the widget
-replaces it with the bare address. `world` is reserved, so no place can take that name.
+⚠ **`atlas` on the script URL is deprecated.** It was the old name of `home`: it still works, and
+the loader logs one console warning that names the replacement. Rename it to `home`. A page that
+carries both gets `home`.
 
-An old address that spells the landing route out opens the same view and is replaced by your
-page's own address: with a landing route of `/nl`, `?atlas=/nl` and `/classes/nl` both become the
-bare page, with no history entry added. A site that redirects the old spelling itself can keep
-doing so.
-
-⚠ **Do not pass `atlas` the route your page already shows.** A host with one page per route under
-`routing=path` (`/classes/gb/london`, with `atlas=/gb/london`) used to see the default change
-nothing, because the address already named the route. The default is the landing route now, so
-that address spells it out and is replaced by the bare `/classes`. Leave `atlas` off there: the
-address names the route.
+⚠ **Never pass `home` the route your page already shows.** `home` is one value for the whole
+embed, so a host with one page per route (`/classes/gb/london`, with `home=/gb/london`) sets it
+wrong on every page but one. Leave `home` off there and let the address name the route: under
+`routing=path` the address `/classes/gb/london` is a visitor's own view of `/gb/london`. If the
+embed has a home view that is not the world list, that address also becomes the bare page when it
+spells the home view out.
 
 ### The widget follows your page's language
 
@@ -407,7 +408,7 @@ and the filters. The rule is the same in both modes: **we set and read exactly o
 and leave every other one on your URL alone.**
 
 ⚠ **Existing `?atlas=` links do not survive the switch.** A URL you have already shared or
-indexed — `your-site.org/classes?atlas=/gb/london` — opens your landing route (the world list,
+indexed — `your-site.org/classes?atlas=/gb/london` — opens your home view (the world list,
 with none) once path routing is on, because the route is now read from the path. Plan the change
 like any URL migration: old links work right up until you flip it, and not after.
 
@@ -500,10 +501,10 @@ desktop screen gets the narrow layout.
 
 **The heading is your page's `<h1>` only when your page has none of its own.** If it does, the
 widget's heading is an `<h2>`, and looks the same, and it is left out on the view you open it on
-— your landing route, which your own `<h1>` already titles; it shows once a visitor moves
+— your home view, which your own `<h1>` already titles; it shows once a visitor moves
 elsewhere. A visitor's own link shows the heading where it lands, since your title does not
 describe that view: a route in your page's `?atlas=`, or with `routing=path` an address under your
-prefix other than your landing route. An `<h1>`
+prefix other than your home view. An `<h1>`
 hidden from everyone (`display: none`, `visibility: hidden`, as a site builder's hidden element
 is) does not count. One hidden only visually, such as an `sr-only` title, still names your page,
 so the widget's heading is an `<h2>` that always shows. A class or a
@@ -513,9 +514,8 @@ venue or a class, whose own name follows as a smaller heading.
 
 **The view you open the widget on has no Back button**, with or without a heading of your own: it
 is the place you chose, and Back would lead out of it, to its country or the world list. Every view
-a visitor reaches from there has one, and so does a view a visitor's own link opened. A page that
-passes its own route as `atlas`, as a site with one page per place does, is a view you opened, so
-each such page opens with no Back button. On a phone, a swipe down on the panel there folds it to
+a visitor reaches from there has one, and so does a view a visitor's own link opened. The home view you
+set is the one that opens without it. On a phone, a swipe down on the panel there folds it to
 its peek, as on the world list.
 
 **The widget overrides your element's height.** It writes `height: auto`, `max-height: none` and
@@ -703,14 +703,14 @@ search engine can index. Every event and every city is a distinct URL on **your*
   segment (UTF-8) before comparing, and do not assume `[a-z0-9-]`. The widget treats the encoded
   and the decoded spelling as the same place.
 
-**Mounting writes nothing and adds no history entry.** Your page's own address is the landing
-route (your `atlas` default, else your client record's home region), so the widget opens on it
-without touching the URL. It writes the parameter only once a visitor navigates inside it. The
-world list, where a landing route exists, is `?atlas=/world` (`/world` under your prefix with
-`routing=path`). An address that spells the landing route out, or names `world` where there is no
-landing route, is replaced by your page's own address, in place of its entry, so Back still leaves
-your page. To make an embed open somewhere specific, use the
-[`atlas` parameter](#atlas-and-how-the-route-is-chosen).
+**Mounting writes nothing and adds no history entry.** Your page's own address is the home view
+(your `home` parameter, else your client record's home region), so the widget opens on it without
+touching the URL. It writes the parameter only once a visitor navigates inside it. The world list,
+where the home view is something else, is `?atlas=/world` (`/world` under your prefix with
+`routing=path`). An address that spells the home view out, or names `world` where the home view is
+the world list, is replaced by your page's own address, in place of its entry, so Back still
+leaves your page. To make an embed open somewhere specific, use the
+[`home` parameter](#home-and-how-the-route-is-chosen).
 
 ### If the parameter name collides
 
@@ -748,7 +748,7 @@ all.
 **Your page's metadata describes the atlas route the widget mounted with.** Not the atlas in
 general, and not your site in general: a page mounting `/gb/london` is a page about meditation
 classes in London, so its `<title>`, `<meta name="description">`, canonical and structured data
-should say London. The route is the [`atlas` parameter](#atlas-and-how-the-route-is-chosen) on the
+should say London. The route is the [`home` parameter](#home-and-how-the-route-is-chosen) on the
 script URL, or the pathname under `routing=path` (see [The URL](#the-url)).
 
 **You do not have to write any of it.** SahajCloud answers metadata for every route the widget can
@@ -872,23 +872,23 @@ with `route` normalized back to `/`. So does `/calendar`, `/calendar/week`, `/fi
 segments are dropped.** That is the rule; the list below is what it is made of, not a list of
 five special cases.
 
-| Segments dropped wherever they appear                                                               | Why                                                      |
-| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `search`, `calendar`, `week`, `filters`, `register`, `share`, `online`, `preview`, `add`, `correct` | the widget's own views — a view _of_ something           |
-| `world`                                                                                             | the world list's spelling beside a landing route (below) |
-| `events`, `areas`, `regions`, `venues`                                                              | legacy Atlas URL prefixes, carrying no view              |
+| Segments dropped wherever they appear                                                               | Why                                                  |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `search`, `calendar`, `week`, `filters`, `register`, `share`, `online`, `preview`, `add`, `correct` | the widget's own views — a view _of_ something       |
+| `world`                                                                                             | the world list's spelling beside a home view (below) |
+| `events`, `areas`, `regions`, `venues`                                                              | legacy Atlas URL prefixes, carrying no view          |
 
 Fifteen in all, matched case-insensitively. Dropping them is what makes `/gb/london/1204/register`
 describe event 1204 rather than 404, and what makes `/events/areas` — every segment reserved —
 reduce to the root. **A region slug can never collide with one of these**; the same list is
 reserved on our side.
 
-**`world` is the root's second spelling.** A client with a home region (or an `atlas` default) has
-its own page address mean that region, so the world list needs a name there, and the widget writes
-it as `/world`. The SEO endpoint follows: for such a client `?route=/` answers the **landing
-route's** document, because that is what the bare page shows, and `?route=/world` answers the
-world (root) document. For a client with no landing route `/` is the root as before, and `/world`
-reads as the root too.
+**`world` is the root's second spelling.** A client with a home region (or a `home` parameter)
+has its own page address mean that region, so the world list needs a name there, and the widget
+writes it as `/world`. The SEO endpoint follows: for such a client `?route=/` answers the **home
+view's** document, because that is what the bare page shows, and `?route=/world` answers the world
+(root) document. For a client with no home view `/` is the root as before, and `/world` reads as
+the root too.
 
 ### Emitting it
 
@@ -1514,7 +1514,8 @@ a failure you can see.
 Three things to check when you migrate:
 
 - `api-key` became **`key`**.
-- `base-path` became **`atlas`**, and now defers to a route already on the page's URL.
+- `base-path` became **`home`** (briefly `atlas`, still read as a deprecated alias), and a route on
+  the page's URL no longer replaces it: that says where the visitor is.
 - `analytics`, `geolocation`, `error-reporting`, `name`, `primary-color`, `secondary-color` and
   `mount` no longer exist. A leftover value in your URL is ignored rather than misread.
 
@@ -1537,7 +1538,7 @@ Three things to check when you migrate:
 | **A button or a calendar row does nothing, in an iframe**                    | The frame is sandboxed without `allow-popups`, so a `target="_blank"` link cannot open. Two places need one: "Expand map", and the "Add to calendar" rows that open a page — Google Calendar, Outlook.com, Office 365 and Yahoo. It fails silently, with nothing in the console. Add `allow-popups`, or drop `sandbox`.                                                                                                                                                                                                                                                                                                                         |
 | **Apple Calendar does nothing, with `allow-popups` set**                     | That row opens a `webcal:` address the operating system handles, not a page, and a sandbox may refuse a protocol handler whatever flags it carries. There is nothing to add: drop `sandbox`, or tell your visitors to use the last row and open the file themselves. Google Calendar, Outlook.com, Office 365 and Yahoo are ordinary links and need only `allow-popups`.                                                                                                                                                                                                                                                                        |
 | **Add to calendar → Download .ics file does nothing, in an iframe**          | The frame is sandboxed without `allow-downloads`. That row — the **last** one — builds the `.ics` file in the browser and hands it over as a download, which a sandbox refuses, silently like the popup above. The five rows above it are unaffected. Add `allow-downloads`, or drop `sandbox`.                                                                                                                                                                                                                                                                                                                                                 |
-| **`atlas=` on the script URL seems to be ignored**                           | The page's own URL already carries an `?atlas=` route, which always wins. That is intended — see [`atlas`, and how the route is chosen](#atlas-and-how-the-route-is-chosen).                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **The script's `atlas=` is ignored, or logs a warning**                      | `atlas=` on the script is the deprecated name of `home=`: it still works, and warns once. Rename it. A page's own `?atlas=` is a different thing: it says where the visitor is, and never changes the home view. That is intended — see [`home`, and how the route is chosen](#home-and-how-the-route-is-chosen).                                                                                                                                                                                                                                                                                                                               |
 | **Sharing offers no link**                                                   | The same memory-routing mode, on a page with no canonical atlas URL to offer instead.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **The expanded map covers your header**                                      | The widget did not find it. State where it ends with `--sahaj-atlas-header` on `<sahaj-atlas>` or an ancestor — see [the expanded map](#the-expanded-map).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **The widget looks wrong on your site only**                                 | Not a selector of yours — the shadow root stops those. Look instead at an inherited property the widget does not restate on its own root, or the `sahaj-atlas-fonts` `<style>` missing from your `<head>` — or sitting there inert, which is what a `style-src` without `'unsafe-inline'` leaves behind. See [what the widget does to your page](#what-the-widget-does-to-your-page).                                                                                                                                                                                                                                                           |

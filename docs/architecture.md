@@ -47,11 +47,11 @@ Host page  →  <script src="…/auto.js?key=…&locale=…&map=true|false">
   routes off the `?atlas=` query parameter on the host's own URL. It does
   **not** apply the locale — App's shell effect does that, so the render
   body never calls `i18n.changeLanguage`.
-- **`src/main.tsx`** — the standalone dev entry (`index.html`,
-  `BrowserRouter`). `?map=0` renders content only, for an iframe-friendly
-  mode.
+- **`src/main.tsx`** — the standalone dev entry (`index.html`, `AtlasRouter` in path mode at the
+  root, so the page address follows the same home-view codec as every embed). `?map=0` renders
+  content only, for an iframe-friendly mode.
 - **`src/App.tsx`** — bootstraps the client, sets the locale, and hands the router the client's
-  home region as the landing route (no navigation: the page's own address shows it). It renders
+  home region as the home view (no navigation: the page's own address shows it). It renders
   the map (or not) plus `<DrawerStack>`, inside `Suspense` and `ErrorBoundary`.
 
 ## Layers
@@ -77,7 +77,7 @@ Host page  →  <script src="…/auto.js?key=…&locale=…&map=true|false">
    The brand colours come from the client record.
 2. `App` fetches the **client** record (allowed domains, brand colours, home
    region) using React Query. It configures analytics from the first allowed
-   domain, then adopts the home region as the landing route (`adoptLanding`), in place and with no
+   domain, then adopts the home region as the home view (`adoptHome`), in place and with no
    URL write. ⚠ The record's `locale` is deliberately not read: the language follows the page
    (`docs/embedding.md` § "The widget follows your page's language").
 3. `DrawerStack` resolves the current pathname (`resolveStack`) into an

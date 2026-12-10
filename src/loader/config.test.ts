@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { parseConfig, resolveRoute } from './config'
 
-const defaultOf = (scriptValue: string | null) => resolveRoute(scriptValue, '').defaultRoute
+const defaultOf = (scriptValue: string | null) => resolveRoute(scriptValue, '').home
 
 /** Whether the page names a route of its own, with no script default to confuse it with. */
 const pageNamesRoute = (pageSearch: string | null | undefined, pageHash?: string | null) =>
@@ -14,7 +14,7 @@ const at = (query: string, pageSearch = '') =>
 describe('parseConfig', () => {
   it('reads every documented parameter off the script URL', () => {
     const config = at(
-      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&atlas=/gb/london&filters=panel',
+      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&home=/gb/london&filters=panel',
     )
 
     expect(config).toEqual({
@@ -23,7 +23,8 @@ describe('parseConfig', () => {
       locale: 'fr',
       theme: 'dark',
       routing: 'path',
-      defaultRoute: '/gb/london',
+      home: '/gb/london',
+      alias: false,
       routeFromPage: false,
       filters: 'panel',
     })
@@ -40,7 +41,7 @@ describe('parseConfig', () => {
     })
     expect(config.locale).toBeUndefined()
     expect(config.theme).toBeUndefined()
-    expect(config.defaultRoute).toBeUndefined()
+    expect(config.home).toBeUndefined()
   })
 
   it('reports a missing key as null rather than an empty string', () => {
@@ -72,7 +73,7 @@ describe('parseConfig', () => {
       locale: undefined,
       theme: undefined,
       routing: 'query',
-      route: undefined,
+      alias: false,
       routeFromPage: false,
       filters: 'buttons',
     })
@@ -116,13 +117,13 @@ describe('parseConfig', () => {
     it('is true for a route on the page URL', () => {
       const config = parseConfig('https://atlas.example/auto.js?key=k', '?atlas=/gb/london')
 
-      expect(config).toMatchObject({ routeFromPage: true, defaultRoute: undefined })
+      expect(config).toMatchObject({ routeFromPage: true, home: undefined })
     })
 
     it('is false for a route configured on the script URL', () => {
       const config = parseConfig('https://atlas.example/auto.js?key=k&atlas=/nl', '')
 
-      expect(config).toMatchObject({ routeFromPage: false, defaultRoute: '/nl' })
+      expect(config).toMatchObject({ routeFromPage: false, home: '/nl' })
     })
 
     it('is false for a page route the path guard rejected', () => {
@@ -130,13 +131,13 @@ describe('parseConfig', () => {
       // auto-open on a route this code refused to honour.
       const config = parseConfig('https://atlas.example/auto.js?key=k', '?atlas=//evil.example')
 
-      expect(config).toMatchObject({ routeFromPage: false, defaultRoute: undefined })
+      expect(config).toMatchObject({ routeFromPage: false, home: undefined })
     })
 
     it('keeps the script default beside a page route, since the bare page shows it', () => {
       const config = parseConfig('https://atlas.example/auto.js?key=k&atlas=/nl', '?atlas=/gb')
 
-      expect(config).toMatchObject({ routeFromPage: true, defaultRoute: '/nl' })
+      expect(config).toMatchObject({ routeFromPage: true, home: '/nl' })
     })
   })
 
@@ -170,6 +171,16 @@ describe('parseConfig', () => {
     expect(parseConfig('https://atlas.example/v2/auto.js?key=k').key).toBe('k')
     expect(parseConfig('/auto.js?key=k').key).toBe('k')
   })
+
+  it('reads home, and atlas as its deprecated alias that home outranks', () => {
+    expect(at('?home=/gb/london')).toMatchObject({ home: '/gb/london', alias: false })
+    expect(at('?atlas=/gb/london')).toMatchObject({ home: '/gb/london', alias: true })
+    expect(at('?atlas=/nl&home=/gb/london')).toMatchObject({
+      home: '/gb/london',
+      alias: true,
+    })
+    expect(at('?home=//evil.example').home).toBeUndefined()
+  })
 })
 
 describe('resolveRoute', () => {
@@ -178,15 +189,15 @@ describe('resolveRoute', () => {
   // because the bare page shows the default whatever the visitor's own link names.
   it('reads the script default whether or not the page names a route', () => {
     expect(resolveRoute('/gb/london', '?atlas=/nl/amsterdam')).toEqual({
-      defaultRoute: '/gb/london',
+      home: '/gb/london',
       fromPage: true,
     })
-    expect(resolveRoute('/gb/london', '')).toEqual({ defaultRoute: '/gb/london', fromPage: false })
+    expect(resolveRoute('/gb/london', '')).toEqual({ home: '/gb/london', fromPage: false })
     expect(resolveRoute('/gb/london', '?utm_source=x').fromPage).toBe(false)
   })
 
   it('is empty when neither names a route', () => {
-    expect(resolveRoute(null, '')).toEqual({ defaultRoute: undefined, fromPage: false })
+    expect(resolveRoute(null, '')).toEqual({ home: undefined, fromPage: false })
     expect(pageNamesRoute('?other=1')).toBe(false)
   })
 
@@ -197,7 +208,7 @@ describe('resolveRoute', () => {
   describe('an old #! link on the page', () => {
     it('is a deep link when the page carries no ?atlas=', () => {
       expect(resolveRoute('/nl', '', '#!/gb/london')).toEqual({
-        defaultRoute: '/nl',
+        home: '/nl',
         fromPage: true,
       })
       expect(pageNamesRoute('', '#/!/gb/london')).toBe(true)
@@ -209,7 +220,7 @@ describe('resolveRoute', () => {
 
     it('is not a deep link when the guard refuses it, or for a host’s own anchor', () => {
       for (const hash of ['#!//evil.example', '#respond', '#/!/']) {
-        expect(resolveRoute('/nl', '', hash)).toEqual({ defaultRoute: '/nl', fromPage: false })
+        expect(resolveRoute('/nl', '', hash)).toEqual({ home: '/nl', fromPage: false })
       }
     })
 
@@ -245,7 +256,7 @@ describe('resolveRoute', () => {
     // A hostile value on the page must not poison the script's own safe default.
     it('keeps a safe script default when the page value is refused', () => {
       expect(resolveRoute('/gb/london', '?atlas=//evil.example')).toEqual({
-        defaultRoute: '/gb/london',
+        home: '/gb/london',
         fromPage: false,
       })
     })
@@ -257,7 +268,7 @@ describe('resolveRoute', () => {
 
   it('is wired into parseConfig, so the page and the script are read apart there too', () => {
     expect(at('?key=k&atlas=/gb/london', '?atlas=/nl/amsterdam')).toMatchObject({
-      defaultRoute: '/gb/london',
+      home: '/gb/london',
       routeFromPage: true,
     })
   })
