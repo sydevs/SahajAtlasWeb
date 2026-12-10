@@ -91,6 +91,44 @@ test.describe('path routing', () => {
     await expect.poll(() => new URL(page.url()).pathname).toBe(PAGE)
     expect(new URL(page.url()).origin).toBe(LANE_ORIGIN)
   })
+
+  test('base= mounts with no prefix on the record, and a deep link under it opens there', async ({
+    page,
+    lane,
+  }) => {
+    await lane.answerSahajCloud('/clients/me', clientWithHome(null))
+    await withScriptParams(page, `base=${PAGE}`, /\/__review\/pathmode/)
+    await page.goto(`${PAGE}/world`)
+
+    const atlas = widget(page)
+
+    await expect(atlas.getByRole('link', { name: WORLD_UK })).toBeVisible()
+    expect(new URL(page.url()).pathname).toBe(`${PAGE}/world`)
+
+    // The home region arrives with the record, after the router mounted, and the bare page adopts it.
+    await page.goto(PAGE)
+    await expect(widget(page).getByRole('link', { name: CAMBRIDGESHIRE })).toBeVisible()
+    expect(new URL(page.url()).pathname).toBe(PAGE)
+  })
+
+  test('no base= still reads the record, and warns that the script should send it', async ({
+    page,
+    lane,
+  }) => {
+    const warnings: string[] = []
+
+    page.on('console', (message) => {
+      if (message.type() === 'warning' && message.text().includes('base='))
+        warnings.push(message.text())
+    })
+    await lane.answerSahajCloud('/clients/me', clientWithHome(embed))
+    await page.goto(`${PAGE}/world`)
+
+    await expect(widget(page).getByRole('link', { name: WORLD_UK })).toBeVisible()
+    expect(new URL(page.url()).pathname).toBe(`${PAGE}/world`)
+    await expect.poll(() => warnings.length).toBeGreaterThan(0)
+    expect(warnings[0]).toContain('deprecated')
+  })
 })
 
 /**
@@ -98,8 +136,8 @@ test.describe('path routing', () => {
  * The page is rewritten rather than the request, because the loader reads its configuration off
  * the script element's own `src`.
  */
-const withScriptParams = (page: Page, extra: string) =>
-  page.route(/\/__review\/full-map\.html/, async (route) => {
+const withScriptParams = (page: Page, extra: string, host = /\/__review\/full-map\.html/) =>
+  page.route(host, async (route) => {
     const response = await route.fetch()
     const body = (await response.text()).replace('/auto.js?', `/auto.js?${extra}&`)
 

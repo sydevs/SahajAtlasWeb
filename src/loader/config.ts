@@ -73,6 +73,13 @@ export type LoaderConfig = {
   /** Where the widget's route lives. */
   routing: RoutingMode
   /**
+   * The script's `base`, verbatim: in path routing, the page's own path, which the widget's routes
+   * sit under (`/fr/map` serves `/fr/map/nl/amsterdam`). The widget checks it (`pageBase`), so the
+   * rule lives once, outside the bytes every host page loads. Absent, a path embed reads its prefix
+   * off the client record instead, which is deprecated.
+   */
+  base?: string
+  /**
    * The script's `home` parameter (or its deprecated `atlas` alias), from `resolveRoute` below
    * rather than read raw: the embed's home view, which the bare page address shows
    * (`homeRouteFor`). It is fixed per embed. A route in the page's `?atlas=` only says where the
@@ -110,14 +117,11 @@ const enabled = (value: string | null): boolean => value !== 'false' && value !=
 /**
  * `path` only when asked for by name. Anything else is the default, and needs no host config.
  *
- * There is no `mount` parameter to go with it. Path routing needs to know which part of the
- * pathname belongs to the host, and which part belongs to the widget. This code cannot work
- * that out here. On a deep link, the loader sees `/map/nl/amsterdam`. It cannot tell where the
- * host's part ends, because the region tree has not loaded yet. This value is also the *same*
- * value SahajCloud uses to compose canonical URLs. A second copy on the script URL could disagree
- * with the one the canonical was built from. A canonical that names a URL that does not restore
- * the view is exactly the failure the canonical work exists to prevent. This setting comes from
- * the client record.
+ * Path routing needs to know which part of the pathname belongs to the host and which to the
+ * widget, and the loader cannot work that out: on a deep link it sees `/map/nl/amsterdam`, before
+ * the region tree has loaded. The host says it, as `base` beside this parameter
+ * (sydevs/SahajAtlasWeb#667). The host owns the page, so the host is who knows it — under a
+ * language folder, on a test copy, on a host the client record never named.
  */
 const routingMode = (value: string | null): RoutingMode => (value === 'path' ? 'path' : 'query')
 
@@ -195,6 +199,7 @@ export function parseConfig(
     locale: text(params.get('locale')),
     theme: text(params.get('theme')),
     routing: routingMode(params.get('routing')),
+    base: text(params.get('base')),
     home,
     alias: !!alias,
     routeFromPage: fromPage,

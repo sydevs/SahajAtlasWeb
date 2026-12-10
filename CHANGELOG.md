@@ -77,6 +77,10 @@ cover everything a host would notice since the widget was first deployed.
   same as `home`, and the loader logs one console warning that names the replacement. A script
   with both gets `home`. A host that passed its own page's route (one page per route) should drop
   it: the home view is one value for the whole embed.
+- **`routing=path` with no `base` is deprecated.** ([#666]) It still works as before: the prefix
+  comes from the canonical embed on your client record, which serves only the one page on the one
+  host it names, and the widget waits for the record before drawing anything. It now logs a console
+  warning asking you to add `base` (under Added), and the fallback will be removed.
 
 - **Three sentences read more clearly.** ([#662]) Past two answers, the When and Language filter
   buttons name the filter with the count — "When (3)", "Languages (3)" — where they read
@@ -898,6 +902,16 @@ no-referrer`.
 
 ### Added
 
+- **`base`, the path of the page a `routing=path` embed is on.** ([#666]) `routing=path&base=/classes`
+  makes `/classes/gb/london` the route `/gb/london`. Each page names its own, so a page under a
+  language folder (`base=/fr/classes`), a staging copy, or a second page works with no change to
+  your client record, and path mode draws at once instead of waiting for the record. A page outside
+  `base`, or a `base` that is not a plain path, falls back to query routing with a console warning.
+- **The widget tells SahajCloud which page it is on.** ([#666]) The readiness marker is version 4,
+  with `locale`, `base` and `home`, and the embed report sends the same three, as `language`,
+  `base` and `home`. Under `routing=path` the report's path is your page's `base`, not the route
+  under it. SahajCloud uses them to find your pages in other languages; nothing on your page needs
+  to read them.
 - **Kannada and Finnish are offered.** ([SahajCloud#1377]) A host or a visitor can now ask for
   `locale=kn` or `locale=fi`, and the widget answers in that language, screen-reader labels
   included. The SEO endpoint accepts both codes too. Every translation SahajCloud stored before

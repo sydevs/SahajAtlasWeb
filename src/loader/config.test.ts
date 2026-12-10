@@ -14,7 +14,7 @@ const at = (query: string, pageSearch = '') =>
 describe('parseConfig', () => {
   it('reads every documented parameter off the script URL', () => {
     const config = at(
-      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&home=/gb/london&filters=panel',
+      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&base=/fr/map&home=/gb/london&filters=panel',
     )
 
     expect(config).toEqual({
@@ -23,6 +23,7 @@ describe('parseConfig', () => {
       locale: 'fr',
       theme: 'dark',
       routing: 'path',
+      base: '/fr/map',
       home: '/gb/london',
       alias: false,
       routeFromPage: false,
@@ -42,6 +43,7 @@ describe('parseConfig', () => {
     expect(config.locale).toBeUndefined()
     expect(config.theme).toBeUndefined()
     expect(config.home).toBeUndefined()
+    expect(config.base).toBeUndefined()
   })
 
   it('reports a missing key as null rather than an empty string', () => {
@@ -152,6 +154,20 @@ describe('parseConfig', () => {
         expect(at(`?routing=${value}`).routing).toBe('query')
       },
     )
+  })
+
+  // The loader carries `base` across verbatim: the widget reads it (`pageBase`), so the rule is
+  // not in the bytes every host page loads. An empty one is no base, like an empty `locale=`.
+  describe('base', () => {
+    it.each([
+      ['?routing=path&base=/fr/map', '/fr/map'],
+      ['?routing=path&base=/', '/'],
+      ['?routing=path&base=%2Ffr%2Fmap%2F', '/fr/map/'],
+      ['?routing=path&base=', undefined],
+      ['?routing=path', undefined],
+    ])('reads %s as %j', (search, expected) => {
+      expect(at(search).base).toBe(expected)
+    })
   })
 
   // This runs before anything is on screen, in a page this project does not own. A throw here

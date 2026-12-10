@@ -1,4 +1,5 @@
 import type { EventRegistrationErrorCode } from '@/types/payload/response-types'
+import type { ClientEmbedMetadata } from '@/types/payload/payload-types'
 import type { EmbedFingerprint } from '@/loader/detect'
 import type { MountParts } from '@/lib/mount'
 import type { ReportContext, ReportPayload } from '@/lib/report'
@@ -454,7 +455,13 @@ const sendReport = async (payload: ReportPayload): Promise<UserSubmissionRespons
  * It keeps the observation free of anything about the request.
  * It also means adding a field to `EmbedFingerprint` no longer silently sends it.
  */
-export type EmbedReportBody = EmbedFingerprint & MountParts
+export type EmbedReportBody = EmbedFingerprint & MountParts & PageIdentity
+
+/**
+ * What SahajCloud files the page under beyond its address (sydevs/SahajAtlasWeb#667), typed off the
+ * record it stores them on, so a renamed key upstream fails here after the next resync.
+ */
+type PageIdentity = Required<Pick<ClientEmbedMetadata[string], 'language' | 'base' | 'home'>>
 
 // This is the confirmation `POST /api/clients/report` returns, `EmbedReportResponse`.
 // `ok` is the whole receipt this schema checks.

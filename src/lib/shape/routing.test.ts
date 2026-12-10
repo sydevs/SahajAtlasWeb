@@ -8,6 +8,7 @@ import {
   hrefFor,
   mountDecision,
   mountPrefix,
+  pageBase,
   pathHrefFor,
   spellingToRoute,
   routeFromLegacyFragment,
@@ -330,7 +331,7 @@ describe('mountDecision', () => {
 
       expect(decision.mode).toBe('query')
       expect(decision.routing).toBe('query')
-      expect(decision.warning).toMatch(/canonical embed/)
+      expect(decision.warning).toMatch(/`base=`/)
     })
 
     // ⚠ #92's blank widget in its second form: react-router renders `null` on a basename miss,
@@ -355,6 +356,49 @@ describe('mountDecision', () => {
     it('says nothing when query was what was asked for', () => {
       expect(mountDecision({ routing: 'query', search: '' }).warning).toBeUndefined()
     })
+  })
+})
+
+describe('pageBase', () => {
+  it.each([
+    ['/map', '/map'],
+    ['/fr/map', '/fr/map'],
+    // The host's spelling of its own page, either way round.
+    ['/fr/map/', '/fr/map'],
+    ['/fr/trouver-un-cours/', '/fr/trouver-un-cours'],
+    ['/bg/%D0%BA%D0%B0%D1%80%D1%82%D0%B0', '/bg/%D0%BA%D0%B0%D1%80%D1%82%D0%B0'],
+    // The site root is a real base, and is the empty prefix.
+    ['/', ''],
+    [' /map ', '/map'],
+  ])('reads %j as %j', (raw, expected) => {
+    expect(pageBase(raw)).toBe(expected)
+  })
+
+  // Refused rather than guessed at: each is reported, and the widget query-routes.
+  it.each([
+    [undefined],
+    [null],
+    [''],
+    ['map'],
+    ['//evil.example'],
+    ['/\\evil.example'],
+    ['/map?lang=fr'],
+    ['/map#top'],
+    ['/a//b'],
+    ['/map/../wp-admin'],
+    ['/map/./x'],
+    ['/my map'],
+  ])('refuses %j', (raw) => {
+    expect(pageBase(raw)).toBeUndefined()
+  })
+
+  it('serves a deep link under a language folder, which no record could name', () => {
+    const prefix = pageBase('/fr/map')
+
+    expect(prefix).toBe('/fr/map')
+    expect(
+      mountDecision({ routing: 'path', search: '', pathname: '/fr/map/nl/amsterdam', prefix }),
+    ).toMatchObject({ mode: 'path', path: '/nl/amsterdam', prefix: '/fr/map' })
   })
 })
 

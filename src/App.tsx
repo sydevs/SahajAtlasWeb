@@ -290,7 +290,8 @@ function AppShell({
   // Query mode mounts before the record, so the router adopts the home region here
   // (`adoptHome`). A layout effect, so the swap lands before the first paint: the drawer is
   // held behind `ClientGate` until the record is in, so the world list is never drawn and then
-  // left. Path mode knew it at mount (`Widget.tsx`), and this then changes nothing.
+  // left. A path embed with `base` adopts it here too; one with none read the record before it
+  // mounted (`Widget.tsx`), and this then changes nothing.
   const { adopt } = useHomeRoute()
 
   useLayoutEffect(() => {
@@ -315,8 +316,15 @@ function AppShell({
    * re-publishes a marker the boundary took down.
    */
   useEffect(() => {
-    if (clientLoaded) void announceEmbed({ routing, observed: embed.observed, prefix })
-  }, [clientLoaded, routing, prefix])
+    if (clientLoaded)
+      void announceEmbed({
+        routing,
+        observed: embed.observed,
+        prefix,
+        locale,
+        home: embed.config.home,
+      })
+  }, [clientLoaded, routing, prefix, locale])
 
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language
   // should match the page it is embedded in, and `<html lang>` says that per page —

@@ -21,6 +21,7 @@ import type { RoutingMode } from '@/loader/config'
 import type { EmbedFingerprint } from '@/loader/detect'
 
 import { currentMount } from './mount'
+import { homeRouteFor } from './shape/routing'
 import { clearReadiness, publishReadiness } from './readiness'
 import { errorMessage, reportIntegrationWarning } from './report'
 
@@ -45,6 +46,34 @@ import api from '@/config/api'
  * would file a mount per route, and the client's 50-mount cap is the thing that runs out.
  */
 let reported = false
+
+/**
+ * Who this page is to SahajCloud beyond its address (sydevs/SahajAtlasWeb#667): the prefix its
+ * path router uses, and the home view its script names. SahajCloud reads the page's canonical
+ * pages from them, so each says `null` rather than something SahajCloud would refuse.
+ *
+ * ⚠ **Shaped to SahajCloud's own patterns**, because the report endpoint refuses a whole report
+ * over one malformed key: a base is a plain path with no trailing slash (`''` at the root), and a
+ * home is a route to a place, with no query. A home its patterns refuse — the world list, or one
+ * carrying a query — is sent as `null`, which is what the bare page then shows to SahajCloud.
+ */
+export function pageIdentity({
+  routing,
+  prefix,
+  home,
+}: {
+  routing: RoutingMode
+  prefix?: string
+  home?: string
+}): { base: string | null; home: string | null } {
+  const base = routing === 'path' && prefix !== undefined && BASE.test(prefix) ? prefix : null
+  const homePath = homeRouteFor({ route: home })?.split('?')[0]
+
+  return { base, home: homePath && HOME.test(homePath) ? homePath : null }
+}
+
+const BASE = /^(\/[^/?#\s]+)*$/
+const HOME = /^(\/[^/?#\s]+)+$/
 
 /**
  * How long the report may wait for an idle moment.
@@ -124,8 +153,8 @@ export async function announceEmbed(args: {
    *
    * ⚠ **Without it, path mode poisons the very field it reads back.** The mount is filed from
    * `window.location`, and in path mode the widget's route IS the pathname — so a visitor
-   * deep-linked to `/map/gb/london/1204` would file THAT as a mount. The client record is the
-   * source of `canonical.embed`, which is where `mountPrefix` gets the prefix, so the record would
+   * deep-linked to `/map/gb/london/1204` would file THAT as a mount. SahajCloud matches reported
+   * mounts against the page's `base` (and the deprecated `canonical.embed`), so the record would
    * fill with one "mount" per route anybody ever linked to, the operator's picker would no longer
    * contain a nameable page, and the 50-mount cap would be exhausted inside a day of traffic —
    * after which every report 429s and prints on the host's console on every page view.
@@ -133,8 +162,12 @@ export async function announceEmbed(args: {
    * The mount is the subtree root, not the route inside it.
    */
   prefix?: string
+  /** The language the widget runs in, which SahajCloud files the page under (#667). */
+  locale: string
+  /** The script's `home` (or its `atlas` alias), as the loader read it. */
+  home?: string
 }): Promise<void> {
-  const { routing, observed, prefix } = args
+  const { routing, observed, prefix, locale } = args
 
   // No loader means nothing was probed: the standalone dev entry and every Ladle story mount the
   // widget directly. A marker asserting an embed nobody measured is exactly the theatre it exists
@@ -145,7 +178,15 @@ export async function announceEmbed(args: {
   // element that was re-added after a teardown — or after an error boundary cleared the marker and
   // then recovered — is a working embed again and has to say so, or a verification that would have
   // passed reports a page with no attestation on it.
-  publishReadiness({ routing, topLevel: observed.topLevel, urlWritable: observed.urlWritable })
+  const identity = pageIdentity(args)
+
+  publishReadiness({
+    routing,
+    topLevel: observed.topLevel,
+    urlWritable: observed.urlWritable,
+    locale,
+    ...identity,
+  })
 
   if (reported) return
 
@@ -175,7 +216,7 @@ export async function announceEmbed(args: {
     waiting = null
     // The flattening IS the wire shape, named by `EmbedReportBody` rather than left to be whatever
     // a domain type happens to hold — see that type for what the implicit version cost.
-    await api.reportEmbed({ ...observed, ...mount })
+    await api.reportEmbed({ ...observed, ...mount, language: locale, ...identity })
   } catch (error) {
     reportIntegrationWarning(
       `could not record this embed with SahajCloud — ${errorMessage(error) ?? 'the request failed'}` +

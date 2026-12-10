@@ -189,7 +189,7 @@ Nothing below is needed to get a working embed. Reach for it when you want more:
 
 ## Parameters
 
-Eight parameters exist on the script URL, all optional except `key`. Percent-encode reserved
+Nine parameters exist on the script URL, all optional except `key`. Percent-encode reserved
 characters as usual (`home=%2Fgb%2Flondon` and `home=/gb/london` are equivalent).
 
 | Parameter | Default                       | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -198,7 +198,8 @@ characters as usual (`home=%2Fgb%2Flondon` and `home=/gb/london` are equivalent)
 | `locale`  | **your page's `<html lang>`** | Force a UI language, e.g. `fr`. A language we do not offer falls back to English — the set is managed in SahajCloud, not by this parameter. Precedence: **`?locale=` on the page URL** → this parameter → **your page's `<html lang>`** → the browser's language → English. ⚠ A `?locale=` on the page **outranks** this parameter, so a link naming a language opens in it (below).                                                                                                                                                                                                                                                                                              |
 | `theme`   | `auto`                        | `light` or `dark` forces the colour scheme, in any case (`theme=Light` works). `auto`, or anything else, matches your page: the atlas reads the colour painted behind `<sahaj-atlas>` and takes the nearer of its light and dark themes, reading it again when your site restyles an element the atlas sits in. Where there is no one colour to read — an image or a gradient behind it, or a colour written in a form the atlas does not parse (it reads the `rgb()` forms a browser computes almost every colour to, and `oklch()`) — and in an iframe, it follows the visitor's operating-system setting, live. There is no picker in the atlas, so this is the only override. |
 | `map`     | `true`                        | `map=false` renders the atlas as lists and event pages with **no map canvas at all**. No map, no map token, and none of the Mapbox storage below. The one Mapbox request left is the address search in the add-a-class and correction panel, made only when a visitor opens it and types an address (`connect-src api.mapbox.com`). One column, with no map to expand (see [Sizing](#sizing-the-element)).                                                                                                                                                                                                                                                                        |
-| `routing` | `query`                       | Where the widget's route lives. `path` also needs your server to serve one page for everything under the atlas prefix — a prefix set on your client record, not here.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `routing` | `query`                       | Where the widget's route lives. `path` also needs `base`, and your server to serve one page for everything under it ([below](#routingpath--clean-paths-and-what-your-server-has-to-do)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `base`    | —                             | With `routing=path`, **the path of the page the widget is on**, e.g. `/classes` or `/fr/map`; the route follows it in the address. `/` (or `base=` naming your site's root) puts the route straight after your domain. A trailing slash is ignored; a value that is not a plain path — with `?`, `#`, `..` or an empty segment — is refused, and the widget uses query routing and says so in the console. Ignored in query mode.                                                                                                                                                                                                                                                 |
 | `home`    | —                             | The embed's **home view**: the route your page's own address shows, e.g. `/gb/london`. Must be site-relative. Fixed for the embed: it never depends on the page the visitor is on. `atlas` is its deprecated alias (below).                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `atlas`   | —                             | **Deprecated: use `home`.** The old name of `home`, still read, with one console warning. When both are present, `home` wins.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `filters` | `buttons`                     | `filters=panel` shows every filter question at once, open on the right of the map, where your visitors may expect a filter sidebar. It needs a widget 960px wide or more; narrower, the Online, When and Language buttons stand in. Any other value keeps the buttons.                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -330,11 +331,10 @@ yours), with no banner shown.
 
 Some things are **not** parameters, on purpose:
 
-| Setting                            | Where it lives                                                                                      |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Display name, brand colours        | your client record                                                                                  |
-| The path prefix for `routing=path` | your client record — the same value your canonical URLs are built from                              |
-| The domains you embed on           | your client record — the API refuses reads from anywhere else, and the captcha renders nowhere else |
+| Setting                     | Where it lives                                                                                      |
+| --------------------------- | --------------------------------------------------------------------------------------------------- |
+| Display name, brand colours | your client record                                                                                  |
+| The domains you embed on    | your client record — the API refuses reads from anywhere else, and the captcha renders nowhere else |
 
 **Your display name is the organizer in an event's structured data.** It is the public name on
 your client record — not the internal one — and the widget names it as the `organizer` of every
@@ -363,10 +363,11 @@ its own translucent ring and a pin's edge is a thin black line on the light map 
 the dark map, so nothing about your colour depends on what the map is showing underneath it.
 
 Identity is the same on every page you embed on, so making it per-embed only risks two of your
-pages disagreeing about what the product is called. The routing prefix is worse than merely
-redundant: it is the value we compose your canonical URLs from, so a second copy on a script tag
-could disagree with the one the canonical was built from — and a canonical pointing at a URL that
-does not restore the view is exactly the failure canonical URLs exist to prevent.
+pages disagreeing about what the product is called. The routing prefix is the opposite case, and
+so it is a script parameter, `base`: only your page knows where its own path ends, and one site
+can carry the widget on several pages — one per language, say — each with its own. SahajCloud
+learns each page's `base` from the widget itself (the [readiness marker](#the-readiness-marker)),
+so the canonical URLs it composes for that page restore the view.
 
 ### `routing=path` — clean paths, and what your server has to do
 
@@ -375,19 +376,21 @@ By default the widget's route is a parameter on your page's own URL:
 instead — `https://your-site.org/classes/gb/london` — the shape a search engine and a reader both
 prefer.
 
-**It asks two things of you, and the widget refuses rather than half-works if either is missing.**
+**It asks two things of you, and the widget refuses rather than half-works if either is wrong.**
 
 1. **Your server must serve the same page for everything under the prefix.** The widget navigates
    with the History API, so an in-page click never hits your server — but a reload, bookmark, or
    shared link does, and `/classes/gb/london` has to return the page your embed is on. On most
    platforms that is a wildcard route or catch-all rewrite. On WordPress it needs a rewrite rule,
    which the plugin sets up for you.
-2. **A canonical embed on your client record**, naming the page the widget is mounted on. The
-   prefix comes from there, not this script tag — it is the same value your canonical URLs are
-   built from, and two copies could disagree.
+2. **`base` on the script URL**, naming the path of the page the widget is on —
+   `routing=path&base=/classes`. A page under a language folder names its own:
+   `base=/fr/classes`. The route is whatever follows it, so `/classes/gb/london` is the route
+   `/gb/london`. Each page you embed on sends its own `base`, and nothing on your client record
+   needs to change.
 
-**If either is missing, the widget uses query routing and says so in the console**, naming which
-one was missing. It never silently switches modes — a host whose server config does nothing
+**If the page's address is not under `base`, or `base` is not a plain path, the widget uses query
+routing and says so in the console**, naming which. It never silently switches modes — a host whose server config does nothing
 should learn that from us, not from their analytics six months later. If your client record
 cannot be read at all — SahajCloud down or erroring, rather than your key refused — it does not
 fall back: the visitor gets the widget's own error screen, with a "Try again" that re-reads the
@@ -397,10 +400,16 @@ means an outage big enough to take the translations with it leaves this screen i
 carries no "Report an issue" control: the report form mounts below this point, so there is
 nothing for it to open yet.
 
-**It does not cost you a round trip.** The widget reads your client record before it can build
-its router in either mode, before it renders anything — so path mode makes the same single
-request query mode already makes. Query mode draws the map and a placeholder panel while that
-request is in flight; path mode cannot route until it answers, so it waits before drawing anything.
+**It does not cost you a round trip.** With `base` on the script the widget knows its prefix
+before it reads anything, so path mode routes and draws at once, exactly as query mode does. Your
+client record still names your home region, and the widget adopts it in place when it arrives,
+in both modes, writing nothing to your address.
+
+⚠ **`routing=path` with no `base` is deprecated, and still works for now.** The widget then reads
+the prefix from the canonical embed on your client record, as it did before `base` existed: it
+serves only the one page on the one host the record names, it waits for the record before drawing
+anything, and it logs a console warning asking you to add `base`. That fallback will be removed;
+add `base` to every path-routed script tag.
 
 **Your other query parameters are still safe, and there is still only one of ours.** In path mode
 the route's _path_ is the pathname and `?atlas=` carries whatever is left — the searched place
@@ -430,10 +439,17 @@ On each load the widget notes a few things about the page it is on — top-level
 whether the URL can be written, whether a query parameter survives your router — and sends them
 to `POST /api/clients/report` once it has actually rendered.
 
-It sends the page's **origin and path only**, as two separate fields. Your query string and
+It sends the page's **origin and path only**, as two separate fields. Under `routing=path` the
+path is your page's `base`, never the route under it, so every visit to one page reports one page. Your query string and
 fragment are never included, the same reason crash reports strip them: they can carry a reset
 token or an email address. This is how we learn which of your pages can serve as the canonical
 atlas page for your region, instead of asking you and keeping the answer current by hand.
+
+With them it sends three things about the page rather than the visit: the **language** the widget
+runs in, the **`base`** its path router uses (`null` in query mode), and the script's **`home`**
+(`null` where the script names none, or names the world list). SahajCloud groups your pages by
+language from these, which is how it can name your French page as the canonical for French
+visitors.
 
 **One query parameter is the exception: `?p=<number>`.** WordPress sites on default permalinks
 address every page that way, so discarding it would report every post as the same page, leaving
@@ -459,7 +475,7 @@ Once the widget has genuinely mounted, it sets one attribute on your page's `<ht
 
 ```html
 <html
-  data-sahaj-atlas-ready='{"v":3,"routing":"query","topLevel":true,"urlWritable":true,"tooSmall":null}'
+  data-sahaj-atlas-ready='{"v":4,"routing":"path","topLevel":true,"urlWritable":true,"locale":"fr","base":"/fr/classes","home":null,"tooSmall":null}'
 ></html>
 ```
 
@@ -471,6 +487,10 @@ it as your region's canonical page — a claim the widget makes about itself is 
 the rest, once the widget has measured its box, and stays absent for as long as your page gives
 the element no layout at all — inside a closed tab panel, say. Nothing on your page needs
 to read it.
+
+`locale`, `base` and `home` are the same three values the report sends (above). SahajCloud reads
+them from the marker, not from the report, before it lists a page in another language as one of
+yours: what your page shows is evidence, and what it sent is a claim.
 
 ## Sizing the element
 
@@ -925,7 +945,7 @@ visitor's. So it splits the cache **one variant per site, not one per visitor**.
 ### The canonical, and what it depends on
 
 **For the root, `canonical` is your own verified mount page** — read off your client record, the
-same canonical embed that [`routing=path`](#the-url) takes its prefix from. It is therefore
+canonical embed the maintainers set there. It is therefore
 per-API-key by design: two sites asking for `/` get two different canonicals, each naming its own
 page.
 

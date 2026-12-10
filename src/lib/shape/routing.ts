@@ -140,8 +140,8 @@ export function routeFromLegacyFragment(hash: string | null | undefined): string
  * Decides which router to mount, and where to start.
  *
  * **Path mode needs two things, and refuses loudly without either.** It needs a prefix
- * (from the client record's `canonical.embed`, via `mountPrefix`) and a pathname
- * actually under that prefix. Memory outranks both: a route this widget cannot write is
+ * (the script's `base`, via `pageBase`; for a script with none, the client record's
+ * deprecated `canonical.embed`, via `mountPrefix`) and a pathname actually under that prefix. Memory outranks both: a route this widget cannot write is
  * a route nobody can link to. Every refusal degrades to query, and names its cause. A
  * routing mode that silently behaves as a different one is how a host concludes their
  * server config is working when nothing is using it.
@@ -156,10 +156,11 @@ export function mountDecision(input: {
   /** `window.location.hash` of the host page. Only an old `#!/…` link is read from it. */
   hash?: string
   /**
-   * The path prefix for `path` routing, from the client record's `canonical.embed`.
+   * The path prefix for `path` routing: the script's `base`, or for a script with none, the
+   * client record's `canonical.embed`.
    *
-   * `undefined` means the record has not arrived, or supplies nothing usable. Path mode
-   * cannot be honoured without it — see the fallback below.
+   * `undefined` means neither supplies anything usable. Path mode cannot be honoured without
+   * it — see the fallback below.
    */
   prefix?: string
   /**
@@ -203,15 +204,15 @@ export function mountDecision(input: {
 
   if (routing !== 'path') return queryMode('query')
 
-  // The record has not arrived, or carries no usable mount. Both cases get the same
+  // No usable `base`, and no usable record mount behind it. Every such case gets the same
   // answer: fall back to query, and say so. A routing mode that silently behaves as a
   // different one is how a host concludes their server config is working when nothing
   // is using it.
   if (prefix === undefined) {
     return queryMode(
       'query',
-      'routing=path needs a canonical embed on your client record to know which path prefix ' +
-        'the widget is mounted under. The widget is using query routing instead.',
+      'routing=path needs `base=` on the embed script, naming the path of the page the widget ' +
+        'is on (for example `base=/map`). The widget is using query routing instead.',
     )
   }
 
@@ -224,8 +225,8 @@ export function mountDecision(input: {
     return queryMode(
       'query',
       `routing=path expected this page to be served under "${prefix}", and it is not. ` +
-        'The widget is using query routing instead — check that the canonical embed on your ' +
-        'client record names the page the widget is actually mounted on.',
+        'The widget is using query routing instead — check that `base=` on the embed script ' +
+        'names the page the widget is actually mounted on.',
     )
   }
 
@@ -335,8 +336,39 @@ export function spellingToRoute(
 }
 
 /**
- * The path prefix a `path`-routed widget lives under, from the client record's
+ * The script's `base` as a path prefix: the page's own path, with no trailing slash, so a page at
+ * the site root is `''`. `undefined` for anything that is not a plain path — a query, a fragment,
+ * a dot segment, or the `//host` and backslash shapes `safePath` refuses — which the caller
+ * reports rather than guessing at (sydevs/SahajAtlasWeb#667).
+ *
+ * It is the host's own declaration, so unlike {@link mountPrefix} it names no host to check: the
+ * page that carries the script is the page it describes, on any host it is served from — a test
+ * copy, a preview, a language folder.
+ */
+export function pageBase(raw: string | null | undefined): string | undefined {
+  if (typeof raw !== 'string') return undefined
+
+  const value = raw.trim()
+
+  if (safePath(value) === undefined || /[?#\\\s]/.test(value)) return undefined
+
+  const segments = value.split('/').slice(1)
+
+  // A trailing slash is the one empty segment allowed: `/map/` is `/map`, and `/` is the root.
+  if (segments.slice(0, -1).some((segment) => segment === '')) return undefined
+  if (segments.some((segment) => segment === '.' || segment === '..')) return undefined
+
+  return value.replace(/\/+$/, '')
+}
+
+/**
+ * The path prefix a `path`-routed widget with no `base` lives under, from the client record's
  * `canonical.embed`.
+ *
+ * ⚠ **Deprecated, and read only for a script that sends no `base`** — every path embed installed
+ * before sydevs/SahajAtlasWeb#667. The record is a single page on a single host, so it cannot
+ * serve a language folder, a test copy or a second page; the widget warns such a host to send
+ * `base`, and this goes once they have.
  *
  * `canonical.embed` is a **mount key**: a host joined to a pathname, as `splitMountKey`
  * records it on the SahajCloud side (`wemeditate.com/map`). Both halves matter here:
