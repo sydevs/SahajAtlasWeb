@@ -38,9 +38,9 @@ export type AtlasRouterProps = {
    */
   home?: string
   /**
-   * Whether `home` is final at mount. Defaults to path mode (the record is in hand) or a known
-   * home. The standalone page is path mode at the root with the record still to come, and passes
-   * `false`, so `AppShell` adopts the home region in place.
+   * Whether `home` is final at mount. Defaults to true. `false` holds every fold back until
+   * `adoptHome` has the region, so nothing replaces a URL under a home view that may still
+   * change.
    */
   settled?: boolean
   /** The path prefix, required when `mode === 'path'` and meaningless otherwise. */
@@ -82,7 +82,7 @@ export default function AtlasRouter({
   mode,
   path,
   home,
-  settled = mode === 'path' || home !== undefined,
+  settled,
   prefix = '',
   children,
 }: AtlasRouterProps) {
@@ -94,7 +94,6 @@ export default function AtlasRouter({
     createQueryHistory({
       initialPath: path,
       home,
-      // Query mode mounts before the record, so with no script default the region is still to come.
       settled,
       shape: mode === 'path' ? pathShape(prefix) : queryShape,
     }),

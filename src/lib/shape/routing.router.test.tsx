@@ -55,10 +55,12 @@ afterEach(() => {
   container.remove()
 })
 
+// `settled={false}`, as a query embed naming no `home` passes: the region arrives with the
+// client record, so until `adoptHome` has it no spelling is folded.
 const render = (ui: React.ReactNode, path = '/') =>
   act(() => {
     root.render(
-      <AtlasRouter mode="query" path={path}>
+      <AtlasRouter mode="query" path={path} settled={false}>
         {ui}
       </AtlasRouter>,
     )
