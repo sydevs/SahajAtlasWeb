@@ -42,22 +42,29 @@ export type AtlasRouterProps = {
   children: ReactNode
 }
 
+/** Everything the tree renders from, read off the history as one value. */
+const snapshot = (history: AtlasHistory) => ({
+  action: history.action,
+  location: history.location,
+  landing: history.landing,
+})
+
 /** The memory branch: react-router's own `MemoryRouter` would do, but this keeps one code path. */
 function useHistoryState(history: AtlasHistory) {
-  const [state, setState] = useState({ action: history.action, location: history.location })
+  const [state, setState] = useState(() => snapshot(history))
 
   // Layout effect, not effect: subscribing after paint would drop a navigation that happened
   // between render and commit. ⚠ A child's layout effect runs before this one, so `AppShell`
-  // adopting a cached home region lands before the subscription does: it catches up on what it
-  // missed.
+  // adopting a cached home region lands before the subscription does, with or without a move: it
+  // catches up on what it missed.
   useLayoutEffect(() => {
-    const unlisten = history.listen(setState)
+    const unlisten = history.listen(() => setState(snapshot(history)))
 
-    setState((seen) =>
-      seen.location === history.location
-        ? seen
-        : { action: history.action, location: history.location },
-    )
+    setState((seen) => {
+      const now = snapshot(history)
+
+      return seen.location === now.location && seen.landing === now.landing ? seen : now
+    })
 
     return unlisten
   }, [history])
@@ -86,7 +93,7 @@ export default function AtlasRouter({
     }),
   )
 
-  const { action, location } = useHistoryState(history)
+  const { action, location, landing: landingRoute } = useHistoryState(history)
 
   // Memory mode has no URL to offer, and says so with `undefined` rather than a plausible-looking
   // string. `createHref` is read live off `window.location` so a host that rewrites their own query
@@ -99,7 +106,6 @@ export default function AtlasRouter({
   // Memoised on the route, so only a changed landing route renders its consumers again, and with
   // them every link to the root or to it. A new object per navigation would render `AppShell`
   // each time, which `Router`'s own memoised location context otherwise spares it.
-  const landingRoute = history.landing
   const landingControl = useMemo(
     () => ({ route: landingRoute, adopt: history.adoptLanding }),
     [landingRoute, history],

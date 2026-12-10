@@ -20,7 +20,7 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createQueryHistory, pathShape } from '@/lib/atlas-history'
-import { useLandingRoute } from '@/config/routing'
+import { useHrefFor, useLandingRoute } from '@/config/routing'
 import { routeFromParam } from '@/lib/shape/routing'
 import AtlasRouter from '@/router'
 
@@ -562,6 +562,37 @@ describe('the landing route, on the page’s own address', () => {
 
     expect(read('path')).toBe('/nl')
     expect(window.location.search).toBe('?p=7')
+  })
+
+  it('renders a landing route adopted before the router listens, though the visitor stays put', () => {
+    visit(`${ORIGIN}/locatelessons?atlas=/gb/london`)
+
+    function Adopter() {
+      const { adopt } = useLandingRoute()
+
+      useLayoutEffect(() => adopt('/nl'), [adopt])
+
+      return null
+    }
+
+    function Links() {
+      const { route } = useLandingRoute()
+      const hrefFor = useHrefFor()
+
+      return <span data-testid="links">{`${route} ${hrefFor?.('/')}`}</span>
+    }
+
+    render(
+      <>
+        <Adopter />
+        <Links />
+        <Probe />
+      </>,
+      '/',
+    )
+
+    expect(read('path')).toBe('/gb/london')
+    expect(read('links')).toBe(`/nl ${ORIGIN}/locatelessons?atlas=/world`)
   })
 
   it('does the same in path mode: the address stays bare, /world opens the list, {prefix}/nl folds', () => {
