@@ -111,10 +111,11 @@ describe('pageIdentity', () => {
       { routing: 'query', prefix: '/fr/map' },
       { base: null, home: null },
     ],
-    // A prefix SahajCloud's pattern refuses is not sent, so it cannot cost the whole report.
+    // A prefix SahajCloud's pattern refuses goes as it is: `clients/report` drops the key it
+    // refuses and keeps the mount, so the rule has one spelling, on the endpoint that owns it.
     [
       { routing: 'path', prefix: '/?p=42' },
-      { base: null, home: null },
+      { base: '/?p=42', home: null },
     ],
     // The home view's path; the world list and the root are no home view at all.
     [

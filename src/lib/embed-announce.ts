@@ -49,13 +49,13 @@ let reported = false
 
 /**
  * Who this page is to SahajCloud beyond its address (sydevs/SahajAtlasWeb#667): the prefix its
- * path router uses, and the home view its script names. SahajCloud reads the page's canonical
- * pages from them, so each says `null` rather than something SahajCloud would refuse.
+ * path router uses, and the home view its script names, as a path with no query. SahajCloud reads
+ * the page's canonical pages from them, and `null` is the answer for an embed that has neither —
+ * one not path-routing, or whose home view is the world list.
  *
- * ⚠ **Shaped to SahajCloud's own patterns**, because the report endpoint refuses a whole report
- * over one malformed key: a base is a plain path with no trailing slash (`''` at the root), and a
- * home is a route to a place, with no query. A home its patterns refuse — the world list, or one
- * carrying a query — is sent as `null`, which is what the bare page then shows to SahajCloud.
+ * ⚠ **A malformed value is NOT guarded here.** `POST /api/clients/report` drops one optional key
+ * it refuses and keeps the mount (SahajCloud's `isPageBase` and `isHomeRoute`). A copy of those
+ * patterns here would be a second spelling of a rule the endpoint owns, free to drift from it.
  */
 export function pageIdentity({
   routing,
@@ -66,14 +66,11 @@ export function pageIdentity({
   prefix?: string
   home?: string
 }): { base: string | null; home: string | null } {
-  const base = routing === 'path' && prefix !== undefined && BASE.test(prefix) ? prefix : null
-  const homePath = homeRouteFor({ route: home })?.split('?')[0]
-
-  return { base, home: homePath && HOME.test(homePath) ? homePath : null }
+  return {
+    base: routing === 'path' && prefix !== undefined ? prefix : null,
+    home: homeRouteFor({ route: home })?.split('?')[0] ?? null,
+  }
 }
-
-const BASE = /^(\/[^/?#\s]+)*$/
-const HOME = /^(\/[^/?#\s]+)+$/
 
 /**
  * How long the report may wait for an idle moment.
