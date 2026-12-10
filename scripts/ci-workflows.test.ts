@@ -10,7 +10,7 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { satisfies } from 'semver'
+import { satisfies, subset } from 'semver'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { REPO_ROOT, readRepoSource } from '../src/test-support/repo-source'
@@ -630,7 +630,8 @@ describe('the Node release every lane installs', () => {
   // the declaration admits and a dependency refuses therefore reds every lane's install, not this.
   // ⚠ One coupling is held elsewhere, because no install can see it: a declaration that merely
   // ADMITS a release the tree refuses installs green until a pin names one, so
-  // `src/config/api/payload-pins.test.ts` holds this one inside `payload`'s own range (#624).
+  // `src/config/api/payload-pins.test.ts` holds this one inside `payload`'s own range (#624) and
+  // the describe below holds it inside every installed package's (#627).
   it('names a release that satisfies the engines.node package.json declares', () => {
     const declared: string = readPackage().engines.node
 
@@ -652,6 +653,98 @@ describe('the Node release every lane installs', () => {
 
     expect([...yaml.matchAll(/^\s*node-version-file: \.node-version$/gm)]).toHaveLength(setups)
     expect([...yaml.matchAll(/^\s*node-version:/gm)]).toHaveLength(0)
+  })
+})
+
+/** One package the lockfile records an `engines.node` for, with the fields pnpm installs by. */
+type LockedEngine = { id: string; node: string; os?: string[]; cpu?: string[] }
+
+/**
+ * ⚠ The `engines` member is a YAML flow mapping, and `node` is not always alone or first in it
+ * — `destroy@1.2.0` records `{node: '>= 0.8', npm: 1.2.8000 || >= 1.4.16}`. A read to the
+ * closing brace hands `semver` the `npm` range as well and throws on every such package.
+ */
+const NODE_ENGINE = /(?:^|[{,] ?)node: (?:'([^']*)'|"([^"]*)"|([^,}]+))/
+
+const unquoted = (value: string) => value.replace(/^'(.*)'$/, '$1')
+
+/** The `packages:` section's entries. `snapshots:` repeats every key and records no `engines`. */
+function lockedEngines(lockfile: string): LockedEngine[] {
+  const section = lockfile.split(/^packages:$/m)[1]?.split(/^snapshots:$/m)[0]
+
+  if (!section) throw new Error('pnpm-lock.yaml has no `packages:` section')
+
+  const locked: LockedEngine[] = []
+  let id = ''
+  let current: LockedEngine | undefined
+
+  for (const line of section.split('\n')) {
+    if (/^ {2}\S/.test(line)) {
+      id = unquoted(line.trim().replace(/:$/, ''))
+      current = undefined
+      continue
+    }
+
+    const engines = /^ {4}engines: \{(.*)\}$/.exec(line)
+    const node = engines && NODE_ENGINE.exec(engines[1])
+
+    if (node) {
+      current = { id, node: (node[1] ?? node[2] ?? node[3]).trim() }
+      locked.push(current)
+    }
+
+    // An entry's `os` and `cpu` follow its `engines`, so a platform field with no entry open
+    // belongs to one of the 57 packages here declaring no `engines.node`.
+    const platform = /^ {4}(os|cpu): \[(.+)\]$/.exec(line)
+
+    if (platform && current)
+      current[platform[1] as 'os' | 'cpu'] = platform[2].split(', ').map(unquoted)
+  }
+
+  return locked
+}
+
+// The assertion above is satisfiability: one release against this repo's declaration. It cannot
+// see a declaration WIDER than the tree, and `.npmrc`'s `engine-strict` cannot either — it fails
+// an install only once a pin NAMES a refused release, never while the declaration merely admits
+// one. So the open-ended upper bound this repo carried before #626 admitted Node 25 against seven
+// installed packages, with every gate green (#627).
+// Measured 2026-12-10: 634 records, 107 distinct ranges, 507 installed here, 3.6 ms.
+describe('the engines.node this repo declares', () => {
+  const lockfile = readRepoSource('pnpm-lock.yaml')
+  const locked = lockedEngines(lockfile)
+
+  // ⚠ Skipped by platform, never by name: a package pnpm does not install here bounds nothing
+  // this repo may run. `@img/sharp-win32-ia32` declares `^20.9.0`, so an unfiltered assertion is
+  // red on a declaration no Node 22 release could satisfy.
+  const installed = locked.filter(
+    ({ os, cpu }) => (!os || os.includes(process.platform)) && (!cpu || cpu.includes(process.arch)),
+  )
+
+  // A parse that silently dropped entries, or a filter that kept none, would pass the assertion
+  // below on nothing. The count comes from a dumber expression than the parser's, so the two
+  // cannot agree by sharing a defect.
+  it('reads every engines.node the lockfile records, and skips only platform packages', () => {
+    const declaring = [...lockfile.matchAll(/^ {4}engines: \{.*\bnode:/gm)].length
+
+    expect(declaring).toBeGreaterThan(0)
+    expect(locked).toHaveLength(declaring)
+    expect(installed.length).toBeGreaterThan(locked.length / 2)
+    expect(locked.length).toBeGreaterThan(installed.length)
+  })
+
+  // Non-widening, never equality: equality would force this declaration to track whichever
+  // dependency is tightest today, forever.
+  it('admits no Node release an installed package refuses', () => {
+    const declared = readPackage().engines.node
+
+    expect(declared, 'package.json declares no engines.node').toBeTruthy()
+
+    expect(
+      installed
+        .filter(({ node }) => !subset(declared, node))
+        .map(({ id, node }) => `${id} ${node}`),
+    ).toEqual([])
   })
 })
 
