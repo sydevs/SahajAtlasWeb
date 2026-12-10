@@ -99,7 +99,6 @@ export const useRecoveryOffer = (): RecoveryOffer => {
       }
 
       // Rung 2: the host's home region.
-      // This narrows once, not twice.
       // `!== '/'` because the root is rung 4's job.
       // `!== location.pathname` because a France-scoped embed whose France listing has emptied would otherwise answer "nothing here" with a link back to the page you are already looking at.
       const home = typeof client?.region === 'object' ? client.region : undefined
