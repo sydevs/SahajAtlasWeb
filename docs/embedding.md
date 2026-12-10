@@ -244,6 +244,12 @@ page's own address: with a landing route of `/nl`, `?atlas=/nl` and `/classes/nl
 bare page, with no history entry added. A site that redirects the old spelling itself can keep
 doing so.
 
+⚠ **Do not pass `atlas` the route your page already shows.** A host with one page per route under
+`routing=path` (`/classes/gb/london`, with `atlas=/gb/london`) used to see the default change
+nothing, because the address already named the route. The default is the landing route now, so
+that address spells it out and is replaced by the bare `/classes`. Leave `atlas` off there: the
+address names the route.
+
 ### The widget follows your page's language
 
 **You usually do not need the `locale` parameter.** The widget reads your page's `<html lang>`

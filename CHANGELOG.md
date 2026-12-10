@@ -69,8 +69,10 @@ cover everything a host would notice since the widget was first deployed.
   (`/world` under `routing=path`) wherever there is a landing route, and `world` can no longer be
   a place's name. An old address that spells the landing route out opens the same view and is
   replaced by your page's own. Under `routing=path` the `atlas` default now behaves as the home
-  region does, not as a redirect. Where the SEO endpoint is read for such a client, `?route=/`
-  answers the landing route and `?route=/world` answers the world document.
+  region does, not as a redirect, so a host that passes its own page's route as `atlas` (one page
+  per route) should drop it: that address now spells the landing route out, and is replaced by
+  the bare page. Where the SEO endpoint is read for such a client, `?route=/` answers the landing
+  route and `?route=/world` answers the world document.
 
 - **Three sentences read more clearly.** ([#662]) Past two answers, the When and Language filter
   buttons name the filter with the count — "When (3)", "Languages (3)" — where they read

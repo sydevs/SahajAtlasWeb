@@ -390,8 +390,9 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   `headerOffset` says where the host's header ends, and `hostHeading` makes the page heading an
   `h2` under a host `h1`, left out on the view the HOST opened the widget on (`useLandingView`,
   the landing route L the bare page shows, followed through the router's adoption of the home
-  region and a lone class's replace; null for a visitor's link, which is any first route but the
-  root and L) but on a class or a calendar. `backStep`
+  region and a lone class's replace; null for a visitor's link, which is any first route but L,
+  and the root where no L is known: beside one the world list is `/world`, a link) but on a class
+  or a calendar. `backStep`
   treats that view as a root, so Back is left out there too. A
   host `h1` hidden from everyone (Wix hides one with `visibility: hidden`) does not count; one
   hidden only visually (`sr-only`) keeps ours an `h2`, but never left out. `useTooSmall` answers whether the box is too small to browse in (`fit.ts`
