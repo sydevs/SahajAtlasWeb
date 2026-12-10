@@ -8,9 +8,9 @@ import { readRepoSource } from '@/test-support/repo-source'
  * range is what let `@payloadcms/sdk` resolve a minor ahead of SahajCloud here (#624), and in
  * sydevs/WeMeditateWeb#223 before that.
  *
- * ⚠ The version itself is asserted nowhere, and no mechanism carries it. The contract sync
- * copies generated types, never the `payload` version that produced them, so moving these is a
- * manual bump against SahajCloud's `package.json` on `main`.
+ * The version is carried by `pnpm types:cms`, which reads SahajCloud's `package.json` at the
+ * commit it fetched the types from and records `dependencies.payload` in `provenance.json`
+ * (#627). So this file still runs offline, on two file reads.
  *
  * Reading the names off the manifest keeps the list closed: a fourth `@payloadcms/*` package
  * added with a range fails here, where a named triple would have admitted it. Both dependency
@@ -27,6 +27,11 @@ const pinned = Object.entries({ ...manifest.dependencies, ...manifest.devDepende
   ([name]) => name.startsWith('@payloadcms/'),
 )
 
+const provenance = JSON.parse(readRepoSource('src/types/payload/provenance.json')) as {
+  commit: string
+  payload?: string
+}
+
 describe('the @payloadcms packages pinned to SahajCloud', () => {
   // Zero would pass every case below on nothing.
   it('finds the packages it holds', () => {
@@ -39,6 +44,23 @@ describe('the @payloadcms packages pinned to SahajCloud', () => {
 
   it('holds every one of them at the same version', () => {
     expect([...new Set(pinned.map(([, range]) => range))]).toHaveLength(1)
+  })
+
+  // The half #624 left unguarded: three pins can be exact, equal, and several minors behind the
+  // producer with nothing red. `provenance.json` carries the producer's own version, so the
+  // comparison needs no network.
+  it("holds them at SahajCloud's own payload version", () => {
+    expect(
+      provenance.payload,
+      'provenance.json records no payload version. `pnpm types:cms` writes one.',
+    ).toBeTruthy()
+
+    for (const [name, range] of pinned) {
+      expect(
+        range,
+        `${name} is pinned to ${range}, and SahajCloud ran payload@${provenance.payload} at ${provenance.commit}`,
+      ).toBe(provenance.payload)
+    }
   })
 
   // `.npmrc` sets `engine-strict`, so the install refuses a release this declaration ADMITS and

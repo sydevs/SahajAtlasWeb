@@ -27,9 +27,15 @@ names off both dependency sections so a fourth package cannot slip in with a ran
 included, since `@payloadcms/typescript-plugin` generates against the same producer. It also holds
 this repo's `engines.node` inside `payload`'s own range, read from the lockfile, because
 `engine-strict` fails an install only once a pin NAMES a refused release and never when the
-declaration merely admits one. It does **not** hold the
-version: nothing does, and the contract sync carries generated types rather than the `payload`
-version behind them.
+declaration merely admits one. **It holds the version too since #627**, against the one
+`pnpm types:cms` records in `provenance.json` — so a pin several minors behind SahajCloud is red
+rather than silent, still offline, on two file reads.
+
+⚠ **The lockfile half of that spec is `payload`'s range alone, and a declaration can be wider
+than the rest of the tree.** `scripts/ci-workflows.test.ts` holds the whole of it: every
+`engines.node` the lockfile records, skipping the packages pnpm installs on another platform.
+Before #626 this repo's declaration had been admitting Node 25 against seven installed packages,
+which satisfiability and `engine-strict` both read as healthy.
 
 ## Generated types
 
@@ -73,6 +79,13 @@ version behind them.
   leaves the record naming the older commit, where they were already these.
   `scripts/sync-cms-types.test.ts` fails on types that no longer match their record, and on a
   missing record.
+- ⚠ **`payload` is the one field exempt from that rule, and is rewritten on every run** (#627).
+  It is the version SahajCloud's `package.json` declared at the commit the run read, which the
+  pins must equal — a fact about that commit rather than about the types it wrote. Under the
+  rule it would lag every patch bump that changed no type, which is most of them, and the pins
+  spec would assert against a stale version. The cost is that the record may name a later commit
+  in `payload` than in `commit`, and that a re-sync opens a pull request for a bump that moved no
+  type. Its `$comment` says so.
 - ⚠ **The shared re-sync commits the record only because its list names it.** That job runs
   `pnpm types:cms` and stages only the paths its own list names (sydevs/claude-workflow,
   `loop-config.json`, `contractSync.consumers.SahajAtlasWeb.paths`). The record is listed

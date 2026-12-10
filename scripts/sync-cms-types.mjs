@@ -13,6 +13,12 @@
  * often than its types. A run that rewrote the commit every time would leave a diff in every
  * checkout that ran the contract step, and open a re-sync for a merge that changed no type.
  *
+ * ⚠ **`payload` is exempt from that rule, and is rewritten on every run.** It answers which
+ * `payload` the `@payloadcms/*` pins had to match at the commit this run read, which is a fact
+ * about that commit rather than about the types it wrote. Under the rule it would lag every
+ * patch bump that changed no type — the common case — and `src/config/api/payload-pins.test.ts`
+ * would assert against a stale version (#627).
+ *
  * ⚠ **A run keeps a record that is checked in, and never starts one: `--record` does.** The
  * shared re-sync runs this command and commits only the paths its own list names
  * (sydevs/claude-workflow, `loop-config.json`, `contractSync.consumers.SahajAtlasWeb.paths`).
@@ -47,6 +53,14 @@ export const SOURCES = [
 
 const PROVENANCE_FILE = 'provenance.json'
 
+/** SahajCloud's manifest, read at the same commit for the `payload` version the pins must equal. */
+export const UPSTREAM_MANIFEST = 'package.json'
+
+export const PAYLOAD_DEPENDENCY = 'payload'
+
+export const PROVENANCE_COMMENT =
+  'Written by `pnpm types:cms` (scripts/sync-cms-types.mjs). Never edit by hand. `commit` is the SahajCloud commit these files were fetched at. It moves only when a generated file does, so a later commit that changed no type is not recorded. `payload` is exempt and is rewritten on every run, so it may name a later commit than `commit` does.'
+
 export const RECORD_FLAG = '--record'
 
 // `payload-types.ts` is 281 KiB and grows with every collection. `execFileSync` keeps 1 MiB of
@@ -62,6 +76,7 @@ const TYPES_DIR = join(SCRIPT_DIR, '../src/types/payload')
  * @property {string} repository
  * @property {string} ref What the run was asked for.
  * @property {string} commit What that resolved to.
+ * @property {string} payload The `payload` version SahajCloud declared at the run's commit.
  * @property {Record<string, { upstream: string, sha256: string }>} files
  */
 
@@ -129,18 +144,57 @@ export const hashOf = (text) =>
   createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex')
 
 /**
- * @param {{ ref: string, commit: string, contents: Record<string, string> }} snapshot
+ * The exact `payload` version SahajCloud's manifest declares, or `null` for a manifest that does
+ * not parse or declares none. A range is returned as written, so the pins spec refuses it rather
+ * than this script guessing which release it meant.
+ * @param {string} text
+ * @returns {string | null}
+ */
+export function payloadVersionFrom(text) {
+  /** @type {unknown} */
+  let manifest
+
+  try {
+    manifest = JSON.parse(text)
+  } catch {
+    return null
+  }
+
+  const version = /** @type {{ dependencies?: Record<string, unknown> }} */ (manifest)
+    ?.dependencies?.[PAYLOAD_DEPENDENCY]
+
+  return typeof version === 'string' ? version : null
+}
+
+/**
+ * @param {{ ref: string, commit: string, payload: string, contents: Record<string, string> }} snapshot
  * @returns {Provenance}
  */
-export const provenanceFor = ({ ref, commit, contents }) => ({
-  $comment:
-    'Written by `pnpm types:cms` (scripts/sync-cms-types.mjs). Never edit by hand. `commit` is the SahajCloud commit these files were fetched at. It moves only when a generated file does, so a later commit that changed no type is not recorded.',
+export const provenanceFor = ({ ref, commit, payload, contents }) => ({
+  $comment: PROVENANCE_COMMENT,
   repository: REPOSITORY,
   ref,
   commit,
+  payload,
   files: Object.fromEntries(
     SOURCES.map(({ file, upstream }) => [file, { upstream, sha256: hashOf(contents[file]) }]),
   ),
+})
+
+/**
+ * The record with only its `payload` moved — what a run writes when the types are unchanged.
+ * Rebuilt rather than spread, so the field keeps its place in a record that predates it.
+ * @param {Provenance} previous
+ * @param {string} payload
+ * @returns {Provenance}
+ */
+export const withPayloadVersion = (previous, payload) => ({
+  $comment: PROVENANCE_COMMENT,
+  repository: previous.repository,
+  ref: previous.ref,
+  commit: previous.commit,
+  payload,
+  files: previous.files,
 })
 
 /**
@@ -170,14 +224,16 @@ export function describesSnapshot(provenance, contents) {
  * What a run does with the record, once the generated files are on disk.
  *
  * `previous` is `null` where none is checked in, and starting one is opt-in: this file's header
- * says why.
- * @param {{ previous: unknown, contents: Record<string, string | undefined>, starts: boolean }} run
- * @returns {'keep' | 'write' | 'none'}
+ * says why. `version` is the exemption that header states — unchanged types, a moved `payload`.
+ * @param {{ previous: unknown, contents: Record<string, string | undefined>, payload: string, starts: boolean }} run
+ * @returns {'keep' | 'version' | 'write' | 'none'}
  */
-export function recordStep({ previous, contents, starts }) {
+export function recordStep({ previous, contents, payload, starts }) {
   if (previous === null) return starts ? 'write' : 'none'
 
-  return describesSnapshot(previous, contents) ? 'keep' : 'write'
+  if (!describesSnapshot(previous, contents)) return 'write'
+
+  return /** @type {Partial<Provenance>} */ (previous).payload === payload ? 'keep' : 'version'
 }
 
 /**
@@ -273,6 +329,22 @@ function main() {
     }
   })
 
+  let manifest = ''
+
+  try {
+    manifest = capture('curl', ['-fsSL', rawUrl(commit, UPSTREAM_MANIFEST)]).toString('utf8')
+  } catch {
+    fail(`Could not fetch ${UPSTREAM_MANIFEST} at ${commit}. Nothing was written.`)
+  }
+
+  const payload = payloadVersionFrom(manifest)
+
+  if (!payload) {
+    fail(
+      `${UPSTREAM_MANIFEST} at ${commit} declares no \`${PAYLOAD_DEPENDENCY}\` dependency. Nothing was written.`,
+    )
+  }
+
   mkdirSync(TYPES_DIR, { recursive: true })
 
   for (const { file, bytes } of fetched) {
@@ -294,7 +366,12 @@ function main() {
     previous = {}
   }
 
-  const step = recordStep({ previous, contents, starts })
+  const step = recordStep({
+    previous,
+    contents,
+    payload: /** @type {string} */ (payload),
+    starts,
+  })
 
   if (step === 'keep') {
     console.log(
@@ -312,12 +389,26 @@ function main() {
     return
   }
 
-  writeFileSync(
-    join(TYPES_DIR, PROVENANCE_FILE),
-    serializeProvenance(
-      provenanceFor({ ref, commit, contents: /** @type {Record<string, string>} */ (contents) }),
-    ),
-  )
+  const record =
+    step === 'version'
+      ? withPayloadVersion(/** @type {Provenance} */ (previous), /** @type {string} */ (payload))
+      : provenanceFor({
+          ref,
+          commit,
+          payload: /** @type {string} */ (payload),
+          contents: /** @type {Record<string, string>} */ (contents),
+        })
+
+  writeFileSync(join(TYPES_DIR, PROVENANCE_FILE), serializeProvenance(record))
+
+  if (step === 'version') {
+    console.log(
+      `[types:cms] No generated file changed at ${commit}. ${PROVENANCE_FILE} still names ${record.commit}, now with ${PAYLOAD_DEPENDENCY}@${payload}.`,
+    )
+
+    return
+  }
+
   console.log(`[types:cms] Wrote ${SOURCES.length} files from ${commit} (${ref}).`)
 }
 
