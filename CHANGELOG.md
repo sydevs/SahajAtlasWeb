@@ -61,6 +61,17 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **Your page's address no longer changes when the atlas opens on a home region.** ([#663]) A client
+  record's home region, or your `atlas` default, is now the **landing route**: your page's own
+  address shows it, in both routing modes, and nothing is written to the URL or the history. A
+  page at `sahajayoga.nl/locatelessons` used to become `/locatelessons/nl` on load, and query
+  mode gained `?atlas=/nl`. The world list, which that address used to be, is `?atlas=/world`
+  (`/world` under `routing=path`) wherever there is a landing route, and `world` can no longer be
+  a place's name. An old address that spells the landing route out opens the same view and is
+  replaced by your page's own. Under `routing=path` the `atlas` default now behaves as the home
+  region does, not as a redirect. Where the SEO endpoint is read for such a client, `?route=/`
+  answers the landing route and `?route=/world` answers the world document.
+
 - **Three sentences read more clearly.** ([#662]) Past two answers, the When and Language filter
   buttons name the filter with the count — "When (3)", "Languages (3)" — where they read
   "3 timings" and "3 languages". The consent line under the sign-up fields now says "follow-up
@@ -2037,3 +2048,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#660]: https://github.com/sydevs/SahajAtlasWeb/pull/660
 [#661]: https://github.com/sydevs/SahajAtlasWeb/pull/661
 [#662]: https://github.com/sydevs/SahajAtlasWeb/pull/662
+[#663]: https://github.com/sydevs/SahajAtlasWeb/pull/663

@@ -223,12 +223,26 @@ sending them to your default instead would discard where they asked to go. Use `
 embed that should always open somewhere specific, such as a single city page or a registration
 form.
 
-**Under `routing=path`, the default applies when the interface first opens.** Your page's own
-address is the root view there — there is no other URL for it — so the widget boots at the root
-and then navigates to your default, the same way it opens a client record's home region. Your
-page's URL then shows the route (`/classes/gb/london`) in place of your page's own entry, so Back
-leaves your page as it would without the widget. Your default outranks the home region. A deep
-link to any other route is left alone.
+**Your page's own address shows its landing route, in both routing modes.** The landing route is
+your `atlas` default, else the home region on your client record, else none. When your page's URL
+names no route (`your-page`, or `/classes` under `routing=path`), the widget shows the landing
+route there and **writes nothing to the address**: no `?atlas=/nl`, no `/classes/nl`, and no
+history entry. A page that opens on Dutch classes stays at the address you linked to. Your default
+outranks the home region, and the same rule decides both. A route on the page's own URL still wins
+over either. Where the home region has to come from the client record, which arrives a moment
+after the widget starts, the swap to it happens in place, before anything is drawn, and again
+writes nothing.
+
+With a landing route, **the world list (every country) has a spelling of its own, `world`**:
+`your-page?atlas=/world`, or `/classes/world` under `routing=path`. Every link the widget draws
+to the world list uses it, and every link to the landing route is your page's own address. Without
+a landing route the world list is your page's own address, and `world` reads as that: the widget
+replaces it with the bare address. `world` is reserved, so no place can take that name.
+
+An old address that spells the landing route out opens the same view and is replaced by your
+page's own address: with a landing route of `/nl`, `?atlas=/nl` and `/classes/nl` both become the
+bare page, with no history entry added. A site that redirects the old spelling itself can keep
+doing so.
 
 ### The widget follows your page's language
 
@@ -480,10 +494,10 @@ desktop screen gets the narrow layout.
 
 **The heading is your page's `<h1>` only when your page has none of its own.** If it does, the
 widget's heading is an `<h2>`, and looks the same, and it is left out on the view you open it on
-— your `atlas` default or your home region — which your own `<h1>` already titles; it shows once a
-visitor moves elsewhere. A visitor's own link shows the heading where it lands, since your title
-does not describe that view: a route in your page's `?atlas=`, or with `routing=path` an address
-under your prefix other than your `atlas` default. An `<h1>`
+— your landing route, which your own `<h1>` already titles; it shows once a visitor moves
+elsewhere. A visitor's own link shows the heading where it lands, since your title does not
+describe that view: a route in your page's `?atlas=`, or with `routing=path` an address under your
+prefix other than your landing route. An `<h1>`
 hidden from everyone (`display: none`, `visibility: hidden`, as a site builder's hidden element
 is) does not count. One hidden only visually, such as an `sr-only` title, still names your page,
 so the widget's heading is an `<h2>` that always shows. A class or a
@@ -683,11 +697,14 @@ search engine can index. Every event and every city is a distinct URL on **your*
   segment (UTF-8) before comparing, and do not assume `[a-z0-9-]`. The widget treats the encoded
   and the decoded spelling as the same place.
 
-**Mounting does not add a history entry.** The widget writes the parameter once a visitor
-navigates inside it, or when it first opens your client record's home region — and that write
-replaces your page's entry, so Back still leaves your page. To make an embed open somewhere
-specific, use the [`atlas` parameter](#atlas-and-how-the-route-is-chosen) — the default the
-widget starts at when your page's URL names no route.
+**Mounting writes nothing and adds no history entry.** Your page's own address is the landing
+route (your `atlas` default, else your client record's home region), so the widget opens on it
+without touching the URL. It writes the parameter only once a visitor navigates inside it. The
+world list, where a landing route exists, is `?atlas=/world` (`/world` under your prefix with
+`routing=path`). An address that spells the landing route out, or names `world` where there is no
+landing route, is replaced by your page's own address, in place of its entry, so Back still leaves
+your page. To make an embed open somewhere specific, use the
+[`atlas` parameter](#atlas-and-how-the-route-is-chosen).
 
 ### If the parameter name collides
 
@@ -849,15 +866,23 @@ with `route` normalized back to `/`. So does `/calendar`, `/calendar/week`, `/fi
 segments are dropped.** That is the rule; the list below is what it is made of, not a list of
 five special cases.
 
-| Segments dropped wherever they appear                                                               | Why                                            |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `search`, `calendar`, `week`, `filters`, `register`, `share`, `online`, `preview`, `add`, `correct` | the widget's own views — a view _of_ something |
-| `events`, `areas`, `regions`, `venues`                                                              | legacy Atlas URL prefixes, carrying no view    |
+| Segments dropped wherever they appear                                                               | Why                                                      |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `search`, `calendar`, `week`, `filters`, `register`, `share`, `online`, `preview`, `add`, `correct` | the widget's own views — a view _of_ something           |
+| `world`                                                                                             | the world list's spelling beside a landing route (below) |
+| `events`, `areas`, `regions`, `venues`                                                              | legacy Atlas URL prefixes, carrying no view              |
 
-Fourteen in all, matched case-insensitively. Dropping them is what makes `/gb/london/1204/register`
+Fifteen in all, matched case-insensitively. Dropping them is what makes `/gb/london/1204/register`
 describe event 1204 rather than 404, and what makes `/events/areas` — every segment reserved —
 reduce to the root. **A region slug can never collide with one of these**; the same list is
 reserved on our side.
+
+**`world` is the root's second spelling.** A client with a home region (or an `atlas` default) has
+its own page address mean that region, so the world list needs a name there, and the widget writes
+it as `/world`. The SEO endpoint follows: for such a client `?route=/` answers the **landing
+route's** document, because that is what the bare page shows, and `?route=/world` answers the
+world (root) document. For a client with no landing route `/` is the root as before, and `/world`
+reads as the root too.
 
 ### Emitting it
 
