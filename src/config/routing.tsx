@@ -29,11 +29,14 @@ export const useHrefFor = (): HrefFor => useContext(RoutingContext)
  * `route` is `undefined` with no landing route, and in every router that has none to offer: the
  * standalone page, and a story. `adopt` is then a no-op, so a caller never has to ask which.
  */
-export type LandingControl = {
+export type LandingRouteControl = {
   route: string | undefined
   adopt: (route: string | undefined) => void
 }
 
-export const LandingContext = createContext<LandingControl>({ route: undefined, adopt: () => {} })
+export const LandingRouteContext = createContext<LandingRouteControl>({
+  route: undefined,
+  adopt: () => {},
+})
 
-export const useLanding = (): LandingControl => useContext(LandingContext)
+export const useLandingRoute = (): LandingRouteControl => useContext(LandingRouteContext)

@@ -99,6 +99,11 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
+//   358/359  354.8/356.2  #664  the landing route: the router codec reads and spells a bare page
+//                           as the home region or script default, and the world list as
+//                           `/world`, +0.3/+0.6 KiB over `main` at 71045ed3, measured at
+//                           354.5/355.6 by CI's Node. Shipped 357.1/358.5, so standalone keeps
+//                           0.9 KiB spare and embed 0.5; the loader graph holds
 //   357/358  354.4/355.5  #653  the Sentry gap re-measured at the 15 chunks both graphs
 //                           emit, +0.7/+0.6 on their shipped figures. Both budgets hold:
 //                           standalone keeps 0.3 KiB spare, embed 0.2
@@ -188,7 +193,7 @@ import { annotate, report } from './_ci-output.mjs'
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
   standalone: 358,
-  loader: 3.7,
+  loader: 3.6,
   embed: 359,
 }
 

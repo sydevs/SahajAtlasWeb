@@ -18,7 +18,7 @@ import { atlasError, reportInternalError } from '@/lib/report'
 import { clearReadiness } from '@/lib/readiness'
 import { announceEmbed } from '@/lib/embed-announce'
 import embed from '@/config/embed'
-import { useLanding } from '@/config/routing'
+import { useLandingRoute } from '@/config/routing'
 // ⚠ By folder path, NOT the `@/components/molecules` barrel, for the reason below: through the
 // barrel these three bring every molecule the interface renders into the eager graph, 30.9 KiB gz.
 import {
@@ -287,12 +287,11 @@ function AppShell({
   const { theme } = useTheme()
   const clientLoaded = !!client
 
-  // The route the page's own address shows: the script's `atlas` default, else the client record's
-  // home region. Path mode knew it at mount (`Widget.tsx`). Query mode mounts before the record,
-  // so the router adopts the region here, as a replace that writes no address and adds no history
-  // entry. A layout effect, so the swap lands before the first paint: the drawer is held behind
-  // `ClientGate` until the record is in, so the world list is never drawn and then left.
-  const { adopt } = useLanding()
+  // Query mode mounts before the record, so the router adopts the home region here
+  // (`adoptLanding`). A layout effect, so the swap lands before the first paint: the drawer is
+  // held behind `ClientGate` until the record is in, so the world list is never drawn and then
+  // left. Path mode knew it at mount (`Widget.tsx`), and this then changes nothing.
+  const { adopt } = useLandingRoute()
 
   useLayoutEffect(() => {
     if (!client) return

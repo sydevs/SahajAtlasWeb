@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { useTrackLandingView } from './use-landing-view'
 
-import { LandingContext } from '@/config/routing'
+import { LandingRouteContext } from '@/config/routing'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -27,11 +27,11 @@ function Tracker() {
 /** The widget opening on `path`, on a page whose bare address shows the landing route `route`. */
 const boot = (path: string, route?: string, strict = false) => {
   const tracker = (
-    <LandingContext.Provider value={{ route, adopt: () => {} }}>
+    <LandingRouteContext.Provider value={{ route, adopt: () => {} }}>
       <MemoryRouter initialEntries={[path]}>
         <Tracker />
       </MemoryRouter>
-    </LandingContext.Provider>
+    </LandingRouteContext.Provider>
   )
 
   return act(async () => root.render(strict ? <StrictMode>{tracker}</StrictMode> : tracker))

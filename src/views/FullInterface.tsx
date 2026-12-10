@@ -129,9 +129,8 @@ export type InterfaceProps = {
 
 /**
  * What an interface does once it is on screen: the pageview, the captcha guard, and the cache
- * warm. The landing route needs no step of its own: the page's address already shows it
- * (`landingRouteFor`). Called once per interface module, and never by the expanded map
- * an inline embed opens, which is the same interface over the page rather than a second one.
+ * warm. Called once per interface module, and never by the expanded map an inline embed opens,
+ * which is the same interface over the page rather than a second one.
  */
 export function useInterfaceBoot({ primaryDomain = '' }: InterfaceProps) {
   const location = useLocation()

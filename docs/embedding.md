@@ -401,9 +401,9 @@ and the filters. The rule is the same in both modes: **we set and read exactly o
 and leave every other one on your URL alone.**
 
 ⚠ **Existing `?atlas=` links do not survive the switch.** A URL you have already shared or
-indexed — `your-site.org/classes?atlas=/gb/london` — opens the root view once path routing is on,
-because the route is now read from the path. Plan the change like any URL migration: old links
-work right up until you flip it, and not after.
+indexed — `your-site.org/classes?atlas=/gb/london` — opens your landing route (the world list,
+with none) once path routing is on, because the route is now read from the path. Plan the change
+like any URL migration: old links work right up until you flip it, and not after.
 
 **There are also no privacy opt-outs.** The flows they used to switch off are under
 [Privacy](#privacy-storage-and-third-party-requests): analytics is cookieless and aggregate,

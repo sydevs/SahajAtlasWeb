@@ -3,15 +3,7 @@ import { describe, expect, it } from 'vitest'
 import contract from './atlas-url-contract.json'
 
 import { safePath } from '@/lib/shape/path'
-import {
-  ROUTE_PARAM,
-  WORLD_ROUTE,
-  hrefFor,
-  pathHrefFor,
-  routeFromParam,
-  routeFromPathname,
-  spellingToRoute,
-} from '@/lib/shape/routing'
+import { ROUTE_PARAM, WORLD_ROUTE, hrefFor, mountDecision, pathHrefFor } from '@/lib/shape/routing'
 
 /**
  * The shared canonical-URL contract — SahajCloud composes these URLs, we take them apart again.
@@ -105,58 +97,52 @@ describe('parsing a canonical URL back into a route', () => {
     expect(pathCases.length).toBeGreaterThan(0)
   })
 
+  // Exactly what the widget does on a cold load: `mountDecision` reads the route off the page's own
+  // URL. It runs the parameter through `safePath`, which is where the percent-encoded form died,
+  // and reads the bare page as the landing route when the target has one.
   it.each(queryCases.map((c) => [c.name, c] as const))(
     'query: %s',
     (_name, { expected, webPath, target }) => {
-      // Exactly what the widget does on a cold load: read the parameter off the page's own URL.
-      // `routeFromParam` runs it through `safePath`, which is where the percent-encoded form died.
-      expect(
-        spellingToRoute(routeFromParam(new URL(expected!).search), landingOf(target)).route ?? '/',
-      ).toBe(webPath)
+      const { search } = new URL(expected!)
+
+      expect(mountDecision({ routing: 'query', search, landing: landingOf(target) }).path).toBe(
+        webPath,
+      )
     },
   )
 
   it.each(pathCases.map((c) => [c.name, c] as const))(
     'path: %s',
     (_name, { expected, webPath, target }) => {
-      const url = new URL(expected!)
+      const { pathname, search } = new URL(expected!)
+      const decision = mountDecision({
+        routing: 'path',
+        search,
+        pathname,
+        prefix: prefixFor(target.mount),
+        landing: landingOf(target),
+      })
 
-      const spelled = routeFromPathname(url.pathname, prefixFor(target.mount))
-
-      // The bare page is the landing route when the target has one, and the world list when not.
-      expect(spellingToRoute(spelled, landingOf(target)).route ?? '/').toBe(webPath)
+      expect(decision).toMatchObject({ mode: 'path', path: webPath })
     },
   )
 })
 
 describe('composing the same URL from our side', () => {
-  // Only path mode: in query mode the widget writes its route with `hrefFor` onto whatever page it
-  // is already on, so there is no origin+mount for it to compose from and nothing to compare. In
-  // path mode we build the pathname, so both repos are producing the same string and can disagree.
-  const pathCases = emitted.filter((c) => c.target.routing === 'path')
-
-  it.each(pathCases.map((c) => [c.name, c] as const))(
-    'path: %s',
+  // The page a host serves IS its mount, so the widget composes onto it as it does on a visitor's
+  // first click, and both repos produce the same string and can disagree. In path mode we build
+  // the pathname. In query mode we add the parameter to whatever the mount's own query holds.
+  it.each(emitted.map((c) => [c.name, c] as const))(
+    '%s',
     (_name, { expected, webPath, target }) => {
       const page = `${target.origin.replace(/\/+$/, '')}${target.mount}`
+      const landing = landingOf(target)
 
-      expect(pathHrefFor(page, webPath, prefixFor(target.mount), landingOf(target))).toBe(expected)
-    },
-  )
-})
-
-describe('composing the same URL in query routing', () => {
-  // The page a query-routed host serves IS its mount, so the widget composes onto it as it does
-  // on a visitor's first click. Only the cases that carry a landing route or the world list are
-  // new in version 3, but every query case is composed, so the two cannot drift apart.
-  const queryCases = emitted.filter((c) => c.target.routing === 'query')
-
-  it.each(queryCases.map((c) => [c.name, c] as const))(
-    'query: %s',
-    (_name, { expected, webPath, target }) => {
-      const page = `${target.origin.replace(/\/+$/, '')}${target.mount}`
-
-      expect(hrefFor(page, webPath, landingOf(target))).toBe(expected)
+      expect(
+        target.routing === 'path'
+          ? pathHrefFor(page, webPath, prefixFor(target.mount), landing)
+          : hrefFor(page, webPath, landing),
+      ).toBe(expected)
     },
   )
 })

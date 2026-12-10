@@ -1,7 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
 
-import { useLanding } from '@/config/routing'
+import { useLandingRoute } from '@/config/routing'
 import { isCanonicalPath } from '@/lib/shape/path'
 
 /**
@@ -19,7 +19,7 @@ export const useLandingView = () => useContext(LandingViewContext)
 /**
  * The landing view: the first route if the host chose it, followed through the replaces that
  * settle it (the region the record names, a lone class's redirect) until the visitor first moves.
- * Called once per interface, which provides it (`LandingContext`).
+ * Called once per interface, which provides it (`LandingViewContext`).
  *
  * The host chose the first route where it is the landing route L, which the bare page names
  * (`landingRouteFor`: the script's `atlas` default, else the client's home region), or where it
@@ -30,7 +30,7 @@ export const useLandingView = () => useContext(LandingViewContext)
 export function useTrackLandingView(): string | null {
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
-  const { route: landingRoute } = useLanding()
+  const { route: landingRoute } = useLandingRoute()
   const [landing, setLanding] = useState(() => {
     const hostRoute = landingRoute?.split(/[?#]/)[0]
 

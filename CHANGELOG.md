@@ -61,7 +61,7 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
-- **Your page's address no longer changes when the atlas opens on a home region.** ([#663]) A client
+- **Your page's address no longer changes when the atlas opens on a home region.** ([#664]) A client
   record's home region, or your `atlas` default, is now the **landing route**: your page's own
   address shows it, in both routing modes, and nothing is written to the URL or the history. A
   page at `sahajayoga.nl/locatelessons` used to become `/locatelessons/nl` on load, and query
@@ -2048,4 +2048,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#660]: https://github.com/sydevs/SahajAtlasWeb/pull/660
 [#661]: https://github.com/sydevs/SahajAtlasWeb/pull/661
 [#662]: https://github.com/sydevs/SahajAtlasWeb/pull/662
-[#663]: https://github.com/sydevs/SahajAtlasWeb/pull/663
+[#664]: https://github.com/sydevs/SahajAtlasWeb/pull/664

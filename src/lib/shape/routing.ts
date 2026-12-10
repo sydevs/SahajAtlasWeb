@@ -25,7 +25,7 @@
  * This module is pure. It never touches `window`, so the whole decision is testable in
  * the node lane. `atlas-history.ts` is the part that touches `history`.
  */
-import { safeDecode, safePath } from './path'
+import { WORLD_SEGMENT, safeDecode, safePath } from './path'
 import { encodeParamValue, searchWith, searchWithout } from './query'
 
 /**
@@ -244,15 +244,15 @@ export function mountDecision(input: {
 
 /**
  * The route the page's own address shows (L): the script's `atlas` default, else the client
- * record's home region, else none (#1384).
+ * record's home region, else none (SahajCloud#1384).
  *
  * The bare page IS this route. Nothing is written to the address to open on it, in either
  * routing mode, and the world list, which would otherwise be the bare page, is spelled
  * {@link WORLD_ROUTE} instead. `/` and `/world` name the world list, so neither can be a landing
  * route: a host that sets one gets its home region, as it always has.
  *
- * The record arrives after the widget mounts in query mode, so the router adopts the region then
- * (`AtlasHistory.adoptLanding`). Path mode waits for the record, and knows both at mount.
+ * Path mode knows both parts at mount. Query mode learns the region when the record arrives
+ * (`AtlasHistory.adoptLanding`).
  */
 export function landingRouteFor({
   route,
@@ -286,15 +286,18 @@ export function homeRegionOf(
 /**
  * The world list's own spelling where a landing route exists: `{prefix}/world` in path mode,
  * `?atlas=/world` in query mode. Internally the world list is still the route `/`, so no view
- * knows this word. `world` is in `RESERVED_SLUGS`, so no region can take it.
+ * knows this word.
  */
-export const WORLD_ROUTE = '/world'
+export const WORLD_ROUTE = `/${WORLD_SEGMENT}`
 
 const splitRoute = (route: string) => {
   const at = route.indexOf('?')
 
   return at < 0 ? { path: route, query: '' } : { path: route.slice(0, at), query: route.slice(at) }
 }
+
+/** What a URL's spelling of a route names (`spellingToRoute`). */
+export type SpelledRoute = { route: string | undefined; alias: boolean }
 
 /**
  * Reads a route as the URL spells it, into the route it names, given the landing route L.
@@ -307,12 +310,13 @@ const splitRoute = (route: string) => {
  *
  * `alias` only says the SPELLING is not the canonical one. The caller still compares the
  * canonical URL with the current one before it writes, so a page already canonical is never
- * written. A query on the URL's route is kept, over L's own path.
+ * written. A query on the URL's route is kept, over L's own path. `route` is `undefined` only for
+ * a URL that names none where there is no landing route, and the caller decides what that means.
  */
 export function spellingToRoute(
   spelled: string | undefined,
   landing: string | undefined,
-): { route: string | undefined; alias: boolean } {
+): SpelledRoute {
   if (spelled === undefined) return { route: landing, alias: false }
 
   const { path, query } = splitRoute(spelled)
@@ -328,19 +332,6 @@ export function spellingToRoute(
   if (path === WORLD_ROUTE) return { route: `/${query}`, alias: landing === undefined }
 
   return { route: spelled, alias: landingPath !== undefined && path === landingPath }
-}
-
-/**
- * Whether `route` is the one the bare page names. In query mode the parameter holds the whole
- * route, so only L itself is bare. In path mode the pathname holds the path and `?atlas=` only
- * the query, so any route on L's path is, whatever query it carries, unless L carries a query of
- * its own, which only the same route names.
- */
-const isLanding = (route: string, landing: string | undefined, queryRides: boolean) => {
-  if (landing === undefined) return false
-  if (route === landing) return true
-
-  return queryRides && !landing.includes('?') && splitRoute(route).path === landing
 }
 
 /**
@@ -493,16 +484,15 @@ export function pathHrefFor(href: string, route: string, prefix: string, landing
   try {
     const url = new URL(href)
     const [routePath, routeSearch = ''] = route.split('?')
-    const bare = isLanding(route, landing, true)
-    // With a landing route the world list is `/world` and the bare page is the landing route.
-    // Without one the root is the bare page.
-    const path = bare ? '/' : routePath === '/' && landing !== undefined ? WORLD_ROUTE : routePath
-    const onMount = url.pathname === prefix || url.pathname === `${prefix}/`
+    // The pathname holds a route's path and `?atlas=` only its query, so any route on the landing
+    // route's path is the bare page, whatever query it carries. With no landing route the root is.
+    const bare = route === landing || routePath === landing || (routePath === '/' && !landing)
+    const path = bare ? '/' : routePath === '/' ? WORLD_ROUTE : routePath
 
     // ⚠ A bare page keeps the mount's own trailing slash: the host serves `/locatelessons/` and
     // `/locatelessons` as the one page, and the address the visitor is on is the one to leave.
     if (path === '/' && prefix !== '') {
-      if (!onMount) url.pathname = prefix
+      if (url.pathname !== prefix && url.pathname !== `${prefix}/`) url.pathname = prefix
     } else {
       url.pathname = `${prefix}${path}`
     }
@@ -558,22 +548,19 @@ export function pathHrefFor(href: string, route: string, prefix: string, landing
 export function hrefFor(href: string, route: string, landing?: string): string {
   try {
     const url = new URL(href)
-
     // The bare page is the landing route, or the world list where there is none, so neither
-    // writes the parameter. The world list beside a landing route is `?atlas=/world`.
-    if (isLanding(route, landing, false) || (route === '/' && landing === undefined)) {
-      url.search = searchWithout(url.search, ROUTE_PARAM)
-
-      return url.toString()
-    }
-
-    if (route === '/') route = WORLD_ROUTE
+    // writes the parameter. The world list beside a landing route is `?atlas=/world`, which keeps
+    // a query of its own (`/?days=2`).
+    const bare = route === landing || (route === '/' && !landing)
+    const world = landing && (route === '/' || route.startsWith('/?'))
 
     // ⚠ This must answer a URL even where the route it writes is already the one on
     // screen, which is the commonest case in the app: it feeds `createHref` for every
     // `<Link>`, so an empty answer there would blank the href of every self-link on
     // the page. Pinned in `routing.test.ts`.
-    url.search = searchWith(url.search, ROUTE_PARAM, route)
+    url.search = bare
+      ? searchWithout(url.search, ROUTE_PARAM)
+      : searchWith(url.search, ROUTE_PARAM, world ? `${WORLD_ROUTE}${route.slice(1)}` : route)
 
     return url.toString()
   } catch {

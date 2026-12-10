@@ -124,6 +124,10 @@ describe('hrefFor', () => {
       expect(hrefFor(HOST, '/', '/nl')).toBe(`${HOST}?atlas=/world`)
     })
 
+    it('spells the world list with a query of its own as /world, never as the bare page', () => {
+      expect(hrefFor(HOST, '/?days=2', '/nl')).toBe(`${HOST}?atlas=/world%3Fdays%3D2`)
+    })
+
     it('spells a route below the landing route out whole', () => {
       expect(hrefFor(HOST, '/nl/amsterdam', '/nl')).toBe(`${HOST}?atlas=/nl/amsterdam`)
     })
@@ -557,6 +561,12 @@ describe('pathHrefFor', () => {
       expect(pathHrefFor(PAGE, '/', '/locatelessons', '/nl')).toBe(`${PAGE}/world`)
       expect(pathHrefFor(PAGE, '/nl/amsterdam', '/locatelessons', '/nl')).toBe(
         `${PAGE}/nl/amsterdam`,
+      )
+    })
+
+    it('spells the world list with a query of its own under /world', () => {
+      expect(pathHrefFor(PAGE, '/?days=2', '/locatelessons', '/nl')).toBe(
+        `${PAGE}/world?atlas=days%3D2`,
       )
     })
 

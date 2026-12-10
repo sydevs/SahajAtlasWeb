@@ -70,25 +70,16 @@ export type LoaderConfig = {
   /** Where the widget's route lives. */
   routing: RoutingMode
   /**
-   * The route to open when the page's own URL does not already name one.
-   *
-   * This value comes from `resolveRoute` below, not read raw. A route already in the page's
-   * `?atlas=` always wins. That is a visitor who navigated or followed a link. Sending them
-   * elsewhere would discard where they asked to go.
-   */
-  route?: string
-  /**
-   * The script's own `atlas` default, whether or not the page names a route of its own. The page's
-   * address shows it (the landing route, `landingRouteFor`), so `route` above, which the page
-   * outranks, cannot stand in for it.
+   * The script's `atlas` default, from `resolveRoute` below rather than read raw: the landing
+   * route the page's own address shows when it names none (`landingRouteFor`). A route already in
+   * the page's `?atlas=` outranks it, which the widget reads off the page itself.
    */
   defaultRoute?: string
   /**
-   * Did that route come from the PAGE's `?atlas=`, rather than the script URL's?
+   * Does the PAGE's own URL name a route, in `?atlas=` or an old `#!/…` link?
    *
-   * The two mean opposite things, and `route` above cannot tell them apart once resolved. A page
-   * route means a visitor followed a link, so the widget mounts **eagerly**. A script route is
-   * the host's default view, so the widget stays lazy.
+   * That is a visitor who followed a link, so the widget mounts **eagerly**. The script's default
+   * is the host's own view, so with only that the widget stays lazy.
    */
   routeFromPage: boolean
   /**
@@ -131,13 +122,12 @@ const filterLayout = (value: string | null): FilterLayout => (value === 'panel' 
 const text = (value: string | null): string | undefined => value || undefined
 
 /**
- * Where the widget should open: the page's own route if it has one, otherwise the embed's
- * default.
+ * The script's `atlas` default, and whether the page names a route of its own.
  *
- * The precedence is the whole point. `?atlas=` on the **page** URL means a visitor deep-linked,
- * navigated, or followed a shared link, so it always wins. `atlas=` on the **script** URL is the
- * host saying "when nobody asked for anything in particular, start here". That is the same thing
- * the old `base-path` attribute meant. It is now expressed in the route's own vocabulary,
+ * `?atlas=` on the **page** URL means a visitor deep-linked, navigated, or followed a shared link,
+ * so it always wins, and the widget reads it off the page itself. `atlas=` on the **script** URL
+ * is the host saying "when nobody asked for anything in particular, start here". That is the same
+ * thing the old `base-path` attribute meant. It is now expressed in the route's own vocabulary,
  * instead of as a second name for the same idea.
  *
  * Both sources pass through `safeLoaderPath`, including the page's. A route is a route wherever
@@ -151,7 +141,7 @@ export function resolveRoute(
   scriptValue: string | null,
   pageSearch: string | null | undefined,
   pageHash?: string | null,
-): { route?: string; defaultRoute?: string; fromPage: boolean } {
+): { defaultRoute?: string; fromPage: boolean } {
   let raw: string | null = null
 
   try {
@@ -160,16 +150,13 @@ export function resolveRoute(
     raw = null
   }
 
-  const fromPage = safeLoaderPath(raw) ?? legacyLoaderRoute(pageHash)
-
-  // `fromPage` is the GUARDED value, not the raw presence of the parameter. A hostile
-  // `?atlas=//evil.example` that `safeLoaderPath` rejects must not count as a deep link.
-  // Otherwise the widget would mount eagerly and auto-open on a route it refused to honour.
-  const defaultRoute = safeLoaderPath(scriptValue)
-
-  if (fromPage) return { route: fromPage, defaultRoute, fromPage: true }
-
-  return { route: defaultRoute, defaultRoute, fromPage: false }
+  return {
+    defaultRoute: safeLoaderPath(scriptValue),
+    // The GUARDED value, not the raw presence of the parameter. A hostile `?atlas=//evil.example`
+    // that `safeLoaderPath` rejects must not count as a deep link. Otherwise the widget would
+    // mount eagerly and auto-open on a route it refused to honour.
+    fromPage: !!(safeLoaderPath(raw) ?? legacyLoaderRoute(pageHash)),
+  }
 }
 
 /**
@@ -194,11 +181,7 @@ export function parseConfig(
     params = new URLSearchParams()
   }
 
-  const { route, defaultRoute, fromPage } = resolveRoute(
-    params.get(ROUTE_PARAM),
-    pageSearch,
-    pageHash,
-  )
+  const { defaultRoute, fromPage } = resolveRoute(params.get(ROUTE_PARAM), pageSearch, pageHash)
 
   return {
     key: params.get('key') || null,
@@ -206,7 +189,6 @@ export function parseConfig(
     locale: text(params.get('locale')),
     theme: text(params.get('theme')),
     routing: routingMode(params.get('routing')),
-    route,
     defaultRoute,
     routeFromPage: fromPage,
     filters: filterLayout(params.get('filters')),

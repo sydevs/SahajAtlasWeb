@@ -5,9 +5,8 @@ import type { RouterMode } from './lib/shape/routing'
 import { Router } from 'react-router'
 import { useLayoutEffect, useMemo, useState } from 'react'
 
-import { LandingContext, RoutingContext } from './config/routing'
+import { LandingRouteContext, RoutingContext } from './config/routing'
 import { createQueryHistory, pathShape, queryShape } from './lib/atlas-history'
-import { hrefFor, pathHrefFor } from './lib/shape/routing'
 
 /**
  * The widget's router (#154).
@@ -48,8 +47,20 @@ function useHistoryState(history: AtlasHistory) {
   const [state, setState] = useState({ action: history.action, location: history.location })
 
   // Layout effect, not effect: subscribing after paint would drop a navigation that happened
-  // between render and commit, which is reachable on a boot-time redirect.
-  useLayoutEffect(() => history.listen(setState), [history])
+  // between render and commit. ⚠ A child's layout effect runs before this one, so `AppShell`
+  // adopting a cached home region lands before the subscription does: it catches up on what it
+  // missed.
+  useLayoutEffect(() => {
+    const unlisten = history.listen(setState)
+
+    setState((seen) =>
+      seen.location === history.location
+        ? seen
+        : { action: history.action, location: history.location },
+    )
+
+    return unlisten
+  }, [history])
 
   return state
 }
@@ -78,31 +89,29 @@ export default function AtlasRouter({
   const { action, location } = useHistoryState(history)
 
   // Memory mode has no URL to offer, and says so with `undefined` rather than a plausible-looking
-  // string. `hrefFor` is read live off `window.location` so a host that rewrites their own query
+  // string. `createHref` is read live off `window.location` so a host that rewrites their own query
   // (WordPress permalinks, an analytics param) is reflected in the next link we hand out.
-  const resolve = useMemo(() => {
-    if (mode === 'memory') return undefined
-    // The landing route is read live, as the page's URL is: the region arrives after mount.
-    if (mode === 'path')
-      return (route: string) => pathHrefFor(window.location.href, route, prefix, history.landing)
+  const resolve = useMemo(
+    () => (mode === 'memory' ? undefined : (route: string) => history.createHref(route)),
+    [mode, history],
+  )
 
-    return (route: string) => hrefFor(window.location.href, route, history.landing)
-  }, [mode, prefix, history])
-
-  // A new object per render is deliberate: `adoptLanding` re-renders the tree, and the links it
-  // changes are read from this live.
-  const landingControl = {
-    route: history.landing,
-    adopt: history.adoptLanding,
-  }
+  // Memoised on the route, so only a changed landing route renders its consumers again, and with
+  // them every link to the root or to it. A new object per navigation would render `AppShell`
+  // each time, which `Router`'s own memoised location context otherwise spares it.
+  const landingRoute = history.landing
+  const landingControl = useMemo(
+    () => ({ route: landingRoute, adopt: history.adoptLanding }),
+    [landingRoute, history],
+  )
 
   return (
     <RoutingContext.Provider value={resolve}>
-      <LandingContext.Provider value={landingControl}>
+      <LandingRouteContext.Provider value={landingControl}>
         <Router location={location} navigationType={action} navigator={history}>
           {children}
         </Router>
-      </LandingContext.Provider>
+      </LandingRouteContext.Provider>
     </RoutingContext.Provider>
   )
 }

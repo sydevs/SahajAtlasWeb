@@ -1,4 +1,5 @@
 import type { Location, NavigationType, Navigator, To } from 'react-router'
+import type { SpelledRoute } from './shape/routing'
 
 import { createPath, parsePath } from 'react-router'
 
@@ -43,11 +44,10 @@ export type AtlasHistory = Navigator & {
   /** The route the bare page names (L), which the shape reads and writes against. */
   readonly landing: string | undefined
   /**
-   * Adopts the landing route once the client record has answered: its home region, in query mode,
-   * where the widget mounts before the record does. Called with `undefined` for a record with no
-   * home region, which settles the route as none. Where the visitor has
-   * not moved, the location becomes what the page now names, as a replace that writes no URL
-   * entry, and an old spelling of it is replaced by the bare page.
+   * Hands over the landing route once the client record has answered, which query mode cannot
+   * know at boot: it mounts before the record. `undefined` settles it as none. A visitor who has
+   * not moved sees the location become what the page now names, as a replace that writes no URL
+   * entry.
    */
   adoptLanding(landing: string | undefined): void
   listen(fn: (update: { action: NavigationType; location: Location }) => void): () => void
@@ -93,11 +93,10 @@ function toLocation(route: string, state: AtlasState): Location {
  */
 export type RouteShape = {
   /**
-   * The route the URL names, read against the landing route `landing` (the bare page IS it), or
-   * `undefined` when this URL names none and there is no landing route. `alias` says the URL
-   * spells a route in a form `href` would not write, so the caller replaces it.
+   * The route the URL names, read against the landing route (the bare page IS it). `alias` says
+   * the URL spells a route in a form `href` would not write, so the caller replaces it.
    */
-  read(win: Window, landing: string | undefined): { route: string | undefined; alias: boolean }
+  read(win: Window, landing: string | undefined): SpelledRoute
   /** The absolute URL that would carry `route`. */
   href(win: Window, route: string, landing: string | undefined): string
 }
@@ -131,12 +130,13 @@ export type QueryHistoryOptions = {
   /** Injected so the whole thing is drivable in a test without a global. */
   window?: Window
   /**
-   * Where to start when the page's URL names no route.
+   * Where to start when the page's URL names no route and no landing route stands in for one.
    *
    * This is read on **every** location read, not just the first, and that is deliberate. Pressing
-   * Back to an entry that predates any widget navigation lands on a URL with no parameter. The
-   * right answer there is the route the widget booted at, not the root, which the visitor never
-   * chose.
+   * Back to an entry the host made, or that predates any widget navigation, lands on a URL with no
+   * parameter. The right answer there is the route the widget booted at, not the root, which the
+   * visitor never chose. An entry the widget wrote is different: with no landing route it writes
+   * the world list as the bare page, so there the bare page IS the root.
    */
   initialPath: string
   /**
@@ -187,14 +187,15 @@ export function createQueryHistory({
   let index = 0
   let listener: ((update: { action: NavigationType; location: Location }) => void) | null = null
 
-  /** Our state on the current entry, seeded if the host got here without us. */
-  function currentState(): AtlasState {
+  /** Our state on the current entry, or `undefined` where the host made it or it predates us. */
+  function storedState(): AtlasState | undefined {
     const raw = (win.history.state as Record<string, unknown> | null)?.[STATE_KEY]
 
-    if (raw && typeof raw === 'object') return raw as AtlasState
-
-    return { key: mintKey(), idx: index }
+    return raw && typeof raw === 'object' ? (raw as AtlasState) : undefined
   }
+
+  /** Our state on the current entry, seeded if the host got here without us. */
+  const currentState = (): AtlasState => storedState() ?? { key: mintKey(), idx: index }
 
   /**
    * **The host's own `history.state` is preserved, not replaced.**
@@ -216,7 +217,7 @@ export function createQueryHistory({
    * landing route becomes the bare page, and `/world` with no landing route becomes the root.
    * The entry is replaced, never added, and a URL already canonical is not written.
    */
-  function foldAlias(read: { route: string | undefined; alias: boolean }) {
+  function foldAlias(read: SpelledRoute) {
     if (!settled || !read.alias || read.route === undefined) return
 
     const url = shape.href(win, read.route, landing)
@@ -230,14 +231,15 @@ export function createQueryHistory({
     }
   }
 
-  function readLocation(): Location {
-    // The URL's route first, then the landing route the bare page names, then `initialPath`.
-    // Never the root as a silent fallback — see `initialPath`.
+  function readLocation(state = currentState()): Location {
+    // The URL's route first, which is the landing route on the bare page, then the root for a bare
+    // page the widget wrote, then `initialPath`. Never the root as a silent fallback — see
+    // `initialPath`.
     const read = shape.read(win, landing)
 
     foldAlias(read)
 
-    return toLocation(read.route ?? initialPath, currentState())
+    return toLocation(read.route ?? (storedState() ? '/' : initialPath), state)
   }
 
   let location = readLocation()
@@ -299,28 +301,28 @@ export function createQueryHistory({
     },
 
     adoptLanding(next: string | undefined) {
-      if (next === landing && settled) return
+      const changed = next !== landing
+
+      if (!changed && settled) return
 
       landing = next
       settled = true
 
       // Only a visitor who has not moved has a location the URL still decides. Past that, each
       // entry was written under the landing route it knew, and only what the links say changes.
+      let moved = false
+
       if (index === 0) {
-        const read = shape.read(win, landing)
-        const route = read.route ?? initialPath
+        const read = readLocation({ usr: location.state, key: location.key, idx: index })
 
-        foldAlias(read)
-
-        if (canonicalCalendarRoute(route) !== createPath(location)) {
+        if (createPath(read) !== createPath(location)) {
           action = 'REPLACE' as NavigationType
-          location = toLocation(route, { usr: location.state, key: location.key, idx: index })
+          location = read
+          moved = true
         }
       }
 
-      // Every reader of a link now answers differently, so the tree renders again either way.
-      location = { ...location }
-      listener?.({ action, location })
+      if (changed || moved) listener?.({ action, location })
     },
 
     createURL(to: To) {
@@ -354,10 +356,7 @@ export function createQueryHistory({
         const state = currentState()
 
         action = 'POP' as NavigationType
-        const read = shape.read(win, landing)
-
-        foldAlias(read)
-        location = toLocation(read.route ?? initialPath, state)
+        location = readLocation(state)
         index = state.idx
         fn({ action, location })
       }

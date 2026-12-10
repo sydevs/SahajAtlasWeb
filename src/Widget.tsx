@@ -93,6 +93,9 @@ function AtlasBoot() {
   return <PathBoot apiKey={config.key} />
 }
 
+/** What the client record answers a path embed: the mount prefix, and the home region's route. */
+type PathAnswer = { value?: string; region?: string }
+
 /**
  * Reads the prefix, then gets out of the way.
  *
@@ -118,7 +121,7 @@ function AtlasBoot() {
 function PathBoot({ apiKey }: { apiKey: string }) {
   // `undefined` means "not answered yet". `{ value: undefined }` means "answered: no
   // usable prefix", which is a real answer and must not be mistaken for still waiting.
-  const [resolved, setResolved] = useState<{ value?: string; region?: string }>()
+  const [resolved, setResolved] = useState<PathAnswer>()
 
   // ⚠ **Path mode warms the language reads HERE, not only in `App`** (#198). This
   // component reads `clients/me` above `App`, so in path mode the whole widget waits
@@ -247,7 +250,7 @@ function PathPrefix({
   onResolved,
 }: {
   apiKey: string
-  onResolved: (resolved: { value?: string; region?: string }) => void
+  onResolved: (resolved: PathAnswer) => void
 }) {
   const { data: client } = useSuspenseQuery(clientQuery(apiKey))
   const value = mountPrefix(client.canonical?.embed, window.location.host)
@@ -305,9 +308,8 @@ function Atlas({ prefix, region }: { prefix?: string; region?: string }) {
   // this is a pure read of the URL plus the config — it writes nothing.
   const mount = useRef<MountDecision>(undefined)
 
-  // The route the page's own address shows. Path mode has the record by now, so it knows the
-  // home region too. Query mode mounts before the record, so it starts with the script's default
-  // and `App` hands the router the region when the record arrives (`adoptLanding`).
+  // The route the page's own address shows. Path mode has the record by now, so it knows the home
+  // region too. Query mode starts with the script's default, and `App` adopts the region later.
   const landing = landingRouteFor({ route: config.defaultRoute, region })
 
   if (!mount.current) {

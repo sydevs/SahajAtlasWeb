@@ -295,6 +295,9 @@ export const resolvePath = (pathname: string): ResolvedPath => {
   return { kind: 'region', slug: decoded }
 }
 
+/** The world list's spelling beside a landing route, a segment no region can take. */
+export const WORLD_SEGMENT = 'world'
+
 /**
  * Words that are never a region slug. `search` / `calendar` / `filters` / `register`
  * / `online` / `add` / `correct` are our own routed views (a CMS region slug can never
@@ -322,7 +325,7 @@ export const RESERVED_SLUGS = new Set([
   'areas',
   'regions',
   'venues',
-  'world',
+  WORLD_SEGMENT,
 ])
 
 /** One open drawer, derived from a path prefix. The DrawerStack renders one per entry. */

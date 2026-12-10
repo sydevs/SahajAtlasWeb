@@ -14,12 +14,13 @@
  * constant if we do not mint one. Each of those is an agreement we can only assert by driving the
  * real router.
  */
-import { act, useEffect } from 'react'
+import { act, useEffect, useLayoutEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createQueryHistory, pathShape } from '@/lib/atlas-history'
+import { useLandingRoute } from '@/config/routing'
 import { routeFromParam } from '@/lib/shape/routing'
 import AtlasRouter from '@/router'
 
@@ -401,6 +402,28 @@ describe("the history's own mechanics, on jsdom's session history", () => {
     unlisten()
   })
 
+  // The widget writes the world list as the bare page when there is no landing route, so a bare
+  // entry it wrote is the root. Only an entry the host made, or one that predates the widget,
+  // falls back to the route the widget booted at.
+  it('reads a bare entry the widget wrote as the world list, where there is no landing route', async () => {
+    visit(`${ORIGIN}/classes?atlas=/gb/london`)
+
+    const history = createQueryHistory({ initialPath: '/gb/london' })
+    const unlisten = history.listen(() => {})
+
+    history.push('/')
+    expect(window.location.search).toBe('')
+
+    history.go(-1)
+    await popped()
+    expect(history.location.pathname).toBe('/gb/london')
+
+    history.go(1)
+    await popped()
+    expect(history.location.pathname).toBe('/')
+    unlisten()
+  })
+
   it('stops listening on unsubscribe', () => {
     const history = createQueryHistory({ initialPath: '/fallback' })
     const listener = vi.fn()
@@ -516,6 +539,29 @@ describe('the landing route, on the page’s own address', () => {
 
     expect(history.location.pathname).toBe('/gb')
     expect(history.createURL('/nl').href).toBe(`${ORIGIN}/locatelessons`)
+  })
+
+  it('shows a home region that a child adopts in its first layout effect, before the router listens', () => {
+    visit(`${ORIGIN}/locatelessons?p=7`)
+
+    function Adopter() {
+      const { adopt } = useLandingRoute()
+
+      useLayoutEffect(() => adopt('/nl'), [adopt])
+
+      return null
+    }
+
+    render(
+      <>
+        <Adopter />
+        <Probe />
+      </>,
+      '/',
+    )
+
+    expect(read('path')).toBe('/nl')
+    expect(window.location.search).toBe('?p=7')
   })
 
   it('does the same in path mode: the address stays bare, /world opens the list, {prefix}/nl folds', () => {
