@@ -60,7 +60,7 @@ export const UPSTREAM_MANIFEST = 'package.json'
 export const PAYLOAD_DEPENDENCY = 'payload'
 
 export const PROVENANCE_COMMENT =
-  'Written by `pnpm types:cms` (scripts/sync-cms-types.mjs). Never edit by hand. `commit` is the SahajCloud commit these files and this `payload` version were read at. It moves only when one of them does, so a later commit that changed neither is not recorded.'
+  'Written by `pnpm types:cms` (scripts/sync-cms-types.mjs). Never edit by hand. `commit` is the SahajCloud commit these files and this `payload` version were read at. It moves only when one of them changes, or when this note is reworded, so a later commit that changed none of them is not recorded.'
 
 export const RECORD_FLAG = '--record'
 
