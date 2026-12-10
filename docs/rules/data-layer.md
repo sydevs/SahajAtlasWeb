@@ -78,16 +78,14 @@ replaced got wrong.
   takes another commit, which is how a snapshot is reproduced.
 - **`src/types/payload/provenance.json` records that commit**, with a hash of each
   generated file and the `payload` version SahajCloud declared there (#627). Never edit it by
-  hand. ⚠ It moves only when one of those facts does: upstream's branch moves far more often
-  than any of them, so a run that finds them unchanged leaves the record naming the older
-  commit, where they were already these.
+  hand. ⚠ It moves when one of those facts does, and not for a branch that moved without them:
+  a run that finds them unchanged leaves the record naming the older commit, where they were
+  already these.
   `scripts/sync-cms-types.test.ts` fails on types that no longer match their record, and on a
   missing record.
-- ⚠ **The `payload` version is a recorded fact, so a bump moves the record even when no type
-  changed** — which is most bumps. Recording it only alongside a type change would leave the
-  version lagging and `src/config/api/payload-pins.test.ts` asserting against a stale one. The
-  cost is a re-sync pull request for a bump that moved no type; the benefit is that `commit`
-  still answers for every field beside it.
+- ⚠ **A `payload` bump opens a re-sync pull request even when no type changed** — which is most
+  bumps. That cost is what `scripts/sync-cms-types.mjs`'s header weighs the rule against; it owns
+  the reasoning, this owns the cross-repo consequence.
 - ⚠ **The shared re-sync commits the record only because its list names it.** That job runs
   `pnpm types:cms` and stages only the paths its own list names (sydevs/claude-workflow,
   `loop-config.json`, `contractSync.consumers.SahajAtlasWeb.paths`). The record is listed
