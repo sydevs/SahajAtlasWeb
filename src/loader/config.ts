@@ -50,9 +50,6 @@ export type FilterLayout = 'buttons' | 'panel'
 /** The query parameter the widget's route rides on, and the name of the boot-route setting. */
 export const ROUTE_PARAM = 'atlas'
 
-/** The script parameter that sets the home view. `atlas` on the script is its deprecated alias. */
-export const HOME_PARAM = 'home'
-
 export type LoaderConfig = {
   /** The published SahajCloud client key. `null` when absent — the widget shows its config error. */
   key: string | null
@@ -191,7 +188,7 @@ export function parseConfig(
   }
 
   const alias = params.get(ROUTE_PARAM)
-  const { home, fromPage } = resolveRoute(params.get(HOME_PARAM) || alias, pageSearch, pageHash)
+  const { home, fromPage } = resolveRoute(params.get('home') || alias, pageSearch, pageHash)
 
   return {
     key: params.get('key') || null,
