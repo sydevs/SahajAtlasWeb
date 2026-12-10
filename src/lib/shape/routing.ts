@@ -548,9 +548,10 @@ export function pathHrefFor(href: string, route: string, prefix: string, landing
 export function hrefFor(href: string, route: string, landing?: string): string {
   try {
     const url = new URL(href)
-    // The bare page is the landing route, or the world list where there is none, so neither
-    // writes the parameter. The world list beside a landing route is `?atlas=/world`, which keeps
-    // a query of its own (`/?days=2`).
+    // The parameter holds the whole route here, so only the landing route itself is the bare page
+    // (a filter on it is written out), or the world list where there is none, and neither writes
+    // the parameter. The world list beside a landing route is `?atlas=/world`, which keeps a query
+    // of its own (`/?days=2`).
     const bare = route === landing || (route === '/' && !landing)
     const world = landing && (route === '/' || route.startsWith('/?'))
 

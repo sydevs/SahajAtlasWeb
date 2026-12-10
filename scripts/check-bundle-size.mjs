@@ -103,7 +103,7 @@ import { annotate, report } from './_ci-output.mjs'
 //                           as the home region or script default, and the world list as
 //                           `/world`, +0.3/+0.6 KiB over `main` at 71045ed3, measured at
 //                           354.5/355.6 by CI's Node. Shipped 357.1/358.5, so standalone keeps
-//                           0.9 KiB spare and embed 0.5; the loader graph holds
+//                           0.9 KiB spare and embed 0.5. The loader graph is unchanged, at 3.1/3.6
 //   357/358  354.4/355.5  #653  the Sentry gap re-measured at the 15 chunks both graphs
 //                           emit, +0.7/+0.6 on their shipped figures. Both budgets hold:
 //                           standalone keeps 0.3 KiB spare, embed 0.2

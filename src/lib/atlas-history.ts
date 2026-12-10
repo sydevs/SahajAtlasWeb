@@ -310,6 +310,9 @@ export function createQueryHistory({
 
       // Only a visitor who has not moved has a location the URL still decides. Past that, each
       // entry was written under the landing route it knew, and only what the links say changes.
+      // shortcut: an entry written before the record answered reads as the landing route on Back,
+      // not as the world list it was; write `/world` while unsettled if a visitor is seen to move
+      // within that fetch.
       let moved = false
 
       if (index === 0) {
