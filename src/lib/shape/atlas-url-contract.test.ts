@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import contract from './atlas-url-contract.json'
 
-import { safePath } from '@/lib/shape/path'
+import { RESERVED_SLUGS, safePath } from '@/lib/shape/path'
 import { ROUTE_PARAM, WORLD_ROUTE, hrefFor, mountDecision, pathHrefFor } from '@/lib/shape/routing'
 
 /**
@@ -80,6 +80,17 @@ describe('the shared atlas-url-contract fixture', () => {
 
   it('agrees with us about the parameter name', () => {
     expect(contract.queryParam).toBe(ROUTE_PARAM)
+  })
+
+  it('reserves the words we do: RESERVED_SLUGS is reservedSegments, as a set, either way round', () => {
+    // A word only one side reserves is a region that is a place on one side and a view on the
+    // other. Compared in lower case, since both sides match the words case-insensitively.
+    const theirs = new Set(contract.reservedSegments.map((word) => word.toLowerCase()))
+    const ours = new Set([...RESERVED_SLUGS].map((word) => word.toLowerCase()))
+
+    expect([...theirs].filter((word) => !ours.has(word))).toEqual([])
+    expect([...ours].filter((word) => !theirs.has(word))).toEqual([])
+    expect(theirs.size).toBe(contract.reservedSegments.length)
   })
 
   it('still carries every case', () => {
