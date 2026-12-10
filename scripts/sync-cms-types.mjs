@@ -312,25 +312,20 @@ function main() {
   const { ref, starts } = parseArgs(process.argv.slice(2))
   const commit = resolveCommit(ref)
 
-  // Every file is fetched before one is written, so a failed fetch leaves the snapshot whole.
-  const fetched = SOURCES.map(({ file, upstream }) => {
+  /** @param {string} upstream */
+  const fetchAt = (upstream) => {
     try {
-      return { file, bytes: capture('curl', ['-fsSL', rawUrl(commit, upstream)]) }
+      return capture('curl', ['-fsSL', rawUrl(commit, upstream)])
     } catch {
       return fail(`Could not fetch ${upstream} at ${commit}. Nothing was written.`)
     }
-  })
-
-  let manifest = ''
-
-  try {
-    manifest = capture('curl', ['-fsSL', rawUrl(commit, UPSTREAM_MANIFEST)]).toString('utf8')
-  } catch {
-    fail(`Could not fetch ${UPSTREAM_MANIFEST} at ${commit}. Nothing was written.`)
   }
 
+  // Every file is fetched before one is written, so a failed fetch leaves the snapshot whole.
+  const fetched = SOURCES.map(({ file, upstream }) => ({ file, bytes: fetchAt(upstream) }))
+
   const payload =
-    payloadVersionFrom(manifest) ||
+    payloadVersionFrom(fetchAt(UPSTREAM_MANIFEST).toString('utf8')) ||
     fail(
       `${UPSTREAM_MANIFEST} at ${commit} declares no \`${PAYLOAD_DEPENDENCY}\` dependency. Nothing was written.`,
     )
