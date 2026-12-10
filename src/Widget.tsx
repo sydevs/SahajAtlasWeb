@@ -116,6 +116,9 @@ type PathAnswer = { value?: string; region?: string }
  * resolved, so there is no later refetch to throw, and everything below renders outside
  * the boundary.
  */
+// shortcut: a path embed with no `base` serves one page on one host, and waits a `clients/me`
+// round trip before it routes; delete this, `PathPrefix` and `mountPrefix` once a release of
+// SahajAtlasWordpress and of legacy wemeditate.com are both out, each sending `base`.
 function PathBoot({ apiKey }: { apiKey: string }) {
   // `undefined` means "not answered yet". `{ value: undefined }` means "answered: no
   // usable prefix", which is a real answer and must not be mistaken for still waiting.
