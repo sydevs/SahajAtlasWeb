@@ -443,14 +443,10 @@ export function mountPrefix(
   // host, path routing is not ours to do here, whatever the CMS says about ownership.
   if (!currentHost || host.toLowerCase() !== currentHost.toLowerCase()) return undefined
 
-  // ⚠ Runs `safePath` before the trailing-slash strip, not after. `host//` normalises
-  // to `''`, and would otherwise reach the root-mount return without ever meeting the
-  // guard. `//evil.com` is the single input shape that guard exists for.
-  if (safePath(rawPath) === undefined) return undefined
-
-  // A root mount is `/`, and stays the empty prefix, so `${prefix}${route}` never
-  // doubles a slash.
-  return rawPath.replace(/\/+$/, '')
+  // ⚠ `pageBase` is the guard as well as the strip, and in that order: `host//` would
+  // otherwise normalise to the `''` root mount without ever meeting it. `//evil.com` is
+  // the input shape that guard exists for.
+  return pageBase(rawPath)
 }
 
 export function routeFromPathname(
