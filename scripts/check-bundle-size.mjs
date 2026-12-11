@@ -99,8 +99,8 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
-//   358/359  354.7/355.7  #669  the event page's not-offered note, the C1 description in the
-//                           English boot resource and the translation summary's schema, over
+//   358/359  354.7/355.7  #669  the event page's not-offered note and the C1 description in
+//                           the English boot resource, over
 //                           #668's per-locale feed: together +0.3/+0.2 KiB over `main` at
 //                           #653, by CI's Node, where standalone was 0.3 spare and embed 0.2.
 //                           Each keeps 1.0 KiB spare

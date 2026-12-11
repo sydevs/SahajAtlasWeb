@@ -127,8 +127,6 @@ export function PlaceHeading() {
 
   const named = filterPlace ?? place
   let title: string
-  // Only a class's own title, standing alone, can be in another language than the page.
-  let lang: string | undefined
 
   if (calendar) {
     title = filterPlace
@@ -136,18 +134,13 @@ export function PlaceHeading() {
       : t('calendar.page_title')
   } else if (classId && event) {
     title = place ? t('event.display.title_in_place', { title: event.title, place }) : event.title
-    lang = place ? undefined : event.translation?.languages.title
   } else if (onlineResults || top?.kind === 'online') {
     title = onlineTitle(t, named)
   } else {
     title = named ? t('countries.place_title', { place: named }) : t('countries.title')
   }
 
-  return (
-    <Heading className="min-w-0 text-2xl font-semibold" lang={lang}>
-      {title}
-    </Heading>
-  )
+  return <Heading className="min-w-0 text-2xl font-semibold">{title}</Heading>
 }
 
 // ===== THE DIALOG IT OPENS ===== //

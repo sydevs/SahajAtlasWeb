@@ -104,11 +104,6 @@ export function EventDetails({
           pinned header. */}
       <EventChips languages={event.languages} strings={strings} />
 
-      {/* Beside the languages it is held in: the title above is the auto-title, in this one. */}
-      {event.translation?.offered === false && (
-        <p className="text-sm text-gray-11">{t('event.display.not_offered')}</p>
-      )}
-
       {/* The facts keep extra room above the actions; detailed, a rule closes them off. */}
       <EventFacts
         className={detailed ? 'border-b border-divider pb-8' : 'mb-2'}
@@ -147,12 +142,16 @@ export function EventDetails({
         <h2 className={detailed ? 'text-xl font-semibold' : 'text-base font-semibold'}>
           {t('event.display.about')}
         </h2>
+        {/* The title above is the auto-title, in this language; the description is the original. */}
+        {event.translationFallback && (
+          <p className={clsx('italic', prose)}>{t('event.display.not_offered')}</p>
+        )}
         {descriptionHtml ? (
           <div
             dangerouslySetInnerHTML={{ __html: sanitizeDescription(descriptionHtml) }}
             // `colored-links` carries the host-prose treatment, wrapping included.
             className={clsx('flex flex-col colored-links', prose)}
-            lang={event.translation?.languages.description}
+            lang={event.translationFallback ?? undefined}
           />
         ) : (
           <p className={prose}>{t('event.display.generic_description')}</p>

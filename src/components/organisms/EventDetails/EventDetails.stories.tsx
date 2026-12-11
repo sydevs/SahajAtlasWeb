@@ -86,7 +86,7 @@ export const Default: Story = () => (
     </StorySection>
 
     <StorySection
-      description="A class held only in German, read in English: SahajCloud names it with the auto-title, the page says it is not offered in English, and its own description is marked German. With no description of its own, a class is described in general terms."
+      description="A class held only in German, read in English: SahajCloud names it with the auto-title, and About says it is not offered in English before its description, marked German. With no description of its own, a class is described in general terms."
       title="Not offered in this language"
     >
       <Panel
@@ -95,7 +95,7 @@ export const Default: Story = () => (
           id: 111,
           languages: ['de'],
           description: null,
-          translation: { offered: false, languages: { title: 'en' } },
+          translationFallback: 'de',
         }}
       />
     </StorySection>

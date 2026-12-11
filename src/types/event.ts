@@ -2,7 +2,6 @@ import type {
   Event as CmsEvent,
   Region as SahajCloudRegion,
   Image as SahajCloudImage,
-  TranslationSummary as SahajCloudTranslationSummary,
 } from '@/types/payload/payload-types'
 import type { PartialZodShape } from './zod-shape'
 
@@ -273,24 +272,6 @@ const RegistrationModeSchema = z.enum({
   external: 'external',
 } satisfies Record<CmsEvent['registrationMode'], CmsEvent['registrationMode']>)
 
-/**
- * Which language each piece of a class's copy came back in, for the locale it was read in, and
- * whether the class is offered in that locale at all. Keyed by field path (`title`,
- * `description`, `address.venueName`, …), ready for a `lang` attribute: undefined where the
- * field has no value.
- */
-export const TranslationSummarySchema = z.object({
-  offered: z.boolean(),
-  languages: z.record(
-    z.string(),
-    z
-      .string()
-      .nullable()
-      .transform((language) => language ?? undefined),
-  ),
-} satisfies PartialZodShape<SahajCloudTranslationSummary>)
-export type TranslationSummary = z.infer<typeof TranslationSummarySchema>
-
 // Raw full event document from `GET /api/events/:id`.
 // No `onlineUrl` here: joining details are delivered CMS-side after registration,
 // so Atlas never selects or renders a join link (issue #52).
@@ -334,10 +315,10 @@ export const EventDocSchema = z.object({
   // rows, so a non-http value dropping to null costs those rows and not the
   // whole event read. Absent for an unpublished class, and on every list read.
   calendarFeedUrl: SafeUrlSchema,
-  // Tolerant: a summary SahajCloud reshapes costs the page its `lang` marks and the
-  // not-offered note, never the class. Absent, as on a live-preview proposal, the class is
-  // taken as offered.
-  translation: TranslationSummarySchema.nullish().catch(null),
+  // The language the copy came back in where the class is not offered in the one read: the
+  // page says so and marks the description's language. Absent, as on a live-preview proposal,
+  // the class is taken as offered.
+  translationFallback: z.string().nullish().catch(null),
 } satisfies PartialZodShape<CmsEvent>)
 export type EventDoc = z.infer<typeof EventDocSchema>
 

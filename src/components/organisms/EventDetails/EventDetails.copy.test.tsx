@@ -7,7 +7,7 @@ import { useEventDisplay } from '@/hooks/use-event-display'
 import { mockEvent } from '@/mocks/events'
 
 // Node-only SSR assertions (see `docs/testing.md`): which copy the page shows for the language
-// it was read in, from SahajCloud's `translation` summary.
+// it was read in, from SahajCloud's `translationFallback`.
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
@@ -39,18 +39,17 @@ describe('EventDetails copy languages', () => {
   it('says the class is not offered in the read language, and marks the original’s language', () => {
     const html = render({
       description: DESCRIPTION,
-      translation: { offered: false, languages: { title: 'en', description: 'de' } },
+      translationFallback: 'de',
     })
 
-    expect(html).toContain('event.display.not_offered')
+    // Under the About heading, ahead of the description it introduces.
+    expect(html).toMatch(/event\.display\.about.*event\.display\.not_offered.*Kommen Sie vorbei/s)
     expect(html).toMatch(/lang="de">.*Kommen Sie vorbei/)
   })
 
-  it('says nothing of the language where the class is offered in it, or no summary came', () => {
-    expect(render({ translation: { offered: true, languages: {} } })).not.toContain(
-      'event.display.not_offered',
-    )
-    expect(render({ translation: null })).not.toContain('event.display.not_offered')
+  it('says nothing of the language where the class is offered in it, or nothing came', () => {
+    expect(render({ translationFallback: null })).not.toContain('event.display.not_offered')
+    expect(render({ translationFallback: undefined })).not.toContain('event.display.not_offered')
   })
 
   it('describes a class whose organisers wrote nothing in general terms', () => {

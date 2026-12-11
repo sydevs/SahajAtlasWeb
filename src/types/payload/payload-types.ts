@@ -2118,7 +2118,10 @@ export interface Event {
     | number
     | boolean
     | null;
-  translation?: TranslationSummary;
+  /**
+   * The ISO 639-1 language the copy is in when the document is not offered in the language read; null when it is.
+   */
+  translationFallback?: string | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -3094,18 +3097,6 @@ export interface EventSystemMeta {
      * ISO timestamp of the last vote applied.
      */
     updatedAt?: string;
-  };
-}
-export interface TranslationSummary {
-  /**
-   * Whether the document is offered in the language read.
-   */
-  offered: boolean;
-  /**
-   * Each translatable field’s path, and the ISO 639-1 language its value is in: null when it has none.
-   */
-  languages: {
-    [k: string]: string | null;
   };
 }
 export interface NotificationPreferences {
@@ -5419,7 +5410,7 @@ export interface EventsSelect<T extends boolean = true> {
   systemMeta?: T;
   legacyId?: T;
   legacyData?: T;
-  translation?: T;
+  translationFallback?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
