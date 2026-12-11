@@ -1970,9 +1970,6 @@ export interface Event {
         }[]
       | null;
     venueName?: string | null;
-    /**
-     * Filled in automatically from the map, in every language.
-     */
     street?: string | null;
     roomTranslations?:
       | {
@@ -1985,9 +1982,6 @@ export interface Event {
     postCode?: string | null;
     country?: string | null;
     region?: string | null;
-    /**
-     * Filled in automatically from the map, in every language.
-     */
     city?: string | null;
     latitude?: number | null;
     longitude?: number | null;
