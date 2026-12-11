@@ -267,6 +267,57 @@ describe('getGeojson', () => {
     expect(sdk.request).toHaveBeenCalledTimes(2)
     expect(queryClient.getQueryData(geojsonQuery('fr').queryKey)).toBe(french)
   })
+
+  it('holds the previous locale while the next one fetches, so the map keeps its pins', async () => {
+    let release = (): void => {}
+
+    sdk.request.mockImplementation((options: { args: { locale: string } }) =>
+      options.args.locale === 'fr'
+        ? Promise.resolve(
+            jsonResponse({
+              type: 'FeatureCollection',
+              features: [
+                {
+                  type: 'Feature',
+                  geometry: null,
+                  properties: {
+                    id: 1,
+                    title: 'fr',
+                    eventType: 'online',
+                    languages: ['en'],
+                    region: { id: 9, slug: 'brussels', level: 'city' },
+                  },
+                },
+              ],
+              totalPages: 1,
+            }),
+          )
+        : new Promise((resolve) => {
+            release = () =>
+              resolve(jsonResponse({ type: 'FeatureCollection', features: [], totalPages: 1 }))
+          }),
+    )
+
+    const observer = new QueryObserver(queryClient, geojsonQuery('fr'))
+    const unsubscribe = observer.subscribe(() => {})
+
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBeTruthy())
+
+    // The language switch: the same observer, now on the German key, which has never been fetched.
+    observer.setOptions(geojsonQuery('de'))
+
+    const switching = observer.getCurrentResult()
+
+    expect(switching.isFetching).toBe(true)
+    expect(switching.data?.features[0]?.properties.title).toBe('fr')
+
+    release()
+    await vi.waitFor(() => expect(observer.getCurrentResult().isFetching).toBe(false))
+
+    expect(observer.getCurrentResult().data?.features).toEqual([])
+
+    unsubscribe()
+  })
 })
 
 // Production fits each of these reads in one page (#253), so the stubs below are the only place

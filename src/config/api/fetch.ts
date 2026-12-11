@@ -20,6 +20,8 @@ import type { EventFeatureCollection } from '@/types/payload/response-types'
 import type { CalendarSourceEvent, EventFilters, GeoEvent, RegionIndex } from '@/lib/shape'
 import type { Position } from 'geojson'
 
+import { keepPreviousData } from '@tanstack/react-query'
+
 import sdk, { activeLocale, requestJson, validateSDKResponse } from './client'
 import { CLIENT_PAGE_LIMIT, readAllPages, walkSort } from './paginate'
 
@@ -323,12 +325,18 @@ const getGeojson = async (locale: string): Promise<Geojson> => {
  * the map's pin popover and the duplicate check. A mismatched key would not throw. It would
  * silently miss, with every check still passing, so the key has exactly one definition.
  * It is declared here and re-exported from `config/api/index.ts`, because that module imports this one.
+ *
+ * ⚠ `keepPreviousData` is what keeps the map drawn across a language switch. The map renders its
+ * clustering `<Source>` only while it holds features, so an undefined gap unmounts every pin and
+ * redraws them a whole feed later. The previous locale's pins stand instead, their titles one
+ * language stale for one fetch.
  */
 export const geojsonQuery = (locale: string) => ({
   queryKey: ['geojson', locale] as const,
   queryFn: () => getGeojson(locale),
   staleTime: GEOJSON_STALE_TIME,
   gcTime: WHOLESALE_GC_TIME,
+  placeholderData: keepPreviousData,
 })
 
 // The hierarchy fetchers and the events fetchers all need the same feed.
