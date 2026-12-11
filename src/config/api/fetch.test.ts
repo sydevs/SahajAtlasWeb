@@ -680,7 +680,7 @@ describe('getRegion (region-tree derivation)', () => {
   it('warms the unfiltered country list the root view reads, at boot', async () => {
     mockBackend()
 
-    api.warmCaches()
+    api.warmCaches('fr')
 
     const { queryKey } = countriesQuery(DEFAULT_FILTERS)
 

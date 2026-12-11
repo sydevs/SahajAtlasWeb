@@ -1032,10 +1032,12 @@ export const translationsQuery = (locale: string) => ({
 // The app suspends on `clients/me` (see `AppShell`), which would otherwise serialize every map or hierarchy read behind it.
 // The feed is per locale, and AppShell resolves the UI locale only after `clients/me`, so the caller
 // passes the locale the boot will resolve to (`bootLocale`). A wrong guess costs one wasted feed fetch.
+// ⚠ The locale is required rather than defaulted: a second caller taking `activeLocale()` here would
+// fill a different key from the one `App` warmed, which is a whole second feed fetched for nothing.
 // This warm-up is best-effort and idempotent, since React Query merges in-flight fetches for the same key.
 // This function swallows any failure.
 // The real read's ErrorBoundary surfaces that failure later, instead of an unhandled rejection.
-const warmCaches = (locale: string = activeLocale()): void => {
+const warmCaches = (locale: string): void => {
   void queryClient.prefetchQuery(geojsonQuery(locale)).catch(() => {})
   void loadRegions().catch(() => {})
   // The unfiltered root list derives from those two with no request of its own. Cold, the root
