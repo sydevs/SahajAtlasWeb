@@ -115,7 +115,7 @@ export function PlaceHeading() {
     enabled: classId?.kind === 'event',
   })
   const [hostTitle] = useState(() => hostHeading(hostElement()))
-  const home = useLandingView()
+  const landing = useLandingView()
   const Heading = hostTitle ? 'h2' : 'h1'
 
   const place = useMemo(
@@ -123,7 +123,7 @@ export function PlaceHeading() {
     [pathname, tree, countryName],
   )
 
-  if (hostTitle === 'seen' && pathname === home && !classId && !calendar) return null
+  if (hostTitle === 'seen' && pathname === landing && !classId && !calendar) return null
 
   const named = filterPlace ?? place
   let title: string
@@ -840,10 +840,10 @@ function InlineLayout() {
 
 function InlineEmbedView(props: InterfaceProps) {
   useInterfaceBoot(props)
-  const home = useTrackLandingView()
+  const landing = useTrackLandingView()
 
   return (
-    <LandingViewContext.Provider value={home}>
+    <LandingViewContext.Provider value={landing}>
       <LocalExpansionProvider>
         <InlineLayout />
       </LocalExpansionProvider>
