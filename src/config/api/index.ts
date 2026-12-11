@@ -52,7 +52,7 @@ export const regionQuery = (slug: string, locale: string, filters?: EventFilters
 // So the key can never drift.
 // A seed under a divergent key would silently miss, and the story would hit the network instead of rendering the state it exists to show.
 // Latitude and longitude are quantized to 2 decimal places, so small map moves do not refetch.
-// The locale keys the localized titles.
+// The locale keys the localized text.
 // Sort is deliberately absent, since it is presentation, re-applied client-side.
 export const eventsQuery = (
   latitude: number,
@@ -77,13 +77,12 @@ export const eventsQuery = (
   gcTime: EVENTS_GC_TIME,
 })
 
-// These are the contracts of the three wholesale caches, the feed, the region tree, and the localized titles sliver, plus the country list the boot warm-up shares and one place's outline.
+// These are the contracts of the three wholesale caches, the per-locale feed and the region tree, plus the country list the boot warm-up shares and one place's outline.
 // Each is declared in `fetch.ts`, beside the fetcher it wraps and the loader or warm-up that consumes it.
 // Declaring one here instead would close an import cycle, since this module imports that one.
 // This re-exports them here with the rest, so callers still find every factory in one place.
 export {
   countriesQuery,
-  eventTitlesQuery,
   geojsonQuery,
   regionShapeQuery,
   regionsQuery,

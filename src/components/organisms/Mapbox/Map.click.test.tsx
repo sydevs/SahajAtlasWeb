@@ -106,7 +106,6 @@ vi.mock('@/hooks/use-event-display', () => ({
 }))
 vi.mock('@/config/responsive', () => ({ useHasRealPointer: () => true }))
 vi.mock('@/config/api', () => ({
-  eventTitlesQuery: () => ({ queryKey: ['titles'] }),
   geojsonQuery: () => ({ queryKey: ['geojson'] }),
   regionsQuery: () => ({ queryKey: ['regions'] }),
 }))

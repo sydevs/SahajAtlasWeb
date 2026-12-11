@@ -1,11 +1,9 @@
 import { describe, it, expect } from 'vitest'
 
 import {
-  AgnosticFeedEventSchema,
   EventDocSchema,
   EventSchema,
   EventSlimSchema,
-  EventTitleSchema,
   FeedEventSchema,
   REGISTRATION_QUESTION_NAMES,
   RegistrationQuestionNameSchema,
@@ -58,7 +56,7 @@ describe('an all-null schedule group', () => {
   const allNull = { firstDate: null, firstDate_tz: null, recurrenceType: null, upcomingDates: null }
 
   it.each([
-    ['the feed', AgnosticFeedEventSchema, { ...mockEventSlim, schedule: allNull }],
+    ['the feed', FeedEventSchema, { ...mockEventSlim, schedule: allNull }],
     ['an event read', EventDocSchema, { ...mockEvent, schedule: allNull }],
   ] as const)('reads as no schedule in %s, not one dated 1970', (_, schema, wire) => {
     expect(schema.parse(wire).schedule).toBeNull()
@@ -74,29 +72,20 @@ describe('FeedEventSchema', () => {
   })
 })
 
-describe('AgnosticFeedEventSchema', () => {
-  it('parses agnostic feed properties and strips the localized title', () => {
-    const parsed = AgnosticFeedEventSchema.parse({
-      id: 1,
-      title: 'stripped',
-      eventType: 'offline',
-      languages: ['en'],
-      region: { id: 9, slug: 'brussels', level: 'city' },
-    })
+describe('FeedEventSchema title', () => {
+  const properties = {
+    id: 1,
+    eventType: 'offline',
+    languages: ['en'],
+    region: { id: 9, slug: 'brussels', level: 'city' },
+  }
 
-    expect('title' in parsed).toBe(false)
-    expect(parsed.eventType).toBe('offline')
-    expect(parsed.region.slug).toBe('brussels')
-  })
-})
-
-describe('EventTitleSchema', () => {
-  it('parses an id→title sliver row', () => {
-    expect(EventTitleSchema.parse({ id: 5, title: 'Class' })).toEqual({ id: 5, title: 'Class' })
+  it('carries the title the feed served', () => {
+    expect(FeedEventSchema.parse({ ...properties, title: 'Class' }).title).toBe('Class')
   })
 
-  it('tolerates a null title so one bad row cannot fail the whole titles read', () => {
-    expect(EventTitleSchema.parse({ id: 6, title: null }).title).toBeNull()
+  it('tolerates a null title so one bad row cannot fail the whole feed read', () => {
+    expect(FeedEventSchema.parse({ ...properties, title: null }).title).toBeNull()
   })
 })
 
@@ -188,7 +177,7 @@ describe('EventDocSchema images', () => {
 describe('verificationStage', () => {
   it('parses on the feed event and on the full document', () => {
     expect(
-      AgnosticFeedEventSchema.parse({ ...mockEventSlim, verificationStage: 'unverified' })
+      FeedEventSchema.parse({ ...mockEventSlim, verificationStage: 'unverified' })
         .verificationStage,
     ).toBe('unverified')
     expect(

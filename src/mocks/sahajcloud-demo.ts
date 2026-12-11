@@ -413,7 +413,6 @@ function place(
 // ── The classes ─────────────────────────────────────────────────────────────────
 
 const features: Json[] = []
-const titles: { id: number; title: string }[] = []
 const docs: Record<string, Json> = {}
 const template = sahajCloud.events[String(SAHAJCLOUD_EVENT.id)] as Record<string, Json>
 
@@ -451,6 +450,7 @@ function addClass(n: number, country: Country, zone: string, region: DemoNode, c
   const { language } = country
   const properties = {
     id,
+    title,
     eventType: city ? 'offline' : 'online',
     languages: n % 4 === 0 && language !== 'en' ? [language, 'en'] : [language],
     // Every ninth in-person class is resting, so the map shows an inactive listing's marker.
@@ -480,8 +480,7 @@ function addClass(n: number, country: Country, zone: string, region: DemoNode, c
       properties,
     }),
   )
-  titles.push({ id, title })
-  docs[String(id)] = toJson({ ...template, ...properties, title, webUrl: null })
+  docs[String(id)] = toJson({ ...template, ...properties, webUrl: null })
 }
 
 let n = 0
@@ -552,7 +551,6 @@ export const demo: typeof sahajCloud = {
     features: allFeatures,
     ...onePage(allFeatures.length),
   }),
-  eventTitles: paginated([...(sahajCloud.eventTitles as { docs: Json[] }).docs, ...titles]),
   events: Object.fromEntries(
     Object.entries({ ...sahajCloud.events, ...docs }).map(([id, doc]) => [
       id,

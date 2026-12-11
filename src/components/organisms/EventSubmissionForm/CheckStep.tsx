@@ -86,7 +86,7 @@ const changed = (row: ChangeRow, draft: ListingDraft, base: ListingDraft) =>
 /** A listed class a new listing may duplicate, as the view found it in the feed. */
 export type PossibleDuplicate = {
   id: number
-  /** Empty where the titles sliver has not been loaded; the row then names the place instead. */
+  /** Empty where the feed carries no title; the row then names the place instead. */
   title: string
   /** The class's own page. */
   path: string

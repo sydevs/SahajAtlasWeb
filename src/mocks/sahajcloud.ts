@@ -67,20 +67,21 @@ const regionRef = (id: number) => regionRefOf(regionNode(id))
 
 // ── The feed and the events behind it ───────────────────────────────────────────
 
+const titles = new Map(mockEventSlimList.map((event) => [event.id, event.title]))
+
+/** The feed carries a title for every class it lists; `mockEvent`'s own covers anything else. */
+const title = (id: number) => titles.get(id) ?? mockEvent.title
+
 const features = mockGeojson.features.map((feature) => ({
   ...feature,
   properties: {
     ...feature.properties,
+    title: title(feature.properties.id),
     region: regionRef(feature.properties.region.id),
     // The canonical route, as the server composes it: the region's chain, then the event's id.
     webPath: `${regionPath(feature.properties.region.id)}/${feature.properties.id}`,
   },
 }))
-
-const titles = new Map(mockEventSlimList.map((event) => [event.id, event.title]))
-
-/** The feed carries a title for every class it lists; `mockEvent`'s own covers anything else. */
-const title = (id: number) => titles.get(id) ?? mockEvent.title
 
 /** The upload rows `getEventDoc` populates. Relative, the way SahajCloud serves a file it holds. */
 const images = mockEventImages.map((image, index) => {
@@ -181,8 +182,6 @@ export const sahajCloud = {
   regionShapes: {} as Record<string, Json>,
   /** `GET /api/events/geojson`: pagination rides as foreign members (`EventFeatureCollection`). */
   feed: toJson({ type: 'FeatureCollection', features, ...onePage(features.length) }),
-  /** `GET /api/events?select[title]=true`. */
-  eventTitles: paginated([...titles].map(([id, title]) => ({ id, title }))),
   /** `GET /api/events/:id`, by id. */
   events: eventDocs,
   /** `GET /api/forms/:id`, by id: the authored report form, where the config names one. */
@@ -238,7 +237,6 @@ export function answerSahajCloud(
         : ok(fixtures.notFound, 404)
     }
     if (path === '/events/geojson') return ok(fixtures.feed)
-    if (path === '/events') return ok(fixtures.eventTitles)
 
     const id = /^\/events\/(\d+)$/.exec(path)?.[1]
 

@@ -33,7 +33,7 @@ export const REGIONS_STALE_TIME = 30 * 60 * 1000
  * The derived results list stays fresh for exactly as long as the feed it derives FROM.
  *
  * `getEvents` issues no request of its own.
- * It reads the already-cached `['geojson']` entry, and re-runs the full-feed filter, a per-event zod parse, and a distance sort over the survivors.
+ * It reads the already-cached `['geojson', locale]` entry, and re-runs the full-feed filter, a per-event zod parse, and a distance sort over the survivors.
  * Recomputing that more often than the feed can change is work with no possible new answer.
  * So this deliberately reuses `GEOJSON_STALE_TIME`, rather than choosing an independent number.
  * At worst, the two windows fall out of phase, and the list trails the feed by up to one window.
@@ -46,7 +46,7 @@ export const EVENTS_STALE_TIME = GEOJSON_STALE_TIME
 /**
  * This is how long the WHOLESALE caches survive with nothing observing them.
  *
- * `['regions']`, `['geojson']`, and `['event-titles', locale]` are the fetch-once spine the rest of the data layer assumes.
+ * `['regions']` and `['geojson', locale]` are the fetch-once spine the rest of the data layer assumes.
  * Every hierarchy read, every count, and every card title comes out of them.
  * React Query's default `gcTime` is 5 minutes from the moment the last observer unmounts.
  * That default is shorter than `REGIONS_STALE_TIME`, so the region tree could be evicted while still nominally fresh.
@@ -55,7 +55,7 @@ export const EVENTS_STALE_TIME = GEOJSON_STALE_TIME
  * A `map=false` embed holds no observer on the feed at all, so the whole dataset becomes a garbage-collection candidate the moment a navigation finishes.
  *
  * An hour outlives any idle gap within one page view.
- * The cost is bounded and known: one entry each, plus one titles sliver per locale the visitor actually switches to.
+ * The cost is bounded and known: one region tree, plus one feed per locale the visitor actually switches to.
  */
 export const WHOLESALE_GC_TIME = 60 * 60 * 1000
 

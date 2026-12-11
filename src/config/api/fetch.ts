@@ -1,5 +1,5 @@
 import type {
-  AgnosticFeedEvent,
+  FeedEvent,
   AtlasConfig,
   Event,
   EventAddress,
@@ -64,7 +64,6 @@ import {
   ClientSchema,
   EventDocSchema,
   EventSlimSchema,
-  EventTitleSchema,
   GeoFeatureSchema,
   RegionListItemSchema,
   RegionNodeSchema,
@@ -86,7 +85,7 @@ const REGION_POPULATE = {
 } as const
 
 /**
- * A select over exactly the fields `AgnosticFeedEventSchema` parses, `id` aside, which always
+ * A select over exactly the fields `FeedEventSchema` parses, `id` aside, which always
  * comes back. A field the schema parses and this omits never arrives. One this adds is fetched
  * and then stripped.
  *
@@ -96,16 +95,15 @@ const REGION_POPULATE = {
  * ⚠ The select reaches `requestJson` as an untyped query string, so this type is the only thing
  * that checks it. The schema's own keys are pinned to the synced SahajCloud types in turn.
  */
-type FeedSelect = Record<Exclude<keyof AgnosticFeedEvent, 'id' | 'address' | 'schedule'>, true> & {
+type FeedSelect = Record<Exclude<keyof FeedEvent, 'id' | 'address' | 'schedule'>, true> & {
   address: Partial<Record<keyof EventAddress, true>>
   schedule: Partial<Record<keyof EventSchedule, true>>
 }
 
-// These are the event fields the locale-agnostic geojson feed selects.
-// `title` is the only localized field, so it is not in this list.
-// `loadEventTitles` joins the title in later, per locale.
+// These are the event fields the geojson feed selects.
 // `webPath` is the canonical route the server computes. The app navigates to it directly.
 const FEED_SELECT = {
+  title: true,
   eventType: true,
   languages: true,
   inactive: true,
@@ -185,7 +183,7 @@ const REGIONS_SELECT = {
 // Each contract below pins `gcTime`, for its loader and its observers alike.
 // These three caches fetch once and serve every reader, which is the point of this design.
 // React Query counts retention from the moment the last observer unmounts.
-// Some of these caches have only intermittent observers, like the titles sliver.
+// Some of these caches have only intermittent observers, like the feed behind the drawer's fallback chrome.
 // Others have no observer at all in a `map=false` embed, like the feed.
 //
 // So the 5-minute default would evict the wholesale data during a normal idle gap.
@@ -226,7 +224,7 @@ const getRegions = (): Promise<RegionNode[]> =>
  * This is the wholesale region tree's query contract: its key, fetcher, and windows together.
  * The loader below shares it with every screen that reads the tree.
  * Region names carry no locale, so the tree stays locale-agnostic, and this key carries no locale.
- * It is declared here and re-exported from `config/api/index.ts`, for the reason `eventTitlesQuery` gives.
+ * It is declared here and re-exported from `config/api/index.ts`, because that module imports this one.
  */
 export const regionsQuery = () => ({
   queryKey: ['regions'] as const,
@@ -282,9 +280,11 @@ const loadRegionShape = (node: RegionNode): Promise<RegionShape | null> =>
         })
     : Promise.resolve(null)
 
-// ── GeoJSON feed (agnostic geometry + counts) ──────────────────────────────────
+// ── GeoJSON feed (geometry, counts and the locale's text) ──────────────────────
 
-const getGeojson = async (): Promise<Geojson> => {
+// The locale is named on the request, not left to `applyRequestContext`, so a warm-up for the
+// boot locale fetches the text its key promises even before i18next has switched to it.
+const getGeojson = async (locale: string): Promise<Geojson> => {
   const features = await readAllPages('geojson feed', async (page) => {
     // This is a custom, non-CRUD endpoint.
     // So this call uses the SDK's raw `request` helper, not `sdk.find`.
@@ -297,6 +297,7 @@ const getGeojson = async (): Promise<Geojson> => {
         depth: 1,
         limit: CLIENT_PAGE_LIMIT,
         page,
+        locale,
         sort: walkSort(),
         select: FEED_SELECT,
         populate: REGION_POPULATE,
@@ -315,13 +316,17 @@ const getGeojson = async (): Promise<Geojson> => {
 /**
  * This is the feed's query contract: its key, fetcher, and windows together.
  * The loader below shares it with every screen that observes the feed, the map included.
- * The feed does not depend on locale, so its key carries no locale value.
- * A language switch does not refetch the feed. It refetches only the titles sliver.
- * It is declared here and re-exported from `config/api/index.ts`, for the reason `eventTitlesQuery` gives.
+ * `title` and the address text come back in the request's locale, so the key carries the locale
+ * and a language switch refetches the whole feed. Each locale's feed is its own cache entry.
+ *
+ * Several screens read it CACHE-ONLY (`enabled: false`): the drawer's loading and error chrome,
+ * the map's pin popover and the duplicate check. A mismatched key would not throw. It would
+ * silently miss, with every check still passing, so the key has exactly one definition.
+ * It is declared here and re-exported from `config/api/index.ts`, because that module imports this one.
  */
-export const geojsonQuery = () => ({
-  queryKey: ['geojson'] as const,
-  queryFn: getGeojson,
+export const geojsonQuery = (locale: string) => ({
+  queryKey: ['geojson', locale] as const,
+  queryFn: () => getGeojson(locale),
   staleTime: GEOJSON_STALE_TIME,
   gcTime: WHOLESALE_GC_TIME,
 })
@@ -329,68 +334,10 @@ export const geojsonQuery = () => ({
 // The hierarchy fetchers and the events fetchers all need the same feed.
 // This reads the feed through the shared React Query cache, under the same key the map uses.
 // So the app fetches and parses the feed once per stale window, not on every navigation.
+// Every request sends the resolved locale through `activeLocale` and `applyRequestContext`.
 const loadGeojson = (): Promise<Geojson> =>
   queryClient.ensureQueryData({
-    ...geojsonQuery(),
-    retry: false,
-    revalidateIfStale: true,
-  })
-
-// ── Per-locale event titles (the one localized field, split off the feed) ───────
-
-// `title` is the only localized field on an event card.
-// So this reads titles on their own, as a lean id-to-title map from `GET /api/events`, instead of reading the whole feed.
-// The cache key includes locale, so a language switch refetches only this map.
-// This map is about 5% of the feed's weight. The locale-agnostic feed and region tree stay cached.
-const getEventTitles = async (): Promise<Map<number, string>> => {
-  const titles = await readAllPages('event titles', async (page) => {
-    const { docs, totalPages } = validateSDKResponse(
-      await sdk.find({
-        collection: 'events',
-        depth: 0,
-        limit: CLIENT_PAGE_LIMIT,
-        page,
-        sort: walkSort(),
-        select: { title: true },
-      }),
-      'event titles',
-    )
-
-    return { rows: EventTitleSchema.array().parse(docs), totalPages }
-  })
-
-  return new Map(titles.map((doc) => [doc.id, doc.title ?? '']))
-}
-
-/**
- * This is the titles sliver's query contract: its key, fetcher, and stale window together.
- *
- * The loader below shares this contract. Two screens also share it, reading the same sliver
- * CACHE-ONLY: the drawer's loading and error chrome, to name the event whose view cannot render,
- * and the map's pin popover, to name the class under the pointer.
- * Both reads set `enabled: false`. So a mismatched key would not throw an error.
- * It would silently miss, and the title would stop appearing on every fallback screen, with every check still passing.
- *
- * This contract lives here, not with the other factories in `config/api/index.ts`,
- * because that module imports this one. `index.ts` re-exports it, so callers still find every factory together.
- */
-export const eventTitlesQuery = (locale: string) => ({
-  queryKey: ['event-titles', locale] as const,
-  queryFn: getEventTitles,
-  staleTime: GEOJSON_STALE_TIME,
-  // This cache is the most eviction-prone of the three.
-  // Every mounted observer reads it with `enabled: false`, so no screen turns this into a fetch.
-  // This value is pinned so a locale's titles fetch once per session, not once per idle gap.
-  gcTime: WHOLESALE_GC_TIME,
-})
-
-const loadEventTitles = (): Promise<Map<number, string>> =>
-  queryClient.ensureQueryData({
-    // This uses the shared factory.
-    // Every request sends the resolved locale through `activeLocale` and `applyRequestContext`.
-    // The drawer's fallback chrome reads this same sliver cache-only.
-    // So the key must have exactly one definition.
-    ...eventTitlesQuery(activeLocale()),
+    ...geojsonQuery(activeLocale()),
     retry: false,
     revalidateIfStale: true,
   })
@@ -457,21 +404,16 @@ const visibleFeatures = (
   )
 }
 
-// This builds a list or map item from an agnostic feed feature.
-// It joins the localized `title` from the per-locale titles map.
+// This builds a list or map item from a feed feature.
 // It falls back to an empty string if a title is missing, so a data gap cannot fail the parse.
 // The feed carries the canonical `webPath` value.
 // This falls back to a flat `/id` route only when `webPath` is absent.
 // The ancestry is joined after the parse, so every row shares the feed memo's arrays rather than
 // a copy per row: it is built here, never read from SahajCloud.
-const toSlim = (
-  { feature, ancestry }: IndexedFeature,
-  title: string | undefined,
-  from?: Position,
-): EventSlim => ({
+const toSlim = ({ feature, ancestry }: IndexedFeature, from?: Position): EventSlim => ({
   ...EventSlimSchema.parse({
     ...feature.properties,
-    title: title ?? '',
+    title: feature.properties.title ?? '',
     path: safePath(feature.properties.webPath) ?? `/${feature.properties.id}`,
     distance: from && feature.geometry ? distanceKm(from, feature.geometry.coordinates) : undefined,
   }),
@@ -562,8 +504,7 @@ export const searchedRegionRoute = (
 // This builds the home and search country list.
 // It lists level=country regions with counts and ISO codes.
 // It derives both from the cached region tree and feed, with no dedicated `/regions` read.
-// It reads no titles, because a country card shows no event title.
-// So this list stays locale-agnostic.
+// A country card shows no event title.
 const getCountries = async (filters?: EventFilters): Promise<RegionListItem[]> => {
   const [regions, geojson] = await Promise.all([loadRegions(), loadGeojson()])
   const events = visibleFeatures(indexedFeed(regions, geojson).events, regions, filters)
@@ -594,7 +535,7 @@ const getCountries = async (filters?: EventFilters): Promise<RegionListItem[]> =
  * This is the country list's query contract: its key and fetcher together.
  * `CountriesView`'s suspending read and the boot warm-up both build it here, since a warm-up
  * under a divergent key would silently never hit. Filters join the key only when active.
- * It is declared here and re-exported from `config/api/index.ts`, for the reason `eventTitlesQuery` gives.
+ * It is declared here and re-exported from `config/api/index.ts`, because that module imports this one.
  */
 export const countriesQuery = (filters?: EventFilters) => ({
   queryKey:
@@ -621,13 +562,8 @@ const getOnlineCount = async (filters?: EventFilters): Promise<number> => {
 // Every level also rolls up the placeless online events under it.
 // The cached region tree supplies the node, its children, and its ancestry.
 // The feed supplies bounds, center, and counts.
-// The per-locale titles map supplies event titles, joined by id.
 const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> => {
-  const [regions, geojson, titles] = await Promise.all([
-    loadRegions(),
-    loadGeojson(),
-    loadEventTitles(),
-  ])
+  const [regions, geojson] = await Promise.all([loadRegions(), loadGeojson()])
   const { index, events } = indexedFeed(regions, geojson)
   const node = index.bySlug.get(slug)
 
@@ -682,7 +618,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
   // An event's own `webPath` is flat, and often null.
   // Without this nesting, the event would stack straight on the country list instead.
   const nest = (indexed: IndexedFeature): EventSlim => {
-    const slim = toSlim(indexed, titles.get(indexed.feature.properties.id))
+    const slim = toSlim(indexed)
 
     return { ...slim, path: childRoute(path, slim.id) }
   }
@@ -741,18 +677,11 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
 
 // This returns the feed's indexed features that pass the applied filters, through the SAME
 // `visibleFeatures` cut that the map, the browse lists and the counts share.
-// This return value also carries the per-locale titles, for joining.
 // This keeps `getEvents` and `getCalendarEvents` on exactly one predicate.
-const filteredFeed = async (
-  filters: EventFilters,
-): Promise<{ events: IndexedFeature[]; titles: Map<number, string> }> => {
-  const [geojson, titles, regions] = await Promise.all([
-    loadGeojson(),
-    loadEventTitles(),
-    loadRegions(),
-  ])
+const filteredFeed = async (filters: EventFilters): Promise<IndexedFeature[]> => {
+  const [geojson, regions] = await Promise.all([loadGeojson(), loadRegions()])
 
-  return { events: visibleFeatures(indexedFeed(regions, geojson).events, regions, filters), titles }
+  return visibleFeatures(indexedFeed(regions, geojson).events, regions, filters)
 }
 
 // ── Events near a point (from the feed, sorted by distance) ─────────────────────
@@ -762,7 +691,7 @@ const getEvents = async (
   longitude: number,
   filters: EventFilters = DEFAULT_FILTERS,
 ): Promise<EventSlim[]> => {
-  const { events, titles } = await filteredFeed(filters)
+  const events = await filteredFeed(filters)
   const from: Position = [longitude, latitude]
 
   // This returns the WHOLE matching set, ranked by distance, with no cap. `getCalendarEvents` works the same way.
@@ -779,9 +708,7 @@ const getEvents = async (
   // That bug stayed hidden while the nearest-50 slice kept online events off the rendered list.
   // Without the cap, online events always form the list's tail.
   // So this guarded comparator is the correct one to use.
-  return events
-    .map((event) => toSlim(event, titles.get(event.feature.properties.id), from))
-    .sort(byDistance)
+  return events.map((event) => toSlim(event, from)).sort(byDistance)
 }
 
 // ── Calendar source events (the whole filtered set, for occurrence expansion) ────
@@ -794,11 +721,11 @@ const getEvents = async (
 const getCalendarEvents = async (
   filters: EventFilters = DEFAULT_FILTERS,
 ): Promise<CalendarSourceEvent[]> => {
-  const { events, titles } = await filteredFeed(filters)
+  const events = await filteredFeed(filters)
 
   return events.map(({ feature: { properties }, ancestry }) => ({
     id: properties.id,
-    title: titles.get(properties.id) ?? '',
+    title: properties.title ?? '',
     path: safePath(properties.webPath) ?? `/${properties.id}`,
     eventType: properties.eventType,
     schedule: properties.schedule,
@@ -1039,7 +966,7 @@ const getTranslations = async (locale: string): Promise<TranslationTree> => {
 }
 
 /**
- * These two contracts live here, beside their fetchers, for the reason `eventTitlesQuery` does:
+ * These two contracts live here, beside their fetchers, because `config/api/index.ts` imports this module:
  * `config/api/index.ts` imports this module, so declaring them there would close a cycle.
  * Their callers import them from here: that module re-exports the three wholesale caches only.
  *
@@ -1092,29 +1019,30 @@ export const translationsQuery = (locale: string) => ({
 
 // ── Bootstrap warm-up (break the clients/me → data waterfall) ────────────────────
 
-// This starts warming the locale-agnostic caches, the region tree and the geojson feed, as soon as the API key is set.
+// This starts warming the region tree and the geojson feed as soon as the API key is set.
 // It runs in parallel with the client bootstrap.
 // The app suspends on `clients/me` (see `AppShell`), which would otherwise serialize every map or hierarchy read behind it.
-// This function deliberately does not warm titles here.
-// Titles key on the UI locale, and AppShell does not resolve that locale until after `clients/me`.
-// So warming titles at mount would fetch under the wrong locale key, and the app would fetch them again anyway.
+// The feed is per locale, and AppShell resolves the UI locale only after `clients/me`, so the caller
+// passes the locale the boot will resolve to (`bootLocale`). A wrong guess costs one wasted feed fetch.
 // This warm-up is best-effort and idempotent, since React Query merges in-flight fetches for the same key.
 // This function swallows any failure.
 // The real read's ErrorBoundary surfaces that failure later, instead of an unhandled rejection.
-const warmCaches = (): void => {
-  void loadGeojson().catch(() => {})
+const warmCaches = (locale: string = activeLocale()): void => {
+  void queryClient.prefetchQuery(geojsonQuery(locale)).catch(() => {})
   void loadRegions().catch(() => {})
   // The unfiltered root list derives from those two with no request of its own. Cold, the root
   // drawer suspends the moment the app's boundary reveals, and React 19 holds each fallback it
   // shows for at least 300 ms, so a boot would pay that hold twice.
-  void queryClient.prefetchQuery(countriesQuery()).catch(() => {})
+  // It reads the feed of the active language, so it waits for that feed's own warm-up: started
+  // while i18next still says English, it would fetch a second, English feed for a French boot.
+  if (locale === activeLocale()) void queryClient.prefetchQuery(countriesQuery()).catch(() => {})
 }
 
 /**
  * These two warm the boot reads that decide what the viewer READS, rather than what they see.
  *
  * They are separate from `warmCaches` because they are fired from a different place, for a
- * different reason. `warmCaches` fills locale-agnostic data caches once the API key is set.
+ * different reason. `warmCaches` fills the data caches once the API key is set.
  * These run beside `clients/me` — from `App`'s mount effect and, in path mode, from `PathBoot`,
  * which reads the client record above `App`. PR #168 measured the difference: warmed in
  * parallel the config settled 1 ms after `clients/me`; serialized behind it, the language

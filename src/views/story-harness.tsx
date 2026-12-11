@@ -12,6 +12,7 @@ import { DrawerControlContext, NO_DRAWER_CONTROL } from '@/views/shared'
 import { DrawerErrorFallback, DrawerLoading } from '@/views/fallbacks'
 import { WidgetModeContext, type WidgetMode } from '@/config/mode'
 import { clientQuery, geojsonQuery, regionsQuery } from '@/config/api'
+import { activeLocale } from '@/config/api/client'
 import atlasAuth from '@/config/api/auth'
 import { WidgetWidthContext, useIsWide } from '@/config/responsive'
 import { useApproxLocation } from '@/config/store'
@@ -295,7 +296,7 @@ export function ViewHarness({ seedKey, seed, mode, path, children }: ViewHarness
     // region tree is read by anything filter-adjacent (the Region filter's
     // options, the active-pill name lookup, the country-website check), which is
     // why it is global rather than per-case.
-    c.setQueryData(geojsonQuery().queryKey, mockGeojson)
+    c.setQueryData(geojsonQuery(activeLocale()).queryKey, mockGeojson)
     c.setQueryData(regionsQuery().queryKey, mockRegionNodes)
     c.setQueryData(clientQuery(atlasAuth.apiKey).queryKey, mockClient)
     useApproxLocation.setState({ location: mockApproxLocation })

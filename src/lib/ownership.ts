@@ -45,7 +45,7 @@ type OwnershipContext<E extends Ownable> = { owner: E | null }
  * So the teardown is deferred rather than removed. The reason it exists stays
  * unchanged and still load-bearing: an element re-added with a DIFFERENT `key` must
  * not authenticate as the first, and only `['client', apiKey]` carries the credential
- * in its key — `['regions']`, `['geojson']`, the titles sliver, and every event stay
+ * in its key — `['regions']`, `['geojson', locale]`, and every event stay
  * key-agnostic, so a re-add under another key would read the first key's responses out
  * of the cache.
  */

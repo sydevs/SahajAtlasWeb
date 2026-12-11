@@ -22,7 +22,7 @@ const mockGeojson: Geojson = {
   features: mockEventSlimList.map((slim, index) => ({
     type: 'Feature',
     geometry: null,
-    // The feed is locale-agnostic, with no `title`. The form only reads `languages` off it.
+    // The form only reads `languages` off the feed.
     properties: {
       id: slim.id,
       eventType: slim.eventType,

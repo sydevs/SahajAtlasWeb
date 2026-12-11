@@ -31,7 +31,7 @@ export function useNearMe({
   onRefused?: () => void
 }) {
   const { locale } = useLocale()
-  const { data: geojson } = useQuery(geojsonQuery())
+  const { data: geojson } = useQuery(geojsonQuery(locale))
   const locator = useLocator()
   const { phase, requestId } = useLocateState()
   // This control's own last press: the request it asked under, and whether it is still busy —

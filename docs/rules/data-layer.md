@@ -211,7 +211,7 @@ Parse every fetcher's response through a zod schema from `src/types/` — raw
 `*DocSchema` / `FeedEventSchema` / `GeoFeatureSchema` for the wire shape, derived
 view-model schemas for what components consume. A walked read parses each page as it
 arrives, so one bad row fails inside the page that carried it. Keep a stable `queryKey`
-(`['geojson']`, `['client', apiKey]`, `['country', slug]`, …), so a SahajCloud
+(`['geojson', locale]`, `['client', apiKey]`, `['country', slug]`, …), so a SahajCloud
 shape change surfaces as a parse error, never a deep runtime crash.
 
 ## Server-provided routes are untrusted until `safePath`
@@ -409,7 +409,7 @@ the shared client.
 ## Caching, revalidation, and prefetch (`src/config/query-client.ts`, #97)
 
 - **Read the hierarchy loaders as stale-while-revalidate**, not blocking.
-  `loadRegions` / `loadGeojson` / `loadEventTitles` (`fetch.ts`) call
+  `loadRegions` / `loadGeojson` (`fetch.ts`) call
   `ensureQueryData({ …, revalidateIfStale: true })`: a cold cache awaits and
   throws to the ErrorBoundary, a warm cache returns immediately and revalidates in
   the background. Do not switch these to `fetchQuery` — it blocks on the stale
@@ -447,11 +447,16 @@ the shared client.
   so a reader that omits it leaves the retention to whoever built the entry first.
   `reads.inventory.test.ts` names the wholesale keys and fails on one written out
   anywhere but its contract.
-- **Read a cache-only key through its own factory.** `eventTitlesQuery(locale)` is
-  shared by the loader that fetches the sliver and by the drawer's loading/error
+- **Read a cache-only key through its own factory.** `geojsonQuery(locale)` is
+  shared by the loader that fetches the feed and by the drawer's loading/error
   chrome, which reads it with `enabled: false` to name the event whose view
   cannot render. A read under a divergent key does not error — it silently
   misses, and the title just stops appearing while every gate stays green.
+- **The feed is per locale.** `title` and the address text come back in the request's
+  locale, so `['geojson', locale]` holds one feed per language the visitor has used
+  and a language switch refetches it whole. The boot warm-up (`warmCaches`) takes the
+  locale the boot will resolve to (`bootLocale`) and the request names it, so the warm
+  feed holds the text its key promises.
 
 Pressure knobs, tuned for an embed on pages we do not own, at whatever traffic
 those pages carry:

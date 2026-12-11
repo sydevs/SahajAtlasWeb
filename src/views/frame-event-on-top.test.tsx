@@ -79,7 +79,7 @@ const mount = (map: MapController, event: Event) => {
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)))
 
 const load = async (regions: RegionNode[]) => {
-  client.setQueryData(['geojson'], feed)
+  client.setQueryData(['geojson', 'en'], feed)
   client.setQueryData(['regions'], regions)
   await settle()
 }
@@ -107,7 +107,7 @@ describe('useFrameEventOnTop, for an online class', () => {
     const map = controller()
     const root = mount(map, online)
 
-    client.setQueryData(['geojson'], feed)
+    client.setQueryData(['geojson', 'en'], feed)
     await act(() =>
       client
         .fetchQuery({ queryKey: ['regions'], queryFn: () => Promise.reject(new Error('down')) })

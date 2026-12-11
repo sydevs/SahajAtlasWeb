@@ -115,8 +115,8 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   `clusterMaxZoom`, `clusterRadius`. Use `getClusterExpansionZoom` on the
   `GeoJSONSource` for expansion — follow `selectFeature`'s existing pattern
   rather than re-implementing zoom math.
-- GeoJSON fetches via React Query, through `geojsonQuery()` (`@/config/api`): the
-  `['geojson']` key over `api.getGeojson()`. Read from the cache — never fetch it
+- GeoJSON fetches via React Query, through `geojsonQuery(locale)` (`@/config/api`): the
+  `['geojson', locale]` key over `api.getGeojson(locale)`. Read from the cache — never fetch it
   ad-hoc in a component, and never write the key out beside a `queryFn` of your own.
 
 ## Classes with no real place
@@ -170,7 +170,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   react-map-gl `<Popup>`). `Map.tsx` tracks the hovered `unclustered-point` id
   (never a cluster) in local `useState` — set and read only inside the map, so
   it stays out of `useViewState` — and re-joins it to the full event from the
-  `['geojson']` cache, since the trimmed vector source carries only `id` and
+  `['geojson', locale]` cache, since the trimmed vector source carries only `id` and
   `webPath`.
 - The `<Popup>`'s default chrome is stripped in `globals.css`
   (`.event-pin-popover`), and its content is `pointer-events: none`, so it never

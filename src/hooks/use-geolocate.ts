@@ -26,7 +26,7 @@ import { placeSearchPath } from '@/lib/shape'
  *    It is a SIBLING of `MapboxControllerProvider`, not a descendant, so it would silently receive the no-op.
  *
  * The feed arrives as an argument because `Map.tsx` already holds it.
- * Passing it keeps this hook off a second `['geojson']` observer, for a value the caller is already subscribed to.
+ * Passing it keeps this hook off a second `['geojson', locale]` observer, for a value the caller is already subscribed to.
  */
 export function useGeolocateToSearch(geojson: Geojson | undefined) {
   const navigate = useAtlasNavigate()

@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query'
 import { DrawerBody, DrawerHeader, DrawerToolbar, useDrawerMode } from '@/components/atoms/Drawer'
 import { FallbackPanel, ListToolbar } from '@/components/molecules'
 import { EventHeader } from '@/components/organisms/EventDetails/EventHeader'
-import { eventTitlesQuery, regionQuery, regionsQuery } from '@/config/api'
+import { geojsonQuery, regionQuery, regionsQuery } from '@/config/api'
 import { useWidgetMode } from '@/config/mode'
 import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
@@ -126,7 +126,7 @@ export function DrawerChrome({
   const above = useInlineAbove() !== null
   const menusShown = useFilterButtonsShown()
   const location = useLocation()
-  const { data: titles } = useQuery({ ...eventTitlesQuery(locale), enabled: false })
+  const { data: feed } = useQuery({ ...geojsonQuery(locale), enabled: false })
 
   // The same peel DrawerStack applies: a trailing `filters` over a `calendar` is a
   // separate overlay drawer, so the BASE drawer's chrome must still name the
@@ -146,7 +146,11 @@ export function DrawerChrome({
     t,
     place: { ...region.node, countryCode: region.slug },
     countryName: notFound ? undefined : countryName,
-    eventTitle: entry?.kind === 'event' ? titles?.get(entry.id) : undefined,
+    eventTitle:
+      entry?.kind === 'event'
+        ? (feed?.features.find((feature) => feature.properties.id === entry.id)?.properties.title ??
+          undefined)
+        : undefined,
   })
 
   // The root and the search view lead with the geocoder, rather than a title, so
