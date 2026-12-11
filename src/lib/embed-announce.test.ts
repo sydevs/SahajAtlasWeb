@@ -243,9 +243,9 @@ describe('announceEmbed', () => {
     expect(sdk.request.mock.calls[0][0].json).toMatchObject({ routing: 'path' })
   })
 
-  // What SahajCloud files the page under beyond its address (#667): its language, its path
+  // What SahajCloud files the page under beyond its address (#667): its locale, its path
   // router's base and its script's home view, on the marker the verifier reads and on the report.
-  it('names the page by its base, language and home view in path routing', async () => {
+  it('names the page by its base, locale and home view in path routing', async () => {
     const attributes = stubDocument()
 
     stubLocation('https://wemeditate.com/fr/map/nl/amsterdam?atlas=sort%3Dname')
@@ -264,7 +264,7 @@ describe('announceEmbed', () => {
       origin: 'https://wemeditate.com',
       // The page, never the route under it.
       pathname: '/fr/map',
-      language: 'fr',
+      locale: 'fr',
       base: '/fr/map',
       home: '/fr',
     })

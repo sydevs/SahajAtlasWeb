@@ -908,8 +908,7 @@ no-referrer`.
   your client record, and path mode draws at once instead of waiting for the record. A page outside
   `base`, or a `base` that is not a plain path, falls back to query routing with a console warning.
 - **The widget tells SahajCloud which page it is on.** ([#666]) The readiness marker is version 4,
-  with `locale`, `base` and `home`, and the embed report sends the same three, as `language`,
-  `base` and `home`. Under `routing=path` the report's path is your page's `base`, not the route
+  with `locale`, `base` and `home`, and the embed report sends the same three. Under `routing=path` the report's path is your page's `base`, not the route
   under it. SahajCloud uses them to find your pages in other languages; nothing on your page needs
   to read them.
 - **Kannada and Finnish are offered.** ([SahajCloud#1377]) A host or a visitor can now ask for

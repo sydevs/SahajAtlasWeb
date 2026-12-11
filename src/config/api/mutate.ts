@@ -455,13 +455,13 @@ const sendReport = async (payload: ReportPayload): Promise<UserSubmissionRespons
  * It keeps the observation free of anything about the request.
  * It also means adding a field to `EmbedFingerprint` no longer silently sends it.
  *
- * The three keys beyond the address — `language`, `base` and `home` (sydevs/SahajAtlasWeb#667) —
+ * The three keys beyond the address — `locale`, `base` and `home` (sydevs/SahajAtlasWeb#667) —
  * are typed off the record SahajCloud stores them on, so a renamed key upstream fails here after
  * the next resync.
  */
 export type EmbedReportBody = EmbedFingerprint &
   MountParts &
-  Required<Pick<ClientEmbedMetadata[string], 'language' | 'base' | 'home'>>
+  Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>>
 
 // This is the confirmation `POST /api/clients/report` returns, `EmbedReportResponse`.
 // `ok` is the whole receipt this schema checks.

@@ -213,7 +213,7 @@ export async function announceEmbed(args: {
     waiting = null
     // The flattening IS the wire shape, named by `EmbedReportBody` rather than left to be whatever
     // a domain type happens to hold — see that type for what the implicit version cost.
-    await api.reportEmbed({ ...observed, ...mount, language: locale, ...identity })
+    await api.reportEmbed({ ...observed, ...mount, locale, ...identity })
   } catch (error) {
     reportIntegrationWarning(
       `could not record this embed with SahajCloud — ${errorMessage(error) ?? 'the request failed'}` +

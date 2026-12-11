@@ -483,7 +483,7 @@ describe('reportEmbed', () => {
     urlWritable: true,
     paramPersisted: true,
     canonicalViable: true,
-    language: 'nl',
+    locale: 'nl',
     base: null,
     home: '/nl',
   } as const
