@@ -144,7 +144,7 @@ export function EventDetails({
         </h2>
         {/* The title above is the auto-title, in this language; the description is the original. */}
         {event.translationFallback && (
-          <p className={clsx('italic', prose)}>{t('event.display.not_offered')}</p>
+          <p className={clsx('text-gray-11', prose)}>{t('event.display.not_offered')}</p>
         )}
         {descriptionHtml ? (
           <div
