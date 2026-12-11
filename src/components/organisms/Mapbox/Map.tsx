@@ -1,6 +1,6 @@
 import type { FeatureCollection, Point } from 'geojson'
 import type { GeoJSONSource, Map as MapboxMap } from 'mapbox-gl'
-import type { DisplayableEvent } from '@/hooks/use-event-display'
+import type { FeedEvent } from '@/types'
 
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ReactMapGL, {
@@ -10,7 +10,6 @@ import ReactMapGL, {
   Popup,
   Source,
 } from 'react-map-gl/mapbox'
-import { useQuery } from '@tanstack/react-query'
 import { useShallow } from 'zustand/react/shallow'
 import { CalendarDays } from 'lucide-react'
 
@@ -44,9 +43,9 @@ import { useCameraSettled, useCameraTarget, useViewState, type MapPoint } from '
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useGeolocateToSearch } from '@/hooks/use-geolocate'
+import { useFeed } from '@/hooks/use-feed'
 import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { useRegionMatcher } from '@/hooks/use-region-matcher'
-import { eventTitlesQuery, geojsonQuery } from '@/config/api'
 import { useHasRealPointer } from '@/config/responsive'
 import { useBrandPalette } from '@/config/theme/brand-palette'
 import { worldMinZoom } from '@/lib/camera'
@@ -134,14 +133,8 @@ function PointSource({
 // timing, with the recurrence (for example, "Every Thursday") stacked above its
 // start time. It reads the list card's own `card` view, stacked where the card
 // joins with a `·`, so the two never drift apart (#72).
-// The name comes from the per-locale titles sliver, since the feed carries none. It is read
-// CACHE-ONLY, like the drawer's fallback chrome: a live observer here would make one mouse-move
-// over a pin fetch every title in the locale. Until a view that needs them has loaded them, the
-// card shows the timing alone.
-function EventPinCard({ event }: { event: DisplayableEvent & { id: number } }) {
-  const { locale } = useLocale()
-  const { data: titles } = useQuery({ ...eventTitlesQuery(locale), enabled: false })
-  const title = titles?.get(event.id)
+function EventPinCard({ event }: { event: FeedEvent }) {
+  const title = event.title
   const { primary, time } = useEventDisplay(event).surfaces.card.when
 
   if (!title && !primary) return null
@@ -179,7 +172,7 @@ function EventPinPopover({
   anchor,
   offset,
 }: {
-  event: DisplayableEvent & { id: number }
+  event: FeedEvent
   longitude: number
   latitude: number
   anchor: PopoverAnchor
@@ -297,7 +290,7 @@ export function Mapbox({
   // so pan and zoom never rebuild it.
   const matchesRegion = useRegionMatcher(filters.region)
 
-  const { data } = useQuery(geojsonQuery())
+  const { data } = useFeed()
   // Where each online class stands, off the feed above and the tree `useRegionMatcher` reads.
   const places = useOnlinePlaces()
 
@@ -443,7 +436,7 @@ export function Mapbox({
   )
 
   // This re-joins the hovered pin's id to the FULL feed event — the map
-  // source is trimmed to id plus webPath. It reads the same `['geojson']`
+  // source is trimmed to id plus webPath. It reads the same `['geojson', locale]`
   // cache the pins come from, and reads its coordinates for the popover
   // anchor. Only events with a Point geometry are pinnable, so a
   // geometry-less (online) event can never be hovered here.

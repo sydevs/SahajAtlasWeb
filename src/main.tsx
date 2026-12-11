@@ -12,6 +12,7 @@ import { activateLivePreview, captureLivePreview } from './config/live-preview/b
 import { startClientsPreview } from './config/live-preview/clients'
 import { openSample } from './config/live-preview/sample'
 import i18n from './config/i18n'
+import { bootLocale } from './config/locale'
 import { TRANSLATION_SELECT, geojsonQuery } from './config/api/fetch'
 import { queryClient } from './config/query-client'
 import { SERVER_ORIGIN } from './components/live-preview/populate'
@@ -141,7 +142,7 @@ async function prepareTranslationsPreview() {
 
   const [session] = await Promise.all([
     import('./config/live-preview/translations'),
-    openSample(() => queryClient.ensureQueryData(geojsonQuery())),
+    openSample(() => queryClient.ensureQueryData(geojsonQuery(bootLocale(window.location.search)))),
   ])
   const context = { i18n, ready, select: TRANSLATION_SELECT, serverOrigin: SERVER_ORIGIN }
 

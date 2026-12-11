@@ -1,8 +1,7 @@
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 
-import { geojsonQuery } from '@/config/api'
+import { useFeed } from '@/hooks/use-feed'
 import { distanceKm } from '@/lib/geo'
 import { useRegionMatcher } from '@/hooks/use-region-matcher'
 import { useSearchCountry } from '@/hooks/use-search-country'
@@ -59,7 +58,7 @@ export function useFilterScope(filters: EventFilters | null): FilterableEvent[] 
   const searchCountry = useSearchCountry()
   const matchesRegion = useRegionMatcher(filters?.region ?? null)
   const off = filters === null
-  const { data: geojson } = useQuery(geojsonQuery())
+  const { data: geojson } = useFeed()
 
   return useMemo(() => {
     if (!geojson || off) return undefined

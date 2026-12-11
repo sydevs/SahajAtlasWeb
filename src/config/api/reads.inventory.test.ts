@@ -451,7 +451,7 @@ describe('the SahajCloud collection-read inventory', () => {
     // still follows `fetch.ts`'s import hop to a number. Lowering the page size is a tuning
     // change, and it must not go red under a walker-health label.
     expect(constantIn('config/api/fetch.ts', 'CLIENT_PAGE_LIMIT')).toBe(CLIENT_PAGE_LIMIT)
-    expect(finds.length).toBeGreaterThanOrEqual(2)
+    expect(finds.length).toBeGreaterThanOrEqual(1)
     expect(customReads.length).toBeGreaterThanOrEqual(2)
   })
 
@@ -511,7 +511,7 @@ describe('the SahajCloud collection-read inventory', () => {
  * and every screen spread. A key spelled out anywhere else is a second definition of one cache
  * entry: it reads, and it states options of its own that React Query writes onto the shared entry.
  */
-const WHOLESALE_KEYS = ['geojson', 'regions', 'event-titles']
+const WHOLESALE_KEYS = ['geojson', 'regions']
 
 const wholesaleKeySites = (): string[] => {
   const sites: string[] = []
@@ -542,7 +542,7 @@ describe('the wholesale cache keys', () => {
 
     expect(
       strays,
-      `A wholesale cache key is written out where its contract should be spread. Use \`geojsonQuery()\`, \`regionsQuery()\` or \`eventTitlesQuery(locale)\` from \`@/config/api\`, adding only what is this reader's own (\`enabled\`, \`select\`), and its \`.queryKey\` for a cache write.\n\n${strays.join('\n')}\n`,
+      `A wholesale cache key is written out where its contract should be spread. Use \`geojsonQuery(locale)\` or \`regionsQuery()\` from \`@/config/api\`, adding only what is this reader's own (\`enabled\`, \`select\`), and its \`.queryKey\` for a cache write.\n\n${strays.join('\n')}\n`,
     ).toEqual([])
     // One declaration each, so a stray cannot hide as a second copy inside the contract's own file.
     expect(sites).toHaveLength(WHOLESALE_KEYS.length)

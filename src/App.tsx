@@ -155,16 +155,15 @@ export default function App({
 }: AppProps) {
   const inline = inlineAsked || !hasMap
 
-  // Warms the agnostic map/hierarchy caches (feed plus region tree) and the
-  // current-locale titles the moment the API key is available, in parallel with the
-  // client bootstrap the tree suspends on — so region/map data is not serialized
-  // behind clients/me. This is fire-and-forget and idempotent (React Query dedupes).
+  // Warms the map/hierarchy caches (the boot locale's feed plus the region tree) the moment the
+  // API key is available, in parallel with the client bootstrap the tree suspends on — so
+  // region/map data is not serialized behind clients/me. This is fire-and-forget and idempotent (React Query dedupes).
   // AppShell still performs the real reads. It stays here, rather than behind the lazy
   // interface chunk, because the point is the PARALLELISM — moving it there would put the
   // feed back behind a round trip it currently overlaps.
   useEffect(() => {
-    if (apiKey) api.warmCaches()
-  }, [apiKey])
+    if (apiKey) api.warmCaches(bootLocale(window.location.search, defaultLocale))
+  }, [apiKey, defaultLocale])
 
   // The language and the copy are warmed beside `clients/me`, or the widget paints in English
   // and then switches in front of the viewer. That is the boot order PR #168 measured: warmed in

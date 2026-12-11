@@ -1,7 +1,7 @@
 import { QueryClient, QueryObserver, environmentManager } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 
-import { eventTitlesQuery, eventsQuery, geojsonQuery, regionsQuery } from '@/config/api'
+import { eventsQuery, geojsonQuery, regionsQuery } from '@/config/api'
 import { WHOLESALE_GC_TIME } from '@/config/query-client'
 import { DEFAULT_FILTERS } from '@/lib/shape'
 
@@ -81,10 +81,9 @@ describe('the wholesale factories carry their retention pin', () => {
   // This checks the FACTORIES, not the constants.
   // A `gcTime` that is defined but never wired into the query contract reads exactly like one that is.
   // The default, 5 minutes, would then quietly evict the caches the whole fetch-once architecture is built on.
-  it('pins the feed, the region tree and the titles sliver for the session', () => {
-    expect(geojsonQuery().gcTime).toBe(WHOLESALE_GC_TIME)
+  it('pins the feed and the region tree for the session', () => {
+    expect(geojsonQuery('en').gcTime).toBe(WHOLESALE_GC_TIME)
     expect(regionsQuery().gcTime).toBe(WHOLESALE_GC_TIME)
-    expect(eventTitlesQuery('en').gcTime).toBe(WHOLESALE_GC_TIME)
   })
 
   // React Query keeps the longest `gcTime` any writer of a key has stated, and the first writer
@@ -97,7 +96,7 @@ describe('the wholesale factories carry their retention pin', () => {
     const idleAfter = async (overrides: { gcTime?: number } = {}) => {
       const client = new QueryClient()
       const observer = new QueryObserver(client, {
-        ...geojsonQuery(),
+        ...geojsonQuery('en'),
         queryFn: async () => feed,
         ...overrides,
       })
@@ -107,7 +106,7 @@ describe('the wholesale factories carry their retention pin', () => {
       unsubscribe()
       await vi.advanceTimersByTimeAsync(10 * 60 * 1000)
 
-      return client.getQueryData(geojsonQuery().queryKey)
+      return client.getQueryData(geojsonQuery('en').queryKey)
     }
 
     beforeEach(() => {
@@ -131,7 +130,7 @@ describe('the wholesale factories carry their retention pin', () => {
     })
   })
 
-  it('keeps the titles sliver per-locale, so a language switch refetches only it', () => {
-    expect(eventTitlesQuery('fr').queryKey).not.toEqual(eventTitlesQuery('en').queryKey)
+  it('keeps the feed per-locale, so a language switch refetches it', () => {
+    expect(geojsonQuery('fr').queryKey).not.toEqual(geojsonQuery('en').queryKey)
   })
 })

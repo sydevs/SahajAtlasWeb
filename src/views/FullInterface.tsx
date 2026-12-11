@@ -21,7 +21,6 @@ import { useExpansion } from '@/hooks/use-expansion'
 import { useLocale } from '@/hooks/use-locale'
 import { Button } from '@/components/atoms/Button'
 import { HoverLabel } from '@/components/atoms/HoverLabel'
-import api from '@/config/api'
 
 /**
  * ⚠ **This module is lazy-loaded, and everything importing react-map-gl is reached from it**
@@ -156,12 +155,6 @@ export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }:
     if (location.pathname === '/' && homePath && homePath !== '/')
       navigate(homePath, { replace: true })
   }, [clientLoaded, homePath, location.pathname, navigate])
-
-  // The feed and region tree. Idempotent — React Query deduplicates — so this costs nothing
-  // where `App` has already fired it in parallel with the client bootstrap.
-  useEffect(() => {
-    api.warmCaches()
-  }, [])
 }
 
 /**

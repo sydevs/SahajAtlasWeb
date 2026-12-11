@@ -181,7 +181,7 @@ export function DrawerStack({
   // holds one for the default (`common`) namespace, and hands it back for exactly this
   // reason. A second call would double this component's i18next subscription, and
   // DrawerStack re-renders on every navigation.
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   // Read unconditionally, like every other seam consumer: with no surface above this
   // component, it is the no-op provider, and the Escape ladder below simply ends where
   // it always did.
@@ -265,7 +265,7 @@ export function DrawerStack({
     ),
     () =>
       `${queryClient.getQueryState(regionsQuery().queryKey)?.dataUpdatedAt ?? 0}:${
-        queryClient.getQueryState(geojsonQuery().queryKey)?.dataUpdatedAt ?? 0
+        queryClient.getQueryState(geojsonQuery(locale).queryKey)?.dataUpdatedAt ?? 0
       }`,
   )
   // Both caches, read once for every reader below, since `cachesFilled` is what re-reads them and
@@ -273,10 +273,10 @@ export function DrawerStack({
   const caches = useMemo(
     () => ({
       regions: queryClient.getQueryData<RegionNode[]>(regionsQuery().queryKey),
-      feed: queryClient.getQueryData<Geojson>(geojsonQuery().queryKey),
+      feed: queryClient.getQueryData<Geojson>(geojsonQuery(locale).queryKey),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `cachesFilled` is the re-read trigger for caches nothing here observes
-    [queryClient, cachesFilled],
+    [queryClient, cachesFilled, locale],
   )
   // The places a climb passes over walk every class in the feed, and the place paths build a Map
   // of the whole region tree, so both are worked out per feed rather than per navigation.

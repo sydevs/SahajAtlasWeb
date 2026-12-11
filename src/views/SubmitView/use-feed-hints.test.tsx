@@ -46,7 +46,10 @@ describe('useFeedHints', () => {
     }
 
     await act(async () => {
-      client.setQueryData(geojsonQuery().queryKey, { ...mockGeojson, features: [zoned, ...rest] })
+      client.setQueryData(geojsonQuery('en').queryKey, {
+        ...mockGeojson,
+        features: [zoned, ...rest],
+      })
       // React Query notifies its observers on a timeout, not a microtask.
       await new Promise((resolve) => setTimeout(resolve, 0))
     })

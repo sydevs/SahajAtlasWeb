@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import type { DisplayableEvent, EventDisplayStrings } from '@/hooks/use-event-display'
+import type { EventDisplayStrings } from '@/hooks/use-event-display'
+import type { Event, EventSlim } from '@/types'
 
 import { useTranslation } from 'react-i18next'
 
@@ -30,7 +31,7 @@ const summary = tv({
 })
 
 export type EventSummaryProps = {
-  event: DisplayableEvent & { title: string; languages: string[] }
+  event: EventSlim | Event
   /** The parent's `useEventDisplay(event)`, so the summary's facts and chips resolve once. */
   strings: EventDisplayStrings
   /** Distance from the searched place, faded under the address. List rows only. */

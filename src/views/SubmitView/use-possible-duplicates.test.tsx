@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 
 import { usePossibleDuplicates } from './use-possible-duplicates'
 
-import { eventTitlesQuery, geojsonQuery } from '@/config/api'
+import { geojsonQuery } from '@/config/api'
 import { mockGeojson } from '@/mocks/regions'
 
 // Whether the candidates follow the feed into the cache is a re-render, which only a mounted
@@ -51,6 +51,7 @@ const listed: GeoFeature = {
   geometry: { type: 'Point', coordinates: [place.longitude!, place.latitude!] },
   properties: {
     id: 404,
+    title: 'Wednesday evening',
     eventType: 'offline',
     languages: ['en'],
     schedule,
@@ -91,8 +92,7 @@ async function mounted(seed: (client: QueryClient) => void) {
 describe('usePossibleDuplicates', () => {
   it('names a listed class once the feed lands, without fetching anything itself', async () => {
     const { client, root } = await mounted((seeded) => {
-      seeded.setQueryData(geojsonQuery().queryKey, { ...mockGeojson, features: [listed] })
-      seeded.setQueryData(eventTitlesQuery('en').queryKey, new Map([[404, 'Wednesday evening']]))
+      seeded.setQueryData(geojsonQuery('en').queryKey, { ...mockGeojson, features: [listed] })
     })
 
     expect(client.isFetching()).toBe(0)
@@ -103,9 +103,10 @@ describe('usePossibleDuplicates', () => {
     act(() => root.unmount())
   })
 
-  it('still names one whose title was never loaded, for the view to name by its place', async () => {
+  it('still names one the feed gave no title, for the view to name by its place', async () => {
+    const untitled = { ...listed, properties: { ...listed.properties, title: null } }
     const { root } = await mounted((seeded) =>
-      seeded.setQueryData(geojsonQuery().queryKey, { ...mockGeojson, features: [listed] }),
+      seeded.setQueryData(geojsonQuery('en').queryKey, { ...mockGeojson, features: [untitled] }),
     )
 
     expect(found).toMatchObject([{ id: 404, title: '' }])
@@ -128,7 +129,7 @@ describe('usePossibleDuplicates', () => {
       geometry: { ...listed.geometry!, coordinates: [place.longitude!, 51.57] as [number, number] },
     }
     const { root } = await mounted((seeded) =>
-      seeded.setQueryData(geojsonQuery().queryKey, { ...mockGeojson, features: [far] }),
+      seeded.setQueryData(geojsonQuery('en').queryKey, { ...mockGeojson, features: [far] }),
     )
 
     expect(found).toEqual([])

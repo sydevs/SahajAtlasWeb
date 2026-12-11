@@ -5,7 +5,7 @@ import { demo } from './sahajcloud-demo'
 import { mockEventImages } from './events'
 
 import atlasAuth from '@/config/api/auth'
-import api, { eventTitlesQuery } from '@/config/api/fetch'
+import api from '@/config/api/fetch'
 import mutate, { RegistrationRefusedError } from '@/config/api/mutate'
 import { queryClient } from '@/config/query-client'
 import { DECLARED_ENGLISH as translations } from '@/config/translations'
@@ -78,19 +78,18 @@ describe('SahajCloud fixtures, read through the fetchers', () => {
     expect(await api.getTranslations('en')).toEqual(translations)
   })
 
-  it('serves the region tree, the feed and the titles sliver', async () => {
+  it('serves the region tree and the feed, a title on every class', async () => {
     const regions = await api.getRegions()
-    const feed = await api.getGeojson()
-    const titles = await eventTitlesQuery('en').queryFn()
+    const feed = await api.getGeojson('en')
 
     expect(regions).toHaveLength((sahajCloud.regions as { docs: unknown[] }).docs.length)
     expect(feed.features).toHaveLength((sahajCloud.feed as { features: unknown[] }).features.length)
-    expect([...titles.keys()].sort()).toEqual(feed.features.map((f) => f.properties.id).sort())
-    expect(requests).toEqual(['GET /api/regions', 'GET /api/events/geojson', 'GET /api/events'])
+    expect(feed.features.every((f) => f.properties.title)).toBe(true)
+    expect(requests).toEqual(['GET /api/regions', 'GET /api/events/geojson'])
   })
 
   it('serves a full event document for every class in the feed', async () => {
-    const feed = await api.getGeojson()
+    const feed = await api.getGeojson('en')
 
     for (const { properties } of feed.features) {
       expect((await api.getEvent(properties.id)).webPath).toBe(properties.webPath)
@@ -184,7 +183,7 @@ describe('the demo atlas, read through the fetchers', () => {
   })
 
   it('serves a full event document, with pictures a story can load, for every class', async () => {
-    const feed = await api.getGeojson()
+    const feed = await api.getGeojson('en')
 
     for (const { properties } of feed.features) {
       const event = await api.getEvent(properties.id)

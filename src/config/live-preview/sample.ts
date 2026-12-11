@@ -1,4 +1,4 @@
-import type { AgnosticFeedEvent, Geojson } from '@/types'
+import type { FeedEvent, Geojson } from '@/types'
 
 import livePreview from './protocol'
 
@@ -30,7 +30,7 @@ export const isSampleKind = (value: string | null): value is SampleKind =>
  * an organiser, so no "not yet checked" notice hides the ordinary page; open to sign-ups; and the
  * soonest, so the same class tends to come up from one tab to the next.
  */
-export function sampleEventPath(events: AgnosticFeedEvent[], kind: SampleKind): string | undefined {
+export function sampleEventPath(events: FeedEvent[], kind: SampleKind): string | undefined {
   const candidates = events.flatMap((event) => {
     const path = safePath(event.webPath)
     const next = nextOccurrence(event)
