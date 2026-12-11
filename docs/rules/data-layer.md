@@ -56,9 +56,9 @@ replaced got wrong.
   - **A zod shape** carries `satisfies PartialZodShape<T>` (`src/types/zod-shape.ts`), so it can
     name only fields the generated type declares: most fields are `.nullish()`, and a renamed
     one otherwise parses as `undefined`, in silence (#191). ⚠ It pins names, never value types:
-    `firstDate_tz` is nullish here and required there, on purpose. `FEED_SELECT` is typed
-    against `AgnosticFeedEventSchema` the same way, because the feed's select reaches
-    `requestJson` unchecked.
+    `firstDate_tz` is nullish here and required there, on purpose. `FEED_SELECT` is keyed off
+    `FeedEventSchema`'s own fields instead (`FeedSelect`, `fetch.ts`), because the feed's select
+    reaches `requestJson` unchecked and nothing else would refuse a field the schema dropped.
   - **A zod enum** is declared in `z.enum`'s OBJECT form and carries
     `satisfies Record<Theirs, Theirs>` on that literal, which holds its members both ways: a
     member SahajCloud adds is a missing key, and one it renames or drops is an excess property
@@ -420,13 +420,15 @@ the shared client.
   instead of rebuilding it per navigation. A background revalidation swaps the reference and the memo
   recomputes on the next read.
 - **Warm the bootstrap caches in parallel with the client bootstrap.**
-  `api.warmCaches()` (fired from `App`'s mount effect) kicks the locale-agnostic
-  feed and region-tree reads alongside the suspended `clients/me` read, breaking
+  `api.warmCaches(locale)` (fired from `App`'s mount effect) kicks the feed and
+  region-tree reads alongside the suspended `clients/me` read, breaking
   the waterfall. It also prefetches the unfiltered `countriesQuery()`, which
   derives from those two: cold, the root drawer suspends right after the app
   boundary reveals, and React 19 holds every fallback it shows for at least
-  300 ms. Do not warm titles there — the UI locale is not resolved yet at
-  mount, so it would fetch under the wrong key.
+  300 ms. ⚠ **The locale is required, and `App` is the only caller.** The UI locale is
+  not resolved at mount, so `App` passes the one the boot will resolve to (`bootLocale`)
+  and the request names it. A second caller defaulting to `activeLocale()` would fill a
+  different key, which is a whole second feed fetched for nothing.
 - **Prefetch event details.** Warm `['event', id, locale]` on hover/focus
   (`useHoverPrefetch`) and a region's first few cards on idle
   (`usePrefetchEvents`), so opening an event is a cache hit. Build the key through
@@ -452,11 +454,11 @@ the shared client.
   chrome, which reads it with `enabled: false` to name the event whose view
   cannot render. A read under a divergent key does not error — it silently
   misses, and the title just stops appearing while every gate stays green.
-- **The feed is per locale.** `title` and the address text come back in the request's
-  locale, so `['geojson', locale]` holds one feed per language the visitor has used
-  and a language switch refetches it whole. The boot warm-up (`warmCaches`) takes the
-  locale the boot will resolve to (`bootLocale`) and the request names it, so the warm
-  feed holds the text its key promises.
+  ⚠ The feed carries `title` and the address text in the request's locale, so its key does
+  too and a language switch refetches it whole. **Every screen that OBSERVES it reads
+  `useFeed` (`src/hooks/use-feed.ts`)**, which holds that pairing once; only the two
+  imperative readers take the factory, since `getQueryData` observes nothing. The contract's
+  `keepPreviousData` is what keeps the map drawn across the switch — `fetch.ts` says why.
 
 Pressure knobs, tuned for an embed on pages we do not own, at whatever traffic
 those pages carry:

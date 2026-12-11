@@ -115,9 +115,11 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   `clusterMaxZoom`, `clusterRadius`. Use `getClusterExpansionZoom` on the
   `GeoJSONSource` for expansion — follow `selectFeature`'s existing pattern
   rather than re-implementing zoom math.
-- GeoJSON fetches via React Query, through `geojsonQuery(locale)` (`@/config/api`): the
-  `['geojson', locale]` key over `api.getGeojson(locale)`. Read from the cache — never fetch it
-  ad-hoc in a component, and never write the key out beside a `queryFn` of your own.
+- GeoJSON fetches via React Query, under the `['geojson', locale]` key over
+  `api.getGeojson(locale)`. The map observes it through `useFeed` (`@/hooks/use-feed`), as every
+  observer does; `geojsonQuery(locale)` (`@/config/api`) is the contract behind it. Read from the
+  cache — never fetch it ad-hoc in a component, and never write the key out beside a `queryFn` of
+  your own.
 
 ## Classes with no real place
 
