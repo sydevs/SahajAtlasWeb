@@ -37,7 +37,6 @@ import { fallbackUrl } from '@/lib/fallback-url'
 import { publishFit } from '@/lib/readiness'
 import { reportIntegrationWarning } from '@/lib/report'
 import { setFrame, widgetOverlayContainer } from '@/lib/overlay'
-import { copyLanguage } from '@/lib/shape/event'
 import { isOnlineResults } from '@/lib/shape/filters'
 import { resolveStack, type StackEntry } from '@/lib/shape/path'
 import { DrawerStack } from '@/views/DrawerStack/DrawerStack'
@@ -137,7 +136,7 @@ export function PlaceHeading() {
       : t('calendar.page_title')
   } else if (classId && event) {
     title = place ? t('event.display.title_in_place', { title: event.title, place }) : event.title
-    lang = place ? undefined : copyLanguage(event, 'title')
+    lang = place ? undefined : event.translation?.languages.title
   } else if (onlineResults || top?.kind === 'online') {
     title = onlineTitle(t, named)
   } else {

@@ -16,7 +16,7 @@ import { ImageGallery } from '@/components/molecules/ImageGallery'
 import { EventFacts } from '@/components/molecules/EventFacts'
 import { QrPoster } from '@/components/molecules/QrPoster'
 import { useShareUrl } from '@/hooks/use-share-url'
-import { copyLanguage, isOfferedInReadLanguage, isUnverified, lexicalToHtml } from '@/lib/shape'
+import { isUnverified, lexicalToHtml } from '@/lib/shape'
 import { Event } from '@/types'
 
 /**
@@ -105,7 +105,7 @@ export function EventDetails({
       <EventChips languages={event.languages} strings={strings} />
 
       {/* Beside the languages it is held in: the title above is the auto-title, in this one. */}
-      {!isOfferedInReadLanguage(event) && (
+      {event.translation?.offered === false && (
         <p className="text-sm text-gray-11">{t('event.display.not_offered')}</p>
       )}
 
@@ -152,7 +152,7 @@ export function EventDetails({
             dangerouslySetInnerHTML={{ __html: sanitizeDescription(descriptionHtml) }}
             // `colored-links` carries the host-prose treatment, wrapping included.
             className={clsx('flex flex-col colored-links', prose)}
-            lang={copyLanguage(event, 'description')}
+            lang={event.translation?.languages.description}
           />
         ) : (
           <p className={prose}>{t('event.display.generic_description')}</p>

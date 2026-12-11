@@ -21,7 +21,7 @@ import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
 import { usePostEventFeedback } from '@/hooks/use-post-event-feedback'
 import { useWidgetMode } from '@/config/mode'
-import { copyLanguage, parentOf } from '@/lib/shape'
+import { parentOf } from '@/lib/shape'
 import { NavRow } from '@/views/nav'
 import { useDrawerControl, useFrameEventOnTop } from '@/views/shared'
 import { ErrorPanel } from '@/views/fallbacks'
@@ -115,7 +115,11 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
       {above ? (
         <NavRow />
       ) : (
-        <EventHeader lang={copyLanguage(event, 'title')} nav={<NavRow />} title={event.title} />
+        <EventHeader
+          lang={event.translation?.languages.title}
+          nav={<NavRow />}
+          title={event.title}
+        />
       )}
       {/* The body slot's own spacer clears the pinned bar's CONTENT, at the footer's
           published height. Clearing the SCROLL is this body's, and only this body's: focus

@@ -4,7 +4,6 @@ import type {
   EventType,
   RegistrationQuestionName,
   RegistrationQuestions,
-  TranslationSummary,
   Weekday,
 } from '@/types'
 
@@ -185,19 +184,6 @@ export const hasApproximatePlace = (
  */
 export const isUnverified = (event: { verificationStage?: string | null }): boolean =>
   event.verificationStage === UNVERIFIED_STAGE
-
-type Translated = { translation?: TranslationSummary | null }
-
-/**
- * Whether the class is held in the language it was read in. Only a summary saying so marks it
- * not offered: an event read without one (a live-preview proposal) is taken as offered.
- */
-export const isOfferedInReadLanguage = (event: Translated): boolean =>
-  event.translation?.offered !== false
-
-/** The language a piece of the class's copy is in, for its `lang` attribute. */
-export const copyLanguage = (event: Translated, path: string): string | undefined =>
-  event.translation?.languages[path] ?? undefined
 
 /**
  * The registration questions enabled on an event (each `true` boolean maps to one

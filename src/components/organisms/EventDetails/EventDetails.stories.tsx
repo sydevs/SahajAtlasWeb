@@ -95,7 +95,7 @@ export const Default: Story = () => (
           id: 111,
           languages: ['de'],
           description: null,
-          translation: { offered: false, languages: { title: 'en', description: null } },
+          translation: { offered: false, languages: { title: 'en' } },
         }}
       />
     </StorySection>
