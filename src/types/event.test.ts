@@ -107,7 +107,7 @@ describe('EventSchema', () => {
   })
 
   it('rejects a missing required field', () => {
-    expect(() => EventSchema.parse({ ...mockEvent, title: undefined })).toThrow()
+    expect(() => EventSchema.parse({ ...mockEvent, eventType: undefined })).toThrow()
   })
 })
 

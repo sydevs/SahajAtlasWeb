@@ -37,6 +37,7 @@ import { fallbackUrl } from '@/lib/fallback-url'
 import { publishFit } from '@/lib/readiness'
 import { reportIntegrationWarning } from '@/lib/report'
 import { setFrame, widgetOverlayContainer } from '@/lib/overlay'
+import { copyLanguage } from '@/lib/shape/event'
 import { isOnlineResults } from '@/lib/shape/filters'
 import { resolveStack, type StackEntry } from '@/lib/shape/path'
 import { DrawerStack } from '@/views/DrawerStack/DrawerStack'
@@ -127,6 +128,8 @@ export function PlaceHeading() {
 
   const named = filterPlace ?? place
   let title: string
+  // Only a class's own title, standing alone, can be in another language than the page.
+  let lang: string | undefined
 
   if (calendar) {
     title = filterPlace
@@ -134,13 +137,18 @@ export function PlaceHeading() {
       : t('calendar.page_title')
   } else if (classId && event) {
     title = place ? t('event.display.title_in_place', { title: event.title, place }) : event.title
+    lang = place ? undefined : copyLanguage(event, 'title')
   } else if (onlineResults || top?.kind === 'online') {
     title = onlineTitle(t, named)
   } else {
     title = named ? t('countries.place_title', { place: named }) : t('countries.title')
   }
 
-  return <Heading className="min-w-0 text-2xl font-semibold">{title}</Heading>
+  return (
+    <Heading className="min-w-0 text-2xl font-semibold" lang={lang}>
+      {title}
+    </Heading>
+  )
 }
 
 // ===== THE DIALOG IT OPENS ===== //

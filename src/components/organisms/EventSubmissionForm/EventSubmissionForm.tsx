@@ -49,6 +49,7 @@ import {
   isReportIntent,
   todayIn,
 } from '@/lib/event-submission'
+import { isOfferedInReadLanguage } from '@/lib/shape/event'
 import { formatDate, viewerTimeZone } from '@/lib/time'
 import { tv } from '@/styles/tv'
 
@@ -332,6 +333,7 @@ export function EventSubmissionForm({
         {step === 'details' && (
           <DetailsStep
             checks={checks}
+            copyOffered={!correction || isOfferedInReadLanguage(correction.event)}
             correction={Boolean(correction)}
             draft={draft}
             errors={errors}
