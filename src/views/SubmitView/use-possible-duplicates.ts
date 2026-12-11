@@ -3,10 +3,8 @@ import type { PickedPlace } from '@/lib/event-submission'
 import type { EventSchedule } from '@/types'
 
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 
-import { geojsonQuery } from '@/config/api'
-import { useLocale } from '@/hooks/use-locale'
+import { useFeed } from '@/hooks/use-feed'
 import { possibleDuplicates } from '@/lib/event-submission'
 import { safePath } from '@/lib/shape'
 
@@ -23,8 +21,7 @@ export function usePossibleDuplicates(
   place: PickedPlace | null,
   schedule: EventSchedule | null,
 ): PossibleDuplicate[] {
-  const { locale } = useLocale()
-  const { data: feed } = useQuery({ ...geojsonQuery(locale), enabled: false })
+  const { data: feed } = useFeed({ enabled: false })
 
   return useMemo(
     () =>

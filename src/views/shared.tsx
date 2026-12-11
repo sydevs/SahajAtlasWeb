@@ -30,6 +30,7 @@ import { useEventFilters } from '@/hooks/use-filters'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useFiltersLabel } from '@/hooks/use-filter-labels'
 import { InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
+import { useFeed } from '@/hooks/use-feed'
 import { useLocale } from '@/hooks/use-locale'
 import { useNearMe } from '@/hooks/use-near-me'
 import { useLocateState } from '@/hooks/use-locator'
@@ -595,11 +596,11 @@ export function LocationLine({ near }: { near: SearchNear }) {
   const { t } = useTranslation()
   const navigate = useAtlasNavigate()
   const [searchParams] = useSearchParams()
-  const { countryName, locale } = useLocale()
+  const { countryName } = useLocale()
   const guess = useApproxLocation((s) => (s.dismissed ? undefined : s.location?.place))
   const countryCode = useApproxLocation((s) => s.location?.countryCode)
   const dismiss = useApproxLocation((s) => s.dismiss)
-  const { data: geojson } = useQuery(geojsonQuery(locale))
+  const { data: geojson } = useFeed()
   // While the field's button is finding the visitor, the guess would be a second answer.
   const { phase } = useLocateState()
   const regionCenter = near === 'home' ? undefined : near.center

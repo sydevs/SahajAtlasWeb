@@ -10,7 +10,6 @@ import ReactMapGL, {
   Popup,
   Source,
 } from 'react-map-gl/mapbox'
-import { useQuery } from '@tanstack/react-query'
 import { useShallow } from 'zustand/react/shallow'
 import { CalendarDays } from 'lucide-react'
 
@@ -44,9 +43,9 @@ import { useCameraSettled, useCameraTarget, useViewState, type MapPoint } from '
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useGeolocateToSearch } from '@/hooks/use-geolocate'
+import { useFeed } from '@/hooks/use-feed'
 import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { useRegionMatcher } from '@/hooks/use-region-matcher'
-import { geojsonQuery } from '@/config/api'
 import { useHasRealPointer } from '@/config/responsive'
 import { useBrandPalette } from '@/config/theme/brand-palette'
 import { worldMinZoom } from '@/lib/camera'
@@ -291,7 +290,7 @@ export function Mapbox({
   // so pan and zoom never rebuild it.
   const matchesRegion = useRegionMatcher(filters.region)
 
-  const { data } = useQuery(geojsonQuery(locale))
+  const { data } = useFeed()
   // Where each online class stands, off the feed above and the tree `useRegionMatcher` reads.
   const places = useOnlinePlaces()
 
