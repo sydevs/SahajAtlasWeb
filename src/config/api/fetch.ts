@@ -722,7 +722,7 @@ const getEvents = async (
 // ── Calendar source events (the whole filtered set, for occurrence expansion) ────
 
 // This returns every event matching the filters, shaped for `CalendarView`'s occurrence expansion.
-// Each entry joins the event's title with its canonical route.
+// Each entry carries the event's title and its canonical route.
 // Unlike `getEvents`, this list is not ranked by distance, and it has no cap.
 // A calendar shows the whole matching set, online events included.
 // The client expands each event's `upcomingDates` field into per-occurrence entries.

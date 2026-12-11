@@ -1,6 +1,6 @@
 import type { FeatureCollection, Point } from 'geojson'
 import type { GeoJSONSource, Map as MapboxMap } from 'mapbox-gl'
-import type { DisplayableEvent } from '@/hooks/use-event-display'
+import type { FeedEvent } from '@/types'
 
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ReactMapGL, {
@@ -133,7 +133,7 @@ function PointSource({
 // timing, with the recurrence (for example, "Every Thursday") stacked above its
 // start time. It reads the list card's own `card` view, stacked where the card
 // joins with a `·`, so the two never drift apart (#72).
-function EventPinCard({ event }: { event: DisplayableEvent & { title?: string | null } }) {
+function EventPinCard({ event }: { event: FeedEvent }) {
   const title = event.title
   const { primary, time } = useEventDisplay(event).surfaces.card.when
 
@@ -172,7 +172,7 @@ function EventPinPopover({
   anchor,
   offset,
 }: {
-  event: DisplayableEvent & { title?: string | null }
+  event: FeedEvent
   longitude: number
   latitude: number
   anchor: PopoverAnchor
