@@ -12,7 +12,7 @@ import { EMPTY_SENDER } from '@/config/store'
 import { mockEvent } from '@/mocks/events'
 
 // Node-only SSR assertions (see `docs/testing.md`): which fields a correction offers, read
-// through the whole form so the flag reaches both steps that take it.
+// through the whole form so the wiring is covered, not only the step.
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
@@ -44,11 +44,9 @@ const draft: ListingDraft = {
   room: 'Saal B',
 }
 
-/** The fields each guarded step shows, keyed by the id their labels point at. */
-const COPY_FIELDS: Record<'where' | 'details', string[]> = {
-  where: ['submit-venue-name', 'submit-room'],
-  details: ['submit-description', 'submit-title'],
-}
+/** Ids the labels point at. */
+const COPY_FIELDS = ['submit-description', 'submit-title']
+const PLACE_FIELDS = ['submit-venue-name', 'submit-room']
 
 const render = (step: ListingStep, translationFallback: string | null) =>
   renderToStaticMarkup(
@@ -78,15 +76,21 @@ const render = (step: ListingStep, translationFallback: string | null) =>
   )
 
 describe('a correction to a class not held in the sender’s language', () => {
-  for (const [step, fields] of Object.entries(COPY_FIELDS)) {
-    it(`offers no ${step} copy field, and offers each one where the class is held in it`, () => {
-      const withheld = render(step as ListingStep, 'de')
-      const offered = render(step as ListingStep, null)
+  it('offers no title or description, and offers both where the class is held in it', () => {
+    const withheld = render('details', 'de')
+    const offered = render('details', null)
 
-      for (const field of fields) {
-        expect(withheld).not.toContain(`"${field}"`)
-        expect(offered).toContain(`"${field}"`)
-      }
-    })
-  }
+    for (const field of COPY_FIELDS) {
+      expect(withheld).not.toContain(`"${field}"`)
+      expect(offered).toContain(`"${field}"`)
+    }
+  })
+
+  // Owner decision (2026-12-12): a building's name and its room are facts about the place, not
+  // copy, so a visitor may still correct them; the reviewer sees the sender's locale.
+  it('still offers the building and the room', () => {
+    const where = render('where', 'de')
+
+    for (const field of PLACE_FIELDS) expect(where).toContain(`"${field}"`)
+  })
 })

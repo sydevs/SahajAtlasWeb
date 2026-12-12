@@ -69,8 +69,8 @@ cover everything a host would notice since the widget was first deployed.
   language already. A class whose organisers wrote no description of their own now reads a general
   one, in your visitor's language, where it showed no About section at all. Same timing note as
   [#566], since the new sentences are served from our CMS rather than compiled in. "Report
-  incorrect class details" offers no name, description, building or room field on such a class,
-  so a correction cannot overwrite another language's text. No parameter, origin or CSP change.
+  incorrect class details" offers no name or description field on such a class, so a correction
+  cannot overwrite another language's text. No parameter, origin or CSP change.
 - **Three sentences read more clearly.** ([#662]) Past two answers, the When and Language filter
   buttons name the filter with the count — "When (3)", "Languages (3)" — where they read
   "3 timings" and "3 languages". The consent line under the sign-up fields now says "follow-up

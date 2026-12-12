@@ -40,18 +40,12 @@ export function PlaceStep({
   listing,
   proximity,
   checks,
-  copyOffered = true,
   onChange,
   onPick,
 }: StepProps &
   ChecksProp & {
     /** A class already online keeps its stored link when this is left blank: nobody can read it. */
     keepsLink: boolean
-    /**
-     * Whether the class is held in the sender's language. Where it is not, the building's name
-     * and the room read in another language, so a correction offers neither.
-     */
-    copyOffered?: boolean
     /** The draft as it will publish, read back under the fields. */
     listing: Event
     proximity?: { lng: number; lat: number }
@@ -113,32 +107,28 @@ export function PlaceStep({
               />
             )}
           </FormField>
-          {copyOffered && (
-            <>
-              <DraftField
-                optional
-                checks={checks}
-                draft={draft}
-                field="venueName"
-                help={t('submit.where.venue_name_help')}
-                input={{
-                  maxLength: CONTACT_MAX,
-                  placeholder: t('submit.where.venue_name_placeholder'),
-                }}
-                label={t('submit.where.venue_name_label')}
-                onChange={onChange}
-              />
-              <DraftField
-                optional
-                checks={checks}
-                draft={draft}
-                field="room"
-                input={{ maxLength: CONTACT_MAX, placeholder: t('submit.where.room_placeholder') }}
-                label={t('submit.where.room_floor_label')}
-                onChange={onChange}
-              />
-            </>
-          )}
+          <DraftField
+            optional
+            checks={checks}
+            draft={draft}
+            field="venueName"
+            help={t('submit.where.venue_name_help')}
+            input={{
+              maxLength: CONTACT_MAX,
+              placeholder: t('submit.where.venue_name_placeholder'),
+            }}
+            label={t('submit.where.venue_name_label')}
+            onChange={onChange}
+          />
+          <DraftField
+            optional
+            checks={checks}
+            draft={draft}
+            field="room"
+            input={{ maxLength: CONTACT_MAX, placeholder: t('submit.where.room_placeholder') }}
+            label={t('submit.where.room_floor_label')}
+            onChange={onChange}
+          />
         </>
       ) : (
         <>
