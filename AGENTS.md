@@ -47,7 +47,7 @@ experience, with a country → region → area → venue → event hierarchy.
   `.claude/`. Full guard rationale: `claude-workflow/CLAUDE.md`.
 
   Other reference docs live in `docs/*.md`, **`docs/stack.md`** among them, which names the tool
-  for a job where this repo has two ways. Read the guide for a subsystem before you edit it.
+  for a job. Read the guide for a subsystem before you edit it.
 
 - **Commit messages** end with two attribution trailers: `Co-Authored-By:` naming the model that
   wrote the commit, then `Claude-Session:` linking the session. This file deliberately pins
