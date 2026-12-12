@@ -22,18 +22,12 @@ export type WebShareData = {
 export type WebShareOutcome = 'shared' | 'dismissed' | 'unavailable'
 
 /**
- * This is an SSR-safe wrapper over the Web Share API, `navigator.share`.
+ * An SSR-safe wrapper over the device's share sheet: `navigator.share`, detected by capability
+ * (never user-agent sniffing), or a native app's own (`lib/native-host.ts`), which wins because an
+ * Android WebView has no `navigator.share`.
  *
- * `canShare` is true where the browser exposes `navigator.share` (mobile and some desktops), or a
- * native app's WebView carries the app's own sheet (`lib/native-host.ts`).
- * This detects it by capability, never by user-agent sniffing.
- * It is guarded, so it is simply `false` under the node test runner, where there is no `navigator.share`.
- *
- * `share` opens the native OS sheet and resolves to a `WebShareOutcome`. It never rejects:
- * a failure is a fallback signal, not an error to surface.
- *
- * ⚠ The app's sheet wins over `navigator.share`, which an Android WebView lacks. No outcome comes
- * back from the app, so a delivered message reads as `shared`.
+ * `share` resolves to a `WebShareOutcome` and never rejects: a failure is a fallback signal. No
+ * outcome comes back from the app, so a delivered message reads as `shared`.
  */
 export function useWebShare(): {
   canShare: boolean

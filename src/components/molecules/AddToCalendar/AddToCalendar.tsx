@@ -75,8 +75,6 @@ function downloadEventIcs(event: IcsEventInput) {
  * now (#368) — but the escape hatch for every other client (Thunderbird, Proton, desktop
  * Outlook), so its row says plainly that it downloads a file.
  *
- * The `.ics` row hides where the page cannot save a file (`canSaveFiles`); the link-outs still work.
- *
  * The `Menu` atom for real menu semantics: roving focus, typeahead, and
  * Escape. `rows="stacked"` is the skin for a label over a sub-label.
  */
