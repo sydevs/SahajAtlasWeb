@@ -1131,8 +1131,8 @@ their merge 25, and `src/hooks/use-locale.ts` passed `repo-source.ts` as the wid
 8.8s, 2026-11-28, 4 cores), #572's `place-naming.test.ts` from 25 to 26 (measured 9.0s against
 `i18n.ts`'s 9.1s, medians of three, 2026-12-01, 4 cores), and #318's add-a-class specs from 26 to
 28 on the merge (measured 9.6s against `i18n.ts`'s 10.6s, medians of three, 2026-12-01, 4 cores), and #615's `MapSearch.camera.test.tsx` from 28 to 29 (measured 9.2s against `i18n.ts`'s 10.4s, medians of three, 2026-12-04, 4 cores), and #601's `MapSearch.suggest.test.tsx` from 29 to 30 (measured 4.5s against `i18n.ts`'s 5.0s, medians of three, 2026-12-07, 4 workers). ⚠ Width is not time, and which of
-the pair is slower has flipped across machines — `i18n.ts` selects 12, four of them jsdom, and
-measured 6.0s against the widest's 4.4s at twenty-three (2026-11-24, 4 cores), 6.2s against 5.5s
+the pair is slower has flipped across machines — `i18n.ts` selected 12 then, four of them jsdom,
+and measured 6.0s against the widest's 4.4s at twenty-three (2026-11-24, 4 cores), 6.2s against 5.5s
 at nineteen, having been the faster
 of the two at eighteen — so width
 bounds the slice, never the time, and a jump in either is a re-measure of both. It also pins each
