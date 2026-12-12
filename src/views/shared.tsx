@@ -30,6 +30,7 @@ import { useEventFilters } from '@/hooks/use-filters'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useFiltersLabel } from '@/hooks/use-filter-labels'
 import { InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
+import { useFeed } from '@/hooks/use-feed'
 import { useLocale } from '@/hooks/use-locale'
 import { useNearMe } from '@/hooks/use-near-me'
 import { useLocateState } from '@/hooks/use-locator'
@@ -290,6 +291,7 @@ export type SearchNear = 'home' | Pick<Region, 'level' | 'countryCode' | 'center
 
 export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'within'> = {}) {
   const { t } = useTranslation()
+  const { locale } = useLocale()
   const navigate = useAtlasNavigate()
   const queryClient = useQueryClient()
   const { pathname } = useLocation()
@@ -317,7 +319,7 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
       const ids = geocodeRegionIds(value)
       const region = searchedRegionRoute(
         queryClient.getQueryData(regionsQuery().queryKey),
-        queryClient.getQueryData(geojsonQuery().queryKey),
+        queryClient.getQueryData(geojsonQuery(locale).queryKey),
         ids,
         filtersFromParams(kept),
       )
@@ -350,7 +352,7 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
         }),
       )
     },
-    [navigate, pathname, queryClient, searchParams],
+    [navigate, pathname, queryClient, searchParams, locale],
   )
 
   // A map-less embed promises no Mapbox calls, so there it searches the coordinates unnamed.
@@ -598,7 +600,7 @@ export function LocationLine({ near }: { near: SearchNear }) {
   const guess = useApproxLocation((s) => (s.dismissed ? undefined : s.location?.place))
   const countryCode = useApproxLocation((s) => s.location?.countryCode)
   const dismiss = useApproxLocation((s) => s.dismiss)
-  const { data: geojson } = useQuery(geojsonQuery())
+  const { data: geojson } = useFeed()
   // While the field's button is finding the visitor, the guess would be a second answer.
   const { phase } = useLocateState()
   const regionCenter = near === 'home' ? undefined : near.center

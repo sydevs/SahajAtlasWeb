@@ -20,7 +20,7 @@ export function EventMetadata({ event }: EventMetadataProps) {
   // Cache-only. This renders inside the tree that already fetched the
   // client, so the record is there. Reading it with `enabled: false` keeps
   // a metadata block from ever becoming a fetch. `DrawerChrome` uses the
-  // same contract for the event-titles sliver.
+  // same contract for the feed.
   const { data: client } = useQuery({ ...clientQuery(atlasAuth.apiKey), enabled: false })
   const { t } = useTranslation()
 

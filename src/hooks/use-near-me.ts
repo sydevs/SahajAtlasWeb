@@ -1,9 +1,8 @@
 import type { PlaceSearch } from '@/lib/shape'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 
-import { geojsonQuery } from '@/config/api'
+import { useFeed } from '@/hooks/use-feed'
 import { useLocale } from '@/hooks/use-locale'
 import { useLocateState, useLocator } from '@/hooks/use-locator'
 import { locatedPlace } from '@/lib/geolocation'
@@ -31,7 +30,7 @@ export function useNearMe({
   onRefused?: () => void
 }) {
   const { locale } = useLocale()
-  const { data: geojson } = useQuery(geojsonQuery())
+  const { data: geojson } = useFeed()
   const locator = useLocator()
   const { phase, requestId } = useLocateState()
   // This control's own last press: the request it asked under, and whether it is still busy —

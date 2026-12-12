@@ -21,7 +21,7 @@ import { WEEK_PARAM } from './calendar-view'
  * frame — never naive JS-local time. Pure and timezone-correct like `matchesFilters`.
  */
 
-/** The minimal event shape the expansion reads (a feed event + its joined title/route). */
+/** The minimal event shape the expansion reads (a feed event, with its route resolved). */
 export type CalendarSourceEvent = PlaceableEvent & {
   id: number
   inactive?: boolean | null

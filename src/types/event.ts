@@ -208,14 +208,14 @@ const VerificationStageSchema = z.string().nullish().catch(null)
 // spec could catch: every one of them supplies this literal itself.
 export const UNVERIFIED_STAGE = 'unverified' satisfies NonNullable<CmsEvent['verificationStage']>
 
-// Raw event as it appears in a geojson feature's `properties`, MINUS the one
-// localized field. Everything here — schedule, address, languages, region ref,
-// route — is identical in every locale, so the feed is fetched + cached once
-// (`['geojson']`, no locale) and the localized `title` is joined back in by id from
-// a per-locale titles sliver (`EventTitleSchema`). Map points build from this
-// directly. List items add the joined title (see `EventSlimSchema`).
-export const AgnosticFeedEventSchema = z.object({
+// Raw event as it appears in a geojson feature's `properties`. The feed is fetched and cached
+// per locale (`['geojson', locale]`), because `title` and the address text come back in the
+// request's locale. Map points and list items build from this directly (see `EventSlimSchema`).
+export const FeedEventSchema = z.object({
   id: z.number(),
+  // Tolerant: one event with a null title degrades to a blank card (coalesced in `toSlim`)
+  // rather than failing the whole read.
+  title: z.string().nullish(),
   eventType: EventTypeSchema,
   languages: z.array(z.string()),
   // An inactive listing (CMS requires contact info on it). In the feed so cards resolve the
@@ -237,24 +237,7 @@ export const AgnosticFeedEventSchema = z.object({
   // navigate to it directly.
   webPath: z.string().nullish(),
 } satisfies PartialZodShape<CmsEvent>)
-export type AgnosticFeedEvent = z.infer<typeof AgnosticFeedEventSchema>
-
-// The agnostic feed event with its localized `title` joined back in (by id) — the
-// shape map/list view-models build on. `title` is the ONLY localized feed field.
-export const FeedEventSchema = AgnosticFeedEventSchema.extend({
-  title: z.string(),
-} satisfies PartialZodShape<CmsEvent>)
 export type FeedEvent = z.infer<typeof FeedEventSchema>
-
-// The per-locale id→title sliver from `GET /api/events` (select `title` only), kept
-// separate from the feed so a language switch refetches only this (~5% of the feed).
-// `title` is tolerant: a single event with a null localized title degrades to a
-// blank card (coalesced in `getEventTitles`) rather than failing the whole read.
-export const EventTitleSchema = z.object({
-  id: z.number(),
-  title: z.string().nullish(),
-} satisfies PartialZodShape<CmsEvent>)
-export type EventTitle = z.infer<typeof EventTitleSchema>
 
 /**
  * One region a class sits under, as the region tree names it. Built client-side from the wholesale
@@ -276,6 +259,7 @@ export type PlaceAncestor = z.infer<typeof PlaceAncestorSchema>
 // Derived list/map view-model: a feed event plus its route and (when sorting by
 // proximity) the distance from the search point in kilometres.
 export const EventSlimSchema = FeedEventSchema.extend({
+  title: z.string(),
   path: z.string(),
   distance: z.number().optional(),
   // The class's region and every region above it, nearest first.
@@ -310,7 +294,7 @@ export const EventDocSchema = z.object({
   registrationMode: RegistrationModeSchema,
   externalRegistrationUrl: SafeUrlSchema,
   registrationLimit: z.number().nullish(),
-  // See AgnosticFeedEventSchema — the widget's only capacity signal (the raw
+  // See FeedEventSchema — the widget's only capacity signal (the raw
   // count stays server-side).
   registrationsFull: z.boolean().nullish(),
   registrationQuestions: RegistrationQuestionsSchema.nullish(),

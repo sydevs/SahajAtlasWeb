@@ -5,7 +5,6 @@ import atlasAuth from './auth'
 import { applyRequestContext, interceptFetch } from './client'
 import api, {
   countriesQuery,
-  eventTitlesQuery,
   geojsonQuery,
   regionsQuery,
   searchedRegionRoute,
@@ -65,7 +64,7 @@ beforeEach(() => {
   // ⚠ **The REAL decorator, never a stand-in** (#217). With the field null, every header
   // expectation below passes against a seam that never fires.
   livePreview.decorateRequest = previewRequestDecorator
-  // `loadRegions`, `loadGeojson`, and `loadEventTitles` cache through the shared QueryClient.
+  // `loadRegions` and `loadGeojson` cache through the shared QueryClient.
   // This clears that cache, so each test re-reads the mocked data instead of a previous test's cached data.
   queryClient.clear()
 })
@@ -211,7 +210,7 @@ describe('getGeojson', () => {
       }),
     )
 
-    const geojson = await api.getGeojson()
+    const geojson = await api.getGeojson('fr')
 
     const [options] = sdk.request.mock.calls[0] as [{ path: string; args: Record<string, unknown> }]
 
@@ -229,6 +228,95 @@ describe('getGeojson', () => {
     // `confidenceScore` is named because nothing displays it, so nothing should fetch it.
     expect((options.args.select as Record<string, unknown>).verificationStage).toBe(true)
     expect(options.args.select).not.toHaveProperty('confidenceScore')
+    // The title rides on the feed, in the request's locale.
+    expect((options.args.select as Record<string, unknown>).title).toBe(true)
+    expect(options.args.locale).toBe('fr')
+  })
+
+  it('keys the feed by locale and names that locale on its request, so a switch refetches', async () => {
+    sdk.request.mockImplementation((options: { args: { locale: string } }) =>
+      Promise.resolve(
+        jsonResponse({
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              geometry: null,
+              properties: {
+                id: 1,
+                title: options.args.locale,
+                eventType: 'online',
+                languages: ['en'],
+                region: { id: 9, slug: 'brussels', level: 'city' },
+              },
+            },
+          ],
+          totalPages: 1,
+        }),
+      ),
+    )
+
+    expect(geojsonQuery('fr').queryKey).toEqual(['geojson', 'fr'])
+    expect(geojsonQuery('de').queryKey).not.toEqual(geojsonQuery('fr').queryKey)
+
+    const french = await queryClient.fetchQuery(geojsonQuery('fr'))
+    const german = await queryClient.fetchQuery(geojsonQuery('de'))
+
+    expect(french.features[0].properties.title).toBe('fr')
+    expect(german.features[0].properties.title).toBe('de')
+    expect(sdk.request).toHaveBeenCalledTimes(2)
+    expect(queryClient.getQueryData(geojsonQuery('fr').queryKey)).toBe(french)
+  })
+
+  it('holds the previous locale while the next one fetches, so the map keeps its pins', async () => {
+    let release = (): void => {}
+
+    sdk.request.mockImplementation((options: { args: { locale: string } }) =>
+      options.args.locale === 'fr'
+        ? Promise.resolve(
+            jsonResponse({
+              type: 'FeatureCollection',
+              features: [
+                {
+                  type: 'Feature',
+                  geometry: null,
+                  properties: {
+                    id: 1,
+                    title: 'fr',
+                    eventType: 'online',
+                    languages: ['en'],
+                    region: { id: 9, slug: 'brussels', level: 'city' },
+                  },
+                },
+              ],
+              totalPages: 1,
+            }),
+          )
+        : new Promise((resolve) => {
+            release = () =>
+              resolve(jsonResponse({ type: 'FeatureCollection', features: [], totalPages: 1 }))
+          }),
+    )
+
+    const observer = new QueryObserver(queryClient, geojsonQuery('fr'))
+    const unsubscribe = observer.subscribe(() => {})
+
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBeTruthy())
+
+    // The language switch: the same observer, now on the German key, which has never been fetched.
+    observer.setOptions(geojsonQuery('de'))
+
+    const switching = observer.getCurrentResult()
+
+    expect(switching.isFetching).toBe(true)
+    expect(switching.data?.features[0]?.properties.title).toBe('fr')
+
+    release()
+    await vi.waitFor(() => expect(observer.getCurrentResult().isFetching).toBe(false))
+
+    expect(observer.getCurrentResult().data?.features).toEqual([])
+
+    unsubscribe()
   })
 })
 
@@ -249,6 +337,7 @@ describe('the three wholesale reads walk every page', () => {
     geometry: null,
     properties: {
       id,
+      title: `Event ${id}`,
       eventType: 'online',
       languages: ['en'],
       region: { id: 9, slug: 'brussels', level: 'city' },
@@ -279,7 +368,7 @@ describe('the three wholesale reads walk every page', () => {
       ),
     )
 
-    const geojson = await api.getGeojson()
+    const geojson = await api.getGeojson('fr')
 
     // ⚠ This also pins the page count being read off the RAW response: every zod schema here
     // strips the pagination foreign members, so a loop reading it after parsing fetches one page.
@@ -287,31 +376,12 @@ describe('the three wholesale reads walk every page', () => {
     expect(sdk.request.mock.calls.map(([options]) => options.args.page)).toEqual([1, 2])
   })
 
-  it('getEventTitles returns every page of the titles sliver', async () => {
-    sdk.find.mockImplementation((options: { page: number }) =>
-      Promise.resolve({
-        docs: [{ id: options.page, title: `Event ${options.page}` }],
-        totalPages: 2,
-      }),
-    )
-
-    const titles = await eventTitlesQuery('fr').queryFn()
-
-    expect([...titles.entries()]).toEqual([
-      [1, 'Event 1'],
-      [2, 'Event 2'],
-    ])
-    expect(sdk.find.mock.calls.map(([options]) => options.page)).toEqual([1, 2])
-    expect(sdk.find.mock.calls[0][0]).toMatchObject({ limit: 2000, sort: ['id'] })
-    expect(sdk.find.mock.calls[0][0].pagination).toBeUndefined()
-  })
-
   it('refuses a feed whose page count never ends, rather than fetching forever', async () => {
     sdk.request.mockResolvedValue(
       jsonResponse({ type: 'FeatureCollection', features: [], totalPages: 5000 }),
     )
 
-    await expect(api.getGeojson()).rejects.toThrow(/over the \d+-page cap/)
+    await expect(api.getGeojson('fr')).rejects.toThrow(/over the \d+-page cap/)
   })
 })
 
@@ -329,13 +399,13 @@ describe('the wholesale loaders and the screens that observe the same caches', (
 
     await api.getCountries()
 
-    expect(queryClient.getQueryData(geojsonQuery().queryKey)).toEqual({
+    expect(queryClient.getQueryData(geojsonQuery('fr').queryKey)).toEqual({
       type: 'FeatureCollection',
       features: [],
     })
     expect(queryClient.getQueryData(regionsQuery().queryKey)).toEqual([])
 
-    const observer = new QueryObserver(queryClient, geojsonQuery())
+    const observer = new QueryObserver(queryClient, geojsonQuery('fr'))
     const unsubscribe = observer.subscribe(() => {})
 
     unsubscribe()
@@ -365,7 +435,7 @@ describe('the wholesale loaders and the screens that observe the same caches', (
       vi.useRealTimers()
     }
 
-    expect(geojsonQuery()).not.toHaveProperty('retry')
+    expect(geojsonQuery('fr')).not.toHaveProperty('retry')
     expect(regionsQuery()).not.toHaveProperty('retry')
   })
 })
@@ -396,6 +466,7 @@ describe('getRegion (region-tree derivation)', () => {
     geometry: coordinates ? { type: 'Point', coordinates } : null,
     properties: {
       id,
+      title: `Event ${id}`,
       eventType,
       languages: ['nl'],
       region: { id: regionId, slug, level: 'city' },
@@ -458,19 +529,11 @@ describe('getRegion (region-tree derivation)', () => {
     }),
   ]
 
-  // `getRegion` makes three reads.
+  // `getRegion` makes two reads.
   // It reads the wholesale region tree, through `sdk.find` on `regions`.
-  // It reads the agnostic feed, through `sdk.request` on `/events/geojson`.
-  // It reads the per-locale titles sliver, through `sdk.find` on `events`, mapping id to title, joined back by id.
-  // This dispatches the SDK stubs by which collection the call names.
+  // It reads the feed, through `sdk.request` on `/events/geojson`.
   const mockBackend = (feed = countryFeed, nodes: unknown[] = tree) => {
-    sdk.find.mockImplementation((options: { collection: string }) => {
-      if (options.collection === 'regions') return Promise.resolve({ docs: nodes, totalPages: 1 })
-
-      const docs = feed.map((f) => ({ id: f.properties.id, title: `Event ${f.properties.id}` }))
-
-      return Promise.resolve({ docs, totalPages: 1 })
-    })
+    sdk.find.mockResolvedValue({ docs: nodes, totalPages: 1 })
     sdk.request.mockResolvedValue(
       jsonResponse({ type: 'FeatureCollection', features: feed, totalPages: 1 }),
     )
@@ -617,7 +680,7 @@ describe('getRegion (region-tree derivation)', () => {
   it('warms the unfiltered country list the root view reads, at boot', async () => {
     mockBackend()
 
-    api.warmCaches()
+    api.warmCaches('fr')
 
     const { queryKey } = countriesQuery(DEFAULT_FILTERS)
 
@@ -783,7 +846,7 @@ describe('getRegion (region-tree derivation)', () => {
     // The located event stays in `events`, in feed order, nested under the city path.
     expect(region.events.map((event) => event.id)).toEqual([10])
     expect(region.events[0]).toMatchObject({ eventType: 'offline', path: '/belgium/brussels/10' })
-    // The localized title is joined in from the per-locale titles sliver, by id.
+    // The title rides on the feed's own feature.
     expect(region.events[0].title).toBe('Event 10')
     // The online event rolls up instead of interleaving with the located events.
     expect(region.onlineEvents.map((event) => event.id)).toEqual([11])
@@ -842,7 +905,7 @@ describe('getRegion (region-tree derivation)', () => {
       mockBackend(countryFeed, located)
       const [regions, geojson] = await Promise.all([
         queryClient.fetchQuery(regionsQuery()),
-        queryClient.fetchQuery(geojsonQuery()),
+        queryClient.fetchQuery(geojsonQuery('fr')),
       ])
 
       return searchedRegionRoute(regions, geojson, candidates, filters)

@@ -167,7 +167,7 @@ export const countryOfPath = (
 
 /**
  * The minimal feed-feature shape the check needs: each event's direct region, which
- * the feed always carries (`AgnosticFeedEventSchema.region` is required and
+ * the feed always carries (`FeedEventSchema.region` is required and
  * non-nullable) — including for online events, which belong to no *place* but are
  * still listed under a region.
  */

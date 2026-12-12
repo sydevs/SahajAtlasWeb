@@ -56,9 +56,9 @@ replaced got wrong.
   - **A zod shape** carries `satisfies PartialZodShape<T>` (`src/types/zod-shape.ts`), so it can
     name only fields the generated type declares: most fields are `.nullish()`, and a renamed
     one otherwise parses as `undefined`, in silence (#191). ⚠ It pins names, never value types:
-    `firstDate_tz` is nullish here and required there, on purpose. `FEED_SELECT` is typed
-    against `AgnosticFeedEventSchema` the same way, because the feed's select reaches
-    `requestJson` unchecked.
+    `firstDate_tz` is nullish here and required there, on purpose. `FEED_SELECT` is keyed off
+    `FeedEventSchema`'s own fields instead (`FeedSelect`, `fetch.ts`), because the feed's select
+    reaches `requestJson` unchecked and nothing else would refuse a field the schema dropped.
   - **A zod enum** is declared in `z.enum`'s OBJECT form and carries
     `satisfies Record<Theirs, Theirs>` on that literal, which holds its members both ways: a
     member SahajCloud adds is a missing key, and one it renames or drops is an excess property
@@ -211,7 +211,7 @@ Parse every fetcher's response through a zod schema from `src/types/` — raw
 `*DocSchema` / `FeedEventSchema` / `GeoFeatureSchema` for the wire shape, derived
 view-model schemas for what components consume. A walked read parses each page as it
 arrives, so one bad row fails inside the page that carried it. Keep a stable `queryKey`
-(`['geojson']`, `['client', apiKey]`, `['country', slug]`, …), so a SahajCloud
+(`['geojson', locale]`, `['client', apiKey]`, `['country', slug]`, …), so a SahajCloud
 shape change surfaces as a parse error, never a deep runtime crash.
 
 ## Server-provided routes are untrusted until `safePath`
@@ -409,7 +409,7 @@ the shared client.
 ## Caching, revalidation, and prefetch (`src/config/query-client.ts`, #97)
 
 - **Read the hierarchy loaders as stale-while-revalidate**, not blocking.
-  `loadRegions` / `loadGeojson` / `loadEventTitles` (`fetch.ts`) call
+  `loadRegions` / `loadGeojson` (`fetch.ts`) call
   `ensureQueryData({ …, revalidateIfStale: true })`: a cold cache awaits and
   throws to the ErrorBoundary, a warm cache returns immediately and revalidates in
   the background. Do not switch these to `fetchQuery` — it blocks on the stale
@@ -420,13 +420,15 @@ the shared client.
   instead of rebuilding it per navigation. A background revalidation swaps the reference and the memo
   recomputes on the next read.
 - **Warm the bootstrap caches in parallel with the client bootstrap.**
-  `api.warmCaches()` (fired from `App`'s mount effect) kicks the locale-agnostic
-  feed and region-tree reads alongside the suspended `clients/me` read, breaking
+  `api.warmCaches(locale)` (fired from `App`'s mount effect) kicks the feed and
+  region-tree reads alongside the suspended `clients/me` read, breaking
   the waterfall. It also prefetches the unfiltered `countriesQuery()`, which
   derives from those two: cold, the root drawer suspends right after the app
   boundary reveals, and React 19 holds every fallback it shows for at least
-  300 ms. Do not warm titles there — the UI locale is not resolved yet at
-  mount, so it would fetch under the wrong key.
+  300 ms. ⚠ **The locale is required, and `App` is the only caller.** The UI locale is
+  not resolved at mount, so `App` passes the one the boot will resolve to (`bootLocale`)
+  and the request names it. A second caller defaulting to `activeLocale()` would fill a
+  different key, which is a whole second feed fetched for nothing.
 - **Prefetch event details.** Warm `['event', id, locale]` on hover/focus
   (`useHoverPrefetch`) and a region's first few cards on idle
   (`usePrefetchEvents`), so opening an event is a cache hit. Build the key through
@@ -447,11 +449,16 @@ the shared client.
   so a reader that omits it leaves the retention to whoever built the entry first.
   `reads.inventory.test.ts` names the wholesale keys and fails on one written out
   anywhere but its contract.
-- **Read a cache-only key through its own factory.** `eventTitlesQuery(locale)` is
-  shared by the loader that fetches the sliver and by the drawer's loading/error
+- **Read a cache-only key through its own factory.** `geojsonQuery(locale)` is
+  shared by the loader that fetches the feed and by the drawer's loading/error
   chrome, which reads it with `enabled: false` to name the event whose view
   cannot render. A read under a divergent key does not error — it silently
   misses, and the title just stops appearing while every gate stays green.
+  ⚠ The feed carries `title` and the address text in the request's locale, so its key does
+  too and a language switch refetches it whole. **Every screen that OBSERVES it reads
+  `useFeed` (`src/hooks/use-feed.ts`)**, which holds that pairing once; only the two
+  imperative readers take the factory, since `getQueryData` observes nothing. The contract's
+  `keepPreviousData` is what keeps the map drawn across the switch — `fetch.ts` says why.
 
 Pressure knobs, tuned for an embed on pages we do not own, at whatever traffic
 those pages carry:

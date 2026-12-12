@@ -1,9 +1,8 @@
 import type { ZonedPoint } from '@/lib/event-submission'
 
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 
-import { geojsonQuery } from '@/config/api'
+import { useFeed } from '@/hooks/use-feed'
 import { feedLanguageCodes } from '@/lib/events'
 
 /**
@@ -11,7 +10,7 @@ import { feedLanguageCodes } from '@/lib/events'
  * feed, so the hints follow it into the cache without this ever fetching it.
  */
 export function useFeedHints() {
-  const { data: feed } = useQuery({ ...geojsonQuery(), enabled: false })
+  const { data: feed } = useFeed({ enabled: false })
 
   return useMemo(() => {
     const points: ZonedPoint[] = []

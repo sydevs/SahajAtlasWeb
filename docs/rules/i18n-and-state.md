@@ -361,7 +361,7 @@ source of truth, so all three stay linkable and shareable:
   the stacked edges that once stood for each panel a repeated X would pass
   through are gone, and with them the depth bookkeeping they needed.
   **Back's label is read cache-only** (`views/nav-names.ts`): names come from
-  the `['regions']` tree and the event-titles sliver, never a fetch, so a miss
+  the `['regions']` tree and the `['geojson', locale]` feed, never a fetch, so a miss
   costs the name and never the control. It is a separate pure module because
   importing `DrawerStack.tsx` to test one string would drag mapbox-gl and vaul
   into the node lane.

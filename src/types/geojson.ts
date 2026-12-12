@@ -7,11 +7,10 @@ import type { PartialZodShape } from './zod-shape'
 
 import z from 'zod'
 
-import { AgnosticFeedEventSchema } from './event'
+import { FeedEventSchema } from './event'
 
 // `GET /api/events/geojson` — a FeatureCollection whose feature `properties` is the
-// selected event document, LOCALE-AGNOSTIC (no `title`. It is joined per-locale by
-// id). Geometry is null for online events or when coordinates were not selected.
+// selected event document, in the request's locale. Geometry is null for online events or when coordinates were not selected.
 // Pagination foreign members are ignored.
 export const GeoFeatureSchema = z.object({
   type: z.literal('Feature'),
@@ -22,7 +21,7 @@ export const GeoFeatureSchema = z.object({
       coordinates: z.tuple([z.number(), z.number()]),
     } satisfies PartialZodShape<GeoJsonPoint>)
     .nullable(),
-  properties: AgnosticFeedEventSchema,
+  properties: FeedEventSchema,
 } satisfies PartialZodShape<EventFeature>)
 export type GeoFeature = z.infer<typeof GeoFeatureSchema>
 

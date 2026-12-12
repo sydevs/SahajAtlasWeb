@@ -1,4 +1,4 @@
-import type { AgnosticFeedEvent } from '@/types'
+import type { FeedEvent } from '@/types'
 
 import { describe, it, expect } from 'vitest'
 
@@ -10,7 +10,7 @@ const schedule = mockEventSlim.schedule!
 const later = (weeks: number) =>
   schedule.upcomingDates!.map((date) => new Date(date.getTime() + weeks * 7 * 864e5))
 
-const feedEvent = (id: number, overrides: Partial<AgnosticFeedEvent> = {}): AgnosticFeedEvent =>
+const feedEvent = (id: number, overrides: Partial<FeedEvent> = {}): FeedEvent =>
   ({
     id,
     eventType: 'offline',
@@ -20,7 +20,7 @@ const feedEvent = (id: number, overrides: Partial<AgnosticFeedEvent> = {}): Agno
     region: { id: 1 },
     webPath: `/gb/cambridge/${id}`,
     ...overrides,
-  }) as AgnosticFeedEvent
+  }) as FeedEvent
 
 describe('the sample class a translations preview opens', () => {
   it('is the soonest in-person class anyone can still sign up for', () => {
@@ -37,7 +37,7 @@ describe('the sample class a translations preview opens', () => {
     ['over', { schedule: { ...schedule, upcomingDates: [] } }],
     ['on an unsafe path', { webPath: '//evil.example/1' }],
   ] as const)('passes over a class that is %s', (_, overrides) => {
-    const events = [feedEvent(1, overrides as Partial<AgnosticFeedEvent>), feedEvent(2)]
+    const events = [feedEvent(1, overrides as Partial<FeedEvent>), feedEvent(2)]
 
     expect(sampleEventPath(events, 'event')).toBe('/gb/cambridge/2')
   })

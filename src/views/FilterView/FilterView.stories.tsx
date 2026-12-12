@@ -7,6 +7,7 @@ import { SeedSearchParams } from '@/components/ladle'
 import { ViewHarness } from '@/views/story-harness'
 import { FilterView } from '@/views/FilterView/FilterView'
 import { geojsonQuery } from '@/config/api'
+import { activeLocale } from '@/config/api/client'
 import { mockEventSlim } from '@/mocks/events'
 import { mockGeojson } from '@/mocks/regions'
 
@@ -76,7 +77,7 @@ export const Default: Story<{ example: Example }> = ({ example }) => {
       path={PATHS[example] ?? '/filters'}
       seed={(client) => {
         if (example === 'Night classes') {
-          client.setQueryData(geojsonQuery().queryKey, withNightClass())
+          client.setQueryData(geojsonQuery(activeLocale()).queryKey, withNightClass())
         }
       }}
       seedKey={`filter-${example}`}
