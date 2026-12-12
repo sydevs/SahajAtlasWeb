@@ -134,6 +134,9 @@ export function EventSubmissionForm({
   // Errors show once a step has been attempted, never while it is first being filled in.
   const [attempted, setAttempted] = useState<ListingStep | null>(null)
   const base = correction?.baseDraft
+  // SahajCloud lands a correction on the text its sender read, so every translatable field whose
+  // text came back in another language is withheld rather than retyped into that language.
+  const copyOffered = !correction?.event.translationFallback
   const checks = useListingChecks()
   const body = useRef<HTMLDivElement>(null)
 
@@ -311,6 +314,7 @@ export function EventSubmissionForm({
         {step === 'where' && (
           <PlaceStep
             checks={checks}
+            copyOffered={copyOffered}
             draft={draft}
             errors={errors}
             keepsLink={base?.eventType === 'online'}
@@ -332,7 +336,7 @@ export function EventSubmissionForm({
         {step === 'details' && (
           <DetailsStep
             checks={checks}
-            copyOffered={!correction?.event.translationFallback}
+            copyOffered={copyOffered}
             correction={Boolean(correction)}
             draft={draft}
             errors={errors}
