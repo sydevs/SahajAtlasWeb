@@ -1,7 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
 
-import embed from '@/config/embed'
+import { useHomeRoute } from '@/config/routing'
 import { isCanonicalPath } from '@/lib/shape/path'
 
 /**
@@ -18,33 +18,43 @@ export const useLandingView = () => useContext(LandingViewContext)
 
 /**
  * The landing view: the first route if the host chose it, followed through the replaces that
- * settle it (the home redirect, a lone class's redirect) until the visitor first moves. Called
- * once per interface, which provides it (`LandingViewContext`).
+ * settle it (the region the record names, a lone class's redirect) until the visitor first moves.
+ * Called once per interface, which provides it (`LandingViewContext`).
  *
- * The host chose the first route where it is the root, which only the host's own home redirect
- * moves on from, or the route its embed opens on. Any other is a visitor's: a shared `?atlas=`
- * link, or an address in path mode or on the standalone page.
+ * The host chose the first route where it is the home view H, which the bare page names
+ * (`homeRouteFor`: the script's `home`, else the client's home region), or where it
+ * is the root while no home view is known, which only the router's adoption of the home
+ * region moves on from. Any other is a visitor's: a shared `?atlas=` link, the world list beside
+ * a home view (`/world`), or an address in path mode or on the standalone page. An old link
+ * that spells H out reads as the bare page, so it is the host's view as well.
  */
 export function useTrackLandingView(): string | null {
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
+  const { route: homeRoute } = useHomeRoute()
   const [landing, setLanding] = useState(() => {
-    const { route, routeFromPage } = embed.config
-    // A route from the page is a visitor's link, never the host's own default.
-    const hostRoute = routeFromPage ? undefined : route?.split(/[?#]/)[0]
+    const hostRoute = homeRoute?.split(/[?#]/)[0]
 
-    return pathname === '/' || (!!hostRoute && isCanonicalPath(pathname, hostRoute))
-      ? pathname
-      : null
+    return (hostRoute ? isCanonicalPath(pathname, hostRoute) : pathname === '/') ? pathname : null
   })
   const following = useRef(landing !== null)
 
   useLayoutEffect(() => {
+    if (!following.current) return
+
+    // The record arrived beside the world list, which a home view leaves to a visitor's link.
+    if (homeRoute && pathname === '/') {
+      following.current = false
+      setLanding(null)
+
+      return
+    }
+
     // Equal on the mount's own run, which reads as a POP and must not end the follow.
-    if (!following.current || pathname === landing) return
+    if (pathname === landing) return
     if (navigationType === 'REPLACE') setLanding(pathname)
     else following.current = false
-  }, [pathname, navigationType, landing])
+  }, [pathname, navigationType, landing, homeRoute])
 
   return landing
 }

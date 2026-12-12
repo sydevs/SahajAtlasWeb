@@ -150,6 +150,14 @@ describe('resolveStack', () => {
     expect(resolveStack('')).toEqual([])
   })
 
+  // The world list's spelling beside a home view (`WORLD_ROUTE`) is a word no region can take,
+  // and it opens no drawer, so a `/world` that reaches the stack is the root.
+  it('reads the world spelling as the root, and keeps it from naming a region', () => {
+    expect(RESERVED_SLUGS.has('world')).toBe(true)
+    expect(resolveStack('/world')).toEqual([])
+    expect(resolveStack('/WORLD')).toEqual([])
+  })
+
   it('returns one entry per segment for a nested region → event path', () => {
     expect(resolveStack('/india/pune/507')).toEqual([
       { kind: 'region', slug: 'india', path: '/india' },

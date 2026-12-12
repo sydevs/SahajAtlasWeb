@@ -295,6 +295,9 @@ export const resolvePath = (pathname: string): ResolvedPath => {
   return { kind: 'region', slug: decoded }
 }
 
+/** The world list's spelling beside a home view, a segment no region can take. */
+export const WORLD_SEGMENT = 'world'
+
 /**
  * Words that are never a region slug. `search` / `calendar` / `filters` / `register`
  * / `online` / `add` / `correct` are our own routed views (a CMS region slug can never
@@ -303,7 +306,8 @@ export const resolvePath = (pathname: string): ResolvedPath => {
  * share link opens its class rather than a region called "share". `preview` is the live-preview
  * boot route, now kept for `user-submissions` alone — every other document previews at
  * its own page (issue #40, and `config/live-preview/protocol.ts`). It carries no drawer.
- * `events` / `areas` / `regions` / `venues` are legacy URL prefixes that carry no
+ * `world` is the world list's spelling beside a home view (`WORLD_ROUTE`, `routing.ts`) and
+ * resolves no drawer: the root is the world list. `events` / `areas` / `regions` / `venues` are legacy URL prefixes that carry no
  * drawer of their own. Kept lowercase. Matched case-insensitively.
  */
 export const RESERVED_SLUGS = new Set([
@@ -321,6 +325,7 @@ export const RESERVED_SLUGS = new Set([
   'areas',
   'regions',
   'venues',
+  WORLD_SEGMENT,
 ])
 
 /** One open drawer, derived from a path prefix. The DrawerStack renders one per entry. */

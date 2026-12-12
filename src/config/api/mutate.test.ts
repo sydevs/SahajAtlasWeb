@@ -483,6 +483,9 @@ describe('reportEmbed', () => {
     urlWritable: true,
     paramPersisted: true,
     canonicalViable: true,
+    locale: 'nl',
+    base: null,
+    home: '/nl',
   } as const
 
   it('posts the observation and parses the confirmation', async () => {

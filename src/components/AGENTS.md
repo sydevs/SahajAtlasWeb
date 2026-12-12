@@ -243,7 +243,7 @@ once: every `<sahaj-atlas>`, and the standalone build when framed. Only the stan
 opened directly — and a SahajCloud live-preview session — renders the map-first
 `FullInterface`, and only with a map: `App` makes every map-less atlas inline, so no drawer
 ever renders without a map behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph, and both
-run `useInterfaceBoot` (the pageview, the captcha guard, the home redirect, the cache warm)
+run `useInterfaceBoot` (the pageview, the captcha guard, the cache warm)
 once. The expanded map is `MapInterface`, the same interface without that boot.
 
 - **The content column is the same `DrawerStack`, `inline`.** It renders the top view inside
@@ -389,8 +389,10 @@ layout` plus `transform-gpu` (below), and is deliberately NOT published with `se
   an ancestor clips what grows, and WeMeditate's `/map` shell is the case that exists for.
   `headerOffset` says where the host's header ends, and `hostHeading` makes the page heading an
   `h2` under a host `h1`, left out on the view the HOST opened the widget on (`useLandingView`,
-  followed through the home redirect's replace; null for a visitor's link, which is any first
-  route but the root and the host's own `atlas` default) but on a class or a calendar. `backStep`
+  the home view H the bare page shows, followed through the router's adoption of the home
+  region and a lone class's replace; null for a visitor's link, which is any first route but H,
+  and the root where no H is known: beside one the world list is `/world`, a link) but on a class
+  or a calendar. `backStep`
   treats that view as a root, so Back is left out there too. A
   host `h1` hidden from everyone (Wix hides one with `visibility: hidden`) does not count; one
   hidden only visually (`sr-only`) keeps ours an `h2`, but never left out. `useTooSmall` answers whether the box is too small to browse in (`fit.ts`

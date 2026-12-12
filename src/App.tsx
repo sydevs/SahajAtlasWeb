@@ -13,11 +13,12 @@ import { BrandTheme } from './config/theme/BrandTheme'
 import { THEME_COLOR } from './config/theme/theme-color'
 import { useTheme } from './hooks/use-theme'
 
-import { homePathFor, pageLocaleOverride, safePath } from '@/lib/shape'
+import { homeRegionOf, homeRouteFor, pageLocaleOverride } from '@/lib/shape'
 import { atlasError, reportInternalError } from '@/lib/report'
 import { clearReadiness } from '@/lib/readiness'
 import { announceEmbed } from '@/lib/embed-announce'
 import embed from '@/config/embed'
+import { useHomeRoute } from '@/config/routing'
 // ⚠ By folder path, NOT the `@/components/molecules` barrel, for the reason below: through the
 // barrel these three bring every molecule the interface renders into the eager graph, 30.9 KiB gz.
 import {
@@ -285,17 +286,17 @@ function AppShell({
   const { theme } = useTheme()
   const clientLoaded = !!client
 
-  // Where the interface goes when it first opens on the root view: a path-mode host's
-  // `atlas` default, else the client record's home region (`homePathFor`). The redirect
-  // that consumes it is `useInterfaceBoot`'s, in the interface chunk.
-  const homePath = homePathFor({
-    routing,
-    route: embed.config.route,
-    routeFromPage: embed.config.routeFromPage,
-    region:
-      (client?.region && typeof client.region === 'object' && safePath(client.region.webPath)) ||
-      undefined,
-  })
+  // Query mode mounts before the record, so the router adopts the home region here
+  // (`adoptHome`). A layout effect, so the swap lands before the first paint: the drawer is
+  // held behind `ClientGate` until the record is in, so the world list is never drawn and then
+  // left. A path embed with `base` adopts it here too; one with none read the record before it
+  // mounted (`Widget.tsx`), and this then changes nothing.
+  const { adopt } = useHomeRoute()
+
+  useLayoutEffect(() => {
+    if (!client) return
+    adopt(homeRouteFor({ route: embed.config.home, region: homeRegionOf(client) }))
+  }, [adopt, client])
 
   /**
    * Attests that the widget booted, and tells SahajCloud what it found (#153).
@@ -314,8 +315,15 @@ function AppShell({
    * re-publishes a marker the boundary took down.
    */
   useEffect(() => {
-    if (clientLoaded) void announceEmbed({ routing, observed: embed.observed, prefix })
-  }, [clientLoaded, routing, prefix])
+    if (clientLoaded)
+      void announceEmbed({
+        routing,
+        observed: embed.observed,
+        prefix,
+        locale,
+        home: embed.config.home,
+      })
+  }, [clientLoaded, routing, prefix, locale])
 
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language
   // should match the page it is embedded in, and `<html lang>` says that per page —
@@ -409,17 +417,9 @@ function AppShell({
       )}
       <Suspense fallback={<StandIn fillsWindow={!inline} />}>
         {inline ? (
-          <InlineEmbedView
-            clientLoaded={clientLoaded}
-            homePath={homePath}
-            primaryDomain={primaryDomain}
-          />
+          <InlineEmbedView primaryDomain={primaryDomain} />
         ) : (
-          <FullInterface
-            clientLoaded={clientLoaded}
-            homePath={homePath}
-            primaryDomain={primaryDomain}
-          />
+          <FullInterface primaryDomain={primaryDomain} />
         )}
       </Suspense>
     </WidgetModeContext.Provider>

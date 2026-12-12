@@ -1,4 +1,5 @@
 import type { EventRegistrationErrorCode } from '@/types/payload/response-types'
+import type { ClientEmbedMetadata } from '@/types/payload/payload-types'
 import type { EmbedFingerprint } from '@/loader/detect'
 import type { MountParts } from '@/lib/mount'
 import type { ReportContext, ReportPayload } from '@/lib/report'
@@ -453,8 +454,14 @@ const sendReport = async (payload: ReportPayload): Promise<UserSubmissionRespons
  * Naming the body here makes the flattening explicit at the call site.
  * It keeps the observation free of anything about the request.
  * It also means adding a field to `EmbedFingerprint` no longer silently sends it.
+ *
+ * The three keys beyond the address — `locale`, `base` and `home` (sydevs/SahajAtlasWeb#667) —
+ * are typed off the record SahajCloud stores them on, so a renamed key upstream fails here after
+ * the next resync.
  */
-export type EmbedReportBody = EmbedFingerprint & MountParts
+export type EmbedReportBody = EmbedFingerprint &
+  MountParts &
+  Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>>
 
 // This is the confirmation `POST /api/clients/report` returns, `EmbedReportResponse`.
 // `ok` is the whole receipt this schema checks.

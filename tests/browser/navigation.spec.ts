@@ -141,7 +141,7 @@ test('a link to a place with one class opens it, and Back does not bounce into i
 
 // Links from before the route moved into `?atlas=` (#154) carry it in the fragment. The loader
 // must count one as a deep link and the widget must open it; the URL then says it the current way.
-// ⚠ A class, not a country: the fixture client's home region opens `/gb` from the root anyway.
+// ⚠ A class, not a country: a client with a home region shows it on the bare page anyway.
 test('an old #! link opens the place it names, in today’s URL', async ({ page }) => {
   await page.goto(`${hostPage('full-map.html')}#!${SAHAJCLOUD_EVENT.path}`)
 

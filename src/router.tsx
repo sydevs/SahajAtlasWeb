@@ -5,9 +5,8 @@ import type { RouterMode } from './lib/shape/routing'
 import { Router } from 'react-router'
 import { useLayoutEffect, useMemo, useState } from 'react'
 
-import { RoutingContext } from './config/routing'
+import { HomeRouteContext, RoutingContext } from './config/routing'
 import { createQueryHistory, pathShape, queryShape } from './lib/atlas-history'
-import { hrefFor, pathHrefFor } from './lib/shape/routing'
 
 /**
  * The widget's router (#154).
@@ -33,23 +32,57 @@ export type AtlasRouterProps = {
   mode: RouterMode
   /** Where to boot. Under query routing this is only the fallback when the URL names no route. */
   path: string
+  /** The embed's home view (H), `homeRouteFor`'s answer as far as it is known at mount. */
+  home?: string
+  /**
+   * Whether `home` is final at mount. Defaults to true. `false` holds every fold back until
+   * `adoptHome` has the region, so nothing replaces a URL under a home view that may still
+   * change.
+   */
+  settled?: boolean
   /** The path prefix, required when `mode === 'path'` and meaningless otherwise. */
   prefix?: string
   children: ReactNode
 }
 
+/** Everything the tree renders from, read off the history as one value. */
+const snapshot = (history: AtlasHistory) => ({
+  action: history.action,
+  location: history.location,
+  home: history.home,
+})
+
 /** The memory branch: react-router's own `MemoryRouter` would do, but this keeps one code path. */
 function useHistoryState(history: AtlasHistory) {
-  const [state, setState] = useState({ action: history.action, location: history.location })
+  const [state, setState] = useState(() => snapshot(history))
 
   // Layout effect, not effect: subscribing after paint would drop a navigation that happened
-  // between render and commit, which is reachable on a boot-time redirect.
-  useLayoutEffect(() => history.listen(setState), [history])
+  // between render and commit. ⚠ A child's layout effect runs before this one, so `AppShell`
+  // adopting a cached home region lands before the subscription does, with or without a move: it
+  // catches up on what it missed.
+  useLayoutEffect(() => {
+    const unlisten = history.listen(() => setState(snapshot(history)))
+
+    setState((seen) => {
+      const now = snapshot(history)
+
+      return seen.location === now.location && seen.home === now.home ? seen : now
+    })
+
+    return unlisten
+  }, [history])
 
   return state
 }
 
-export default function AtlasRouter({ mode, path, prefix = '', children }: AtlasRouterProps) {
+export default function AtlasRouter({
+  mode,
+  path,
+  home,
+  settled,
+  prefix = '',
+  children,
+}: AtlasRouterProps) {
   // Built once. A history recreated on re-render would reset the visitor to `path` every time the
   // locale changed — the failure the old `mount` ref existed to prevent, in a new place.
   // `path` is deliberately not a dependency: it is the boot route, and re-reading it would reset
@@ -57,27 +90,37 @@ export default function AtlasRouter({ mode, path, prefix = '', children }: Atlas
   const [history] = useState(() =>
     createQueryHistory({
       initialPath: path,
+      home,
+      settled,
       shape: mode === 'path' ? pathShape(prefix) : queryShape,
     }),
   )
 
-  const { action, location } = useHistoryState(history)
+  const { action, location, home: homeRoute } = useHistoryState(history)
 
   // Memory mode has no URL to offer, and says so with `undefined` rather than a plausible-looking
-  // string. `hrefFor` is read live off `window.location` so a host that rewrites their own query
+  // string. `createHref` is read live off `window.location` so a host that rewrites their own query
   // (WordPress permalinks, an analytics param) is reflected in the next link we hand out.
-  const resolve = useMemo(() => {
-    if (mode === 'memory') return undefined
-    if (mode === 'path') return (route: string) => pathHrefFor(window.location.href, route, prefix)
+  const resolve = useMemo(
+    () => (mode === 'memory' ? undefined : (route: string) => history.createHref(route)),
+    [mode, history],
+  )
 
-    return (route: string) => hrefFor(window.location.href, route)
-  }, [mode, prefix])
+  // Memoised on the route, so only a changed home view renders its consumers again, and with
+  // them every link to the root or to it. A new object per navigation would render `AppShell`
+  // each time, which `Router`'s own memoised location context otherwise spares it.
+  const homeControl = useMemo(
+    () => ({ route: homeRoute, adopt: history.adoptHome }),
+    [homeRoute, history],
+  )
 
   return (
     <RoutingContext.Provider value={resolve}>
-      <Router location={location} navigationType={action} navigator={history}>
-        {children}
-      </Router>
+      <HomeRouteContext.Provider value={homeControl}>
+        <Router location={location} navigationType={action} navigator={history}>
+          {children}
+        </Router>
+      </HomeRouteContext.Provider>
     </RoutingContext.Provider>
   )
 }

@@ -297,15 +297,16 @@ function pages(src) {
     // asks of a host. The exception is narrow on purpose: exactly this
     // prefix, nothing else.
     //
-    // This still falls back to query routing until a client record
+    // Its script deliberately sends no `base`, so it exercises the
+    // deprecated record fallback: query routing until a client record
     // carries a matching `canonical.embed`
     // (`localhost:<port>/__review/pathmode`), which the seeded backend
-    // does not. To see path mode actually engage, stub `clients/me` —
-    // see `docs/rules/mapbox.md`.
+    // does not. Add `&base=/__review/pathmode` to the script URL to see
+    // path mode engage with no record (`tests/browser/landing.spec.ts`).
     'pathmode.html': page(
       'Path routing',
       `<sahaj-atlas></sahaj-atlas>${loader('key=KEY&map=false&routing=path')}`,
-      'served for the whole /__review/pathmode subtree. Expect a console warning naming the missing canonical embed, unless you stub clients/me.',
+      'served for the whole /__review/pathmode subtree. Sends no base=, so expect console warnings asking for it.',
     ),
 
     // A deep link on the PAGE url mounts eagerly, inline, on its route. The script-URL `atlas`

@@ -1,8 +1,8 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import * as Fathom from 'fathom-client'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation } from 'react-router'
 import { MapProvider, useMap } from 'react-map-gl/mapbox'
 import { X } from 'lucide-react'
 
@@ -123,38 +123,22 @@ function MapCurtain() {
 
 /** What every interface form is booted with, from the client record. */
 export type InterfaceProps = {
-  /** Whether `homePath` is known yet: the interface mounts before the client record arrives. */
-  clientLoaded: boolean
-  homePath?: string
   primaryDomain?: string
 }
 
 /**
- * What an interface does once it is on screen: the pageview, the captcha guard, the home
- * redirect, and the cache warm. Called once per interface module, and never by the expanded map
- * an inline embed opens, which is the same interface over the page rather than a second one.
+ * What an interface does once it is on screen: the pageview and the captcha guard. Called once
+ * per interface module, and never by the expanded map an inline embed opens, which is the same
+ * interface over the page rather than a second one.
  */
-export function useInterfaceBoot({ clientLoaded, homePath, primaryDomain = '' }: InterfaceProps) {
-  const navigate = useNavigate()
+export function useInterfaceBoot({ primaryDomain = '' }: InterfaceProps) {
   const location = useLocation()
-  const didInit = useRef(false)
 
   useAnalytics(primaryDomain, location.pathname)
 
   // Turnstile injects a third-party script into the host's page. Nothing waits on it — it fails
   // the widget only if it comes back blocked (issue #182).
   useTurnstileGuard()
-
-  // The home route — a path-mode host's `atlas` default, else the configured home region
-  // (`homePathFor`) — opens as a RegionView over CountriesView on first load. It replaces the
-  // root entry, so opening adds no host history entry (#112). This runs once — re-visiting `/`
-  // shows the list, not a redirect loop.
-  useEffect(() => {
-    if (didInit.current || !clientLoaded) return
-    didInit.current = true
-    if (location.pathname === '/' && homePath && homePath !== '/')
-      navigate(homePath, { replace: true })
-  }, [clientLoaded, homePath, location.pathname, navigate])
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { Location, NavigationType, Navigator, To } from 'react-router'
+import type { SpelledRoute } from './shape/routing'
 
 import { createPath, parsePath } from 'react-router'
 
@@ -11,6 +12,7 @@ import {
   routeFromParam,
   routeFromPathname,
   routeToParam,
+  spellingToRoute,
 } from './shape/routing'
 
 /**
@@ -39,6 +41,15 @@ export type AtlasHistory = Navigator & {
   readonly action: NavigationType
   readonly location: Location
   createURL(to: To): URL
+  /** The home view (H), which the shape reads and writes against. */
+  readonly home: string | undefined
+  /**
+   * Hands over the home view once the client record has answered, which query mode cannot
+   * know at boot: it mounts before the record. `undefined` settles it as none. A visitor who has
+   * not moved sees the location become what the page now names, as a replace that writes no URL
+   * entry.
+   */
+  adoptHome(home: string | undefined): void
   listen(fn: (update: { action: NavigationType; location: Location }) => void): () => void
 }
 
@@ -81,16 +92,19 @@ function toLocation(route: string, state: AtlasState): Location {
  * differ. So those two functions are the seam, instead of a second history.
  */
 export type RouteShape = {
-  /** The route currently in the URL, or `undefined` when this URL names none. */
-  read(win: Window): string | undefined
+  /**
+   * The route the URL names, read against the home view (the bare page IS it). `alias` says
+   * the URL spells a route in a form `href` would not write, so the caller replaces it.
+   */
+  read(win: Window, home: string | undefined): SpelledRoute
   /** The absolute URL that would carry `route`. */
-  href(win: Window, route: string): string
+  href(win: Window, route: string, home: string | undefined): string
 }
 
 /** `?atlas=/gb/london` on the host's own page — the default. */
 export const queryShape: RouteShape = {
-  read: (win) => routeFromParam(win.location.search),
-  href: (win, route) => hrefFor(win.location.href, route),
+  read: (win, home) => spellingToRoute(routeFromParam(win.location.search), home),
+  href: (win, route, home) => hrefFor(win.location.href, route, home),
 }
 
 /**
@@ -102,22 +116,39 @@ export const queryShape: RouteShape = {
  * from under us afterwards.
  */
 export const pathShape = (prefix: string): RouteShape => ({
-  read: (win) => routeFromPathname(win.location.pathname, prefix, win.location.search),
-  href: (win, route) => pathHrefFor(win.location.href, route, prefix),
+  read: (win, home) => {
+    const spelled = routeFromPathname(win.location.pathname, prefix, win.location.search)
+
+    return spelled === undefined
+      ? { route: undefined, alias: false }
+      : spellingToRoute(spelled, home)
+  },
+  href: (win, route, home) => pathHrefFor(win.location.href, route, prefix, home),
 })
 
 export type QueryHistoryOptions = {
   /** Injected so the whole thing is drivable in a test without a global. */
   window?: Window
   /**
-   * Where to start when the page's URL names no route.
+   * Where to start when the page's URL names no route and no home view stands in for one.
    *
    * This is read on **every** location read, not just the first, and that is deliberate. Pressing
-   * Back to an entry that predates any widget navigation lands on a URL with no parameter. The
-   * right answer there is the route the widget booted at, not the root, which the visitor never
-   * chose.
+   * Back to an entry the host made, or that predates any widget navigation, lands on a URL with no
+   * parameter. The right answer there is the route the widget booted at, not the root, which the
+   * visitor never chose. An entry the widget wrote is different: with no home view it writes
+   * the world list as the bare page, so there the bare page IS the root.
    */
   initialPath: string
+  /** The home view (H), from `homeRouteFor`. The URL never spells it out. */
+  home?: string
+  /**
+   * Whether `home` is final. It is where the script's `home` outranks any region, and
+   * where the client record is already in hand (path mode). It is not where the record is still to
+   * come, in query mode with no default: the home region may yet turn `/world` into the world list
+   * beside a home view, so no URL is replaced until `adoptHome` has the answer. Defaults
+   * to true.
+   */
+  settled?: boolean
   /** Where the route lives. Defaults to the query parameter. */
   shape?: RouteShape
 }
@@ -125,8 +156,13 @@ export type QueryHistoryOptions = {
 export function createQueryHistory({
   window: win = window,
   initialPath,
+  home: initialHome,
+  settled: initiallySettled = true,
   shape = queryShape,
 }: QueryHistoryOptions): AtlasHistory {
+  let home = initialHome
+  let settled = initiallySettled
+
   // Moves the boot route into the URL's current shape and drops an old `#!/…` link.
   //
   // ⚠ The widget keeps the host's fragment on every write, so a `#!` left in place would outrank
@@ -135,7 +171,7 @@ export function createQueryHistory({
   // this widget's, so it is ours to remove.
   if (LEGACY_FRAGMENT.test(win.location.hash)) {
     try {
-      const url = new URL(shape.href(win, initialPath))
+      const url = new URL(shape.href(win, initialPath, home))
 
       url.hash = ''
       win.history.replaceState(win.history.state, '', url)
@@ -148,14 +184,15 @@ export function createQueryHistory({
   let index = 0
   let listener: ((update: { action: NavigationType; location: Location }) => void) | null = null
 
-  /** Our state on the current entry, seeded if the host got here without us. */
-  function currentState(): AtlasState {
+  /** Our state on the current entry, or `undefined` where the host made it or it predates us. */
+  function storedState(): AtlasState | undefined {
     const raw = (win.history.state as Record<string, unknown> | null)?.[STATE_KEY]
 
-    if (raw && typeof raw === 'object') return raw as AtlasState
-
-    return { key: mintKey(), idx: index }
+    return raw && typeof raw === 'object' ? (raw as AtlasState) : undefined
   }
+
+  /** Our state on the current entry, seeded if the host got here without us. */
+  const currentState = (): AtlasState => storedState() ?? { key: mintKey(), idx: index }
 
   /**
    * **The host's own `history.state` is preserved, not replaced.**
@@ -172,10 +209,34 @@ export function createQueryHistory({
     return { ...host, [STATE_KEY]: next }
   }
 
-  function readLocation(): Location {
-    // The parameter first, then the embed's default. Never the root as a silent fallback — see
+  /**
+   * Replaces an old spelling of a route with the canonical one: `?atlas=/nl` where `/nl` is the
+   * home view becomes the bare page, and `/world` with no home view becomes the root.
+   * The entry is replaced, never added, and a URL already canonical is not written.
+   */
+  function foldAlias(read: SpelledRoute) {
+    if (!settled || !read.alias || read.route === undefined) return
+
+    const url = shape.href(win, read.route, home)
+
+    if (!url || url === win.location.href) return
+
+    try {
+      win.history.replaceState(win.history.state, '', url)
+    } catch {
+      // A refused write leaves the old spelling in the address bar, which still reads the same.
+    }
+  }
+
+  function readLocation(state = currentState()): Location {
+    // The URL's route first, which is the home view on the bare page, then the root for a bare
+    // page the widget wrote, then `initialPath`. Never the root as a silent fallback — see
     // `initialPath`.
-    return toLocation(shape.read(win) ?? initialPath, currentState())
+    const read = shape.read(win, home)
+
+    foldAlias(read)
+
+    return toLocation(read.route ?? (storedState() ? '/' : initialPath), state)
   }
 
   let location = readLocation()
@@ -186,7 +247,7 @@ export function createQueryHistory({
     // carry the same route. Built from the raw one, the address bar would keep `?view=week` under
     // a widget already showing `/calendar/week`.
     const route = canonicalCalendarRoute(typeof to === 'string' ? to : createPath(to))
-    const url = shape.href(win, route)
+    const url = shape.href(win, route, home)
 
     // ⚠ Never write an identical URL. React-router will happily push a duplicate entry, and the
     // visible symptom is a Back press that appears to do nothing — the filter and sort writers
@@ -229,7 +290,39 @@ export function createQueryHistory({
      * for absolute-over-relative is in `hrefFor`.
      */
     createHref(to: To) {
-      return shape.href(win, typeof to === 'string' ? to : createPath(to))
+      return shape.href(win, typeof to === 'string' ? to : createPath(to), home)
+    },
+
+    get home() {
+      return home
+    },
+
+    adoptHome(next: string | undefined) {
+      const changed = next !== home
+
+      if (!changed && settled) return
+
+      home = next
+      settled = true
+
+      // Only a visitor who has not moved has a location the URL still decides. Past that, each
+      // entry was written under the home view it knew, and only what the links say changes.
+      // shortcut: an entry written before the record answered reads as the home view on Back,
+      // not as the world list it was; write `/world` while unsettled if a visitor is seen to move
+      // within that fetch.
+      let moved = false
+
+      if (index === 0) {
+        const read = readLocation({ usr: location.state, key: location.key, idx: index })
+
+        if (createPath(read) !== createPath(location)) {
+          action = 'REPLACE' as NavigationType
+          location = read
+          moved = true
+        }
+      }
+
+      if (changed || moved) listener?.({ action, location })
     },
 
     createURL(to: To) {
@@ -263,7 +356,7 @@ export function createQueryHistory({
         const state = currentState()
 
         action = 'POP' as NavigationType
-        location = toLocation(shape.read(win) ?? initialPath, state)
+        location = readLocation(state)
         index = state.idx
         fn({ action, location })
       }

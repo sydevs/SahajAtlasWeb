@@ -29,7 +29,7 @@ import { adoptStyles } from './styles/sheet'
 // this entry's eager graph (`App.tsx` has the measurement).
 import { Spinner } from './components/atoms/Spinner'
 import { ErrorFallback, ResetErrorBoundary } from './components/molecules/Fallbacks'
-import { mountDecision, mountPrefix } from './lib/shape'
+import { homeRegionOf, homeRouteFor, mountDecision, mountPrefix } from './lib/shape'
 
 // This implements the embeddable widget's custom element.
 //
@@ -55,25 +55,19 @@ export default function Widget() {
 }
 
 /**
- * Resolves `routing=path`'s prefix before the router exists, and nothing else.
+ * Picks the path prefix before the router exists, and nothing else.
  *
- * ⚠ **The prefix is the one piece of configuration that cannot arrive with the rest.**
- * Everything else the widget needs sits on the loader's script URL, and is known before
- * this element exists. The path prefix deliberately is not: it lives on the client
- * record as `canonical.embed`, because it is the *same value* SahajCloud composes
- * canonical URLs from, and a second copy on the script URL could disagree with the one a
- * canonical was built from. That was the whole argument for deleting the `mount`
- * parameter — and it left path routing needing a value that arrives over the network
- * after the router must already exist.
+ * **A path embed names its own prefix, as `base` on the script** (sydevs/SahajAtlasWeb#667), so
+ * it is known before this element exists and the router mounts at once, like query mode's. The
+ * host owns the page, so the host is who knows where its part of the pathname ends — under a
+ * language folder, on a test copy, on a host the client record never named. The home region
+ * still arrives with the record, and the router adopts it as query mode does (`adoptHome`).
  *
- * So path mode waits. Query mode — every embed today — never reaches this at all.
- *
- * **Waiting costs nothing in path mode's own use case.** A host on path routing serves a
- * whole URL subtree to the widget, which is the tier-3 shape: their server has already
- * rendered the event content as children of the element, so the visitor reads real
- * content while this resolves. The alternative — boot at the root and adopt the URL when
- * the record lands — would put a visible route change after first paint, and two sources
- * of truth in between.
+ * ⚠ **A path embed with no `base` still waits for the client record**, whose `canonical.embed`
+ * named the prefix before `base` existed. That is every path embed installed before #667, and it
+ * is deprecated: `PathBoot` warns the host to send `base`, and goes once they have. The wait cost
+ * nothing in its own use case — a host on path routing serves the subtree, so its server has
+ * already rendered the content as children of the element.
  */
 function AtlasBoot() {
   const { config } = embed
@@ -90,8 +84,15 @@ function AtlasBoot() {
 
   if (config.routing !== 'path' || !config.key) return <Atlas />
 
+  // Presence, not validity. `mountDecision` reads the value itself and names what was wrong with
+  // one it refuses, as it does for every other unhonourable path config.
+  if (config.base !== undefined) return <Atlas />
+
   return <PathBoot apiKey={config.key} />
 }
+
+/** What the client record answers a path embed: the mount prefix, and the home region's route. */
+type PathAnswer = { value?: string; region?: string }
 
 /**
  * Reads the prefix, then gets out of the way.
@@ -115,10 +116,13 @@ function AtlasBoot() {
  * resolved, so there is no later refetch to throw, and everything below renders outside
  * the boundary.
  */
+// shortcut: a path embed with no `base` serves one page on one host, and waits a `clients/me`
+// round trip before it routes; delete this, `PathPrefix` and `mountPrefix` once a release of
+// SahajAtlasWordpress and of legacy wemeditate.com are both out, each sending `base`.
 function PathBoot({ apiKey }: { apiKey: string }) {
   // `undefined` means "not answered yet". `{ value: undefined }` means "answered: no
   // usable prefix", which is a real answer and must not be mistaken for still waiting.
-  const [resolved, setResolved] = useState<{ value?: string }>()
+  const [resolved, setResolved] = useState<PathAnswer>()
 
   // ⚠ **Path mode warms the language reads HERE, not only in `App`** (#198). This
   // component reads `clients/me` above `App`, so in path mode the whole widget waits
@@ -137,7 +141,15 @@ function PathBoot({ apiKey }: { apiKey: string }) {
     api.warmTranslations(bootLocale(window.location.search, embed.config.locale))
   }, [apiKey])
 
-  if (resolved) return <Atlas prefix={resolved.value} />
+  useEffect(() => {
+    reportIntegrationWarning(
+      '`routing=path` with no `base=` on the embed script is deprecated: the widget reads its ' +
+        'path prefix from the client record for now, which serves one page on one host. Add ' +
+        '`base=` naming the path of the page the widget is on (for example `base=/map`).',
+    )
+  }, [])
+
+  if (resolved) return <Atlas recordRead prefix={resolved.value} region={resolved.region} />
 
   return (
     /* Its OWN provider, over the same module-singleton client `Providers` uses — the
@@ -247,17 +259,18 @@ function PathPrefix({
   onResolved,
 }: {
   apiKey: string
-  onResolved: (resolved: { value?: string }) => void
+  onResolved: (resolved: PathAnswer) => void
 }) {
   const { data: client } = useSuspenseQuery(clientQuery(apiKey))
   const value = mountPrefix(client.canonical?.embed, window.location.host)
+  const region = homeRegionOf(client)
 
   // An effect, not a render-body call: setting a parent's state during render is a
   // React error, and this component's whole job is to hand its answer upward and
   // unmount.
   useEffect(() => {
-    onResolved({ value })
-  }, [value, onResolved])
+    onResolved({ value, region })
+  }, [value, region, onResolved])
 
   return null
 }
@@ -267,7 +280,16 @@ function publishThemeRoot(element: HTMLDivElement | null) {
   bindThemeRoot(element, themeSetting(embed.config.theme))
 }
 
-function Atlas({ prefix }: { prefix?: string }) {
+function Atlas({
+  prefix,
+  region,
+  recordRead = false,
+}: {
+  prefix?: string
+  region?: string
+  /** The client record is already in hand, so its home region is final (deprecated path boot). */
+  recordRead?: boolean
+}) {
   // Reads once per render from the boot singleton (`config/embed.ts`), rather than
   // from props. Configuration arrives on the loader's script URL, so it is known
   // before this element exists, and there is nothing for the element to observe —
@@ -304,27 +326,45 @@ function Atlas({ prefix }: { prefix?: string }) {
   // this is a pure read of the URL plus the config — it writes nothing.
   const mount = useRef<MountDecision>(undefined)
 
+  // The route the page's own address shows. A path embed with no `base` has the record by now, so it
+  // knows the home region too. Every other embed starts with the script's default, and `App` adopts
+  // the region later.
+  const home = homeRouteFor({ route: config.home, region })
+
   if (!mount.current) {
     mount.current = mountDecision({
       routing: config.routing,
       search: window.location.search,
       pathname: window.location.pathname,
       hash: window.location.hash,
+      base: config.base,
       prefix,
-      route: config.route,
+      home,
       urlWritable: embed.observed?.urlWritable,
     })
   }
 
   // Reported once, from the render that decided it. A `routing=path` that could not
-  // be honoured — no prefix on the record, or a page outside it — says so here, which
+  // be honoured — no usable `base`, or a page outside it — says so here, which
   // is the difference between a host discovering their server config is unused and
   // believing it works.
-  const warning = mount.current.warning
+  const { warning } = mount.current
 
   useEffect(() => {
     if (warning) reportIntegrationWarning(warning)
   }, [warning])
+
+  // `atlas=` on the script is the old name of `home=`. ⚠ Said here and not in the loader, whose
+  // size every host pays on every page view: the loader only carries the flag across.
+  const usesAtlasAlias = config.alias
+
+  useEffect(() => {
+    if (usesAtlasAlias)
+      reportIntegrationWarning(
+        '`atlas=` on the embed script is deprecated: use `home=` for the view the bare page ' +
+          'shows. A script with both gets `home`.',
+      )
+  }, [usesAtlasAlias])
 
   // One name for the one decision: it picks the router below AND is the `linkable`
   // mode axis handed to the tree. Deriving both from the same const is what stops a
@@ -408,7 +448,15 @@ function Atlas({ prefix }: { prefix?: string }) {
   // This never switches after the first render — `mount` is a ref — so it cannot
   // remount the tree mid-session.
   return (
-    <AtlasRouter mode={mount.current.mode} path={mount.current.path} prefix={mount.current.prefix}>
+    <AtlasRouter
+      home={home}
+      mode={mount.current.mode}
+      path={mount.current.path}
+      prefix={mount.current.prefix}
+      // Final once the script names a home, or the record is in hand; otherwise `App` adopts the
+      // region when the record arrives, and nothing is written until then.
+      settled={recordRead || home !== undefined}
+    >
       {atlas}
     </AtlasRouter>
   )

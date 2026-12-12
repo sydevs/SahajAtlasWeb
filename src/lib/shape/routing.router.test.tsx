@@ -14,12 +14,13 @@
  * constant if we do not mint one. Each of those is an agreement we can only assert by driving the
  * real router.
  */
-import { act, useEffect } from 'react'
+import { act, useEffect, useLayoutEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createQueryHistory } from '@/lib/atlas-history'
+import { createQueryHistory, pathShape } from '@/lib/atlas-history'
+import { useHrefFor, useHomeRoute } from '@/config/routing'
 import { routeFromParam } from '@/lib/shape/routing'
 import AtlasRouter from '@/router'
 
@@ -54,10 +55,12 @@ afterEach(() => {
   container.remove()
 })
 
+// `settled={false}`, as a query embed naming no `home` passes: the region arrives with the
+// client record, so until `adoptHome` has it no spelling is folded.
 const render = (ui: React.ReactNode, path = '/') =>
   act(() => {
     root.render(
-      <AtlasRouter mode="query" path={path}>
+      <AtlasRouter mode="query" path={path} settled={false}>
         {ui}
       </AtlasRouter>,
     )
@@ -401,6 +404,28 @@ describe("the history's own mechanics, on jsdom's session history", () => {
     unlisten()
   })
 
+  // The widget writes the world list as the bare page when there is no home view, so a bare
+  // entry it wrote is the root. Only an entry the host made, or one that predates the widget,
+  // falls back to the route the widget booted at.
+  it('reads a bare entry the widget wrote as the world list, where there is no home view', async () => {
+    visit(`${ORIGIN}/classes?atlas=/gb/london`)
+
+    const history = createQueryHistory({ initialPath: '/gb/london' })
+    const unlisten = history.listen(() => {})
+
+    history.push('/')
+    expect(window.location.search).toBe('')
+
+    history.go(-1)
+    await popped()
+    expect(history.location.pathname).toBe('/gb/london')
+
+    history.go(1)
+    await popped()
+    expect(history.location.pathname).toBe('/')
+    unlisten()
+  })
+
   it('stops listening on unsubscribe', () => {
     const history = createQueryHistory({ initialPath: '/fallback' })
     const listener = vi.fn()
@@ -409,5 +434,195 @@ describe("the history's own mechanics, on jsdom's session history", () => {
     history.push('/gb')
 
     expect(listener).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * The home view (H), against jsdom's session history: the bare page shows it, and no write
+ * opens it (sydevs/SahajCloud#1384). Hosts with a home region used to see their address rewritten
+ * to `/nl` on load.
+ */
+describe('the home view, on the page’s own address', () => {
+  it('opens the bare page on H without writing the address or adding an entry', () => {
+    visit(`${ORIGIN}/locatelessons?p=7`)
+
+    const length = window.history.length
+    const replaceState = vi.spyOn(window.history, 'replaceState')
+    const history = createQueryHistory({ initialPath: '/nl', home: '/nl' })
+
+    expect(history.location.pathname).toBe('/nl')
+    expect(replaceState).not.toHaveBeenCalled()
+    expect(window.location.href).toBe(`${ORIGIN}/locatelessons?p=7`)
+    expect(window.history.length).toBe(length)
+    replaceState.mockRestore()
+  })
+
+  it('writes the bare page for H, and /world for the world list', () => {
+    visit(`${ORIGIN}/locatelessons`)
+
+    const history = createQueryHistory({ initialPath: '/nl', home: '/nl' })
+
+    history.push('/nl/amsterdam')
+    expect(routeInUrl()).toBe('/nl/amsterdam')
+
+    history.push('/nl')
+    expect(window.location.search).toBe('')
+
+    history.push('/')
+    expect(routeInUrl()).toBe('/world')
+    expect(history.location.pathname).toBe('/')
+  })
+
+  it('reads /world as the world list, and folds a spelled-out H to the bare page', () => {
+    visit(`${ORIGIN}/locatelessons?atlas=/world`)
+    expect(createQueryHistory({ initialPath: '/nl', home: '/nl' }).location.pathname).toBe('/')
+    expect(routeInUrl()).toBe('/world')
+
+    visit(`${ORIGIN}/locatelessons?p=7&atlas=/nl`)
+
+    const length = window.history.length
+    const history = createQueryHistory({ initialPath: '/nl', home: '/nl' })
+
+    expect(history.location.pathname).toBe('/nl')
+    expect(window.location.search).toBe('?p=7')
+    expect(window.history.length).toBe(length)
+  })
+
+  it('reads /world as the root, and writes the bare page back, where there is no H', () => {
+    visit(`${ORIGIN}/locatelessons?atlas=/world`)
+
+    const history = createQueryHistory({ initialPath: '/' })
+
+    expect(history.location.pathname).toBe('/')
+    expect(window.location.search).toBe('')
+  })
+
+  it('holds /world until the record answers, then keeps it with a region and folds it without', () => {
+    visit(`${ORIGIN}/locatelessons?atlas=/world`)
+
+    const withRegion = createQueryHistory({ initialPath: '/', settled: false })
+
+    expect(routeInUrl()).toBe('/world')
+    withRegion.adoptHome('/nl')
+    expect(withRegion.location.pathname).toBe('/')
+    expect(routeInUrl()).toBe('/world')
+
+    createQueryHistory({ initialPath: '/', settled: false }).adoptHome(undefined)
+    expect(window.location.search).toBe('')
+  })
+
+  it('adopts a region that arrives after boot as a replace, with no write', () => {
+    visit(`${ORIGIN}/locatelessons`)
+
+    const history = createQueryHistory({ initialPath: '/', settled: false })
+    const listener = vi.fn()
+    const replaceState = vi.spyOn(window.history, 'replaceState')
+
+    history.listen(listener)
+    expect(history.location.pathname).toBe('/')
+
+    history.adoptHome('/nl')
+
+    expect(history.location.pathname).toBe('/nl')
+    expect(history.action).toBe('REPLACE')
+    expect(listener).toHaveBeenCalledOnce()
+    expect(replaceState).not.toHaveBeenCalled()
+    expect(window.location.href).toBe(`${ORIGIN}/locatelessons`)
+    replaceState.mockRestore()
+  })
+
+  it('leaves a visitor who has already moved where they are when the region arrives', () => {
+    visit(`${ORIGIN}/locatelessons`)
+
+    const history = createQueryHistory({ initialPath: '/' })
+
+    history.push('/gb')
+    history.adoptHome('/nl')
+
+    expect(history.location.pathname).toBe('/gb')
+    expect(history.createURL('/nl').href).toBe(`${ORIGIN}/locatelessons`)
+  })
+
+  it('shows a home region that a child adopts in its first layout effect, before the router listens', () => {
+    visit(`${ORIGIN}/locatelessons?p=7`)
+
+    function Adopter() {
+      const { adopt } = useHomeRoute()
+
+      useLayoutEffect(() => adopt('/nl'), [adopt])
+
+      return null
+    }
+
+    render(
+      <>
+        <Adopter />
+        <Probe />
+      </>,
+      '/',
+    )
+
+    expect(read('path')).toBe('/nl')
+    expect(window.location.search).toBe('?p=7')
+  })
+
+  it('renders a home view adopted before the router listens, though the visitor stays put', () => {
+    visit(`${ORIGIN}/locatelessons?atlas=/gb/london`)
+
+    function Adopter() {
+      const { adopt } = useHomeRoute()
+
+      useLayoutEffect(() => adopt('/nl'), [adopt])
+
+      return null
+    }
+
+    function Links() {
+      const { route } = useHomeRoute()
+      const hrefFor = useHrefFor()
+
+      return <span data-testid="links">{`${route} ${hrefFor?.('/')}`}</span>
+    }
+
+    render(
+      <>
+        <Adopter />
+        <Links />
+        <Probe />
+      </>,
+      '/',
+    )
+
+    expect(read('path')).toBe('/gb/london')
+    expect(read('links')).toBe(`/nl ${ORIGIN}/locatelessons?atlas=/world`)
+  })
+
+  it('does the same in path mode: the address stays bare, /world opens the list, {prefix}/nl folds', () => {
+    visit(`${ORIGIN}/locatelessons`)
+
+    const history = createQueryHistory({
+      initialPath: '/nl',
+      home: '/nl',
+      shape: pathShape('/locatelessons'),
+    })
+
+    expect(history.location.pathname).toBe('/nl')
+    expect(window.location.pathname).toBe('/locatelessons')
+
+    history.push('/')
+    expect(window.location.pathname).toBe('/locatelessons/world')
+
+    visit(`${ORIGIN}/locatelessons/world`)
+    expect(
+      createQueryHistory({
+        initialPath: '/nl',
+        home: '/nl',
+        shape: pathShape('/locatelessons'),
+      }).location.pathname,
+    ).toBe('/')
+
+    visit(`${ORIGIN}/locatelessons/nl`)
+    createQueryHistory({ initialPath: '/nl', home: '/nl', shape: pathShape('/locatelessons') })
+    expect(window.location.pathname).toBe('/locatelessons')
   })
 })

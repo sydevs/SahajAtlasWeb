@@ -61,6 +61,26 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **Your page's address no longer changes when the atlas opens on a home region.** ([#666]) The
+  embed now has a **home view**, which your page's own address shows, in both routing modes, and
+  nothing is written to the URL or the history. A page at `sahajayoga.nl/locatelessons` used to
+  become `/locatelessons/nl` on load, and query mode gained `?atlas=/nl`. The home view is the new
+  script parameter **`home`**, else your client record's home region, else the world list. It is
+  fixed for the embed: a route on the page's own `?atlas=` says where the visitor is, and never
+  changes it. Wherever the home view is not the world list, the world list is `?atlas=/world`
+  (`/world` under `routing=path`), and `world` can no longer be a place's name. An old address that
+  spells the home view out opens the same view and is replaced by your page's own. The
+  same mapping holds in an iframe and on the standalone page, and nothing redirects at load. Where
+  the SEO endpoint is read for such a client, `?route=/` answers the home view and `?route=/world`
+  answers the world document.
+- **`atlas` on the script URL is deprecated: use `home`.** ([#666]) It still works and means the
+  same as `home`, and the loader logs one console warning that names the replacement. A script
+  with both gets `home`. A host that passed its own page's route (one page per route) should drop
+  it: the home view is one value for the whole embed.
+- **`routing=path` with no `base` is deprecated.** ([#666]) It still works as before: the prefix
+  comes from the canonical embed on your client record, which serves only the one page on the one
+  host it names, and the widget waits for the record before drawing anything. It now logs a console
+  warning asking you to add `base` (under Added), and the fallback will be removed.
 - **A class not held in your visitor's language says so, and its text is marked with the language
   it is in.** ([#669]) Where a class is not offered in the language your page is read in, a faded
   line under "About this class" says so, above the description — which is the organisers' own
@@ -891,6 +911,15 @@ no-referrer`.
 
 ### Added
 
+- **`base`, the path of the page a `routing=path` embed is on.** ([#666]) `routing=path&base=/classes`
+  makes `/classes/gb/london` the route `/gb/london`. Each page names its own, so a page under a
+  language folder (`base=/fr/classes`), a staging copy, or a second page works with no change to
+  your client record, and path mode draws at once instead of waiting for the record. A page outside
+  `base`, or a `base` that is not a plain path, falls back to query routing with a console warning.
+- **The widget tells SahajCloud which page it is on.** ([#666]) The readiness marker is version 4,
+  with `locale`, `base` and `home`, and the embed report sends the same three. Under `routing=path` the report's path is your page's `base`, not the route
+  under it. SahajCloud uses them to find your pages in other languages; nothing on your page needs
+  to read them.
 - **Kannada and Finnish are offered.** ([SahajCloud#1377]) A host or a visitor can now ask for
   `locale=kn` or `locale=fi`, and the widget answers in that language, screen-reader labels
   included. The SEO endpoint accepts both codes too. Every translation SahajCloud stored before
@@ -2047,4 +2076,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#660]: https://github.com/sydevs/SahajAtlasWeb/pull/660
 [#661]: https://github.com/sydevs/SahajAtlasWeb/pull/661
 [#662]: https://github.com/sydevs/SahajAtlasWeb/pull/662
+[#666]: https://github.com/sydevs/SahajAtlasWeb/pull/666
 [#669]: https://github.com/sydevs/SahajAtlasWeb/pull/669

@@ -99,6 +99,15 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
+//   loader 3.7          #666  the script's `base` (path routing's prefix), one more read in
+//                           the loader's parse, put the shipped 3.6 KiB over its 3.6 budget
+//                           by under 0.05 KiB. The check stays in the widget (`pageBase`).
+//                           Standalone/embed shipped 357.8/358.2 under Node 22.23.5.
+//   358/359  355.5/355.9  #666  the home view: the router codec reads and spells a bare page
+//                           as the home region or script `home`, and the world list as
+//                           `/world`, over #669, measured 355.5/355.9 by CI's Node. Shipped
+//                           357.8/358.2, so standalone keeps 0.2 KiB spare and embed 0.8. The
+//                           loader graph is unchanged by it, at 3.1/3.6
 //   358/359  354.7/355.7  #669  the event page's not-offered note and the C1 description in
 //                           the English boot resource, over
 //                           #668's per-locale feed: together +0.3/+0.2 KiB over `main` at
@@ -193,7 +202,7 @@ import { annotate, report } from './_ci-output.mjs'
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
   standalone: 358,
-  loader: 3.6,
+  loader: 3.7,
   embed: 359,
 }
 

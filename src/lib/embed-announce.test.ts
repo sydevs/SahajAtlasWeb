@@ -2,7 +2,12 @@ import type { EmbedFingerprint } from '@/loader/detect'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { announceEmbed, releaseAnnouncement, resetReportedForTest } from './embed-announce'
+import {
+  announceEmbed,
+  pageIdentity,
+  releaseAnnouncement,
+  resetReportedForTest,
+} from './embed-announce'
 import { READY_ATTR } from './readiness'
 
 import { fingerprint } from '@/loader/detect'
@@ -91,6 +96,49 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('pageIdentity', () => {
+  it.each([
+    // The router's own prefix, root included, and only while it path-routes.
+    [
+      { routing: 'path', prefix: '/fr/map' },
+      { base: '/fr/map', home: null },
+    ],
+    [
+      { routing: 'path', prefix: '' },
+      { base: '', home: null },
+    ],
+    [
+      { routing: 'query', prefix: '/fr/map' },
+      { base: null, home: null },
+    ],
+    // A prefix SahajCloud's pattern refuses goes as it is: `clients/report` drops the key it
+    // refuses and keeps the mount, so the rule has one spelling, on the endpoint that owns it.
+    [
+      { routing: 'path', prefix: '/?p=42' },
+      { base: '/?p=42', home: null },
+    ],
+    // The home view's path; the world list and the root are no home view at all.
+    [
+      { routing: 'query', home: '/nl/amsterdam' },
+      { base: null, home: '/nl/amsterdam' },
+    ],
+    [
+      { routing: 'query', home: '/nl?atlas=x' },
+      { base: null, home: '/nl' },
+    ],
+    [
+      { routing: 'query', home: '/world' },
+      { base: null, home: null },
+    ],
+    [
+      { routing: 'query', home: '/' },
+      { base: null, home: null },
+    ],
+  ] as const)('%o is %o', (input, expected) => {
+    expect(pageIdentity(input)).toEqual(expected)
+  })
+})
+
 describe('announceEmbed', () => {
   it('posts the report to the endpoint that receives it', async () => {
     const attributes = stubDocument()
@@ -99,7 +147,7 @@ describe('announceEmbed', () => {
       jsonResponse({ ok: true, mount: 'https://sahajayoga.nl/lessons', stored: true }),
     )
 
-    await announceEmbed({ routing: 'query', observed })
+    await announceEmbed({ routing: 'query', observed, locale: 'nl' })
 
     expect(sdk.request).toHaveBeenCalledTimes(1)
     expect(sdk.request.mock.calls[0][0]).toMatchObject({
@@ -115,7 +163,7 @@ describe('announceEmbed', () => {
     stubDocument()
     sdk.request.mockResolvedValue(jsonResponse({ ok: true, mount: 'x', stored: true }))
 
-    await announceEmbed({ routing: 'query', observed })
+    await announceEmbed({ routing: 'query', observed, locale: 'nl' })
 
     expect(sdk.request.mock.calls[0][0].json).toMatchObject({
       origin: 'https://sahajayoga.nl',
@@ -136,7 +184,9 @@ describe('announceEmbed', () => {
     stubDocument()
     sdk.request.mockResolvedValue(jsonResponse({ ok: true, mounts: 1, updated: false }))
 
-    await expect(announceEmbed({ routing: 'query', observed })).resolves.toBeUndefined()
+    await expect(
+      announceEmbed({ routing: 'query', observed, locale: 'nl' }),
+    ).resolves.toBeUndefined()
   })
 
   /**
@@ -156,7 +206,9 @@ describe('announceEmbed', () => {
 
     sdk.request.mockRejectedValue(new FakeSDKError([{ message }], status))
 
-    await expect(announceEmbed({ routing: 'query', observed })).resolves.toBeUndefined()
+    await expect(
+      announceEmbed({ routing: 'query', observed, locale: 'nl' }),
+    ).resolves.toBeUndefined()
     expect(warn).toHaveBeenCalledOnce()
     // Names the mount, so the line points at a record rather than at a request.
     expect(String(warn.mock.calls[0])).toContain('https://sahajayoga.nl/lessons')
@@ -168,7 +220,7 @@ describe('announceEmbed', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     sdk.request.mockRejectedValue(new FakeSDKError([{ message: 'nope' }], 403))
 
-    await announceEmbed({ routing: 'query', observed })
+    await announceEmbed({ routing: 'query', observed, locale: 'nl' })
 
     expect(attributes.has(READY_ATTR)).toBe(true)
   })
@@ -185,10 +237,48 @@ describe('announceEmbed', () => {
       'path',
     )
 
-    await announceEmbed({ routing: 'query', observed: requested })
+    await announceEmbed({ routing: 'query', observed: requested, locale: 'nl' })
 
     expect(JSON.parse(attributes.get(READY_ATTR) ?? '')).toMatchObject({ routing: 'query' })
     expect(sdk.request.mock.calls[0][0].json).toMatchObject({ routing: 'path' })
+  })
+
+  // What SahajCloud files the page under beyond its address (#667): its locale, its path
+  // router's base and its script's home view, on the marker the verifier reads and on the report.
+  it('names the page by its base, locale and home view in path routing', async () => {
+    const attributes = stubDocument()
+
+    stubLocation('https://wemeditate.com/fr/map/nl/amsterdam?atlas=sort%3Dname')
+    sdk.request.mockResolvedValue(jsonResponse({ ok: true, mount: 'x', stored: true }))
+
+    await announceEmbed({ routing: 'path', observed, prefix: '/fr/map', locale: 'fr', home: '/fr' })
+
+    expect(JSON.parse(attributes.get(READY_ATTR) ?? '')).toMatchObject({
+      v: 4,
+      routing: 'path',
+      locale: 'fr',
+      base: '/fr/map',
+      home: '/fr',
+    })
+    expect(sdk.request.mock.calls[0][0].json).toMatchObject({
+      origin: 'https://wemeditate.com',
+      // The page, never the route under it.
+      pathname: '/fr/map',
+      locale: 'fr',
+      base: '/fr/map',
+      home: '/fr',
+    })
+  })
+
+  it('says null for a base it does not route under and a home it names none for', async () => {
+    const attributes = stubDocument()
+
+    sdk.request.mockResolvedValue(jsonResponse({ ok: true, mount: 'x', stored: true }))
+
+    await announceEmbed({ routing: 'query', observed, prefix: '/lessons', locale: 'nl' })
+
+    expect(JSON.parse(attributes.get(READY_ATTR) ?? '')).toMatchObject({ base: null, home: null })
+    expect(sdk.request.mock.calls[0][0].json).toMatchObject({ base: null, home: null })
   })
 
   /**
@@ -204,7 +294,7 @@ describe('announceEmbed', () => {
 
     stubLocation('https://sahajayoga.nl/other-page')
 
-    await announceEmbed({ routing: 'query', observed })
+    await announceEmbed({ routing: 'query', observed, locale: 'nl' })
 
     expect(sdk.request.mock.calls[0][0].json).toMatchObject({ pathname: '/other-page' })
   })
@@ -216,7 +306,7 @@ describe('announceEmbed', () => {
   it('publishes nothing and sends nothing when no loader observed the page', async () => {
     const attributes = stubDocument()
 
-    await announceEmbed({ routing: 'query', observed: null })
+    await announceEmbed({ routing: 'query', observed: null, locale: 'nl' })
 
     expect(attributes.size).toBe(0)
     expect(sdk.request).not.toHaveBeenCalled()
@@ -233,7 +323,7 @@ describe('announceEmbed', () => {
 
     stubLocation('blob:https://sahajayoga.nl/9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d')
 
-    await announceEmbed({ routing: 'query', observed })
+    await announceEmbed({ routing: 'query', observed, locale: 'nl' })
 
     expect(attributes.has(READY_ATTR)).toBe(true)
     expect(sdk.request).not.toHaveBeenCalled()
@@ -248,9 +338,9 @@ describe('announceEmbed', () => {
   it('reports once, however many times it is called', async () => {
     sdk.request.mockResolvedValue(jsonResponse({ ok: true, mount: 'x', stored: true }))
 
-    await announceEmbed({ routing: 'query', observed })
-    await announceEmbed({ routing: 'query', observed })
-    await announceEmbed({ routing: 'query', observed })
+    await announceEmbed({ routing: 'query', observed, locale: 'nl' })
+    await announceEmbed({ routing: 'query', observed, locale: 'nl' })
+    await announceEmbed({ routing: 'query', observed, locale: 'nl' })
 
     expect(sdk.request).toHaveBeenCalledTimes(1)
   })
@@ -260,8 +350,8 @@ describe('announceEmbed', () => {
   it('is not spent by a surface with nothing to report', async () => {
     sdk.request.mockResolvedValue(jsonResponse({ ok: true, mount: 'x', stored: true }))
 
-    await announceEmbed({ routing: 'query', observed: null })
-    await announceEmbed({ routing: 'query', observed })
+    await announceEmbed({ routing: 'query', observed: null, locale: 'nl' })
+    await announceEmbed({ routing: 'query', observed, locale: 'nl' })
 
     expect(sdk.request).toHaveBeenCalledTimes(1)
   })
@@ -281,13 +371,13 @@ describe('announceEmbed', () => {
 
     sdk.request.mockResolvedValue(jsonResponse({ ok: true, mount: 'x', stored: true }))
 
-    await announceEmbed({ routing: 'query', observed })
+    await announceEmbed({ routing: 'query', observed, locale: 'nl' })
     releaseAnnouncement()
 
     // The marker cannot outlive the widget it vouches for.
     expect(attributes.has(READY_ATTR)).toBe(false)
 
-    await announceEmbed({ routing: 'query', observed })
+    await announceEmbed({ routing: 'query', observed, locale: 'nl' })
 
     expect(attributes.has(READY_ATTR)).toBe(true)
     expect(sdk.request).toHaveBeenCalledTimes(1)
@@ -308,7 +398,7 @@ describe('announceEmbed', () => {
     })
     sdk.request.mockResolvedValue(jsonResponse({ ok: true, mount: 'x', stored: true }))
 
-    const first = announceEmbed({ routing: 'query', observed })
+    const first = announceEmbed({ routing: 'query', observed, locale: 'nl' })
 
     releaseAnnouncement()
     idle()
@@ -321,7 +411,7 @@ describe('announceEmbed', () => {
 
       return 0
     })
-    await announceEmbed({ routing: 'query', observed })
+    await announceEmbed({ routing: 'query', observed, locale: 'nl' })
 
     expect(sdk.request).toHaveBeenCalledTimes(1)
   })
@@ -338,7 +428,9 @@ describe('announceEmbed', () => {
     })
     sdk.request.mockResolvedValue(jsonResponse({ ok: true, mount: 'x', stored: true }))
 
-    await expect(announceEmbed({ routing: 'query', observed })).resolves.toBeUndefined()
+    await expect(
+      announceEmbed({ routing: 'query', observed, locale: 'nl' }),
+    ).resolves.toBeUndefined()
     expect(sdk.request).toHaveBeenCalledTimes(1)
   })
 
@@ -349,7 +441,9 @@ describe('announceEmbed', () => {
     vi.stubGlobal('requestIdleCallback', () => undefined)
     sdk.request.mockResolvedValue(jsonResponse({ ok: true, mount: 'x', stored: true }))
 
-    await expect(announceEmbed({ routing: 'query', observed })).resolves.toBeUndefined()
+    await expect(
+      announceEmbed({ routing: 'query', observed, locale: 'nl' }),
+    ).resolves.toBeUndefined()
     expect(sdk.request).toHaveBeenCalledTimes(1)
   })
 })
