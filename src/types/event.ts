@@ -277,9 +277,7 @@ const RegistrationModeSchema = z.enum({
 // so Atlas never selects or renders a join link (issue #52).
 export const EventDocSchema = z.object({
   id: z.number(),
-  // The auto-title stands in for a class with no title of its own. A live-preview proposal for
-  // a new online class has nothing to name it after yet, and reads null: a blank heading.
-  title: z.string().catch(''),
+  title: z.string(),
   eventType: EventTypeSchema,
   languages: z.array(z.string()),
   inactive: z.boolean().nullish(),
