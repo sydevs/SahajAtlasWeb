@@ -102,12 +102,17 @@ import { annotate, report } from './_ci-output.mjs'
 //   loader 3.7          #666  the script's `base` (path routing's prefix), one more read in
 //                           the loader's parse, put the shipped 3.6 KiB over its 3.6 budget
 //                           by under 0.05 KiB. The check stays in the widget (`pageBase`).
-//                           Standalone/embed shipped 357.6/358.2 under Node 22.23.5.
-//   358/359  354.8/356.2  #666  the home view: the router codec reads and spells a bare page
+//                           Standalone/embed shipped 357.8/358.2 under Node 22.23.5.
+//   358/359  355.5/355.9  #666  the home view: the router codec reads and spells a bare page
 //                           as the home region or script `home`, and the world list as
-//                           `/world`, +0.3/+0.6 KiB over `main` at 71045ed3, measured at
-//                           354.5/355.6 by CI's Node. Shipped 357.4/357.8, so standalone keeps
-//                           0.6 KiB spare and embed 1.2. The loader graph is unchanged, at 3.1/3.6
+//                           `/world`, over #669, measured 355.5/355.9 by CI's Node. Shipped
+//                           357.8/358.2, so standalone keeps 0.2 KiB spare and embed 0.8. The
+//                           loader graph is unchanged by it, at 3.1/3.6
+//   358/359  354.7/355.7  #669  the event page's not-offered note and the C1 description in
+//                           the English boot resource, over
+//                           #668's per-locale feed: together +0.3/+0.2 KiB over `main` at
+//                           #653, by CI's Node, where standalone was 0.3 spare and embed 0.2.
+//                           Each keeps 1.0 KiB spare
 //   357/358  354.4/355.5  #653  the Sentry gap re-measured at the 15 chunks both graphs
 //                           emit, +0.7/+0.6 on their shipped figures. Both budgets hold:
 //                           standalone keeps 0.3 KiB spare, embed 0.2
