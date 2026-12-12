@@ -13,7 +13,8 @@ import {
   buildYahooCalendarUrl,
   icsFileName,
 } from '@/lib/ics'
-import { canSaveFiles, saveBlob } from '@/lib/download'
+import { inNativeHost } from '@/lib/native-host'
+import { saveBlob } from '@/lib/download'
 
 export type AddToCalendarProps = {
   /** Everything the export needs. The caller builds it from the FULL event doc.
@@ -100,7 +101,7 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
           </Menu.Item>
         ))}
 
-        {canSaveFiles() && (
+        {!inNativeHost() && (
           <Menu.Item onSelect={() => downloadEventIcs(event)}>
             <span>{t('event.actions.download_ics')}</span>
           </Menu.Item>

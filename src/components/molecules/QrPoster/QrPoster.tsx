@@ -6,7 +6,8 @@ import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Disclosure } from '@/components/atoms/Disclosure'
 import { Spinner } from '@/components/atoms/Spinner'
-import { canSaveFiles, saveBlob } from '@/lib/download'
+import { inNativeHost } from '@/lib/native-host'
+import { saveBlob } from '@/lib/download'
 import { type QrMatrix, encodeQr, qrFileName, qrPngBlob, qrSvgPath } from '@/lib/share/qr'
 
 export type QrPosterProps = {
@@ -89,7 +90,7 @@ function QrCode({ label, url, initial }: QrPosterProps) {
         <path d={path} fill="#000" />
       </svg>
       <p className="w-full text-sm text-gray-11">{t('share.qr_hint')}</p>
-      {canSaveFiles() && (
+      {!inNativeHost() && (
         <Button
           className="w-full text-primary-12"
           color="primary"

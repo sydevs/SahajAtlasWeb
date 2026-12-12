@@ -1,7 +1,5 @@
 // Saving a file the widget made in the browser: the calendar file, the poster QR code.
 
-import { inNativeHost } from '@/lib/native-host'
-
 /**
  * A title as an ASCII file-name stem: "Méditation du soir" → `meditation-du-soir`. ASCII-only
  * because the `download` attribute reaches Windows and Android filesystems with very different
@@ -22,12 +20,6 @@ export function fileStem(title: string, fallback: string): string {
 
   return slug || fallback
 }
-
-/**
- * False where `saveBlob` cannot work: a native app's WebView saves no download the page builds, so
- * a control offering one hides there.
- */
-export const canSaveFiles = (): boolean => !inNativeHost()
 
 /** Hands the visitor `blob` as a download named `fileName`. */
 export function saveBlob(blob: Blob, fileName: string) {
