@@ -1,25 +1,26 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { nativeHost, postToNativeHost } from './native-host'
+import { inNativeHost, postToNativeHost } from './native-host'
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('nativeHost', () => {
+const share = { type: 'share', url: 'https://x.test/1' } as const
+
+describe('native host', () => {
   it('is absent outside a native WebView', () => {
     vi.stubGlobal('window', {})
 
-    expect(nativeHost()).toBeUndefined()
-    expect(postToNativeHost({ type: 'share', url: 'https://x.test/1' })).toBe(false)
+    expect(inNativeHost()).toBe(false)
+    expect(postToNativeHost(share)).toBe(false)
   })
 
-  // A page global that merely shares the name is not a channel.
   it.each([
     ['a string', 'SahajAtlasHost'],
     ['an object with no postMessage', {}],
   ])('ignores %s under the channel name', (_, value) => {
     vi.stubGlobal('window', { SahajAtlasHost: value })
 
-    expect(nativeHost()).toBeUndefined()
+    expect(inNativeHost()).toBe(false)
   })
 
   it('posts a message as one JSON string', () => {
@@ -27,9 +28,8 @@ describe('nativeHost', () => {
 
     vi.stubGlobal('window', { SahajAtlasHost: { postMessage } })
 
-    expect(postToNativeHost({ type: 'share', url: 'https://x.test/1', title: 'Evening' })).toBe(
-      true,
-    )
+    expect(inNativeHost()).toBe(true)
+    expect(postToNativeHost({ ...share, title: 'Evening' })).toBe(true)
     expect(postMessage).toHaveBeenCalledExactlyOnceWith(
       '{"type":"share","url":"https://x.test/1","title":"Evening"}',
     )
@@ -44,6 +44,6 @@ describe('nativeHost', () => {
       },
     })
 
-    expect(postToNativeHost({ type: 'share', url: 'https://x.test/1' })).toBe(false)
+    expect(postToNativeHost(share)).toBe(false)
   })
 })

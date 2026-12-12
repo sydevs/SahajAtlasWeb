@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { QrPoster } from './QrPoster'
 
@@ -27,6 +27,8 @@ describe('QrPoster', () => {
 })
 
 describe('QrPoster, opened', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
   it('draws the code black on white, whatever the theme, with the hint and the download', () => {
     const html = renderToStaticMarkup(
       <QrPoster
@@ -42,6 +44,20 @@ describe('QrPoster, opened', () => {
     expect(html).toContain('aria-label="share.a11y.qr_code"')
     expect(html).toContain('share.qr_hint')
     expect(html).toContain('share.qr_download')
+  })
+
+  it('offers no download in a native app’s WebView, which cannot save one', () => {
+    vi.stubGlobal('window', { SahajAtlasHost: { postMessage: () => undefined } })
+    const html = renderToStaticMarkup(
+      <QrPoster
+        initial={{ status: 'ready', matrix: MATRIX }}
+        label="Evening Meditation"
+        url={URL}
+      />,
+    )
+
+    expect(html).toContain('share.qr_hint')
+    expect(html).not.toContain('share.qr_download')
   })
 
   it('says the code failed instead of drawing a broken one', () => {

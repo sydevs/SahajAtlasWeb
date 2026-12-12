@@ -58,7 +58,6 @@ describe('useWebShare', () => {
     expect(await captured!.share({ url: 'https://x.test/e/1' })).toBe('unavailable')
   })
 
-  // An Android WebView has no `navigator.share`, so the app's channel is the only sheet there.
   it('hands the share to a native host, ahead of navigator.share', async () => {
     const postMessage = vi.fn()
     const share = vi.fn()

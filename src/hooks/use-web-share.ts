@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 
-import { nativeHost, postToNativeHost } from '@/config/native-host'
+import { inNativeHost, postToNativeHost } from '@/lib/native-host'
 
 // This is the payload the native share sheet accepts.
 // It is the subset of the DOM `ShareData` type this app populates: an event title and its canonical URL.
@@ -24,27 +24,26 @@ export type WebShareOutcome = 'shared' | 'dismissed' | 'unavailable'
 /**
  * This is an SSR-safe wrapper over the Web Share API, `navigator.share`.
  *
- * `canShare` is true only where the browser actually exposes `navigator.share`, on mobile and some desktops.
+ * `canShare` is true where the browser exposes `navigator.share` (mobile and some desktops), or a
+ * native app's WebView carries the app's own sheet (`lib/native-host.ts`).
  * This detects it by capability, never by user-agent sniffing.
  * It is guarded, so it is simply `false` under the node test runner, where there is no `navigator.share`.
  *
  * `share` opens the native OS sheet and resolves to a `WebShareOutcome`. It never rejects:
  * a failure is a fallback signal, not an error to surface.
  *
- * ⚠ **Inside a native app's WebView, the app's own sheet wins** (`config/native-host.ts`): an
- * Android WebView has no `navigator.share` at all. The app opens its sheet after the message, so
- * no outcome comes back: a delivered message reads as `shared`.
+ * ⚠ The app's sheet wins over `navigator.share`, which an Android WebView lacks. No outcome comes
+ * back from the app, so a delivered message reads as `shared`.
  */
 export function useWebShare(): {
   canShare: boolean
   share: (data: WebShareData) => Promise<WebShareOutcome>
 } {
   const canShare =
-    nativeHost() !== undefined ||
-    (typeof navigator !== 'undefined' && typeof navigator.share === 'function')
+    inNativeHost() || (typeof navigator !== 'undefined' && typeof navigator.share === 'function')
 
   const share = useCallback(async (data: WebShareData): Promise<WebShareOutcome> => {
-    if (nativeHost()) {
+    if (inNativeHost()) {
       return postToNativeHost({ type: 'share', url: data.url, title: data.title })
         ? 'shared'
         : 'unavailable'
