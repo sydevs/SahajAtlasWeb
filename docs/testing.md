@@ -987,7 +987,8 @@ grep nobody runs. `importNames` is what leaves a spec's single-file `readFileSyn
 one** (#302, #289). Reaching a path the walk could serve is no reason to hand-roll a root: the
 walk is what marks a walker, and that is a per-edit cost, not a question of where the file lives.
 
-`no-restricted-syntax` carries both bans. The first fails any spec, anything in `test-support/`,
+`no-restricted-syntax` carries both bans, beside the zod one every `src/` scope shares (#677). The
+first fails any spec, anything in `test-support/`,
 and any `scripts/**/*.mjs`, that writes `new URL(…, import.meta.url)`: Vite rewrites that
 expression under the WEB transform, which vitest picks for every jsdom spec, so `fileURLToPath`
 throws AT IMPORT and the file dies before one assertion runs. It killed `source-tree.ts` that way.
@@ -1001,7 +1002,7 @@ was no spec either. A `.mjs` cannot import the `.ts` reader, so its root is
 
 **The second fails a spec that writes `fileURLToPath(import.meta.url)` at all** (#289), the safe
 form the first leaves alone, because a hand-rolled root duplicates the reader and is what the next
-author copies. The two rules own disjoint scopes — specs, and `test-support/` plus
+author copies. The two rules own disjoint scopes — specs, and `test-support/**/*.{ts,tsx}` plus
 `scripts/**/*.mjs` — and share one selector constant, because ⚠ **flat config replaces a rule's
 options rather than merging them**, so a second block matching a spec would silently drop the
 first ban for every one of them.
