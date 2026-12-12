@@ -32,8 +32,7 @@ const NO_URL_FROM_IMPORT_META = {
     'Read a repo file with readRepoSource (src/test-support/repo-source.ts), or, in a .mjs that cannot import it, dirname(fileURLToPath(import.meta.url)) (#302).',
 }
 
-// A predicate re-implements a parser zod already ships, and the reviewer has replaced these by
-// hand (#677). `docs/stack.md` carries the same rule for the jobs no selector can hold.
+// Zod ships a parser for most of what a predicate here hand-rolls (#677).
 // ⚠ The report has to land on the METHOD, not on the `CallExpression`: that node starts at the
 // head of the chain, so `eslint-disable-next-line` above the `.refine` suppresses nothing and
 // the directive itself then warns as unused.
@@ -227,7 +226,7 @@ export default [
     // A `test-support/` spec matches the block below as well, and flat config hands a
     // doubly-matched file that block's options whole — so the two never stack, and this scope
     // is what would still ban the URL form in one if that block ever went.
-    files: ['src/test-support/**/*.ts', 'scripts/**/*.mjs'],
+    files: ['src/test-support/**/*.{ts,tsx}', 'scripts/**/*.mjs'],
     rules: {
       'no-restricted-syntax': ['error', NO_URL_FROM_IMPORT_META, NO_ZOD_REFINE],
     },

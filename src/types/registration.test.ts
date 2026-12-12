@@ -28,7 +28,7 @@ describe('RegistrationSchema', () => {
     ['Agent007', 'symbols'],
     ['A1', 'symbols'],
     ['Jane @ Doe', 'symbols'],
-    // The one case that fails both checks, so it is what pins `abort` on the first.
+    // The one case that fails both checks, so it pins `abort`.
     ['9', 'symbols'],
     ['J', 'short'],
     ['  ', 'short'],
