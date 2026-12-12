@@ -57,4 +57,33 @@ describe('useWebShare', () => {
 
     expect(await captured!.share({ url: 'https://x.test/e/1' })).toBe('unavailable')
   })
+
+  // An Android WebView has no `navigator.share`, so the app's channel is the only sheet there.
+  it('hands the share to a native host, ahead of navigator.share', async () => {
+    const postMessage = vi.fn()
+    const share = vi.fn()
+
+    vi.stubGlobal('window', { SahajAtlasHost: { postMessage } })
+    vi.stubGlobal('navigator', { share })
+
+    expect(renderToStaticMarkup(<Probe />)).toContain('can-share')
+    expect(await captured!.share({ title: 't', url: 'https://x.test/e/1' })).toBe('shared')
+    expect(postMessage).toHaveBeenCalledExactlyOnceWith(
+      '{"type":"share","url":"https://x.test/e/1","title":"t"}',
+    )
+    expect(share).not.toHaveBeenCalled()
+  })
+
+  it('reports unavailable when the native bridge throws, so the targets open', async () => {
+    vi.stubGlobal('window', {
+      SahajAtlasHost: {
+        postMessage: () => {
+          throw new Error('bridge gone')
+        },
+      },
+    })
+    renderToStaticMarkup(<Probe />)
+
+    expect(await captured!.share({ url: 'https://x.test/e/1' })).toBe('unavailable')
+  })
 })

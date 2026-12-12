@@ -1,5 +1,7 @@
 import { useCallback } from 'react'
 
+import { nativeHost, postToNativeHost } from '@/config/native-host'
+
 // This is the payload the native share sheet accepts.
 // It is the subset of the DOM `ShareData` type this app populates: an event title and its canonical URL.
 export type WebShareData = {
@@ -28,14 +30,26 @@ export type WebShareOutcome = 'shared' | 'dismissed' | 'unavailable'
  *
  * `share` opens the native OS sheet and resolves to a `WebShareOutcome`. It never rejects:
  * a failure is a fallback signal, not an error to surface.
+ *
+ * ⚠ **Inside a native app's WebView, the app's own sheet wins** (`config/native-host.ts`): an
+ * Android WebView has no `navigator.share` at all. The app opens its sheet after the message, so
+ * no outcome comes back: a delivered message reads as `shared`.
  */
 export function useWebShare(): {
   canShare: boolean
   share: (data: WebShareData) => Promise<WebShareOutcome>
 } {
-  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  const canShare =
+    nativeHost() !== undefined ||
+    (typeof navigator !== 'undefined' && typeof navigator.share === 'function')
 
   const share = useCallback(async (data: WebShareData): Promise<WebShareOutcome> => {
+    if (nativeHost()) {
+      return postToNativeHost({ type: 'share', url: data.url, title: data.title })
+        ? 'shared'
+        : 'unavailable'
+    }
+
     if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
       return 'unavailable'
     }

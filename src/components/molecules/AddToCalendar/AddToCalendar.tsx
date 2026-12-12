@@ -14,6 +14,7 @@ import {
   icsFileName,
 } from '@/lib/ics'
 import { saveBlob } from '@/lib/download'
+import { nativeHost } from '@/config/native-host'
 
 export type AddToCalendarProps = {
   /** Everything the export needs. The caller builds it from the FULL event doc.
@@ -75,11 +76,15 @@ function downloadEventIcs(event: IcsEventInput) {
  * now (#368) — but the escape hatch for every other client (Thunderbird, Proton, desktop
  * Outlook), so its row says plainly that it downloads a file.
  *
+ * ⚠ **A native app's WebView gets no `.ics` row** (`config/native-host.ts`): a WebView cannot save
+ * a blob download, so the row would do nothing. Every link-out row opens outside the app and works.
+ *
  * The `Menu` atom for real menu semantics: roving focus, typeahead, and
  * Escape. `rows="stacked"` is the skin for a label over a sub-label.
  */
 export function AddToCalendar({ event }: AddToCalendarProps) {
   const { t } = useTranslation()
+  const savesFiles = nativeHost() === undefined
 
   return (
     <Menu rows="stacked">
@@ -100,9 +105,11 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
           </Menu.Item>
         ))}
 
-        <Menu.Item onSelect={() => downloadEventIcs(event)}>
-          <span>{t('event.actions.download_ics')}</span>
-        </Menu.Item>
+        {savesFiles && (
+          <Menu.Item onSelect={() => downloadEventIcs(event)}>
+            <span>{t('event.actions.download_ics')}</span>
+          </Menu.Item>
+        )}
       </Menu.Content>
     </Menu>
   )

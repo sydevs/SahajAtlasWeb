@@ -175,6 +175,7 @@ Nothing below is needed to get a working embed. Reach for it when you want more:
 - [Parameters](#parameters)
 - [Sizing the element](#sizing-the-element)
 - [Embedding in an iframe](#embedding-in-an-iframe)
+- [In a mobile app](#in-a-mobile-app)
 - [The URL](#the-url)
 - [Metadata for your page's `<head>`](#metadata-for-your-pages-head)
 - [Content-Security-Policy](#content-security-policy)
@@ -638,7 +639,8 @@ overlay on load: it opens inline, on its route, and the map opens only when the 
 
 **The script above is the primary way to embed the atlas.** An iframe is the supported
 alternative for platforms that will not let you add a script tag. (`sahajatlas.com` itself is not
-a destination — it exists to host these assets and to be framed.)
+a destination for websites — it exists to host these assets and to be framed. A mobile app is the
+one host that opens it directly: see [In a mobile app](#in-a-mobile-app).)
 
 ```html
 <iframe
@@ -683,6 +685,62 @@ inside a frame would only cover the frame. ⚠ **That new tab currently goes to
 `wemeditate.com/map`**, a different organisation's site — per-region canonical ownership will
 replace it with the owner's own domain. ⚠ Today that link lands on the map's home page rather
 than the exact route the visitor was on. It will carry the route once the canonical work lands.
+
+## In a mobile app
+
+**An app opens the full map itself, in its own WebView, as the top-level page** — no script tag
+and no frame. Opened directly, `sahajatlas.com` is the map-first view: the map fills the screen and
+the panel sits over it, as "Expand map" shows it on a website. The We Meditate app is the one such
+host today.
+
+```
+https://sahajatlas.com/search?center=-0.1276,51.5072&bbox=-0.51,51.28,0.33,51.69&q=London%2C+United+Kingdom&cc=GB&key=YOUR_KEY&theme=light
+```
+
+**These parameters are a stable contract.** An installed app keeps sending the URL it shipped with
+until its user updates, so every parameter below keeps its meaning, and a change to one is a
+breaking change under the same rules as the script's.
+
+| Parameter        | What it does                                                                                                                                                                                                                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/search` (path) | The distance-ranked list of classes around a place, with the map framed on it. Online classes are included, and an empty result offers classes farther away.                                                                                                                                  |
+| `center`         | `longitude,latitude` — the point the list is ranked from and the map centres on. Out-of-range or malformed values are ignored, and the list ranks from the map's own centre instead.                                                                                                          |
+| `bbox`           | `west,south,east,north` — the area to frame, so a city and a country zoom differently. Without it the map zooms to a fixed distance around `center`.                                                                                                                                          |
+| `q`              | Display only: the place's name in the search field and the results heading. Nothing is queried from it.                                                                                                                                                                                       |
+| `cc`             | The place's ISO 3166-1 alpha-2 country, any case. Classes across a border stop ranking ahead of nearer domestic ones, and a country with no classes offers its own national website. The atlas cannot work this out itself: a country with no classes has nothing to match the point against. |
+| `key`            | Your published SahajCloud client key, as on the script. Omitted, the page falls back to its own default key, and your app's traffic is not told apart from anyone else's.                                                                                                                     |
+| `theme`          | `light` or `dark` forces the colour scheme. Omitted, the page follows the phone's dark-mode setting, live — wrong for an app that has only one scheme.                                                                                                                                        |
+
+There is no `locale`: the page follows the phone's own language, then English. `?locale=` still
+works if your app has a language setting of its own.
+
+**Opening a WebView on the page is not all an app has to do.** A browser does four things a
+WebView leaves to the app:
+
+- **Links to other sites.** Directions, the calendar services and an organiser's own site open in
+  a new tab on a website. Send any navigation away from `sahajatlas.com` to the system browser.
+- **`tel:`, `mailto:` and `webcal:`.** Hand them to the operating system. A WebView drops them.
+- **The location button.** The map's "find my location" asks the browser for the position. On
+  Android the WebView refuses it silently unless the app answers the geolocation prompt — grant it
+  when the app holds location permission. iOS asks the visitor itself.
+- **Back.** The widget writes each view to the page's history, so step the WebView back first,
+  and leave the screen only when it has nowhere left to go.
+
+### The `SahajAtlasHost` channel
+
+**An app announces itself by injecting a JavaScript channel named `SahajAtlasHost`** — with
+webview_flutter, `addJavaScriptChannel('SahajAtlasHost', …)`; natively, a script message handler
+or a JavaScript interface by that name that exposes `postMessage(string)`. Its presence alone tells
+the widget it is inside an app, and changes two things:
+
+- **Share goes to the app.** The widget posts `{"type":"share","url":"…","title":"…"}` as one JSON
+  string, and the app opens the device's own share sheet. An Android WebView has no Web Share API,
+  so without the channel Share falls back to the networks and Copy link.
+- **"Add to calendar" offers no "Download .ics file" row.** A WebView cannot save a file the page
+  builds, so the row would do nothing. Every other row opens outside the app and still works.
+
+`title` may be missing. Ignore a `type` you do not know: new message types may be added, and a
+shipped one never changes shape.
 
 ## The URL
 
