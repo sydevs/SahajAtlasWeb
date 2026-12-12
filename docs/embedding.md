@@ -667,8 +667,9 @@ Five things about that snippet are load-bearing:
   operating system handles rather than a page, in the frame rather than a new tab, so
   `allow-popups` has nothing to do with it — and a sandbox is entitled to refuse a protocol
   handler regardless. Include **`allow-downloads`** too, for the
-  **last** row alone: it builds an `.ics` file in the browser and hands it over as a download,
-  which a sandbox without that flag refuses — the row does nothing a visitor can see. Add
+  **last** row and the QR poster's Download: each builds a file in the browser and hands it over as
+  a download, which a sandbox without that flag refuses — the control does nothing a visitor can
+  see. Add
   **`allow-same-origin`** as well if you want the widget to remember, for the session, that a
   visitor dismissed its guessed town, since a sandbox gives the frame an opaque origin, which
   makes storage throw. (A sandbox does
@@ -728,16 +729,22 @@ WebView leaves to the app:
 
 ### The `SahajAtlasHost` channel
 
-**An app announces itself by injecting a JavaScript channel named `SahajAtlasHost`** — with
-webview_flutter, `addJavaScriptChannel('SahajAtlasHost', …)`; natively, a script message handler
-or a JavaScript interface by that name that exposes `postMessage(string)`. Its presence alone tells
-the widget it is inside an app, and changes two things:
+**An app announces itself with a JavaScript object, `window.SahajAtlasHost`, exposing
+`postMessage(string)`, injected before the page's scripts run.** webview_flutter's
+`addJavaScriptChannel('SahajAtlasHost', …)` does exactly that, and so does an Android
+`addJavascriptInterface` by that name. ⚠ A bare iOS `WKScriptMessageHandler` lives at
+`window.webkit.messageHandlers.SahajAtlasHost`, where the widget does not look: add a document-start
+user script, `window.SahajAtlasHost = webkit.messageHandlers.SahajAtlasHost`. Its presence alone
+tells the widget it is inside an app, and changes two things:
 
-- **Share goes to the app.** The widget posts `{"type":"share","url":"…","title":"…"}` as one JSON
-  string, and the app opens the device's own share sheet. An Android WebView has no Web Share API,
-  so without the channel Share falls back to the networks and Copy link.
-- **"Add to calendar" offers no "Download .ics file" row.** A WebView cannot save a file the page
-  builds, so the row would do nothing. Every other row opens outside the app and still works.
+- **Share goes to the app**, which must handle it. The widget posts
+  `{"type":"share","url":"…","title":"…"}` as one JSON string and expects the app to open the
+  device's own share sheet: nothing else is offered once the message is delivered. An Android
+  WebView has no Web Share API, so without the channel Share falls back to the networks and Copy
+  link.
+- **No file downloads are offered**: neither "Add to calendar"'s "Download .ics file" row nor the
+  QR poster's Download. A WebView cannot save a file the page builds, so each would do nothing.
+  The other calendar rows open outside the app and still work.
 
 `title` may be missing. Ignore a `type` you do not know: new message types may be added, and a
 shipped one never changes shape.

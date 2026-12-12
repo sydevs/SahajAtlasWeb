@@ -915,7 +915,8 @@ no-referrer`.
   WebView opening `sahajatlas.com/search` with `center`, `bbox`, `q`, `cc`, `key` and `theme` gets
   the map-first view, and those parameters are now a documented, stable contract. An app that
   injects a `SahajAtlasHost` JavaScript channel gets Share as a message to it, for the device's own
-  sheet, and no "Download .ics file" row, which a WebView cannot save. Nothing changes on a website.
+  sheet, and no file downloads (the "Download .ics file" row, the QR poster's Download), which a
+  WebView cannot save. Nothing changes on a website.
   See [In a mobile app](docs/embedding.md#in-a-mobile-app).
 - **`base`, the path of the page a `routing=path` embed is on.** ([#666]) `routing=path&base=/classes`
   makes `/classes/gb/london` the route `/gb/london`. Each page names its own, so a page under a
