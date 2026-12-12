@@ -1114,10 +1114,11 @@ that**: the widest edit in the tree, exhaustively through the real composition, 
 ceiling of 30 — no headroom, so the next spec the widest edit selects trips it, and the answer is
 to time the hook and ratchet, never to drop a spec. ⚠ **A spec reading a repo file is not that
 spec**, and this file said it was until #624. The widest edit is `src/hooks/use-locale.ts` at 30;
-`src/test-support/repo-source.ts`, which every `readRepoSource` adopter names, sits at 24, and
-the two selections are **disjoint** — measured, zero overlap — so an adopter grows the reader's
-width and leaves the ceiling untouched. ⚠ **The reader's 24 is the figure that rots**, since it
-grows per adopter and nothing asserts it; the pin holds the 30. ⚠ **Two PRs can trip it
+`src/test-support/repo-source.ts`, which every `readRepoSource` adopter names, sits at 27 — #677's
+`scripts/eslint-config.test.ts` took it from 26, and the two adopters before that went unrecorded
+while this said 24 — and the two selections are **disjoint** — measured, zero overlap — so an
+adopter grows the reader's width and leaves the ceiling untouched. ⚠ **The reader's 27 is the
+figure that rots**, since it grows per adopter and nothing asserts it; the pin holds the 30. ⚠ **Two PRs can trip it
 without either one doing so alone**: #322's `mobile-zoom.test.ts` and #324's `attribution.test.ts`
 each took a slot, and the pin went red on the merge rather than on either branch, as #556's
 `use-locate.test.tsx` and #555's `shared.search-pick.test.tsx` did again — each side measured 24,
