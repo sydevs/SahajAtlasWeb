@@ -156,7 +156,13 @@ export function EventFacts({
         : where.named
           ? {
               // The building and the room lead; the whole address fades under them, and copies.
-              text: where.named.map((named, index) => <div key={index}>{named}</div>),
+              // Only these two are translatable copy, so the faded address below carries no
+              // `lang`: its town is localised and its country is named in the language read.
+              text: where.named.map((named, index) => (
+                <div key={index} lang={where.lang}>
+                  {named}
+                </div>
+              )),
               stacked: where.named.length > 1,
               subtext: preview ? placeLine : <CopyAddress shown={placeLine} value={placeLine} />,
             }

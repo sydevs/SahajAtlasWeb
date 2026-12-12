@@ -55,7 +55,12 @@ const render = (step: ListingStep, translationFallback: string | null) =>
     <MemoryRouter>
       <QueryClientProvider client={new QueryClient()}>
         <EventSubmissionForm
-          context={{ path: '/add', pageUrl: 'https://host.example', locale: 'en' }}
+          context={{
+            path: '/add',
+            pageUrl: 'https://host.example',
+            locale: 'en',
+            userAgent: 'Spec/1.0',
+          }}
           correction={{ event: { ...mockEvent, translationFallback }, baseDraft: draft }}
           draft={draft}
           listing={previewEvent(draft, { path: '/add', title: '' })}

@@ -20,13 +20,17 @@ import { formatDate, formatTimeRange, formatWeekday, sameWallClock, zoneCity } f
 /** This is what the formatting layer reads on top of the resolver input: the address and
  *  region refs that feed the where and origin strings, when the surface has them. */
 export type DisplayableEvent = DisplayEventLike & {
+  /** The language a not-offered read answered in, which the translatable place parts carry. */
+  translationFallback?: string | null
   address?: EventAddress | null
   region?: RegionRef | null
   ancestry?: readonly PlaceAncestor[] | null
 }
 
 /** The class page's address: what a visitor looks for at the door leads, the rest fades below. */
-export type PageAddress = { named: string[] } | { named?: undefined; street: string; rest: string }
+export type PageAddress =
+  /** `lang` is the language the building and the room came back in, where that is not the one read. */
+  { named: string[]; lang?: string } | { named?: undefined; street: string; rest: string }
 
 export type EventDisplayStrings = {
   /** The raw resolved state, for surfaces that need more than strings. */
@@ -307,7 +311,7 @@ export function useEventDisplay(
       !pageParts || approximate
         ? null
         : named.length
-          ? { named }
+          ? { named, lang: event.translationFallback ?? undefined }
           : street
             ? { street, rest: rest.join(', ') }
             : null
