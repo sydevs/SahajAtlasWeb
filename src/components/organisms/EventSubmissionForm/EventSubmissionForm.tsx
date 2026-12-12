@@ -332,6 +332,7 @@ export function EventSubmissionForm({
         {step === 'details' && (
           <DetailsStep
             checks={checks}
+            copyOffered={!correction?.event.translationFallback}
             correction={Boolean(correction)}
             draft={draft}
             errors={errors}

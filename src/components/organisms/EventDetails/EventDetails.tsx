@@ -81,6 +81,11 @@ export function EventDetails({
   // There, with a page's width to read across, the facts and the description take the larger,
   // detailed treatment.
   const detailed = aside
+  const prose = clsx(
+    'normal-nums',
+    // ⚠ `text-lg` is a title size and carries a 600 weight; prose takes it back to 400.
+    detailed ? 'gap-3 text-lg leading-normal font-normal' : 'gap-2 text-sm leading-snug',
+  )
   // Beside the map the page has room for the share targets themselves, so Share leaves the
   // action row for them, and the way to report details that are wrong follows.
   const actions = (
@@ -131,23 +136,27 @@ export function EventDetails({
         </>
       )}
 
-      {/* About — host-authored prose always sits below the facts and actions. */}
-      {descriptionHtml && (
-        <div className="flex flex-col gap-2">
-          <h2 className={detailed ? 'text-xl font-semibold' : 'text-base font-semibold'}>
-            {t('event.display.about')}
-          </h2>
+      {/* About — host-authored prose always sits below the facts and actions. A class whose
+          organisers wrote none is described in general terms, in the reader's language. */}
+      <div className="flex flex-col gap-2">
+        <h2 className={detailed ? 'text-xl font-semibold' : 'text-base font-semibold'}>
+          {t('event.display.about')}
+        </h2>
+        {/* The title above is the auto-title, in this language; the description is the original. */}
+        {event.translationFallback && (
+          <p className={clsx('text-gray-11', prose)}>{t('event.display.not_offered')}</p>
+        )}
+        {descriptionHtml ? (
           <div
             dangerouslySetInnerHTML={{ __html: sanitizeDescription(descriptionHtml) }}
             // `colored-links` carries the host-prose treatment, wrapping included.
-            className={clsx(
-              'flex flex-col colored-links normal-nums',
-              // ⚠ `text-lg` is a title size and carries a 600 weight; prose takes it back to 400.
-              detailed ? 'gap-3 text-lg leading-normal font-normal' : 'gap-2 text-sm leading-snug',
-            )}
+            className={clsx('flex flex-col colored-links', prose)}
+            lang={event.translationFallback ?? undefined}
           />
-        </div>
-      )}
+        ) : (
+          <p className={prose}>{t('event.display.generic_description')}</p>
+        )}
+      </div>
 
       <ImageGallery images={event.images} />
 

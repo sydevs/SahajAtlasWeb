@@ -85,6 +85,21 @@ export const Default: Story = () => (
       <Panel event={{ ...mockEvent, id: 110, verificationStage: 'unverified' }} />
     </StorySection>
 
+    <StorySection
+      description="A class held only in German, read in English: SahajCloud names it with the auto-title, and About says it is not offered in English before its description, marked German. With no description of its own, a class is described in general terms."
+      title="Not offered in this language"
+    >
+      <Panel
+        event={{
+          ...mockEvent,
+          id: 111,
+          languages: ['de'],
+          description: null,
+          translationFallback: 'de',
+        }}
+      />
+    </StorySection>
+
     <StorySection description="A bounded course before its first session." title="Course">
       <Panel event={mockEventCourse} />
     </StorySection>

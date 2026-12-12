@@ -313,6 +313,10 @@ export const EventDocSchema = z.object({
   // rows, so a non-http value dropping to null costs those rows and not the
   // whole event read. Absent for an unpublished class, and on every list read.
   calendarFeedUrl: SafeUrlSchema,
+  // The language the copy came back in where the class is not offered in the one read: the
+  // page says so and marks the description's language. Absent, as on a live-preview proposal,
+  // the class is taken as offered.
+  translationFallback: z.string().nullish().catch(null),
 } satisfies PartialZodShape<CmsEvent>)
 export type EventDoc = z.infer<typeof EventDocSchema>
 

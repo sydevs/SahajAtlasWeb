@@ -272,3 +272,31 @@ describe('EventFacts — one fact, and a preview', () => {
     expect(preview).toContain(street)
   })
 })
+
+describe('EventFacts — the language the place names came back in', () => {
+  const VENUE = 'Gemeindehaus'
+  const SAAL = 'Saal B'
+  const notOffered = {
+    ...mockEvent,
+    address: { ...mockEvent.address, venueName: VENUE, room: SAAL },
+    translationFallback: 'de',
+  }
+
+  it('marks the building and the room, and nothing else on the line', () => {
+    const html = renderToStaticMarkup(<Facts event={notOffered} />)
+
+    expect(html).toContain(`<div lang="de">${VENUE}</div>`)
+    expect(html).toContain(`<div lang="de">${SAAL}</div>`)
+    // The faded address under them is the street, town, state and country: not translatable copy.
+    expect(html.match(/lang="de"/g)).toHaveLength(2)
+  })
+
+  it('marks neither where the class is held in the language read', () => {
+    const html = renderToStaticMarkup(
+      <Facts event={{ ...notOffered, translationFallback: null }} />,
+    )
+
+    expect(html).toContain(`<div>${VENUE}</div>`)
+    expect(html).not.toContain('lang=')
+  })
+})

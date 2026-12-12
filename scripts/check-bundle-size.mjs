@@ -99,6 +99,11 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
+//   358/359  354.7/355.7  #669  the event page's not-offered note and the C1 description in
+//                           the English boot resource, over
+//                           #668's per-locale feed: together +0.3/+0.2 KiB over `main` at
+//                           #653, by CI's Node, where standalone was 0.3 spare and embed 0.2.
+//                           Each keeps 1.0 KiB spare
 //   357/358  354.4/355.5  #653  the Sentry gap re-measured at the 15 chunks both graphs
 //                           emit, +0.7/+0.6 on their shipped figures. Both budgets hold:
 //                           standalone keeps 0.3 KiB spare, embed 0.2
@@ -187,9 +192,9 @@ import { annotate, report } from './_ci-output.mjs'
 // glyphs cost less than the hand-drawn path data they replaced. A swap that
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
-  standalone: 357,
+  standalone: 358,
   loader: 3.6,
-  embed: 358,
+  embed: 359,
 }
 
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph,

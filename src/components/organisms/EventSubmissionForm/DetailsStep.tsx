@@ -33,6 +33,7 @@ export function DetailsStep({
   errors = {},
   languageOptions,
   correction,
+  copyOffered = true,
   checks,
   onChange,
 }: StepProps &
@@ -41,6 +42,11 @@ export function DetailsStep({
     languageOptions: string[]
     /** A correction can rename the class, and a blank name keeps the published one. */
     correction: boolean
+    /**
+     * Whether the class is held in the sender's language. Where it is not, its name here is the
+     * auto-title and its description another language's, so a correction offers neither.
+     */
+    copyOffered?: boolean
   }) {
   const { t } = useTranslation()
   const { languageLabel } = useLocale()
@@ -64,21 +70,23 @@ export function DetailsStep({
     <div className="flex flex-col gap-5">
       <p className="text-sm text-gray-11">{t('submit.details.intro')}</p>
 
-      <DraftField
-        optional
-        checks={checks}
-        draft={draft}
-        field="description"
-        label={t('submit.about.description_label')}
-        textarea={{
-          maxLength: userSubmissionValueMax('message'),
-          placeholder: t('submit.about.description_placeholder'),
-          rows: 4,
-        }}
-        onChange={onChange}
-      />
+      {copyOffered && (
+        <DraftField
+          optional
+          checks={checks}
+          draft={draft}
+          field="description"
+          label={t('submit.about.description_label')}
+          textarea={{
+            maxLength: userSubmissionValueMax('message'),
+            placeholder: t('submit.about.description_placeholder'),
+            rows: 4,
+          }}
+          onChange={onChange}
+        />
+      )}
 
-      {correction && (
+      {correction && copyOffered && (
         <DraftField
           optional
           checks={checks}
