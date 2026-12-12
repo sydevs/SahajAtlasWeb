@@ -911,7 +911,7 @@ no-referrer`.
 
 ### Added
 
-- **A mobile app can open the full map itself, and the widget answers to it.** ([#PRNUM]) An app's
+- **A mobile app can open the full map itself, and the widget answers to it.** ([#679]) An app's
   WebView opening `sahajatlas.com/search` with `center`, `bbox`, `q`, `cc`, `key` and `theme` gets
   the map-first view, and those parameters are now a documented, stable contract. An app that
   injects a `SahajAtlasHost` JavaScript channel gets Share as a message to it, for the device's own
@@ -2085,3 +2085,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#662]: https://github.com/sydevs/SahajAtlasWeb/pull/662
 [#666]: https://github.com/sydevs/SahajAtlasWeb/pull/666
 [#669]: https://github.com/sydevs/SahajAtlasWeb/pull/669
+[#679]: https://github.com/sydevs/SahajAtlasWeb/pull/679
