@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { QrPoster } from './QrPoster'
 
+import { DEFAULT_WIDGET_MODE, WidgetModeContext } from '@/config/mode'
+
 // Mock the i18n boundary, so each string renders as its key (node lane, no jsdom; see
 // docs/testing.md).
 vi.mock('react-i18next', () => ({
@@ -48,6 +50,24 @@ describe('QrPoster, opened', () => {
 
   it('offers no download in a native app’s WebView, which cannot save one', () => {
     vi.stubGlobal('window', { SahajAtlasHost: { postMessage: () => undefined } })
+
+    const html = renderToStaticMarkup(
+      <WidgetModeContext.Provider value={{ ...DEFAULT_WIDGET_MODE, standalone: true }}>
+        <QrPoster
+          initial={{ status: 'ready', matrix: MATRIX }}
+          label="Evening Meditation"
+          url={URL}
+        />
+      </WidgetModeContext.Provider>,
+    )
+
+    expect(html).toContain('share.qr_hint')
+    expect(html).not.toContain('share.qr_download')
+  })
+
+  it('keeps the download in an embed, where a host script may hold that global', () => {
+    vi.stubGlobal('window', { SahajAtlasHost: { postMessage: () => undefined } })
+
     const html = renderToStaticMarkup(
       <QrPoster
         initial={{ status: 'ready', matrix: MATRIX }}
@@ -56,8 +76,7 @@ describe('QrPoster, opened', () => {
       />,
     )
 
-    expect(html).toContain('share.qr_hint')
-    expect(html).not.toContain('share.qr_download')
+    expect(html).toContain('share.qr_download')
   })
 
   it('says the code failed instead of drawing a broken one', () => {

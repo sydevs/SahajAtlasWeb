@@ -8,6 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AddToCalendar } from './AddToCalendar'
 
+import { DEFAULT_WIDGET_MODE, WidgetModeContext } from '@/config/mode'
+
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
@@ -35,14 +37,20 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-async function openMenu() {
+async function openMenu({ standalone = false } = {}) {
   const container = document.createElement('div')
 
   document.body.append(container)
   const root = createRoot(container)
 
   unmount = () => root.unmount()
-  await act(async () => root.render(<AddToCalendar event={event} />))
+  await act(async () =>
+    root.render(
+      <WidgetModeContext.Provider value={{ ...DEFAULT_WIDGET_MODE, standalone }}>
+        <AddToCalendar event={event} />
+      </WidgetModeContext.Provider>,
+    ),
+  )
   const trigger = document.querySelector('[aria-haspopup="menu"]')!
 
   await act(async () => {
@@ -60,9 +68,15 @@ describe('AddToCalendar — the .ics row', () => {
   it('is left out in a native app’s WebView', async () => {
     Reflect.set(window, 'SahajAtlasHost', { postMessage: () => undefined })
 
-    const rows = await openMenu()
+    const rows = await openMenu({ standalone: true })
 
     expect(rows).not.toContain('event.actions.download_ics')
     expect(rows).toContain('Outlook.com')
+  })
+
+  it('stays in an embed, where a host script may hold that global', async () => {
+    Reflect.set(window, 'SahajAtlasHost', { postMessage: () => undefined })
+
+    expect(await openMenu()).toContain('event.actions.download_ics')
   })
 })

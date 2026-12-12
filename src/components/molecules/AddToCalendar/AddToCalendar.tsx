@@ -13,8 +13,8 @@ import {
   buildYahooCalendarUrl,
   icsFileName,
 } from '@/lib/ics'
-import { inNativeHost } from '@/lib/native-host'
 import { saveBlob } from '@/lib/download'
+import { useInNativeHost } from '@/hooks/use-native-host'
 
 export type AddToCalendarProps = {
   /** Everything the export needs. The caller builds it from the FULL event doc.
@@ -81,6 +81,7 @@ function downloadEventIcs(event: IcsEventInput) {
  */
 export function AddToCalendar({ event }: AddToCalendarProps) {
   const { t } = useTranslation()
+  const inApp = useInNativeHost()
 
   return (
     <Menu rows="stacked">
@@ -101,7 +102,7 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
           </Menu.Item>
         ))}
 
-        {!inNativeHost() && (
+        {!inApp && (
           <Menu.Item onSelect={() => downloadEventIcs(event)}>
             <span>{t('event.actions.download_ics')}</span>
           </Menu.Item>

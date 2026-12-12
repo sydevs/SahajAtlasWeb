@@ -734,7 +734,9 @@ WebView leaves to the app:
 `addJavaScriptChannel('SahajAtlasHost', …)` does exactly that, and so does an Android
 `addJavascriptInterface` by that name. ⚠ A bare iOS `WKScriptMessageHandler` lives at
 `window.webkit.messageHandlers.SahajAtlasHost`, where the widget does not look: add a document-start
-user script, `window.SahajAtlasHost = webkit.messageHandlers.SahajAtlasHost`. Its presence alone
+user script, `window.SahajAtlasHost = webkit.messageHandlers.SahajAtlasHost`. ⚠ **The widget
+looks for the channel on its own page alone**, the URL above: a script embed runs in your page's
+`window`, so a global of that name there is yours and is ignored. Its presence alone
 tells the widget it is inside an app, and changes two things:
 
 - **Share goes to the app**, which must handle it. The widget posts

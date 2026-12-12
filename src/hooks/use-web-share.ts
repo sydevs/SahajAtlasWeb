@@ -1,6 +1,8 @@
 import { useCallback } from 'react'
 
-import { inNativeHost, postToNativeHost } from '@/lib/native-host'
+import { useInNativeHost } from './use-native-host'
+
+import { postToNativeHost } from '@/lib/native-host'
 
 // This is the payload the native share sheet accepts.
 // It is the subset of the DOM `ShareData` type this app populates: an event title and its canonical URL.
@@ -33,33 +35,37 @@ export function useWebShare(): {
   canShare: boolean
   share: (data: WebShareData) => Promise<WebShareOutcome>
 } {
+  const inApp = useInNativeHost()
   const canShare =
-    inNativeHost() || (typeof navigator !== 'undefined' && typeof navigator.share === 'function')
+    inApp || (typeof navigator !== 'undefined' && typeof navigator.share === 'function')
 
-  const share = useCallback(async (data: WebShareData): Promise<WebShareOutcome> => {
-    if (inNativeHost()) {
-      return postToNativeHost({ type: 'share', url: data.url, title: data.title })
-        ? 'shared'
-        : 'unavailable'
-    }
+  const share = useCallback(
+    async (data: WebShareData): Promise<WebShareOutcome> => {
+      if (inApp) {
+        return postToNativeHost({ type: 'share', url: data.url, title: data.title })
+          ? 'shared'
+          : 'unavailable'
+      }
 
-    if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
-      return 'unavailable'
-    }
+      if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+        return 'unavailable'
+      }
 
-    try {
-      await navigator.share(data)
+      try {
+        await navigator.share(data)
 
-      return 'shared'
-    } catch (error) {
-      // ⚠ Closing the macOS sheet rejects with `AbortError`. Treating that as a failure
-      // replaced the working Share button with the fallback targets the moment the viewer
-      // closed the sheet.
-      return error instanceof DOMException && error.name === 'AbortError'
-        ? 'dismissed'
-        : 'unavailable'
-    }
-  }, [])
+        return 'shared'
+      } catch (error) {
+        // ⚠ Closing the macOS sheet rejects with `AbortError`. Treating that as a failure
+        // replaced the working Share button with the fallback targets the moment the viewer
+        // closed the sheet.
+        return error instanceof DOMException && error.name === 'AbortError'
+          ? 'dismissed'
+          : 'unavailable'
+      }
+    },
+    [inApp],
+  )
 
   return { canShare, share }
 }
