@@ -32,6 +32,18 @@ const NO_URL_FROM_IMPORT_META = {
     'Read a repo file with readRepoSource (src/test-support/repo-source.ts), or, in a .mjs that cannot import it, dirname(fileURLToPath(import.meta.url)) (#302).',
 }
 
+// A predicate re-implements a parser zod already ships, and the reviewer has replaced these by
+// hand (#677). `docs/stack.md` carries the same rule for the jobs no selector can hold.
+// ⚠ The report has to land on the METHOD, not on the `CallExpression`: that node starts at the
+// head of the chain, so `eslint-disable-next-line` above the `.refine` suppresses nothing and
+// the directive itself then warns as unused.
+const NO_ZOD_REFINE = {
+  selector:
+    'CallExpression > MemberExpression.callee > Identifier.property[name=/^(refine|superRefine)$/]',
+  message:
+    'Try a zod built-in first — .regex(), .min(), z.email(), z.url(), z.iso.date(). Where none fits, disable this line with the reason after `--` (docs/stack.md).',
+}
+
 export default [
   {
     ignores: [
@@ -185,11 +197,12 @@ export default [
     // `motion` is refused beside it: each `motion.*` bundles every feature framer-motion has,
     // which no size budget notices at 17.5 KiB gz, where `m.*` draws the ones
     // `src/providers.tsx` loads.
-    files: ['src/**/*.tsx'],
-    ignores: ['**/*.{test,spec}.tsx', 'src/test-support/**'],
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.{test,spec}.{ts,tsx}', 'src/test-support/**'],
     rules: {
       'no-restricted-syntax': [
         'error',
+        NO_ZOD_REFINE,
         {
           selector: 'Literal[value="popLayout"]',
           message:
@@ -216,7 +229,7 @@ export default [
     // is what would still ban the URL form in one if that block ever went.
     files: ['src/test-support/**/*.ts', 'scripts/**/*.mjs'],
     rules: {
-      'no-restricted-syntax': ['error', NO_URL_FROM_IMPORT_META],
+      'no-restricted-syntax': ['error', NO_URL_FROM_IMPORT_META, NO_ZOD_REFINE],
     },
   },
   {
@@ -229,6 +242,7 @@ export default [
       'no-restricted-syntax': [
         'error',
         NO_URL_FROM_IMPORT_META,
+        NO_ZOD_REFINE,
         {
           // Shape-specific, not a ban on `import.meta.url` itself: `src/lib/shadow-patches.test.ts`
           // resolves into `node_modules` with `createRequire(import.meta.url)`, which no
