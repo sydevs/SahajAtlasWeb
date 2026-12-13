@@ -9,9 +9,9 @@ import { clientQuery, regionsQuery } from '@/config/api'
 import { regionRoute } from '@/config/api/fetch'
 import { useApproxLocation } from '@/config/store'
 import {
+  homeRegionOf,
   isCanonicalPath,
   nearestKnownRegion,
-  safePath,
   searchPath,
   slugPlaceName,
 } from '@/lib/shape'
@@ -99,11 +99,10 @@ export const useRecoveryOffer = (): RecoveryOffer => {
       }
 
       // Rung 2: the host's home region.
-      // This narrows once, not twice.
       // `!== '/'` because the root is rung 4's job.
       // `!== location.pathname` because a France-scoped embed whose France listing has emptied would otherwise answer "nothing here" with a link back to the page you are already looking at.
       const home = typeof client?.region === 'object' ? client.region : undefined
-      const homePath = home ? safePath(home.webPath) : undefined
+      const homePath = homeRegionOf(client)
 
       if (home && homePath && homePath !== '/' && !isCanonicalPath(location.pathname, homePath)) {
         // The client's copy of its region carries no `isoCode`; the tree's names a country.

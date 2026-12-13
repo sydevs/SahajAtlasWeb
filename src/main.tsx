@@ -2,10 +2,10 @@ import type { PaletteRoles } from './config/theme/palette'
 
 import ReactDOM from 'react-dom/client'
 import { ready } from '@payloadcms/live-preview'
-import { BrowserRouter } from 'react-router'
 
 import { RoutingContext } from './config/routing'
 import App from './App.tsx'
+import AtlasRouter from './router'
 import atlasAuth from './config/api/auth'
 import livePreview from './config/live-preview/protocol'
 import { activateLivePreview, captureLivePreview } from './config/live-preview/boot'
@@ -60,30 +60,12 @@ bootApproxLocation(
 
 // SahajCloud live-preview boot (issue #40). Synchronous, and deliberately only half the
 // job: this stashes the token and takes it out of `location.href` before React mounts
-// (BrowserRouter snapshots window.location then), and opens nothing. `key`/`map` above are
+// (`AtlasRouter` snapshots window.location then), and opens nothing. `key`/`map` above are
 // read first, off the original URL, so the scrub cannot drop them. No-op on every other
 // page load, which is all of them.
 const livePreviewPending = captureLivePreview()
 
 const topLevel = !framed()
-
-/**
- * Where a link to this route should point, or `undefined` when there is honestly nowhere.
- *
- * **Framed, the answer is `undefined`, and that is the whole contract rather than a gap.**
- * `HrefFor` (`config/routing.tsx`) is already `((route) => string) | undefined`, and
- * `useShareUrl` reads the absent resolver as "this route is not in a URL" and renders no share
- * block at all. That is the right answer here: `sahajatlas.com` is a by-product origin nobody
- * should be sent to, and a framed build has no other URL of its own.
- *
- * ⚠ An earlier version composed against the fallback base instead, which fabricated a URL on a
- * site that does not serve it: `new URL('/gb/london', 'https://wemeditate.com/map')` resolves to
- * `https://wemeditate.com/gb/london` — the `/map` segment is dropped, and that path 404s. It
- * swapped one dead-end share URL for another while looking like a fix.
- */
-const hrefFor = topLevel
-  ? (route: string) => new URL(route, window.location.origin).toString()
-  : undefined
 
 /**
  * Mount, once whatever has to be settled first is settled.
@@ -99,7 +81,7 @@ function mount() {
   const inline = !topLevel && !livePreview.active
 
   /**
-   * `BrowserRouter`, unconditionally.
+   * One history, unconditionally: `AtlasRouter` at the root.
    *
    * An earlier draft of this file probed `history.replaceState` and fell back to a `MemoryRouter`
    * where it threw, on the belief that a sandboxed iframe refuses URL writes. **Measured in Chrome
@@ -117,14 +99,28 @@ function mount() {
   // manager's unsaved pick wins for as long as the session is open — and the map
   // follows, since `useBrandPalette` feeds `markerColors` and the layer factories.
   const root = ReactDOM.createRoot(document.getElementById('syatlas')!)
-  const render = (brand?: PaletteRoles) =>
-    root.render(
-      <RoutingContext.Provider value={hrefFor}>
-        <BrowserRouter>
-          <App standalone apiKey={atlasAuth.apiKey} brand={brand} hasMap={hasMap} inline={inline} />
-        </BrowserRouter>
-      </RoutingContext.Provider>,
+  const render = (brand?: PaletteRoles) => {
+    const app = (
+      <App standalone apiKey={atlasAuth.apiKey} brand={brand} hasMap={hasMap} inline={inline} />
     )
+
+    // The route is the pathname, read and written through the same home-view codec as every
+    // other embed (`pathShape('')`): the home region is the bare `/`, and the world list is
+    // `/world` beside it. The record is still to come, so `AppShell` adopts the home region.
+    root.render(
+      <AtlasRouter mode="path" path="/" prefix="" settled={false}>
+        {topLevel ? (
+          app
+        ) : (
+          // Framed, a link has honestly nowhere to point: `useShareUrl` reads the absent
+          // resolver as "not in a URL" and draws no share block. ⚠ Not a URL composed against
+          // a fallback base, which fabricates one on a site that does not serve it:
+          // `sahajatlas.com` is a by-product origin nobody should be sent to.
+          <RoutingContext.Provider value={undefined}>{app}</RoutingContext.Provider>
+        )}
+      </AtlasRouter>,
+    )
+  }
 
   render()
   startClientsPreview(render)
@@ -135,7 +131,7 @@ let startTranslations: (() => unknown) | undefined
 
 /**
  * A translations session's code, fetched only for one: it is no other page's payload. It may name
- * a sample class, whose path has to be in the URL before `BrowserRouter` snapshots it.
+ * a sample class, whose path has to be in the URL before `AtlasRouter` snapshots it.
  */
 async function prepareTranslationsPreview() {
   if (!livePreview.active || livePreview.scope !== 'sy-atlas-translations') return

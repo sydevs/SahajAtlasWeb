@@ -24,6 +24,7 @@ import {
   SEARCH_COUNTRY_PARAM,
   countryCodeOf,
   countryOfPath,
+  homeRegionOf,
   isoCountryCode,
   placeScopeKey,
 } from '@/lib/shape'
@@ -203,12 +204,11 @@ export function MapSearch({
   const browsed = useBrowsedCountry((s) => s.code)
   const { data: client } = useQuery({ ...clientQuery(atlasAuth.apiKey), enabled: false })
   const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
-  const home = client?.region && typeof client.region === 'object' ? client.region : null
   const country =
     countryCodeOf(countryOfPath(pathname, regions)) ??
     isoCountryCode(searchParams.get(SEARCH_COUNTRY_PARAM)) ??
     browsed ??
-    countryCodeOf(countryOfPath(home?.webPath, regions))
+    countryCodeOf(countryOfPath(homeRegionOf(client), regions))
   // The query that came back short in this place, with the rows it found there: those are listed
   // above the world's. A ref, read as each search starts, ahead of any render.
   const released = React.useRef<ReleasedScope & { rows: GeocodingFeature[] }>(undefined)

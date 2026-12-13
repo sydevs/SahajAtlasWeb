@@ -742,8 +742,9 @@ function InlineLayout() {
   const inlineBox = useInlineBox(box)
   const heading = useRef<HTMLDivElement>(null)
   const lastPath = useRef(pathname)
-  // Whether a navigation since the heading was last placed opened a view. A replace — the home
-  // redirect, a filter — opens none, but one after a push in the expanded map must not hide it.
+  // Whether a navigation since the heading was last placed opened a view. A replace — the router
+  // adopting the home region, a filter — opens none, but one after a push in the expanded map must
+  // not hide it.
   const opened = useRef(false)
   const top = boxed ? 0 : stickTop
   // Behind the expanded map the content column is hidden, so the page keeps the height it had,

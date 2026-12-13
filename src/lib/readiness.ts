@@ -45,7 +45,7 @@ export const READY_ATTR = 'data-sahaj-atlas-ready'
  * changes meaning, so a verifier meeting an older embed can tell which fields it may trust rather
  * than inferring it from what happens to be present.
  */
-export const READY_CONTRACT_VERSION = 3
+export const READY_CONTRACT_VERSION = 4
 
 /**
  * ⚠ **`undefined` leaves the key off, and that is load-bearing.** The verifier waits for

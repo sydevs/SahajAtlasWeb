@@ -70,19 +70,26 @@ export type LoaderConfig = {
   /** Where the widget's route lives. */
   routing: RoutingMode
   /**
-   * The route to open when the page's own URL does not already name one.
-   *
-   * This value comes from `resolveRoute` below, not read raw. A route already in the page's
-   * `?atlas=` always wins. That is a visitor who navigated or followed a link. Sending them
-   * elsewhere would discard where they asked to go.
+   * The script's `base`, verbatim: in path routing, the page's own path, which the widget's routes
+   * sit under (`/fr/map` serves `/fr/map/nl/amsterdam`). The widget checks it (`pageBase`), so the
+   * rule lives once, outside the bytes every host page loads. Absent, a path embed reads its prefix
+   * off the client record instead, which is deprecated.
    */
-  route?: string
+  base?: string
   /**
-   * Did that route come from the PAGE's `?atlas=`, rather than the script URL's?
+   * The script's `home` parameter, or its deprecated `atlas` alias — the embed's home view
+   * (`homeRouteFor`), fixed per embed and guarded through `resolveRoute` below rather than read
+   * raw. A route in the page's own `?atlas=` is the visitor's position, not this, and the widget
+   * reads that itself.
+   */
+  home?: string
+  /** The script still spells its home view `atlas=`, which `index.ts` warns about once. */
+  alias: boolean
+  /**
+   * Does the PAGE's own URL name a route, in `?atlas=` or an old `#!/…` link?
    *
-   * The two mean opposite things, and `route` above cannot tell them apart once resolved. A page
-   * route means a visitor followed a link, so the widget mounts **eagerly**. A script route is
-   * the host's default view, so the widget stays lazy.
+   * That is a visitor who followed a link, so the widget mounts **eagerly**. The script's default
+   * is the host's own view, so with only that the widget stays lazy.
    */
   routeFromPage: boolean
   /**
@@ -107,14 +114,11 @@ const enabled = (value: string | null): boolean => value !== 'false' && value !=
 /**
  * `path` only when asked for by name. Anything else is the default, and needs no host config.
  *
- * There is no `mount` parameter to go with it. Path routing needs to know which part of the
- * pathname belongs to the host, and which part belongs to the widget. This code cannot work
- * that out here. On a deep link, the loader sees `/map/nl/amsterdam`. It cannot tell where the
- * host's part ends, because the region tree has not loaded yet. This value is also the *same*
- * value SahajCloud uses to compose canonical URLs. A second copy on the script URL could disagree
- * with the one the canonical was built from. A canonical that names a URL that does not restore
- * the view is exactly the failure the canonical work exists to prevent. This setting comes from
- * the client record.
+ * Path routing needs to know which part of the pathname belongs to the host and which to the
+ * widget, and the loader cannot work that out: on a deep link it sees `/map/nl/amsterdam`, before
+ * the region tree has loaded. The host says it, as `base` beside this parameter
+ * (sydevs/SahajAtlasWeb#667). The host owns the page, so the host is who knows it — under a
+ * language folder, on a test copy, on a host the client record never named.
  */
 const routingMode = (value: string | null): RoutingMode => (value === 'path' ? 'path' : 'query')
 
@@ -125,14 +129,12 @@ const filterLayout = (value: string | null): FilterLayout => (value === 'panel' 
 const text = (value: string | null): string | undefined => value || undefined
 
 /**
- * Where the widget should open: the page's own route if it has one, otherwise the embed's
- * default.
+ * The script's home view, and whether the page names a route of its own.
  *
- * The precedence is the whole point. `?atlas=` on the **page** URL means a visitor deep-linked,
- * navigated, or followed a shared link, so it always wins. `atlas=` on the **script** URL is the
- * host saying "when nobody asked for anything in particular, start here". That is the same thing
- * the old `base-path` attribute meant. It is now expressed in the route's own vocabulary,
- * instead of as a second name for the same idea.
+ * `?atlas=` on the **page** URL means a visitor deep-linked, navigated, or followed a shared link.
+ * It says where the visitor is, never what the home view is, and the widget reads it off the page
+ * itself. `home=` on the **script** URL is the host saying "the bare page shows this". `atlas=` on
+ * the script is the deprecated alias for it, and `home` wins when both are present.
  *
  * Both sources pass through `safeLoaderPath`, including the page's. A route is a route wherever
  * it comes from. A hostile `?atlas=//evil.example` on a clicked link is the more likely of the
@@ -145,7 +147,7 @@ export function resolveRoute(
   scriptValue: string | null,
   pageSearch: string | null | undefined,
   pageHash?: string | null,
-): { route?: string; fromPage: boolean } {
+): { home?: string; fromPage: boolean } {
   let raw: string | null = null
 
   try {
@@ -154,14 +156,13 @@ export function resolveRoute(
     raw = null
   }
 
-  const fromPage = safeLoaderPath(raw) ?? legacyLoaderRoute(pageHash)
-
-  // `fromPage` is the GUARDED value, not the raw presence of the parameter. A hostile
-  // `?atlas=//evil.example` that `safeLoaderPath` rejects must not count as a deep link.
-  // Otherwise the widget would mount eagerly and auto-open on a route it refused to honour.
-  if (fromPage) return { route: fromPage, fromPage: true }
-
-  return { route: safeLoaderPath(scriptValue), fromPage: false }
+  return {
+    home: safeLoaderPath(scriptValue),
+    // The GUARDED value, not the raw presence of the parameter. A hostile `?atlas=//evil.example`
+    // that `safeLoaderPath` rejects must not count as a deep link. Otherwise the widget would
+    // mount eagerly and auto-open on a route it refused to honour.
+    fromPage: !!(safeLoaderPath(raw) ?? legacyLoaderRoute(pageHash)),
+  }
 }
 
 /**
@@ -186,7 +187,8 @@ export function parseConfig(
     params = new URLSearchParams()
   }
 
-  const { route, fromPage } = resolveRoute(params.get(ROUTE_PARAM), pageSearch, pageHash)
+  const alias = params.get(ROUTE_PARAM)
+  const { home, fromPage } = resolveRoute(params.get('home') || alias, pageSearch, pageHash)
 
   return {
     key: params.get('key') || null,
@@ -194,7 +196,9 @@ export function parseConfig(
     locale: text(params.get('locale')),
     theme: text(params.get('theme')),
     routing: routingMode(params.get('routing')),
-    route,
+    base: text(params.get('base')),
+    home,
+    alias: !!alias,
     routeFromPage: fromPage,
     filters: filterLayout(params.get('filters')),
   }

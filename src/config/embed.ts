@@ -28,6 +28,7 @@ export const DEFAULT_EMBED_CONFIG: LoaderConfig = {
   key: null,
   map: true,
   routing: 'query',
+  alias: false,
   routeFromPage: false,
   filters: 'buttons',
 }
