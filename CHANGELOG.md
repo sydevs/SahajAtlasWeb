@@ -913,7 +913,8 @@ no-referrer`.
 
 - **A mobile app can open the full map itself, and the widget answers to it.** ([#679]) An app's
   WebView opening `sahajatlas.com/search` with `center`, `bbox`, `q`, `cc`, `key` and `theme` gets
-  the map-first view, and those parameters are now a documented, stable contract. An app that
+  the map-first view, framed on that place, and those parameters are now a documented, stable
+  contract; the page moves the first four into `?atlas=` as it loads. An app that
   injects a `SahajAtlasHost` JavaScript channel gets Share as a message to it, for the device's own
   sheet, and no file downloads (the "Download .ics file" row, the QR poster's Download), which a
   WebView cannot save. Nothing changes on a website.

@@ -712,6 +712,10 @@ breaking change under the same rules as the script's.
 | `key`            | Your published SahajCloud client key, as on the script. Omitted, the page falls back to its own default key, and your app's traffic is not told apart from anyone else's.                                                                                                                     |
 | `theme`          | `light` or `dark` forces the colour scheme. Omitted, the page follows the phone's dark-mode setting, live — wrong for an app that has only one scheme.                                                                                                                                        |
 
+**The page moves `center`, `bbox`, `q` and `cc` into its own `?atlas=` parameter as it loads**, so
+the WebView's address changes once before anything draws. Read nothing back from it. A link that
+already carries `?atlas=` is left as it is.
+
 There is no `locale`: the page follows the phone's own language, then English. `?locale=` still
 works if your app has a language setting of its own.
 
