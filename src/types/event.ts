@@ -20,20 +20,22 @@ type SahajCloudWeekdayOfMonth = NonNullable<SahajCloudSchedule['weekdayOfMonth']
 
 // Every enum here is in `z.enum`'s object form so `satisfies Record<Theirs, Theirs>` can hold
 // its members to the synced union in both directions (`docs/rules/data-layer.md`).
-export const EventTypeSchema = z.enum({
+const EventTypeSchema = z.enum({
   offline: 'offline',
   online: 'online',
 } satisfies Record<CmsEvent['eventType'], CmsEvent['eventType']>)
+
 export type EventType = z.infer<typeof EventTypeSchema>
 
 // SahajCloud recurrence basis. Occurrence *instants* are pre-computed server-side
 // into `upcomingDates` (exclusions applied). The structured pattern fields below
 // drive the derived event type, the recurrence label, and the calendar grid.
-export const RecurrenceTypeSchema = z.enum({
+const RecurrenceTypeSchema = z.enum({
   DAILY: 'DAILY',
   WEEKLY: 'WEEKLY',
   MONTHLY: 'MONTHLY',
 } satisfies Record<SahajCloudRecurrence, SahajCloudRecurrence>)
+
 export type RecurrenceType = z.infer<typeof RecurrenceTypeSchema>
 
 // Two schedule fields carry this union, and they are separate SahajCloud option lists. Each
@@ -54,15 +56,14 @@ export type Weekday = z.infer<typeof WeekdaySchema>
 
 // A recurring event's skipped window (holiday/seasonal break). `endDate` is
 // nullish — a single skipped occurrence stores only `startDate`.
-export const ScheduleExclusionSchema = z.object({
+const ScheduleExclusionSchema = z.object({
   startDate: z.coerce.date(),
   endDate: z.coerce.date().nullish(),
 } satisfies PartialZodShape<NonNullable<SahajCloudSchedule['exclusions']>[number]>)
-export type ScheduleExclusion = z.infer<typeof ScheduleExclusionSchema>
 
 // Offline event location (`event.address` group). All fields are nullable. The
 // geojson geometry comes from latitude/longitude when present.
-export const EventAddressSchema = z.object({
+const EventAddressSchema = z.object({
   mapboxId: z.string().nullish(),
   // The building's own name. A list row leads with it in place of the street.
   venueName: z.string().nullish(),
@@ -75,6 +76,7 @@ export const EventAddressSchema = z.object({
   latitude: z.number().nullish(),
   longitude: z.number().nullish(),
 } satisfies PartialZodShape<SahajCloudAddress>)
+
 export type EventAddress = z.infer<typeof EventAddressSchema>
 
 const MonthlyModeSchema = z.enum({
@@ -101,7 +103,7 @@ const EndingTypeSchema = z.enum({
 // select (e.g. `count` populated while `endingType` is 'until', or monthly fields
 // on a weekly event) — consumers must only read the fields the discriminators
 // (`recurrenceType` / `monthlyMode` / `endingType`) make meaningful.
-export const EventScheduleSchema = z.object({
+const EventScheduleSchema = z.object({
   firstDate: z.coerce.date(),
   // IANA tz of firstDate. The collection type marks it required, but the feed
   // returns null for events with no stored timezone — consumers fall back to UTC.
@@ -121,6 +123,7 @@ export const EventScheduleSchema = z.object({
   upcomingDates: z.array(z.coerce.date()).nullish(),
   icalRule: z.string().nullish(),
 } satisfies PartialZodShape<SahajCloudSchedule>)
+
 export type EventSchedule = z.infer<typeof EventScheduleSchema>
 
 // SahajCloud sends an inactive listing an all-null group, and `z.coerce.date()` reads its null
@@ -181,9 +184,10 @@ export const RegistrationQuestionNameSchema = z.enum(REGISTRATION_QUESTION_NAMES
 
 // Lexical richText document (`event.description`). Validated structurally. The
 // minimal serializer in src/lib/shape/lexical.ts renders and flattens it.
-export const LexicalDocumentSchema = z
+const LexicalDocumentSchema = z
   .object({ root: z.object({ children: z.array(z.unknown()) }).passthrough() })
   .passthrough()
+
 export type LexicalDocument = z.infer<typeof LexicalDocumentSchema>
 
 // CMS-authored URLs that get rendered into an `<a href>` (our Link atom, outside
@@ -248,12 +252,13 @@ export type FeedEvent = z.infer<typeof FeedEventSchema>
  * import `region.ts` (`region-ref.ts` says why), and a `.pick` there reads the schema as
  * `undefined` at module init. The pin below is what holds the names to the tree's own instead.
  */
-export const PlaceAncestorSchema = z.object({
+const PlaceAncestorSchema = z.object({
   id: z.number(),
   level: RegionLevelSchema,
   name: z.string().nullish(),
   isoCode: z.string().nullish(),
 } satisfies PartialZodShape<SahajCloudRegion>)
+
 export type PlaceAncestor = z.infer<typeof PlaceAncestorSchema>
 
 // Derived list/map view-model: a feed event plus its route and (when sorting by

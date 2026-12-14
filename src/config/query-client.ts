@@ -38,6 +38,8 @@ export const REGIONS_STALE_TIME = 30 * 60 * 1000
  * So this deliberately reuses `GEOJSON_STALE_TIME`, rather than choosing an independent number.
  * At worst, the two windows fall out of phase, and the list trails the feed by up to one window.
  * For a feed of scheduled classes, that gap is nothing, and the next navigation past the window closes it.
+ *
+ * @alias
  */
 export const EVENTS_STALE_TIME = GEOJSON_STALE_TIME
 

@@ -1,2 +1,2 @@
 export { Mapbox } from './Map'
-export { MapSearch, type MapSearchProps } from './MapSearch'
+export { MapSearch } from './MapSearch'

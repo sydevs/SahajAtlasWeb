@@ -2,7 +2,6 @@ export {
   allowedLivePreviewPaths,
   resolveLivePreviewTarget,
   shouldBlockPreviewLink,
-  type LivePreviewTarget,
 } from './navigation'
 export {
   PREVIEW_EVENT_ID,

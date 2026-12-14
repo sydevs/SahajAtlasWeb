@@ -136,7 +136,7 @@ export const hiddenInPerson = (
   )
 }
 
-export type FacetRelevance = {
+type FacetRelevance = {
   format: boolean
   days: boolean
   time: boolean
@@ -151,7 +151,7 @@ export type FacetRelevance = {
  * Judged on the scope alone, never on the other filters already picked. Otherwise tapping
  * "Online" could remove the Day group from under the visitor's thumb, and the form would jump.
  */
-export const facetRelevance = (scope: FacetCounts): FacetRelevance => {
+const facetRelevance = (scope: FacetCounts): FacetRelevance => {
   const narrows = (counts: number[]) => counts.some((n) => n > 0 && n < scope.total)
 
   return {

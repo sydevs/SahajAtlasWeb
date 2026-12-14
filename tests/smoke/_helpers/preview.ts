@@ -52,7 +52,7 @@ const SETTLE_WAIT_MS = 3_000
  * still throws inside the spec. The slowest healthy read measured on a preview is 0.6s, and
  * `embed.smoke.test.ts`'s whole chunk crawl 3.2s.
  */
-export const READ_TIMEOUT_MS = 10_000
+const READ_TIMEOUT_MS = 10_000
 
 /**
  * The budget is wall clock from this module's load, not a per-read count, because what is
@@ -87,7 +87,7 @@ function settling() {
  * The raw read, for a spec that is about the first answer. Everything else wants
  * `fetchPreviewSettled`.
  */
-export function fetchPreview(path: string, init?: RequestInit): Promise<Response> {
+function fetchPreview(path: string, init?: RequestInit): Promise<Response> {
   // The deadline covers the body the caller reads too, since the signal outlives this call.
   const deadline = AbortSignal.timeout(READ_TIMEOUT_MS)
 

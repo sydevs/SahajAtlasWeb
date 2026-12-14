@@ -36,7 +36,7 @@ export type DetectionSignals = {
  * validate both the report body and the stored column. So the two spellings are not equal
  * candidates. Only ours can change without moving a deployed contract.
  */
-export type EmbedMode = 'inline' | 'iframe'
+type EmbedMode = 'inline' | 'iframe'
 
 export type EmbedFingerprint = DetectionSignals & {
   mode: EmbedMode

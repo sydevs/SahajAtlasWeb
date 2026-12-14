@@ -33,7 +33,7 @@ export const TIME_PERIODS = ['morning', 'afternoon', 'evening', 'night'] as cons
 // Each period's local-hour half-open interval(s), `[start, end)`. `matchesFilters` tests an
 // occurrence's start hour against these, and `timePeriodRanges` coalesces them for display. The
 // four tile the day, so their counts add up to the total.
-export const TIME_PERIOD_HOURS: Record<TimePeriod, readonly (readonly [number, number])[]> = {
+const TIME_PERIOD_HOURS: Record<TimePeriod, readonly (readonly [number, number])[]> = {
   morning: [[6, 12]],
   afternoon: [[12, 17]],
   evening: [[17, 24]],
@@ -46,7 +46,7 @@ const sortPeriods = (periods: readonly TimePeriod[]): TimePeriod[] =>
   TIME_PERIODS.filter((period) => periods.includes(period))
 
 /** How far ahead the date-range filter reaches from today — bounds the picker and the URL clamp. */
-export const DATE_WINDOW_MONTHS = 12
+const DATE_WINDOW_MONTHS = 12
 
 /**
  * A calendar-date window: each bound an independent `yyyy-MM-dd` string, or
@@ -405,15 +405,8 @@ export const filtersKey = (filters: EventFilters): string =>
  * `./routing`). A hand-copied list there silently dropped every filter on
  * navigation, before this was shared.
  */
-export const FILTER_PARAM_KEYS = [
-  'format',
-  'cadence',
-  'days',
-  'time',
-  'langs',
-  'dates',
-  'region',
-] as const
+const FILTER_PARAM_KEYS = ['format', 'cadence', 'days', 'time', 'langs', 'dates', 'region'] as const
+
 /** Every cadence a filter can name, in the order the form offers them. */
 export const EVENT_CADENCES = [
   'DAILY',

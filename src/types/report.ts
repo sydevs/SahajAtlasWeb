@@ -103,6 +103,7 @@ type SahajCloudBlock<T extends SahajCloudFormField['blockType']> = Extract<
   { blockType: T }
 >
 
+/** @typecheckOnly */
 export type PinnedToSahajCloud = [
   Pick<Form, 'id' | 'fields' | 'submitButtonLabel' | 'confirmationType' | 'confirmationMessage'>,
   Pick<SahajCloudBlock<'text'>, 'name' | 'label' | 'required' | 'defaultValue'>,

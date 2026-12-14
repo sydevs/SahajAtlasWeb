@@ -5,15 +5,18 @@
     // import reaches it. A protected path, so a finding here could not be fixed unattended.
     ".claude/hooks/unit-test.mjs",
     // `scripts/sync-cms-types.mjs` spawns it with `execFileSync`, which no import graph shows.
-    "scripts/strip-payload-augmentation.mjs"
-  ],
-  "ignore": [
+    "scripts/strip-payload-augmentation.mjs",
     // Written by `pnpm types:cms` and by the loop's contract sync from SahajCloud
     // (`contractSync` in sydevs/claude-workflow's loop-config.json). CI's contract check wants
     // these bytes exactly, so nothing here may be deleted or un-exported to answer a finding.
-    "src/types/payload/**",
+    // Entries rather than `ignore`, so a dependency a later sync drags in is still reported.
+    "src/types/payload/payload-types.ts",
+    "src/types/payload/response-types.ts",
     "src/config/live-preview/translation-preview.ts"
   ],
+  // A type nothing imports, declared so the type-checker compares two shapes. `noUnusedLocals`
+  // refuses an unexported one, so the export IS the check and knip may not read it as dead.
+  "tags": ["-typecheckOnly"],
   "ignoreDependencies": [
     // `scripts/check-a11y.mjs` reads `node_modules/axe-core/axe.min.js` as a path, to serve
     // axe's own bundle to the page it audits.

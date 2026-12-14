@@ -8,7 +8,7 @@ import { guessListsPlaces } from '@/lib/shape/hierarchy'
  * screen), the field over Filters and Sort (search results), Back and a title (with the search box
  * under it on a place), or a class's own header.
  */
-export type SkeletonHeaderKind =
+type SkeletonHeaderKind =
   | 'home'
   | 'search'
   | 'titled'

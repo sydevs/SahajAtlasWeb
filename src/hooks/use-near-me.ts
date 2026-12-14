@@ -10,7 +10,7 @@ import { locatedPlace } from '@/lib/geolocation'
 /** How long to wait for a place name before searching without one. */
 const NAME_WAIT_MS = 1500
 
-export type NearMeStatus = 'idle' | 'locating' | 'failed'
+type NearMeStatus = 'idle' | 'locating' | 'failed'
 
 /**
  * The place search's "Find my location": asks for a position only when pressed, through the

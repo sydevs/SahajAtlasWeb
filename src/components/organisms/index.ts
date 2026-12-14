@@ -4,34 +4,17 @@
 // DESIGN_SYSTEM.md. This uses explicit named exports only. The Mapbox
 // sub-module's layer and theme helpers are internal, and this file does not
 // re-export them (see docs/rules/mapbox.md).
-export { Mapbox, MapSearch } from './Mapbox'
-export type { MapSearchProps } from './Mapbox'
+export { MapSearch } from './Mapbox'
 
 // Only the data-connected container is public: the presentational `EventsList`
 // is consumed solely by `DynamicEventsList` and its own story, so per
 // DESIGN_SYSTEM.md's single-use rule it stays module-private.
 export { DynamicEventsList } from './EventsList'
 export { FilterNotice } from './FilterNotice'
-export type { FilterNoticeProps } from './FilterNotice'
-export type { DynamicEventsListProps } from './EventsList'
 
 // SearchFilters — the controlled filter form in the phone's filter drawer: Where, Online or in person,
 // Day, Time of day, Language, then Frequency and Dates under More filters.
 export { SearchFilters } from './SearchFilters'
-export type { SearchFiltersProps } from './SearchFilters'
-
-// FilterMenus — the filters on a computer: Online, When and Language as buttons over the map, or
-// in the calendar's header, each opening a menu of the same blocks. They read and write the URL.
-// FilterSidePanel asks the same questions all at once, open on the inline map (`filters=panel`).
-export { FilterMenus, FilterSidePanel } from './FilterMenus'
-export type { FilterMenusProps } from './FilterMenus'
-
-// Only the mounted host is public. The form inside it is module-private
-// (see the folder's index.ts). Unlike the code-split families below, this
-// is a normal static import. The App mounts it at load, so the error
-// fallbacks can reach it.
-export { ReportIssueModal } from './ReportIssueForm'
-export type { ReportIssueModalProps } from './ReportIssueForm'
 
 // NOTE: EventDetails and RegistrationForm are deliberately NOT re-exported.
 // The EventView drawer view lazy-loads EventDetails
