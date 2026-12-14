@@ -1,0 +1,28 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    // Claude Code runs this after every source edit; `.claude/settings.json` names it, and no
+    // import reaches it. A protected path, so a finding here could not be fixed unattended.
+    ".claude/hooks/unit-test.mjs",
+    // `scripts/sync-cms-types.mjs` spawns it with `execFileSync`, which no import graph shows.
+    "scripts/strip-payload-augmentation.mjs"
+  ],
+  "ignore": [
+    // Written by `pnpm types:cms` and by the loop's contract sync from SahajCloud
+    // (`contractSync` in sydevs/claude-workflow's loop-config.json). CI's contract check wants
+    // these bytes exactly, so nothing here may be deleted or un-exported to answer a finding.
+    "src/types/payload/**",
+    "src/config/live-preview/translation-preview.ts"
+  ],
+  "ignoreDependencies": [
+    // `scripts/check-a11y.mjs` reads `node_modules/axe-core/axe.min.js` as a path, to serve
+    // axe's own bundle to the page it audits.
+    "axe-core",
+    // `scripts/circle-flags.mjs` resolves `circle-flags/package.json` by name and emits the
+    // package's country SVGs at `/flags/*`.
+    "circle-flags",
+    // Not a package: `ladle:react-map-gl` is the Vite alias `.ladle/vite.config.ts` defines for
+    // react-map-gl's own ESM entry, which `.ladle/react-map-gl.tsx` wraps.
+    "ladle"
+  ]
+}
