@@ -55,16 +55,14 @@ const SOURCE_WALK = ['node:fs', 'fs'].map((name) => ({
 // One owner per package or platform API: a call site imports the owner, never what it wraps.
 // `docs/stack.md` lists the jobs; a row here is one a linter can hold. An owner is a file, or a
 // directory as `dir/**`.
+const TAILWIND_VARIANTS = {
+  group: ['tailwind-variants', 'tailwind-variants/*', 'tailwind-merge'],
+  message:
+    'Import tv from @/styles/tv: the package entry ships a second merge engine, and bare lite merges nothing.',
+}
+
 const OWNED = [
-  {
-    rule: 'imports',
-    entry: {
-      group: ['tailwind-variants', 'tailwind-variants/*', 'tailwind-merge'],
-      message:
-        'Import tv from @/styles/tv: the package entry ships a second merge engine, and bare lite merges nothing.',
-    },
-    owners: ['src/styles/tv.ts'],
-  },
+  { rule: 'imports', entry: TAILWIND_VARIANTS, owners: ['src/styles/tv.ts'] },
   {
     rule: 'imports',
     entry: {
@@ -397,7 +395,7 @@ export default [
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/test-support/**'],
     rules: {
-      'no-restricted-imports': ['error', { paths: SOURCE_WALK, patterns: [OWNED[0].entry] }],
+      'no-restricted-imports': ['error', { paths: SOURCE_WALK, patterns: [TAILWIND_VARIANTS] }],
     },
   },
   { ...SHIPPED, rules: { ...ownedRules(), 'react/no-danger': 'error' } },
