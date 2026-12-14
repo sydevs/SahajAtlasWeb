@@ -150,7 +150,7 @@ describe('hasDebugIds', () => {
 /**
  * What counts as the eager payload is decided by regexes over a bundler's output, so a walker
  * that stops matching scores a smaller graph and says nothing. These builds are written in the
- * shapes `dist/` holds (vite 8.3.8, rolldown 1.2.19): a minified static import has no space
+ * shapes `dist/` holds (vite 8.4.2, rolldown 1.4.0): a minified static import has no space
  * before its quote, a dynamic one is a template literal, and the preload list names every lazy
  * chunk as a quoted string a careless walker would count.
  */

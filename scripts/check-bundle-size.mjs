@@ -211,15 +211,15 @@ export const BUDGET_KIB = {
 // rather than bytes, so it is per-graph: 0.5 KiB is 15% of the loader graph and
 // 2.3 KiB is 0.6% of the embed graph.
 //
-// Measured with `@sentry/vite-plugin` 11.15.0, built both ways — `pnpm build`,
+// Measured with `@sentry/vite-plugin` 11.27.0, built both ways — `pnpm build`,
 // then again under `ci.yml`'s "Source-map upload chain (offline dry run)"
 // environment, which is the only credentialed build reachable without a real
 // token (`docs/rules/deployment.md`). Each entry's own `chunks` is what dates
 // it, with the plugin version, which writes the snippet:
 //
-//   standalone  354.438 → 356.707 KiB
-//   loader        3.094 →   3.562 KiB
-//   embed       355.511 → 357.791 KiB
+//   standalone  355.332 → 357.608 KiB
+//   loader        3.159 →   3.622 KiB
+//   embed       355.845 → 358.130 KiB
 //
 // ⚠ Measure a new graph before giving it an entry, and re-measure all three
 // when a graph's chunk count moves — the gate fails until you do. Deriving a
