@@ -911,6 +911,15 @@ no-referrer`.
 
 ### Added
 
+- **A visitor can place the venue's pin themselves.** ([#690]) In the add-a-class and correction
+  panel, a picked address now shows a small map under it with a pin on the venue, which can be
+  dragged — or moved with the arrow keys, and spoken to a screen reader — onto the building when
+  the street address sits tens of metres from the door. The point the visitor leaves it at is what
+  is sent; the address text and its ids are unchanged. ⚠ **This is the one map a `map=false` embed
+  draws**, on a visitor's action alone, so a host serving `map=false` with a strict policy needs
+  the map's own CSP directives for that panel — the `map` row of
+  [Parameters](#parameters) lists them.
+
 - **`base`, the path of the page a `routing=path` embed is on.** ([#666]) `routing=path&base=/classes`
   makes `/classes/gb/london` the route `/gb/london`. Each page names its own, so a page under a
   language folder (`base=/fr/classes`), a staging copy, or a second page works with no change to
@@ -2078,3 +2087,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#662]: https://github.com/sydevs/SahajAtlasWeb/pull/662
 [#666]: https://github.com/sydevs/SahajAtlasWeb/pull/666
 [#669]: https://github.com/sydevs/SahajAtlasWeb/pull/669
+[#690]: https://github.com/sydevs/SahajAtlasWeb/pull/690

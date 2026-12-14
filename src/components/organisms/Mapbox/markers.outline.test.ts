@@ -62,11 +62,11 @@ describe('the fixed marker outline', () => {
     // (`VITE_MAPBOX_ACCESSTOKEN` is not in the committed `.env`). What this holds is
     // that the ids beside them are still the ids the map loads.
     const markers = readRepoSource('src/components/organisms/Mapbox/markers.ts')
-    const map = readRepoSource('src/components/organisms/Mapbox/Map.tsx')
+    const styles = readRepoSource('src/components/organisms/Mapbox/map-lib.ts')
 
     for (const id of ['ck7g6nag70rn11io09f45odkq', 'cl4nw934f001j14l8jnof3a7w']) {
       expect(markers).toContain(id)
-      expect(map).toContain(id)
+      expect(styles).toContain(id)
     }
   })
 })

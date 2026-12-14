@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "Names the step bar at the top of the add-a-class flow (Place · Time · Details · Check). Only spoken: each step's own name is drawn beside it.",
-    "last_date": "Names the date field that appears when someone reporting a stopped class says they know the date of its last class. The field shows no visible label."
+    "last_date": "Names the date field that appears when someone reporting a stopped class says they know the date of its last class. The field shows no visible label.",
+    "move_pin": "Names the pin on the small map under a picked venue address, which someone can drag onto the building. The pin carries no visible text, and the arrow keys are how it moves without a mouse.",
+    "pin_moved": "Spoken each time that pin is moved, by a drag or by an arrow key. %{latitude} and %{longitude} are the new position's two numbers, in degrees."
   }
 }

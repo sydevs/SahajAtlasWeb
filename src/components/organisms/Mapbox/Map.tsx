@@ -32,7 +32,7 @@ import { AddClassControl } from './AddClassControl'
 import { RegionFocusLayers } from './RegionFocus'
 import { MapAction, MapCorner } from './MapCorner'
 import { mapWorldview, syncMapLanguage } from './map-language'
-import { loadMapLib } from './map-lib'
+import { MAP_STYLES, loadMapLib } from './map-lib'
 import { markerColors, registerMarkerImages } from './markers'
 import { toMapSource } from './map-source'
 import { useLocate } from './use-locate'
@@ -56,11 +56,6 @@ import { useMapbox } from '@/hooks/use-mapbox'
 import { useMeasured } from '@/hooks/use-measured'
 import { pointCoordinates } from '@/lib/geo'
 import { LOCATE_POSITION_OPTIONS } from '@/lib/geolocation'
-
-const MAP_STYLES = {
-  light: 'mapbox://styles/sydevadmin/ck7g6nag70rn11io09f45odkq',
-  dark: 'mapbox://styles/sydevadmin/cl4nw934f001j14l8jnof3a7w',
-}
 
 /**
  * This constant sets how long to wait after the style loads before it

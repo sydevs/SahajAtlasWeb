@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "Avanzamento",
-    "last_date": "Ultimo corso"
+    "last_date": "Ultimo corso",
+    "move_pin": "Segnaposto del luogo. Spostalo con le frecce.",
+    "pin_moved": "Segnaposto spostato su %{latitude}, %{longitude}."
   }
 }

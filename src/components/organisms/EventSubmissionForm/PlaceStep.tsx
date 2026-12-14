@@ -20,6 +20,7 @@ import { RadioGroup } from '@/components/atoms/RadioGroup'
 import { EventFacts } from '@/components/molecules/EventFacts'
 import { FormField } from '@/components/molecules/FormField'
 import { MapSearch, type MapSearchProps } from '@/components/organisms/Mapbox/MapSearch'
+import { PinMap, type PinPoint } from '@/components/organisms/Mapbox/PinMap'
 import { useBuildingSearch } from '@/hooks/use-building-search'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
@@ -56,6 +57,14 @@ export function PlaceStep({
   // An online line names its host city whatever is picked, so it waits for the pick, as an
   // address does.
   const placed = draftPlace(draft)
+  // Where the picked address stands, for the pin. A pick Geocoding answered without coordinates
+  // leaves the card alone, with no map under it.
+  const pinned =
+    draft.address?.latitude != null && draft.address.longitude != null
+      ? { latitude: draft.address.latitude, longitude: draft.address.longitude }
+      : undefined
+  // Once an address is picked the search is gone, and the pin under it is what the line explains.
+  const addressHelp = t(pinned ? 'submit.where.pin_help' : 'submit.where.address_help')
 
   return (
     <div className="flex flex-col gap-5">
@@ -89,7 +98,7 @@ export function PlaceStep({
           <FormField
             as="fieldset"
             error={errors.address && t('submit.errors.address_required')}
-            help={t('submit.where.address_help')}
+            help={addressHelp}
             label={t('submit.where.venue_address_label')}
             name="submit-address"
           >
@@ -100,9 +109,13 @@ export function PlaceStep({
                 isInvalid={control.isInvalid}
                 label={t('submit.where.address_placeholder')}
                 picked={draft.address?.label}
+                point={pinned}
                 proximity={proximity}
                 types="address"
                 onClear={() => onChange({ address: null })}
+                onMove={(point) =>
+                  draft.address && onChange({ address: { ...draft.address, ...point } })
+                }
                 onSelect={onPick('address')}
               />
             )}
@@ -184,15 +197,20 @@ export function PlaceStep({
  */
 function PlaceField({
   picked,
+  point,
   buildings,
   proximity,
   onClear,
+  onMove,
   onSelect,
   ...field
 }: {
   picked?: string
+  /** Where the picked place stands, which the visitor may move. Absent for the city field. */
+  point?: PinPoint
   buildings?: boolean
   onClear: () => void
+  onMove?: (point: PinPoint) => void
   /** A building's pick also passes the building's name. */
   onSelect: (feature: GeocodingFeature, building?: string) => void
 } & Omit<
@@ -206,15 +224,28 @@ function PlaceField({
 
   if (picked) {
     return (
-      <div className="flex items-start gap-3 rounded-lg border border-divider bg-gray-2 px-3 py-2.5">
-        <MapPin aria-hidden className="mt-0.5 shrink-0 text-gray-11" size={18} />
-        <p className="min-w-0 flex-1 text-sm leading-snug">{picked}</p>
-        <RowAction
-          className="-my-1"
-          name={picked}
-          word={t('submit.chrome.change')}
-          onClick={onClear}
-        />
+      <div className="flex flex-col gap-2">
+        <div className="flex items-start gap-3 rounded-lg border border-divider bg-gray-2 px-3 py-2.5">
+          <MapPin aria-hidden className="mt-0.5 shrink-0 text-gray-11" size={18} />
+          <p className="min-w-0 flex-1 text-sm leading-snug">{picked}</p>
+          <RowAction
+            className="-my-1"
+            name={picked}
+            word={t('submit.chrome.change')}
+            onClick={onClear}
+          />
+        </div>
+        {point && onMove && (
+          // Keyed on the address it stands at, so the next pick builds its map over that point
+          // rather than leaving this one's camera where the last address was.
+          <PinMap
+            key={picked}
+            announce={(moved) => t('submit.a11y.pin_moved', { ...moved })}
+            label={t('submit.a11y.move_pin')}
+            point={point}
+            onMove={onMove}
+          />
+        )}
       </div>
     )
   }

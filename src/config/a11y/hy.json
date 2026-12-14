@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "Առաջընթաց",
-    "last_date": "Վերջին դաս"
+    "last_date": "Վերջին դաս",
+    "move_pin": "Վայրի նշիչը։ Տեղափոխեք այն սլաքներով։",
+    "pin_moved": "Նշիչը տեղափոխվեց %{latitude}, %{longitude}։"
   }
 }

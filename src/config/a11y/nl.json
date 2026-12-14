@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "Voortgang",
-    "last_date": "Laatste les"
+    "last_date": "Laatste les",
+    "move_pin": "Markering van de locatie. Verplaats hem met de pijltoetsen.",
+    "pin_moved": "Markering verplaatst naar %{latitude}, %{longitude}."
   }
 }

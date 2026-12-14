@@ -32,7 +32,7 @@ import {
 // basemap. A bubble carries its own translucent ring instead (below).
 //
 // Measured once from each Studio style's own JSON — the two ids are in
-// `Map.tsx`'s `MAP_STYLES`. Light `ck7g6nag70rn11io09f45odkq`: land `#f3ead8`,
+// `map-lib.ts`'s `MAP_STYLES`. Light `ck7g6nag70rn11io09f45odkq`: land `#f3ead8`,
 // water `#78bced`. Dark `cl4nw934f001j14l8jnof3a7w`: land `#5a8bbf`, water
 // `#33567a`.
 //
