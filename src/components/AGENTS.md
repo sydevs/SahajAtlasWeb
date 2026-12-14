@@ -122,13 +122,13 @@ host pages, and it also runs standalone in dev. Because of that:
   ⚠ It is NOT the same as a sandboxed iframe: a real `sandbox="allow-scripts"` frame has an
   opaque origin but still permits `replaceState` and `pushState`. A sandbox blocks
   `window.open`, not history writes.
-  **`routing=path` takes its prefix from the script's own `base`** (#667), checked by `pageBase`:
+  **`routing=path` takes its prefix from the script's own `base`** (#666), checked by `pageBase`:
   the host owns the page, so the host is who knows where its part of the pathname ends. The route
   is then the pathname under that prefix, and `?atlas=` carries whatever the path does not: one
   claimed parameter, one encoder, in both modes. Every unhonorable path config falls back to
   query and reports why.
   ⚠ **A path script with no `base` falls back to the client record's `canonical.embed` and WAITS
-  for it before it builds a router** (`PathBoot`, `src/Widget.tsx`) — deprecated since #667, and
+  for it before it builds a router** (`PathBoot`, `src/Widget.tsx`) — deprecated since #666, and
   it warns. Query mode never reaches that code. Remove the branch once every path embed sends
   `base`.
   **`file://` is explicitly not supported, and nothing may be built to accommodate it.** Such a
