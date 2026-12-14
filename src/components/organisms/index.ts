@@ -16,6 +16,14 @@ export { FilterNotice } from './FilterNotice'
 // Day, Time of day, Language, then Frequency and Dates under More filters.
 export { SearchFilters } from './SearchFilters'
 
+// ⚠ Nothing imports this line — `App` takes `ReportIssueModal` by folder path, since the eager
+// shell may not import a tier barrel. It stays because the edge is what keeps rolldown merging
+// the modal's chunk into the eager cluster: dropping it split `Modal`, `Textarea` and
+// `use-turnstile` out, taking the standalone graph from 15 chunks to 18 and 0.8 KiB over its
+// budget (measured 2026-12-14). Re-measure with `pnpm build && pnpm size` before removing it.
+/** @chunkAnchor */
+export { ReportIssueModal } from './ReportIssueForm'
+
 // NOTE: EventDetails and RegistrationForm are deliberately NOT re-exported.
 // The EventView drawer view lazy-loads EventDetails
 // (`lazy(() => import('@/components/organisms/EventDetails'))` in

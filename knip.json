@@ -16,7 +16,9 @@
   ],
   // A type nothing imports, declared so the type-checker compares two shapes. `noUnusedLocals`
   // refuses an unexported one, so the export IS the check and knip may not read it as dead.
-  "tags": ["-typecheckOnly"],
+  // `@chunkAnchor`: a re-export nobody imports, kept because removing the edge re-chunks the
+  // build. Its own comment carries the measurement.
+  "tags": ["-typecheckOnly", "-chunkAnchor"],
   "ignoreDependencies": [
     // `scripts/check-a11y.mjs` reads `node_modules/axe-core/axe.min.js` as a path, to serve
     // axe's own bundle to the page it audits.
