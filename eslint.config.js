@@ -71,7 +71,6 @@ const TAILWIND_VARIANTS = {
     'Import tv from @/styles/tv: the package entry ships a second merge engine, and bare lite merges nothing.',
 }
 
-const RESPONSIVE = 'src/config/responsive.ts'
 const MEDIA_QUERY = 'A media query is read through @/config/responsive (docs/stack.md).'
 const ON_SCREEN_TIME = 'A date or time on screen is formatted through @/lib/time (docs/stack.md).'
 const ON_SCREEN_DISTANCE =
@@ -135,13 +134,17 @@ const OWNED = [
       'src/components/molecules/ShareContent/ShareContent.tsx',
     ],
   },
-  { rule: 'globals', entry: { name: 'matchMedia', message: MEDIA_QUERY }, owners: [RESPONSIVE] },
+  {
+    rule: 'globals',
+    entry: { name: 'matchMedia', message: MEDIA_QUERY },
+    owners: ['src/config/responsive.ts'],
+  },
   // ⚠ No `object`: the property form is what reaches `win.matchMedia`, the spelling a frame's own
   // window takes, which an `object: 'window'` entry would miss.
   {
     rule: 'properties',
     entry: { property: 'matchMedia', message: MEDIA_QUERY },
-    owners: [RESPONSIVE],
+    owners: ['src/config/responsive.ts'],
   },
   ...['DateTimeFormat', 'RelativeTimeFormat'].map((property) => ({
     rule: 'properties',
