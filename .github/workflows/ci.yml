@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 # ── Docs-only changes take the light lane ──────────────────────────────────
-# A change touching nothing but agent guides, notes under docs/, .claude/ or .vscode/ can
+# A change touching nothing but agent guides, notes under docs/, part of .claude/ or .vscode/ can
 # break nothing the expensive steps measure, so those steps skip and the check reports green
 # in seconds instead of 12–16 minutes (sydevs/SahajCloud#1265). `change-scope`'s own header
 # carries why the steps are gated and never the workflow, and the `why:` anchor behind it.
@@ -29,12 +29,16 @@ permissions:
 # ⚠ `light` is an explicit list, not the action's default `\.md$|^docs/|…`, because specs READ
 # some of these files: `ci-workflows.test.ts` parses `docs/embedding.md`, `docs/testing.md` and
 # `docs/rules/deployment.md`, and `host-reset.test.ts` parses `docs/embedding.md`, so a change to
-# any of them must run the unit lane. No other markdown file, and nothing under `.claude/` or
-# `.vscode/`, is read by a build, lint, test or script (eslint ignores `.claude/`, and
-# `.prettierignore` does too). A new file under `docs/` that is not on this list takes the full
-# lane, which fails safe.
+# any of them must run the unit lane. No other markdown file, and nothing under `.vscode/`, is
+# read by a build, lint, test or script.
+#
+# ⚠ `.claude/` is listed by subdirectory for the same reason: `knip.json` names
+# `.claude/hooks/unit-test.mjs` as an entry, so `pnpm knip` reads that folder and the one entry
+# knip cannot infer must run the step that would report it. Eslint and `.prettierignore` still
+# skip all of `.claude/`. A new file under `docs/` or `.claude/` that is not on this list takes
+# the full lane, which fails safe.
 env:
-  LIGHT_PATHS: '(^|/)(AGENTS|CLAUDE|README|CHANGELOG|DESIGN_SYSTEM|STORYBOOK)\.md$|^docs/(architecture|environment|mcp-setup|security-triggers|stacked-prs)\.md$|^docs/rules/(code-comments|data-layer|i18n-and-state|mapbox)\.md$|^\.claude/|^\.vscode/'
+  LIGHT_PATHS: '(^|/)(AGENTS|CLAUDE|README|CHANGELOG|DESIGN_SYSTEM|STORYBOOK)\.md$|^docs/(architecture|environment|mcp-setup|security-triggers|stacked-prs)\.md$|^docs/rules/(code-comments|data-layer|i18n-and-state|mapbox)\.md$|^\.claude/(rules|skills|settings\.json|workflow\.json)|^\.vscode/'
 
 jobs:
   # The decision `Smoke` reads. Cheap: one checkout and a diff.
