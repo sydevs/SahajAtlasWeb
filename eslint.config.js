@@ -65,6 +65,9 @@ const SOURCE_WALK = ['node:fs', 'fs'].map((name) => ({
 // One owner per package or platform API: a call site imports the owner, never what it wraps.
 // `docs/stack.md` lists the jobs; a row here is one a linter can hold. An owner is a file, or a
 // directory as `dir/**`.
+//
+// A row carrying `dir` holds for that directory alone — what it may not import, whoever owns the
+// package. A file's block carries its directory's rows as well as its own.
 const TAILWIND_VARIANTS = {
   group: ['tailwind-variants', 'tailwind-variants/*', 'tailwind-merge'],
   message:
@@ -77,6 +80,36 @@ const ON_SCREEN_DISTANCE =
   'A distance on screen is formatted through @/lib/distance (docs/stack.md).'
 
 const OWNED = [
+  {
+    rule: 'imports',
+    dir: 'src/lib/**',
+    entry: {
+      group: ['react', 'react-dom', 'react-dom/*', 'react-i18next', 'i18next'],
+      message: 'src/lib/ is pure domain helpers: no React, no i18n. A hook goes in src/hooks/.',
+    },
+    owners: [],
+  },
+  {
+    rule: 'imports',
+    dir: 'src/components/atoms/**',
+    entry: {
+      group: ['react-i18next', '@tanstack/react-query'],
+      message: 'An atom renders from its props: copy and data arrive as props (DESIGN_SYSTEM.md).',
+    },
+    owners: [],
+  },
+  {
+    rule: 'imports',
+    dir: 'src/components/atoms/**',
+    entry: {
+      group: ['react-router', 'react-router/*', '@/config/store'],
+      message:
+        'An atom takes a route or stored state as props, or composes the Link atom (DESIGN_SYSTEM.md).',
+    },
+    // The Link atom IS the anchor: it reads the location it marks current, and records the
+    // camera the route leaves behind.
+    owners: ['src/components/atoms/Link/Link.tsx'],
+  },
   { rule: 'imports', entry: TAILWIND_VARIANTS, owners: ['src/styles/tv.ts'] },
   {
     rule: 'imports',
@@ -245,35 +278,6 @@ const SHIPPED = {
   ignores: ['**/*.{test,spec,stories}.{ts,tsx}', 'src/test-support/**', 'src/mocks/**'],
 }
 
-// What a directory may not import, whoever owns the package. A file's block carries its layer's.
-const LAYERS = [
-  {
-    dir: 'src/lib/**',
-    entry: {
-      group: ['react', 'react-dom', 'react-dom/*', 'react-i18next', 'i18next'],
-      message: 'src/lib/ is pure domain helpers: no React, no i18n. A hook goes in src/hooks/.',
-    },
-  },
-  {
-    dir: 'src/components/atoms/**',
-    entry: {
-      group: ['react-i18next', '@tanstack/react-query'],
-      message: 'An atom renders from its props: copy and data arrive as props (DESIGN_SYSTEM.md).',
-    },
-  },
-  {
-    dir: 'src/components/atoms/**',
-    entry: {
-      group: ['react-router', 'react-router/*', '@/config/store'],
-      message:
-        'An atom takes a route or stored state as props, or composes the Link atom (DESIGN_SYSTEM.md).',
-    },
-    // The Link atom IS the anchor: it reads the location it marks current, and records the
-    // camera the route leaves behind.
-    owners: ['src/components/atoms/Link/Link.tsx'],
-  },
-]
-
 // Kept alike by hand in SahajAtlasWeb, WeMeditateWeb and SahajCloud: change all three.
 const owns = (owner, file) =>
   owner === file || (owner.endsWith('/**') && file?.startsWith(owner.slice(0, -2)))
@@ -287,7 +291,9 @@ const ownedBy = (owners, file) => owners.some((glob) => owns(glob, file))
 const ownedRules = (file, base = {}) => {
   const live = (rule) => [
     ...(base[rule] ?? []),
-    ...OWNED.filter((o) => o.rule === rule && !ownedBy(o.owners, file)).map(({ entry }) => entry),
+    ...OWNED.filter(
+      (o) => o.rule === rule && (!o.dir || owns(o.dir, file)) && !ownedBy(o.owners, file),
+    ).map(({ entry }) => entry),
   ]
   const list = (entries) => (entries.length ? ['error', ...entries] : 'off')
   const imports = live('imports')
@@ -300,23 +306,11 @@ const ownedRules = (file, base = {}) => {
   }
 }
 
-const shipped = (file) =>
-  ownedRules(file, {
-    imports: [
-      ...SOURCE_WALK,
-      ...LAYERS.filter(({ dir, owners = [] }) => owns(dir, file) && !ownedBy(owners, file)).map(
-        ({ entry }) => entry,
-      ),
-    ],
-  })
+const shipped = (file) => ownedRules(file, { imports: SOURCE_WALK })
 
 // A directory's block comes before a file's, so a file inside an owning directory keeps both.
 const OWNER_BLOCKS = [
-  ...new Set([
-    ...LAYERS.map(({ dir }) => dir),
-    ...LAYERS.flatMap(({ owners = [] }) => owners),
-    ...OWNED.flatMap(({ owners }) => owners),
-  ]),
+  ...new Set(OWNED.flatMap(({ dir, owners }) => (dir ? [dir, ...owners] : owners))),
 ]
   .sort((a, b) => b.endsWith('/**') - a.endsWith('/**'))
   .map((owner) => ({ files: [owner], ignores: SHIPPED.ignores, rules: shipped(owner) }))
