@@ -799,36 +799,21 @@ when the pure part encodes a foreign contract.
 A dozen specs assert that some list of call sites in `src/` is CLOSED. Most rolled their own
 `readdirSync`, in three shapes that were not interchangeable, so the next would inherit whichever
 one its author copied. `sourceFiles()` (`src/test-support/source-tree.ts`) is the one walk now,
-with the readers and `parseSource` beside it. **A hand-rolled walk fails `pnpm lint`**:
-`no-restricted-imports` in `eslint.config.js` bans `readdirSync` everywhere under `src/` but
-`test-support/`, so regrowth is caught at the import instead of by a grep nobody runs, while a
-spec's single-file `readFileSync` is left alone.
+with the readers and `parseSource` beside it.
 
 **A spec reading one file or two goes through `readRepoSource`
-(`src/test-support/repo-source.ts`), whatever directory it sits in, and two `no-restricted-syntax`
-rules hold that one** (#302, #289). Reaching a path the walk could serve is no reason to
-hand-roll a root: the walk is what marks a walker, and that is a per-edit cost, not a question of
-where the file lives.
+(`src/test-support/repo-source.ts`), whatever directory it sits in** (#302, #289). Reaching a
+path the walk could serve is no reason to hand-roll a root: the walk is what marks a walker, and
+that is a per-edit cost, not a question of where the file lives.
 
-The first rule bans `new URL(…, import.meta.url)` in a spec, in `test-support/` and in
-`scripts/**/*.mjs` — specs import those into the same module graph. Vite rewrites that expression
-under the WEB transform, which vitest picks for every jsdom spec, so `fileURLToPath` throws AT
-IMPORT and the file dies before one assertion runs. It killed `source-tree.ts` that way. A `.mjs`
-cannot import the `.ts` reader, so its root stays `dirname(fileURLToPath(import.meta.url))` and
-the lint message says so.
-⚠ **Bare `import.meta.url` is left alone and stays a `file:` URL** — measured — so the ban is on
-the one expression, not the property, and `src/styles/fonts.ts` and `.ladle/` keep the same form
-as Vite's asset-URL idiom.
-
-**The second fails a spec that writes `fileURLToPath(import.meta.url)` at all** (#289), the safe
-form the first leaves alone, because a hand-rolled root duplicates the reader and is what the next
-author copies. The two rules own disjoint scopes and share one selector constant, because
-⚠ **flat config replaces a rule's options rather than merging them**, so a second block matching
-a spec would silently drop the first ban for every one of them. Each rule bans a shape, so a spec
-resolving into `node_modules`, and one that needs a directory rather than text, are left alone
-under a disable. **Neither reaches a cwd-relative `readFileSync('src/App.tsx', 'utf8')`**, the
-third shape `brand.test.ts` carried until #289 — it works only while vitest runs from the repo
-root, and nothing but review catches it.
+**`pnpm lint` refuses the hand-rolled forms**: a `readdirSync` import,
+`new URL(…, import.meta.url)`, and in a spec `fileURLToPath(import.meta.url)`. `eslint.config.js`
+holds each ban's scope and its why. ⚠ **Bare `import.meta.url` is left alone and stays a `file:`
+URL** — measured — so the ban is on the one expression, not the property. Each ban is on a shape,
+so a spec resolving into `node_modules`, and one that needs a directory rather than text, are
+left alone under a disable. **No ban reaches a cwd-relative `readFileSync('src/App.tsx', 'utf8')`**,
+the third shape `brand.test.ts` carried until #289 — it works only while vitest runs from the
+repo root, and nothing but review catches it.
 
 `repo-source.ts` is the lower-level of the two, and a separate module because importing
 `source-tree.ts` walks `src/` at module scope: a spec reading one file would pay a recursive
@@ -906,10 +891,10 @@ ceiling of 30. There is no headroom, so the next spec the widest edit selects tr
 answer is to time the hook and ratchet, never to drop a spec. ⚠ **A spec reading a repo file is
 not that spec**, and this file said it was until #624. The widest edit is
 `src/hooks/use-locale.ts`; `src/test-support/repo-source.ts`, which every `readRepoSource`
-adopter names, sits at 24 and its selection is **disjoint** from the widest edit's, so an adopter
+adopter names, sits at 27 and its selection is **disjoint** from the widest edit's, so an adopter
 grows the reader's width and leaves the ceiling untouched.
-⚠ **The reader's 24 is the figure that rots**, since it grows per adopter and nothing asserts
-it; the pin holds the 30.
+⚠ **The reader's 27 is the figure that rots**, since it grows per adopter and nothing asserts
+it — #677 took it from 26, and the two adopters before that went unrecorded; the pin holds the 30.
 ⚠ **Two PRs can trip it without either one doing so alone**: #322 and #324 each took a slot and
 the pin went red on the merge rather than on either branch, as #556 and #555 did
 again, and as #318's add-a-class specs did a third time. The other ratchets are #328, #17, #572,

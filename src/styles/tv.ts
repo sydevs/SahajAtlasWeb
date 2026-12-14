@@ -1,5 +1,4 @@
 import { extendTailwindMerge } from 'tailwind-merge'
-// eslint-disable-next-line no-restricted-imports -- the one sanctioned import of the package
 import { createTV, type VariantProps } from 'tailwind-variants/lite'
 
 /**
