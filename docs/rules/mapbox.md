@@ -138,8 +138,8 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   read only inside the map, so it stays out of `useViewState` — and re-joins it to the full
   event from the `['geojson', locale]` cache, since the trimmed vector source carries only the
   id and the path.
-- The `<Popup>`'s default chrome is stripped in `globals.css`, and its content is
-  `pointer-events: none`, so it never steals hover from the pin or blocks a tap.
+- The `<Popup>`'s default chrome is stripped in `globals.css` (`.event-pin-popover`), and its
+  content is `pointer-events: none`, so it never steals hover from the pin or blocks a tap.
 - The card reads the same `card` view from `surfaceView` (`use-event-display.ts`) as the list's,
   so the popover and the card can never drift (#52, #72).
 
@@ -168,9 +168,9 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
 - **Framing moves only as needed, and flies** one tuned arc for every in-app level transition,
   so zooming in and out feel symmetric. The zoom constants are in
   `use-map-controller-mapbox.tsx`, the feel in `use-mapbox.ts`. `frameEvent` keeps the current
-  zoom only for an on-screen pin already at detail zoom; an area fit caps its zoom with edge
-  padding, so a place whose classes meet a few streets apart still shows the whole place, and
-  Back from a class visibly zooms out.
+  zoom only for an on-screen pin already at detail zoom; an area fit caps at `AREA_MAX_ZOOM` with
+  edge padding, so a place whose classes meet a few streets apart still shows the whole place,
+  and Back from a class visibly zooms out. A venue frames at `VENUE_MAX_ZOOM`.
 - Drive the camera only through `useMapbox().flyTo/fitBounds/moveMap(...)` — never
   `map.flyTo`/`easeTo` directly from a component. `flyTo` and `fitBounds` both carry the tuned
   arc; `moveMap` is the plain `easeTo`, kept only for the instant world reset and cluster
@@ -381,8 +381,9 @@ past is not its place.
 
 `frameRegion` sets `useViewState().focus` (`focusOf`, `lib/region-shape.ts`) beside the camera,
 and `RegionFocusLayers` draws it: a line round the place, and a wash over everything outside it.
-Every other framing clears it and `restore` puts back the one its snapshot holds, so it follows
-the camera and never shows on a city, a venue or a class.
+Every other framing clears it, a class framed by its place passes `focus: false`, and `restore`
+puts back the one its snapshot holds — so it follows the camera and never shows on a city, a
+venue or a class.
 
 - **A country is drawn from Mapbox's free country tileset** (`COUNTRY_TILESET`), filtered to the
   map's worldview, so its outline is the border the basemap draws for that visitor — one shape

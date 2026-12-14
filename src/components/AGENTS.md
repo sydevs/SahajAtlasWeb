@@ -116,19 +116,21 @@ host pages, and it also runs standalone in dev. Because of that:
   `mountDecision` (`src/lib/shape/routing.ts`), made once at mount. Build links with
   react-router's `<Link>` / `useNavigate`, and never hand-build the parameter — `hrefFor` owns
   its encoding, including the characters it restores so a shared link stays readable. The widget
-  has no opinion about the host's `#anchor`, bar its own pre-#154 links, which the history moves
-  into today's URL at boot.
+  has no opinion about the host's `#anchor`, bar its own pre-#154 links, which
+  `src/lib/atlas-history.ts` moves into today's URL at boot (`LEGACY_FRAGMENT`).
   **`memory` mode is a degradation**, taken only where the document refuses `replaceState`.
   ⚠ It is NOT the same as a sandboxed iframe: a real `sandbox="allow-scripts"` frame has an
   opaque origin but still permits `replaceState` and `pushState`. A sandbox blocks
   `window.open`, not history writes.
-  **`routing=path` takes its prefix from the client record's `canonical.embed`**, never from a
-  script parameter — that is the same value SahajCloud composes canonical URLs from, and two
-  independent copies could disagree. The route is then the pathname under that prefix, and
-  `?atlas=` carries whatever the path does not: one claimed parameter, one encoder, in both modes.
-  ⚠ **That prefix arrives over the network, so path mode WAITS for the client record
-  before it builds a router** (`AtlasBoot`, `src/Widget.tsx`). Query mode never reaches that
-  code, and every unhonorable path config falls back to query and reports why.
+  **`routing=path` takes its prefix from the script's own `base`** (#667), checked by `pageBase`:
+  the host owns the page, so the host is who knows where its part of the pathname ends. The route
+  is then the pathname under that prefix, and `?atlas=` carries whatever the path does not: one
+  claimed parameter, one encoder, in both modes. Every unhonorable path config falls back to
+  query and reports why.
+  ⚠ **A path script with no `base` falls back to the client record's `canonical.embed` and WAITS
+  for it before it builds a router** (`PathBoot`, `src/Widget.tsx`) — deprecated since #667, and
+  it warns. Query mode never reaches that code. Remove the branch once every path embed sends
+  `base`.
   **`file://` is explicitly not supported, and nothing may be built to accommodate it.** Such a
   document has no origin the API will accept and no CORS, so the widget fails before its router
   does. A branch whose only case is a configuration we do not support is never exercised, and it

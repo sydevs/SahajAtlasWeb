@@ -68,9 +68,9 @@ paths:
     - **The mark is read, never a list of tab names**, by every consumer of the declaration — so
       a marked key reaches no bundle and types no `t()` call. Dropping a mark ships email
       templates to every host page; `translations.test.ts` pins the set and the one reader name.
-      ⚠ **Only a marked TAB is left out of the select**, which asks for `common` whole, so a mark
-      nested inside a selected tab keeps a key out of the bundle and the `t()` type, not off the
-      wire.
+      ⚠ **Only a marked TAB is left out of `TRANSLATION_SELECT`** (`src/config/api/fetch.ts`),
+      which asks for `common` whole, so a mark nested inside a selected tab keeps a key out of
+      the bundle and the `t()` type, not off the wire.
     - **It still needs an English `default` and a translator note**, like every other leaf: that
       English is the floor SahajCloud writes for a locale nobody has translated.
   - `src/config/translations.test.ts` holds the declaration and the call sites against each other
@@ -151,8 +151,9 @@ paths:
 
 ## zustand stores (`src/config/store.ts`)
 
-Eleven stores, each the single source of truth for its own slice. `store.ts`'s own docblocks say
-what each holds; what follows is why each is a store rather than local state or the URL.
+Each store in `src/config/store.ts` is the single source of truth for its own slice, and its own
+docblock says what it holds. What follows is why each is a store rather than local state or the
+URL — the question a reader arrives with.
 
 - **`useViewState`** — map camera, current `selection`, `boundary`, and the outlined country or
   state (`focus`). Read it with a **`useShallow`** selector on the map's hot path, and keep that

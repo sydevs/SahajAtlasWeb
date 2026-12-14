@@ -197,7 +197,7 @@ So a read waits a 5xx out before it reports the status, rather than leaning on t
 `retry: 2` — each retry reads from scratch, so all three race the same window again.
 `fetchPreviewSettled` (`tests/smoke/_helpers/preview.ts`) is that read, and every read in the lane
 goes through it; a thrown fetch waits with the 5xx, since one of #466's later reads was a dropped
-connection.
+connection. `fetchPreview` beside it stays the raw read, for a spec about the first answer.
 
 ⚠ **The budget is wall clock for the whole lane, not a count per read**, because the window
 belongs to the deploy's age rather than to any one path. `settling()` owns it, each spec file
@@ -898,14 +898,15 @@ runs in the lean gate (`.claude/skills/pr-prep/check.sh`) and in CI, so this nar
 loop, not the gate.
 
 **What holds the budget is the selection's width, and `scripts/select-unit-specs.test.ts` pins
-that**: the widest edit in the tree, exhaustively through the real composition, against a ceiling
-it sits exactly on. There is no headroom, so the next spec the widest edit selects trips it, and
-the answer is to time the hook and ratchet, never to drop a spec. ⚠ **A spec reading a repo file
-is not that spec**, and this file said it was until #624: `src/test-support/repo-source.ts`, which
-every `readRepoSource` adopter names, has a selection **disjoint** from the widest edit's, so an
-adopter grows the reader's width and leaves the ceiling untouched.
-⚠ **The reader's own width is the figure that rots**, since it grows per adopter and nothing
-asserts it. ⚠ **Two PRs can trip it without either one doing so alone**: #322 and #324 each took
+that**: the widest edit in the tree, exhaustively through the real composition, at 30 against a
+ceiling of 30. There is no headroom, so the next spec the widest edit selects trips it, and the
+answer is to time the hook and ratchet, never to drop a spec. ⚠ **A spec reading a repo file is
+not that spec**, and this file said it was until #624. The widest edit is
+`src/hooks/use-locale.ts`; `src/test-support/repo-source.ts`, which every `readRepoSource`
+adopter names, sits at 24 and its selection is **disjoint** from the widest edit's, so an adopter
+grows the reader's width and leaves the ceiling untouched.
+⚠ **The reader's 24 is the figure that rots**, since it grows per adopter and nothing asserts
+it; the pin holds the 30. ⚠ **Two PRs can trip it without either one doing so alone**: #322 and #324 each took
 a slot and the pin went red on the merge rather than on either branch, as #556 and #555 did
 again, and as #318's add-a-class specs did a third time. The other ratchets are #328, #17, #572,
 #615 and #601. ⚠ Width is not time, and which spec is slower has flipped across machines, so
@@ -914,5 +915,5 @@ covers each of the three specifier forms, end to end against this tree; the tree
 closed list and its absence from the selection; and `vitest.config.ts`'s own `include`, so a spec
 in a new location fails here rather than quietly going uncovered per edit. ⚠ A walker is found by
 importing `src/test-support/source-tree.ts` or by an enumerating call, so one that reaches the
-tree through some _other_ helper is still invisible to that pin. Every figure here is unchecked,
-like every other measurement in this file.
+tree through some _other_ helper is still invisible to that pin. The times above are unchecked,
+like every other measurement in this file; the 30 is not — the pin asserts it.
