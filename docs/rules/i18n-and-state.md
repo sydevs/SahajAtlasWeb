@@ -153,7 +153,8 @@ paths:
 
 Each store is the single source of truth for its own slice, and its own docblock says what it
 holds. What follows is why each is a store rather than local state or the URL — the question a
-reader arrives with.
+reader arrives with. Every store `store.ts` exports has its line here, bar `useCameraSettled`,
+whose one home is `docs/rules/mapbox.md`.
 
 - **`useViewState`** — map camera, current `selection`, `boundary`, and the outlined country or
   state (`focus`). Read it with a **`useShallow`** selector on the map's hot path, and keep that
@@ -200,6 +201,12 @@ reader arrives with.
   and the map reads them, and neither renders the other's context — the real `MapController`
   provider renders `DrawerStack`, so a context would have to flow the wrong way, and the drawer
   must not import the map's hooks.
+- **`useApproxLocation`** — where the visitor roughly is, taken from `/geo.js` once before the
+  first render (`bootApproxLocation`), plus `dismissed`, their X on the guessed town. A store
+  because the guess is set outside React entirely, at boot, and read by subtrees with no common
+  ancestor: the country list's ordering, the recovery offer, the nearby prompt. `dismissed` is
+  held in `sessionStorage`, so a refused town is not offered again for the browser session and
+  the country list stops putting their country first.
 - **`useBrowsedCountry`** — the ISO code of the last country page shown, which scopes the place
   search's suggestions. ⚠ **This is the one slice that looks like it belongs in the URL and does
   not.** The URL holds what a link must reproduce for whoever opens it, and where the reader came
