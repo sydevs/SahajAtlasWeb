@@ -43,6 +43,239 @@ const NO_ZOD_REFINE = {
     'Try a zod built-in first — .regex(), .min(), z.email(), z.url(), z.iso.date(). Where none fits, disable this line with the reason after `--` (docs/stack.md).',
 }
 
+// One walk of `src/`, in `src/test-support/source-tree.ts` (#286). Nine specs grew their own
+// because prose was the only gate. `importNames` is what leaves the single-file readers
+// alone: a spec keeping `readFileSync`, `existsSync` or `statSync` is not a walk.
+const SOURCE_WALK = ['node:fs', 'fs'].map((name) => ({
+  name,
+  importNames: ['readdirSync'],
+  message: 'Walk src/ through src/test-support/source-tree.ts (#286).',
+}))
+
+// One owner per package or platform API: a call site imports the owner, never what it wraps.
+// `docs/stack.md` lists the jobs; a row here is one a linter can hold. An owner is a file, or a
+// directory as `dir/**`.
+const OWNED = [
+  {
+    rule: 'imports',
+    entry: {
+      group: ['tailwind-variants', 'tailwind-variants/*', 'tailwind-merge'],
+      message:
+        'Import tv from @/styles/tv: the package entry ships a second merge engine, and bare lite merges nothing.',
+    },
+    owners: ['src/styles/tv.ts'],
+  },
+  {
+    rule: 'imports',
+    entry: {
+      group: ['@sentry/browser'],
+      message:
+        'Report through @/lib/report: a static import puts Sentry in the eager bundle, where report.ts loads it on the first error.',
+    },
+    owners: [],
+  },
+  {
+    rule: 'imports',
+    entry: { group: ['@turf/*'], message: 'Geometry goes through @/lib/geo (docs/stack.md).' },
+    owners: [
+      'src/lib/geo.ts',
+      'src/lib/region-shape.ts',
+      'src/hooks/use-map-controller-mapbox.tsx',
+    ],
+  },
+  {
+    rule: 'imports',
+    entry: {
+      group: ['dompurify'],
+      message: 'Stored HTML is cleaned by EventDetails/sanitize.ts (docs/stack.md).',
+    },
+    owners: ['src/components/organisms/EventDetails/sanitize.ts'],
+  },
+  {
+    rule: 'imports',
+    entry: {
+      group: ['@radix-ui/react-*', 'vaul'],
+      message: 'Use the atom in @/components/atoms, or add one there (docs/stack.md).',
+    },
+    owners: [
+      'src/components/atoms/**',
+      // shortcut: both build a bespoke dialog on Radix's primitive — fold them into the Modal atom.
+      'src/components/molecules/ImageGallery/ImageGallery.tsx',
+      'src/views/InlineEmbedView/InlineEmbedView.tsx',
+    ],
+  },
+  {
+    rule: 'imports',
+    entry: {
+      group: ['@floating-ui/react'],
+      message: 'A floating panel is usePopover or the Dropdown atom (docs/stack.md).',
+    },
+    owners: [
+      'src/hooks/use-popover.ts',
+      'src/components/atoms/Dropdown/Dropdown.tsx',
+      'src/components/molecules/ShareContent/ShareContent.tsx',
+    ],
+  },
+  {
+    rule: 'imports',
+    entry: {
+      group: ['colord', 'colord/*'],
+      message: 'Colour maths lives in @/config/theme (docs/stack.md).',
+    },
+    owners: ['src/config/theme/**'],
+  },
+  {
+    rule: 'imports',
+    entry: { group: ['uqr'], message: 'A QR code comes from @/lib/share/qr (docs/stack.md).' },
+    owners: ['src/lib/share/qr.ts'],
+  },
+  {
+    rule: 'globals',
+    entry: {
+      name: 'fetch',
+      message: 'Call SahajCloud through @/config/api, under react-query (docs/stack.md).',
+    },
+    owners: ['src/config/api/**', 'src/lib/report.ts'],
+  },
+  {
+    rule: 'properties',
+    entry: {
+      object: 'document',
+      property: 'activeElement',
+      message:
+        'Read focus through @/lib/active-element: inside the shadow root this names the host element.',
+    },
+    owners: ['src/lib/active-element.ts'],
+  },
+  {
+    rule: 'properties',
+    entry: {
+      object: 'navigator',
+      property: 'clipboard',
+      message: 'Copy through useCopy (docs/stack.md).',
+    },
+    owners: ['src/hooks/use-copy.ts'],
+  },
+  {
+    rule: 'properties',
+    entry: {
+      object: 'navigator',
+      property: 'share',
+      message: 'Share through useWebShare (docs/stack.md).',
+    },
+    owners: ['src/hooks/use-web-share.ts'],
+  },
+  {
+    rule: 'properties',
+    entry: {
+      object: 'navigator',
+      property: 'geolocation',
+      message: 'Locate the visitor through useLocator (docs/stack.md).',
+    },
+    owners: ['src/hooks/use-locator.tsx'],
+  },
+  {
+    rule: 'imports',
+    entry: { group: ['../../*'], message: 'Reach another folder through the @/ alias (src/).' },
+    owners: [],
+  },
+  ...['toLocaleDateString', 'toLocaleTimeString'].map((property) => ({
+    rule: 'properties',
+    entry: {
+      property,
+      message: 'A date or time on screen is formatted through @/lib/time (docs/stack.md).',
+    },
+    owners: [],
+  })),
+]
+
+const SHIPPED = {
+  files: ['src/**/*.{ts,tsx}'],
+  ignores: ['**/*.{test,spec,stories}.{ts,tsx}', 'src/test-support/**', 'src/mocks/**'],
+}
+
+// What a directory may not import, whoever owns the package. A file's block carries its layer's.
+const LAYERS = [
+  {
+    dir: 'src/lib/**',
+    entry: {
+      group: ['react', 'react-dom', 'react-dom/*', 'react-i18next', 'i18next'],
+      message: 'src/lib/ is pure domain helpers: no React, no i18n. A hook goes in src/hooks/.',
+    },
+  },
+  {
+    dir: 'src/components/atoms/**',
+    entry: {
+      group: ['react-i18next', '@tanstack/react-query'],
+      message: 'An atom renders from its props: copy and data arrive as props (DESIGN_SYSTEM.md).',
+    },
+  },
+]
+
+const owns = (owner, file) =>
+  owner === file || (owner.endsWith('/**') && file?.startsWith(owner.slice(0, -2)))
+
+// ⚠ Flat config REPLACES a rule's options per block, so an owner's block restates every ban it
+// does not own. A severity with no options KEEPS the earlier block's, hence `off` for an empty
+// list. `owner` is undefined for the block every shipped file starts from.
+// ⚠ `no-restricted-imports` does not see `import()`, which is how `uqr` and Sentry load.
+const ownedRules = (owner) => {
+  const live = (rule) =>
+    OWNED.filter((o) => o.rule === rule && !o.owners.some((glob) => owns(glob, owner))).map(
+      ({ entry }) => entry,
+    )
+  const layers = LAYERS.filter(({ dir }) => owns(dir, owner)).map(({ entry }) => entry)
+  const list = (entries) => (entries.length ? ['error', ...entries] : 'off')
+
+  return {
+    'no-restricted-imports': [
+      'error',
+      { paths: SOURCE_WALK, patterns: [...live('imports'), ...layers] },
+    ],
+    'no-restricted-globals': list(live('globals')),
+    'no-restricted-properties': list(live('properties')),
+  }
+}
+
+// A directory's block comes before a file's, so a file inside an owning directory keeps both.
+const OWNER_BLOCKS = [
+  ...new Set([...LAYERS.map(({ dir }) => dir), ...OWNED.flatMap(({ owners }) => owners)]),
+]
+  .sort((a, b) => b.endsWith('/**') - a.endsWith('/**'))
+  .map((owner) => ({ files: [owner], ignores: SHIPPED.ignores, rules: ownedRules(owner) }))
+
+// Not for specs: this list overlaps neither spec block below.
+const SHIPPED_SYNTAX = [
+  NO_ZOD_REFINE,
+  {
+    // framer-motion's popLayout pops the outgoing child out of flow with a `<style>` it appends
+    // to `document.head`: the host's head, which cannot reach into the shadow root. So in an
+    // embed nothing pops, and the drawer's views flickered in beside the outgoing one until
+    // `src/views/DrawerStack/ViewLayer.tsx` replaced it.
+    selector: 'Literal[value="popLayout"]',
+    message:
+      'popLayout styles the host document, not the shadow root — overlap the layers absolutely instead (src/views/DrawerStack/ViewLayer.tsx).',
+  },
+  {
+    // Each `motion.*` bundles every feature framer-motion has, which no size budget notices at
+    // 17.5 KiB gz, where `m.*` draws the ones `src/providers.tsx` loads.
+    selector:
+      'ImportDeclaration[source.value="framer-motion"] > ImportSpecifier[imported.name="motion"]',
+    message:
+      'Import `m`, not `motion`: `motion` bundles every framer-motion feature into the eager graph (src/providers.tsx).',
+  },
+  {
+    selector: 'Property[key.name="hour12"]',
+    message: 'Never force a clock: the locale decides 12 or 24 hours (@/lib/time).',
+  },
+  {
+    selector:
+      'CallExpression[callee.name="createPortal"] > MemberExpression.arguments[object.name="document"][property.name="body"]',
+    message:
+      'Portal into overlayContainer(): document.body is outside the shadow root, so nothing there is styled (src/lib/overlay.ts).',
+  },
+]
+
 export default [
   {
     ignores: [
@@ -159,59 +392,39 @@ export default [
     },
   },
   {
-    // One walk of `src/`, in `src/test-support/source-tree.ts` (#286). Nine specs grew their own
-    // because prose was the only gate. `importNames` is what leaves the single-file readers
-    // alone: a spec keeping `readFileSync`, `existsSync` or `statSync` is not a walk.
+    // Specs keep the two bans that are about source text, not about ownership: a spec may import
+    // the package its subject wraps.
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/test-support/**'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: ['node:fs', 'fs'].map((name) => ({
-            name,
-            importNames: ['readdirSync'],
-            message: 'Walk src/ through src/test-support/source-tree.ts (#286).',
-          })),
-          // `src/styles/tv.ts` carries why, and is the one importer.
-          patterns: [
-            {
-              group: ['tailwind-variants', 'tailwind-variants/*'],
-              message:
-                'Import tv from @/styles/tv: the package entry ships a second merge engine, and bare lite merges nothing.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { paths: SOURCE_WALK, patterns: [OWNED[0].entry] }],
     },
   },
+  { ...SHIPPED, rules: { ...ownedRules(), 'react/no-danger': 'error' } },
+  ...OWNER_BLOCKS,
   {
-    // framer-motion's popLayout pops the outgoing child out of flow with a `<style>` it appends
-    // to `document.head` — the host's head, which cannot reach into the widget's shadow root. So
-    // in an embed nothing pops, and the incoming view lands beside the outgoing one: the
-    // drawer's views flickered in halfway down the panel until
-    // `src/views/DrawerStack/ViewLayer.tsx` replaced it. Shipped code only, so this scope
-    // overlaps neither block below.
-    //
-    // `motion` is refused beside it: each `motion.*` bundles every feature framer-motion has,
-    // which no size budget notices at 17.5 KiB gz, where `m.*` draws the ones
-    // `src/providers.tsx` loads.
-    files: ['src/**/*.{ts,tsx}'],
+    // The one place stored HTML is rendered, through `sanitizeDescription`.
+    files: ['src/components/organisms/EventDetails/EventDetails.tsx'],
+    rules: { 'react/no-danger': 'off' },
+  },
+  {
+    // Stories and mocks too: both reach a visitor's browser, through the component library.
+    files: SHIPPED.files,
     ignores: ['**/*.{test,spec}.{ts,tsx}', 'src/test-support/**'],
+    rules: { 'no-restricted-syntax': ['error', ...SHIPPED_SYNTAX] },
+  },
+  {
+    // Named exports keep a barrel's surface explicit and an import name greppable.
+    files: ['src/components/**/*.{ts,tsx}'],
+    ignores: SHIPPED.ignores,
     rules: {
       'no-restricted-syntax': [
         'error',
-        NO_ZOD_REFINE,
+        ...SHIPPED_SYNTAX,
         {
-          selector: 'Literal[value="popLayout"]',
+          selector: 'ExportDefaultDeclaration, ExportAllDeclaration',
           message:
-            'popLayout styles the host document, not the shadow root — overlap the layers absolutely instead (src/views/DrawerStack/ViewLayer.tsx).',
-        },
-        {
-          selector:
-            'ImportDeclaration[source.value="framer-motion"] > ImportSpecifier[imported.name="motion"]',
-          message:
-            'Import `m`, not `motion`: `motion` bundles every framer-motion feature into the eager graph (src/providers.tsx).',
+            'A component file exports by name, and a barrel lists its surface (DESIGN_SYSTEM.md).',
         },
       ],
     },
