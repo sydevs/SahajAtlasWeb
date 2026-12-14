@@ -72,12 +72,10 @@ const TAILWIND_VARIANTS = {
 }
 
 const RESPONSIVE = 'src/config/responsive.ts'
-const MEDIA_QUERY = {
-  message: 'A media query is read through @/config/responsive (docs/stack.md).',
-}
-const ON_SCREEN_FORMAT = {
-  message: 'A date, time or measure on screen is formatted through @/lib/time (docs/stack.md).',
-}
+const MEDIA_QUERY = 'A media query is read through @/config/responsive (docs/stack.md).'
+const ON_SCREEN_TIME = 'A date or time on screen is formatted through @/lib/time (docs/stack.md).'
+const ON_SCREEN_DISTANCE =
+  'A distance on screen is formatted through @/lib/distance (docs/stack.md).'
 
 const OWNED = [
   { rule: 'imports', entry: TAILWIND_VARIANTS, owners: ['src/styles/tv.ts'] },
@@ -137,18 +135,22 @@ const OWNED = [
       'src/components/molecules/ShareContent/ShareContent.tsx',
     ],
   },
-  { rule: 'globals', entry: { name: 'matchMedia', ...MEDIA_QUERY }, owners: [RESPONSIVE] },
+  { rule: 'globals', entry: { name: 'matchMedia', message: MEDIA_QUERY }, owners: [RESPONSIVE] },
   // ⚠ No `object`: the property form is what reaches `win.matchMedia`, the spelling a frame's own
   // window takes, which an `object: 'window'` entry would miss.
-  { rule: 'properties', entry: { property: 'matchMedia', ...MEDIA_QUERY }, owners: [RESPONSIVE] },
+  {
+    rule: 'properties',
+    entry: { property: 'matchMedia', message: MEDIA_QUERY },
+    owners: [RESPONSIVE],
+  },
   ...['DateTimeFormat', 'RelativeTimeFormat'].map((property) => ({
     rule: 'properties',
-    entry: { object: 'Intl', property, ...ON_SCREEN_FORMAT },
+    entry: { object: 'Intl', property, message: ON_SCREEN_TIME },
     owners: ['src/lib/time.ts'],
   })),
   {
     rule: 'properties',
-    entry: { object: 'Intl', property: 'NumberFormat', ...ON_SCREEN_FORMAT },
+    entry: { object: 'Intl', property: 'NumberFormat', message: ON_SCREEN_DISTANCE },
     // `formatDistance` owns a distance, and its unit style is an `Intl.NumberFormat`.
     owners: ['src/lib/time.ts', 'src/lib/distance.ts'],
   },
@@ -230,10 +232,7 @@ const OWNED = [
   },
   ...['toLocaleDateString', 'toLocaleTimeString'].map((property) => ({
     rule: 'properties',
-    entry: {
-      property,
-      message: 'A date or time on screen is formatted through @/lib/time (docs/stack.md).',
-    },
+    entry: { property, message: ON_SCREEN_TIME },
     owners: [],
   })),
 ]

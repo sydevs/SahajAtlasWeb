@@ -156,11 +156,17 @@ describe('an Intl formatter', () => {
   const NUMBER = "export const f = new Intl.NumberFormat('en')\n"
   const SINCE = "export const f = new Intl.RelativeTimeFormat('en')\n"
 
-  it.each([CLOCK, NUMBER, SINCE])('is refused at a call site', async (code) => {
+  // Each constructor names the module that owns ITS job, so a distance call site is not sent to
+  // the clock's module, which `docs/stack.md` gives a row of its own.
+  it.each([
+    [CLOCK, '@/lib/time'],
+    [SINCE, '@/lib/time'],
+    [NUMBER, '@/lib/distance'],
+  ])('is refused at a call site, naming its own owner', async (code, owner) => {
     const [problem, ...rest] = await reports('no-restricted-properties', code, 'src/views/probe.ts')
 
     expect(rest).toEqual([])
-    expect(problem?.message).toContain('@/lib/time')
+    expect(problem?.message).toContain(owner)
   })
 
   it.each([CLOCK, NUMBER, SINCE])('passes in @/lib/time, which owns all three', async (code) => {
