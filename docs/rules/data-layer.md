@@ -198,8 +198,7 @@ or HTML descriptions — the client derives all of these:
   writer of the `['event', …]` key passes the tree to `shapeEventDoc` the same way.
   Serialize the Lexical `description` to HTML client-side
   (`src/lib/shape/lexical.ts`) and render it through `sanitizeDescription`
-  (`components/organisms/EventDetails/sanitize.ts`) into
-  `dangerouslySetInnerHTML`. Keep that allowlist a **superset** of what the
+  (`components/organisms/EventDetails/sanitize.ts`). Keep that allowlist a **superset** of what the
   serializer emits — its spec round-trips `lexicalToHtml`'s own output, because a
   tag the sanitizer drops keeps its text and goes missing in silence (#101).
 - **`getReportForm`** → `/api/forms/:id`, the authored report-issue form
@@ -259,11 +258,8 @@ justifies it: the `Link` atom's guard was lost and restored twice, and #100 foun
 `ALLOWED_SCHEME` has exactly one definition now, and `src/lib/shape/href.test.ts`
 pins every case.
 
-`href.test.ts` also **asserts the count**: it walks `src/**/*.tsx`, collects every
-JSX anchor, and fails if the set is not exactly those three, or if one of them
-stops calling `isSafeHref`. A fourth anchor turns the unit lane red with
-instructions, rather than shipping ungated — this replaces the manual grep the
-original ticket's acceptance criteria described.
+`href.test.ts` also holds the set of JSX anchors closed: a new one, or one that stops calling
+`isSafeHref`, turns the unit lane red.
 
 ⚠ That inventory covers JSX only. **`lexicalToHtml` (`src/lib/shape/lexical.ts`)
 is a separate href sink**: it serializes CMS rich text into an HTML _string_

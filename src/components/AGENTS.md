@@ -731,10 +731,9 @@ seams — one per animation technology** (issue #102):
   in the tree, driven by `usePrefersReducedMotion()`, NOT framer's own
   `reducedMotion="user"` (which reads the media query once at mount and misses a
   mid-session change).
-  ⚠ **Write `m.*`, never `motion.*`** — lint refuses the import. `motion` bundles every
-  framer-motion feature into the eager graph, where `m` draws only the features the same
-  file's `LazyMotion` loads. ⚠ An `m.*` rendered outside `Providers` never leaves
-  its `initial` values, so a spec or story that mounts one goes through `Providers`.
+  ⚠ **Write `m.*`, never `motion.*`** — lint refuses the import and says why. ⚠ An `m.*`
+  rendered outside `Providers` never leaves its `initial` values, so a spec or story that
+  mounts one goes through `Providers`.
 - **vaul's drawers** animate in CSS, so an additive
   `@media (prefers-reduced-motion: reduce)` block at the foot of
   `src/styles/vaul.css` kills both `animation` and `transition` — vaul's own
