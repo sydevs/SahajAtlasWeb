@@ -35,8 +35,7 @@ export interface DropdownProps {
    */
   side?: DropdownSide
   /**
-   * Alignment of the panel along `side`. `'left'` and `'right'` are accepted
-   * as aliases for `'start'` and `'end'`.
+   * Alignment of the panel along `side`.
    * @default 'start'
    */
   align?: DropdownAlign
