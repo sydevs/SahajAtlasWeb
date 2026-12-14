@@ -977,44 +977,23 @@ them rolled their own `readdirSync`, in three shapes that were not interchangeab
 would inherit whichever one its author copied.
 `sourceFiles()` (`src/test-support/source-tree.ts`) is the one walk now, with
 `readSource` / `readSourceWithoutComments` beside it and `parseSource`
-(`src/test-support/source-ast.ts`) for the specs that parse. **A hand-rolled walk fails
-`pnpm lint`**: `no-restricted-imports` in `eslint.config.js` bans `readdirSync` from `node:fs` and `fs`
-everywhere under `src/` but `test-support/`, so regrowth is caught at the import instead of by a
-grep nobody runs. `importNames` is what leaves a spec's single-file `readFileSync` alone.
+(`src/test-support/source-ast.ts`) for the specs that parse.
 
 **A spec reading one file or two goes through `readRepoSource`
-(`src/test-support/repo-source.ts`), whatever directory it sits in, and two lint rules hold that
-one** (#302, #289). Reaching a path the walk could serve is no reason to hand-roll a root: the
-walk is what marks a walker, and that is a per-edit cost, not a question of where the file lives.
+(`src/test-support/repo-source.ts`), whatever directory it sits in** (#302, #289). Reaching a
+path the walk could serve is no reason to hand-roll a root: the walk is what marks a walker, and
+that is a per-edit cost, not a question of where the file lives.
 
-`no-restricted-syntax` carries both bans, beside the zod one every `src/` scope shares (#677). The
-first fails any spec, anything in `test-support/`,
-and any `scripts/**/*.mjs`, that writes `new URL(…, import.meta.url)`: Vite rewrites that
-expression under the WEB transform, which vitest picks for every jsdom spec, so `fileURLToPath`
-throws AT IMPORT and the file dies before one assertion runs. It killed `source-tree.ts` that way.
-⚠ **Bare `import.meta.url` is left alone and stays a `file:` URL** — measured — so the ban is on
-the one expression, not the property, and `src/styles/fonts.ts` and `.ladle/` keep the same form
-as Vite's asset-URL idiom.
-
-**The first rule reaches `scripts/**/*.mjs` because specs import them**, which puts them in the same module graph as `source-tree.ts` was — the module the defect actually killed
-was no spec either. A `.mjs` cannot import the `.ts` reader, so its root is
-`dirname(fileURLToPath(import.meta.url))` and the lint message says so.
-
-**The second fails a spec that writes `fileURLToPath(import.meta.url)` at all** (#289), the safe
-form the first leaves alone, because a hand-rolled root duplicates the reader and is what the next
-author copies. The two rules own disjoint scopes — specs, and `test-support/**/*.{ts,tsx}` plus
-`scripts/**/*.mjs` — and share one selector constant, because ⚠ **flat config replaces a rule's
-options rather than merging them**, so a second block matching a spec would silently drop the
-first ban for every one of them.
-
-It bans the shape, not `import.meta.url` itself: `src/lib/shadow-patches.test.ts` resolves into
-`node_modules` with `createRequire(import.meta.url)`, which no repo-relative reader can serve.
+**`pnpm lint` refuses the hand-rolled forms**: a `readdirSync` import,
+`new URL(…, import.meta.url)`, and in a spec `fileURLToPath(import.meta.url)`. `eslint.config.js`
+holds each ban's scope and its why. ⚠ **Bare `import.meta.url` is left alone and stays a `file:`
+URL** — measured — so the ban is on the one expression, not the property.
 **`src/Widget.standalone.test.ts` is the one spec left deriving a root**, under a disable —
 `importGraph` resolves specifiers on disk, so it needs a directory rather than text, and naming
 `repo-source` for `REPO_ROOT` would add it to that module's own per-edit selection, which is now
 at its ceiling.
 
-**Neither rule reaches a cwd-relative `readFileSync('src/App.tsx', 'utf8')`**, the third shape
+**No ban reaches a cwd-relative `readFileSync('src/App.tsx', 'utf8')`**, the third shape
 `brand.test.ts` carried until #289 — it works only while vitest runs from the repo root, and
 nothing but review catches it.
 

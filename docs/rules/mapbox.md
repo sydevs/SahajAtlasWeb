@@ -625,9 +625,9 @@ event, which nothing of ours reads.
 
 ## Geo helpers
 
-Use `@turf/*` (`bbox`, `bbox-polygon`, `circle`) for geometry math — bounding
-boxes for regions and areas, approximate-location circles. Do not hand-roll
-lat/lng arithmetic.
+Geometry maths — bounding boxes for regions and areas, approximate-location circles — goes
+through `src/lib/geo.ts` and `src/lib/region-shape.ts`, which wrap `@turf/*`. Lint refuses turf
+anywhere else. Do not hand-roll lat/lng arithmetic.
 
 ## Checking map behavior in a browser
 
