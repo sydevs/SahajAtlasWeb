@@ -151,9 +151,9 @@ paths:
 
 ## zustand stores (`src/config/store.ts`)
 
-Each store in `src/config/store.ts` is the single source of truth for its own slice, and its own
-docblock says what it holds. What follows is why each is a store rather than local state or the
-URL — the question a reader arrives with.
+Each store is the single source of truth for its own slice, and its own docblock says what it
+holds. What follows is why each is a store rather than local state or the URL — the question a
+reader arrives with.
 
 - **`useViewState`** — map camera, current `selection`, `boundary`, and the outlined country or
   state (`focus`). Read it with a **`useShallow`** selector on the map's hot path, and keep that
@@ -235,8 +235,8 @@ re-render above the map. `BrandTheme`'s `useMemo` holds that for a tenant and
 unbranded embed, story and spec reads. `markers.ts` holds the matching rule for
 the colours it derives, and `markers.test.ts` asserts it.
 
-Three slices are **URL-derived, not stores** — the URL query is their single
-source of truth, so all three stay linkable and shareable:
+Four slices are **URL-derived, not stores** — the URL is their single source of truth, so each
+stays linkable and shareable:
 
 - **Search filters** — read with `useEventFilters`, mutate with `useSetFilters`. The map, the
   results list, the pills and the FilterButton badge all read the same URL, and the filter drawer

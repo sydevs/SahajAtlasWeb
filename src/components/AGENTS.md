@@ -89,9 +89,9 @@ pipeline or its check.
   (issue #161). This is not tidiness: the surface is a MODAL Radix Dialog, so it hides its
   siblings from assistive technology and a drawer portaled beside it would be unreachable by
   keyboard. The surface itself must NOT see the override — a portal cannot render into its own
-  subtree — so it reads `widgetOverlayContainer()`. It is a module singleton for the same reason
-  the theme root is: it is called from render bodies inside third-party portals no context of
-  ours can reach.
+  subtree — so it reads `widgetOverlayContainer()`. `overlayContainer()` is a module singleton
+  for the same reason the theme root is: it is called from render bodies inside third-party
+  portals no context of ours can reach.
 - **Host-authored rich text is sanitized by an allowlist, and the allowlist must be
   load-bearing.** `sanitizeDescription` (`organisms/EventDetails/sanitize.ts`) is the only
   DOMPurify call in the repo. Two ways it went silently inert before: an option that _replaces_

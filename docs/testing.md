@@ -23,7 +23,7 @@ This file is also a path-scoped rule: `.claude/rules/testing.md` symlinks here, 
 when a session reads a spec, a vitest config or the test tooling. The always-loaded summary —
 the validation policy and the never-rules — is the root `AGENTS.md` § Testing.
 
-Four lanes, each named by its own config:
+Four lanes, each named by its own config. Two are vitest:
 
 - the **unit** lane (`vitest.config.ts`, node) and the **smoke** lane
   (`vitest.smoke.config.ts`, fetch against a deployed preview), kept separate so the fast one
@@ -31,6 +31,8 @@ Four lanes, each named by its own config:
   one; in CI the job **publishes its own Workers preview** and reads the address its publish step
   returned (#282). The **same** specs run against production, fired by the deploy
   (`production-smoke.yml`) — § "The PR gate can only ever read a preview".
+  Two drive a real browser:
+
 - the **browser** lane, `pnpm test:browser` (`playwright.config.ts`): this commit's build of the
   widget in Chromium, on the real host pages, every request answered from fixtures.
 - the **accessibility** gate, `pnpm test:a11y` (`scripts/check-a11y.mjs`, #432), over the built
@@ -56,8 +58,9 @@ Read the figures off a run, never off a doc.
 - **A green Smoke check means the specs ran — nothing more.** Given no `PREVIEW_URL` the specs
   skip themselves (`test.skipIf(skipWithoutPreview)`), so the **job** is what makes a missing
   preview loud: exactly three states skip quietly and every other route to no preview fails it,
-  as the table below holds. If you add a spec, guard it with `test.skipIf(skipWithoutPreview)`
-  like its siblings — the loudness belongs to the job, not the spec.
+  as § "Why a red Smoke check says which kind of red" holds. If you add a spec, guard it with
+  `test.skipIf(skipWithoutPreview)` like its siblings — the loudness belongs to the job, not the
+  spec.
 - **A 200 status is not proof of anything.** `assets.not_found_handling` serves the SPA shell, so
   Cloudflare answers **200 `text/html`** for any path that is not a built asset, as
   `public/_redirects` did on Pages before #283. A spec asserting `res.status === 200` therefore
@@ -684,7 +687,7 @@ These are the reference cases — the shapes of argument that qualify. The lane 
 more, opted in the same way (`grep -rl '@vitest-environment jsdom' src/`); this list said
 "seven" while there were sixteen, so it is a set of precedents rather than a census.
 
-Each spec's own header says what its DOM buys; these are the shapes to argue from.
+Each spec's own header says what its DOM buys.
 
 - `src/lib/shape/routing.router.test.tsx` — **an agreement with a foreign API** (#154), and the
   cautionary tale for the rule above: a pure spec covered the mount decision exhaustively and
@@ -906,8 +909,9 @@ not that spec**, and this file said it was until #624. The widest edit is
 adopter names, sits at 24 and its selection is **disjoint** from the widest edit's, so an adopter
 grows the reader's width and leaves the ceiling untouched.
 ⚠ **The reader's 24 is the figure that rots**, since it grows per adopter and nothing asserts
-it; the pin holds the 30. ⚠ **Two PRs can trip it without either one doing so alone**: #322 and #324 each took
-a slot and the pin went red on the merge rather than on either branch, as #556 and #555 did
+it; the pin holds the 30.
+⚠ **Two PRs can trip it without either one doing so alone**: #322 and #324 each took a slot and
+the pin went red on the merge rather than on either branch, as #556 and #555 did
 again, and as #318's add-a-class specs did a third time. The other ratchets are #328, #17, #572,
 #615 and #601. ⚠ Width is not time, and which spec is slower has flipped across machines, so
 width bounds the slice, never the time, and a jump in either is a re-measure of both. The pin also

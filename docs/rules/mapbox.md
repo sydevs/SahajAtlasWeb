@@ -133,8 +133,8 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   move before a tap, and a tap that reveals content never clicks, so `onMouseMove` is
   not wired on touch. It shows the class name above the timing, and
   `pinPopoverPlacement` keeps it inside the visible map, side panel included.
-- The popover's helpers are module-private in `Map.tsx`, since it renders a react-map-gl
-  `<Popup>`. `Map.tsx` tracks the hovered `unclustered-point` id in local `useState` — set and
+- The popover's helpers are module-private in `Map.tsx`, since the popover is map-bound: it
+  renders a react-map-gl `<Popup>`. `Map.tsx` tracks the hovered `unclustered-point` id in local `useState` — set and
   read only inside the map, so it stays out of `useViewState` — and re-joins it to the full
   event from the `['geojson', locale]` cache, since the trimmed vector source carries only the
   id and the path.
