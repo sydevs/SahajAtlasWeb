@@ -24,8 +24,8 @@ import scopeWidgetCss from './postcss-scope-widget.mjs'
  */
 
 /**
- * The stringified sink exactly as it reaches a chunk, read off `dist/assets/lightbox-*.js`
- * (vite 8.3.8, rolldown 1.2.19). ⚠ The gate anchors on this text, so a paraphrase here would
+ * The stringified sink exactly as it reaches a chunk, read off `dist/assets/sheet-*.js`
+ * (vite 8.4.2, rolldown 1.4.0). ⚠ The gate anchors on this text, so a paraphrase here would
  * test the fixture: re-read it off a build if `styleSink` in `vite.config.ts` changes.
  */
 const SINK =
