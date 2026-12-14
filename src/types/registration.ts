@@ -12,13 +12,14 @@ const refuse = (message: NameRefusal) => ({ message, abort: true })
 // and the spaces, hyphens, apostrophes and full stops names carry ("O'Brien", "Jr.").
 const NAME = z
   .string()
-  .refine((name) => /^[\p{L}\p{M}\s'’.-]*$/u.test(name), refuse('symbols'))
+  .regex(/^[\p{L}\p{M}\s'’.-]*$/u, refuse('symbols'))
+  // eslint-disable-next-line no-restricted-syntax -- two conditions over the TRIMMED value, and .trim() would change the parsed name
   .refine((name) => /\p{L}/u.test(name) && name.trim().length >= 2, refuse('short'))
 
 export const RegistrationSchema = z.object({
   startingAt: z.coerce.date(),
   name: NAME,
-  email: z.string().email(),
+  email: z.email(),
   // Answers keyed by the event's enabled questions. Keys are constrained to the
   // EVENT_REGISTRATION_QUESTIONS contract and values must be strings — mirroring
   // SahajCloud's server-side validation, which 400s a non-conforming payload.

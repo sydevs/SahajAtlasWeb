@@ -173,12 +173,10 @@ Folder-per-component, not re-exported through the component barrels.
 
 ### Exports — named, one barrel per tier that has callers
 
-- **Use named exports** for every component (no `export default`). This keeps the
-  barrels clean and import names greppable.
-- **Explicit named exports — never `export *`.** Each component `index.ts` lists
-  exactly its public surface: `export { Chip }` + `export type { ChipProps }`.
-  Each tier `index.ts` re-exports its folders the same explicit way. `export *`
-  leaks internals, so it's banned in component and tier barrels.
+- **Named exports only, and a barrel lists its surface**: `export { Chip }` +
+  `export type { ChipProps }`, per component and per tier. Lint refuses `export default` and
+  `export *` in a component file: the first hides an import's name from a grep, the second
+  leaks internals.
 - **What a barrel must _not_ export:** subcomponents and modals that are only
   reached through a public trigger, generic row/layout primitives, helper
   predicates/constants, and `tv()` variant maps. Make those **module-private**
@@ -328,13 +326,9 @@ lane instead of shipping.
 
 - Tailwind utility classes are the default. `clsx` handles simple conditional joins.
 - For any component with **size / color / state variants**, define them with
-  **`tailwind-variants` (`tv()`)** instead of ad-hoc string concatenation — it is
-  already a dependency and matches the Radix + Tailwind styling model. `Chip.tsx` is the
+  **`tv()` from `@/styles/tv`** instead of ad-hoc string concatenation — it matches the
+  Radix + Tailwind styling model, and lint refuses the package's own entries. `Chip.tsx` is the
   reference implementation (variant-driven content/colour styling).
-- **Import `tv` and `VariantProps` from `@/styles/tv`, never from `tailwind-variants` or a
-  subpath of it** — lint refuses them all. `@/styles/tv` is the package's lite runtime merging
-  through `tailwind-merge`. The package's default entry ships a second merge engine (about 12 KiB
-  gzipped beside this one), and its bare `lite` entry merges no conflicting classes at all.
 - **A skin more than one component spells is one recipe, not a copy each, and it lives in the
   atom that owns the chrome. Where every user renders the same markup, share the markup too — a
   component, or a compound of parts — and keep the recipe private to it.** `ListRow`
