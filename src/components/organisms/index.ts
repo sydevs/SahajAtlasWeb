@@ -16,11 +16,10 @@ export { FilterNotice } from './FilterNotice'
 // Day, Time of day, Language, then Frequency and Dates under More filters.
 export { SearchFilters } from './SearchFilters'
 
-// ⚠ Nothing imports these two lines — `App` takes `ReportIssueModal`, and three views take
-// `FilterMenus`, by folder path, since the eager shell may not import a tier barrel. Each edge is
-// what keeps rolldown merging that family into a chunk beside its callers'. Dropping the modal's
-// put the standalone graph 1.2 KiB over budget; dropping the filters' left every budget green and
-// added 0.7 KiB gzipped to each lazy view, which `pnpm size` does not measure (2026-12-14).
+// ⚠ Nothing imports these two lines — every caller takes the component by folder path, which the
+// eager shell must. Each edge keeps rolldown merging that family into a chunk beside its callers'.
+// Dropping the modal's put the standalone graph 1.2 KiB over budget; dropping the filters' added
+// 0.7 KiB gzipped to each lazy view, which `pnpm size` budgets no graph of (2026-12-14).
 /** @chunkAnchor */
 export { FilterMenus, FilterSidePanel } from './FilterMenus'
 /** @chunkAnchor */
