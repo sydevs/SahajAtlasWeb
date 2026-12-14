@@ -141,18 +141,6 @@ const SEARCHBOX_BUILDING = {
   ],
 }
 
-/** The building's own point, which a pick retrieves: a few metres off its street address's. */
-const SEARCHBOX_RETRIEVE = {
-  type: 'FeatureCollection',
-  features: [
-    {
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates: [-0.15207, 51.44535] },
-      properties: { name: 'Balham Library', mapbox_id: 'dXJuOm1ieHBvaTpiYWxoYW0tbGlicmFyeQ' },
-    },
-  ],
-}
-
 /**
  * The storable street address that building resolves to. Deliberately a different street from
  * `GEOCODE_ADDRESS`, so a scenario can tell the building's own lookup from the address search's.
@@ -247,8 +235,9 @@ const answerMapbox: Answer = (url) => {
     }
   }
   if (url.pathname.startsWith('/map-sessions/v1')) return json({})
-  if (url.pathname.startsWith('/search/searchbox/v1/retrieve/')) return json(SEARCHBOX_RETRIEVE)
-  if (url.pathname.startsWith('/search/searchbox/v1/')) return json(SEARCHBOX_BUILDING)
+  // ⚠ No retrieve answer, deliberately: nothing may store what Search Box returns (#634), so a
+  // retrieve request is a defect, and the lane's guard fails the scenario that made one.
+  if (url.pathname.startsWith('/search/searchbox/v1/suggest')) return json(SEARCHBOX_BUILDING)
   // A picked building is looked up by its own address text, so the query says which lookup this
   // is — the address search's, or the one answering a building pick.
   if (url.pathname.startsWith('/search/geocode/v6/')) {

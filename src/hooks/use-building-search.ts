@@ -4,8 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
   type GeocodeScope,
-  atPoint,
-  buildingPoint,
   buildingStreetAddress,
   buildingSuggestions,
   isBuildingFeature,
@@ -85,21 +83,16 @@ export function useBuildingSearch({ proximity, onSelect }: BuildingSearchOptions
 
     if (!isBuildingFeature(feature)) return onSelect(feature)
 
-    // The pick's retrieve closes the billable session; the next search opens a new one.
-    const token = session.current
-
+    // The pick ends the billable session; the next search opens a new one.
     session.current = undefined
     setNoStreetAddress(null)
 
-    // The address is Geocoding's, and the point the building's own (`buildingPoint`).
-    void Promise.all([
-      buildingStreetAddress(feature, scope.current),
-      token ? buildingPoint(feature, token) : null,
-    ]).then(([address, point]) => {
+    // Nothing of the suggestion is carried: the address, its ids and its point are Geocoding's.
+    void buildingStreetAddress(feature, scope.current).then((address) => {
       if (ticket !== pick.current) return
       if (!address) return setNoStreetAddress(feature.properties?.name ?? '')
 
-      onSelect(point ? atPoint(address, point) : address, feature.properties?.name || undefined)
+      onSelect(address, feature.properties?.name || undefined)
     })
   }
 

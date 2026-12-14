@@ -178,11 +178,88 @@ test.describe('on a map-less embed', () => {
 
     expect(sessions.length).toBeGreaterThan(0)
     expect([...new Set(sessions)]).toHaveLength(1)
-    // The pick retrieves the building's own point in that same session (owner decision, #601).
-    expect(
-      mapbox.filter((url) => new URL(url).pathname.startsWith('/search/searchbox/v1/retrieve/')),
-    ).toHaveLength(1)
-    // The suggestions add no origin a host would have to allow.
-    expect([...new Set(mapbox.map((url) => new URL(url).hostname))]).toEqual(['api.mapbox.com'])
+    // ⚠ Mapbox allows storing nothing a Search Box request answered, so the pick retrieves
+    // nothing and the stored point is Geocoding's until the visitor moves the pin (#634).
+    expect(mapbox.filter((url) => new URL(url).pathname.includes('/retrieve/'))).toEqual([])
+  })
+
+  // The pin under the picked address (#634): the point the visitor places is the one stored, and
+  // it is placeable without a pointer. Only a browser holds any of it — a real map, a real drag
+  // target, and the arrow keys reaching the pin rather than scrolling the panel.
+  test('places the pin by keyboard, and submits the point it was moved to', async ({ page }) => {
+    const mapbox: string[] = []
+
+    page.on('request', (request) => {
+      if (new URL(request.url()).hostname.endsWith('.mapbox.com')) mapbox.push(request.url())
+    })
+    await page.goto(hostPage('sidebar-mapless.html', '/add'))
+
+    const atlas = widget(page)
+
+    await atlas.getByPlaceholder(en.submit.where.address_placeholder).fill('Balham Library')
+    await expect(atlas.getByRole('option', { name: /Balham Library/ })).toBeVisible()
+    await atlas.getByPlaceholder(en.submit.where.address_placeholder).press('ArrowDown')
+    await atlas.getByPlaceholder(en.submit.where.address_placeholder).press('Enter')
+
+    const pin = atlas.getByRole('button', { name: a11y.submit.move_pin, exact: true })
+
+    // The map under the picked card, drawn for real: the pin is on a canvas, not a picture of one.
+    await expect(pin).toBeVisible()
+    await expect(atlas.locator('canvas.mapboxgl-canvas')).toBeVisible()
+    await expect(atlas.getByText(en.submit.where.pin_help)).toBeVisible()
+
+    await pin.focus()
+    for (let press = 0; press < 5; press += 1) await pin.press('ArrowUp')
+
+    const spoken = atlas.locator('[role="status"]', { hasText: 'Pin moved' })
+
+    await expect(spoken).toBeVisible()
+
+    const [latitude, longitude] = ((await spoken.textContent()) ?? '')
+      .match(/-?\d+\.\d+/g)!
+      .map(Number)
+
+    // North of where Geocoding placed the address, which is where the pin started.
+    expect(longitude).toBeCloseTo(-0.1521, 4)
+    expect(latitude).toBeGreaterThan(51.4448)
+
+    await fillSchedule(atlas)
+    await atlas.getByRole('button', { name: en.submit.chrome.continue, exact: true }).click()
+    await atlas.getByRole('button', { name: en.submit.chrome.continue, exact: true }).click()
+    await expect(atlas.getByText(en.submit.review.title, { exact: true })).toBeVisible()
+    await atlas.getByLabel(en.submit.review.sender_email_label).fill('ada@example.org')
+
+    const send = atlas.getByRole('button', { name: en.submit.review.send, exact: true })
+
+    await expect(send).toBeEnabled()
+
+    const sent = page.waitForRequest(
+      (request) => request.method() === 'POST' && request.url().includes('/user-submissions'),
+    )
+
+    await send.click()
+
+    const address = (await sent).postDataJSON().proposed.address
+
+    // The point is the visitor's; the address text and every id are Geocoding's, untouched.
+    expect(address).toMatchObject({
+      latitude,
+      longitude,
+      street: '16 Ramsden Road',
+      city: 'London',
+      postCode: 'SW12 9BS',
+      mapboxId: 'dXJuOm1ieGFkcjo5OTk5',
+    })
   })
 })
+
+/** Fills the Time step with the shortest schedule the flow accepts: one class, on one day. */
+async function fillSchedule(atlas: ReturnType<typeof widget>) {
+  await atlas.getByRole('button', { name: en.submit.chrome.continue, exact: true }).click()
+  await atlas.getByRole('radio', { name: new RegExp(en.submit.when.once) }).click()
+  await atlas.getByLabel(en.submit.when.date, { exact: true }).fill(nextYear())
+  await atlas.getByLabel(en.submit.when.start_time, { exact: true }).fill('19:00')
+}
+
+/** A date the flow cannot refuse as past, whenever the lane runs (`docs/testing.md`). */
+const nextYear = () => `${new Date().getUTCFullYear() + 1}-06-15`

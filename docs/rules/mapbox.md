@@ -75,7 +75,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   carries. Drop a failed decode from the cache instead of remembering it, so a page that later
   relaxes its CSP recovers on the next style load rather than staying pinless for its lifetime.
 - Keep `interactiveLayerIds` on `<ReactMapGL>` in sync with every layer that responds to clicks
-  or hover. Map styles live in `Map.tsx`'s `MAP_STYLES`, switched through `useTheme()`.
+  or hover. Map styles live in `map-lib.ts`'s `MAP_STYLES`, switched through `useTheme()`, so every map in the app draws the same basemap.
 - **Label language follows the locale through `syncMapLanguage`** (`map-language.ts`). react-map-gl
   reads the `language` prop once, at construction, so the effect calls mapbox-gl's own
   `setLanguage` on every switch; the geocoder needs nothing, since its options are rebuilt per
@@ -432,13 +432,14 @@ So the two APIs have fixed, separate jobs, and `lib/geocode.ts` is where both li
 - **Search Box suggests, and nothing it answers is kept.** `buildingSuggestions` carries only the
   name and place the list draws, plus the address text the pick looks up — never the building's
   `mapbox_id`, context or coordinates. It bills per SESSION, so one token covers every keystroke
-  from a focus to the pick that ends it. ⚠ **The name is the one exception, by the owner's
-  decision (#601):** a pick fills an empty venue name field with it, as text the visitor sees and
-  can edit before sending. ⚠ **So is the building's point, and that one breaks Mapbox's terms**
-  (owner decision, #601, taken knowingly): a pick retrieves it by the suggestion's id and stands
-  the Geocoding address there (`buildingPoint`, `use-building-search.ts`), because Geocoding
-  placed a measured hall 72-75m off whichever way it was asked. #634 holds the search for a
-  storable source; until it lands, every picked building is stored at Search Box's point.
+  from a focus to the pick that ends it, and the pick ends it with no retrieve. ⚠ **The name is
+  the one exception, by the owner's decision (#601):** a pick fills an empty venue name field with
+  it, as text the visitor sees and can edit before sending.
+  ⚠ **A retrieve is the thing not to reach for here.** Geocoding places a measured hall 72-75m
+  off whichever way it is asked, and Search Box has the building itself — so storing the retrieved
+  point was taken knowingly against Mapbox's terms (#601) and then removed (#634). What replaced
+  it is the visitor: the picked address opens with `PinMap` under it, and the point they drag or
+  nudge the pin to is what SahajCloud stores. A point a visitor sets is ours.
 - **Geocoding answers the pick, permanently.** `buildingStreetAddress` is a `permanent=true`
   forward lookup on the building's own `full_address`, and only its result reaches `featureToPlace`
   and SahajCloud. No street address, no pick.
