@@ -31,11 +31,9 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
 - Pins and cluster bubbles come from `Mapbox/markers.ts`, not the Studio styles' sprites. The
   two styles had drifted, so a single event pin rendered as **nothing** in dark mode. The widget
   ships its images as SVG and registers them itself, so both themes match and a Studio edit
-  cannot silently drop a marker.
-- `icon-image` in `layers.ts` always references a `MARKER_IDS.*` constant (all
-  `sy-`-prefixed so they cannot collide with a style sprite). A new marker needs
-  an id there, its colours in `markerColors` (which `DEFAULT_MARKER_COLORS`
-  follows), and a row in `markerImages` — never a bare sprite name.
+  cannot silently drop a marker. A new marker needs an id in `MARKER_IDS` (all `sy-`-prefixed so
+  they cannot collide with a style sprite), its colours in `markerColors`, and a row in
+  `markerImages` — never a bare sprite name.
 - Registration hangs off Mapbox's **`styleimagemissing`** event (`registerMarkerImages`, one
   `useEffect` in `Map.tsx`). That event re-fires after every style load, so the one subscription
   covers both the initial load and the light/dark switch — nothing in the map branches on theme.
@@ -44,26 +42,27 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   inside the handler, or the new style's first frame paints pinless.
 - **A pin carries a fixed outline; a bubble carries its own translucent ring** (#389, #469). The
   bubble's ring is its whole edge: a black or white outline beside it clashed. `MARKER_OUTLINE`
-  and the `BASEMAP_SURFACES` it was measured against live in `markers.ts`;
+  and the `BASEMAP_SURFACES` it was measured against live in `markers.ts`, and
   `markers.outline.test.ts` holds both against ≥ 3:1.
   ⚠ **Dark edge on the light map, pale edge on the dark one.** The dark style is mid-toned and
   its land is lighter than its water. Do not swap them.
-- **Each image is rasterised at the size it shows, at the screen's pixel ratio, and
-  drawn with no `icon-size`** (`PIN_SIZE`, `markers.ts`). ⚠ Mapbox resamples a scaled
-  icon from its atlas with no mipmaps, which stair-stepped the pins' 1.2 outline at
-  both 1× and 2×. Only the transient hover and area highlights still scale.
+- **Each image is rasterised at the size it shows, at the screen's pixel ratio, and drawn with no
+  `icon-size`.** ⚠ Mapbox resamples a scaled icon from its atlas with no mipmaps, which
+  stair-stepped the pins' outline at both 1× and 2×. Only the transient highlights still scale.
 - **The marks take the LIGHT-mode palette in both modes** (`MARKER_MODE`). The dark basemap is
   mid-toned, so a dark-mode solid — lifted to read on the near-black panel — washed out on it.
   Only the pins' edge takes a mode, so `Map.tsx` re-registers on a theme switch.
-- **The images carry the tenant's colors** (#17). `markerColors(palette)` derives them from the
-  palette `BrandTheme` resolved and hands down (`config/theme/brand-palette.ts`), and the cluster
-  count is black or white, whichever reads better on its disc (`readableOn`). It reads them
-  through `buildPalette`, not `buildScale`, so the selected pin carries `selected-distinct` —
-  the check that keeps it from matching every pin around it.
-  ⚠ **An unbranded embed follows the same rules.** A role with no usable seed takes
-  its `DEFAULT_SEEDS` entry, so the stock green and coral are seeds, not constants,
-  and a seed change moves the panel and the map together. `markers.test.ts` freezes
-  the four stock SVGs byte for byte, so that change is visible as one.
+- **The images carry the tenant's colors** (#17), derived from the palette `BrandTheme` resolved
+  and hands down. `markerColors` reads it through `buildPalette`, not `buildScale`, so the
+  selected pin carries `selected-distinct` — the check that keeps it from matching every pin
+  around it.
+  ⚠ **An unbranded embed follows the same rules.** A role with no usable seed takes its
+  `DEFAULT_SEEDS` entry, so the stock colours are seeds, not constants, and a seed change moves
+  the panel and the map together. `markers.test.ts` freezes the stock SVGs byte for byte, so that
+  change is visible as one.
+  **Read the palette from its context, never with `getComputedStyle`**: the map would then need
+  its own change signal, and a role that fell back to the default writes no variable at all.
+  `markers.ts` must also stay importable with no DOM.
 - **Every cache is keyed by the id AND its colors**, and a live map is repainted with
   **`removeImage` then `addImage`**; a second `addImage` alone makes Mapbox fire an `error`
   event. ⚠ `map.updateImage` looks right and is not: its icon-atlas patch is discarded by any
@@ -71,20 +70,16 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   returns early only when the id is on the map in the colors asked for, so the eager pass is what
   repaints after a palette change: nothing reloads the style, so nothing re-fires
   `styleimagemissing`.
-- **Read the palette from its context, never with `getComputedStyle`.** The map would then need
-  its own change signal, and a role that fell back to the default writes no variable at all
-  (`palette.ts`). `markers.ts` must also stay importable with no DOM.
 - The images rasterize from an inline `data:` URI, so an embedding host needs
   **`img-src … data:`** in its CSP — the same allowance Mapbox GL's own recommended policy
   carries. Drop a failed decode from the cache instead of remembering it, so a page that later
   relaxes its CSP recovers on the next style load rather than staying pinless for its lifetime.
 - Keep `interactiveLayerIds` on `<ReactMapGL>` in sync with every layer that responds to clicks
   or hover. Map styles live in `Map.tsx`'s `MAP_STYLES`, switched through `useTheme()`.
-- **Label language follows the locale through `syncMapLanguage`** (`map-language.ts`, one
-  `useEffect` in `Map.tsx`). react-map-gl reads the `language` prop once, at construction, so the
-  effect calls mapbox-gl's own `setLanguage` on every switch. The geocoder needs nothing: its
-  options are rebuilt per render and the wrapper re-applies them. ⚠ `locale` (Mapbox's own
-  control strings) is construction-only — see below.
+- **Label language follows the locale through `syncMapLanguage`** (`map-language.ts`). react-map-gl
+  reads the `language` prop once, at construction, so the effect calls mapbox-gl's own
+  `setLanguage` on every switch; the geocoder needs nothing, since its options are rebuilt per
+  render. ⚠ `locale` (Mapbox's own control strings) is construction-only — see below.
 
 ## Sources and clustering
 
@@ -150,14 +145,13 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
 
 ## View state lives in zustand, not local state
 
-- `useViewState` holds `zoom` / `latitude` / `longitude` / `selection` /
-  `boundary` / `focus`. Read it with a **`useShallow`** selector, as `Map.tsx` does, so
-  the map re-renders only on the fields it uses.
+- Read `useViewState` with a **`useShallow`** selector, as `Map.tsx` does, so the map re-renders
+  only on the fields it uses.
   ⚠ **`Map.tsx` selects none of the three camera fields.** The map is uncontrolled, so
-  `onMoveEnd` mirrors the camera into the store for other readers and nothing in the map
-  draws from it. Selecting one re-renders every source and layer each time the camera stops;
-  `Map.click.test.tsx` holds that, and that a cluster click eases through the current
-  `moveMap` — `useMapbox` hands out a new one whenever the padding changes.
+  `onMoveEnd` mirrors the camera into the store for other readers and nothing in the map draws
+  from it; selecting one re-renders every source and layer each time the camera stops.
+  `Map.click.test.tsx` holds that, and that a cluster click eases through the current `moveMap`
+  — `useMapbox` hands out a new one whenever the padding changes.
 - **Views never touch the map directly.** Camera framing always goes through the `MapController`
   seam (`use-map-controller.tsx`), called unconditionally. The real provider drives `useMapbox()`
   plus the `useViewState` selection and boundary; the **no-op** provider (when `map=false`) does
@@ -171,13 +165,12 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
 - **`frameSearch({})` does NOT reset to the world.** No bbox and no center means
   nothing was searched, so the camera stays put. Only the root view wants the
   whole world, and it asks by name via `reset()`.
-- **Framing moves only as needed, and flies.** The zoom constants are in
-  `use-map-controller-mapbox.tsx` and the feel is tuned by `FLY_CURVE` / `FLY_SPEED` in
-  `use-mapbox.ts`. `frameEvent` keeps the current zoom only for an on-screen pin already at
-  detail zoom, and flies in otherwise; an area fit caps its zoom with edge padding, so a place
-  whose classes meet a few streets apart still shows the whole place, and Back from a class
-  visibly zooms out. Every in-app level transition flies one tuned arc, so zooming in and out
-  feel symmetric.
+- **Framing moves only as needed, and flies** one tuned arc for every in-app level transition,
+  so zooming in and out feel symmetric. The zoom constants are in
+  `use-map-controller-mapbox.tsx`, the feel in `use-mapbox.ts`. `frameEvent` keeps the current
+  zoom only for an on-screen pin already at detail zoom; an area fit caps its zoom with edge
+  padding, so a place whose classes meet a few streets apart still shows the whole place, and
+  Back from a class visibly zooms out.
 - Drive the camera only through `useMapbox().flyTo/fitBounds/moveMap(...)` — never
   `map.flyTo`/`easeTo` directly from a component. `flyTo` and `fitBounds` both carry the tuned
   arc; `moveMap` is the plain `easeTo`, kept only for the instant world reset and cluster
@@ -186,21 +179,17 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   exception, and it arrives rather than being read: `DrawerStack` publishes its active snap
   through `useSheetCover`, down to a strip of `MIN_MAP_STRIP_PX` (`config/responsive.ts`), and a
   sheet leaving less than that strip hides the map's corner.
-- **The FIRST camera command of a session arrives instead of flying, and the
-  canvas is held until it does.** `<ReactMapGL>` is uncontrolled with no
-  `initialViewState`, so the map boots at `[0,0]` zoom 0 while a deep-linked
-  region or event is still loading — a fly from there to zoom 15 would arc
-  across the planet. `useCameraSettled` answers "has the camera arrived
-  anywhere yet." Until it has, `flyTo` jumps and `fitBounds` fits without
-  animating, and `MapCurtain` frosts the canvas so the world frame is never
-  painted.
-  ⚠ Three details here were measured, not assumed: the instant point move is
-  `jumpTo` (the same delegate `flyTo`'s reduced-motion branch uses, so
-  `padding` survives the jump). An instant bounds fit needs **both**
-  `linear: true` and `animate: false` (`_fitInternal` only reaches the `easeTo`
-  that honors `animate` when `linear` is set). Clear the settled flag
-  **on unmount**, or the map an inline embed swaps in on expanding inherits a
-  stale `true` and both defects come back.
+- **The FIRST camera command of a session arrives instead of flying, and the canvas is held
+  until it does.** `<ReactMapGL>` is uncontrolled with no `initialViewState`, so the map boots at
+  zoom 0 while a deep-linked region or event is still loading, and a fly from there would arc
+  across the planet. Until `useCameraSettled` holds, `flyTo` jumps and `fitBounds` fits without
+  animating, and `MapCurtain` frosts the canvas so the world frame is never painted.
+  ⚠ Three details here were measured, not assumed: the instant point move is `jumpTo`, the same
+  delegate `flyTo`'s reduced-motion branch uses, so `padding` survives it; an instant bounds fit
+  needs **both** `linear: true` and `animate: false`, since `_fitInternal` only reaches the
+  `easeTo` that honors `animate` when `linear` is set; and the flag is cleared **on unmount**, or
+  the map an inline embed swaps in on expanding inherits a stale `true` and both defects come
+  back.
 
 ## One world through a minimum zoom, not `renderWorldCopies={false}`
 
@@ -258,13 +247,11 @@ because the ref beside them is what refreshes those values.
 
 ## "Find my location" is a NAVIGATION, not a camera move
 
-The control opens the distance-ranked results centered on the visitor —
-`use-geolocate.ts` navigates to `/search?center=…&bbox=…` and lets SearchView's
-`frameSearch` do the framing, so the fit inherits the `VENUE_MAX_ZOOM` cap and
-the list re-ranks. `nearbyBounds` builds the frame from the visitor plus the
-nearest few classes, floored at `NEARBY_RADIUS_KM` and capped at
-`NEARBY_MAX_KM` — the same radius that gates the nearby prompt itself, so a class
-the app declines to suggest cannot widen the camera either.
+The control opens the distance-ranked results centered on the visitor: `use-geolocate.ts`
+navigates to the search route and lets `frameSearch` do the framing, so the fit inherits the
+venue zoom cap and the list re-ranks. `nearbyBounds` builds the frame from the visitor plus the
+nearest few classes, floored and capped at the same radius that gates the nearby prompt itself,
+so a class the app declines to suggest cannot widen the camera either.
 
 - **`followUserLocation={false}` stops Mapbox moving the camera itself.** Its
   `_updateCamera` fits the accuracy circle at zoom 15 and fires **before** the
@@ -598,16 +585,13 @@ the seeded local backend.
   404s by design. The seeded local backend rejects every key in `.env.local`, so a rendered
   interface needs this stub, or the browser lane (`docs/testing.md`).
 
-- **`data-sahaj-atlas-ready` is the best single observable.** It attests what
-  the router _actually_ did (`{"v":2,"routing":"path",…}`), not what was
-  configured — exactly the distinction most boot bugs turn on. ⚠ Poll for it: a
-  later error boundary clears it, so a read taken after the data layer fails
+- **`data-sahaj-atlas-ready` is the best single observable.** It attests what the router
+  _actually_ did, not what was configured — exactly the distinction most boot bugs turn on.
+  ⚠ Poll for it: a later error boundary clears it, so a read taken after the data layer fails
   returns `null` on a boot that was otherwise fine.
-- **Screenshots are readable.** `browser_take_screenshot` with a **relative**
-  `filename` writes into the project root, and `Read` displays it — WebGL
-  content (pins, clusters, basemap) captures fine. Delete the PNGs before
-  committing. `browser_evaluate`'s `filename` is **not** written locally —
-  return values inline instead.
+- **Screenshots are readable.** `browser_take_screenshot` with a **relative** `filename` writes
+  into the project root, and WebGL content captures fine; delete the PNGs before committing.
+  `browser_evaluate`'s `filename` is **not** written locally — return values inline instead.
 - **Click pins with synthetic events.** react-map-gl keeps the `Map` instance in a ref,
   unreachable from `browser_evaluate`. Drive the canvas instead: dispatch `mousemove` →
   `mousedown` → `mouseup` → `click` on `canvas.mapboxgl-canvas`, each with `clientX`/`clientY`
@@ -617,11 +601,9 @@ the seeded local backend.
   warning across repeated light/dark toggles is the assertion that `registerMarkerImages` works.
   Toggle theme by swapping the root class — `useTheme` observes it, so the basemap follows with
   no reload.
-- **Measure, don't trust class names.** Use `getComputedStyle` and
-  `getBoundingClientRect`, and compare `scrollWidth` to `clientWidth` to find
-  overflow, then walk descendants for the widest node. A Tailwind class that
-  was never generated still appears in the DOM with no CSS behind it — see
-  `src/AGENTS.md`.
+- **Measure, don't trust class names.** Compare `scrollWidth` to `clientWidth` to find overflow,
+  then walk descendants for the widest node. A Tailwind class that was never generated still
+  appears in the DOM with no CSS behind it — see `src/AGENTS.md`.
 
 ## The shadow boundary, and what the map libraries make of it (#236)
 
@@ -639,8 +621,8 @@ version, because the folklore on this is older than the code.
   none of its custom elements and styles each with `<style>` children, so our adopted sheet and
   its own both reach it; its only `document.head` injection is in components we never render. The
   Geocoder mounts its suggestion listbox on its own `parentElement`, inside our root.
-- **Its live region does not survive the boundary, and carrying it is ours.** See
-  `Mapbox/geocoder-dom.ts`, which owns both repairs below.
+- **Its live region does not survive the boundary, and carrying it is ours** —
+  `Mapbox/geocoder-dom.ts` owns both repairs below.
 - **Its input claims `role="combobox"` and renders without `aria-expanded`**, which ARIA makes
   required on that role, so a screen reader is not told that suggestions appeared.
   `Mapbox/geocoder-dom.ts` seeds it, by the same argument it makes for the region: the input is a
@@ -659,10 +641,10 @@ version, because the folklore on this is older than the code.
   already arrowing through it. Narrow, and only fixable by patching the dependency —
   `patches/@mapbox__search-js-web@1.6.0.patch` exists since #487 but covers the telemetry timer
   alone, so adding these three is a hunk on a file that is already there.
-- **Each field also armed a 1s telemetry timer that outlived it**, which the same patch fixes
+- **Each field also armed a telemetry timer that outlived it**, which the same patch fixes
   (#487). ⚠ What it cannot reach is an element React builds in a render pass that never commits:
-  no `disconnectedCallback` runs, so that one timer lives for the page. The register row holds
-  the measurement and the trigger for going deeper.
+  no `disconnectedCallback` runs, so that one timer lives for the page. The patch register in
+  `src/components/AGENTS.md` holds the measurement and the trigger for going deeper.
 
 ## Gotchas
 
