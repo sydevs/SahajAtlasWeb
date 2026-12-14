@@ -85,6 +85,11 @@ jobs:
         uses: sydevs/claude-workflow/.github/actions/contract-check@main
       - run: pnpm lint
         if: ${{ steps.scope.outputs.full == 'true' }}
+      # Unused files, exports and dependencies. Answer a finding by deleting the code, by
+      # dropping the `export` where only its own file reads the name, or by an entry in
+      # `knip.json` carrying the reason knip cannot see the reference.
+      - run: pnpm knip
+        if: ${{ steps.scope.outputs.full == 'true' }}
       - run: pnpm typecheck
         if: ${{ steps.scope.outputs.full == 'true' }}
       # The unit lane, run once, with coverage collected on that same run — smoke specs are

@@ -200,7 +200,8 @@ So a read waits a 5xx out before it reports the status, rather than leaning on t
 `retry: 2` — each retry reads from scratch, so all three race the same window again.
 `fetchPreviewSettled` (`tests/smoke/_helpers/preview.ts`) is that read, and every read in the lane
 goes through it; a thrown fetch waits with the 5xx, since one of #466's later reads was a dropped
-connection. `fetchPreview` beside it stays the raw read, for a spec about the first answer.
+connection. `fetchPreview` beside it is the raw read it wraps, module-private until a spec about the
+first answer exports it.
 
 ⚠ **The budget is wall clock for the whole lane, not a count per read**, because the window
 belongs to the deploy's age rather than to any one path. `settling()` owns it, each spec file

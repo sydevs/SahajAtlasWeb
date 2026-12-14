@@ -84,8 +84,8 @@ function settling() {
  * check. A HEAD request skips the body, so it does not move real megabytes just to
  * read a status code.
  *
- * The raw read, for a spec that is about the first answer. Everything else wants
- * `fetchPreviewSettled`.
+ * The raw read `fetchPreviewSettled` wraps. Export it for a spec that is about the first
+ * answer; everything else wants `fetchPreviewSettled`.
  */
 function fetchPreview(path: string, init?: RequestInit): Promise<Response> {
   // The deadline covers the body the caller reads too, since the signal outlives this call.

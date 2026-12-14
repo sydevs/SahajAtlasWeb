@@ -91,6 +91,7 @@ pnpm review:embed # serve dist/ as REAL host-page embeds for browser review (aft
 pnpm check:wrangler # both Worker configs, dry run (CI gate — after pnpm build + ladle:build)
 pnpm test:a11y    # the accessibility gate, in a browser (CI gate — after pnpm ladle:build)
 pnpm format:check # prettier over every file it formats, docs included (CI gate); pnpm format fixes
+pnpm knip         # unused files, exports and deps (CI gate) — delete, un-export, or add a reasoned knip.json entry
 ```
 
 These CI gates exist because each one once missed something, unnoticed (#99): `pnpm size`
