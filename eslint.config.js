@@ -220,37 +220,46 @@ const LAYERS = [
   },
 ]
 
+// Kept alike by hand in SahajAtlasWeb, WeMeditateWeb and SahajCloud: change all three.
 const owns = (owner, file) =>
   owner === file || (owner.endsWith('/**') && file?.startsWith(owner.slice(0, -2)))
 
-// ⚠ Flat config REPLACES a rule's options per block, so an owner's block restates every ban it
-// does not own. A severity with no options KEEPS the earlier block's, hence `off` for an empty
-// list. `owner` is undefined for the block every shipped file starts from.
-// ⚠ `no-restricted-imports` does not see `import()`, which is how `uqr` and Sentry load.
-const ownedRules = (owner) => {
-  const live = (rule) =>
-    OWNED.filter((o) => o.rule === rule && !o.owners.some((glob) => owns(glob, owner))).map(
+// ⚠ Flat config REPLACES a rule's options per block, so every block restates each ban on its
+// files: `base`, then the `OWNED` rows `file` does not own. A severity with no options KEEPS
+// the earlier block's, hence `off` for an empty list.
+// ⚠ `no-restricted-imports` does not see `import()`.
+const ownedRules = (file, base = {}) => {
+  const live = (rule) => [
+    ...(base[rule] ?? []),
+    ...OWNED.filter((o) => o.rule === rule && !o.owners.some((glob) => owns(glob, file))).map(
       ({ entry }) => entry,
-    )
-  const layers = LAYERS.filter(({ dir }) => owns(dir, owner)).map(({ entry }) => entry)
+    ),
+  ]
   const list = (entries) => (entries.length ? ['error', ...entries] : 'off')
+  const imports = live('imports')
+  const split = { paths: imports.filter((e) => e.name), patterns: imports.filter((e) => e.group) }
 
   return {
-    'no-restricted-imports': [
-      'error',
-      { paths: SOURCE_WALK, patterns: [...live('imports'), ...layers] },
-    ],
+    'no-restricted-imports': list(imports.length ? [split] : []),
     'no-restricted-globals': list(live('globals')),
     'no-restricted-properties': list(live('properties')),
   }
 }
+
+const shipped = (file) =>
+  ownedRules(file, {
+    imports: [
+      ...SOURCE_WALK,
+      ...LAYERS.filter(({ dir }) => owns(dir, file)).map(({ entry }) => entry),
+    ],
+  })
 
 // A directory's block comes before a file's, so a file inside an owning directory keeps both.
 const OWNER_BLOCKS = [
   ...new Set([...LAYERS.map(({ dir }) => dir), ...OWNED.flatMap(({ owners }) => owners)]),
 ]
   .sort((a, b) => b.endsWith('/**') - a.endsWith('/**'))
-  .map((owner) => ({ files: [owner], ignores: SHIPPED.ignores, rules: ownedRules(owner) }))
+  .map((owner) => ({ files: [owner], ignores: SHIPPED.ignores, rules: shipped(owner) }))
 
 // Not for specs: this list overlaps neither spec block below.
 const SHIPPED_SYNTAX = [
@@ -408,7 +417,7 @@ export default [
       'no-restricted-imports': ['error', { paths: SOURCE_WALK, patterns: [TAILWIND_VARIANTS] }],
     },
   },
-  { ...SHIPPED, rules: { ...ownedRules(), 'react/no-danger': 'error' } },
+  { ...SHIPPED, rules: { ...shipped(), 'react/no-danger': 'error' } },
   ...OWNER_BLOCKS,
   {
     // The one place stored HTML is rendered, through `sanitizeDescription`.
