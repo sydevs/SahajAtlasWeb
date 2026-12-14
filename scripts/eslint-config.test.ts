@@ -121,6 +121,79 @@ describe('an owned package or platform API', () => {
   })
 })
 
+describe('a media query', () => {
+  const WINDOW = "export const dark = () => window.matchMedia('(x)').matches\n"
+  const ALIASED = "export const dark = (win: Window) => win.matchMedia('(x)').matches\n"
+  const BARE = "export const dark = () => matchMedia('(x)').matches\n"
+
+  it.each([
+    ['no-restricted-properties', WINDOW],
+    // The spelling a frame's own window takes, which an `object: "window"` entry would miss.
+    ['no-restricted-properties', ALIASED],
+    ['no-restricted-globals', BARE],
+  ])('is refused by %s at a call site', async (rule, code) => {
+    const [problem, ...rest] = await reports(rule, code, 'src/hooks/probe.ts')
+
+    expect(rest).toEqual([])
+    expect(problem?.message).toContain('@/config/responsive')
+  })
+
+  it.each([WINDOW, ALIASED, BARE])('passes in its owner', async (code) => {
+    expect(await reports('no-restricted-properties', code, 'src/config/responsive.ts')).toEqual([])
+    expect(await reports('no-restricted-globals', code, 'src/config/responsive.ts')).toEqual([])
+  })
+})
+
+describe('an Intl formatter', () => {
+  const CLOCK = "export const f = new Intl.DateTimeFormat('en')\n"
+  const NUMBER = "export const f = new Intl.NumberFormat('en')\n"
+  const SINCE = "export const f = new Intl.RelativeTimeFormat('en')\n"
+
+  it.each([CLOCK, NUMBER, SINCE])('is refused at a call site', async (code) => {
+    const [problem, ...rest] = await reports('no-restricted-properties', code, 'src/views/probe.ts')
+
+    expect(rest).toEqual([])
+    expect(problem?.message).toContain('@/lib/time')
+  })
+
+  it.each(['src/lib/time.ts', 'src/lib/distance.ts'])('passes in %s', async (path) => {
+    expect(await reports('no-restricted-properties', CLOCK, path)).toEqual([])
+    expect(await reports('no-restricted-properties', NUMBER, path)).toEqual([])
+  })
+
+  // The ban names three constructors, so the jobs `Intl` serves elsewhere stay unguarded.
+  it.each(['DisplayNames', 'Collator', 'ListFormat', 'Locale'])('leaves Intl.%s alone', async (member) => {
+    const code = `export const f = new Intl.${member}('en')\n`
+
+    expect(await reports('no-restricted-properties', code, 'src/views/probe.ts')).toEqual([])
+  })
+})
+
+describe('an insertion into document.head', () => {
+  const APPEND = "export const add = (node: Node) => document.head.appendChild(node)\n"
+
+  it('is refused in shipped code', async () => {
+    const [problem, ...rest] = await problems(APPEND, 'src/views/probe.ts')
+
+    expect(rest).toEqual([])
+    expect(problem?.message).toContain('styles/sheet.ts')
+  })
+
+  // The two insertions the app needs are lines, not files, so a third anywhere is still refused.
+  it('is suppressed by a disable above the call', async () => {
+    const code =
+      'export const add = (node: Node) => {\n' +
+      '  // eslint-disable-next-line no-restricted-syntax -- a reason\n' +
+      '  document.head.appendChild(node)\n}\n'
+
+    expect(await problems(code, 'src/views/probe.ts')).toEqual([])
+  })
+
+  it('leaves a read of the head alone', async () => {
+    expect(await problems("export const h = document.head.children\n", 'src/views/probe.ts')).toEqual([])
+  })
+})
+
 describe('a layer', () => {
   const REACT = "import { useState } from 'react'\n\nexport default useState\n"
   const I18N = "import { useTranslation } from 'react-i18next'\n\nexport { useTranslation }\n"
@@ -129,6 +202,30 @@ describe('a layer', () => {
     expect(await reports('no-restricted-imports', REACT, 'src/lib/probe.ts')).toHaveLength(1)
     expect(await reports('no-restricted-imports', REACT, 'src/lib/geo.ts')).toHaveLength(1)
     expect(await reports('no-restricted-imports', REACT, 'src/hooks/probe.ts')).toEqual([])
+  })
+
+  it('keeps the router and the stores out of an atom, bar the Link atom', async () => {
+    const ROUTER = "import { useLocation } from 'react-router'\n\nexport { useLocation }\n"
+    const STORE = "import { rememberCamera } from '@/config/store'\n\nexport { rememberCamera }\n"
+    const link = 'src/components/atoms/Link/Link.tsx'
+    const atom = 'src/components/atoms/Probe/Probe.tsx'
+
+    expect(await reports('no-restricted-imports', ROUTER, atom)).toHaveLength(1)
+    expect(await reports('no-restricted-imports', STORE, atom)).toHaveLength(1)
+    expect(await reports('no-restricted-imports', ROUTER, link)).toEqual([])
+    expect(await reports('no-restricted-imports', STORE, link)).toEqual([])
+    expect(
+      await reports('no-restricted-imports', ROUTER, 'src/components/molecules/Probe/Probe.tsx'),
+    ).toEqual([])
+  })
+
+  // An owner is per layer entry, so the Link atom keeps every other ban on its directory.
+  it('keeps the other layer bans on an owner of one', async () => {
+    const I18N = "import { useTranslation } from 'react-i18next'\n\nexport { useTranslation }\n"
+
+    expect(
+      await reports('no-restricted-imports', I18N, 'src/components/atoms/Link/Link.tsx'),
+    ).toHaveLength(1)
   })
 
   it('keeps translation out of an atom, and lets a molecule translate', async () => {

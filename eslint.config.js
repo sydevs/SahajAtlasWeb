@@ -107,8 +107,11 @@ const OWNED = [
     },
     owners: [
       'src/components/atoms/**',
-      // shortcut: both build a bespoke dialog on Radix's primitive — fold them into the Modal atom.
+      // A lightbox over a photo shares no part of Modal's skin: no card, no header, its own
+      // focus target and a close control drawn to read over an arbitrary image.
       'src/components/molecules/ImageGallery/ImageGallery.tsx',
+      // The expanded map's dialog publishes itself as the app's portal target and needs
+      // `contain: layout`, which the generic Modal must never carry (src/components/AGENTS.md).
       'src/views/InlineEmbedView/InlineEmbedView.tsx',
     ],
   },
@@ -120,10 +123,35 @@ const OWNED = [
     },
     owners: [
       'src/hooks/use-popover.ts',
+      // usePopover shares the behaviour, not the markup, so each surface renders its own
+      // portal and focus manager. Both already take their geometry from the hook.
       'src/components/atoms/Dropdown/Dropdown.tsx',
       'src/components/molecules/ShareContent/ShareContent.tsx',
     ],
   },
+  // ⚠ The property form is what reaches `win.matchMedia`, the spelling a frame's own window
+  // takes; an `object: 'window'` entry would miss it.
+  ...[
+    { rule: 'globals', entry: { name: 'matchMedia' } },
+    { rule: 'properties', entry: { property: 'matchMedia' } },
+  ].map(({ rule, entry }) => ({
+    rule,
+    entry: {
+      ...entry,
+      message: 'A media query is read through @/config/responsive (docs/stack.md).',
+    },
+    owners: ['src/config/responsive.ts'],
+  })),
+  ...['DateTimeFormat', 'RelativeTimeFormat', 'NumberFormat'].map((property) => ({
+    rule: 'properties',
+    entry: {
+      object: 'Intl',
+      property,
+      message: 'A date, time or measure on screen is formatted through @/lib/time (docs/stack.md).',
+    },
+    // `formatDistance` is the owner of a distance, and its unit style is an `Intl.NumberFormat`.
+    owners: ['src/lib/time.ts', 'src/lib/distance.ts'],
+  })),
   {
     rule: 'imports',
     entry: {
@@ -203,6 +231,7 @@ const SHIPPED = {
 }
 
 // What a directory may not import, whoever owns the package. A file's block carries its layer's.
+// `owners` is the exception list, as in `OWNED`: the files in the directory that may import it.
 const LAYERS = [
   {
     dir: 'src/lib/**',
@@ -217,6 +246,17 @@ const LAYERS = [
       group: ['react-i18next', '@tanstack/react-query'],
       message: 'An atom renders from its props: copy and data arrive as props (DESIGN_SYSTEM.md).',
     },
+  },
+  {
+    dir: 'src/components/atoms/**',
+    entry: {
+      group: ['react-router', 'react-router/*', '@/config/store'],
+      message:
+        'An atom takes a route or stored state as props, or composes the Link atom (DESIGN_SYSTEM.md).',
+    },
+    // The Link atom IS the anchor: it reads the location it marks current, and records the
+    // camera the route leaves behind.
+    owners: ['src/components/atoms/Link/Link.tsx'],
   },
 ]
 
@@ -250,13 +290,19 @@ const shipped = (file) =>
   ownedRules(file, {
     imports: [
       ...SOURCE_WALK,
-      ...LAYERS.filter(({ dir }) => owns(dir, file)).map(({ entry }) => entry),
+      ...LAYERS.filter(
+        ({ dir, owners = [] }) => owns(dir, file) && !owners.some((glob) => owns(glob, file)),
+      ).map(({ entry }) => entry),
     ],
   })
 
 // A directory's block comes before a file's, so a file inside an owning directory keeps both.
 const OWNER_BLOCKS = [
-  ...new Set([...LAYERS.map(({ dir }) => dir), ...OWNED.flatMap(({ owners }) => owners)]),
+  ...new Set([
+    ...LAYERS.map(({ dir }) => dir),
+    ...LAYERS.flatMap(({ owners = [] }) => owners),
+    ...OWNED.flatMap(({ owners }) => owners),
+  ]),
 ]
   .sort((a, b) => b.endsWith('/**') - a.endsWith('/**'))
   .map((owner) => ({ files: [owner], ignores: SHIPPED.ignores, rules: shipped(owner) }))
@@ -280,6 +326,16 @@ const SHIPPED_SYNTAX = [
       'ImportDeclaration[source.value="framer-motion"] > ImportSpecifier[imported.name="motion"]',
     message:
       'Import `m`, not `motion`: `motion` bundles every framer-motion feature into the eager graph (src/providers.tsx).',
+  },
+  {
+    // A sheet on the host's document cannot reach into the shadow root, so the build hands every
+    // CSS chunk to `styles/sheet.ts` and each entry adopts it into the root that owns it.
+    // ⚠ The selector cannot read the element being inserted, so it refuses every insertion and
+    // the two the app really needs carry a disable with their reason.
+    selector:
+      'MemberExpression[object.object.name="document"][object.property.name="head"][property.name=/^(append|appendChild|prepend|insertBefore|replaceChildren)$/]',
+    message:
+      'The widget adopts its styles into its own root through styles/sheet.ts (src/components/AGENTS.md).',
   },
   {
     selector: 'Property[key.name="hour12"]',

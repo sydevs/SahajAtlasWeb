@@ -44,6 +44,7 @@
     loader.src = src.href
     // A nonce-only CSP refuses an inserted script that does not carry the page's nonce.
     if (script.nonce) loader.nonce = script.nonce
+    // eslint-disable-next-line no-restricted-syntax -- a module script, not a sheet
     document.head.appendChild(loader)
   } catch (reason) {
     // A host that broke `console` must not turn this into an uncaught error on its page.

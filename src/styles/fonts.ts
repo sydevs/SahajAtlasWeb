@@ -137,6 +137,9 @@ function installFonts() {
   style.id = STYLE_ID
   style.textContent = fontFaceCss()
 
+  // @font-face is document-global: a family registered inside the shadow root is not
+  // resolvable by the rules the host's document holds.
+  // eslint-disable-next-line no-restricted-syntax -- the one sheet that belongs on the document
   document.head.appendChild(style)
 }
 
