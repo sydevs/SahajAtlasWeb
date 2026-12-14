@@ -162,15 +162,18 @@ describe('an Intl formatter', () => {
   })
 
   // The ban names three constructors, so the jobs `Intl` serves elsewhere stay unguarded.
-  it.each(['DisplayNames', 'Collator', 'ListFormat', 'Locale'])('leaves Intl.%s alone', async (member) => {
-    const code = `export const f = new Intl.${member}('en')\n`
+  it.each(['DisplayNames', 'Collator', 'ListFormat', 'Locale'])(
+    'leaves Intl.%s alone',
+    async (member) => {
+      const code = `export const f = new Intl.${member}('en')\n`
 
-    expect(await reports('no-restricted-properties', code, 'src/views/probe.ts')).toEqual([])
-  })
+      expect(await reports('no-restricted-properties', code, 'src/views/probe.ts')).toEqual([])
+    },
+  )
 })
 
 describe('an insertion into document.head', () => {
-  const APPEND = "export const add = (node: Node) => document.head.appendChild(node)\n"
+  const APPEND = 'export const add = (node: Node) => document.head.appendChild(node)\n'
 
   it('is refused in shipped code', async () => {
     const [problem, ...rest] = await problems(APPEND, 'src/views/probe.ts')
@@ -190,7 +193,9 @@ describe('an insertion into document.head', () => {
   })
 
   it('leaves a read of the head alone', async () => {
-    expect(await problems("export const h = document.head.children\n", 'src/views/probe.ts')).toEqual([])
+    expect(
+      await problems('export const h = document.head.children\n', 'src/views/probe.ts'),
+    ).toEqual([])
   })
 })
 

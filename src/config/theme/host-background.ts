@@ -10,7 +10,6 @@ import { nearestTheme, type ThemeMode } from './palette'
 
 import { DARK_SCHEME_QUERY, watchMedia } from '@/config/responsive'
 
-
 // `oklch()` is the form a host's computed background is most likely to be, since Tailwind 4 writes
 // every colour as one. `palette.ts` extends the same colord for the brand ladder; each call site
 // registers what it reads.
