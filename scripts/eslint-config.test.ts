@@ -47,6 +47,24 @@ describe('no-restricted-syntax over zod', () => {
     expect(await problems(SCHEMA('.regex(/x/)'), 'src/types/probe.ts')).toEqual([])
   })
 
+  it.each(['email', 'url', 'uuid', 'date', 'datetime'])(
+    'refuses z.string().%s() for the top-level parser',
+    async (format) => {
+      const [problem, ...rest] = await problems(SCHEMA(`.${format}()`), 'src/types/probe.ts')
+
+      expect(problem?.message).toContain('deprecates')
+      expect(rest).toEqual([])
+    },
+  )
+
+  it.each([
+    ['a format after a trim, which has no top-level form', SCHEMA('.trim().email()')],
+    ['the top-level parser', "import z from 'zod'\n\nexport const S = z.email()\n"],
+    ['a format on z.iso', "import z from 'zod'\n\nexport const S = z.iso.date()\n"],
+  ])('leaves %s alone', async (_name, code) => {
+    expect(await problems(code, 'src/types/probe.ts')).toEqual([])
+  })
+
   // Pins the ⚠ in `eslint.config.js`: the escape works only while the report lands on the method.
   it('is suppressed by a disable above the call', async () => {
     const code =

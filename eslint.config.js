@@ -43,6 +43,16 @@ const NO_ZOD_REFINE = {
     'Try a zod built-in first — .regex(), .min(), z.email(), z.url(), z.iso.date(). Where none fits, disable this line with the reason after `--` (docs/stack.md).',
 }
 
+// Read only directly on `.string()`: `.trim().email()` has no top-level form that trims first.
+const NO_ZOD_STRING_FORMAT = {
+  selector:
+    'CallExpression > MemberExpression.callee[object.type="CallExpression"][object.callee.property.name="string"] > Identifier.property[name=/^(base64|base64url|cuid|cuid2|e164|email|emoji|guid|ipv4|ipv6|jwt|nanoid|ulid|url|uuid|date|datetime|duration|time)$/]',
+  message:
+    'Zod 4 deprecates a format method on z.string(): write the top-level parser — z.email(), z.url(), z.uuid(), z.iso.date().',
+}
+
+const ZOD = [NO_ZOD_REFINE, NO_ZOD_STRING_FORMAT]
+
 // One walk of `src/`, in `src/test-support/source-tree.ts` (#286). Nine specs grew their own
 // because prose was the only gate. `importNames` is what leaves the single-file readers
 // alone: a spec keeping `readFileSync`, `existsSync` or `statSync` is not a walk.
@@ -244,7 +254,7 @@ const OWNER_BLOCKS = [
 
 // Not for specs: this list overlaps neither spec block below.
 const SHIPPED_SYNTAX = [
-  NO_ZOD_REFINE,
+  ...ZOD,
   {
     // framer-motion's popLayout pops the outgoing child out of flow with a `<style>` it appends
     // to `document.head`: the host's head, which cannot reach into the shadow root. So in an
@@ -439,7 +449,7 @@ export default [
     // is what would still ban the URL form in one if that block ever went.
     files: ['src/test-support/**/*.{ts,tsx}', 'scripts/**/*.mjs'],
     rules: {
-      'no-restricted-syntax': ['error', NO_URL_FROM_IMPORT_META, NO_ZOD_REFINE],
+      'no-restricted-syntax': ['error', NO_URL_FROM_IMPORT_META, ...ZOD],
     },
   },
   {
@@ -452,7 +462,7 @@ export default [
       'no-restricted-syntax': [
         'error',
         NO_URL_FROM_IMPORT_META,
-        NO_ZOD_REFINE,
+        ...ZOD,
         {
           // Shape-specific, not a ban on `import.meta.url` itself: `src/lib/shadow-patches.test.ts`
           // resolves into `node_modules` with `createRequire(import.meta.url)`, which no
