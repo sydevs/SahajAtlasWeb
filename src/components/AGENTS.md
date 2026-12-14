@@ -41,10 +41,9 @@ lists the set, and the FormField story's "Form atoms" section shows it.
   every CSS chunk to `src/styles/sheet.ts`, and each entry adopts it into the root that
   owns it — the embed's shadow root, or the standalone shell's document (#236). Do not rely on a
   separate stylesheet `<link>`, and do not append a `<style>` to `document.head`: a
-  document sheet cannot reach into the shadow root. Lint refuses every insertion into
-  `document.head`, since a selector cannot read the element being inserted: the two the app
-  needs (`styles/fonts.ts`'s `@font-face` sheet, `loader/bridge.ts`'s module script) each carry
-  a disable with its reason.
+  document sheet cannot reach into the shadow root. Lint refuses `document.head` outside the
+  two modules that own it: `styles/fonts.ts`, whose `@font-face` families are document-global,
+  and `loader/bridge.ts`, which appends the module script that later adopts the styles.
 
 **The CSS-scoping invariant is "the element a rule PAINTS is inside the widget," not
 "the selector string starts with the scope prefix."** The minifier runs after scoping

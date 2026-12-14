@@ -140,7 +140,14 @@ describe('a media query', () => {
 
   it.each([WINDOW, ALIASED, BARE])('passes in its owner', async (code) => {
     expect(await reports('no-restricted-properties', code, 'src/config/responsive.ts')).toEqual([])
-    expect(await reports('no-restricted-globals', code, 'src/config/responsive.ts')).toEqual([])
+  })
+
+  it('keeps every other ban in that owner', async () => {
+    const copy = 'export const copy = (t: string) => navigator.clipboard.writeText(t)\n'
+
+    expect(
+      await reports('no-restricted-properties', copy, 'src/config/responsive.ts'),
+    ).toHaveLength(1)
   })
 })
 
@@ -156,9 +163,16 @@ describe('an Intl formatter', () => {
     expect(problem?.message).toContain('@/lib/time')
   })
 
-  it.each(['src/lib/time.ts', 'src/lib/distance.ts'])('passes in %s', async (path) => {
-    expect(await reports('no-restricted-properties', CLOCK, path)).toEqual([])
-    expect(await reports('no-restricted-properties', NUMBER, path)).toEqual([])
+  it.each([CLOCK, NUMBER, SINCE])('passes in @/lib/time, which owns all three', async (code) => {
+    expect(await reports('no-restricted-properties', code, 'src/lib/time.ts')).toEqual([])
+  })
+
+  // A distance's unit style is the only reason that module formats at all, so the clock and the
+  // relative form stay refused there.
+  it('owns NumberFormat alone in @/lib/distance', async () => {
+    expect(await reports('no-restricted-properties', NUMBER, 'src/lib/distance.ts')).toEqual([])
+    expect(await reports('no-restricted-properties', CLOCK, 'src/lib/distance.ts')).toHaveLength(1)
+    expect(await reports('no-restricted-properties', SINCE, 'src/lib/distance.ts')).toHaveLength(1)
   })
 
   // The ban names three constructors, so the jobs `Intl` serves elsewhere stay unguarded.
@@ -172,30 +186,21 @@ describe('an Intl formatter', () => {
   )
 })
 
-describe('an insertion into document.head', () => {
+describe('document.head', () => {
   const APPEND = 'export const add = (node: Node) => document.head.appendChild(node)\n'
+  // The owned row keys on the file, so every spelling of the write is refused, not a listed few.
+  const HTML =
+    "export const add = (css: string) => document.head.insertAdjacentHTML('beforeend', css)\n"
 
-  it('is refused in shipped code', async () => {
-    const [problem, ...rest] = await problems(APPEND, 'src/views/probe.ts')
+  it.each([APPEND, HTML])('is refused in shipped code', async (code) => {
+    const [problem, ...rest] = await reports('no-restricted-properties', code, 'src/views/probe.ts')
 
     expect(rest).toEqual([])
     expect(problem?.message).toContain('styles/sheet.ts')
   })
 
-  // The two insertions the app needs are lines, not files, so a third anywhere is still refused.
-  it('is suppressed by a disable above the call', async () => {
-    const code =
-      'export const add = (node: Node) => {\n' +
-      '  // eslint-disable-next-line no-restricted-syntax -- a reason\n' +
-      '  document.head.appendChild(node)\n}\n'
-
-    expect(await problems(code, 'src/views/probe.ts')).toEqual([])
-  })
-
-  it('leaves a read of the head alone', async () => {
-    expect(
-      await problems('export const h = document.head.children\n', 'src/views/probe.ts'),
-    ).toEqual([])
+  it.each(['src/styles/fonts.ts', 'src/loader/bridge.ts'])('passes in %s', async (path) => {
+    expect(await reports('no-restricted-properties', APPEND, path)).toEqual([])
   })
 })
 
@@ -226,8 +231,6 @@ describe('a layer', () => {
 
   // An owner is per layer entry, so the Link atom keeps every other ban on its directory.
   it('keeps the other layer bans on an owner of one', async () => {
-    const I18N = "import { useTranslation } from 'react-i18next'\n\nexport { useTranslation }\n"
-
     expect(
       await reports('no-restricted-imports', I18N, 'src/components/atoms/Link/Link.tsx'),
     ).toHaveLength(1)

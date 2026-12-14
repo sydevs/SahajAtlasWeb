@@ -23,9 +23,9 @@ only in lint. A job a path-scoped guide owns is one line that points at it.
 | Colour maths                                     | `@/config/theme`                                  | `colord` at a call site                                                     | `src/config/theme/palette.ts`                       |
 | A QR code                                        | `@/lib/share/qr`                                  | `uqr` at a call site                                                        | `src/lib/share/qr.ts`                               |
 | A date or time on screen                         | `@/lib/time`                                      | `toLocaleDateString`, `toLocaleTimeString`, `hour12`, `Intl.DateTimeFormat` | `src/lib/time.ts`                                   |
-| A distance on screen                             | `formatDistance`                                  | a unit chosen at the call site, `Intl.NumberFormat`                         | `src/lib/distance.ts`                               |
+| A distance on screen                             | `formatDistance`, which chooses the unit          | `Intl.NumberFormat` at a call site                                          | `src/lib/distance.ts`                               |
 | A breakpoint, a pointer type, a colour scheme    | `@/config/responsive`, `usePrefersReducedMotion`  | a `matchMedia` of your own, on any window                                   | `src/config/responsive.ts`                          |
-| Styles on the page                               | the build's sheet, adopted by each entry          | a `<style>` appended to `document.head`                                     | `src/styles/sheet.ts`                               |
+| Styles on the page                               | the build's sheet, adopted by each entry          | `document.head` at a call site                                              | `src/styles/sheet.ts`                               |
 | An atom's route or stored state                  | a prop, or the `Link` atom                        | `react-router` or `@/config/store` inside `atoms/`                          | `src/components/atoms/Link/Link.tsx`                |
 | A portal                                         | `overlayContainer()`                              | `document.body`                                                             | `src/lib/overlay.ts`                                |
 
@@ -33,8 +33,8 @@ only in lint. A job a path-scoped guide owns is one line that points at it.
 
 A row stays here where a ban would have to exempt every file that already holds one, which
 restates the row in config rather than refusing anything new. `useMeasured` answers one element's
-size as a rendered value; the nine hand-rolled `ResizeObserver`s each need the previous value,
-several observed elements, or a side effect instead of a render, so all nine would be owners.
+size as a rendered value; each hand-rolled `ResizeObserver` needs the previous value, several
+observed elements, or a side effect instead of a render, so each would be an owner.
 
 | Job                               | Use                                       | Not                                                                   | Example                                                          |
 | --------------------------------- | ----------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------- |

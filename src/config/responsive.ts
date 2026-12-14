@@ -88,41 +88,39 @@ export const TOUCH_ONLY_QUERY = '(hover: none) and (pointer: coarse)'
 /** The system colour scheme, read outside React by the theme and by the host-background watch. */
 export const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)'
 
-/**
- * A media query read outside React — in an event handler, or in a module with no component around
- * it. Hooks are the reader everywhere else.
- *
- * `win` is the window the element belongs to, which inside a frame is not this one. A document
- * with no `matchMedia`, and a host that broke it, both read `false` rather than throwing: the node
- * lane and a server render reach this through `resolveTheme`.
- */
-export const mediaMatches = (query: string, win = globalThis.window as Window | undefined) => {
+// The node lane and a server render reach this through `resolveTheme`, and a host that broke
+// `matchMedia` must not take the widget down with it, so an unreadable query is simply absent.
+const mediaList = (query: string, win = globalThis.window as Window | undefined) => {
   try {
-    return !!win?.matchMedia?.(query).matches
+    return win?.matchMedia?.(query)
   } catch {
-    return false
+    return undefined
   }
 }
 
 /**
+ * A media query read outside React — in an event handler, or in a module with no component around
+ * it. Hooks are the reader everywhere else.
+ */
+export const mediaMatches = (query: string) => !!mediaList(query)?.matches
+
+/**
  * `mediaMatches`, kept current: calls back on every crossing until the returned function runs.
- * Guarded the same way, so an unwatchable query returns a teardown that does nothing.
+ *
+ * `win` is the window the element belongs to, which inside a frame is not this one. ⚠ The
+ * listener calls are optional too: Safari before 14 gives a `MediaQueryList` carrying `addListener`
+ * alone, and a host stub may carry neither.
  */
 export const watchMedia = (
   query: string,
   onChange: () => void,
   win = globalThis.window as Window | undefined,
 ) => {
-  let media: MediaQueryList | undefined
+  const media = mediaList(query, win)
 
-  try {
-    media = win?.matchMedia?.(query)
-  } catch {
-    media = undefined
-  }
-  media?.addEventListener('change', onChange)
+  media?.addEventListener?.('change', onChange)
 
-  return () => media?.removeEventListener('change', onChange)
+  return () => media?.removeEventListener?.('change', onChange)
 }
 
 // The phone sheet's two pixel stops, read by DrawerStack for the sheet and by the camera for the

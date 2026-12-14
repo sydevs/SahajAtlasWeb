@@ -71,6 +71,14 @@ const TAILWIND_VARIANTS = {
     'Import tv from @/styles/tv: the package entry ships a second merge engine, and bare lite merges nothing.',
 }
 
+const RESPONSIVE = 'src/config/responsive.ts'
+const MEDIA_QUERY = {
+  message: 'A media query is read through @/config/responsive (docs/stack.md).',
+}
+const ON_SCREEN_FORMAT = {
+  message: 'A date, time or measure on screen is formatted through @/lib/time (docs/stack.md).',
+}
+
 const OWNED = [
   { rule: 'imports', entry: TAILWIND_VARIANTS, owners: ['src/styles/tv.ts'] },
   {
@@ -129,29 +137,34 @@ const OWNED = [
       'src/components/molecules/ShareContent/ShareContent.tsx',
     ],
   },
-  // ⚠ The property form is what reaches `win.matchMedia`, the spelling a frame's own window
-  // takes; an `object: 'window'` entry would miss it.
-  ...[
-    { rule: 'globals', entry: { name: 'matchMedia' } },
-    { rule: 'properties', entry: { property: 'matchMedia' } },
-  ].map(({ rule, entry }) => ({
-    rule,
-    entry: {
-      ...entry,
-      message: 'A media query is read through @/config/responsive (docs/stack.md).',
-    },
-    owners: ['src/config/responsive.ts'],
+  { rule: 'globals', entry: { name: 'matchMedia', ...MEDIA_QUERY }, owners: [RESPONSIVE] },
+  // ⚠ No `object`: the property form is what reaches `win.matchMedia`, the spelling a frame's own
+  // window takes, which an `object: 'window'` entry would miss.
+  { rule: 'properties', entry: { property: 'matchMedia', ...MEDIA_QUERY }, owners: [RESPONSIVE] },
+  ...['DateTimeFormat', 'RelativeTimeFormat'].map((property) => ({
+    rule: 'properties',
+    entry: { object: 'Intl', property, ...ON_SCREEN_FORMAT },
+    owners: ['src/lib/time.ts'],
   })),
-  ...['DateTimeFormat', 'RelativeTimeFormat', 'NumberFormat'].map((property) => ({
+  {
+    rule: 'properties',
+    entry: { object: 'Intl', property: 'NumberFormat', ...ON_SCREEN_FORMAT },
+    // `formatDistance` owns a distance, and its unit style is an `Intl.NumberFormat`.
+    owners: ['src/lib/time.ts', 'src/lib/distance.ts'],
+  },
+  {
     rule: 'properties',
     entry: {
-      object: 'Intl',
-      property,
-      message: 'A date, time or measure on screen is formatted through @/lib/time (docs/stack.md).',
+      object: 'document',
+      property: 'head',
+      message:
+        'The widget adopts its styles into its own root through styles/sheet.ts (src/components/AGENTS.md).',
     },
-    // `formatDistance` is the owner of a distance, and its unit style is an `Intl.NumberFormat`.
-    owners: ['src/lib/time.ts', 'src/lib/distance.ts'],
-  })),
+    // The `@font-face` sheet, which is document-global: a family registered inside the shadow
+    // root is not resolvable by the rules the host's document holds. And the classic bridge's
+    // module script, which is what later adopts the styles into the widget's own root.
+    owners: ['src/styles/fonts.ts', 'src/loader/bridge.ts'],
+  },
   {
     rule: 'imports',
     entry: {
@@ -231,7 +244,6 @@ const SHIPPED = {
 }
 
 // What a directory may not import, whoever owns the package. A file's block carries its layer's.
-// `owners` is the exception list, as in `OWNED`: the files in the directory that may import it.
 const LAYERS = [
   {
     dir: 'src/lib/**',
@@ -264,6 +276,8 @@ const LAYERS = [
 const owns = (owner, file) =>
   owner === file || (owner.endsWith('/**') && file?.startsWith(owner.slice(0, -2)))
 
+const ownedBy = (owners, file) => owners.some((glob) => owns(glob, file))
+
 // ⚠ Flat config REPLACES a rule's options per block, so every block restates each ban on its
 // files: `base`, then the `OWNED` rows `file` does not own. A severity with no options KEEPS
 // the earlier block's, hence `off` for an empty list.
@@ -271,9 +285,7 @@ const owns = (owner, file) =>
 const ownedRules = (file, base = {}) => {
   const live = (rule) => [
     ...(base[rule] ?? []),
-    ...OWNED.filter((o) => o.rule === rule && !o.owners.some((glob) => owns(glob, file))).map(
-      ({ entry }) => entry,
-    ),
+    ...OWNED.filter((o) => o.rule === rule && !ownedBy(o.owners, file)).map(({ entry }) => entry),
   ]
   const list = (entries) => (entries.length ? ['error', ...entries] : 'off')
   const imports = live('imports')
@@ -290,9 +302,9 @@ const shipped = (file) =>
   ownedRules(file, {
     imports: [
       ...SOURCE_WALK,
-      ...LAYERS.filter(
-        ({ dir, owners = [] }) => owns(dir, file) && !owners.some((glob) => owns(glob, file)),
-      ).map(({ entry }) => entry),
+      ...LAYERS.filter(({ dir, owners = [] }) => owns(dir, file) && !ownedBy(owners, file)).map(
+        ({ entry }) => entry,
+      ),
     ],
   })
 
@@ -326,16 +338,6 @@ const SHIPPED_SYNTAX = [
       'ImportDeclaration[source.value="framer-motion"] > ImportSpecifier[imported.name="motion"]',
     message:
       'Import `m`, not `motion`: `motion` bundles every framer-motion feature into the eager graph (src/providers.tsx).',
-  },
-  {
-    // A sheet on the host's document cannot reach into the shadow root, so the build hands every
-    // CSS chunk to `styles/sheet.ts` and each entry adopts it into the root that owns it.
-    // ⚠ The selector cannot read the element being inserted, so it refuses every insertion and
-    // the two the app really needs carry a disable with their reason.
-    selector:
-      'MemberExpression[object.object.name="document"][object.property.name="head"][property.name=/^(append|appendChild|prepend|insertBefore|replaceChildren)$/]',
-    message:
-      'The widget adopts its styles into its own root through styles/sheet.ts (src/components/AGENTS.md).',
   },
   {
     selector: 'Property[key.name="hour12"]',
