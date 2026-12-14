@@ -28,10 +28,14 @@ It is built so passing proves something real:
   graph. Never budget a single chunk — the build re-chunks freely. A graph far under
   budget also fails, since that is both a ratchet (lower `BUDGET_KIB` in the same commit)
   and a sign of a half-broken import walker.
-  ⚠ **`standalone` and `embed` hold headroom on purpose, just inside that ratchet.** The
+  ⚠ **`embed` holds headroom on purpose, just inside that ratchet.** The
   comment beside `BUDGET_KIB` says why the space is held instead of ratcheted away, and
   `src/Widget.standalone.test.ts` holds what the slack can no longer see: the eager graph's
   barrels and packages, by name.
+  ⚠ **`standalone` has no budget of its own, and must not be given one** (#682). `main()`
+  injects `embed`'s SHIPPED figure as its budget, so what the gate holds is that the standalone
+  shell ships no larger than the embed — shipped against shipped, since the two graphs can emit
+  different chunk counts. It keeps every verdict, the under-budget ratchet included.
   **It judges the shipped figure, prints it beside the measured one, and a `BUDGET_KIB`
   edit has to clear the shipped column.**
   It also checks that the loader and embed graphs share no chunk. The size budget alone

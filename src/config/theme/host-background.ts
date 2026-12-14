@@ -66,8 +66,11 @@ function layersUnder(element: Element): Element[] | null {
 
 /**
  * A computed colour as sRGB channels and an alpha: the `rgb()` forms a browser computes almost
- * every colour to, and `oklch()`. `null` for anything else (`color()`, `lab()`), so an unreadable
- * colour leaves the theme unknown and the visitor's system setting decides.
+ * every colour to, plus `oklch()` and `lab()`. `null` for anything else (`color()`), so an
+ * unreadable colour leaves the theme unknown and the visitor's system setting decides.
+ * ⚠ There is no format allowlist here — the set is whatever colord parses with the plugins the
+ * process has extended, so `lab()` is read because `palette.ts` extends `labPlugin` for its own
+ * `delta()`, not because this module asked for it.
  * ⚠ Never a guess: painting the value onto a canvas instead reads an ignored `fillStyle` back as
  * black, and black resolves to dark on a light page.
  */

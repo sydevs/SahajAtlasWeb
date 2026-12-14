@@ -917,6 +917,6 @@ describe("ci.yml's smoke report step", () => {
     expect(
       pinnedWrangler,
       'wrangler moved: re-record the logs above against it, then move this pin',
-    ).toBe('4.150.0')
+    ).toBe('4.173.1')
   })
 })

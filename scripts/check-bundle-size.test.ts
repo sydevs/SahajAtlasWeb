@@ -17,8 +17,8 @@ import {
 
 /** The count each graph's gap was taken at, which `stale` is judged against. */
 type Graph = keyof typeof SENTRY_GAP_KIB
-const scored = (name: Graph, kib: number, credentialed = false) =>
-  score(name, kib, SENTRY_GAP_KIB[name].chunks, credentialed)
+const scored = (name: Graph, kib: number, credentialed = false, budget?: number) =>
+  score(name, kib, SENTRY_GAP_KIB[name].chunks, credentialed, budget)
 
 /**
  * A build with no Sentry token emits none of the per-chunk debug-ID snippet
@@ -91,10 +91,39 @@ describe('score', () => {
     expect(() => score('ghost', 1, 1)).toThrow(/BUDGET_KIB/)
   })
 
-  // What keeps score()'s own SENTRY_GAP_KIB guard unreachable. An ungapped
-  // graph would score `NaN`, which fails every comparison the script makes.
-  it('gaps every graph it budgets', () => {
-    expect(Object.keys(SENTRY_GAP_KIB).sort()).toEqual(Object.keys(BUDGET_KIB).sort())
+  // `standalone` is judged against `embed`'s SHIPPED figure, which `main()` injects, so the gate
+  // holds that the standalone shell ships no larger than the embed rather than that it sits
+  // under a number of its own. Both sides, because one case alone passes just as well against a
+  // comparison that always answers the same way.
+  // 361.5 is #682's embed graph as shipped; what the cases vary is the standalone beside it.
+  const EMBED_SHIPPED = 361.5
+  const standaloneShipping = (shipped: number) =>
+    scored('standalone', shipped - SENTRY_GAP_KIB.standalone.kib, false, EMBED_SHIPPED)
+
+  it('fails a standalone graph that ships larger than embed', () => {
+    const standalone = standaloneShipping(EMBED_SHIPPED + 0.2)
+
+    expect(standalone.shipped).toBeCloseTo(EMBED_SHIPPED + 0.2)
+    expect(standalone.over).toBe(true)
+  })
+
+  it('passes a standalone graph that ships no larger than embed', () => {
+    const standalone = standaloneShipping(EMBED_SHIPPED - 0.5)
+
+    expect(standalone.shipped).toBeCloseTo(EMBED_SHIPPED - 0.5)
+    expect(standalone).toMatchObject({ over: false, under: false })
+  })
+
+  // What keeps score()'s own SENTRY_GAP_KIB guard unreachable. An ungapped graph would score
+  // `NaN`, which fails every comparison the script makes.
+  // ⚠ The closed list is SENTRY_GAP_KIB's, not BUDGET_KIB's: `standalone` is budgeted by
+  // injection and carries no constant, so pinning the two against each other would leave
+  // `SENTRY_GAP_KIB.standalone` held by nothing. Its absence from BUDGET_KIB is the invariant,
+  // not an omission — the constant beside it says why.
+  it('gaps the three graphs main() measures, and budgets a subset of them', () => {
+    expect(Object.keys(SENTRY_GAP_KIB).sort()).toEqual(['embed', 'loader', 'standalone'])
+    expect(Object.keys(BUDGET_KIB).filter((name) => !(name in SENTRY_GAP_KIB))).toEqual([])
+    expect(BUDGET_KIB).not.toHaveProperty('standalone')
   })
 
   it('dates every gap with the chunk count it was taken at', () => {

@@ -77,14 +77,24 @@ import { annotate, report } from './_ci-output.mjs'
 // quietly re-accumulates the slack it just won. `SLACK_RATIO` below enforces
 // that rather than trusting this comment to be read.
 //
-// ⚠ `standalone` and `embed` deliberately hold more, since the #442 rows
-// below. The four steps before them were all raises, and under 1% spare most
-// dependency bumps collided with the gate, so the space those rows won back is
-// kept as headroom; React 19 and framer-motion 14 spent most of it, leaving
-// about 4%. A newly-eager view no longer trips these two budgets —
-// `src/Widget.standalone.test.ts` holds the eager graph's barrels and packages
-// by name instead. ⚠ `SLACK_RATIO` still bites at 15%: about 37 KiB more off
-// `standalone` and the ratchet asks for a lower budget.
+// ⚠ `embed` deliberately holds more, since the #442 rows below. The four steps
+// before them were all raises, and under 1% spare most dependency bumps
+// collided with the gate, so the space those rows won back is kept as headroom;
+// React 19 and framer-motion 14 spent most of it. A newly-eager view no longer
+// trips this budget — `src/Widget.standalone.test.ts` holds the eager graph's
+// barrels and packages by name instead. ⚠ `SLACK_RATIO` still bites at 15%:
+// about 37 KiB more off `embed` and the ratchet asks for a lower budget.
+//
+// ⚠ `standalone` has no entry here, and must not get one. It is judged
+// against `embed`'s SHIPPED figure, injected by `main()`, because the invariant
+// worth holding is that the standalone shell ships no larger than the embed —
+// not that it sits under some number of its own. The comparison is shipped
+// against shipped: the two graphs can emit different chunk counts, so their
+// Sentry gaps can differ. It keeps every verdict `score()` computes, the
+// `SLACK_RATIO` ratchet included, which is the only guard that catches a
+// HALF-broken import walker. The margin is thin on purpose — 0.5 KiB at #682,
+// against 0.9 to 2.0 in the older rows — so the first standalone-only growth
+// that overruns `embed` reds the gate instead of passing unseen.
 //
 // `loader` is the graph a host pays on every page view (#149). This script
 // budgets it an order of magnitude tighter than the other two, on purpose. The
@@ -99,6 +109,14 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
+//   363      358.7/359.2  #682  the runtime half of the routine dependency batch — @sentry/browser
+//                           11.15.0 to 11.27.0, mapbox-gl, react-router and the @turf/* set among
+//                           some thirty packages. `standalone` gave its own budget up here, so
+//                           this column holds one number rather than two. Shipped 361.0/361.5
+//                           under Node 22.23.5, leaving embed 1.5 KiB and putting standalone 0.5
+//                           under embed. The raise is wider than the 0.2-to-0.8 KiB the rows
+//                           below settled for: four groups had been deferred on this gate, and a
+//                           margin that thin defers the next one too.
 //   loader 3.7          #666  the script's `base` (path routing's prefix), one more read in
 //                           the loader's parse, put the shipped 3.6 KiB over its 3.6 budget
 //                           by under 0.05 KiB. The check stays in the widget (`pageBase`).
@@ -194,16 +212,15 @@ import { annotate, report } from './_ci-output.mjs'
 //   3.8  2.9                     #199's dependency batch took 0.3 KiB off the
 //                                graph and tripped the ratchet
 //
-// ⚠ Ratchet `standalone` and `embed` back below 330 if the zod schemas ever
-// leave the eager graph.
+// ⚠ Ratchet `embed` back below 330 if the zod schemas ever leave the eager
+// graph. `standalone` follows it down by itself, having no budget to move.
 //
 // ⚠ #003 ratcheted a budget down while ADDING a package: Lucide's tree-shaken
 // glyphs cost less than the hand-drawn path data they replaced. A swap that
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
-  standalone: 358,
   loader: 3.7,
-  embed: 359,
+  embed: 363,
 }
 
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph,
@@ -381,20 +398,25 @@ export function htmlGraph(html, dist = DIST) {
  * verdict rather than publishing it — except on a credentialed build, which is
  * charged no gap and so has none to be wrong about.
  *
+ * `budget` overrides `BUDGET_KIB[name]`, for a graph whose bound is another graph's shipped
+ * figure rather than a constant of its own. Everything below is the same arithmetic either way,
+ * so such a graph keeps every verdict — the `SLACK_RATIO` ratchet included, which is the only
+ * guard that catches a HALF-broken import walker.
+ *
  * @param {string} name
  * @param {number} kib
  * @param {number} chunks
  * @param {boolean} [credentialed]
+ * @param {number} [budget]
  */
-export function score(name, kib, chunks, credentialed = false) {
-  const budget = BUDGET_KIB[name]
+export function score(name, kib, chunks, credentialed = false, budget = BUDGET_KIB[name]) {
   const gap = SENTRY_GAP_KIB[name]
 
   // Without these checks, an unentered graph makes `spare` equal `NaN`.
   // `NaN` fails every comparison below, so a new entry would report
   // `undefined KiB` and pass the check.
   if (budget === undefined) {
-    throw new Error(`No BUDGET_KIB entry for the "${name}" graph.`)
+    throw new Error(`No BUDGET_KIB entry for the "${name}" graph, and main() injected none for it.`)
   }
 
   if (typeof gap?.kib !== 'number' || typeof gap?.chunks !== 'number') {
@@ -420,7 +442,7 @@ export function score(name, kib, chunks, credentialed = false) {
 }
 
 /** Measures one named graph: per-file gzip sizes, sorted heaviest first. */
-function measure(name, files) {
+function measure(name, files, budget) {
   const parts = files
     .map((file) => ({ file: relative(DIST, file), bytes: gzipBytes(file) }))
     .sort((a, b) => b.bytes - a.bytes)
@@ -434,6 +456,7 @@ function measure(name, files) {
       kib,
       files.length,
       hasDebugIds(files, (f) => readFileSync(f, 'utf8')),
+      budget,
     ),
   }
 }
@@ -580,10 +603,15 @@ function main() {
   }
 
   const { declared, loaded, embedGraph, loaderGraph } = eager
+  // `standalone` has no budget of its own: it must ship no larger than `embed`, which is the
+  // only eager graph with a figure to maintain. So `embed` is measured first and its SHIPPED
+  // size is what `standalone` is judged against — shipped against shipped, since the two graphs
+  // can emit different chunk counts and so carry different Sentry gaps.
+  const embed = measure('embed', embedGraph)
   const graphs = [
-    measure('standalone', [...new Set([...declared, ...loaded])]),
+    measure('standalone', [...new Set([...declared, ...loaded])], embed.shipped),
     measure('loader', loaderGraph),
-    measure('embed', embedGraph),
+    embed,
   ]
 
   const lines = [
@@ -599,7 +627,7 @@ function main() {
       : `✅ ${g.spare.toFixed(1)} KiB spare`
 
     lines.push(
-      `| \`${g.name}\` | ${g.kib.toFixed(1)} KiB | ${g.shipped.toFixed(1)} KiB | ${g.budget} KiB | ${verdict} |`,
+      `| \`${g.name}\` | ${g.kib.toFixed(1)} KiB | ${g.shipped.toFixed(1)} KiB | ${g.budget.toFixed(1)} KiB | ${verdict} |`,
     )
   }
 
@@ -648,9 +676,12 @@ function main() {
   const under = graphs.filter((g) => g.under && !g.stale)
   const moved = (list) =>
     list.map((g) => `${g.name} was measured at ${g.gapChunks}, emits ${g.chunks}`).join('; ')
-  // Each graph carries its own budget: two graphs can fail against different ones.
+  // Each graph carries its own budget: two graphs can fail against different ones. An injected
+  // budget is another graph's measurement, so it is rounded like one rather than printed raw.
   const name = (list) =>
-    list.map((g) => `${g.name} ships ${g.shipped.toFixed(1)} of ${g.budget} KiB`).join('; ')
+    list
+      .map((g) => `${g.name} ships ${g.shipped.toFixed(1)} of ${g.budget.toFixed(1)} KiB`)
+      .join('; ')
 
   if (stale.length) {
     lines.push(
@@ -688,7 +719,8 @@ function main() {
       `Bundle size over budget: ${name(over)}. Either reduce the eager payload, or — if ` +
         'the growth is intended and justified — raise BUDGET_KIB in ' +
         'scripts/check-bundle-size.mjs in the same commit, with the reason in the commit ' +
-        'message.',
+        "message. The standalone graph has no entry there: its budget IS the embed graph's " +
+        'shipped size, so it is reduced rather than raised.',
     )
     process.exit(1)
   }
@@ -704,7 +736,9 @@ function main() {
       `Bundle size is far UNDER budget: ${name(under)}. ` +
         'If the payload really shrank, lower BUDGET_KIB in scripts/check-bundle-size.mjs ' +
         'to match — a budget this loose stops detecting anything. If it did not, the ' +
-        'import walker has stopped seeing part of the graph and these numbers are wrong.',
+        'import walker has stopped seeing part of the graph and these numbers are wrong. ' +
+        "For the standalone graph, whose budget is the embed graph's shipped size, only the " +
+        'second reading is available: it has no constant to lower.',
     )
     process.exit(1)
   }

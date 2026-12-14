@@ -5,6 +5,10 @@ import { cssRgb, over, readColor } from './host-background'
 describe('readColor', () => {
   // Every form `getComputedStyle` writes a background colour in, `oklch()` included: Tailwind 4
   // writes every colour as one.
+  // ⚠ `lab()` is read by colord's lab plugin, which `palette.ts` extends process-wide — so this
+  // row answers for a plugin no module here imports, and would go back to `null` if that extend
+  // moved. The two `oklch()` rows are re-measured values, not carried ones: `plugins/oklch.js`
+  // differs between colord releases.
   it.each([
     ['rgb(1, 2, 3)', [1, 2, 3, 1]],
     ['rgba(1, 2, 3, 0.5)', [1, 2, 3, 0.5]],
@@ -13,13 +17,14 @@ describe('readColor', () => {
     ['rgba(0, 0, 0, 0)', [0, 0, 0, 0]],
     ['oklch(0.7 0.1 200)', [64, 177, 183, 1]],
     ['oklch(0.7 0.1 200 / 50%)', [64, 177, 183, 0.5]],
+    ['lab(50% 40 59.5)', [191, 87, 0, 1]],
   ])('reads %s', (color, expected) => {
     expect(readColor(color)).toEqual(expected)
   })
 
   // Unknown is an answer: `use-theme.ts` falls back to the visitor's system setting on `null`,
   // where a guessed colour would pick a theme against the page.
-  it.each(['color(srgb 0.1 0.2 0.3)', 'lab(50% 40 59.5)', 'nonsense'])(
+  it.each(['color(srgb 0.1 0.2 0.3)', 'nonsense'])(
     'answers null for %s, which it cannot read',
     (color) => {
       expect(readColor(color)).toBeNull()

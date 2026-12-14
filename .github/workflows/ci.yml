@@ -456,7 +456,7 @@ jobs:
       # collect a green check that verified the wrong site. The guard anchors the whole
       # worker-name label segment at both ends, reading the name off `wrangler.jsonc`.
       #
-      # ⚠ The two addresses are different things, and cannot swap. At wrangler 4.150.0,
+      # ⚠ The two addresses are different things, and cannot swap. At wrangler 4.173.1,
       # `versionsUpload` prints the version's own URL — `https://<first 8 of the version id>…` —
       # as `Version Preview URL:`, and the `pr-<n>` alias as `Version Preview Alias URL:`. It
       # prints neither unless `preview_urls` is on (`scripts/wrangler-config.test.ts`). The guard

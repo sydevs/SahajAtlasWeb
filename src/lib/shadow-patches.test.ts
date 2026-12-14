@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 
 import { FocusScope } from '@radix-ui/react-focus-scope'
-import { hideOthers } from 'aria-hidden'
+import { hideOthers } from '@radix-ui/utils/aria-hidden'
 import { createElement } from 'react'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -36,7 +36,7 @@ const require_ = createRequire(import.meta.url)
 
 const FOCUS_SCOPE = '@radix-ui/react-focus-scope'
 
-const ARIA_HIDDEN = 'aria-hidden'
+const RADIX_UTILS = '@radix-ui/utils'
 
 const VAUL = 'vaul'
 
@@ -46,21 +46,21 @@ const SEARCH_JS_REACT = '@mapbox/search-js-react'
 
 const PATCHES: Record<string, Patch> = {
   [FOCUS_SCOPE]: {
-    patch: 'patches/@radix-ui__react-focus-scope@1.3.1.patch',
+    patch: 'patches/@radix-ui__react-focus-scope@1.3.4.patch',
     files: ['dist/index.js', 'dist/index.mjs'],
     hunks: [
       ['focusin reads the composed path', 'const target = getEventTarget(event);'],
-      [
-        'focusout exempts the shadow host',
-        'if (relatedTarget === getShadowHost(container)) return;',
-      ],
+      ['focusout exempts the shadow host', 'if (relatedTarget === getShadowHost(container)) {'],
       ['activeElement resolves through the boundary', 'function getActiveElement()'],
     ],
     gone: [],
   },
-  [ARIA_HIDDEN]: {
-    patch: 'patches/aria-hidden@1.2.6.patch',
-    files: ['dist/es2015/index.js', 'dist/es2019/index.js', 'dist/es5/index.js'],
+  // ⚠ `aria-hidden` is where this patch lived until @radix-ui/react-dialog 1.3.4 and
+  // react-select 2.4.4 dropped that dependency for a fork vendored here. The fork carries
+  // every defect below, so the patch followed the code rather than the package name.
+  [RADIX_UTILS]: {
+    patch: 'patches/@radix-ui__utils@0.0.5.patch',
+    files: ['dist/aria-hidden.js', 'dist/aria-hidden.mjs'],
     hunks: [
       ['the sweep climbs out of a shadow root', 'keep(el.parentNode || el.host);'],
       [
@@ -69,7 +69,9 @@ const PATCHES: Record<string, Patch> = {
       ],
       ["issue-10's exemption is collected from the target's own root", 'sydevsTargetRoot'],
     ],
-    gone: [['correctTargets keeps the target, not its host', 'return correctedTarget;']],
+    gone: [
+      ['correctTargets keeps the target, not its host', 'correctedTargets.add(correctedTarget);'],
+    ],
   },
   // ⚠ `modal` is forwarded in the ESM build alone: the one every consumer loads, measured — the
   // bundle, the dev server's pre-bundle, Ladle, and this lane in node and jsdom alike.
@@ -235,7 +237,7 @@ describe('aria-hidden through a shadow boundary', () => {
     document.body.append(outside)
 
     const modal = root.getElementById('modal') as HTMLElement
-    const undo = hideOthers(modal)
+    const undo = hideOthers(new Set([modal]), document.body)
 
     // The host page is hidden either way — correctTargets reaches the host unpatched too.
     expect(outside.getAttribute('aria-hidden')).toBe('true')
@@ -259,7 +261,7 @@ describe('aria-hidden through a shadow boundary', () => {
     root.innerHTML = '<div id="modal">dialog</div>'
     const host = (root as ShadowRoot).host
 
-    const undo = hideOthers(root.getElementById('modal') as HTMLElement)
+    const undo = hideOthers(new Set([root.getElementById('modal') as HTMLElement]), document.body)
 
     expect(host.getAttribute('aria-hidden')).toBeNull()
     undo()
@@ -271,7 +273,7 @@ describe('aria-hidden through a shadow boundary', () => {
    * primitive renders.
    */
   it('keeps every hunk in our own pinned copy', () => {
-    expectPatched(ARIA_HIDDEN, packageRoot(require_, ARIA_HIDDEN), 'our pin')
+    expectPatched(RADIX_UTILS, packageRoot(require_, RADIX_UTILS), 'our pin')
   })
 })
 
@@ -497,20 +499,26 @@ describe('the place-search field’s telemetry timer', () => {
 })
 
 /**
- * ⚠ The focus-scope and aria-hidden pins above answer for the copy OUR patch is keyed to, so
- * neither can report drift.
+ * ⚠ The focus-scope and @radix-ui/utils pins above answer for the copy OUR patch is keyed to,
+ * so neither can report drift.
  * The copy that matters is the one each consumer resolves, and the two are different questions.
  *
  * Radix pins its own primitives EXACTLY — dialog, menu, popover and select each declare
- * `"@radix-ui/react-focus-scope": "1.3.1"`. So a newer dialog pins a newer exact focus-scope,
- * a SECOND copy arrives unpatched, and ours stays in the tree as a direct devDependency. The
- * patch then applies to a module nothing renders. Nothing fails, and every defect this file
- * documents comes back. The same four declare `aria-hidden: ^1.2.4`, a caret, so there one
- * published release opens the hole with no Radix bump — latent only while 1.2.6 is newest.
+ * `"@radix-ui/react-focus-scope": "1.3.4"`, and dialog, select and dropdown-menu declare
+ * `"@radix-ui/utils": "0.0.5"`. So a newer dialog pins a newer exact copy of either, a SECOND
+ * copy arrives unpatched, and ours stays in the tree as a direct devDependency. The patch
+ * then applies to a module nothing renders. Nothing fails, and every defect this file
+ * documents comes back.
  *
  * Measured, not feared: `pnpm update` on dialog, popover, select and dropdown-menu put all
  * four consumers — `react-menu` included — on an unpatched focus-scope 1.3.1, while our own
  * pin stayed 1.3.1 and patched and the pins above stayed green.
+ *
+ * ⚠ The same bump showed the second shape this pin has to survive: dialog 1.3.4 and select
+ * 2.4.4 dropped `aria-hidden` for a fork of it vendored in `@radix-ui/utils`, with every
+ * defect intact. `consumersOf('aria-hidden')` emptied, and the `toBeGreaterThan(0)` guard
+ * below is the only assertion that said so — the patch still applied, to a package the
+ * runtime graph no longer declares. A patch follows the CODE, not the package name.
  *
  * ⚠ The consumer set is the runtime dependency closure, not `dependencies` filtered by name.
  * Only 3 of our 9 direct `@radix-ui/react-*` packages declare focus-scope; the other 6 resolve
@@ -525,7 +533,7 @@ describe('the place-search field’s telemetry timer', () => {
  * bump of ours — and nothing but this pin would say so.
  */
 describe('the patched copy each consumer resolves', () => {
-  it.each([FOCUS_SCOPE, ARIA_HIDDEN, SEARCH_JS_WEB])(
+  it.each([FOCUS_SCOPE, RADIX_UTILS, SEARCH_JS_WEB])(
     'resolves ONE patched %s from every package that declares it',
     (module) => {
       const consumers = consumersOf(module)
