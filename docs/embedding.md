@@ -752,9 +752,10 @@ tells the widget it is inside an app, and changes three things:
   device's own share sheet: nothing else is offered once the message is delivered. An Android
   WebView has no Web Share API, so without the channel Share falls back to the networks and Copy
   link.
-- **No file downloads are offered**: neither "Add to calendar"'s "Download .ics file" row nor the
-  QR poster's Download. A WebView cannot save a file the page builds, so each would do nothing.
-  The other calendar rows open outside the app and still work.
+- **Files go to the app**, which must handle them: "Add to calendar"'s "Download .ics file" row and
+  the QR poster's Download. A WebView cannot save a file the page builds, so the widget posts
+  `{"type":"file","name":"…","mimeType":"…","data":"…"}`, with the bytes in `data` as base64, and
+  expects the app to offer the file to the visitor, as the device's share sheet does.
 - **The panel leaves the keyboard to the app**, which resizes the WebView for it, as above.
 
 `title` may be missing. Ignore a `type` you do not know: new message types may be added, and a

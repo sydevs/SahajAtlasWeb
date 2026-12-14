@@ -1,8 +1,6 @@
 import { useCallback } from 'react'
 
-import { useInNativeHost } from './use-native-host'
-
-import { postToNativeHost } from '@/lib/native-host'
+import { postToNativeHost, useInNativeHost } from './use-native-host'
 
 // This is the payload the native share sheet accepts.
 // It is the subset of the DOM `ShareData` type this app populates: an event title and its canonical URL.
@@ -25,7 +23,7 @@ export type WebShareOutcome = 'shared' | 'dismissed' | 'unavailable'
 
 /**
  * An SSR-safe wrapper over the device's share sheet: `navigator.share`, detected by capability
- * (never user-agent sniffing), or a native app's own (`lib/native-host.ts`), which wins because an
+ * (never user-agent sniffing), or a native app's own (`use-native-host.ts`), which wins because an
  * Android WebView has no `navigator.share`.
  *
  * `share` resolves to a `WebShareOutcome` and never rejects: a failure is a fallback signal. No

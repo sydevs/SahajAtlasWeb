@@ -6,8 +6,7 @@ import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Disclosure } from '@/components/atoms/Disclosure'
 import { Spinner } from '@/components/atoms/Spinner'
-import { saveBlob } from '@/lib/download'
-import { useInNativeHost } from '@/hooks/use-native-host'
+import { useSaveFile } from '@/hooks/use-save-file'
 import { type QrMatrix, encodeQr, qrFileName, qrPngBlob, qrSvgPath } from '@/lib/share/qr'
 
 export type QrPosterProps = {
@@ -40,7 +39,7 @@ type QrState = { status: 'loading' } | { status: 'failed' } | { status: 'ready';
 /** Mounted by the open row, so each reopen after a failure tries the encoder again. */
 function QrCode({ label, url, initial }: QrPosterProps) {
   const { t } = useTranslation()
-  const inApp = useInNativeHost()
+  const saveFile = useSaveFile()
   const [state, setState] = useState<QrState>(initial ?? { status: 'loading' })
 
   useEffect(() => {
@@ -75,7 +74,7 @@ function QrCode({ label, url, initial }: QrPosterProps) {
   const download = async () => {
     const blob = await qrPngBlob(matrix)
 
-    if (blob) saveBlob(blob, qrFileName(label))
+    if (blob) await saveFile(blob, qrFileName(label))
   }
 
   return (
@@ -91,18 +90,16 @@ function QrCode({ label, url, initial }: QrPosterProps) {
         <path d={path} fill="#000" />
       </svg>
       <p className="w-full text-sm text-gray-11">{t('share.qr_hint')}</p>
-      {!inApp && (
-        <Button
-          className="w-full text-primary-12"
-          color="primary"
-          size="lg"
-          variant="bordered"
-          onClick={download}
-        >
-          <Download aria-hidden size={18} />
-          {t('share.qr_download')}
-        </Button>
-      )}
+      <Button
+        className="w-full text-primary-12"
+        color="primary"
+        size="lg"
+        variant="bordered"
+        onClick={download}
+      >
+        <Download aria-hidden size={18} />
+        {t('share.qr_download')}
+      </Button>
     </div>
   )
 }

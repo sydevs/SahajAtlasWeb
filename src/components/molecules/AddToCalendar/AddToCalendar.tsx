@@ -13,8 +13,7 @@ import {
   buildYahooCalendarUrl,
   icsFileName,
 } from '@/lib/ics'
-import { saveBlob } from '@/lib/download'
-import { useInNativeHost } from '@/hooks/use-native-host'
+import { useSaveFile } from '@/hooks/use-save-file'
 
 export type AddToCalendarProps = {
   /** Everything the export needs. The caller builds it from the FULL event doc.
@@ -59,13 +58,6 @@ export function calendarLinkTargets(event: IcsEventInput): CalendarLinkTarget[] 
   ]
 }
 
-function downloadEventIcs(event: IcsEventInput) {
-  saveBlob(
-    new Blob([buildEventIcs(event)], { type: 'text/calendar;charset=utf-8' }),
-    icsFileName(event.title),
-  )
-}
-
 /**
  * "Add to calendar" on the registration confirmation (issue #105): one button opening a
  * menu of calendar services, instead of a row of five brand buttons.
@@ -81,7 +73,12 @@ function downloadEventIcs(event: IcsEventInput) {
  */
 export function AddToCalendar({ event }: AddToCalendarProps) {
   const { t } = useTranslation()
-  const inApp = useInNativeHost()
+  const saveFile = useSaveFile()
+  const downloadIcs = () =>
+    saveFile(
+      new Blob([buildEventIcs(event)], { type: 'text/calendar;charset=utf-8' }),
+      icsFileName(event.title),
+    )
 
   return (
     <Menu rows="stacked">
@@ -102,11 +99,9 @@ export function AddToCalendar({ event }: AddToCalendarProps) {
           </Menu.Item>
         ))}
 
-        {!inApp && (
-          <Menu.Item onSelect={() => downloadEventIcs(event)}>
-            <span>{t('event.actions.download_ics')}</span>
-          </Menu.Item>
-        )}
+        <Menu.Item onSelect={downloadIcs}>
+          <span>{t('event.actions.download_ics')}</span>
+        </Menu.Item>
       </Menu.Content>
     </Menu>
   )
