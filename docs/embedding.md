@@ -719,7 +719,7 @@ already carries `?atlas=` is left as it is.
 There is no `locale`: the page follows the phone's own language, then English. `?locale=` still
 works if your app has a language setting of its own.
 
-**Opening a WebView on the page is not all an app has to do.** A browser does four things a
+**Opening a WebView on the page is not all an app has to do.** A browser does five things a
 WebView leaves to the app:
 
 - **Links to other sites.** Directions, the calendar services and an organiser's own site open in
@@ -730,6 +730,10 @@ WebView leaves to the app:
   when the app holds location permission. iOS asks the visitor itself.
 - **Back.** The widget writes each view to the page's history, so step the WebView back first,
   and leave the screen only when it has nowhere left to go.
+- **The keyboard, on Android.** Shrink the WebView to the space above the keyboard (`adjustResize`,
+  or the inset handled by your own layout). With the channel below injected, the panel relies on
+  that and does no moving of its own, so a keyboard drawn over the WebView can cover the search
+  field.
 
 ### The `SahajAtlasHost` channel
 
@@ -741,7 +745,7 @@ WebView leaves to the app:
 user script, `window.SahajAtlasHost = webkit.messageHandlers.SahajAtlasHost`. ⚠ **The widget
 looks for the channel on its own page alone**, the URL above: a script embed runs in your page's
 `window`, so a global of that name there is yours and is ignored. Its presence alone
-tells the widget it is inside an app, and changes two things:
+tells the widget it is inside an app, and changes three things:
 
 - **Share goes to the app**, which must handle it. The widget posts
   `{"type":"share","url":"…","title":"…"}` as one JSON string and expects the app to open the
@@ -751,6 +755,7 @@ tells the widget it is inside an app, and changes two things:
 - **No file downloads are offered**: neither "Add to calendar"'s "Download .ics file" row nor the
   QR poster's Download. A WebView cannot save a file the page builds, so each would do nothing.
   The other calendar rows open outside the app and still work.
+- **The panel leaves the keyboard to the app**, which resizes the WebView for it, as above.
 
 `title` may be missing. Ignore a `type` you do not know: new message types may be added, and a
 shipped one never changes shape.

@@ -917,7 +917,8 @@ no-referrer`.
   contract; the page moves the first four into `?atlas=` as it loads. An app that
   injects a `SahajAtlasHost` JavaScript channel gets Share as a message to it, for the device's own
   sheet, and no file downloads (the "Download .ics file" row, the QR poster's Download), which a
-  WebView cannot save. Nothing changes on a website.
+  WebView cannot save. With the channel, the panel also expects an Android app to shrink the WebView
+  for the keyboard, and no longer moves itself off the top of the screen when it does. Nothing changes on a website.
   See [In a mobile app](docs/embedding.md#in-a-mobile-app).
 - **`base`, the path of the page a `routing=path` embed is on.** ([#666]) `routing=path&base=/classes`
   makes `/classes/gb/london` the route `/gb/london`. Each page names its own, so a page under a
