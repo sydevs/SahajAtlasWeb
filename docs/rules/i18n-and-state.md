@@ -330,8 +330,8 @@ two axes separate — an inner fallback must never re-throw to escalate.
 - **Never split a view to manufacture a seam.** Every view calls `useSuspenseQuery` at the top,
   then returns its header plus body — a boundary inside a view drops that view's header
   entirely. Add a body-level boundary only where a real seam exists: a child with its own
-  suspense read below the chrome, which today is exactly three places. Everywhere else, the
-  drawer boundary catches.
+  suspense read below the chrome — `CalendarBody`, `DynamicEventsList` and the lazy
+  `EventDetails`, and nowhere else today. Everywhere else, the drawer boundary catches.
 - **Fallbacks render their own chrome.** `DrawerChrome` rebuilds the header from the URL plus
   already-cached data, so both a loading and an error state keep the drawer's identity and its
   Back button. A **loading** chrome swaps the geocoder for an inert shape — mounting a real

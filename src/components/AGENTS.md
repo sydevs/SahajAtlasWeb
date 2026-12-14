@@ -485,7 +485,7 @@ genuine CSS-side case ever appears, this table does not block adopting the plugi
 but keep `contain: layout` and any transform off every ancestor of the fixed layer
 **above the frame**, the scope root included, and re-measure rather than trust either
 this table or the folklore it fixes. On the frame itself both are deliberate, and
-§ "Map mode is contained by a FRAME" above owns why.
+§ "The expanded map is contained by its FRAME" above owns why.
 
 ## Structure
 
