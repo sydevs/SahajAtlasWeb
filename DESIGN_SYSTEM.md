@@ -176,7 +176,8 @@ Folder-per-component, not re-exported through the component barrels.
 - **Named exports only, and a barrel lists what a caller outside the folder imports**:
   `export { Chip }`, per component and per tier, plus `export type { ChipProps }` only where
   some caller takes that type. `pnpm knip` fails on a re-export nobody imports, so a barrel
-  cannot carry a surface on spec. Lint refuses `export default` and `export *` in a component
+  cannot carry a surface on spec. The one exception is a `@chunkAnchor` — a line kept because
+  removing it re-chunks the build, with the measurement beside it. Lint refuses `export default` and `export *` in a component
   file: the first hides an import's name from a grep, the second leaks internals.
 - **What a barrel must _not_ export:** subcomponents and modals that are only
   reached through a public trigger, generic row/layout primitives, helper
@@ -399,7 +400,8 @@ section vocabulary, and the global decorator.
    - `index.ts` — explicit `export { <Name> }` (never `export *`); add
      `export type { <Name>Props }` only once a caller outside the folder imports it
    - `<Name>.stories.tsx` — co-located stories (light and dark, key variants)
-3. Re-export the folder from `src/components/<tier>/index.ts`.
+3. Re-export the folder from `src/components/<tier>/index.ts` once a caller outside it
+   imports the component — `pnpm knip` reds a re-export nobody takes.
 4. Use `tv()` if it has variants. Take icons from `lucide-react`.
 5. Reference siblings by component-folder path (`@/components/<tier>/<Other>`).
 6. `pnpm typecheck` and `pnpm ladle:build` must stay green.

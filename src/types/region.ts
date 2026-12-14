@@ -6,7 +6,8 @@ import z from 'zod'
 import { EventSlimSchema } from './event'
 import { RegionLevelSchema } from './region-ref'
 
-// Re-export the low-level refs so `@/types` consumers still reach them here.
+// Re-export what `@/types` consumers take from the low-level refs. `RegionLevelSchema` is not
+// among them — read it from `./region-ref`, as `event.ts` does.
 export { RegionRefSchema } from './region-ref'
 export type { RegionLevel, RegionRef } from './region-ref'
 

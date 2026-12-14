@@ -25,11 +25,14 @@ export const GeoFeatureSchema = z.object({
 } satisfies PartialZodShape<EventFeature>)
 export type GeoFeature = z.infer<typeof GeoFeatureSchema>
 
-// Never `.parse`d — re-parsing the merged collection would run the app's largest zod pass twice
-// (docs/rules/data-layer.md). The declaration stays because `satisfies` pins the container's shape
-// to the synced types, which is a check nothing else makes.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- read by `z.infer` below only
-const GeojsonSchema = z.object({
+/**
+ * Never `.parse`d — re-parsing the merged collection would run the app's largest zod pass twice
+ * (docs/rules/data-layer.md). It stays because `satisfies` pins the container's shape to the
+ * synced types, which is a check nothing else makes.
+ *
+ * @typecheckOnly
+ */
+export const GeojsonSchema = z.object({
   type: z.literal('FeatureCollection'),
   features: z.array(GeoFeatureSchema),
 } satisfies PartialZodShape<EventFeatureCollection>)

@@ -227,9 +227,10 @@ Validate only what your change can break:
 - **Per edit**, the PostToolUse hook runs the specs that edit selects, inside a time budget
   (`docs/testing.md`). To run more, name them: `pnpm test:run <spec>…`.
 - **Before a PR**, run the lean gate, `.claude/skills/pr-prep/check.sh` (lint, typecheck,
-  `test:run`); `--full` adds the build and `pnpm size`. ⚠ **Run `pnpm format:check` beside it** —
-  the lean gate does not, and it is a Protected Path no unattended run can extend, so a doc edit
-  otherwise passes locally and reds the required check (#468). Run `pnpm test:browser` when the
+  `test:run`); `--full` adds the build and `pnpm size`. ⚠ **Run `pnpm format:check` and
+  `pnpm knip` beside it** — the lean gate runs neither, and it is a Protected Path no unattended
+  run can extend, so a doc edit or an export nothing imports passes locally and reds the required
+  check (#468). Run `pnpm test:browser` when the
   change reaches what a host page renders or requests. Leave `ladle:build`, `check:wrangler` and
   smoke to CI unless you are debugging one.
 

@@ -2,7 +2,7 @@
 // This is the public import surface: `import { EventListItem } from
 // '@/components/molecules'`. See DESIGN_SYSTEM.md. This barrel uses
 // explicit named exports only. Each folder surfaces its primary
-// component or components, plus its `Props` type. Single-use internals
+// component or components, plus its `Props` type where a caller outside the folder takes one. Single-use internals
 // stay private.
 //
 // ⚠ For the views, never for the shell: the two entries, `App.tsx` and

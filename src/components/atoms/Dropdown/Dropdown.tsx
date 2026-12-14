@@ -8,11 +8,8 @@ import { usePopover } from '@/hooks/use-popover'
 /** Side of the trigger the panel opens on. */
 type DropdownSide = 'top' | 'bottom' | 'left' | 'right'
 
-/**
- * Alignment of the panel along the chosen side. `'left'` and `'right'` stay
- * as aliases for `'start'` and `'end'`, so existing callers do not need to change.
- */
-type DropdownAlign = 'start' | 'center' | 'end' | 'left' | 'right'
+/** Alignment of the panel along the chosen side. */
+type DropdownAlign = 'start' | 'center' | 'end'
 
 /** ARIA role applied to the panel (and wired into the trigger). */
 type DropdownRole = 'menu' | 'dialog' | 'listbox'
@@ -91,9 +88,7 @@ const dropdownPanel = tv({
 
 /** Map the friendly `side` and `align` props to a Floating UI placement. */
 function toPlacement(side: DropdownSide, align: DropdownAlign): Placement {
-  const alignment = align === 'left' ? 'start' : align === 'right' ? 'end' : align
-
-  return alignment === 'center' ? side : (`${side}-${alignment}` as Placement)
+  return align === 'center' ? side : (`${side}-${align}` as Placement)
 }
 
 /**

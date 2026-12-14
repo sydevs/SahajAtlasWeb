@@ -397,14 +397,7 @@ export const filtersKey = (filters: EventFilters): string =>
 // compact key per group. A default (unrestricted) group is omitted so links stay
 // clean.
 
-/**
- * Every query-parameter name the filters own.
- *
- * This is exported because `routing=path` has to know which of the host page's
- * parameters are the widget's, to read and rewrite (`WIDGET_PARAMS`,
- * `./routing`). A hand-copied list there silently dropped every filter on
- * navigation, before this was shared.
- */
+/** Every query-parameter name the filters own: what `clearFilters` deletes. */
 const FILTER_PARAM_KEYS = ['format', 'cadence', 'days', 'time', 'langs', 'dates', 'region'] as const
 
 /** Every cadence a filter can name, in the order the form offers them. */

@@ -2,13 +2,9 @@
 // Mirrors WeMeditateWeb's components/ladle — see STORYBOOK.md.
 
 export { StoryWrapper } from './StoryWrapper'
-
 export { StorySection } from './StorySection'
-
 export { SeedSearchParams } from './SeedSearchParams'
-
 export { StoryAddress } from './StoryAddress'
-
 export {
   StoryGrid,
   StoryGridHeader,
