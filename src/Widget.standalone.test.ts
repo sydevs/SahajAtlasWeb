@@ -367,14 +367,10 @@ const SHELL_PACKAGES = [
 ]
 
 /**
- * The two re-exports nothing imports, tagged `@chunkAnchor` in that barrel. Each edge is what
- * keeps rolldown merging its family into a chunk beside its callers': dropping the modal's put
- * the standalone graph 1.2 KiB over budget, and dropping the filters' added 0.7 KiB gzipped to
- * every lazy view (2026-12-14).
- *
- * ⚠ **Nothing else holds the second figure.** The tag is what stops `pnpm knip` reporting both
- * lines, and `pnpm size` budgets no lazy-view graph, so deleting the filters' anchor passes
- * every other gate — which is how this branch lost it once.
+ * The barrel's two `@chunkAnchor` re-exports, which nothing imports: each edge keeps rolldown
+ * merging its family into a chunk beside its callers'. Dropping the modal's put the standalone
+ * graph 1.2 KiB over budget; dropping the filters' added 0.7 KiB gzipped to every lazy view,
+ * which the tag hides from `pnpm knip` and `pnpm size` budgets no graph of (2026-12-14).
  */
 describe('the organisms barrel', () => {
   const barrel = read('components/organisms/index.ts')

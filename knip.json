@@ -17,7 +17,9 @@
     "src/config/live-preview/translation-preview.ts": ["exports", "types"]
   },
   // `@typecheckOnly`: a declaration nothing imports, kept so the type-checker compares two
-  // shapes — `noUnusedLocals` refuses an unexported one, so the export IS the check.
+  // shapes. The export IS the check, and which rule holds it depends on the shape: a type alias
+  // by `noUnusedLocals`, a const whose only in-file reader is a `typeof` by
+  // `@typescript-eslint/no-unused-vars` at `--max-warnings 0`.
   // `@chunkAnchor`: a re-export nobody imports, kept because removing the edge re-chunks the
   // build. Each site carries its own reason. knip also always ignores its own `@alias`, which
   // marks a deliberate second name for one value.

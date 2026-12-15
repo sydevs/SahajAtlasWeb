@@ -30,6 +30,10 @@ export type GeoFeature = z.infer<typeof GeoFeatureSchema>
  * (docs/rules/data-layer.md). It stays because `satisfies` pins the container's shape to the
  * synced types, which is a check nothing else makes.
  *
+ * ⚠ The `export` is not spare, and this is not the shape its sibling schemas have: `Geojson`
+ * below reads the const in a `typeof`, which `@typescript-eslint/no-unused-vars` does not count,
+ * so un-exporting it reds `pnpm lint` at `--max-warnings 0`.
+ *
  * @typecheckOnly
  */
 export const GeojsonSchema = z.object({
