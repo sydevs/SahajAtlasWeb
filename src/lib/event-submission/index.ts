@@ -29,13 +29,7 @@ export {
   type ScheduleFields,
 } from './patch'
 export { featureToPlace, searchProximity, type PickedPlace } from './place'
-export {
-  draftPreviewSchedule,
-  placeReadBack,
-  previewEvent,
-  previewSessions,
-  type PreviewBase,
-} from './preview'
+export { draftPreviewSchedule, placeReadBack, previewEvent, previewSessions } from './preview'
 export {
   SESSION_LENGTHS,
   endAfter,

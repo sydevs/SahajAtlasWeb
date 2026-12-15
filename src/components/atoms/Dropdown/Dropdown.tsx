@@ -6,16 +6,13 @@ import { overlayContainer } from '@/lib/overlay'
 import { usePopover } from '@/hooks/use-popover'
 
 /** Side of the trigger the panel opens on. */
-export type DropdownSide = 'top' | 'bottom' | 'left' | 'right'
+type DropdownSide = 'top' | 'bottom' | 'left' | 'right'
 
-/**
- * Alignment of the panel along the chosen side. `'left'` and `'right'` stay
- * as aliases for `'start'` and `'end'`, so existing callers do not need to change.
- */
-export type DropdownAlign = 'start' | 'center' | 'end' | 'left' | 'right'
+/** Alignment of the panel along the chosen side. */
+type DropdownAlign = 'start' | 'center' | 'end'
 
 /** ARIA role applied to the panel (and wired into the trigger). */
-export type DropdownRole = 'menu' | 'dialog' | 'listbox'
+type DropdownRole = 'menu' | 'dialog' | 'listbox'
 
 /** What a render-function trigger spreads onto its own focusable element. */
 type DropdownTriggerProps = HTMLAttributes<HTMLElement> & {
@@ -38,8 +35,7 @@ export interface DropdownProps {
    */
   side?: DropdownSide
   /**
-   * Alignment of the panel along `side`. `'left'` and `'right'` are accepted
-   * as aliases for `'start'` and `'end'`.
+   * Alignment of the panel along `side`.
    * @default 'start'
    */
   align?: DropdownAlign
@@ -91,9 +87,7 @@ const dropdownPanel = tv({
 
 /** Map the friendly `side` and `align` props to a Floating UI placement. */
 function toPlacement(side: DropdownSide, align: DropdownAlign): Placement {
-  const alignment = align === 'left' ? 'start' : align === 'right' ? 'end' : align
-
-  return alignment === 'center' ? side : (`${side}-${alignment}` as Placement)
+  return align === 'center' ? side : (`${side}-${align}` as Placement)
 }
 
 /**

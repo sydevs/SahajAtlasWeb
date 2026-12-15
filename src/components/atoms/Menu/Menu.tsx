@@ -62,7 +62,7 @@ function MenuRoot({ rows = 'inline', modal = false, children, ...root }: MenuPro
   )
 }
 
-export type MenuContentProps = {
+type MenuContentProps = {
   /** Which edge of the trigger the surface lines up with. */
   align?: DropdownMenu.DropdownMenuContentProps['align']
   /** Which side of the trigger the surface opens toward. */

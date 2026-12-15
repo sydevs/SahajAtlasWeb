@@ -8,6 +8,8 @@ import oklchPlugin from 'colord/plugins/oklch'
 
 import { nearestTheme, type ThemeMode } from './palette'
 
+import { DARK_SCHEME_QUERY, watchMedia } from '@/config/responsive'
+
 // `oklch()` is the form a host's computed background is most likely to be, since Tailwind 4 writes
 // every colour as one. `palette.ts` extends the same colord for the brand ladder; each call site
 // registers what it reads.
@@ -144,16 +146,16 @@ export function watchHostBackground(element: Element, onChange: () => void): () 
           },
           { rootMargin: '0px 0px -8px 0px' },
         )
-  const scheme = win.matchMedia?.('(prefers-color-scheme: dark)')
 
   for (const at of ancestors(element)) restyled.observe(at, { attributeFilter: RESTYLES })
   sighted?.observe(element)
-  scheme?.addEventListener('change', changed)
+
+  const unwatchScheme = watchMedia(DARK_SCHEME_QUERY, changed, win)
 
   return () => {
     win.cancelAnimationFrame(frame)
     restyled.disconnect()
     sighted?.disconnect()
-    scheme?.removeEventListener('change', changed)
+    unwatchScheme()
   }
 }

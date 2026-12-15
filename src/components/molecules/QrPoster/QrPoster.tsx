@@ -6,7 +6,7 @@ import { Alert } from '@/components/atoms/Alert'
 import { Button } from '@/components/atoms/Button'
 import { Disclosure } from '@/components/atoms/Disclosure'
 import { Spinner } from '@/components/atoms/Spinner'
-import { saveBlob } from '@/lib/download'
+import { useSaveFile } from '@/hooks/use-save-file'
 import { type QrMatrix, encodeQr, qrFileName, qrPngBlob, qrSvgPath } from '@/lib/share/qr'
 
 export type QrPosterProps = {
@@ -39,6 +39,7 @@ type QrState = { status: 'loading' } | { status: 'failed' } | { status: 'ready';
 /** Mounted by the open row, so each reopen after a failure tries the encoder again. */
 function QrCode({ label, url, initial }: QrPosterProps) {
   const { t } = useTranslation()
+  const saveFile = useSaveFile()
   const [state, setState] = useState<QrState>(initial ?? { status: 'loading' })
 
   useEffect(() => {
@@ -73,7 +74,7 @@ function QrCode({ label, url, initial }: QrPosterProps) {
   const download = async () => {
     const blob = await qrPngBlob(matrix)
 
-    if (blob) saveBlob(blob, qrFileName(label))
+    if (blob) await saveFile(blob, qrFileName(label))
   }
 
   return (

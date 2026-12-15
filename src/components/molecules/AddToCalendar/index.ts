@@ -6,4 +6,3 @@
 // waits for. The barrel states the same rule for ShareContent.
 // Import this by leaf path.
 export { AddToCalendar } from './AddToCalendar'
-export type { AddToCalendarProps } from './AddToCalendar'

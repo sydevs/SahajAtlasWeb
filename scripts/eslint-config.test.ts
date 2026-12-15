@@ -8,7 +8,12 @@ import { REPO_ROOT } from '../src/test-support/repo-source'
 // Through ESLint rather than over the config's text, because what a selector list contains is not
 // what a file is linted with: `eslint.config.js`'s own ⚠ holds why every scope covering `src/`
 // carries the selector separately, and a hand-edited `files` glob is the way that goes wrong.
-const eslint = new ESLint({ cwd: REPO_ROOT })
+// Named rather than discovered from `cwd`: naming it is also what couples this spec to the file,
+// so an edit to the config selects it per edit (`scripts/select-unit-specs.mjs`).
+const eslint = new ESLint({
+  cwd: REPO_ROOT,
+  overrideConfigFile: join(REPO_ROOT, 'eslint.config.js'),
+})
 
 /** One rule's reports, plus anything ESLint itself raised — an unused directive, a parse failure. */
 const reports = async (rule: string, code: string, path: string) => {
@@ -121,6 +126,95 @@ describe('an owned package or platform API', () => {
   })
 })
 
+describe('a media query', () => {
+  const WINDOW = "export const dark = () => window.matchMedia('(x)').matches\n"
+  const ALIASED = "export const dark = (win: Window) => win.matchMedia('(x)').matches\n"
+  const BARE = "export const dark = () => matchMedia('(x)').matches\n"
+
+  it.each([
+    ['no-restricted-properties', WINDOW],
+    // The spelling a frame's own window takes, which an `object: "window"` entry would miss.
+    ['no-restricted-properties', ALIASED],
+    ['no-restricted-globals', BARE],
+  ])('is refused by %s at a call site', async (rule, code) => {
+    const [problem, ...rest] = await reports(rule, code, 'src/hooks/probe.ts')
+
+    expect(rest).toEqual([])
+    expect(problem?.message).toContain('@/config/responsive')
+  })
+
+  it.each([WINDOW, ALIASED, BARE])('passes in its owner', async (code) => {
+    expect(await reports('no-restricted-properties', code, 'src/config/responsive.ts')).toEqual([])
+  })
+
+  it('keeps every other ban in that owner', async () => {
+    const copy = 'export const copy = (t: string) => navigator.clipboard.writeText(t)\n'
+
+    expect(
+      await reports('no-restricted-properties', copy, 'src/config/responsive.ts'),
+    ).toHaveLength(1)
+  })
+})
+
+describe('an Intl formatter', () => {
+  const CLOCK = "export const f = new Intl.DateTimeFormat('en')\n"
+  const NUMBER = "export const f = new Intl.NumberFormat('en')\n"
+  const SINCE = "export const f = new Intl.RelativeTimeFormat('en')\n"
+
+  // Each constructor names the module that owns ITS job, so a distance call site is not sent to
+  // the clock's module, which `docs/stack.md` gives a row of its own.
+  it.each([
+    [CLOCK, '@/lib/time'],
+    [SINCE, '@/lib/time'],
+    [NUMBER, '@/lib/distance'],
+  ])('is refused at a call site, naming its own owner', async (code, owner) => {
+    const [problem, ...rest] = await reports('no-restricted-properties', code, 'src/views/probe.ts')
+
+    expect(rest).toEqual([])
+    expect(problem?.message).toContain(owner)
+  })
+
+  it.each([CLOCK, NUMBER, SINCE])('passes in @/lib/time, which owns all three', async (code) => {
+    expect(await reports('no-restricted-properties', code, 'src/lib/time.ts')).toEqual([])
+  })
+
+  // A distance's unit style is the only reason that module formats at all, so the clock and the
+  // relative form stay refused there.
+  it('owns NumberFormat alone in @/lib/distance', async () => {
+    expect(await reports('no-restricted-properties', NUMBER, 'src/lib/distance.ts')).toEqual([])
+    expect(await reports('no-restricted-properties', CLOCK, 'src/lib/distance.ts')).toHaveLength(1)
+    expect(await reports('no-restricted-properties', SINCE, 'src/lib/distance.ts')).toHaveLength(1)
+  })
+
+  // The ban names three constructors, so the jobs `Intl` serves elsewhere stay unguarded.
+  it.each(['DisplayNames', 'Collator', 'ListFormat', 'Locale'])(
+    'leaves Intl.%s alone',
+    async (member) => {
+      const code = `export const f = new Intl.${member}('en')\n`
+
+      expect(await reports('no-restricted-properties', code, 'src/views/probe.ts')).toEqual([])
+    },
+  )
+})
+
+describe('document.head', () => {
+  const APPEND = 'export const add = (node: Node) => document.head.appendChild(node)\n'
+  // The owned row keys on the file, so every spelling of the write is refused, not a listed few.
+  const HTML =
+    "export const add = (css: string) => document.head.insertAdjacentHTML('beforeend', css)\n"
+
+  it.each([APPEND, HTML])('is refused in shipped code', async (code) => {
+    const [problem, ...rest] = await reports('no-restricted-properties', code, 'src/views/probe.ts')
+
+    expect(rest).toEqual([])
+    expect(problem?.message).toContain('styles/sheet.ts')
+  })
+
+  it.each(['src/styles/fonts.ts', 'src/loader/bridge.ts'])('passes in %s', async (path) => {
+    expect(await reports('no-restricted-properties', APPEND, path)).toEqual([])
+  })
+})
+
 describe('a layer', () => {
   const REACT = "import { useState } from 'react'\n\nexport default useState\n"
   const I18N = "import { useTranslation } from 'react-i18next'\n\nexport { useTranslation }\n"
@@ -129,6 +223,28 @@ describe('a layer', () => {
     expect(await reports('no-restricted-imports', REACT, 'src/lib/probe.ts')).toHaveLength(1)
     expect(await reports('no-restricted-imports', REACT, 'src/lib/geo.ts')).toHaveLength(1)
     expect(await reports('no-restricted-imports', REACT, 'src/hooks/probe.ts')).toEqual([])
+  })
+
+  it('keeps the router and the stores out of an atom, bar the Link atom', async () => {
+    const ROUTER = "import { useLocation } from 'react-router'\n\nexport { useLocation }\n"
+    const STORE = "import { rememberCamera } from '@/config/store'\n\nexport { rememberCamera }\n"
+    const link = 'src/components/atoms/Link/Link.tsx'
+    const atom = 'src/components/atoms/Probe/Probe.tsx'
+
+    expect(await reports('no-restricted-imports', ROUTER, atom)).toHaveLength(1)
+    expect(await reports('no-restricted-imports', STORE, atom)).toHaveLength(1)
+    expect(await reports('no-restricted-imports', ROUTER, link)).toEqual([])
+    expect(await reports('no-restricted-imports', STORE, link)).toEqual([])
+    expect(
+      await reports('no-restricted-imports', ROUTER, 'src/components/molecules/Probe/Probe.tsx'),
+    ).toEqual([])
+  })
+
+  // An owner is per layer entry, so the Link atom keeps every other ban on its directory.
+  it('keeps the other layer bans on an owner of one', async () => {
+    expect(
+      await reports('no-restricted-imports', I18N, 'src/components/atoms/Link/Link.tsx'),
+    ).toHaveLength(1)
   })
 
   it('keeps translation out of an atom, and lets a molecule translate', async () => {

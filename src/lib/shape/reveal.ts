@@ -38,7 +38,7 @@ export const FOREIGN_NEARBY_KM = NEARBY_KM / 2
 /** Rows revealed per press — also the first page. */
 export const PAGE_SIZE = 25
 
-/** The first page's row count — where every result set starts. */
+/** The first page's row count — where every result set starts. @alias */
 export const DEFAULT_REVEAL = PAGE_SIZE
 
 /**

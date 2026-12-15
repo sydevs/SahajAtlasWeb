@@ -41,7 +41,7 @@ export const HOVER_DWELL_MS = 150
  * next card while the first is still in flight. Beyond that, the requests are
  * speculation the API pays for and the viewer cannot use. They can only open one event.
  */
-export const MAX_CONCURRENT_PREFETCH = 2
+const MAX_CONCURRENT_PREFETCH = 2
 
 export type PrefetchIntentOptions = {
   /** Dwell before a warm fires, in ms. Defaults to {@link HOVER_DWELL_MS}. */

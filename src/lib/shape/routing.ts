@@ -566,6 +566,41 @@ export function pathHrefFor(href: string, route: string, prefix: string, home?: 
   }
 }
 
+/** The route query names an app's link may spell plainly on the standalone `/search` page. */
+const APP_SEARCH_PARAMS = ['center', 'bbox', 'q', 'cc'] as const
+
+/**
+ * The standalone page's address for an app's search link, with its plain `center`, `bbox`, `q` and
+ * `cc` moved into `?atlas=`; `undefined` when there is nothing to move.
+ *
+ * Path mode reads a route's query only from `?atlas=`, but an app's link is a stable contract
+ * (`docs/embedding.md` § "In a mobile app"), and the legacy class finder's old links redirect here
+ * with their query unchanged. A link that already has `?atlas=` is the page's own, and is left
+ * alone.
+ */
+export function liftAppSearch(href: string): string | undefined {
+  try {
+    const url = new URL(href)
+    const params = url.searchParams
+
+    if (url.pathname !== '/search' || params.has(ROUTE_PARAM)) return undefined
+
+    const lifted = APP_SEARCH_PARAMS.flatMap((name) => {
+      const value = params.get(name)
+
+      return value === null ? [] : [`${name}=${encodeParamValue(value)}`]
+    })
+
+    if (lifted.length === 0) return undefined
+
+    url.search = searchWithout(url.search, ...APP_SEARCH_PARAMS)
+
+    return pathHrefFor(url.toString(), `/search?${lifted.join('&')}`, '') || undefined
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * The absolute URL for a widget route on the host's own page.
  *

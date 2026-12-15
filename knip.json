@@ -1,0 +1,38 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    // Claude Code runs this after every source edit; `.claude/settings.json` names it, and no
+    // import reaches it. A protected path, so a finding here could not be fixed unattended.
+    ".claude/hooks/unit-test.mjs",
+    // `scripts/sync-cms-types.mjs` spawns it with `execFileSync`, which no import graph shows.
+    "scripts/strip-payload-augmentation.mjs"
+  ],
+  // Synced from SahajCloud, so nothing here may be deleted or un-exported to answer a finding;
+  // `.prettierignore` carries the list's ⚠ and the contract check that wants these bytes exactly.
+  // Two issue types rather than `ignore` or an `entry`, both of which would also stop reporting
+  // the file itself once a sync leaves it orphaned.
+  "ignoreIssues": {
+    "src/types/payload/payload-types.ts": ["exports", "types"],
+    "src/types/payload/response-types.ts": ["exports", "types"],
+    "src/config/live-preview/translation-preview.ts": ["exports", "types"]
+  },
+  // `@typecheckOnly`: a declaration nothing imports, kept so the type-checker compares two
+  // shapes. The export IS the check, and which rule holds it depends on the shape: a type alias
+  // by `noUnusedLocals`, a const whose only in-file reader is a `typeof` by
+  // `@typescript-eslint/no-unused-vars` at `--max-warnings 0`.
+  // `@chunkAnchor`: a re-export nobody imports, kept because removing the edge re-chunks the
+  // build. Each site carries its own reason. knip also always ignores its own `@alias`, which
+  // marks a deliberate second name for one value.
+  "tags": ["-typecheckOnly", "-chunkAnchor"],
+  "ignoreDependencies": [
+    // `scripts/check-a11y.mjs` reads `node_modules/axe-core/axe.min.js` as a path, to serve
+    // axe's own bundle to the page it audits.
+    "axe-core",
+    // `scripts/circle-flags.mjs` resolves `circle-flags/package.json` by name and emits the
+    // package's country SVGs at `/flags/*`.
+    "circle-flags",
+    // Not a package: `ladle:react-map-gl` is the Vite alias `.ladle/vite.config.ts` defines for
+    // react-map-gl's own ESM entry, which `.ladle/react-map-gl.tsx` wraps.
+    "ladle"
+  ]
+}
