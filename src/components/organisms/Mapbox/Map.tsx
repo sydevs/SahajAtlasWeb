@@ -14,13 +14,13 @@ import { useShallow } from 'zustand/react/shallow'
 import { CalendarDays } from 'lucide-react'
 
 import {
-  vagueAreaLayer,
+  approximateAreaLayer,
   selectedRingLayer,
   clusterLayer,
-  selectedPointLayer,
-  unclusteredPointLayer,
+  selectedPinLayer,
+  pinLayer,
   selectedAreaLayer,
-  hoveredPointLayer,
+  hoveredPinLayer,
   hoveredAreaLayer,
   boundsLayer,
   onlineAreaLayer,
@@ -92,15 +92,15 @@ const CLUSTER_RADIUS_PX = 25
 function PointSource({
   id,
   point,
-  pointLayer,
-  areaLayer,
+  pin,
+  area,
 }: {
   id: string
   point: MapPoint
-  pointLayer: SymbolLayerProps
-  areaLayer: SymbolLayerProps
+  pin: SymbolLayerProps
+  area: SymbolLayerProps
 }) {
-  const area = Boolean(point.kind)
+  const layer = point.kind ? area : pin
 
   return (
     <Source
@@ -119,7 +119,7 @@ function PointSource({
     >
       {/* Keyed by id: react-map-gl reads a layer's id once, so swapping the props alone would
           leave the last kind's layer drawing. */}
-      <Layer key={(area ? areaLayer : pointLayer).id} {...(area ? areaLayer : pointLayer)} />
+      <Layer key={layer.id} {...layer} />
     </Source>
   )
 }
@@ -153,7 +153,7 @@ function EventPinCard({ event }: { event: FeedEvent }) {
 // This is a non-interactive hover popover over an individual event pin, on
 // devices with a real pointer only (see `useHasRealPointer` where it is wired).
 //
-// This renders only for `unclustered-point` pins, never clusters, since one
+// This renders only for the `pin` layer, never clusters, since one
 // recurrence line is meaningless for a cluster of events. The caller
 // re-joins the hovered pin's id to the full feed event. It mounts this once
 // for the one hovered pin, because a hook cannot run per-feature in a loop.
@@ -367,7 +367,7 @@ export function Mapbox({
     [],
   )
 
-  // This is the individual event pin (unclustered-point) currently under
+  // This is the individual event pin (`pin` layer) currently under
   // the pointer, for the timing popover — never a cluster. It clears when
   // the pointer moves to empty map or leaves the canvas. This is local
   // state, not zustand: it is purely a map-view detail.
@@ -606,8 +606,8 @@ export function Mapbox({
             type="geojson"
           >
             <Layer {...clusters} />
-            <Layer {...unclusteredPointLayer} />
-            <Layer {...vagueAreaLayer} />
+            <Layer {...pinLayer} />
+            <Layer {...approximateAreaLayer} />
             <Layer {...onlineAreaLayer} />
           </Source>
         )}
@@ -618,19 +618,14 @@ export function Mapbox({
         )}
         {selection && (
           <PointSource
-            areaLayer={selectedAreaLayer}
+            area={selectedAreaLayer}
             id="selection"
+            pin={selectedPinLayer}
             point={selection}
-            pointLayer={selectedPointLayer}
           />
         )}
         {hover && (
-          <PointSource
-            areaLayer={hoveredAreaLayer}
-            id="hover"
-            point={hover}
-            pointLayer={hoveredPointLayer}
-          />
+          <PointSource area={hoveredAreaLayer} id="hover" pin={hoveredPinLayer} point={hover} />
         )}
         {hovered && (
           <EventPinPopover

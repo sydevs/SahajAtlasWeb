@@ -4,21 +4,21 @@ import { colord, extend } from 'colord'
 import a11yPlugin from 'colord/plugins/a11y'
 import { describe, it, expect } from 'vitest'
 
-import { AREA_MARKER_IDS, MARKER_IDS, SELECTED_AREA_MARKER_IDS, markerColors } from './markers'
+import { MARKER_IDS, markerColors } from './markers'
 import {
-  VAGUE_RADIUS_KM,
-  vagueAreaLayer,
+  APPROXIMATE_RADIUS_KM,
+  approximateAreaLayer,
   boundsLayer,
   clusterLayer,
   hoveredAreaLayer,
   onlineAreaLayer,
   selectedRingLayer,
-  hoveredPointLayer,
+  hoveredPinLayer,
   INTERACTIVE_LAYER_IDS,
   LAYER_IDS,
   selectedAreaLayer,
-  selectedPointLayer,
-  unclusteredPointLayer,
+  selectedPinLayer,
+  pinLayer,
 } from './layers'
 
 // `.contrast()` is a colord plugin, as in `palette.ts`.
@@ -40,12 +40,12 @@ describe('LAYER_IDS', () => {
   it('holds the ids the map has always used', () => {
     expect(LAYER_IDS).toEqual({
       cluster: 'clusters',
-      unclusteredPoint: 'unclustered-point',
-      selectedPoint: 'selected-point',
+      pin: 'pin',
+      selectedPin: 'selected-pin',
       selectedArea: 'selected-area',
-      hoveredPoint: 'hovered-point',
+      hoveredPin: 'hovered-pin',
       hoveredArea: 'hovered-area',
-      vagueArea: 'vague-area',
+      approximateArea: 'approximate-area',
       bounds: 'selected-bounds',
       onlineArea: 'online-area',
       selectedRing: 'selected-ring',
@@ -55,49 +55,49 @@ describe('LAYER_IDS', () => {
   it('is what every layer identifies itself as', () => {
     expect(clusterLayer({}).id).toBe(LAYER_IDS.cluster)
     expect(boundsLayer({}, 'light').id).toBe(LAYER_IDS.bounds)
-    expect(unclusteredPointLayer.id).toBe(LAYER_IDS.unclusteredPoint)
-    expect(selectedPointLayer.id).toBe(LAYER_IDS.selectedPoint)
+    expect(pinLayer.id).toBe(LAYER_IDS.pin)
+    expect(selectedPinLayer.id).toBe(LAYER_IDS.selectedPin)
     expect(selectedAreaLayer.id).toBe(LAYER_IDS.selectedArea)
-    expect(hoveredPointLayer.id).toBe(LAYER_IDS.hoveredPoint)
+    expect(hoveredPinLayer.id).toBe(LAYER_IDS.hoveredPin)
     expect(hoveredAreaLayer.id).toBe(LAYER_IDS.hoveredArea)
     expect(onlineAreaLayer.id).toBe(LAYER_IDS.onlineArea)
-    expect(vagueAreaLayer.id).toBe(LAYER_IDS.vagueArea)
+    expect(approximateAreaLayer.id).toBe(LAYER_IDS.approximateArea)
   })
 
   it('lists the clickable layers, and only those', () => {
     expect(INTERACTIVE_LAYER_IDS).toEqual([
       LAYER_IDS.cluster,
-      LAYER_IDS.unclusteredPoint,
-      LAYER_IDS.vagueArea,
+      LAYER_IDS.pin,
+      LAYER_IDS.approximateArea,
       LAYER_IDS.onlineArea,
     ])
   })
 })
 
-describe('the vague-place layers', () => {
+describe('the area marker layers', () => {
   const ring = selectedRingLayer({})
   const unclustered = ['!', ['has', 'point_count']]
-  const vague = ['==', ['get', 'vague'], true]
+  const approximate = ['==', ['get', 'approximate'], true]
   const online = ['==', ['get', 'online'], true]
 
   // A listing with no real place, and an online class at its place's centre, cluster like any
   // other, so neither shows an area marker while counted in a bubble beside it.
   it('all read the clustering source, and only an unclustered listing', () => {
-    for (const layer of [vagueAreaLayer, onlineAreaLayer]) {
+    for (const layer of [approximateAreaLayer, onlineAreaLayer]) {
       expect(layer.source).toBe('events')
     }
-    expect(vagueAreaLayer.filter).toEqual(['all', unclustered, vague])
+    expect(approximateAreaLayer.filter).toEqual(['all', unclustered, approximate])
     expect(onlineAreaLayer.filter).toEqual(['all', unclustered, online])
     // Neither is ever a pin.
-    expect(unclusteredPointLayer.filter).toEqual(['all', unclustered, ['!', vague], ['!', online]])
+    expect(pinLayer.filter).toEqual(['all', unclustered, ['!', approximate], ['!', online]])
   })
 
   // A listing with no real place, and an online class, are their area marker at every zoom, never
   // the ordinary pin, and ringed only once selected: the map has no ring layer of its own.
   it('draws the area marker at every zoom, with no ring until selected', () => {
-    expect(Object.values(LAYER_IDS)).not.toContain('vague-ring')
-    expect(vagueAreaLayer.minzoom).toBeUndefined()
-    expect(vagueAreaLayer.maxzoom).toBeUndefined()
+    expect(Object.values(LAYER_IDS)).not.toContain('approximate-ring')
+    expect(approximateAreaLayer.minzoom).toBeUndefined()
+    expect(approximateAreaLayer.maxzoom).toBeUndefined()
     expect(onlineAreaLayer.minzoom).toBeUndefined()
     expect(onlineAreaLayer.maxzoom).toBeUndefined()
   })
@@ -110,10 +110,10 @@ describe('the vague-place layers', () => {
         'match',
         ['get', 'kind'],
         'online',
-        SELECTED_AREA_MARKER_IDS.online,
-        'inactive',
-        SELECTED_AREA_MARKER_IDS.inactive,
-        MARKER_IDS.clusterSelected,
+        MARKER_IDS.selectedOnlineArea,
+        'approximate',
+        MARKER_IDS.selectedApproximateArea,
+        MARKER_IDS.selectedCluster,
       ])
     }
     const selected = selectedRingLayer({})
@@ -144,17 +144,17 @@ describe('the vague-place layers', () => {
       ])
     }
     // A resting class stands at its own stored point, which no step-aside reads.
-    expect(offsetOf(vagueAreaLayer)).toBeUndefined()
+    expect(offsetOf(approximateAreaLayer)).toBeUndefined()
   })
 
   it('carries what the listing is in its area marker', () => {
-    expect(onlineAreaLayer.layout?.['icon-image']).toBe(AREA_MARKER_IDS.online)
-    expect(vagueAreaLayer.layout?.['icon-image']).toBe(AREA_MARKER_IDS.inactive)
+    expect(onlineAreaLayer.layout?.['icon-image']).toBe(MARKER_IDS.onlineArea)
+    expect(approximateAreaLayer.layout?.['icon-image']).toBe(MARKER_IDS.approximateArea)
   })
 
   it('draws the ring in the selected pin colour, its edge too, branded or by default', () => {
     for (const palette of [{}, { primary: MAROON, contrast: MAROON }]) {
-      const selected = markerColors(palette)[MARKER_IDS.pointSelected].fill
+      const selected = markerColors(palette)[MARKER_IDS.selectedPin].fill
       const paint = paintOf(selectedRingLayer(palette))
 
       expect(paint['circle-color']).toBe(selected)
@@ -163,7 +163,7 @@ describe('the vague-place layers', () => {
   })
 
   it('is 3km across its centre', () => {
-    expect(VAGUE_RADIUS_KM).toBe(3)
+    expect(APPROXIMATE_RADIUS_KM).toBe(3)
   })
 
   it('draws the ring to scale, growing 2x per zoom and widening with latitude', () => {
@@ -189,7 +189,7 @@ describe('the vague-place layers', () => {
 // The pin art is rasterised at the size it shows (`markers.ts`). An `icon-size` here
 // would have Mapbox resample it from its atlas, with no mipmaps, and stair-step the edge.
 it('draws the resting pins at their own size', () => {
-  for (const layer of [unclusteredPointLayer, selectedPointLayer, clusterLayer({})]) {
+  for (const layer of [pinLayer, selectedPinLayer, clusterLayer({})]) {
     expect(layer.layout).not.toHaveProperty('icon-size')
   }
 })

@@ -26,6 +26,24 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   `<ReactMapGL>` by identity. `layers.test.ts` pins every id as the string it
   has always been.
 
+## What the marks are called
+
+One name each, in code, stories and prose; the Mapbox story draws them all.
+
+| Name            | Is                                                         | Drawn for                                            |
+| --------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
+| **marker**      | any of the below                                           |                                                      |
+| **pin**         | the teardrop, its tip on the point                         | one class at its venue                               |
+| **cluster**     | the counted bubble                                         | several classes too close to tell apart              |
+| **area marker** | the smaller bubble with a glyph: `online` or `approximate` | a listing with no point of its own (`MapPoint.kind`) |
+| **ring**        | the soft circle to scale                                   | a selected area marker's extent                      |
+| **movable pin** | the selected pin, larger, with the move arrows             | `PinMap` alone                                       |
+
+State goes before the name — `selectedPin`, `hoveredArea` — in `MARKER_IDS`, `LAYER_IDS` and the
+layers alike. Hovered is the selected art, scaled, so it has no image of its own. ⚠ `approximate`
+is the map's word for what `hasApproximatePlace` answers, **not** `inactive`: that is a listing's
+status, and only one of the two ways a class comes to have no real place.
+
 ## The app owns its marker images (`markers.ts`)
 
 - Pins and cluster bubbles come from `Mapbox/markers.ts`, not the Studio styles' sprites. The
@@ -98,14 +116,14 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   street names no place — `hasVagueAddress` reads a placeholder, the town's own name, or a "city
   centre" word (#15). Those show only the town, offer no directions, and frame their ring.
 - **The client treats the two alike, everywhere** (owner, 2026-12-03): a resting class and one
-  whose street names no place are one kind (`MapPoint.kind: 'inactive'`), with one look.
-- **On the map it is the area marker, at every zoom, never the ordinary pin** (`vagueAreaLayer`):
-  the cluster bubble, smaller, carrying a white glyph instead of a count (`AREA_MARKER_IDS`,
+  whose street names no place are one kind (`MapPoint.kind: 'approximate'`), with one look.
+- **On the map it is the area marker, at every zoom, never the ordinary pin** (`approximateAreaLayer`):
+  the cluster bubble, smaller, carrying a white glyph instead of a count (`MARKER_IDS`,
   `markers.ts`). The glyph is always white; `darkenForWhite` deepens a fill too light to carry it
   at 3:1 — a guard only, since every bubble fill the ladder makes reaches that today
   (`markers.test.ts`). It marks the town's centre rather than the venue; what stops that reading
   as a doorstep is the panel, which shows only the town and offers no directions.
-- **The ring is the selection's alone** (`selectedRingLayer`): a soft `VAGUE_RADIUS_KM` circle,
+- **The ring is the selection's alone** (`selectedRingLayer`): a soft `APPROXIMATE_RADIUS_KM` circle,
   to scale, under the selected area marker, at every zoom. Nothing unselected draws one, and
   selecting fits that ring rather than flying to a zoom.
   ⚠ **The ring reads a `selection-ring` source of its own, not the clustering one**, so it shows
@@ -134,7 +152,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   not wired on touch. It shows the class name above the timing, and
   `pinPopoverPlacement` keeps it inside the visible map, side panel included.
 - The popover's helpers are module-private in `Map.tsx`, since the popover is map-bound: it
-  renders a react-map-gl `<Popup>`. `Map.tsx` tracks the hovered `unclustered-point` id in local `useState` — set and
+  renders a react-map-gl `<Popup>`. `Map.tsx` tracks the hovered `pin` id in local `useState` — set and
   read only inside the map, so it stays out of `useViewState` — and re-joins it to the full
   event from the `['geojson', locale]` cache, since the trimmed vector source carries only the
   id and the path.

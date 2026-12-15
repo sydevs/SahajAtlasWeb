@@ -11,7 +11,7 @@ export type MapSourceProperties = {
   /** The classes the feature stands for, which the cluster bubbles add up (`clusterLayer`). */
   count: number
   online: boolean
-  vague: boolean
+  approximate: boolean
   onVenue: boolean
 }
 
@@ -48,7 +48,7 @@ export function toMapSource(
         webPath: feature.properties.webPath ?? null,
         count: 1,
         online: false,
-        vague: hasApproximatePlace(feature.properties),
+        approximate: hasApproximatePlace(feature.properties),
         onVenue: false,
       },
     })
@@ -66,7 +66,7 @@ export function toMapSource(
         webPath: classes.length === 1 ? (only.properties.webPath ?? null) : place.listPath,
         count: classes.length,
         online: true,
-        vague: false,
+        approximate: false,
         onVenue: place.onVenue,
       },
     })

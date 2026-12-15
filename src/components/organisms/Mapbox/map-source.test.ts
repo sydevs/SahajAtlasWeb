@@ -38,7 +38,7 @@ describe('toMapSource', () => {
       webPath: '/gb/leeds/1',
       count: 1,
       online: false,
-      vague: false,
+      approximate: false,
       onVenue: false,
     })
   })
@@ -69,7 +69,7 @@ describe('toMapSource', () => {
   it('marks a resting class as having no real place', () => {
     const [only] = toMapSource([feature(2, [-1.5, 53.8], { inactive: true })], new Map()).features
 
-    expect(only.properties.vague).toBe(true)
+    expect(only.properties.approximate).toBe(true)
   })
 
   it('drops an online class with no place, whatever address it still carries', () => {

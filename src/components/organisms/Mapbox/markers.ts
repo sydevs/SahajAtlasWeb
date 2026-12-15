@@ -20,15 +20,14 @@ import {
 // `selected` that is really the ROUND cluster art. It had no teardrop
 // `point` and no `cluster-selected` at all. So in dark mode a single,
 // unclustered event rendered as nothing, and the selected and hovered area
-// highlight was missing too. Owning the four marker images here fixes that
+// highlight was missing too. Owning the marker images here fixes that
 // at the source, and keeps the two themes identical — the map's own
 // iconography stops depending on whichever sprite a Studio style happens
 // to carry.
 //
 // Names are `sy-`-prefixed, so they can never collide with a style sprite.
 
-// A pin, and the vague-place ring and dot (`layers.ts`), carry a fixed edge for
-// the style they are drawn on, so the brand colour is never measured against the
+// A pin carries a fixed edge for the style it is drawn on, so the brand colour is never measured against the
 // basemap. A bubble carries its own translucent ring instead (below).
 //
 // Measured once from each Studio style's own JSON — the two ids are in
@@ -156,7 +155,7 @@ const AREA_GLYPHS = {
     '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
   // Lucide `moon`: a class with no real place — resting, meeting only on request, or at a street
   // that names no place, which the map treats alike.
-  inactive: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  approximate: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
 } as const
 
 // A selected area marker draws at full size: its layer scales it up as the selected bubble's does.
@@ -178,26 +177,23 @@ const area = (
   )
 
 /** What a listing with no point of its own is, which its area marker's glyph says. */
-export type AreaKind = keyof typeof AREA_GLYPHS
+type AreaKind = keyof typeof AREA_GLYPHS
 
-/** The area markers' image ids, by what the listing is (`layers.ts`). */
-export const AREA_MARKER_IDS = {
-  online: 'sy-area-online',
-  inactive: 'sy-area-inactive',
-} as const satisfies Record<AreaKind, string>
-
-/** The same, selected and hovered: the selected bubble's colours, the glyph kept. */
-export const SELECTED_AREA_MARKER_IDS = {
-  online: 'sy-area-online-selected',
-  inactive: 'sy-area-inactive-selected',
-} as const satisfies Record<AreaKind, string>
-
-/** Marker image ids — referenced by `icon-image` in `layers.ts`. */
+/**
+ * Every marker image the map registers, referenced by `icon-image` in `layers.ts`. Three shapes —
+ * a **pin** (one class at its venue), a **cluster** (several classes, counted) and an **area
+ * marker** (a listing with no point of its own, by `AreaKind`) — and `selected` before the name
+ * for the highlight, as the layers and `LAYER_IDS` name them. `docs/rules/mapbox.md` has the words.
+ */
 export const MARKER_IDS = {
-  point: 'sy-point',
-  pointSelected: 'sy-point-selected',
+  pin: 'sy-pin',
+  selectedPin: 'sy-selected-pin',
   cluster: 'sy-cluster',
-  clusterSelected: 'sy-cluster-selected',
+  selectedCluster: 'sy-selected-cluster',
+  onlineArea: 'sy-online-area',
+  selectedOnlineArea: 'sy-selected-online-area',
+  approximateArea: 'sy-approximate-area',
+  selectedApproximateArea: 'sy-selected-approximate-area',
 } as const
 
 /** A pin's fill. Its edge is the basemap's (`MARKER_OUTLINE`), not a brand colour. */
@@ -206,10 +202,10 @@ type PinColors = { fill: string }
 type BubbleColors = { fill: string; ring: string }
 
 export type MarkerColors = Readonly<{
-  [MARKER_IDS.point]: PinColors
-  [MARKER_IDS.pointSelected]: PinColors
+  [MARKER_IDS.pin]: PinColors
+  [MARKER_IDS.selectedPin]: PinColors
   [MARKER_IDS.cluster]: BubbleColors
-  [MARKER_IDS.clusterSelected]: BubbleColors
+  [MARKER_IDS.selectedCluster]: BubbleColors
 }>
 
 // Through `buildPalette`, not `buildScale`, so the selected pair carries
@@ -230,14 +226,14 @@ function deriveMarkerColors(primarySeed: string, contrastSeed: string): MarkerCo
 
     return [{ fill }, { fill: scaleHex(scale, HOVER_STEP), ring }]
   }
-  const [point, bubble] = pair('primary')
-  const [pointSelected, bubbleSelected] = pair('contrast')
+  const [pin, cluster] = pair('primary')
+  const [selectedPin, selectedCluster] = pair('contrast')
 
   return {
-    [MARKER_IDS.point]: point,
-    [MARKER_IDS.pointSelected]: pointSelected,
-    [MARKER_IDS.cluster]: bubble,
-    [MARKER_IDS.clusterSelected]: bubbleSelected,
+    [MARKER_IDS.pin]: pin,
+    [MARKER_IDS.selectedPin]: selectedPin,
+    [MARKER_IDS.cluster]: cluster,
+    [MARKER_IDS.selectedCluster]: selectedCluster,
   }
 }
 
@@ -248,7 +244,7 @@ export const DEFAULT_MARKER_COLORS: MarkerColors = deriveMarkerColors(
 )
 
 /**
- * The four images' colors for a resolved palette, the same in both modes
+ * The marker images' colors for a resolved palette, the same in both modes
  * (`MARKER_MODE`).
  *
  * Pure, and the only thing in this module that is: `markers.ts` must stay
@@ -272,7 +268,7 @@ export function markerColors(palette: PaletteRoles): MarkerColors {
 }
 
 /**
- * The four marker images in the given colors, with the pins edged for `mode`'s
+ * Every marker image in the given colors, with the pins edged for `mode`'s
  * basemap, rasterised at `ratio` device pixels per CSS pixel.
  *
  * This is a Map, not an object literal. The `styleimagemissing` event carries
@@ -285,31 +281,23 @@ export function markerImages(
   mode: ThemeMode,
   ratio: number,
 ): Map<string, MarkerImage> {
-  const { point, cluster: bubble, clusterSelected, pointSelected } = MARKER_IDS
   const edge = MARKER_OUTLINE[mode]
+  const bubble = colors[MARKER_IDS.cluster]
+  const selected = colors[MARKER_IDS.selectedCluster]
+  // The bubble's own colours: a listing with no point is a lighter mark of the same kind.
+  const areaOf = (kind: AreaKind) => area(bubble.fill, bubble.ring, AREA_GLYPHS[kind], ratio)
+  const selectedAreaOf = (kind: AreaKind) =>
+    area(selected.fill, selected.ring, AREA_GLYPHS[kind], ratio, 1)
 
   return new Map<string, MarkerImage>([
-    [point, pin(colors[point].fill, edge, ratio)],
-    [pointSelected, pin(colors[pointSelected].fill, edge, ratio)],
-    [bubble, cluster(colors[bubble].fill, colors[bubble].ring, ratio)],
-    [clusterSelected, cluster(colors[clusterSelected].fill, colors[clusterSelected].ring, ratio)],
-    // The bubble's own colours: a listing with no point is a lighter mark of the same kind.
-    ...(Object.keys(AREA_GLYPHS) as AreaKind[]).flatMap((kind) => [
-      [
-        AREA_MARKER_IDS[kind],
-        area(colors[bubble].fill, colors[bubble].ring, AREA_GLYPHS[kind], ratio),
-      ] as const,
-      [
-        SELECTED_AREA_MARKER_IDS[kind],
-        area(
-          colors[clusterSelected].fill,
-          colors[clusterSelected].ring,
-          AREA_GLYPHS[kind],
-          ratio,
-          1,
-        ),
-      ] as const,
-    ]),
+    [MARKER_IDS.pin, pin(colors[MARKER_IDS.pin].fill, edge, ratio)],
+    [MARKER_IDS.selectedPin, pin(colors[MARKER_IDS.selectedPin].fill, edge, ratio)],
+    [MARKER_IDS.cluster, cluster(bubble.fill, bubble.ring, ratio)],
+    [MARKER_IDS.selectedCluster, cluster(selected.fill, selected.ring, ratio)],
+    [MARKER_IDS.onlineArea, areaOf('online')],
+    [MARKER_IDS.selectedOnlineArea, selectedAreaOf('online')],
+    [MARKER_IDS.approximateArea, areaOf('approximate')],
+    [MARKER_IDS.selectedApproximateArea, selectedAreaOf('approximate')],
   ])
 }
 
@@ -327,7 +315,7 @@ const MOVABLE_PIN_SIZE = 1.2
  */
 export function movablePin(colors: MarkerColors, mode: ThemeMode): MarkerImage {
   return pin(
-    darkenForWhite(colors[MARKER_IDS.pointSelected].fill, GLYPH_CONTRAST),
+    darkenForWhite(colors[MARKER_IDS.selectedPin].fill, GLYPH_CONTRAST),
     MARKER_OUTLINE[mode],
     1,
     `<g transform="translate(5.9 6.4) scale(0.8)" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${MOVE_GLYPH}</g>`,
@@ -372,7 +360,7 @@ const decoding = new Map<string, Promise<HTMLImageElement>>()
 // These are images whose decode failed, so this stops retrying until the next
 // style load. A failed decode is removed from `decoding` — a rejected
 // promise left in place would poison the image for the life of the page. Since
-// the widget owns ALL four images, a host whose CSP omits `img-src data:`
+// the widget owns every marker image, a host whose CSP omits `img-src data:`
 // would then lose every pin permanently. But retrying on that fact alone
 // would loop: `styleimagemissing` re-fires per missing id PER TILE BATCH, so
 // a blocked `data:` URI would rebuild four `Image`s and log four errors

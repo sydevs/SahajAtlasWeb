@@ -46,10 +46,10 @@ describe('the fixed marker outline', () => {
     (mode) => {
       const images = markerImages(DEFAULT_MARKER_COLORS, mode, 2)
 
-      for (const id of [MARKER_IDS.point, MARKER_IDS.pointSelected]) {
+      for (const id of [MARKER_IDS.pin, MARKER_IDS.selectedPin]) {
         expect(images.get(id)?.svg).toContain(`stroke="${MARKER_OUTLINE[mode]}"`)
       }
-      for (const id of [MARKER_IDS.cluster, MARKER_IDS.clusterSelected]) {
+      for (const id of [MARKER_IDS.cluster, MARKER_IDS.selectedCluster]) {
         for (const edge of Object.values(MARKER_OUTLINE)) {
           expect(images.get(id)?.svg).not.toContain(`stroke="${edge}"`)
         }

@@ -3,6 +3,7 @@
 
 export { StoryWrapper } from './StoryWrapper'
 export { StorySection } from './StorySection'
+export { NeedsToken } from './NeedsToken'
 export { SeedSearchParams } from './SeedSearchParams'
 export { StoryAddress } from './StoryAddress'
 export {

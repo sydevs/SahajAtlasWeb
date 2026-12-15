@@ -1,14 +1,7 @@
 import { colord } from 'colord'
 import { describe, it, expect } from 'vitest'
 
-import {
-  AREA_MARKER_IDS,
-  DEFAULT_MARKER_COLORS,
-  MARKER_IDS,
-  SELECTED_AREA_MARKER_IDS,
-  markerColors,
-  markerImages,
-} from './markers'
+import { DEFAULT_MARKER_COLORS, MARKER_IDS, markerColors, markerImages } from './markers'
 
 /**
  * The art an embed with no tenant seed renders on the light basemap, frozen byte
@@ -19,13 +12,13 @@ import {
  * every unbranded embed.
  */
 const STOCK = {
-  [MARKER_IDS.point]: {
+  [MARKER_IDS.pin]: {
     width: 58,
     height: 65,
     ratio: 2,
     svg: '<svg xmlns="http://www.w3.org/2000/svg" width="58" height="65" viewBox="0 0 34 38"><defs>\n    <filter id="shadow" x="-40%" y="-40%" width="200%" height="200%">\n      <feDropShadow dx="1.2" dy="0.8" stdDeviation="0.9" flood-color="#4A5350" flood-opacity="0.45"/>\n    </filter>\n  </defs>\n  <path d="M4.71 26.42a15 15 0 1 1 21.58 0L15.5 37.6Z" fill="#2d9a76" filter="url(#shadow)" stroke="#000000" stroke-width="1.2" stroke-linejoin="round"/>\n  <circle cx="15.5" cy="16" r="4.5" fill="#FFFFFF"/></svg>',
   },
-  [MARKER_IDS.pointSelected]: {
+  [MARKER_IDS.selectedPin]: {
     width: 58,
     height: 65,
     ratio: 2,
@@ -37,13 +30,15 @@ const STOCK = {
     ratio: 2,
     svg: '<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="0 0 38 38"><circle cx="19" cy="19" r="19" fill="#9cd8c4" fill-opacity="0.706"/>\n  <circle cx="19" cy="19" r="13.8" fill="#268264"/></svg>',
   },
-  [MARKER_IDS.clusterSelected]: {
+  [MARKER_IDS.selectedCluster]: {
     width: 76,
     height: 76,
     ratio: 2,
     svg: '<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="0 0 38 38"><circle cx="19" cy="19" r="19" fill="#e8c4bb" fill-opacity="0.706"/>\n  <circle cx="19" cy="19" r="13.8" fill="#d2664b"/></svg>',
   },
 } as const
+
+const STOCK_IDS = Object.keys(STOCK) as (keyof typeof STOCK)[]
 
 // The Ladle `shrimataji.org` preset's primary, and `palette.test.ts`'s seed.
 const MAROON = '#64032e'
@@ -68,13 +63,13 @@ describe('markerColors', () => {
   it('renders the stock art', () => {
     const images = markerImages(markerColors({}), 'light', 2)
 
-    for (const id of Object.values(MARKER_IDS)) expect(images.get(id)).toEqual(STOCK[id])
+    for (const id of STOCK_IDS) expect(images.get(id)).toEqual(STOCK[id])
   })
 
   it('changes only the pins’ edge on the dark basemap', () => {
     const images = markerImages(markerColors({}), 'dark', 2)
 
-    for (const id of Object.values(MARKER_IDS)) {
+    for (const id of STOCK_IDS) {
       expect(images.get(id)?.svg).toBe(
         STOCK[id].svg.replace('stroke="#000000"', 'stroke="#ffffff"'),
       )
@@ -85,10 +80,10 @@ describe('markerColors', () => {
     // The light-mode ramp in both modes: the dark basemap is washed out, so a
     // solid lifted for the dark panel would wash out on it too.
     expect(markerColors({ primary: MAROON, contrast: '#1E6C71' })).toEqual({
-      [MARKER_IDS.point]: { fill: '#521430' },
-      [MARKER_IDS.pointSelected]: { fill: '#1e6b71' },
+      [MARKER_IDS.pin]: { fill: '#521430' },
+      [MARKER_IDS.selectedPin]: { fill: '#1e6b71' },
       [MARKER_IDS.cluster]: { fill: '#390e22', ring: '#c44f84' },
-      [MARKER_IDS.clusterSelected]: { fill: '#185459', ring: '#71c6cc' },
+      [MARKER_IDS.selectedCluster]: { fill: '#185459', ring: '#71c6cc' },
     })
   })
 
@@ -97,14 +92,14 @@ describe('markerColors', () => {
     // whatever a service entered.
     const colors = markerColors({ primary: MAROON, contrast: MAROON })
 
-    expect(colors[MARKER_IDS.pointSelected].fill).not.toBe(colors[MARKER_IDS.point].fill)
+    expect(colors[MARKER_IDS.selectedPin].fill).not.toBe(colors[MARKER_IDS.pin].fill)
   })
 
   it('keeps three near-white brands apart on either basemap', () => {
     // The palette that prompted `MARKER_MODE`: on the dark palette all three
     // rendered near-white, and the pins could not be told apart.
     const fills = ['#fffdfa', '#fafcff', '#fff7f5'].map(
-      (primary) => markerColors({ primary })[MARKER_IDS.point].fill,
+      (primary) => markerColors({ primary })[MARKER_IDS.pin].fill,
     )
 
     expect(new Set(fills).size).toBe(3)
@@ -114,14 +109,12 @@ describe('markerColors', () => {
   it('falls back per role, not per palette', () => {
     const colors = markerColors({ primary: MAROON })
 
-    expect(colors[MARKER_IDS.point]).toEqual({ fill: '#521430' })
+    expect(colors[MARKER_IDS.pin]).toEqual({ fill: '#521430' })
     expect(colors[MARKER_IDS.cluster]).toEqual({ fill: '#390e22', ring: '#c44f84' })
     // A tenant that configured `color1` alone keeps the default selected accent.
-    expect(colors[MARKER_IDS.pointSelected]).toEqual(
-      DEFAULT_MARKER_COLORS[MARKER_IDS.pointSelected],
-    )
-    expect(colors[MARKER_IDS.clusterSelected]).toEqual(
-      DEFAULT_MARKER_COLORS[MARKER_IDS.clusterSelected],
+    expect(colors[MARKER_IDS.selectedPin]).toEqual(DEFAULT_MARKER_COLORS[MARKER_IDS.selectedPin])
+    expect(colors[MARKER_IDS.selectedCluster]).toEqual(
+      DEFAULT_MARKER_COLORS[MARKER_IDS.selectedCluster],
     )
   })
 })
@@ -130,12 +123,12 @@ describe('markerImages', () => {
   it('paints the derived fill and ring into the SVG', () => {
     const images = markerImages(markerColors({ primary: MAROON }), 'light', 2)
 
-    expect(images.get(MARKER_IDS.point)?.svg).toContain('fill="#521430"')
-    expect(images.get(MARKER_IDS.point)?.svg).toContain('stroke="#000000"')
+    expect(images.get(MARKER_IDS.pin)?.svg).toContain('fill="#521430"')
+    expect(images.get(MARKER_IDS.pin)?.svg).toContain('stroke="#000000"')
     expect(images.get(MARKER_IDS.cluster)?.svg).toContain('fill="#390e22"')
     expect(images.get(MARKER_IDS.cluster)?.svg).toContain('fill="#c44f84"')
     // A palette moves only the fills, never the box the art is placed in.
-    expect(images.get(MARKER_IDS.point)).toMatchObject({ width: 58, height: 65 })
+    expect(images.get(MARKER_IDS.pin)).toMatchObject({ width: 58, height: 65 })
     expect(images.get(MARKER_IDS.cluster)).toMatchObject({ width: 76, height: 76 })
   })
 
@@ -145,7 +138,7 @@ describe('markerImages', () => {
     for (const ratio of [1, 1.5, 3]) {
       const images = markerImages(DEFAULT_MARKER_COLORS, 'light', ratio)
 
-      expect(images.get(MARKER_IDS.point)).toMatchObject({
+      expect(images.get(MARKER_IDS.pin)).toMatchObject({
         width: Math.round(34 * 0.85 * ratio),
         height: Math.round(38 * 0.85 * ratio),
         ratio,
@@ -163,8 +156,10 @@ describe('markerImages', () => {
       const images = markerImages(colors, 'light', 2)
 
       for (const id of [
-        ...Object.values(AREA_MARKER_IDS),
-        ...Object.values(SELECTED_AREA_MARKER_IDS),
+        MARKER_IDS.onlineArea,
+        MARKER_IDS.selectedOnlineArea,
+        MARKER_IDS.approximateArea,
+        MARKER_IDS.selectedApproximateArea,
       ]) {
         const svg = images.get(id)?.svg ?? ''
         // The disc under the glyph is the second circle; the first is the translucent ring.
@@ -176,9 +171,9 @@ describe('markerImages', () => {
     }
     const images = markerImages(DEFAULT_MARKER_COLORS, 'light', 2)
 
-    // Each kind has its own glyph, so the online and the resting marker never read alike.
-    expect(images.get(AREA_MARKER_IDS.online)?.svg).not.toBe(
-      images.get(AREA_MARKER_IDS.inactive)?.svg,
+    // Each kind has its own glyph, so the online and the approximate marker never read alike.
+    expect(images.get(MARKER_IDS.onlineArea)?.svg).not.toBe(
+      images.get(MARKER_IDS.approximateArea)?.svg,
     )
   })
 
