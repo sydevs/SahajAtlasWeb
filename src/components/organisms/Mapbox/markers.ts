@@ -104,7 +104,15 @@ const PIN_WIDTH = 34
 /** How large a pin shows, relative to its art: `PIN_WIDTH × PIN_SIZE` CSS px wide. */
 export const PIN_SIZE = 0.85
 
-const pin = (fill: string, outline: string, ratio: number): MarkerImage =>
+const PIN_DOT = '<circle cx="15.5" cy="16" r="4.5" fill="#FFFFFF"/>'
+
+const pin = (
+  fill: string,
+  outline: string,
+  ratio: number,
+  mark = PIN_DOT,
+  size = PIN_SIZE,
+): MarkerImage =>
   svg(
     PIN_WIDTH,
     38,
@@ -114,9 +122,9 @@ const pin = (fill: string, outline: string, ratio: number): MarkerImage =>
     </filter>
   </defs>
   <path d="M4.71 26.42a15 15 0 1 1 21.58 0L15.5 37.6Z" fill="${fill}" filter="url(#shadow)" stroke="${outline}" stroke-width="${OUTLINE_WIDTH}" stroke-linejoin="round"/>
-  <circle cx="15.5" cy="16" r="4.5" fill="#FFFFFF"/>`,
+  ${mark}`,
     ratio,
-    PIN_SIZE,
+    size,
   )
 
 // This is the cluster bubble: a solid disc inside a wider translucent ring.
@@ -303,6 +311,28 @@ export function markerImages(
       ] as const,
     ]),
   ])
+}
+
+// Lucide `move`, the four arrows that say a thing can be dragged, where a pin carries its dot.
+const MOVE_GLYPH =
+  '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>'
+
+// Larger than a pin on the atlas map, so the glyph reads and a finger finds it.
+const MOVABLE_PIN_SIZE = 1.2
+
+/**
+ * The selected pin as one the visitor can move (`PinMap`): the colour the atlas map highlights
+ * the same place in, carrying the move arrows. Drawn in an `<img>`, which scales an SVG itself,
+ * so it needs no pixel ratio.
+ */
+export function movablePin(colors: MarkerColors, mode: ThemeMode): MarkerImage {
+  return pin(
+    darkenForWhite(colors[MARKER_IDS.pointSelected].fill, GLYPH_CONTRAST),
+    MARKER_OUTLINE[mode],
+    1,
+    `<g transform="translate(5.9 6.4) scale(0.8)" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${MOVE_GLYPH}</g>`,
+    MOVABLE_PIN_SIZE,
+  )
 }
 
 // Every cache below is keyed by this, not by the image id alone: a palette

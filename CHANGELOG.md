@@ -920,7 +920,8 @@ no-referrer`.
   panel, a picked address now shows a small map under it with a pin on the venue, which can be
   dragged — or moved with the arrow keys, and spoken to a screen reader — onto the building when
   the street address sits tens of metres from the door. The point the visitor leaves it at is what
-  is sent; the address text and its ids are unchanged. ⚠ **This is the one map a `map=false` embed
+  is sent, and the highlighted pin on the full map follows it; the address text and its ids are
+  unchanged. ⚠ **This is the one map a `map=false` embed
   draws**, on a visitor's action alone, so a host serving `map=false` with a strict policy needs
   the map's own CSP directives for that panel — the `map` row of
   [Parameters](#parameters) lists them.

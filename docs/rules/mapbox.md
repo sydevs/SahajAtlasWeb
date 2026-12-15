@@ -158,7 +158,9 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   `map=false`) does nothing — so one place knows whether a map exists, and no view branches on it.
   ⚠ **A map mounted outside that provider owns its own camera**, since the seam has no instance to
   hand it and a `map=false` embed's seam does nothing at all. `PinMap` is the one such map: it
-  issues `panBy` itself, and only to follow a pin nudged to the edge of its own box.
+  issues `panBy` itself, and only to follow a pin nudged to the edge of its own box. Its pin's
+  moves reach the atlas map through `movePlace`, which carries the highlighted pin and never the
+  camera.
 - **The framing call owns the emphasized pin — there is no `clearSelection`.** Every
   camera-moving member also says what to highlight when it lands, and the outlined place
   (`focus`) follows the same rule. An effect cleanup used to clear it instead, 150ms **after**

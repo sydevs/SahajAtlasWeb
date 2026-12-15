@@ -230,6 +230,9 @@ export function MapboxControllerProvider({
         if (point.kind) frameRing(point)
         else flyTo([point.longitude, point.latitude], EVENT_ZOOM)
       },
+      movePlace(point) {
+        setSelection(point)
+      },
       frameSearch({ bbox, center }) {
         // **The framing call owns the emphasized point, not a view's unmount.**
         // `EventView` used to clear the point from an effect cleanup instead.

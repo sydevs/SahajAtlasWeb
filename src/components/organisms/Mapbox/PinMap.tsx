@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import ReactMapGL, { Marker } from 'react-map-gl/mapbox'
 
 import { MAP_STYLES, loadMapLib } from './map-lib'
-import { MARKER_IDS, markerColors, markerDataUri, markerImages } from './markers'
+import { markerColors, markerDataUri, movablePin } from './markers'
 
 import { useBrandPalette } from '@/config/theme/brand-palette'
 import { useTheme } from '@/hooks/use-theme'
@@ -14,7 +14,7 @@ export type PinPoint = { latitude: number; longitude: number }
 
 export type PinMapProps = {
   point: PinPoint
-  /** Called with each new position, from a drag and from an arrow key alike. */
+  /** Called with each new position: all through a drag, and on each arrow key. */
   onMove: (point: PinPoint) => void
 }
 
@@ -35,7 +35,7 @@ const NUDGES: Record<string, [number, number]> = {
 
 // How close to the edge a nudged pin may land before the map follows it. Wider than the pin's own
 // art, so the whole mark stays in view rather than half of it.
-const EDGE_PX = 40
+const EDGE_PX = 48
 
 // About a metre of each number, which is finer than a drag on a phone places the pin, so the
 // readback never implies more than the visitor did.
@@ -45,7 +45,7 @@ const SPOKEN_PLACES = 5
  * A small map holding one pin the visitor places themselves — the venue's own point, which
  * SahajCloud stores. ⚠ **A pin that only drags fails WCAG 2.5.7**, so the pin is a button the
  * arrow keys move, and a live region speaks where it landed. A drag and a key press call `onMove`
- * alike, so nothing downstream can tell them apart.
+ * alike, so nothing downstream can tell them apart; a drag speaks only where it ends.
  */
 export function PinMap({ point, onMove }: PinMapProps) {
   const { t } = useTranslation()
@@ -53,19 +53,15 @@ export function PinMap({ point, onMove }: PinMapProps) {
   const palette = useBrandPalette()
   const map = useRef<MapRef>(null)
   const [spoken, setSpoken] = useState('')
-  // The atlas's own pin art, so the venue reads as the same kind of mark here as on the map. At
-  // one device pixel per CSS pixel: the browser scales an SVG, unlike Mapbox's icon atlas.
   const art = useMemo(() => {
-    const image = markerImages(markerColors(palette), theme, 1).get(MARKER_IDS.point)
+    const image = movablePin(markerColors(palette), theme)
 
-    return image && { ...image, src: markerDataUri(image) }
+    return { ...image, src: markerDataUri(image) }
   }, [palette, theme])
   // ⚠ Whether a pin is shown at all is `PlaceStep`'s one answer, which the help line beside it
   // reads too. Take the token here, never branch on it: a second answer draws that line over an
   // empty box, which is what a tokenless playground and accessibility build render.
   const accessToken = import.meta.env.VITE_MAPBOX_ACCESSTOKEN
-
-  if (!art) return null
 
   const move = (moved: PinPoint) => {
     onMove(moved)
@@ -128,14 +124,16 @@ export function PinMap({ point, onMove }: PinMapProps) {
             anchor="bottom"
             latitude={point.latitude}
             longitude={point.longitude}
+            onDrag={(event) => onMove({ latitude: event.lngLat.lat, longitude: event.lngLat.lng })}
             onDragEnd={(event) => move({ latitude: event.lngLat.lat, longitude: event.lngLat.lng })}
           >
             {/* vaul reads a downward drag inside the sheet as the sheet's own unless a control
                 says otherwise, and dragging the pin down the map is exactly that gesture. */}
+            {/* `cursor-move`, since the map under the pin already shows the grab hand for panning. */}
             <button
               data-vaul-no-drag
               aria-label={t('submit.a11y.move_pin')}
-              className="touch-target relative block cursor-grab focus-ring"
+              className="touch-target relative block cursor-move focus-ring"
               type="button"
               onKeyDown={(event) => {
                 const step = NUDGES[event.key]

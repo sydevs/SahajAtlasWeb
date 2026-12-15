@@ -39,9 +39,11 @@ vi.mock('react-map-gl/mapbox', () => ({
   },
   Marker: ({
     children,
+    onDrag,
     onDragEnd,
   }: {
     children: ReactNode
+    onDrag: (event: { lngLat: { lng: number; lat: number } }) => void
     onDragEnd: (event: { lngLat: { lng: number; lat: number } }) => void
   }) => (
     <div>
@@ -51,6 +53,9 @@ vi.mock('react-map-gl/mapbox', () => ({
         onClick={() => onDragEnd({ lngLat: { lng: -0.1419947, lat: 51.4480021 } })}
       >
         drag
+      </button>
+      <button type="button" onClick={() => onDrag({ lngLat: { lng: -0.145, lat: 51.445 } })}>
+        dragging
       </button>
     </div>
   ),
@@ -152,6 +157,15 @@ describe('the venue pin', () => {
     map.at = { x: 100, y: 45 }
     press('ArrowUp')
     expect(map.panBy).toHaveBeenCalledWith([0, -8], { duration: 0 })
+  })
+
+  // The atlas map's highlighted pin follows this one, so it needs every position, not the last.
+  it('reports each position of a drag, and speaks none until it ends', () => {
+    render()
+    act(() => void host.querySelectorAll('button')[2]?.click())
+
+    expect(moved).toEqual([{ latitude: 51.445, longitude: -0.145 }])
+    expect(spoken()).toBe('')
   })
 
   it('says the pin landed, after a key and after a drag', () => {

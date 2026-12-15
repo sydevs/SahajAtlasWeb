@@ -52,6 +52,8 @@ vi.mock('react-i18next', () => ({
 // The geocoder is a custom element and the map a WebGL canvas; neither is under test here.
 vi.mock('@mapbox/search-js-react', () => ({ Geocoder: () => null }))
 vi.mock('react-map-gl/mapbox', () => ({ useMap: () => ({}) }))
+// No pin here, as in CI: a developer's own `.env.local` token would draw one this mock has no map for.
+vi.stubEnv('VITE_MAPBOX_ACCESSTOKEN', '')
 
 // React Query notifies on a 0ms timer, which an `act` may or may not run before it returns, so a
 // refusal's alert sometimes rendered after the assertion read the page. A microtask always does.
