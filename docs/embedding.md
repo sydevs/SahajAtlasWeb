@@ -498,8 +498,9 @@ yours: what your page shows is evidence, and what it sent is a claim.
 
 **Pad it as you pad your own content.** The widget draws no padding at its sides, so its text
 lines up with yours — unless your page gives it none, running it to the window's edge, where it
-keeps 16px off the sides on a phone and 24px on a wider page. It keeps 24px clear of what sits
-above it, your header included, and 16px clear of what follows it — a frame gets neither, and nor
+keeps 16px off the sides, and 24px once it is 728px wide — the same width at which its columns go
+side by side (below). It keeps 24px clear of what sits above it, your header included, and 16px
+clear of what follows it — a frame gets neither, and nor
 does an element you give a height it cannot grow past. It draws no background of its own where
 your page is white or a light, muted colour such as a warm grey (black or a dark, muted colour
 when the widget is dark): its own shades are adjusted to your background so everything still

@@ -140,7 +140,9 @@
      which the content column and the map sit side by side instead of stacking. It is the widget's
      own width, never the window's (#107), and it is NOT `WIDE_MIN_PX` — that one decides the
      drawer's shape (`config/responsive.ts`). Named here so its call sites in one component
-     cannot drift apart. */
+     cannot drift apart. ⚠ `host-page.ts` reads it for the host gutter too, so moving it also
+     moves where a widget running to the window's edge goes from 16px of side spacing to
+     `--spacing-gutter` — spacing `docs/embedding.md` states to hosts. */
   --container-sy-cols: 728px;
   /* Where a page asks for the filters on the side (`filters=panel`), the width from which the
      inline map is wide enough to hold them open on its right: about 550px of map at the crossing,
