@@ -672,7 +672,7 @@ function main() {
   // message carries the clause beside the graph it applies to.
   const borrowed = (g) =>
     BUDGET_KIB[g.name] === undefined
-      ? " (the embed graph's shipped size — nothing to raise or lower)"
+      ? " (budget: the embed graph's shipped size — nothing to raise or lower)"
       : ''
   const name = (list) =>
     list
@@ -693,7 +693,7 @@ function main() {
   if (under.length) {
     lines.push(
       '',
-      `> 📉 ${under.map((g) => `\`${g.name}\``).join(' and ')} now ` +
+      `> 📉 ${under.map((g) => `\`${g.name}\`${borrowed(g)}`).join(' and ')} now ` +
         `${under.length === 1 ? 'ships' : 'ship'} further under budget than ` +
         `${SLACK_RATIO * 100}%. Lower \`BUDGET_KIB\` to lock the win in.`,
     )
