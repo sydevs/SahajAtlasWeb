@@ -80,9 +80,17 @@ test.describe('on a phone', () => {
   })
 })
 
-// `docs/embedding.md` promises a `map=false` host ONE Mapbox request — the add-a-class flow's address
-// search, and only once a visitor types in it. Nothing but a browser holds either half: the
-// geocoder is a custom element the views mount whatever `hasMap` says.
+/**
+ * Every Mapbox origin `docs/embedding.md`'s CSP table allows a map-less embed, so a hostname
+ * outside it is a row no host was ever told to write. ⚠ The second one is the map's telemetry,
+ * which arrives too late for a scenario that stops at the pick — assert it only where one runs on.
+ */
+const MAPLESS_ORIGINS = ['api.mapbox.com', 'events.mapbox.com']
+
+// That table promises a `map=false` host no Mapbox request at all until a visitor opens the
+// add-a-class flow — then the address search, and a map for the venue's pin once an address is
+// picked. Nothing but a browser holds any of it: the geocoder is a custom element the views mount
+// whatever `hasMap` says, and the pin's map is a real one.
 test.describe('on a map-less embed', () => {
   test('asks Mapbox nothing until a visitor types an address', async ({ page }) => {
     const mapbox: string[] = []
@@ -181,6 +189,13 @@ test.describe('on a map-less embed', () => {
     // ⚠ Mapbox allows storing nothing a Search Box request answered, so the pick retrieves
     // nothing and the stored point is Geocoding's until the visitor moves the pin (#634).
     expect(mapbox.filter((url) => new URL(url).pathname.includes('/retrieve/'))).toEqual([])
+    // What this guards is a THIRD origin arriving unannounced; the pick's own map reaches the
+    // second only later, which the scenario below holds.
+    expect(
+      [...new Set(mapbox.map((url) => new URL(url).hostname))].filter(
+        (host) => !MAPLESS_ORIGINS.includes(host),
+      ),
+    ).toEqual([])
   })
 
   // The pin under the picked address (#634): the point the visitor places is the one stored, and
@@ -259,5 +274,12 @@ test.describe('on a map-less embed', () => {
       postCode: 'SW12 9BS',
       mapboxId: 'dXJuOm1ieGFkcjo5OTk5',
     })
+
+    // Drawing this map is what added the second origin to a map-less host's CSP table, so the
+    // telemetry is part of the contract rather than an accident of the library.
+    const hosts = [...new Set(mapbox.map((url) => new URL(url).hostname))]
+
+    expect(hosts.filter((host) => !MAPLESS_ORIGINS.includes(host))).toEqual([])
+    expect(hosts).toContain('events.mapbox.com')
   })
 })
