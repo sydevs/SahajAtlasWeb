@@ -32,10 +32,8 @@ It is built so passing proves something real:
   comment beside `BUDGET_KIB` says why the space is held instead of ratcheted away, and
   `src/Widget.standalone.test.ts` holds what the slack can no longer see: the eager graph's
   barrels and packages, by name.
-  ⚠ **`standalone` has no budget of its own, and must not be given one** (#682). `main()`
-  injects `embed`'s SHIPPED figure as its budget, so what the gate holds is that the standalone
-  shell ships no larger than the embed — shipped against shipped, since the two graphs can emit
-  different chunk counts. It keeps every verdict, the under-budget ratchet included.
+  ⚠ **`standalone` has no budget of its own, and must not be given one** (#682) — the comment
+  beside `BUDGET_KIB` says what bounds it instead, and why.
   **It judges the shipped figure, prints it beside the measured one, and a `BUDGET_KIB`
   edit has to clear the shipped column.**
   It also checks that the loader and embed graphs share no chunk. The size budget alone
