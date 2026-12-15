@@ -911,7 +911,7 @@ no-referrer`.
 
 ### Added
 
-- **A visitor can place the venue's pin themselves.** ([#690]) In the add-a-class and correction
+- **A visitor can place the venue's pin themselves.** ([#692]) In the add-a-class and correction
   panel, a picked address now shows a small map under it with a pin on the venue, which can be
   dragged — or moved with the arrow keys, and spoken to a screen reader — onto the building when
   the street address sits tens of metres from the door. The point the visitor leaves it at is what
@@ -2087,4 +2087,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#662]: https://github.com/sydevs/SahajAtlasWeb/pull/662
 [#666]: https://github.com/sydevs/SahajAtlasWeb/pull/666
 [#669]: https://github.com/sydevs/SahajAtlasWeb/pull/669
-[#690]: https://github.com/sydevs/SahajAtlasWeb/pull/690
+[#692]: https://github.com/sydevs/SahajAtlasWeb/pull/692
