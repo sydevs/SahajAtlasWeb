@@ -93,13 +93,9 @@ beforeEach(() => {
   }))
   map.getContainer.mockReset().mockReturnValue({ clientWidth: 200, clientHeight: 180 })
   map.panBy.mockReset()
-  vi.stubEnv('VITE_MAPBOX_ACCESSTOKEN', 'pk.test')
 })
 
-afterEach(() => {
-  host.remove()
-  vi.unstubAllEnvs()
-})
+afterEach(() => host.remove())
 
 describe('the venue pin', () => {
   // WCAG 2.5.7: a pin that only drags cannot be placed without a pointer.
@@ -167,13 +163,5 @@ describe('the venue pin', () => {
 
     act(() => void host.querySelectorAll('button')[1]?.click())
     expect(moved.at(-1)).toEqual({ latitude: 51.4480021, longitude: -0.1419947 })
-  })
-
-  // The address keeps the point its own lookup answered, as it did before a pin existed.
-  it('draws nothing without a Mapbox token', () => {
-    vi.stubEnv('VITE_MAPBOX_ACCESSTOKEN', '')
-    render()
-
-    expect(host.innerHTML).toBe('')
   })
 })

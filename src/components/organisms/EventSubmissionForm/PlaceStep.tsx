@@ -58,11 +58,14 @@ export function PlaceStep({
   // address does.
   const placed = draftPlace(draft)
   // Where the picked address stands, for the pin — and the one answer to "is a pin shown", which
-  // the help line below reads too. An address with no card to sit under, or none Geocoding placed,
-  // keeps the field as it was.
+  // the help line below reads too. An address with no card to sit under, one Geocoding did not
+  // place, or a build with no Mapbox token for `PinMap` to draw with, keeps the field as it was.
   const address = draft.address
   const pinned =
-    address?.label && address.latitude != null && address.longitude != null
+    import.meta.env.VITE_MAPBOX_ACCESSTOKEN &&
+    address?.label &&
+    address.latitude != null &&
+    address.longitude != null
       ? { latitude: address.latitude, longitude: address.longitude }
       : undefined
   // Once an address is picked the search is gone, and the pin under it is what the line explains.

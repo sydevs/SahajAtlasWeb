@@ -60,10 +60,12 @@ export function PinMap({ point, onMove }: PinMapProps) {
 
     return image && { ...image, src: markerDataUri(image) }
   }, [palette, theme])
+  // ⚠ Whether a pin is shown at all is `PlaceStep`'s one answer, which the help line beside it
+  // reads too. Take the token here, never branch on it: a second answer draws that line over an
+  // empty box, which is what a tokenless playground and accessibility build render.
   const accessToken = import.meta.env.VITE_MAPBOX_ACCESSTOKEN
 
-  // No token, no map: the picked address keeps the point its own lookup answered.
-  if (!accessToken || !art) return null
+  if (!art) return null
 
   const move = (moved: PinPoint) => {
     onMove(moved)
