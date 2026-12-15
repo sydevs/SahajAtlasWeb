@@ -152,10 +152,13 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   from it; selecting one re-renders every source and layer each time the camera stops.
   `Map.click.test.tsx` holds that, and that a cluster click eases through the current `moveMap`
   — `useMapbox` hands out a new one whenever the padding changes.
-- **Views never touch the map directly.** Camera framing always goes through the `MapController`
-  seam (`use-map-controller.tsx`), called unconditionally. The real provider drives `useMapbox()`
-  plus the `useViewState` selection and boundary; the **no-op** provider (when `map=false`) does
-  nothing — so one place knows whether a map exists, and no view branches on it.
+- **Views never touch the atlas map directly.** Camera framing always goes through the
+  `MapController` seam (`use-map-controller.tsx`), called unconditionally. The real provider drives
+  `useMapbox()` plus the `useViewState` selection and boundary; the **no-op** provider (when
+  `map=false`) does nothing — so one place knows whether a map exists, and no view branches on it.
+  ⚠ **A map mounted outside that provider owns its own camera**, since the seam has no instance to
+  hand it and a `map=false` embed's seam does nothing at all. `PinMap` is the one such map: it
+  issues `panBy` itself, and only to follow a pin nudged to the edge of its own box.
 - **The framing call owns the emphasized pin — there is no `clearSelection`.** Every
   camera-moving member also says what to highlight when it lands, and the outlined place
   (`focus`) follows the same rule. An effect cleanup used to clear it instead, 150ms **after**
@@ -171,10 +174,10 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   zoom only for an on-screen pin already at detail zoom; an area fit caps at `AREA_MAX_ZOOM` with
   edge padding, so a place whose classes meet a few streets apart still shows the whole place,
   and Back from a class visibly zooms out. A venue frames at `VENUE_MAX_ZOOM`.
-- Drive the camera only through `useMapbox().flyTo/fitBounds/moveMap(...)` — never
-  `map.flyTo`/`easeTo` directly from a component. `flyTo` and `fitBounds` both carry the tuned
-  arc; `moveMap` is the plain `easeTo`, kept only for the instant world reset and cluster
-  expansion. Map padding comes from the known drawer width per breakpoint, set by
+- Drive the atlas map's camera only through `useMapbox().flyTo/fitBounds/moveMap(...)` — never
+  `map.flyTo`/`easeTo` directly from a component, and never from a map outside the provider, which
+  reaches none of this. `flyTo` and `fitBounds` both carry the tuned arc; `moveMap` is the plain
+  `easeTo`, kept only for the instant world reset and cluster expansion. Map padding comes from the known drawer width per breakpoint, set by
   `MapController` — never a DOM measurement of the panel. The bottom sheet's height is the one
   exception, and it arrives rather than being read: `DrawerStack` publishes its active snap
   through `useSheetCover`, down to a strip of `MIN_MAP_STRIP_PX` (`config/responsive.ts`), and a
