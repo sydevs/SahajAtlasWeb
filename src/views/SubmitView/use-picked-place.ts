@@ -20,11 +20,19 @@ export function usePickedPlaceOnMap(draft: ListingDraft | null) {
   const before = useRef<CameraSnapshot | null>(null)
   const place = draft && draftPlace(draft)
   const online = draft?.eventType === 'online'
-  const { latitude, longitude } = place ?? {}
+  // ⚠ **The camera follows the PICK, never the point.** The visitor's own pin writes the picked
+  // address's coordinates (#634), so a dependency on the numbers would fly this map again on
+  // every nudge — and `framePlace` flies to `EVENT_ZOOM`, taking back any zoom they had set here.
+  // The point is read when a pick frames, like the controller beside it.
+  const picked = place ? (place.mapboxId ?? place.label) : null
+  const at = useRef(place)
 
   live.current = controller
+  at.current = place
 
   useEffect(() => {
+    const { latitude, longitude } = at.current ?? {}
+
     if (latitude == null || longitude == null) {
       if (before.current) live.current.restore(before.current)
       before.current = null
@@ -35,7 +43,7 @@ export function usePickedPlaceOnMap(draft: ListingDraft | null) {
     live.current.framePlace(
       online ? { latitude, longitude, kind: 'online' } : { latitude, longitude },
     )
-  }, [latitude, longitude, online])
+  }, [picked, online])
 
   useEffect(
     () => () => {

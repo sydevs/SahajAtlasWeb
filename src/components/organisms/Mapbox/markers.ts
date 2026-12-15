@@ -349,15 +349,22 @@ const decoding = new Map<string, Promise<HTMLImageElement>>()
 // instead.
 const failed = new Set<string>()
 
+/**
+ * One marker's art as an inline `data:` URI, which is why a host's `img-src` needs `data:`
+ * (`docs/embedding.md`). No network, in a `<img>` of our own as much as in the map's atlas.
+ */
+export const markerDataUri = ({ svg }: MarkerImage): string =>
+  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+
 /** Rasterise one marker SVG via an inline data URI (no network). */
-function decodeMarker(key: string, { svg, width, height }: MarkerImage) {
+function decodeMarker(key: string, marker: MarkerImage) {
   const pending = decoding.get(key)
 
   if (pending) return pending
 
-  const image = new Image(width, height)
+  const image = new Image(marker.width, marker.height)
 
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  image.src = markerDataUri(marker)
 
   const decode = image.decode().then(() => {
     decoded.set(key, image)

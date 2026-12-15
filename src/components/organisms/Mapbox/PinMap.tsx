@@ -1,10 +1,11 @@
 import type { MapRef } from 'react-map-gl/mapbox'
 
 import { useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import ReactMapGL, { Marker } from 'react-map-gl/mapbox'
 
 import { MAP_STYLES, loadMapLib } from './map-lib'
-import { MARKER_IDS, markerColors, markerImages } from './markers'
+import { MARKER_IDS, markerColors, markerDataUri, markerImages } from './markers'
 
 import { useBrandPalette } from '@/config/theme/brand-palette'
 import { useTheme } from '@/hooks/use-theme'
@@ -13,12 +14,8 @@ export type PinPoint = { latitude: number; longitude: number }
 
 export type PinMapProps = {
   point: PinPoint
-  /** Names the pin for a screen reader, and says how it moves. */
-  label: string
   /** Called with each new position, from a drag and from an arrow key alike. */
   onMove: (point: PinPoint) => void
-  /** Spoken after each move, given the position that was written. */
-  announce: (point: PinPoint) => string
 }
 
 // Close enough to tell a building from the one next door, which is the question the pin answers,
@@ -36,53 +33,46 @@ const NUDGES: Record<string, [number, number]> = {
   ArrowRight: [NUDGE_PX, 0],
 }
 
-// About a metre, so neither the stored point nor its readback claims more precision than a drag
-// on a phone can carry.
-const PLACES = 5
+// How close to the edge a nudged pin may land before the map follows it. Wider than the pin's own
+// art, so the whole mark stays in view rather than half of it.
+const EDGE_PX = 40
 
-/** A position at the precision this pin claims. */
-export const pinPrecision = ({ latitude, longitude }: PinPoint): PinPoint => ({
-  latitude: Number(latitude.toFixed(PLACES)),
-  longitude: Number(longitude.toFixed(PLACES)),
-})
+// About a metre of each number, which is finer than a drag on a phone places the pin, so the
+// readback never implies more than the visitor did.
+const SPOKEN_PLACES = 5
 
 /**
  * A small map holding one pin the visitor places themselves — the venue's own point, which
- * SahajCloud stores.
- *
- * ⚠ **A pin that only drags fails WCAG 2.5.7**, so the pin is a button: the arrow keys move it by
- * `NUDGE_PX` and a live region speaks where it landed. Both paths call `onMove` with the same
- * shape, so nothing downstream can tell a drag from a key press.
- *
- * ⚠ **Its own map instance, and `reuseMaps` stays off here.** The atlas map parks its canvas for
- * the expanded map to adopt, and a second claimant would take it away. The camera is uncontrolled
- * and never moved — a nudge is far smaller than the box, and a fresh pick mounts a fresh map — so
- * there is no camera call to route through the `MapController` seam, which drives the atlas map
- * alone.
- *
- * Without `VITE_MAPBOX_ACCESSTOKEN` there is no map to draw and the picked address's own point
- * stands, as it did before a pin existed.
+ * SahajCloud stores. ⚠ **A pin that only drags fails WCAG 2.5.7**, so the pin is a button the
+ * arrow keys move, and a live region speaks where it landed. A drag and a key press call `onMove`
+ * alike, so nothing downstream can tell them apart.
  */
-export function PinMap({ point, label, onMove, announce }: PinMapProps) {
+export function PinMap({ point, onMove }: PinMapProps) {
+  const { t } = useTranslation()
   const { theme } = useTheme()
   const palette = useBrandPalette()
   const map = useRef<MapRef>(null)
   const [spoken, setSpoken] = useState('')
   // The atlas's own pin art, so the venue reads as the same kind of mark here as on the map. At
   // one device pixel per CSS pixel: the browser scales an SVG, unlike Mapbox's icon atlas.
-  const art = useMemo(
-    () => markerImages(markerColors(palette), theme, 1).get(MARKER_IDS.point),
-    [palette, theme],
-  )
+  const art = useMemo(() => {
+    const image = markerImages(markerColors(palette), theme, 1).get(MARKER_IDS.point)
+
+    return image && { ...image, src: markerDataUri(image) }
+  }, [palette, theme])
   const accessToken = import.meta.env.VITE_MAPBOX_ACCESSTOKEN
 
+  // No token, no map: the picked address keeps the point its own lookup answered.
   if (!accessToken || !art) return null
 
   const move = (moved: PinPoint) => {
-    const placed = pinPrecision(moved)
-
-    onMove(placed)
-    setSpoken(announce(placed))
+    onMove(moved)
+    setSpoken(
+      t('submit.a11y.pin_moved', {
+        latitude: moved.latitude.toFixed(SPOKEN_PLACES),
+        longitude: moved.longitude.toFixed(SPOKEN_PLACES),
+      }),
+    )
   }
 
   const nudge = ([dx, dy]: [number, number]) => {
@@ -90,15 +80,30 @@ export function PinMap({ point, label, onMove, announce }: PinMapProps) {
 
     if (!instance) return
 
-    const { x, y } = instance.project([point.longitude, point.latitude])
-    const { lng, lat } = instance.unproject([x + dx, y + dy])
+    const from = instance.project([point.longitude, point.latitude])
+    const [x, y] = [from.x + dx, from.y + dy]
+    const { lng, lat } = instance.unproject([x, y])
+    const box = instance.getContainer()
 
     move({ latitude: lat, longitude: lng })
+    // The camera is otherwise still, so a pin nudged far enough would leave the box with no way
+    // back: the map follows it instead.
+    if (
+      x < EDGE_PX ||
+      y < EDGE_PX ||
+      x > box.clientWidth - EDGE_PX ||
+      y > box.clientHeight - EDGE_PX
+    ) {
+      instance.panBy([dx, dy], { duration: 0 })
+    }
   }
 
   return (
     <>
       <div className="h-[180px] w-full overflow-clip rounded-lg border border-divider">
+        {/* ⚠ Its own instance, with `reuseMaps` off: the atlas map parks its canvas for the
+            expanded map to adopt, and a second claimant would take it away. Its camera moves only
+            to follow a nudged pin, so none of it belongs to the `MapController` seam. */}
         <ReactMapGL
           ref={map}
           // The wheel and a one-finger drag belong to the page this sits in, which scrolls: the
@@ -106,10 +111,15 @@ export function PinMap({ point, label, onMove, announce }: PinMapProps) {
           // all this map needs — it is never handed on.
           cooperativeGestures
           initialViewState={{ ...point, zoom: PIN_ZOOM }}
+          // ⚠ Mapbox pans on the arrows from anywhere in the canvas container, which holds the
+          // marker, and it reads the key before this component does. Off, the canvas answers no
+          // key at all, so `onLoad` takes it out of the tab order too.
+          keyboard={false}
           mapLib={loadMapLib()}
           mapStyle={MAP_STYLES[theme]}
           mapboxAccessToken={accessToken}
           style={{ width: '100%', height: '100%' }}
+          onLoad={(event) => void (event.target.getCanvas().tabIndex = -1)}
         >
           <Marker
             draggable
@@ -118,8 +128,11 @@ export function PinMap({ point, label, onMove, announce }: PinMapProps) {
             longitude={point.longitude}
             onDragEnd={(event) => move({ latitude: event.lngLat.lat, longitude: event.lngLat.lng })}
           >
+            {/* vaul reads a downward drag inside the sheet as the sheet's own unless a control
+                says otherwise, and dragging the pin down the map is exactly that gesture. */}
             <button
-              aria-label={label}
+              data-vaul-no-drag
+              aria-label={t('submit.a11y.move_pin')}
               className="touch-target relative block cursor-grab focus-ring"
               type="button"
               onKeyDown={(event) => {
@@ -131,12 +144,7 @@ export function PinMap({ point, label, onMove, announce }: PinMapProps) {
                 nudge(step)
               }}
             >
-              <img
-                alt=""
-                height={art.height}
-                src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.svg)}`}
-                width={art.width}
-              />
+              <img alt="" height={art.height} src={art.src} width={art.width} />
             </button>
           </Marker>
         </ReactMapGL>
