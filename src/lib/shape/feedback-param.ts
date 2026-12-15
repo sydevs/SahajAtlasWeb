@@ -35,7 +35,7 @@ import { searchWithout } from './query'
  * remover cannot drift — the failure mode of a drift is silent in both directions: a banner that
  * never shows, or a parameter that rides along in every link the visitor copies afterwards.
  */
-export const FEEDBACK_PARAM = 'feedback'
+const FEEDBACK_PARAM = 'feedback'
 
 /**
  * The two answers the follow-up email can produce.
@@ -44,7 +44,7 @@ export const FEEDBACK_PARAM = 'feedback'
  * and a third spelling arriving from anywhere should read as "no answer" rather than as one of
  * these — see `feedbackAnswer`.
  */
-export const FEEDBACK_ANSWERS = ['confirmed', 'denied'] as const
+const FEEDBACK_ANSWERS = ['confirmed', 'denied'] as const
 
 export type FeedbackAnswer = (typeof FEEDBACK_ANSWERS)[number]
 

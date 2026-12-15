@@ -11,6 +11,7 @@ import { installBackend } from './backend'
 import storyI18n from './i18n'
 
 import Providers from '@/providers'
+import { DARK_SCHEME_QUERY, mediaMatches, watchMedia } from '@/config/responsive'
 import { applyTheme, useTheme } from '@/hooks/use-theme'
 import { BrandPaletteContext, NO_BRAND_PALETTE } from '@/config/theme/brand-palette'
 import { applyPalette, type PaletteRoles } from '@/config/theme/palette'
@@ -121,13 +122,11 @@ export const Provider: GlobalProvider = ({ children }) => {
 
   useEffect(() => {
     if (ladleTheme === ThemeState.Auto) {
-      const media = window.matchMedia('(prefers-color-scheme: dark)')
-      const sync = () => applyTheme(media.matches ? 'dark' : 'light')
+      const sync = () => applyTheme(mediaMatches(DARK_SCHEME_QUERY) ? 'dark' : 'light')
 
       sync()
-      media.addEventListener('change', sync)
 
-      return () => media.removeEventListener('change', sync)
+      return watchMedia(DARK_SCHEME_QUERY, sync)
     }
 
     applyTheme(ladleTheme === ThemeState.Dark ? 'dark' : 'light')

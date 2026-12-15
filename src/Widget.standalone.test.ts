@@ -367,6 +367,23 @@ const SHELL_PACKAGES = [
 ]
 
 /**
+ * The barrel's two `@chunkAnchor` re-exports, which nothing imports: each edge keeps rolldown
+ * merging its family into a chunk beside its callers'. Dropping the modal's put the standalone
+ * graph 1.2 KiB over budget; dropping the filters' added 0.7 KiB gzipped to every lazy view,
+ * which the tag hides from `pnpm knip` and `pnpm size` budgets no graph of (2026-12-14).
+ */
+describe('the organisms barrel', () => {
+  const barrel = read('components/organisms/index.ts')
+
+  it.each([
+    ['FilterMenus', './FilterMenus'],
+    ['ReportIssueModal', './ReportIssueForm'],
+  ])('still re-exports %s, which the chunk graph turns on', (name, from) => {
+    expect(barrel).toMatch(new RegExp(String.raw`export \{[^}]*\b${name}\b[^}]*\} from '${from}'`))
+  })
+})
+
+/**
  * What an entry downloads BEFORE it renders: its static value imports, all the way down.
  *
  * Rolldown places a module by which entries can reach it, not by which exports they use, so

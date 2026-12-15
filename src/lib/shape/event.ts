@@ -394,9 +394,9 @@ export type EventStatus =
   | 'ended' // one-off/course fully over (reachable via direct links only)
   | 'inactive' // `isInactive`: the flag, no schedule, or a class with no session left
 
-export type RegistrationState = 'open' | 'closed' | 'hidden'
+type RegistrationState = 'open' | 'closed' | 'hidden'
 
-export type EventActionId = 'directions' | 'website' | 'contact' | 'share'
+type EventActionId = 'directions' | 'website' | 'contact' | 'share'
 
 export type EventDisplay = {
   online: boolean

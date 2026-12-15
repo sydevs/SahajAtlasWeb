@@ -6,19 +6,22 @@ import z from 'zod'
 import { EventSlimSchema } from './event'
 import { RegionLevelSchema } from './region-ref'
 
-// Re-export the low-level refs so `@/types` consumers still reach them here.
-export { RegionLevelSchema, RegionRefSchema } from './region-ref'
+// Re-export what `@/types` consumers take from the low-level refs. `RegionLevelSchema` is not
+// among them — read it from `./region-ref`, as `event.ts` does.
+export { RegionRefSchema } from './region-ref'
 export type { RegionLevel, RegionRef } from './region-ref'
 
 // Shared geo primitives for derived view-models.
-export const BoundsSchema = z.tuple([z.number(), z.number(), z.number(), z.number()])
+const BoundsSchema = z.tuple([z.number(), z.number(), z.number(), z.number()])
+
 /** `[west, south, east, north]`, two-dimensional: what the camera fits. */
 export type Bounds = z.infer<typeof BoundsSchema>
 
 /** A place page's own extent, which the place search narrows to there (`searchAreaOf`). */
-export const SearchAreaSchema = z.object({ name: z.string(), bounds: BoundsSchema })
+const SearchAreaSchema = z.object({ name: z.string(), bounds: BoundsSchema })
+
 export type SearchArea = z.infer<typeof SearchAreaSchema>
-export const PositionSchema = z.tuple([z.number(), z.number()])
+const PositionSchema = z.tuple([z.number(), z.number()])
 
 const RingSchema = z.array(PositionSchema)
 

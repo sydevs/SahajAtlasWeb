@@ -99,7 +99,8 @@ const svg = (width: number, height: number, body: string, ratio: number, size = 
 // edge. The last of it falls under the tip, where the pin meets the map
 // anyway.
 /** The teardrop pin's art width, in its own units. */
-export const PIN_WIDTH = 34
+const PIN_WIDTH = 34
+
 /** How large a pin shows, relative to its art: `PIN_WIDTH × PIN_SIZE` CSS px wide. */
 export const PIN_SIZE = 0.85
 

@@ -86,7 +86,7 @@ export const LIVE_PREVIEW_SCOPE_PARAM = 'scope'
  * picker and the map repaints, with no save. It keeps navigation and the drawers usable, which
  * is what lets them open a class and see the selected colour.
  */
-export type LivePreviewScope = 'clients' | 'sy-atlas-translations'
+type LivePreviewScope = 'clients' | 'sy-atlas-translations'
 
 /**
  * What `applyRequestContext` (`config/api/client.ts`) calls last, for context that graph is

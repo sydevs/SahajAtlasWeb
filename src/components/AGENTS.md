@@ -41,7 +41,8 @@ lists the set, and the FormField story's "Form atoms" section shows it.
   every CSS chunk to `src/styles/sheet.ts`, and each entry adopts it into the root that
   owns it — the embed's shadow root, or the standalone shell's document (#236). Do not rely on a
   separate stylesheet `<link>`, and do not append a `<style>` to `document.head`: a
-  document sheet cannot reach into the shadow root.
+  document sheet cannot reach into the shadow root. Lint refuses `document.head` outside its
+  owners (`eslint.config.js`).
 
 **The CSS-scoping invariant is "the element a rule PAINTS is inside the widget," not
 "the selector string starts with the scope prefix."** The minifier runs after scoping
@@ -508,7 +509,7 @@ this table or the folklore it fixes. On the frame itself both are deliberate, an
   "Eager-shell exception", says which modules and why, and `Widget.standalone.test.ts`
   fails on a barrel import there.
 - **Explicit named exports — no `export *`.** Every component and tier barrel lists
-  exactly what it surfaces: the primary component(s) plus the `<Name>Props` type.
+  exactly what a caller outside the folder imports.
   Keep single-use internals (private modals, row primitives, helper sub-cards)
   module-private. See the export rules in `DESIGN_SYSTEM.md`.
 - **Atoms stay primitive.** Put pure domain helpers (e.g. `isSoon`) in `src/lib/`,

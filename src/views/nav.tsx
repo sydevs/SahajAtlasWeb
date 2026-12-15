@@ -85,7 +85,7 @@ export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
  * The X: the way out of a panel that covers a view rather than replacing it — the filters over
  * the calendar, and the add-a-class flow, whose listing stays live behind its step panel.
  */
-export function CloseButton() {
+function CloseButton() {
   // This renders inside the error/loading chrome, where a suspend would escape the
   // boundary and blank the widget instead of showing the failure. `useTranslation()`
   // cannot suspend: the English snapshot is bundled, and i18next initialises

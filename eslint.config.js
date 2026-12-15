@@ -65,13 +65,51 @@ const SOURCE_WALK = ['node:fs', 'fs'].map((name) => ({
 // One owner per package or platform API: a call site imports the owner, never what it wraps.
 // `docs/stack.md` lists the jobs; a row here is one a linter can hold. An owner is a file, or a
 // directory as `dir/**`.
+//
+// A row carrying `dir` holds for that directory alone — what it may not import, whoever owns the
+// package. A file's block carries its directory's rows as well as its own.
 const TAILWIND_VARIANTS = {
   group: ['tailwind-variants', 'tailwind-variants/*', 'tailwind-merge'],
   message:
     'Import tv from @/styles/tv: the package entry ships a second merge engine, and bare lite merges nothing.',
 }
 
+const MEDIA_QUERY = 'A media query is read through @/config/responsive (docs/stack.md).'
+const ON_SCREEN_TIME = 'A date or time on screen is formatted through @/lib/time (docs/stack.md).'
+const ON_SCREEN_DISTANCE =
+  'A distance on screen is formatted through @/lib/distance (docs/stack.md).'
+
 const OWNED = [
+  {
+    rule: 'imports',
+    dir: 'src/lib/**',
+    entry: {
+      group: ['react', 'react-dom', 'react-dom/*', 'react-i18next', 'i18next'],
+      message: 'src/lib/ is pure domain helpers: no React, no i18n. A hook goes in src/hooks/.',
+    },
+    owners: [],
+  },
+  {
+    rule: 'imports',
+    dir: 'src/components/atoms/**',
+    entry: {
+      group: ['react-i18next', '@tanstack/react-query'],
+      message: 'An atom renders from its props: copy and data arrive as props (DESIGN_SYSTEM.md).',
+    },
+    owners: [],
+  },
+  {
+    rule: 'imports',
+    dir: 'src/components/atoms/**',
+    entry: {
+      group: ['react-router', 'react-router/*', '@/config/store'],
+      message:
+        'An atom takes a route or stored state as props, or composes the Link atom (DESIGN_SYSTEM.md).',
+    },
+    // The Link atom IS the anchor: it reads the location it marks current, and records the
+    // camera the route leaves behind.
+    owners: ['src/components/atoms/Link/Link.tsx'],
+  },
   { rule: 'imports', entry: TAILWIND_VARIANTS, owners: ['src/styles/tv.ts'] },
   {
     rule: 'imports',
@@ -107,8 +145,11 @@ const OWNED = [
     },
     owners: [
       'src/components/atoms/**',
-      // shortcut: both build a bespoke dialog on Radix's primitive — fold them into the Modal atom.
+      // A lightbox over a photo shares no part of Modal's skin: no card, no header, its own
+      // focus target and a close control drawn to read over an arbitrary image.
       'src/components/molecules/ImageGallery/ImageGallery.tsx',
+      // The expanded map's dialog publishes itself as the app's portal target and needs
+      // `contain: layout`, which the generic Modal must never carry (src/components/AGENTS.md).
       'src/views/InlineEmbedView/InlineEmbedView.tsx',
     ],
   },
@@ -120,9 +161,47 @@ const OWNED = [
     },
     owners: [
       'src/hooks/use-popover.ts',
+      // usePopover shares the behaviour, not the markup, so each surface renders its own
+      // portal and focus manager. Both already take their geometry from the hook.
       'src/components/atoms/Dropdown/Dropdown.tsx',
       'src/components/molecules/ShareContent/ShareContent.tsx',
     ],
+  },
+  {
+    rule: 'globals',
+    entry: { name: 'matchMedia', message: MEDIA_QUERY },
+    owners: ['src/config/responsive.ts'],
+  },
+  // ⚠ No `object`: the property form is what reaches `win.matchMedia`, the spelling a frame's own
+  // window takes, which an `object: 'window'` entry would miss.
+  {
+    rule: 'properties',
+    entry: { property: 'matchMedia', message: MEDIA_QUERY },
+    owners: ['src/config/responsive.ts'],
+  },
+  ...['DateTimeFormat', 'RelativeTimeFormat'].map((property) => ({
+    rule: 'properties',
+    entry: { object: 'Intl', property, message: ON_SCREEN_TIME },
+    owners: ['src/lib/time.ts'],
+  })),
+  {
+    rule: 'properties',
+    entry: { object: 'Intl', property: 'NumberFormat', message: ON_SCREEN_DISTANCE },
+    // `formatDistance` owns a distance, and its unit style is an `Intl.NumberFormat`.
+    owners: ['src/lib/time.ts', 'src/lib/distance.ts'],
+  },
+  {
+    rule: 'properties',
+    entry: {
+      object: 'document',
+      property: 'head',
+      message:
+        'The widget adopts its styles into its own root through styles/sheet.ts (src/components/AGENTS.md).',
+    },
+    // The `@font-face` sheet, which is document-global: a family registered inside the shadow
+    // root is not resolvable by the rules the host's document holds. And the classic bridge's
+    // module script, which is what later adopts the styles into the widget's own root.
+    owners: ['src/styles/fonts.ts', 'src/loader/bridge.ts'],
   },
   {
     rule: 'imports',
@@ -189,10 +268,7 @@ const OWNED = [
   },
   ...['toLocaleDateString', 'toLocaleTimeString'].map((property) => ({
     rule: 'properties',
-    entry: {
-      property,
-      message: 'A date or time on screen is formatted through @/lib/time (docs/stack.md).',
-    },
+    entry: { property, message: ON_SCREEN_TIME },
     owners: [],
   })),
 ]
@@ -202,27 +278,11 @@ const SHIPPED = {
   ignores: ['**/*.{test,spec,stories}.{ts,tsx}', 'src/test-support/**', 'src/mocks/**'],
 }
 
-// What a directory may not import, whoever owns the package. A file's block carries its layer's.
-const LAYERS = [
-  {
-    dir: 'src/lib/**',
-    entry: {
-      group: ['react', 'react-dom', 'react-dom/*', 'react-i18next', 'i18next'],
-      message: 'src/lib/ is pure domain helpers: no React, no i18n. A hook goes in src/hooks/.',
-    },
-  },
-  {
-    dir: 'src/components/atoms/**',
-    entry: {
-      group: ['react-i18next', '@tanstack/react-query'],
-      message: 'An atom renders from its props: copy and data arrive as props (DESIGN_SYSTEM.md).',
-    },
-  },
-]
-
 // Kept alike by hand in SahajAtlasWeb, WeMeditateWeb and SahajCloud: change all three.
 const owns = (owner, file) =>
   owner === file || (owner.endsWith('/**') && file?.startsWith(owner.slice(0, -2)))
+
+const ownedBy = (owners, file) => owners.some((glob) => owns(glob, file))
 
 // ⚠ Flat config REPLACES a rule's options per block, so every block restates each ban on its
 // files: `base`, then the `OWNED` rows `file` does not own. A severity with no options KEEPS
@@ -231,9 +291,9 @@ const owns = (owner, file) =>
 const ownedRules = (file, base = {}) => {
   const live = (rule) => [
     ...(base[rule] ?? []),
-    ...OWNED.filter((o) => o.rule === rule && !o.owners.some((glob) => owns(glob, file))).map(
-      ({ entry }) => entry,
-    ),
+    ...OWNED.filter(
+      (o) => o.rule === rule && (!o.dir || owns(o.dir, file)) && !ownedBy(o.owners, file),
+    ).map(({ entry }) => entry),
   ]
   const list = (entries) => (entries.length ? ['error', ...entries] : 'off')
   const imports = live('imports')
@@ -246,17 +306,11 @@ const ownedRules = (file, base = {}) => {
   }
 }
 
-const shipped = (file) =>
-  ownedRules(file, {
-    imports: [
-      ...SOURCE_WALK,
-      ...LAYERS.filter(({ dir }) => owns(dir, file)).map(({ entry }) => entry),
-    ],
-  })
+const shipped = (file) => ownedRules(file, { imports: SOURCE_WALK })
 
 // A directory's block comes before a file's, so a file inside an owning directory keeps both.
 const OWNER_BLOCKS = [
-  ...new Set([...LAYERS.map(({ dir }) => dir), ...OWNED.flatMap(({ owners }) => owners)]),
+  ...new Set(OWNED.flatMap(({ dir, owners }) => (dir ? [dir, ...owners] : owners))),
 ]
   .sort((a, b) => b.endsWith('/**') - a.endsWith('/**'))
   .map((owner) => ({ files: [owner], ignores: SHIPPED.ignores, rules: shipped(owner) }))

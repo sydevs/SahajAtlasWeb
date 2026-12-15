@@ -15,7 +15,7 @@ import { isWebUrl } from '@/lib/url'
 
 /** What a step refuses to move on from, and which step a submit would be refused at. */
 
-export type ListingField =
+type ListingField =
   | 'address'
   | 'city'
   | 'onlineUrl'

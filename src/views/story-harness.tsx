@@ -128,7 +128,7 @@ function SeedPath({ path, children }: { path: string; children: ReactNode }) {
  * query. It is passed as `children`, rather than through a prop of its own, so the
  * harness keeps ONE slot for "what renders inside the boundary".
  */
-export function Thrower({ error }: { error: unknown }): never {
+function Thrower({ error }: { error: unknown }): never {
   throw error
 }
 
@@ -137,7 +137,7 @@ export function Thrower({ error }: { error: unknown }): never {
  * values are the REAL thrown fixtures, so a story exercises `classifyError`, rather
  * than asserting a kind it was handed.
  */
-export const STORY_ERRORS = {
+const STORY_ERRORS = {
   'Not found · place': mockNotFound.region,
   'Not found · event': mockNotFound.event,
   Offline: mockErrors.offline,
@@ -175,7 +175,7 @@ export const EMPTY_FILTERED = 'Empty · filtered'
  * The view still waiting on its data: the drawer's Suspense fallback, the chrome a view keeps
  * while it loads. Every view reaches it, so it sits beside "render normally" on every story.
  */
-export const LOADING = 'Loading'
+const LOADING = 'Loading'
 
 export type StoryFallbackArg =
   StoryErrorKey | typeof NO_ERROR | typeof EMPTY | typeof EMPTY_FILTERED | typeof LOADING

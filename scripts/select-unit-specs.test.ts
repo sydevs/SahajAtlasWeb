@@ -92,6 +92,14 @@ describe('isLaneSource', () => {
     expect(isLaneSource('patches/@radix-ui__react-focus-scope@1.3.4.patch')).toBe(true)
     expect(isLaneSource('patches/notes.md')).toBe(false)
   })
+
+  // The lint config sits in no lane directory, so the spec written to guard it ran per edit
+  // nowhere until it was listed. The root is not swept, so each such file is named.
+  it('covers the lint config, and no other root file', () => {
+    expect(isLaneSource('eslint.config.js')).toBe(true)
+    expect(isLaneSource('vite.config.ts')).toBe(false)
+    expect(isLaneSource('package.json')).toBe(false)
+  })
 })
 
 describe('resolveSpecifier', () => {
@@ -255,6 +263,12 @@ describe('this repository', () => {
     ['postcss-scope-widget.mjs', 'assert-css-scoped.test.ts'],
   ])('selects, for an edit to the build script %s, the spec %s', (script, spec) => {
     expect(selectSpecs(`scripts/${script}`, ROOT)).toContain(`scripts/${spec}`)
+  })
+
+  // Same coupling one directory up, where it had no gate: the lint config exports no module a
+  // spec can import, so the spec that drives ESLint over it reaches it by naming its path.
+  it('selects, for an edit to the lint config, the spec that drives ESLint over it', () => {
+    expect(selectSpecs('eslint.config.js', ROOT)).toContain('scripts/eslint-config.test.ts')
   })
 
   it('looks where the lane collects, so a spec outside those directories fails here', () => {

@@ -4,4 +4,3 @@
 // presentational list — from its story, for example — does not add the api
 // and i18n graph.
 export { DynamicEventsList } from './DynamicEventsList'
-export type { DynamicEventsListProps } from './DynamicEventsList'
