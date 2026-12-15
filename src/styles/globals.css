@@ -144,6 +144,10 @@
      moves where a widget running to the window's edge goes from 16px of side spacing to
      `--spacing-gutter` — spacing `docs/embedding.md` states to hosts. */
   --container-sy-cols: 728px;
+  /* The second step of that same grid: from here the widget is as wide as a desktop's content
+     column, and the columns' gap doubles. Its own name rather than `--container-5xl`, so retuning
+     that shared scale for a page's max-width cannot move the gap with it. */
+  --container-sy-wide-cols: 1024px;
   /* Where a page asks for the filters on the side (`filters=panel`), the width from which the
      inline map is wide enough to hold them open on its right: about 550px of map at the crossing,
      260px of it left in view. A 1020px content column, a common theme's, clears it. */
