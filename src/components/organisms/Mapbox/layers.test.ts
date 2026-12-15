@@ -154,7 +154,7 @@ describe('the area marker layers', () => {
 
   it('draws the ring in the selected pin colour, its edge too, branded or by default', () => {
     for (const palette of [{}, { primary: MAROON, contrast: MAROON }]) {
-      const selected = markerColors(palette)[MARKER_IDS.selectedPin].fill
+      const selected = markerColors(palette).contrast.pin.fill
       const paint = paintOf(selectedRingLayer(palette))
 
       expect(paint['circle-color']).toBe(selected)
@@ -229,7 +229,7 @@ describe('clusterLayer', () => {
     expect(clusterLayer({}).layout).toMatchObject({ 'text-size': 12 })
 
     for (const primary of [undefined, MAROON, '#ffff00', '#3a7bd5', '#5e98ba', '#fffdfa']) {
-      const { fill } = markerColors({ primary })[MARKER_IDS.cluster]
+      const { fill } = markerColors({ primary }).primary.bubble
       const label = paintOf(clusterLayer({ primary }))['text-color'] as string
 
       expect(colord(fill).contrast(label)).toBeGreaterThanOrEqual(4.5)

@@ -140,8 +140,8 @@ export function PinMap({ point, onMove }: PinMapProps) {
                 nudge(step)
               }}
             >
-              {/* Selected, since the atlas map highlights this same place in that colour. */}
-              <MapMarker icon="move" shape="pin" size={MOVABLE_PIN_SIZE} state="selected" />
+              {/* The contrast colour, since the atlas map highlights this same place in it. */}
+              <MapMarker color="contrast" icon="move" shape="pin" size={MOVABLE_PIN_SIZE} />
             </button>
           </Marker>
         </ReactMapGL>

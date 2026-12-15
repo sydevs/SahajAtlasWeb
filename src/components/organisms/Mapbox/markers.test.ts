@@ -80,10 +80,8 @@ describe('markerColors', () => {
     // The light-mode ramp in both modes: the dark basemap is washed out, so a
     // solid lifted for the dark panel would wash out on it too.
     expect(markerColors({ primary: MAROON, contrast: '#1E6C71' })).toEqual({
-      [MARKER_IDS.pin]: { fill: '#521430' },
-      [MARKER_IDS.selectedPin]: { fill: '#1e6b71' },
-      [MARKER_IDS.cluster]: { fill: '#390e22', ring: '#c44f84' },
-      [MARKER_IDS.selectedCluster]: { fill: '#185459', ring: '#71c6cc' },
+      primary: { pin: { fill: '#521430' }, bubble: { fill: '#390e22', ring: '#c44f84' } },
+      contrast: { pin: { fill: '#1e6b71' }, bubble: { fill: '#185459', ring: '#71c6cc' } },
     })
   })
 
@@ -92,14 +90,14 @@ describe('markerColors', () => {
     // whatever a service entered.
     const colors = markerColors({ primary: MAROON, contrast: MAROON })
 
-    expect(colors[MARKER_IDS.selectedPin].fill).not.toBe(colors[MARKER_IDS.pin].fill)
+    expect(colors.contrast.pin.fill).not.toBe(colors.primary.pin.fill)
   })
 
   it('keeps three near-white brands apart on either basemap', () => {
     // The palette that prompted `MARKER_MODE`: on the dark palette all three
     // rendered near-white, and the pins could not be told apart.
     const fills = ['#fffdfa', '#fafcff', '#fff7f5'].map(
-      (primary) => markerColors({ primary })[MARKER_IDS.pin].fill,
+      (primary) => markerColors({ primary }).primary.pin.fill,
     )
 
     expect(new Set(fills).size).toBe(3)
@@ -109,13 +107,12 @@ describe('markerColors', () => {
   it('falls back per role, not per palette', () => {
     const colors = markerColors({ primary: MAROON })
 
-    expect(colors[MARKER_IDS.pin]).toEqual({ fill: '#521430' })
-    expect(colors[MARKER_IDS.cluster]).toEqual({ fill: '#390e22', ring: '#c44f84' })
+    expect(colors.primary).toEqual({
+      pin: { fill: '#521430' },
+      bubble: { fill: '#390e22', ring: '#c44f84' },
+    })
     // A tenant that configured `color1` alone keeps the default selected accent.
-    expect(colors[MARKER_IDS.selectedPin]).toEqual(DEFAULT_MARKER_COLORS[MARKER_IDS.selectedPin])
-    expect(colors[MARKER_IDS.selectedCluster]).toEqual(
-      DEFAULT_MARKER_COLORS[MARKER_IDS.selectedCluster],
-    )
+    expect(colors.contrast).toEqual(DEFAULT_MARKER_COLORS.contrast)
   })
 })
 

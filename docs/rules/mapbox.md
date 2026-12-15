@@ -52,10 +52,11 @@ status, and only one of the two ways a class comes to have no real place.
   cannot silently drop a marker. A new marker needs an id in `MARKER_IDS` (all `sy-`-prefixed so
   they cannot collide with a style sprite), its colours in `markerColors`, and a row in
   `MARKER_SPECS` — never a bare sprite name.
-- **`markerImage` is the one place a marker is drawn**: a shape (`pin`, `bubble`), the icon it
-  carries, selected or not, and a size. The atlas map registers its answers as images, since a
-  clustered Mapbox layer draws nothing else; `MapMarker` shows the same ones as an element, for
-  `PinMap` and the stories. Never put a `MapMarker` per class on the atlas map: each is a DOM node
+- **`markerImage` is the one place a marker is drawn**: a shape (`pin`, `bubble`), the Lucide
+  icon it carries, a brand colour (`primary`, or `contrast` for a highlight) and a size. These say
+  how a marker looks; `MARKER_SPECS` says which look means what. The atlas map registers its
+  answers as images, since a clustered Mapbox layer draws nothing else; `MapMarker` shows the same
+  ones as an element, for `PinMap` and the stories. Never put a `MapMarker` per class on the atlas map: each is a DOM node
   Mapbox moves on every frame, and none of them clusters.
 - Registration hangs off Mapbox's **`styleimagemissing`** event (`registerMarkerImages`, one
   `useEffect` in `Map.tsx`). That event re-fires after every style load, so the one subscription

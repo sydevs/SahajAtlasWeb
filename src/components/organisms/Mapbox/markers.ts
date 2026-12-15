@@ -108,36 +108,35 @@ const PIN_SIZE = 0.85
 // The disc is opaque, so a pale feature underneath cannot thin what it carries.
 const BUBBLE_WIDTH = 38
 
-// An area marker is the cluster's bubble, smaller, so it never reads as a cluster. Selected it
-// draws at full size, and its layer scales it up further (`MARKER_HIGHLIGHT`).
-const AREA_SIZE = 0.8
+// A bubble with an icon is smaller than a cluster's, so it never reads as one. A selected area
+// marker draws at full size, and its layer scales it up further (`MARKER_HIGHLIGHT`).
+const ICON_BUBBLE_SIZE = 0.8
 // A glyph is always white, a graphic needing WCAG's 3:1, so a fill too light for it is darkened
 // to carry it. ⚠ The ladder's bubble fills all reach 3:1 today (`markers.test.ts` holds that for
 // pale brands too), so there this guards a palette change rather than changing any fill now.
 const GLYPH_CONTRAST = 3
 
-// Lucide's own paths (ISC), stroked as the interface draws them.
+// Lucide's own paths (ISC) under Lucide's own names, stroked as the interface draws them. ⚠ As
+// text, since Mapbox takes an image and never a React icon. `MARKER_SPECS` says what each means.
 const MARKER_ICONS = {
-  // `monitor`: a class you join from a screen.
-  online:
+  monitor:
     '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
-  // `moon`: a class with no real place — resting, meeting only on request, or at a street
-  // that names no place, which the map treats alike.
-  approximate: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
-  // `move`: a pin the visitor can drag (`PinMap`).
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   move: '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>',
 } as const
 
 type MarkerIcon = keyof typeof MARKER_ICONS
 
-/** Every marker is one of two shapes, what it carries, and whether it is the highlighted one. */
+/** The brand colour a marker takes. The map draws a highlighted one in `contrast`. */
+type MarkerColor = 'primary' | 'contrast'
+
 export type MarkerSpec = {
   /** `pin` has its tip on the point; `bubble` is centred on it. */
   shape: 'pin' | 'bubble'
   /** Absent, a pin carries its dot, and a bubble nothing: its count is text, not art. */
   icon?: MarkerIcon
-  selected?: boolean
-  /** How large it shows relative to its art. Each kind has its own default. */
+  color?: MarkerColor
+  /** How large it shows relative to its art. Each shape has its own default. */
   size?: number
 }
 
@@ -158,7 +157,7 @@ const glyph = (icon: MarkerIcon, place: string) =>
  * which can draw nothing but an image, and `MapMarker` shows the same ones in an `<img>`.
  */
 export function markerImage(
-  { shape, icon, selected = false, size }: MarkerSpec,
+  { shape, icon, color = 'primary', size }: MarkerSpec,
   colors: MarkerColors,
   mode: ThemeMode,
   ratio: number,
@@ -166,7 +165,7 @@ export function markerImage(
   const legible = (fill: string) => (icon ? darkenForWhite(fill, GLYPH_CONTRAST) : fill)
 
   if (shape === 'pin') {
-    const { fill } = colors[selected ? MARKER_IDS.selectedPin : MARKER_IDS.pin]
+    const { fill } = colors[color].pin
 
     return svg(
       PIN_WIDTH,
@@ -183,7 +182,7 @@ export function markerImage(
     )
   }
 
-  const { fill, ring } = colors[selected ? MARKER_IDS.selectedCluster : MARKER_IDS.cluster]
+  const { fill, ring } = colors[color].bubble
 
   return svg(
     BUBBLE_WIDTH,
@@ -191,7 +190,7 @@ export function markerImage(
     `<circle cx="19" cy="19" r="19" fill="${ring}" fill-opacity="${RING_OPACITY}"/>
   <circle cx="19" cy="19" r="13.8" fill="${legible(fill)}"/>${icon ? `\n  ${glyph(icon, 'translate(10 10) scale(0.75)')}` : ''}`,
     ratio,
-    size ?? (icon && !selected ? AREA_SIZE : 1),
+    size ?? (icon ? ICON_BUBBLE_SIZE : 1),
   )
 }
 
@@ -214,13 +213,21 @@ export const MARKER_IDS = {
 
 const MARKER_SPECS: Record<(typeof MARKER_IDS)[keyof typeof MARKER_IDS], MarkerSpec> = {
   [MARKER_IDS.pin]: { shape: 'pin' },
-  [MARKER_IDS.selectedPin]: { shape: 'pin', selected: true },
+  [MARKER_IDS.selectedPin]: { shape: 'pin', color: 'contrast' },
   [MARKER_IDS.cluster]: { shape: 'bubble' },
-  [MARKER_IDS.selectedCluster]: { shape: 'bubble', selected: true },
-  [MARKER_IDS.onlineArea]: { shape: 'bubble', icon: 'online' },
-  [MARKER_IDS.selectedOnlineArea]: { shape: 'bubble', icon: 'online', selected: true },
-  [MARKER_IDS.approximateArea]: { shape: 'bubble', icon: 'approximate' },
-  [MARKER_IDS.selectedApproximateArea]: { shape: 'bubble', icon: 'approximate', selected: true },
+  [MARKER_IDS.selectedCluster]: { shape: 'bubble', color: 'contrast' },
+  // A class you join from a screen.
+  [MARKER_IDS.onlineArea]: { shape: 'bubble', icon: 'monitor' },
+  [MARKER_IDS.selectedOnlineArea]: { shape: 'bubble', icon: 'monitor', color: 'contrast', size: 1 },
+  // A class with no real place — resting, meeting only on request, or at a street that names no
+  // place, which the map treats alike.
+  [MARKER_IDS.approximateArea]: { shape: 'bubble', icon: 'moon' },
+  [MARKER_IDS.selectedApproximateArea]: {
+    shape: 'bubble',
+    icon: 'moon',
+    color: 'contrast',
+    size: 1,
+  },
 }
 
 /** A pin's fill. Its edge is the basemap's (`MARKER_OUTLINE`), not a brand colour. */
@@ -228,12 +235,7 @@ type PinColors = { fill: string }
 /** A bubble's two colors: the disc, and the translucent ring around it. */
 type BubbleColors = { fill: string; ring: string }
 
-export type MarkerColors = Readonly<{
-  [MARKER_IDS.pin]: PinColors
-  [MARKER_IDS.selectedPin]: PinColors
-  [MARKER_IDS.cluster]: BubbleColors
-  [MARKER_IDS.selectedCluster]: BubbleColors
-}>
+export type MarkerColors = Readonly<Record<MarkerColor, { pin: PinColors; bubble: BubbleColors }>>
 
 // Through `buildPalette`, not `buildScale`, so the selected pair carries
 // `selected-distinct` — the check that keeps it from matching every pin around it.
@@ -243,7 +245,7 @@ export type MarkerColors = Readonly<{
 // count: white at 4.7:1 on the default green, where the solid would give 3.5:1.
 function deriveMarkerColors(primarySeed: string, contrastSeed: string): MarkerColors {
   const built = buildPalette({ primary: primarySeed, contrast: contrastSeed }, MARKER_MODE)
-  const pair = (role: 'primary' | 'contrast'): [PinColors, BubbleColors] => {
+  const pair = (role: MarkerColor) => {
     // Both seeds are usable (`seedOrDefault`), so `buildPalette` built both roles.
     const { scale } = built[role]!
     const fill = scaleHex(scale, SOLID_STEP)
@@ -251,17 +253,10 @@ function deriveMarkerColors(primarySeed: string, contrastSeed: string): MarkerCo
     // it stays pale. The cap keeps a light fill's ring a colour rather than white.
     const ring = shiftHex(fill, { lightness: 34, saturation: -11, maxLightness: 82 })
 
-    return [{ fill }, { fill: scaleHex(scale, HOVER_STEP), ring }]
+    return { pin: { fill }, bubble: { fill: scaleHex(scale, HOVER_STEP), ring } }
   }
-  const [pin, cluster] = pair('primary')
-  const [selectedPin, selectedCluster] = pair('contrast')
 
-  return {
-    [MARKER_IDS.pin]: pin,
-    [MARKER_IDS.selectedPin]: selectedPin,
-    [MARKER_IDS.cluster]: cluster,
-    [MARKER_IDS.selectedCluster]: selectedCluster,
-  }
+  return { primary: pair('primary'), contrast: pair('contrast') }
 }
 
 /** What an embed with no tenant seed renders: `DEFAULT_SEEDS`, by a tenant's own rules. */

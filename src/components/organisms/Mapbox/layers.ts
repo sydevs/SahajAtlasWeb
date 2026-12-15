@@ -79,7 +79,7 @@ export const clusterLayer = (palette: PaletteRoles): Props => ({
     'text-size': 12,
   },
   paint: {
-    'text-color': readableOn(markerColors(palette)[MARKER_IDS.cluster].fill),
+    'text-color': readableOn(markerColors(palette).primary.bubble.fill),
   },
 })
 
@@ -234,7 +234,7 @@ export const selectedRingLayer = (palette: PaletteRoles): Props => ({
   id: LAYER_IDS.selectedRing,
   type: 'circle',
   source: 'selection-ring',
-  paint: ringPaint(markerColors(palette)[MARKER_IDS.selectedPin].fill, 0.2),
+  paint: ringPaint(markerColors(palette).contrast.pin.fill, 0.2),
 })
 
 // This is the card-hover highlight (issue #44). It reuses the selected
