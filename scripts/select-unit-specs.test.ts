@@ -89,7 +89,7 @@ describe('isLaneSource', () => {
 
   it('covers a dependency patch, which no spec imports', () => {
     expect(isLaneSource('patches/vaul@1.1.2.patch')).toBe(true)
-    expect(isLaneSource('patches/@radix-ui__react-focus-scope@1.3.1.patch')).toBe(true)
+    expect(isLaneSource('patches/@radix-ui__react-focus-scope@1.3.4.patch')).toBe(true)
     expect(isLaneSource('patches/notes.md')).toBe(false)
   })
 })

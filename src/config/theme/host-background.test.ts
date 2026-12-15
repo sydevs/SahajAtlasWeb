@@ -4,11 +4,9 @@ import { cssRgb, over, readColor } from './host-background'
 
 describe('readColor', () => {
   // Every form `getComputedStyle` writes a background colour in, `oklch()` included: Tailwind 4
-  // writes every colour as one.
-  // ⚠ `lab()` is read by colord's lab plugin, which `palette.ts` extends process-wide — so this
-  // row answers for a plugin no module here imports, and would go back to `null` if that extend
-  // moved. The two `oklch()` rows are re-measured values, not carried ones: `plugins/oklch.js`
-  // differs between colord releases.
+  // writes every colour as one. ⚠ Each expected triple is re-measured against the installed
+  // colord, never carried forward: `plugins/oklch.js` and `plugins/lab.js` both move between
+  // releases, and `lab()` answered `null` until 2.14.1.
   it.each([
     ['rgb(1, 2, 3)', [1, 2, 3, 1]],
     ['rgba(1, 2, 3, 0.5)', [1, 2, 3, 0.5]],

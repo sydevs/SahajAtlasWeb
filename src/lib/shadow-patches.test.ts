@@ -55,9 +55,14 @@ const PATCHES: Record<string, Patch> = {
     ],
     gone: [],
   },
-  // ⚠ `aria-hidden` is where this patch lived until @radix-ui/react-dialog 1.3.4 and
-  // react-select 2.4.4 dropped that dependency for a fork vendored here. The fork carries
-  // every defect below, so the patch followed the code rather than the package name.
+  // ⚠ This patch was keyed to `aria-hidden` until Radix vendored a fork of it here; the fork
+  // carries every defect below. A patch follows the CODE, not the package name.
+  // ⚠ The fork also added `notifyExcludedElementMounted`/`Unmounting`, which dispatch
+  // `composed: true` events and read `event.target` — so inside a shadow root they retarget to
+  // the host, and the handler would hide the widget with the modal still open. Nothing calls
+  // them yet; a Radix release that does needs this patch extended before it lands.
+  // shortcut: the aria-live exemption is collected from the FIRST target's root only, which the
+  // fork's `Set` signature makes reachable; widen it once a caller passes targets in two roots.
   [RADIX_UTILS]: {
     patch: 'patches/@radix-ui__utils@0.0.5.patch',
     files: ['dist/aria-hidden.js', 'dist/aria-hidden.mjs'],

@@ -383,6 +383,14 @@ Where our own code can reach the failure it fixes it itself, as `Mapbox/geocoder
   dropped that dependency for a fork of it vendored in `@radix-ui/utils` — same four defects,
   new address. `aria-hidden` then had no consumer in the runtime graph, while the patch kept
   applying and every pin kept passing. A patch follows the CODE, not the package name.
+  ⚠ **The fork carries a fifth defect the patch does not yet fix**, because nothing calls it:
+  `notifyExcludedElementMounted` and `notifyExcludedElementUnmounting` dispatch `composed: true`
+  events whose `event.target` retargets to the shadow host, so the unmount handler would hide the
+  widget with the modal still open. A Radix release that starts calling either arms it.
+  ⚠ **Unlike focus-scope, `@radix-ui/utils` carries no `pnpm.overrides` pin**, deliberately: an
+  override would force a consumer that pinned a newer fork onto our patched 0.0.5 without the
+  patch having been re-cut against it. A second copy instead reds
+  `shadow-patches.test.ts`'s consumer pin and reaches a person.
 
 `src/lib/shadow-patches.test.ts` drives both through a real root in jsdom. ⚠ **The
 `focusout` half has no behavioural spec and the file says why**: its symptom needs the
