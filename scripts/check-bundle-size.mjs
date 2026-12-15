@@ -668,13 +668,18 @@ function main() {
   const under = graphs.filter((g) => g.under && !g.stale)
   const moved = (list) =>
     list.map((g) => `${g.name} was measured at ${g.gapChunks}, emits ${g.chunks}`).join('; ')
-  // Each graph carries its own budget: two graphs can fail against different ones.
-  // A remedy naming `BUDGET_KIB` is wrong for a graph bounded by another graph, so the clause
-  // saying so prints only where such a graph is among the ones failing.
-  const injected = (list) => list.some((g) => BUDGET_KIB[g.name] === undefined)
+  // A remedy naming `BUDGET_KIB` is wrong for a graph bounded by another graph (#682), so each
+  // message carries the clause beside the graph it applies to.
+  const borrowed = (g) =>
+    BUDGET_KIB[g.name] === undefined
+      ? " (the embed graph's shipped size — nothing to raise or lower)"
+      : ''
   const name = (list) =>
     list
-      .map((g) => `${g.name} ships ${g.shipped.toFixed(1)} of ${g.budget.toFixed(1)} KiB`)
+      .map(
+        (g) =>
+          `${g.name} ships ${g.shipped.toFixed(1)} of ${g.budget.toFixed(1)} KiB${borrowed(g)}`,
+      )
       .join('; ')
 
   if (stale.length) {
@@ -713,11 +718,7 @@ function main() {
       `Bundle size over budget: ${name(over)}. Either reduce the eager payload, or — if ` +
         'the growth is intended and justified — raise BUDGET_KIB in ' +
         'scripts/check-bundle-size.mjs in the same commit, with the reason in the commit ' +
-        'message.' +
-        (injected(over)
-          ? " The standalone graph has no entry there: its budget IS the embed graph's " +
-            'shipped size, so it is reduced rather than raised.'
-          : ''),
+        'message.',
     )
     process.exit(1)
   }
@@ -733,11 +734,7 @@ function main() {
       `Bundle size is far UNDER budget: ${name(under)}. ` +
         'If the payload really shrank, lower BUDGET_KIB in scripts/check-bundle-size.mjs ' +
         'to match — a budget this loose stops detecting anything. If it did not, the ' +
-        'import walker has stopped seeing part of the graph and these numbers are wrong.' +
-        (injected(under)
-          ? " For the standalone graph, whose budget is the embed graph's shipped size, only " +
-            'the second reading is available: it has no constant to lower.'
-          : ''),
+        'import walker has stopped seeing part of the graph and these numbers are wrong.',
     )
     process.exit(1)
   }
