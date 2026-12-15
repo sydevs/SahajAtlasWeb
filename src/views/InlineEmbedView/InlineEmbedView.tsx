@@ -494,6 +494,7 @@ export function InlineColumns({
         // Its top stops below the host's header when "Show map" scrolls the page back to it.
         'grid scroll-mt-[var(--sy-inline-top,0px)] gap-y-4',
         // The columns' gap doubles once the widget is as wide as a desktop's content column.
+        // ⚠ `--container-sy-cols` is two 352px columns and this gap: change them together.
         '@min-sy-cols:gap-x-6 @min-5xl:gap-x-12',
         // The heading's row hugs it: a map column taller than the content would otherwise share
         // its spare height into that row, opening a gap under the heading.
