@@ -90,8 +90,6 @@ import { annotate, report } from './_ci-output.mjs'
 // holding is that the standalone shell ships no larger than the embed — not
 // that it sits under some number of its own. Shipped against shipped, since the
 // two graphs can emit different chunk counts and so carry different gaps.
-// Its headroom is then whatever gap the day leaves, 0.5 KiB at #682, rather
-// than a figure anyone chose.
 //
 // `loader` is the graph a host pays on every page view (#149). This script
 // budgets it an order of magnitude tighter than the other two, on purpose. The
