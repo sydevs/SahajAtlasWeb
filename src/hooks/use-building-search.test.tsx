@@ -106,16 +106,19 @@ describe('suggesting buildings', () => {
     )
   })
 
-  it('opens a new session after the pick that closed the last one', async () => {
+  // A pick retrieves nothing (#634), so nothing closes the session: a second token here would be
+  // a second billed session for one visitor changing their mind.
+  it('keeps that session across a pick, which closes none', async () => {
     mount()
     await act(async () => void (await api.suggest('library', inLondon)))
     await act(async () => api.select(building))
     await act(async () => void (await api.suggest('hall', inLondon)))
 
-    const [first, , third] = lib.suggest.mock.calls.map(([, o]) => o.sessionToken)
+    const [first, second] = lib.suggest.mock.calls.map(([, o]) => o.sessionToken)
 
     expect(lib.suggest.mock.calls).toHaveLength(2)
-    expect(third ?? lib.suggest.mock.calls[1][1].sessionToken).not.toBe(first)
+    expect(first).toBeTruthy()
+    expect(second).toBe(first)
   })
 
   // ⚠ The geocoder AWAITS this before it renders anything, so a rejection here would take its

@@ -435,7 +435,9 @@ So the two APIs have fixed, separate jobs, and `lib/geocode.ts` is where both li
 - **Search Box suggests, and nothing it answers is kept.** `buildingSuggestions` carries only the
   name and place the list draws, plus the address text the pick looks up — never the building's
   `mapbox_id`, context or coordinates. It bills per SESSION, so one token covers every keystroke
-  from a focus to the pick that ends it, and the pick ends it with no retrieve. ⚠ **The name is
+  the field sends. ⚠ **Nothing closes that session**, since a retrieve is what would and the pick
+  makes none — so the token is held for the field's life rather than dropped on a pick, which
+  would bill a second session for a visitor who changes their mind. ⚠ **The name is
   the one exception, by the owner's decision (#601):** a pick fills an empty venue name field with
   it, as text the visitor sees and can edit before sending.
   ⚠ **A retrieve is the thing not to reach for here.** Geocoding places a measured hall 72-75m

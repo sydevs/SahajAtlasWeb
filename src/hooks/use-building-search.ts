@@ -38,8 +38,10 @@ export function useBuildingSearch({ proximity, onSelect }: BuildingSearchOptions
   // own lookup takes them too, so the address stored is worded and scoped like the row it came
   // from — the field resolves this scope and nothing else can.
   const scope = useRef<GeocodeScope>({})
-  // Search Box bills per session, so one token covers every keystroke from the first search to
-  // the pick that ends it. Minted on that first search, so a visitor who never types opens none.
+  // Search Box bills per session, so one token covers every keystroke this field ever sends.
+  // Minted on the first search, so a visitor who never types opens none. ⚠ Nothing CLOSES a
+  // session here — a retrieve would, and the pick makes none (#634) — so dropping the token after
+  // a pick would only bill a second session for a visitor who changes their mind and searches on.
   const session = useRef<string | undefined>(undefined)
   // Which lookup is the live one. A pick that has been superseded — by a second building, by an
   // ordinary address, or by the field going away — must not answer for the one that replaced it.
@@ -83,10 +85,6 @@ export function useBuildingSearch({ proximity, onSelect }: BuildingSearchOptions
 
     if (!isBuildingFeature(feature)) return onSelect(feature)
 
-    // The token is dropped and the next search mints another. ⚠ Nothing CLOSES the session any
-    // more — the pick retrieves nothing (#634) — and how Mapbox bills one that ends in no
-    // retrieve is unmeasured.
-    session.current = undefined
     setNoStreetAddress(null)
 
     // Nothing of the suggestion is carried: the address, its ids and its point are Geocoding's.
