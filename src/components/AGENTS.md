@@ -379,14 +379,10 @@ Where our own code can reach the failure it fixes it itself, as `Mapbox/geocoder
   crosses the boundary through `ShadowRoot.host`, and descends into a kept shadow root — which
   also puts the widget's own live regions in the sweep's reach, so the library's issue-10
   exemption is collected from the target's root as well.
-  ⚠ **This patch was keyed to `aria-hidden@1.2.6` until dialog 1.3.4 and select 2.4.4**, which
-  dropped that dependency for a fork of it vendored in `@radix-ui/utils` — same four defects,
-  new address. `aria-hidden` then had no consumer in the runtime graph, while the patch kept
-  applying and every pin kept passing. A patch follows the CODE, not the package name.
-  ⚠ **The fork carries a fifth defect the patch does not yet fix**, because nothing calls it:
-  `notifyExcludedElementMounted` and `notifyExcludedElementUnmounting` dispatch `composed: true`
-  events whose `event.target` retargets to the shadow host, so the unmount handler would hide the
-  widget with the modal still open. A Radix release that starts calling either arms it.
+  ⚠ **A patch follows the CODE, not the package name.** This one was keyed to `aria-hidden`
+  until Radix vendored the fork, and nothing failed meanwhile: the patch kept applying to a
+  package the runtime graph no longer loaded. `shadow-patches.test.ts` holds that history, and
+  the fifth defect this patch leaves unfixed because nothing calls it yet.
   ⚠ **Unlike focus-scope, `@radix-ui/utils` carries no `pnpm.overrides` pin**, deliberately: an
   override would force a consumer that pinned a newer fork onto our patched 0.0.5 without the
   patch having been re-cut against it. A second copy instead reds
