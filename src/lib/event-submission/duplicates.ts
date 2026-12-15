@@ -21,7 +21,7 @@ import {
  * Close enough to be the same venue: an address pick lands on a door, a listed class on wherever
  * its host pinned it, often the next number along.
  */
-export const SAME_PLACE_KM = 0.15
+const SAME_PLACE_KM = 0.15
 
 type Session = { start: DateTime; end: DateTime }
 

@@ -106,7 +106,7 @@ const hasFieldBand = (entry: StackEntry | undefined) => entry?.kind === 'region'
  * snapshot is bundled and there is no backend to wait on (`config/i18n.ts`). So a
  * language switch re-renders this in place.
  */
-export function DrawerChrome({
+function DrawerChrome({
   loading = false,
   notFound = false,
 }: {

@@ -14,12 +14,12 @@ import { placeName } from '@/lib/shape'
 
 // Only suggest when a located class is within this radius (km) of the guess — a
 // tight "genuinely near" bound so the prompt never leads to an empty search.
-export const NEARBY_MAX_KM = 100
+const NEARBY_MAX_KM = 100
 
 // Treat a region as the user's own "local" region when its centre sits
 // within this radius (km) of the guess. A metro region's centre is near
 // you. A country's is not.
-export const LOCAL_REGION_KM = 100
+const LOCAL_REGION_KM = 100
 
 // A city-sized radius (km): the floor on any framed neighbourhood, so a located point is shown
 // with its surroundings rather than as a pinpoint. Shared by the IP suggestion and the device
@@ -30,7 +30,7 @@ export const NEARBY_RADIUS_KM = 25
 // NEARBY_RADIUS_KM floor already contains this many, so it only bites where classes are sparse —
 // and there `NEARBY_MAX_KM` bounds how far it can reach. The map's job on arrival is orientation,
 // not enumeration.
-export const NEARBY_FIT_COUNT = 5
+const NEARBY_FIT_COUNT = 5
 
 /**
  * Whether at least one *located* class in the feed is within `km` of the
@@ -59,13 +59,13 @@ export const LOCATE_POSITION_OPTIONS: PositionOptions = { timeout: 30_000 }
  * never reaches a URL they might copy or the host page's analytics. Every place frame and list
  * rank this feeds is orders of magnitude coarser.
  */
-export const coarsePoint = (coords: { longitude: number; latitude: number }): [number, number] => [
+const coarsePoint = (coords: { longitude: number; latitude: number }): [number, number] => [
   roundCoordinate(coords.longitude),
   roundCoordinate(coords.latitude),
 ]
 
 /** One coordinate to three decimals, about 110m: the precision any coordinate in a URL gets. */
-export const roundCoordinate = (n: number): number => Math.round(n * 1e3) / 1e3
+const roundCoordinate = (n: number): number => Math.round(n * 1e3) / 1e3
 
 /**
  * The area to frame around a located visitor: their point, plus the nearest few classes.

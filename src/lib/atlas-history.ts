@@ -6,12 +6,10 @@ import { createPath, parsePath } from 'react-router'
 import { canonicalCalendarRoute } from './shape/calendar-view'
 import {
   LEGACY_FRAGMENT,
-  ROUTE_PARAM,
   hrefFor,
   pathHrefFor,
   routeFromParam,
   routeFromPathname,
-  routeToParam,
   spellingToRoute,
 } from './shape/routing'
 
@@ -370,5 +368,3 @@ export function createQueryHistory({
     },
   }
 }
-
-export { ROUTE_PARAM, routeToParam }

@@ -49,7 +49,7 @@ export type NavNaming = {
 
 /** The place a page is about, in whatever shape its caller already holds it: a node of the
  *  cached region tree, or the page's own view-model. */
-export type HeaderPlace = {
+type HeaderPlace = {
   countryCode?: string | null
   name?: string | null
   level?: RegionLevel | null

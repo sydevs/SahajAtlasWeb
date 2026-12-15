@@ -412,7 +412,7 @@ const ANIMATION_KEYWORDS = new Set([
  * @param {import('postcss').Root} root
  * @returns {number} how many `@layer` at-rules were unwrapped
  */
-export function flattenCascadeLayers(root) {
+function flattenCascadeLayers(root) {
   let flattened = 0
 
   root.walkAtRules(/^layer$/i, (atRule) => {

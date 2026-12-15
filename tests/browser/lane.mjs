@@ -17,7 +17,7 @@ export const LANE_API_ORIGIN = 'https://sahajcloud.invalid'
  * It refuses `sk.` outright and decodes the payload for its storage keys, so a bare string is
  * not enough. Composed rather than written out, so no secret scanner mistakes it for a leak.
  */
-export const LANE_MAPBOX_TOKEN = `pk.${Buffer.from(
+const LANE_MAPBOX_TOKEN = `pk.${Buffer.from(
   JSON.stringify({ u: 'browser-lane', a: 'not-a-real-token' }),
 ).toString('base64')}.browser-lane`
 

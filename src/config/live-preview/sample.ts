@@ -12,7 +12,7 @@ import { isInactive, isOnline, isUnverified, nextOccurrence } from '@/lib/shape/
  * The values are spelled in the key declaration (`config/translations/schema.json`, a tab's
  * `preview.params`), which SahajCloud copies verbatim, so a rename here is a rename there.
  */
-export const SAMPLE_PARAM = 'sample'
+const SAMPLE_PARAM = 'sample'
 
 const ROUTES = {
   event: (path: string) => path,

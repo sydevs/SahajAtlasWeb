@@ -26,6 +26,8 @@ export type MountAttestation = Omit<ReadinessMarker, 'v' | 'tooSmall'>
  * verifier has no case for. Each `Pick` fails its `K extends keyof T` constraint the moment either
  * side gains or renames a member. `src/types/report.ts`'s pin carries why it is exported and why
  * it fires only after a resync.
+ *
+ * @typecheckOnly
  */
 export type PinnedToSahajCloud = [
   Pick<Record<RoutingMode, true>, ReadinessMarker['routing']>,

@@ -28,7 +28,7 @@ import { CALENDAR_HEADER, calendarControls } from '@/views/CalendarView/calendar
 export const LOADING_ATTR = 'data-sy-loading'
 
 /** Spread onto the element that wraps a placeholder. */
-export const LOADING = { [LOADING_ATTR]: '' }
+const LOADING = { [LOADING_ATTR]: '' }
 
 /**
  * Clips the scroll container a loading panel's body sits in. Nothing inside is focusable, so a
@@ -107,7 +107,7 @@ export function SkeletonField() {
  * A header's content, for a panel with no real header yet: the field and a control, a title and a
  * control (the first screen), or Back and a title.
  */
-export function SkeletonHeader({
+function SkeletonHeader({
   header,
   subtitle = false,
 }: {

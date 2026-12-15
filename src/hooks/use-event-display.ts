@@ -28,7 +28,7 @@ export type DisplayableEvent = DisplayEventLike & {
 }
 
 /** The class page's address: what a visitor looks for at the door leads, the rest fades below. */
-export type PageAddress =
+type PageAddress =
   /** `lang` is the language the building and the room came back in, where that is not the one read. */
   { named: string[]; lang?: string } | { named?: undefined; street: string; rest: string }
 

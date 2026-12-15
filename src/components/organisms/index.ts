@@ -2,36 +2,28 @@
 // forms. This is the public import surface:
 // `import { DynamicEventsList } from '@/components/organisms'`. See
 // DESIGN_SYSTEM.md. This uses explicit named exports only. The Mapbox
-// sub-module's layer and theme helpers are internal, and this file does not
-// re-export them (see docs/rules/mapbox.md).
-export { Mapbox, MapSearch } from './Mapbox'
-export type { MapSearchProps } from './Mapbox'
+// sub-module is reached by folder path, this barrel carrying only the place
+// search (see docs/rules/mapbox.md).
+export { MapSearch } from './Mapbox'
 
 // Only the data-connected container is public: the presentational `EventsList`
 // is consumed solely by `DynamicEventsList` and its own story, so per
 // DESIGN_SYSTEM.md's single-use rule it stays module-private.
 export { DynamicEventsList } from './EventsList'
 export { FilterNotice } from './FilterNotice'
-export type { FilterNoticeProps } from './FilterNotice'
-export type { DynamicEventsListProps } from './EventsList'
 
 // SearchFilters — the controlled filter form in the phone's filter drawer: Where, Online or in person,
 // Day, Time of day, Language, then Frequency and Dates under More filters.
 export { SearchFilters } from './SearchFilters'
-export type { SearchFiltersProps } from './SearchFilters'
 
-// FilterMenus — the filters on a computer: Online, When and Language as buttons over the map, or
-// in the calendar's header, each opening a menu of the same blocks. They read and write the URL.
-// FilterSidePanel asks the same questions all at once, open on the inline map (`filters=panel`).
+// ⚠ Nothing imports these two lines — every caller takes the component by folder path, which the
+// eager shell must. Each edge keeps rolldown merging that family into a chunk beside its callers'.
+// Dropping the modal's put the standalone graph 1.2 KiB over budget; dropping the filters' added
+// 0.7 KiB gzipped to each lazy view, which `pnpm size` budgets no graph of (2026-12-14).
+/** @chunkAnchor */
 export { FilterMenus, FilterSidePanel } from './FilterMenus'
-export type { FilterMenusProps } from './FilterMenus'
-
-// Only the mounted host is public. The form inside it is module-private
-// (see the folder's index.ts). Unlike the code-split families below, this
-// is a normal static import. The App mounts it at load, so the error
-// fallbacks can reach it.
+/** @chunkAnchor */
 export { ReportIssueModal } from './ReportIssueForm'
-export type { ReportIssueModalProps } from './ReportIssueForm'
 
 // NOTE: EventDetails and RegistrationForm are deliberately NOT re-exported.
 // The EventView drawer view lazy-loads EventDetails
