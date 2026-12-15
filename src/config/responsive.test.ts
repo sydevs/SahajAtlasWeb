@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { WIDE_MIN_PX } from './responsive'
+import { mediaMatches, watchMedia, WIDE_MIN_PX } from './responsive'
 
 import { readSourceWithoutComments as read, sourceFiles } from '@/test-support/source-tree'
 
@@ -168,5 +168,49 @@ describe('raw viewport reads are a closed list too', () => {
 
   it('is a real scan — it still finds the module it is meant to police', () => {
     expect(RAW.test(read('views/InlineEmbedView/host-page.ts'))).toBe(true)
+  })
+})
+
+// The widget runs inside pages we do not own, so these two are the one place a broken, absent or
+// legacy `matchMedia` is survived. A throw here would take the theme's boot down with it.
+describe('the non-React media reader', () => {
+  const broken = { matchMedia: () => throwHere() } as unknown as Window
+  const throwHere = (): never => {
+    throw new Error('host')
+  }
+
+  it('reads false where the window has no matchMedia, and watches nothing', () => {
+    const stop = watchMedia('(x)', () => expect.unreachable(), {} as Window)
+
+    expect(() => stop()).not.toThrow()
+  })
+
+  it('survives a host that threw, on both halves', () => {
+    expect(() => watchMedia('(x)', () => {}, broken)()).not.toThrow()
+  })
+
+  it('subscribes and unsubscribes through the list the window gave', () => {
+    const calls: string[] = []
+    const win = {
+      matchMedia: () => ({
+        matches: true,
+        addEventListener: (type: string) => calls.push(`on:${type}`),
+        removeEventListener: (type: string) => calls.push(`off:${type}`),
+      }),
+    } as unknown as Window
+
+    watchMedia('(x)', () => {}, win)()
+    expect(calls).toEqual(['on:change', 'off:change'])
+  })
+
+  // Safari before 14 gives a list carrying `addListener` alone.
+  it('survives a MediaQueryList with no addEventListener', () => {
+    const legacy = { matchMedia: () => ({ matches: false }) } as unknown as Window
+
+    expect(() => watchMedia('(x)', () => {}, legacy)()).not.toThrow()
+  })
+
+  it('reads a query off the real window, and false with none', () => {
+    expect(mediaMatches('(min-width: 1px)')).toBe(false)
   })
 })

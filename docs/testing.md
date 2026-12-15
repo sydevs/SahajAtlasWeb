@@ -838,6 +838,11 @@ A PostToolUse hook (`.claude/hooks/unit-test.mjs`) runs after editing a source f
 directory the lane collects from — `src/**/*.{ts,tsx}` or `scripts/**/*.{mjs,ts}` — and reports
 failures as non-blocking context. No hook type-checks an edit; run `pnpm typecheck` yourself.
 
+⚠ **The repository root is not swept, so a lane source sitting there is named one by one**
+(`ROOT_SOURCES`). `eslint.config.js` is the only such file today, and it ran no spec per edit
+until it was listed — the spec written to guard it is in `scripts/`, so the ban it pins went
+unchecked in the inner loop while reading as covered.
+
 ### The per-edit budget is 12 seconds on 4 cores (issue #285)
 
 That is the hook's whole command, wall clock, not the lane. The slowest edit in the tree has sat
@@ -865,7 +870,8 @@ module. The second **resolves** every quoted specifier rather than matching the 
 because one module is addressed three ways — an alias, a relative path, or a quoted
 repo-relative one — and a name match misses two of them. A `patches/*.patch` is reached by the
 last form alone — ⚠ but the pins there read the INSTALLED package, which an edit to the patch
-reaches only at the next `pnpm install`.
+reaches only at the next `pnpm install`. `eslint.config.js` is reached that way too: its spec
+drives ESLint over the file rather than importing it, so it names the path in `overrideConfigFile`.
 
 **A third source selected the tree-walking specs until #293, and it was the whole floor**, since
 a spec that enumerates the tree (#286) names nothing that can select it. `readLane` still reports

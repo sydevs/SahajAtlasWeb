@@ -41,7 +41,8 @@ lists the set, and the FormField story's "Form atoms" section shows it.
   every CSS chunk to `src/styles/sheet.ts`, and each entry adopts it into the root that
   owns it — the embed's shadow root, or the standalone shell's document (#236). Do not rely on a
   separate stylesheet `<link>`, and do not append a `<style>` to `document.head`: a
-  document sheet cannot reach into the shadow root.
+  document sheet cannot reach into the shadow root. Lint refuses `document.head` outside its
+  owners (`eslint.config.js`).
 
 **The CSS-scoping invariant is "the element a rule PAINTS is inside the widget," not
 "the selector string starts with the scope prefix."** The minifier runs after scoping
