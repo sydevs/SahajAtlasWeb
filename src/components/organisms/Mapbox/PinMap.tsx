@@ -1,13 +1,12 @@
 import type { MapRef } from 'react-map-gl/mapbox'
 
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import ReactMapGL, { Marker } from 'react-map-gl/mapbox'
 
+import { MapMarker } from './MapMarker'
 import { MAP_STYLES, loadMapLib } from './map-lib'
-import { markerColors, markerDataUri, movablePin } from './markers'
 
-import { useBrandPalette } from '@/config/theme/brand-palette'
 import { useTheme } from '@/hooks/use-theme'
 
 export type PinPoint = { latitude: number; longitude: number }
@@ -33,6 +32,9 @@ const NUDGES: Record<string, [number, number]> = {
   ArrowRight: [NUDGE_PX, 0],
 }
 
+// Larger than a pin on the atlas map, so the move arrows read and a finger finds them.
+const MOVABLE_PIN_SIZE = 1.2
+
 // How close to the edge a nudged pin may land before the map follows it. Wider than the pin's own
 // art, so the whole mark stays in view rather than half of it.
 const EDGE_PX = 48
@@ -50,14 +52,8 @@ const SPOKEN_PLACES = 5
 export function PinMap({ point, onMove }: PinMapProps) {
   const { t } = useTranslation()
   const { theme } = useTheme()
-  const palette = useBrandPalette()
   const map = useRef<MapRef>(null)
   const [spoken, setSpoken] = useState('')
-  const art = useMemo(() => {
-    const image = movablePin(markerColors(palette), theme)
-
-    return { ...image, src: markerDataUri(image) }
-  }, [palette, theme])
   // ⚠ Whether a pin is shown at all is `PlaceStep`'s one answer, which the help line beside it
   // reads too. Take the token here, never branch on it: a second answer draws that line over an
   // empty box, which is what a tokenless playground and accessibility build render.
@@ -144,7 +140,8 @@ export function PinMap({ point, onMove }: PinMapProps) {
                 nudge(step)
               }}
             >
-              <img alt="" height={art.height} src={art.src} width={art.width} />
+              {/* Selected, since the atlas map highlights this same place in that colour. */}
+              <MapMarker icon="move" shape="pin" size={MOVABLE_PIN_SIZE} state="selected" />
             </button>
           </Marker>
         </ReactMapGL>

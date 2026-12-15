@@ -101,88 +101,104 @@ const svg = (width: number, height: number, body: string, ratio: number, size = 
 const PIN_WIDTH = 34
 
 /** How large a pin shows, relative to its art: `PIN_WIDTH × PIN_SIZE` CSS px wide. */
-export const PIN_SIZE = 0.85
+const PIN_SIZE = 0.85
 
-const PIN_DOT = '<circle cx="15.5" cy="16" r="4.5" fill="#FFFFFF"/>'
+// This is the bubble: a solid disc inside a wider translucent ring.
+// The ring is the whole edge: no outline, which clashed with it.
+// The disc is opaque, so a pale feature underneath cannot thin what it carries.
+const BUBBLE_WIDTH = 38
 
-const pin = (
-  fill: string,
-  outline: string,
+// An area marker is the cluster's bubble, smaller, so it never reads as a cluster. Selected it
+// draws at full size, and its layer scales it up further (`MARKER_HIGHLIGHT`).
+const AREA_SIZE = 0.8
+// A glyph is always white, a graphic needing WCAG's 3:1, so a fill too light for it is darkened
+// to carry it. ⚠ The ladder's bubble fills all reach 3:1 today (`markers.test.ts` holds that for
+// pale brands too), so there this guards a palette change rather than changing any fill now.
+const GLYPH_CONTRAST = 3
+
+// Lucide's own paths (ISC), stroked as the interface draws them.
+const MARKER_ICONS = {
+  // `monitor`: a class you join from a screen.
+  online:
+    '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+  // `moon`: a class with no real place — resting, meeting only on request, or at a street
+  // that names no place, which the map treats alike.
+  approximate: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  // `move`: a pin the visitor can drag (`PinMap`).
+  move: '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>',
+} as const
+
+export type MarkerIcon = keyof typeof MARKER_ICONS
+
+/** Every marker is one of two shapes, what it carries, and whether it is the highlighted one. */
+export type MarkerSpec = {
+  /** `pin` has its tip on the point; `bubble` is centred on it. */
+  shape: 'pin' | 'bubble'
+  /** Absent, a pin carries its dot, and a bubble nothing: its count is text, not art. */
+  icon?: MarkerIcon
+  selected?: boolean
+  /** How large it shows relative to its art. Each kind has its own default. */
+  size?: number
+}
+
+/**
+ * How a highlight is drawn over the selected art: `layers.ts` on the map, `MapMarker` off it. The
+ * hovered pin takes its art's full width, so it pops above the others.
+ */
+export const MARKER_HIGHLIGHT = {
+  pin: { selected: { scale: 1, opacity: 1 }, hovered: { scale: 1 / PIN_SIZE, opacity: 0.9 } },
+  bubble: { selected: { scale: 1.25, opacity: 1 }, hovered: { scale: 1.4, opacity: 0.7 } },
+} as const
+
+const glyph = (icon: MarkerIcon, place: string) =>
+  `<g transform="${place}" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${MARKER_ICONS[icon]}</g>`
+
+/**
+ * One marker's art, and the only place any is drawn: `markerImages` registers these with the map,
+ * which can draw nothing but an image, and `MapMarker` shows the same ones in an `<img>`.
+ */
+export function markerImage(
+  { shape, icon, selected = false, size }: MarkerSpec,
+  colors: MarkerColors,
+  mode: ThemeMode,
   ratio: number,
-  mark = PIN_DOT,
-  size = PIN_SIZE,
-): MarkerImage =>
-  svg(
-    PIN_WIDTH,
-    38,
-    `<defs>
+): MarkerImage {
+  const legible = (fill: string) => (icon ? darkenForWhite(fill, GLYPH_CONTRAST) : fill)
+
+  if (shape === 'pin') {
+    const { fill } = colors[selected ? MARKER_IDS.selectedPin : MARKER_IDS.pin]
+
+    return svg(
+      PIN_WIDTH,
+      38,
+      `<defs>
     <filter id="shadow" x="-40%" y="-40%" width="200%" height="200%">
       <feDropShadow dx="1.2" dy="0.8" stdDeviation="0.9" flood-color="#4A5350" flood-opacity="0.45"/>
     </filter>
   </defs>
-  <path d="M4.71 26.42a15 15 0 1 1 21.58 0L15.5 37.6Z" fill="${fill}" filter="url(#shadow)" stroke="${outline}" stroke-width="${OUTLINE_WIDTH}" stroke-linejoin="round"/>
-  ${mark}`,
-    ratio,
-    size,
-  )
+  <path d="M4.71 26.42a15 15 0 1 1 21.58 0L15.5 37.6Z" fill="${legible(fill)}" filter="url(#shadow)" stroke="${MARKER_OUTLINE[mode]}" stroke-width="${OUTLINE_WIDTH}" stroke-linejoin="round"/>
+  ${icon ? glyph(icon, 'translate(5.9 6.4) scale(0.8)') : '<circle cx="15.5" cy="16" r="4.5" fill="#FFFFFF"/>'}`,
+      ratio,
+      size ?? PIN_SIZE,
+    )
+  }
 
-// This is the cluster bubble: a solid disc inside a wider translucent ring.
-// The count label is a `text-field` on the layer, so the art carries no
-// text.
-// The translucent ring is the whole edge: no outline, which clashed with it.
-// The disc is opaque, so a pale feature underneath cannot thin its count.
-const cluster = (fill: string, ring: string, ratio: number): MarkerImage =>
-  svg(
-    38,
-    38,
+  const { fill, ring } = colors[selected ? MARKER_IDS.selectedCluster : MARKER_IDS.cluster]
+
+  return svg(
+    BUBBLE_WIDTH,
+    BUBBLE_WIDTH,
     `<circle cx="19" cy="19" r="19" fill="${ring}" fill-opacity="${RING_OPACITY}"/>
-  <circle cx="19" cy="19" r="13.8" fill="${fill}"/>`,
+  <circle cx="19" cy="19" r="13.8" fill="${legible(fill)}"/>${icon ? `\n  ${glyph(icon, 'translate(10 10) scale(0.75)')}` : ''}`,
     ratio,
+    size ?? (icon && !selected ? AREA_SIZE : 1),
   )
-
-// The area marker: a listing with no point of its own — a place's online classes, or one with no
-// real place — as the cluster bubble, smaller and carrying a glyph rather than a count,
-// so it never reads as a cluster. Lucide's own paths (ISC), stroked as the interface draws them.
-const AREA_SIZE = 0.8
-// The glyph is always white, a graphic needing WCAG's 3:1, so a fill too light for it is darkened
-// to carry it. ⚠ The ladder's bubble fills all reach 3:1 today (`markers.test.ts` holds that for
-// pale brands too), so this guards a palette change rather than changing any fill now.
-const GLYPH_CONTRAST = 3
-
-const AREA_GLYPHS = {
-  // Lucide `monitor`: a class you join from a screen.
-  online:
-    '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
-  // Lucide `moon`: a class with no real place — resting, meeting only on request, or at a street
-  // that names no place, which the map treats alike.
-  approximate: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
-} as const
-
-// A selected area marker draws at full size: its layer scales it up as the selected bubble's does.
-const area = (
-  fill: string,
-  ring: string,
-  glyph: string,
-  ratio: number,
-  size = AREA_SIZE,
-): MarkerImage =>
-  svg(
-    38,
-    38,
-    `<circle cx="19" cy="19" r="19" fill="${ring}" fill-opacity="${RING_OPACITY}"/>
-  <circle cx="19" cy="19" r="13.8" fill="${darkenForWhite(fill, GLYPH_CONTRAST)}"/>
-  <g transform="translate(10 10) scale(0.75)" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>`,
-    ratio,
-    size,
-  )
-
-/** What a listing with no point of its own is, which its area marker's glyph says. */
-type AreaKind = keyof typeof AREA_GLYPHS
+}
 
 /**
  * Every marker image the map registers, referenced by `icon-image` in `layers.ts`. Three shapes —
  * a **pin** (one class at its venue), a **cluster** (several classes, counted) and an **area
- * marker** (a listing with no point of its own, by `AreaKind`) — and `selected` before the name
+ * marker** (a listing with no point of its own, by `MapPoint.kind`) — and `selected` before the name
  * for the highlight, as the layers and `LAYER_IDS` name them. `docs/rules/mapbox.md` has the words.
  */
 export const MARKER_IDS = {
@@ -195,6 +211,17 @@ export const MARKER_IDS = {
   approximateArea: 'sy-approximate-area',
   selectedApproximateArea: 'sy-selected-approximate-area',
 } as const
+
+const MARKER_SPECS: Record<(typeof MARKER_IDS)[keyof typeof MARKER_IDS], MarkerSpec> = {
+  [MARKER_IDS.pin]: { shape: 'pin' },
+  [MARKER_IDS.selectedPin]: { shape: 'pin', selected: true },
+  [MARKER_IDS.cluster]: { shape: 'bubble' },
+  [MARKER_IDS.selectedCluster]: { shape: 'bubble', selected: true },
+  [MARKER_IDS.onlineArea]: { shape: 'bubble', icon: 'online' },
+  [MARKER_IDS.selectedOnlineArea]: { shape: 'bubble', icon: 'online', selected: true },
+  [MARKER_IDS.approximateArea]: { shape: 'bubble', icon: 'approximate' },
+  [MARKER_IDS.selectedApproximateArea]: { shape: 'bubble', icon: 'approximate', selected: true },
+}
 
 /** A pin's fill. Its edge is the basemap's (`MARKER_OUTLINE`), not a brand colour. */
 type PinColors = { fill: string }
@@ -281,45 +308,8 @@ export function markerImages(
   mode: ThemeMode,
   ratio: number,
 ): Map<string, MarkerImage> {
-  const edge = MARKER_OUTLINE[mode]
-  const bubble = colors[MARKER_IDS.cluster]
-  const selected = colors[MARKER_IDS.selectedCluster]
-  // The bubble's own colours: a listing with no point is a lighter mark of the same kind.
-  const areaOf = (kind: AreaKind) => area(bubble.fill, bubble.ring, AREA_GLYPHS[kind], ratio)
-  const selectedAreaOf = (kind: AreaKind) =>
-    area(selected.fill, selected.ring, AREA_GLYPHS[kind], ratio, 1)
-
-  return new Map<string, MarkerImage>([
-    [MARKER_IDS.pin, pin(colors[MARKER_IDS.pin].fill, edge, ratio)],
-    [MARKER_IDS.selectedPin, pin(colors[MARKER_IDS.selectedPin].fill, edge, ratio)],
-    [MARKER_IDS.cluster, cluster(bubble.fill, bubble.ring, ratio)],
-    [MARKER_IDS.selectedCluster, cluster(selected.fill, selected.ring, ratio)],
-    [MARKER_IDS.onlineArea, areaOf('online')],
-    [MARKER_IDS.selectedOnlineArea, selectedAreaOf('online')],
-    [MARKER_IDS.approximateArea, areaOf('approximate')],
-    [MARKER_IDS.selectedApproximateArea, selectedAreaOf('approximate')],
-  ])
-}
-
-// Lucide `move`, the four arrows that say a thing can be dragged, where a pin carries its dot.
-const MOVE_GLYPH =
-  '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>'
-
-// Larger than a pin on the atlas map, so the glyph reads and a finger finds it.
-const MOVABLE_PIN_SIZE = 1.2
-
-/**
- * The selected pin as one the visitor can move (`PinMap`): the colour the atlas map highlights
- * the same place in, carrying the move arrows. Drawn in an `<img>`, which scales an SVG itself,
- * so it needs no pixel ratio.
- */
-export function movablePin(colors: MarkerColors, mode: ThemeMode): MarkerImage {
-  return pin(
-    darkenForWhite(colors[MARKER_IDS.selectedPin].fill, GLYPH_CONTRAST),
-    MARKER_OUTLINE[mode],
-    1,
-    `<g transform="translate(5.9 6.4) scale(0.8)" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${MOVE_GLYPH}</g>`,
-    MOVABLE_PIN_SIZE,
+  return new Map(
+    Object.entries(MARKER_SPECS).map(([id, spec]) => [id, markerImage(spec, colors, mode, ratio)]),
   )
 }
 

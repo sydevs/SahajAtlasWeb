@@ -28,7 +28,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
 
 ## What the marks are called
 
-One name each, in code, stories and prose; the Mapbox story draws them all.
+One name each, in code, stories and prose; the Map Marker story draws them all.
 
 | Name            | Is                                                         | Drawn for                                            |
 | --------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
@@ -51,7 +51,12 @@ status, and only one of the two ways a class comes to have no real place.
   ships its images as SVG and registers them itself, so both themes match and a Studio edit
   cannot silently drop a marker. A new marker needs an id in `MARKER_IDS` (all `sy-`-prefixed so
   they cannot collide with a style sprite), its colours in `markerColors`, and a row in
-  `markerImages` — never a bare sprite name.
+  `MARKER_SPECS` — never a bare sprite name.
+- **`markerImage` is the one place a marker is drawn**: a shape (`pin`, `bubble`), the icon it
+  carries, selected or not, and a size. The atlas map registers its answers as images, since a
+  clustered Mapbox layer draws nothing else; `MapMarker` shows the same ones as an element, for
+  `PinMap` and the stories. Never put a `MapMarker` per class on the atlas map: each is a DOM node
+  Mapbox moves on every frame, and none of them clusters.
 - Registration hangs off Mapbox's **`styleimagemissing`** event (`registerMarkerImages`, one
   `useEffect` in `Map.tsx`). That event re-fires after every style load, so the one subscription
   covers both the initial load and the light/dark switch — nothing in the map branches on theme.

@@ -1,7 +1,7 @@
 import type { CircleLayerSpecification, ExpressionSpecification } from 'mapbox-gl'
 import type { LayerProps } from 'react-map-gl/mapbox'
 
-import { MARKER_IDS, markerColors, PIN_SIZE } from './markers'
+import { MARKER_HIGHLIGHT, MARKER_IDS, markerColors } from './markers'
 
 import {
   buildScale,
@@ -217,7 +217,7 @@ export const selectedAreaLayer: SymbolLayerProps = {
   type: 'symbol',
   source: 'selection',
   layout: {
-    'icon-size': 1.25,
+    'icon-size': MARKER_HIGHLIGHT.bubble.selected.scale,
     'icon-ignore-placement': true,
     'icon-image': selectedAreaImage,
     'icon-offset': stepAsideFromPin(19),
@@ -251,13 +251,12 @@ export const hoveredPinLayer: SymbolLayerProps = {
   source: 'hover',
   layout: {
     'icon-anchor': 'bottom',
-    // The art's full 34px width: the hovered pin pops above the others.
-    'icon-size': 1 / PIN_SIZE,
+    'icon-size': MARKER_HIGHLIGHT.pin.hovered.scale,
     'icon-ignore-placement': true,
     'icon-image': MARKER_IDS.selectedPin,
   },
   paint: {
-    'icon-opacity': 0.9,
+    'icon-opacity': MARKER_HIGHLIGHT.pin.hovered.opacity,
   },
 }
 
@@ -266,13 +265,13 @@ export const hoveredAreaLayer: SymbolLayerProps = {
   type: 'symbol',
   source: 'hover',
   layout: {
-    'icon-size': 1.4,
+    'icon-size': MARKER_HIGHLIGHT.bubble.hovered.scale,
     'icon-ignore-placement': true,
     'icon-image': selectedAreaImage,
     'icon-offset': stepAsideFromPin(19),
   },
   paint: {
-    'icon-opacity': 0.7,
+    'icon-opacity': MARKER_HIGHLIGHT.bubble.hovered.opacity,
   },
 }
 
