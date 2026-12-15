@@ -393,8 +393,7 @@ export function htmlGraph(html, dist = DIST) {
  * verdict rather than publishing it — except on a credentialed build, which is
  * charged no gap and so has none to be wrong about.
  *
- * `budget` overrides `BUDGET_KIB[name]`, so a graph bounded by another graph keeps this one
- * arithmetic and every verdict with it. The ⚠ beside `BUDGET_KIB` says which graph and why.
+ * `budget` overrides the `BUDGET_KIB` default — the ⚠ beside it says which graph and why.
  *
  * @param {string} name
  * @param {number} kib
