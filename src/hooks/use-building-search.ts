@@ -83,7 +83,9 @@ export function useBuildingSearch({ proximity, onSelect }: BuildingSearchOptions
 
     if (!isBuildingFeature(feature)) return onSelect(feature)
 
-    // The pick ends the billable session; the next search opens a new one.
+    // The token is dropped and the next search mints another. ⚠ Nothing CLOSES the session any
+    // more — the pick retrieves nothing (#634) — and how Mapbox bills one that ends in no
+    // retrieve is unmeasured.
     session.current = undefined
     setNoStreetAddress(null)
 

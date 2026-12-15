@@ -196,12 +196,10 @@ const BUILDING_LIMIT = 3
 const BUILDING_BUDGET_MS = 1500
 
 /**
- * The feature the list draws. `full_address` is both what the geocoder writes into the input on a
- * pick and the text the storable lookup is run on. The suggestion's own id is left behind with
- * the rest of the Search Box answer, so nothing downstream can take one for a stored id.
- *
- * The cast is the vendor type's price: `GeocodingFeature` declares a dozen properties the API
- * fills and a suggestion of ours has no honest value for, and only the three below are ever read.
+ * The feature the list draws: `full_address` is what the geocoder writes into the input on a pick
+ * and the text the storable lookup is run on. Nothing else of the Search Box answer survives, its
+ * id included, so nothing downstream can take one for a stored id. The cast is the vendor type's
+ * price — `GeocodingFeature` declares a dozen properties only the three below ever fill.
  */
 const buildingFeature = (suggestion: {
   name: string

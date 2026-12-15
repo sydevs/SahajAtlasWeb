@@ -223,9 +223,17 @@ test.describe('on a map-less embed', () => {
     expect(longitude).toBeCloseTo(-0.1521, 4)
     expect(latitude).toBeGreaterThan(51.4448)
 
-    await fillSchedule(atlas)
-    await atlas.getByRole('button', { name: en.submit.chrome.continue, exact: true }).click()
-    await atlas.getByRole('button', { name: en.submit.chrome.continue, exact: true }).click()
+    // The shortest schedule the flow accepts: one class, on a date it cannot read as past.
+    const continueOn = atlas.getByRole('button', { name: en.submit.chrome.continue, exact: true })
+
+    await continueOn.click()
+    await atlas.getByRole('radio', { name: new RegExp(en.submit.when.once) }).click()
+    await atlas
+      .getByLabel(en.submit.when.date, { exact: true })
+      .fill(`${new Date().getUTCFullYear() + 1}-06-15`)
+    await atlas.getByLabel(en.submit.when.start_time, { exact: true }).fill('19:00')
+    await continueOn.click()
+    await continueOn.click()
     await expect(atlas.getByText(en.submit.review.title, { exact: true })).toBeVisible()
     await atlas.getByLabel(en.submit.review.sender_email_label).fill('ada@example.org')
 
@@ -241,10 +249,11 @@ test.describe('on a map-less embed', () => {
 
     const address = (await sent).postDataJSON().proposed.address
 
-    // The point is the visitor's; the address text and every id are Geocoding's, untouched.
+    // The point is the visitor's, to the metre the readback spoke; the address text and every id
+    // are Geocoding's, untouched.
+    expect(address.latitude).toBeCloseTo(latitude, 4)
+    expect(address.longitude).toBeCloseTo(longitude, 4)
     expect(address).toMatchObject({
-      latitude,
-      longitude,
       street: '16 Ramsden Road',
       city: 'London',
       postCode: 'SW12 9BS',
@@ -252,14 +261,3 @@ test.describe('on a map-less embed', () => {
     })
   })
 })
-
-/** Fills the Time step with the shortest schedule the flow accepts: one class, on one day. */
-async function fillSchedule(atlas: ReturnType<typeof widget>) {
-  await atlas.getByRole('button', { name: en.submit.chrome.continue, exact: true }).click()
-  await atlas.getByRole('radio', { name: new RegExp(en.submit.when.once) }).click()
-  await atlas.getByLabel(en.submit.when.date, { exact: true }).fill(nextYear())
-  await atlas.getByLabel(en.submit.when.start_time, { exact: true }).fill('19:00')
-}
-
-/** A date the flow cannot refuse as past, whenever the lane runs (`docs/testing.md`). */
-const nextYear = () => `${new Date().getUTCFullYear() + 1}-06-15`
