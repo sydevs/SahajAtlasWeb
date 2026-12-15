@@ -61,6 +61,11 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The inline atlas leaves more room between its list and its map.** ([#695]) Side by side they
+  sit 24px apart (was 12px), and 48px apart once the widget is 1024px wide. They sit side by side
+  from 728px of widget width (was 720px), so neither column narrows below 352px. Where your page
+  runs the widget to the window's edge, the side spacing crosses at that same width: 16px below it,
+  24px from it (was 720px).
 - **Your page's address no longer changes when the atlas opens on a home region.** ([#666]) The
   embed now has a **home view**, which your page's own address shows, in both routing modes, and
   nothing is written to the URL or the history. A page at `sahajayoga.nl/locatelessons` used to
@@ -2078,3 +2083,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#662]: https://github.com/sydevs/SahajAtlasWeb/pull/662
 [#666]: https://github.com/sydevs/SahajAtlasWeb/pull/666
 [#669]: https://github.com/sydevs/SahajAtlasWeb/pull/669
+[#695]: https://github.com/sydevs/SahajAtlasWeb/pull/695
