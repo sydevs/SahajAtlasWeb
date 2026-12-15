@@ -4,6 +4,7 @@
 
 import { useSyncExternalStore } from 'react'
 
+import { DARK_SCHEME_QUERY, mediaMatches, watchMedia } from '@/config/responsive'
 import { hostTheme, watchHostBackground } from '@/config/theme/host-background'
 
 const ThemeProps = {
@@ -110,16 +111,6 @@ export const applyTheme = (theme: Theme) => {
 
 // ── Auto resolution + watching ───────────────────────────────────────────────────
 
-const prefersDark = (): boolean => {
-  try {
-    return (
-      typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches
-    )
-  } catch {
-    return false
-  }
-}
-
 // The embed's `<sahaj-atlas>` element. While one is set, `auto` follows the host page's
 // background behind it, not the visitor's system: a dark atlas on a white page (or the reverse)
 // is the mismatch this exists to stop. The standalone app has no host, and keeps the system's.
@@ -138,7 +129,7 @@ export const resolveTheme = (setting: ThemeSetting): Theme => {
   // Unreadable (an image behind the widget): the system decides.
   const fromHost = themeHost && hostTheme(themeHost)
 
-  return fromHost || (prefersDark() ? ThemeProps.dark : ThemeProps.light)
+  return fromHost || (mediaMatches(DARK_SCHEME_QUERY) ? ThemeProps.dark : ThemeProps.light)
 }
 
 // While the preference is `'auto'`, this re-applies the resolved theme whenever its inputs move:
@@ -147,7 +138,7 @@ export const resolveTheme = (setting: ThemeSetting): Theme => {
 let stopAuto: (() => void) | null = null
 
 function watchAuto(enabled: boolean) {
-  if (typeof window === 'undefined' || !window.matchMedia) return
+  if (typeof window === 'undefined') return
   stopAuto?.()
   stopAuto = null
   if (!enabled) return
@@ -159,10 +150,7 @@ function watchAuto(enabled: boolean) {
 
     return
   }
-  const media = window.matchMedia('(prefers-color-scheme: dark)')
-
-  media.addEventListener('change', reapply)
-  stopAuto = () => media.removeEventListener('change', reapply)
+  stopAuto = watchMedia(DARK_SCHEME_QUERY, reapply)
 }
 
 // `bindThemeRoot` calls this where the wrapper's callback ref releases the theme root.

@@ -18,8 +18,8 @@ import { loadScanLibraries } from './libraries'
  * chunks the first time the flow opens, so a visitor who never opens it never fetches them.
  */
 
-export type { Issue as ListingIssue, TextField, TextVerdict } from './detect'
-export type { ListingErrors, ListingField } from './validate'
+export type { Issue as ListingIssue, TextField } from './detect'
+export type { ListingErrors } from './validate'
 
 export type ListingChecks = {
   /** What `field` holds that belongs elsewhere: errors stop the step at once, warnings never. */

@@ -168,16 +168,8 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
  * (`Mapbox/markers.ts`). Only the vague ring and dot still carry a fixed per-basemap
  * outline.
  */
-export const PALETTE_CHECKS = [
-  'panel-text',
-  'surface',
-  'selected-distinct',
-  'saturation',
-  'near-white',
-  'near-black',
-] as const
-
-export type PaletteCheck = (typeof PALETTE_CHECKS)[number]
+type PaletteCheck =
+  'panel-text' | 'surface' | 'selected-distinct' | 'saturation' | 'near-white' | 'near-black'
 
 export type BrandRole = (typeof BRAND_ROLES)[number]
 
@@ -399,7 +391,7 @@ function applySolid(role: RoleScale, h: number, s: number, l9: number, mode: The
 }
 
 /** What the atlas rendered for each role, and why it is not what was entered. */
-export type RoleReport = {
+type RoleReport = {
   /** The seed the service chose, verbatim. */
   entered: string | null
   /** The step-9 hex that renders in each mode. */

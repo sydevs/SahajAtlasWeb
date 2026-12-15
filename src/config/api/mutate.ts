@@ -159,7 +159,7 @@ const asRefusal = <Code extends string>(
  * The write-guard that reads it is a plugin sitting above the handlers, so it cannot know one endpoint's body shape from another's.
  * #171 moves the report form onto the same header.
  */
-export const TURNSTILE_HEADER = 'x-turnstile-token'
+const TURNSTILE_HEADER = 'x-turnstile-token'
 
 /**
  * This registers a viewer for one occurrence of an event.
@@ -459,7 +459,7 @@ const sendReport = async (payload: ReportPayload): Promise<UserSubmissionRespons
  * are typed off the record SahajCloud stores them on, so a renamed key upstream fails here after
  * the next resync.
  */
-export type EmbedReportBody = EmbedFingerprint &
+type EmbedReportBody = EmbedFingerprint &
   MountParts &
   Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>>
 
@@ -471,7 +471,7 @@ export type EmbedReportBody = EmbedFingerprint &
 // That failure would be worse than the drift it would be detecting.
 const EmbedReportResponseSchema = z.object({ ok: z.literal(true) })
 
-export type EmbedReportResponse = z.infer<typeof EmbedReportResponseSchema>
+type EmbedReportResponse = z.infer<typeof EmbedReportResponseSchema>
 
 /**
  * This tells SahajCloud what this embed looks like from the inside.

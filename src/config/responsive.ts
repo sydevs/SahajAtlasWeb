@@ -85,6 +85,44 @@ export function useCoarsePointer(): boolean {
  */
 export const TOUCH_ONLY_QUERY = '(hover: none) and (pointer: coarse)'
 
+/** The system colour scheme, read outside React by the theme and by the host-background watch. */
+export const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)'
+
+// The node lane and a server render reach this through `resolveTheme`, and a host that broke
+// `matchMedia` must not take the widget down with it, so an unreadable query is simply absent.
+const mediaList = (query: string, win = globalThis.window as Window | undefined) => {
+  try {
+    return win?.matchMedia?.(query)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * A media query read outside React — in an event handler, or in a module with no component around
+ * it. Hooks are the reader everywhere else.
+ */
+export const mediaMatches = (query: string) => !!mediaList(query)?.matches
+
+/**
+ * `mediaMatches`, kept current: calls back on every crossing until the returned function runs.
+ *
+ * `win` is the window the element belongs to, which inside a frame is not this one. ⚠ The
+ * listener calls are optional too: Safari before 14 gives a `MediaQueryList` carrying `addListener`
+ * alone, and a host stub may carry neither.
+ */
+export const watchMedia = (
+  query: string,
+  onChange: () => void,
+  win = globalThis.window as Window | undefined,
+) => {
+  const media = mediaList(query, win)
+
+  media?.addEventListener?.('change', onChange)
+
+  return () => media?.removeEventListener?.('change', onChange)
+}
+
 // The phone sheet's two pixel stops, read by DrawerStack for the sheet and by the camera for the
 // map it covers. The peek is the handle's 28px, the 32px Back row, the 8px under it (NavRow's
 // `mb-2`), a 26px title line and room to spare: at 88px the title's lower half fell off the

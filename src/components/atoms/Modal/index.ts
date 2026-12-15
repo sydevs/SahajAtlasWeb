@@ -1,2 +1,1 @@
-export { Modal, ModalContent, ModalBody, ModalFooter, ModalClose } from './Modal'
-export type { ModalProps, ModalContentProps } from './Modal'
+export { Modal, ModalContent, ModalBody, ModalFooter } from './Modal'

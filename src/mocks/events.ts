@@ -196,7 +196,7 @@ export const mockEventToday: Event = {
 }
 
 /** First session still ahead → status `upcoming`. */
-export const mockEventUpcoming: Event = {
+const mockEventUpcoming: Event = {
   ...mockEvent,
   id: 122,
   title: 'New Weekly Class',

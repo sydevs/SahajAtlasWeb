@@ -52,6 +52,13 @@ const SOURCE_EXT = /\.(ts|tsx|mjs)$/
  */
 const PATCH = /^patches\/[^/]+\.patch$/
 
+/**
+ * Lane sources that sit outside every lane directory. `eslint.config.js` is linted by
+ * `scripts/eslint-config.test.ts`, which imports nothing from it — it drives ESLint over the
+ * file — so it is reached by the quoted repo-relative path that spec names it by, as a patch is.
+ */
+const ROOT_SOURCES = ['eslint.config.js']
+
 /** Anything quoted. Most matches are prose, and resolve to nothing. */
 const QUOTED = /['"]([^'"\n]+)['"]/g
 
@@ -95,7 +102,7 @@ const dirOf = (rel) => rel.slice(0, rel.lastIndexOf('/'))
 
 /** Whether the per-edit hook covers this path at all. Stories are not in the unit lane. */
 export function isLaneSource(rel) {
-  if (PATCH.test(rel)) return true
+  if (PATCH.test(rel) || ROOT_SOURCES.includes(rel)) return true
 
   return (
     LANE_DIRS.some((dir) => rel.startsWith(`${dir}/`)) &&
@@ -114,13 +121,19 @@ export function listLaneSources(root) {
   return [
     ...LANE_DIRS.flatMap((dir) => listUnder(root, dir, (entry) => SOURCE_EXT.test(entry))),
     ...listUnder(root, 'patches', (entry) => entry.endsWith('.patch')),
+    ...ROOT_SOURCES,
   ].filter(isLaneSource)
 }
 
 /** The repo-relative module a specifier addresses from `fromDir`, or null for a bare package. */
 export function resolveSpecifier(specifier, fromDir) {
   if (specifier.startsWith('@/')) return `src/${specifier.slice(2)}`
-  if (specifier.startsWith('src/') || specifier.startsWith('scripts/') || PATCH.test(specifier))
+  if (
+    specifier.startsWith('src/') ||
+    specifier.startsWith('scripts/') ||
+    PATCH.test(specifier) ||
+    ROOT_SOURCES.includes(specifier)
+  )
     return specifier
   if (specifier !== '.' && !specifier.startsWith('./') && !specifier.startsWith('../')) return null
 

@@ -26,7 +26,7 @@ export type TextVerdict = { errors: Issue[]; warnings: Issue[] }
 const NO_VERDICT: TextVerdict = { errors: [], warnings: [] }
 
 /** What a scan found, in the shape both the field rules and the description's repeat check read. */
-export type Scan = {
+type Scan = {
   links: string[]
   emails: string[]
   /** Each time's hour and minute, and whether it was written in a form that is never anything else. */

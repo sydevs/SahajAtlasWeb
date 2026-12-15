@@ -3,7 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 
 import { Button } from '@/components/atoms/Button'
-import { TOUCH_ONLY_QUERY } from '@/config/responsive'
+import { TOUCH_ONLY_QUERY, mediaMatches } from '@/config/responsive'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { overlayContainer } from '@/lib/overlay'
 
@@ -110,7 +110,7 @@ const startInFirstField = (event: Event) => {
   if (!(dialog instanceof HTMLElement)) return
   event.preventDefault()
   dialog.focus({ preventScroll: true })
-  if (window.matchMedia?.(TOUCH_ONLY_QUERY).matches) return
+  if (mediaMatches(TOUCH_ONLY_QUERY)) return
 
   const root = dialog.getRootNode() as Document | ShadowRoot
   const handOn = () => {

@@ -70,7 +70,7 @@ export function onVaulSnap(
  * results tall" (`results`) and "rewrite the landed entry" (`landing`). Each intent is consumed or
  * dropped by the next navigation, so neither can outlive the move it was armed for.
  */
-export const sheetMachine = setup({
+const sheetMachine = setup({
   types: {
     context: {} as SheetContext,
     events: {} as SheetEvent,

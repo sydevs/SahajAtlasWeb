@@ -751,6 +751,9 @@ describe('ci.yml light lane', () => {
       '.github/workflows/ci.yml',
       'scripts/ci-workflows.test.ts',
       'public/_headers',
+      // `knip.json` names this hook as an entry, so `pnpm knip` is the step that would report
+      // it — and that step carries the light lane's condition.
+      '.claude/hooks/unit-test.mjs',
     ])
       expect(light.test(path), path).toBe(false)
   })

@@ -7,8 +7,8 @@ import { paletteReport, type PaletteRoles, type ThemeMode } from '@/config/theme
 import { initTheme } from '@/hooks/use-theme'
 
 /** What the CMS sends the atlas, and what the atlas sends back. */
-export const PREVIEW_MODE_MESSAGE = 'sahaj-atlas:preview-mode'
-export const PALETTE_REPORT_MESSAGE = 'sahaj-atlas:palette-report'
+const PREVIEW_MODE_MESSAGE = 'sahaj-atlas:preview-mode'
+const PALETTE_REPORT_MESSAGE = 'sahaj-atlas:palette-report'
 
 type Incoming = {
   collectionSlug?: string
