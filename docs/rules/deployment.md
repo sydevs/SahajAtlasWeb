@@ -60,7 +60,7 @@ move ran one site at a time, and the app's own cutover was split from building i
   ⚠ **The image preinstalls one release per Node line** — `22.23.4` and `24.22.1`, its default,
   read 2026-12-03 — and fetches any other `.node-version` names. `.node-version` held the
   preinstalled `22.23.4` for that reason (#593), so a bump wants that list re-read first.
-  ⚠ **#624 traded that away, and the list has NOT been re-read since.** `payload@3.94.2` needs
+  ⚠ **#624 traded that away, and the list has NOT been re-read since.** `payload@3.96.0` needs
   `^22.23.5 || ^24.22.3 || >=26.13.1`, and `.npmrc`'s `engine-strict` fails an install rather
   than warning, so `22.23.4` stopped being installable at all: `.node-version` is `22.23.5`, a
   release the image above fetches. Both costs are unmeasured — the fetch this pin existed to
