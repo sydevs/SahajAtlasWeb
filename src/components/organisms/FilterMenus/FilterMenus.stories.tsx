@@ -62,7 +62,7 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="fit, for the inline embed's toolbar: one line where the row fits, one Filters button where it would wrap, opening every question in a modal. At the end beside a list (a box 720px or wider); at the start where the embed stacks, with Clear ending the row rather than leading it. The boxes stand in for the embed's own width."
+        description="fit, for the inline embed's toolbar: one line where the row fits, one Filters button where it would wrap, opening every question in a modal. At the end beside a list (a box 728px or wider); at the start where the embed stacks, with Clear ending the row rather than leading it. The boxes stand in for the embed's own width."
         title="Fitted to the toolbar"
       >
         <div className="flex flex-col gap-4">
