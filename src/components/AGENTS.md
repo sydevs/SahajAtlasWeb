@@ -500,7 +500,7 @@ this table or the folklore it fixes. On the frame itself both are deliberate, an
   "Eager-shell exception", says which modules and why, and `Widget.standalone.test.ts`
   fails on a barrel import there.
 - **Explicit named exports — no `export *`.** Every component and tier barrel lists
-  exactly what a caller outside the folder imports, and `pnpm knip` fails on the rest.
+  exactly what a caller outside the folder imports.
   Keep single-use internals (private modals, row primitives, helper sub-cards)
   module-private. See the export rules in `DESIGN_SYSTEM.md`.
 - **Atoms stay primitive.** Put pure domain helpers (e.g. `isSoon`) in `src/lib/`,

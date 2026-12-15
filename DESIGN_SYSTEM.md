@@ -401,7 +401,7 @@ section vocabulary, and the global decorator.
      `export type { <Name>Props }` only once a caller outside the folder imports it
    - `<Name>.stories.tsx` — co-located stories (light and dark, key variants)
 3. Re-export the folder from `src/components/<tier>/index.ts` once a caller outside it
-   imports the component — `pnpm knip` reds a re-export nobody takes.
+   imports the component.
 4. Use `tv()` if it has variants. Take icons from `lucide-react`.
 5. Reference siblings by component-folder path (`@/components/<tier>/<Other>`).
 6. `pnpm typecheck` and `pnpm ladle:build` must stay green.
