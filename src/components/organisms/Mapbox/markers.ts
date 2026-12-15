@@ -128,7 +128,7 @@ const MARKER_ICONS = {
   move: '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>',
 } as const
 
-export type MarkerIcon = keyof typeof MARKER_ICONS
+type MarkerIcon = keyof typeof MARKER_ICONS
 
 /** Every marker is one of two shapes, what it carries, and whether it is the highlighted one. */
 export type MarkerSpec = {
