@@ -1,5 +1,7 @@
 import { useCallback } from 'react'
 
+import { postToNativeHost, useInNativeHost } from './use-native-host'
+
 // This is the payload the native share sheet accepts.
 // It is the subset of the DOM `ShareData` type this app populates: an event title and its canonical URL.
 export type WebShareData = {
@@ -20,39 +22,48 @@ export type WebShareData = {
 export type WebShareOutcome = 'shared' | 'dismissed' | 'unavailable'
 
 /**
- * This is an SSR-safe wrapper over the Web Share API, `navigator.share`.
+ * An SSR-safe wrapper over the device's share sheet: `navigator.share`, detected by capability
+ * (never user-agent sniffing), or a native app's own (`use-native-host.ts`), which wins because an
+ * Android WebView has no `navigator.share`.
  *
- * `canShare` is true only where the browser actually exposes `navigator.share`, on mobile and some desktops.
- * This detects it by capability, never by user-agent sniffing.
- * It is guarded, so it is simply `false` under the node test runner, where there is no `navigator.share`.
- *
- * `share` opens the native OS sheet and resolves to a `WebShareOutcome`. It never rejects:
- * a failure is a fallback signal, not an error to surface.
+ * `share` resolves to a `WebShareOutcome` and never rejects: a failure is a fallback signal. No
+ * outcome comes back from the app, so a delivered message reads as `shared`.
  */
 export function useWebShare(): {
   canShare: boolean
   share: (data: WebShareData) => Promise<WebShareOutcome>
 } {
-  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  const inApp = useInNativeHost()
+  const canShare =
+    inApp || (typeof navigator !== 'undefined' && typeof navigator.share === 'function')
 
-  const share = useCallback(async (data: WebShareData): Promise<WebShareOutcome> => {
-    if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
-      return 'unavailable'
-    }
+  const share = useCallback(
+    async (data: WebShareData): Promise<WebShareOutcome> => {
+      if (inApp) {
+        return postToNativeHost({ type: 'share', url: data.url, title: data.title })
+          ? 'shared'
+          : 'unavailable'
+      }
 
-    try {
-      await navigator.share(data)
+      if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+        return 'unavailable'
+      }
 
-      return 'shared'
-    } catch (error) {
-      // ⚠ Closing the macOS sheet rejects with `AbortError`. Treating that as a failure
-      // replaced the working Share button with the fallback targets the moment the viewer
-      // closed the sheet.
-      return error instanceof DOMException && error.name === 'AbortError'
-        ? 'dismissed'
-        : 'unavailable'
-    }
-  }, [])
+      try {
+        await navigator.share(data)
+
+        return 'shared'
+      } catch (error) {
+        // ⚠ Closing the macOS sheet rejects with `AbortError`. Treating that as a failure
+        // replaced the working Share button with the fallback targets the moment the viewer
+        // closed the sheet.
+        return error instanceof DOMException && error.name === 'AbortError'
+          ? 'dismissed'
+          : 'unavailable'
+      }
+    },
+    [inApp],
+  )
 
   return { canShare, share }
 }

@@ -20,6 +20,7 @@ import { attributeEnabled } from './config/attributes'
 import { bootApproxLocation } from './config/store'
 import { initTheme, themeSetting } from './hooks/use-theme'
 import { framed } from './lib/overlay'
+import { liftAppSearch } from './lib/shape/routing'
 import { adoptStyles } from './styles/sheet'
 
 // The embed's sheet is adopted by its shadow root, so the build stopped appending a
@@ -64,6 +65,12 @@ bootApproxLocation(
 // read first, off the original URL, so the scrub cannot drop them. No-op on every other
 // page load, which is all of them.
 const livePreviewPending = captureLivePreview()
+
+// Before `AtlasRouter` snapshots the address: an app's search link spells the route's query on
+// the page itself, where path mode does not read it.
+const appSearch = liftAppSearch(window.location.href)
+
+if (appSearch) window.history.replaceState(window.history.state, '', appSearch)
 
 const topLevel = !framed()
 

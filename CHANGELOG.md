@@ -916,6 +916,15 @@ no-referrer`.
 
 ### Added
 
+- **A mobile app can open the full map itself, and the widget answers to it.** ([#679]) An app's
+  WebView opening `sahajatlas.com/search` with `center`, `bbox`, `q`, `cc`, `key` and `theme` gets
+  the map-first view, framed on that place, and those parameters are now a documented, stable
+  contract; the page moves the first four into `?atlas=` as it loads. An app that
+  injects a `SahajAtlasHost` JavaScript channel gets Share as a message to it, for the device's own
+  sheet, and the files a WebView cannot save (the "Download .ics file" row, the QR poster's
+  Download) as another. With the channel, the panel also expects an Android app to shrink the WebView
+  for the keyboard, and no longer moves itself off the top of the screen when it does. Nothing changes on a website.
+  See [In a mobile app](docs/embedding.md#in-a-mobile-app).
 - **`base`, the path of the page a `routing=path` embed is on.** ([#666]) `routing=path&base=/classes`
   makes `/classes/gb/london` the route `/gb/london`. Each page names its own, so a page under a
   language folder (`base=/fr/classes`), a staging copy, or a second page works with no change to
@@ -2083,4 +2092,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#662]: https://github.com/sydevs/SahajAtlasWeb/pull/662
 [#666]: https://github.com/sydevs/SahajAtlasWeb/pull/666
 [#669]: https://github.com/sydevs/SahajAtlasWeb/pull/669
+[#679]: https://github.com/sydevs/SahajAtlasWeb/pull/679
 [#695]: https://github.com/sydevs/SahajAtlasWeb/pull/695
