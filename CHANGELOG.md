@@ -61,6 +61,12 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A `lab()` background on your page now sets the atlas theme.** ([#693]) `theme=auto` reads the
+  colour painted behind `<sahaj-atlas>`; a page writing that colour as `lab()` was unreadable and
+  fell back to the visitor's operating-system setting. It now picks the nearer theme, as an
+  `rgb()` or `oklch()` page already did. No change where the background is an image, a gradient,
+  or any other form.
+
 - **Your page's address no longer changes when the atlas opens on a home region.** ([#666]) The
   embed now has a **home view**, which your page's own address shows, in both routing modes, and
   nothing is written to the URL or the history. A page at `sahajayoga.nl/locatelessons` used to
@@ -2078,3 +2084,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#662]: https://github.com/sydevs/SahajAtlasWeb/pull/662
 [#666]: https://github.com/sydevs/SahajAtlasWeb/pull/666
 [#669]: https://github.com/sydevs/SahajAtlasWeb/pull/669
+[#693]: https://github.com/sydevs/SahajAtlasWeb/pull/693
