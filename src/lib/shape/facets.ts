@@ -23,6 +23,9 @@ import { isOnline } from './event'
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const
 
+const languageCodes = (events: readonly FilterableEvent[]) =>
+  new Set(events.flatMap((event) => event.languages))
+
 export type FacetCounts = {
   /** Classes that match every current filter. */
   total: number
@@ -52,7 +55,7 @@ export const facetCounts = (
     )
   }
 
-  const codes = new Set(events.flatMap((event) => event.languages))
+  const codes = languageCodes(events)
   const anyTime = ignoringRegion({ ...filters, timeOfDay: [] })
 
   return {
@@ -193,6 +196,5 @@ export const shownGroups = (filters: EventFilters, facets: FilterFacets | undefi
 export const scopeOffers = (filters: EventFilters, events: readonly FilterableEvent[]) => ({
   format:
     filters.format !== 'any' || (events.some(isOnline) && events.some((event) => !isOnline(event))),
-  languages:
-    filters.languages.length > 0 || new Set(events.flatMap((event) => event.languages)).size > 1,
+  languages: filters.languages.length > 0 || languageCodes(events).size > 1,
 })
