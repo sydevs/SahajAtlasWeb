@@ -97,12 +97,10 @@ const EndingTypeSchema = z.enum({
   until: 'until',
 } satisfies Record<SahajCloudEndingType, SahajCloudEndingType>)
 
-// `event.schedule` group. `upcomingDates` is a virtual field of ISO date strings
-// pre-computed by SahajCloud. `upcomingDates[0]` is the next occurrence.
-// NB: the CMS form leaves stale values in sub-fields its discriminators no longer
-// select (e.g. `count` populated while `endingType` is 'until', or monthly fields
-// on a weekly event) — consumers must only read the fields the discriminators
-// (`recurrenceType` / `monthlyMode` / `endingType`) make meaningful.
+// `event.schedule` group. `upcomingDates` is a virtual field of ISO date strings pre-computed by
+// SahajCloud, `[0]` being the next occurrence. The CMS form leaves stale values in sub-fields its
+// discriminators no longer select (a `count` while `endingType` is 'until', monthly fields on a
+// weekly event), so read only what `recurrenceType`/`monthlyMode`/`endingType` make meaningful.
 const EventScheduleSchema = z.object({
   firstDate: z.coerce.date(),
   // IANA tz of firstDate. The collection type marks it required, but the feed
@@ -190,14 +188,10 @@ const LexicalDocumentSchema = z
 
 export type LexicalDocument = z.infer<typeof LexicalDocumentSchema>
 
-// CMS-authored URLs that get rendered into an `<a href>` (our Link atom, outside
-// the DOMPurify path). Reject non-http(s) schemes so a `javascript:`/`data:`
-// value cannot reach an href. Drop the offending value rather than failing the
-// whole event read.
-//
-// Naming Zod's own http(s) pattern also demands the `//`, so `http:example.org` and
-// `https:/classes` — a path relative to the host page, which `new URL` parses happily —
-// drop to null instead of rendering as a link nobody can open.
+// CMS-authored URLs that get rendered into an `<a href>` (our Link atom, outside the DOMPurify
+// path), so a non-http(s) scheme is rejected before a `javascript:`/`data:` value can reach one.
+// The offending value drops rather than failing the whole event read. Zod's own http(s) pattern
+// also demands the `//`, so `http:example.org` and `https:/classes` drop to null as well.
 const SafeUrlSchema = z.url({ protocol: z.regexes.httpProtocol }).nullish().catch(null)
 
 // Deliberately not an enum: a live-preview proposal for a NEW event carries no stage
@@ -244,13 +238,10 @@ export const FeedEventSchema = z.object({
 export type FeedEvent = z.infer<typeof FeedEventSchema>
 
 /**
- * One region a class sits under, as the region tree names it. Built client-side from the wholesale
- * tree, never read from SahajCloud: it names a class's state and country, and tells a place's page
- * which of them it already says.
- *
- * It restates `RegionNodeSchema`'s four fields rather than picking from it: `event.ts` may not
- * import `region.ts` (`region-ref.ts` says why), and a `.pick` there reads the schema as
- * `undefined` at module init. The pin below is what holds the names to the tree's own instead.
+ * One region a class sits under, as the region tree names it: a class's state and country, built
+ * client-side from the wholesale tree, never read from SahajCloud. It restates `RegionNodeSchema`'s
+ * four fields rather than picking from it — `event.ts` may not import `region.ts` (`region-ref.ts`
+ * says why), and a `.pick` reads it as `undefined` at module init. The pin below holds the names.
  */
 const PlaceAncestorSchema = z.object({
   id: z.number(),

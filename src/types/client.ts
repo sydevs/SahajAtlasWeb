@@ -5,20 +5,16 @@ import z from 'zod'
 
 import { RegionRefSchema } from './region-ref'
 
-// `GET /api/clients/me` — the widget's own SahajCloud service document, used to
-// bootstrap its theme colors and home region.
+// `GET /api/clients/me` — the SahajCloud service document that bootstraps the widget's theme colors
+// and home region. `region` resolves to a RegionRef at depth=1, `allowedDomains` is newline-separated.
 //
-// ⚠ **`locale` is deliberately absent.** SahajCloud still has the field. The widget stopped
-// reading it, because the language should follow the PAGE (`<html lang>`) rather than a
-// record-level setting that says it once for every page a client embeds on. Removing it from the
-// schema as well as the `select` is what stops it quietly coming back. `region` resolves to a
-// RegionRef at depth=1. `allowedDomains` is a newline-separated list.
+// ⚠ **`locale` is deliberately absent.** SahajCloud still has the field; the language follows the
+// PAGE (`<html lang>`), not a record-level setting that says it once for every page a client embeds
+// on. Removing it from the schema as well as the `select` is what stops it quietly coming back.
 //
-// `legacyConfig` is gone (#153). SahajCloud removed the field rather than promoting
-// it: a hand-maintained `routing_type`/`embed_type` beside what the widget now
-// *observes* is a second, contradictory source for the same facts, and the legacy
-// values are wrong in the field — `sahajayoga.at` is recorded as `script` while
-// serving an iframe. That is the whole argument for `src/loader/detect.ts`.
+// `legacyConfig` is gone (#153): a hand-maintained `routing_type`/`embed_type` beside what the
+// widget now *observes* is a second, contradictory source, and the legacy values are wrong in the
+// field — `sahajayoga.at` is recorded as `script` while serving an iframe. Hence `loader/detect.ts`.
 export const ClientSchema = z.object({
   id: z.number(),
   // The public name of the service, which `EventMetadata` names as the JSON-LD organizer.
@@ -32,15 +28,10 @@ export const ClientSchema = z.object({
   clientId: z.string().nullish(),
   region: z.union([RegionRefSchema, z.number(), z.null()]).optional(),
   /**
-   * Canonical ownership (SahajCloud #635). The widget reads exactly one thing from it: `embed`,
-   * the mount key naming the page whose URLs this client owns, which is where `routing=path`
-   * gets its prefix (`mountPrefix`, `lib/shape/routing.ts`).
-   *
-   * ⚠ **Everything here is nullish on purpose, including the group.** Canonical ownership is off
-   * by default, `embed` is only required once it is switched on, and a client key may not be
-   * granted the field at all. Path routing degrades to query with a console warning in every one
-   * of those cases, so a missing field must parse rather than fail the whole client read — which
-   * would blank the widget over a feature it is not using.
+   * Canonical ownership (SahajCloud #635). The widget reads exactly one thing from it: `embed`, the
+   * mount key naming the page whose URLs this client owns, which is where `routing=path` gets its
+   * prefix (`mountPrefix`, `lib/shape/routing.ts`). ⚠ **Everything here is nullish on purpose,
+   * including the group**: path routing degrades to query, so a missing field must not fail the read.
    */
   canonical: z
     .object({

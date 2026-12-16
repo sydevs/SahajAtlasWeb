@@ -31,14 +31,10 @@ import { Spinner } from './components/atoms/Spinner'
 import { ErrorFallback, ResetErrorBoundary } from './components/molecules/Fallbacks'
 import { homeRegionOf, homeRouteFor, mountDecision, mountPrefix } from './lib/shape'
 
-// This implements the embeddable widget's custom element.
-//
-// **This bundle is no longer what a host loads.** `auto.js` (`src/loader/`) is the one
-// script in the snippet. It parses the configuration off its own URL, creates or adopts
-// the element, waits until the element is near the viewport, and only then imports this
-// module and calls `boot`. A host therefore pays about 3 KiB up front instead of the
-// whole widget, and nothing here runs on a page whose embed is never scrolled to. See
-// demo.html for a demo.
+// **This bundle is no longer what a host loads.** `auto.js` (`src/loader/`) is the one script in
+// the snippet: it parses the configuration off its own URL, creates or adopts the element, waits
+// until the element is near the viewport, and only then imports this module and calls `boot`. So a
+// host pays about 3 KiB up front, and nothing here runs on a page whose embed is never scrolled to.
 
 /**
  * The custom element's React root. Nothing renders above this, which is why the
@@ -55,29 +51,18 @@ export default function Widget() {
 }
 
 /**
- * Picks the path prefix before the router exists, and nothing else.
- *
- * **A path embed names its own prefix, as `base` on the script** (sydevs/SahajAtlasWeb#667), so
- * it is known before this element exists and the router mounts at once, like query mode's. The
- * host owns the page, so the host is who knows where its part of the pathname ends — under a
- * language folder, on a test copy, on a host the client record never named. The home region
- * still arrives with the record, and the router adopts it as query mode does (`adoptHome`).
- *
- * ⚠ **A path embed with no `base` still waits for the client record**, whose `canonical.embed`
- * named the prefix before `base` existed. That is every path embed installed before #667, and it
- * is deprecated: `PathBoot` warns the host to send `base`, and goes once they have. The wait cost
- * nothing in its own use case — a host on path routing serves the subtree, so its server has
- * already rendered the content as children of the element.
+ * Picks the path prefix before the router exists, and nothing else. **A path embed names its own
+ * prefix, as `base` on the script** (sydevs/SahajAtlasWeb#667), so it is known before this element
+ * exists and the router mounts at once, like query mode's — the host owns the page, so the host
+ * knows where its part of the pathname ends. The home region arrives with the record (`adoptHome`).
  */
 function AtlasBoot() {
   const { config } = embed
 
-  // ⚠ **Claimed HERE, not in `Atlas`, because `PathPrefix` below issues a request.**
-  // While this lived one component down, the path-prefix read went out unauthenticated,
-  // came back 401, threw to the boundary, and degraded every path embed to query — with
-  // a warning blaming the client record, which was blameless. Found in a browser.
-  // nothing in the lane could see it, because the fallback it lands in is a legitimate
-  // state that renders perfectly well.
+  // ⚠ **Claimed HERE, not in `Atlas`, because `PathPrefix` below issues a request.** While this
+  // lived one component down, the path-prefix read went out unauthenticated, came back 401, threw
+  // to the boundary, and degraded every path embed to query — with a warning blaming the client
+  // record, which was blameless. Found in a browser: the fallback it lands in renders perfectly.
   if (!atlasAuth.apiKey) {
     atlasAuth.apiKey = config.key
   }
@@ -88,6 +73,10 @@ function AtlasBoot() {
   // one it refuses, as it does for every other unhonourable path config.
   if (config.base !== undefined) return <Atlas />
 
+  // ⚠ **A path embed with no `base` still waits for the client record**, whose `canonical.embed`
+  // named the prefix before `base` existed (#667) — every path embed installed before then, and
+  // deprecated. The wait costs nothing in its own use case: a host on path routing serves the
+  // subtree, so its server has already rendered the content as children of the element.
   return <PathBoot apiKey={config.key} />
 }
 
@@ -95,26 +84,10 @@ function AtlasBoot() {
 type PathAnswer = { value?: string; region?: string }
 
 /**
- * Reads the prefix, then gets out of the way.
- *
- * ⚠ **The read sits behind the boundary. The widget does NOT.** `PathPrefix` used to
- * render `<Atlas>` as its own child, which put the router, the theme wrapper, and the
- * whole of `App` inside both the `Suspense` and the `ErrorBoundary` below. Two things
- * went wrong there, and both were review findings rather than anything a spec could see:
- *
- * - **Misattribution.** Any throw escaping `App`'s own boundaries was reported as
- *   `'path prefix'`, and answered by re-rendering the identical tree without one —
- *   which then printed a warning blaming a blameless client record. That is the exact
- *   misdiagnosis `onError` was added to prevent.
- * - **A mid-session remount.** `useSuspenseQuery` throws on a failed BACKGROUND
- *   refetch too, so a reconnect blip past the stale window would tear the whole widget
- *   down and rebuild it in query mode over a path-shaped URL — discarding the drawer
- *   stack, the in-widget history, the camera snapshots, and any half-filled
- *   registration, then writing `/map/gb/london?atlas=/nl` from then on.
- *
- * Lifting the answer into state fixes both problems: the observer unmounts once it has
- * resolved, so there is no later refetch to throw, and everything below renders outside
- * the boundary.
+ * Reads the prefix, then gets out of the way. ⚠ **The read sits behind the boundary. The widget
+ * does NOT.** Rendering `<Atlas>` as its child put the router, the theme wrapper and all of `App`
+ * inside the `Suspense` and `ErrorBoundary` below: a throw escaping `App`'s own boundaries was
+ * reported as `'path prefix'`, and a failed BACKGROUND refetch tore the whole widget down.
  */
 // shortcut: a path embed with no `base` serves one page on one host, and waits a `clients/me`
 // round trip before it routes; delete this, `PathPrefix` and `mountPrefix` once a release of
@@ -124,20 +97,16 @@ function PathBoot({ apiKey }: { apiKey: string }) {
   // usable prefix", which is a real answer and must not be mistaken for still waiting.
   const [resolved, setResolved] = useState<PathAnswer>()
 
-  // ⚠ **Path mode warms the language reads HERE, not only in `App`** (#198). This
-  // component reads `clients/me` above `App`, so in path mode the whole widget waits
-  // on that request before `App`'s own warm-up effect exists — and the config and the
-  // translations would then queue behind it instead of beside it, which is the
-  // serialized order PR #168 measured as a visible language flip. Firing both here is
-  // free where `App` also fires them: React Query merges an in-flight fetch by key.
-  //
-  // It must warm the SAME key `App` does, or the merge is two requests and one of them is
-  // read by nobody — hence `bootLocale` and the boot singleton's own `locale`, exactly as
-  // `App` resolves it from its `defaultLocale` prop.
+  // ⚠ **Path mode warms the language reads HERE, not only in `App`** (#198). This component reads
+  // `clients/me` above `App`, so the whole widget waits on that request before `App`'s own warm-up
+  // effect exists, and the config and the translations would queue behind it instead of beside it —
+  // the serialized order PR #168 measured as a visible language flip.
   useEffect(() => {
     if (!apiKey) return
 
     api.warmConfig()
+    // The SAME key `App` warms, or the merge is two requests and one is read by nobody — hence
+    // `bootLocale` and the boot singleton's own `locale`, exactly as `App` resolves it.
     api.warmTranslations(bootLocale(window.location.search, embed.config.locale))
   }, [apiKey])
 
@@ -152,33 +121,15 @@ function PathBoot({ apiKey }: { apiKey: string }) {
   if (resolved) return <Atlas recordRead prefix={resolved.value} region={resolved.region} />
 
   return (
-    /* Its OWN provider, over the same module-singleton client `Providers` uses — the
-       tree's own provider lives inside `App`, below the router this read exists to
-       construct. Sharing the singleton is what keeps it free: `AppShell`'s own
-       `clientQuery` read is then a cache hit. It sits ABOVE the boundary so the failure
-       screen below is inside it too: that screen's retry resets the query, and its report
-       gate reads the atlas config. */
+    /* Its OWN provider, over the same module-singleton client `Providers` uses — the tree's own
+       lives inside `App`, below the router this read exists to construct. Sharing the singleton is
+       what keeps it free: `AppShell`'s `clientQuery` read is then a cache hit. It sits ABOVE the
+       boundary, so the failure screen below — whose retry resets the query — is inside it. */
     <QueryClientProvider client={queryClient}>
-      {/* Only a rejected API key falls back to `<Atlas />`, and so to QUERY routing, which
-          is what `mountDecision` does for every other unhonourable path config. Without it
-          the RootBoundary above would answer with its static untranslated screen, instead of
-          App's own configuration-error one. Degrading any FURTHER failure would blame the
-          record for a missing canonical embed, then write `?atlas=` URLs under the prefix
-          once "Try again" succeeded — so each one gets `BootFailure` instead.
-
-          ⚠ **`ResetErrorBoundary`, not a bare `ErrorBoundary`.** Its
-          `QueryErrorResetBoundary` is what makes the retry re-read the record, rather than
-          re-throw the rejection React Query has cached.
-
-          ⚠ **Report, or this fallback hides its own causes.** Degrading to query is a
-          legitimate state that renders perfectly, so a throw here looks identical to a
-          client with no canonical embed — and `mountDecision` then prints a warning
-          blaming the record. Two bugs hid behind exactly that during this change: the
-          API key was claimed below the read, so the fetch went out unauthenticated. And
-          the tree's `QueryClientProvider` lives inside `App`, below here, so
-          `useSuspenseQuery` threw "No QueryClient set". Both were found in a browser and
-          neither was visible to any spec. `ResetErrorBoundary` reports from its own
-          composed `onError`, under the context named here. */}
+      {/* Only a rejected API key falls back to `<Atlas />`, and so to QUERY routing; any FURTHER
+          failure gets `BootFailure`. ⚠ **A `ResetErrorBoundary`, not a bare one**, whose
+          `QueryErrorResetBoundary` makes the retry re-read the record. ⚠ **And it must report**:
+          degrading renders perfectly, so a throw here otherwise looks like a blameless record. */}
       <ResetErrorBoundary
         context="path prefix"
         fallbackRender={({ error, resetErrorBoundary }) =>
@@ -198,12 +149,10 @@ function PathBoot({ apiKey }: { apiKey: string }) {
 }
 
 /**
- * The box both boot-time surfaces render into.
- *
- * ⚠ **The theme root and the provider stack live inside `Atlas`, below the point where
- * path mode waits.** So this is the smallest thing that can be styled at all: the scope
- * class and the theme class, which is what every rule in our injected stylesheet is
- * rewritten to sit under, and where the theme tokens are declared.
+ * The box both boot-time surfaces render into. ⚠ **The theme root and the provider stack live
+ * inside `Atlas`, below the point where path mode waits**, so this is the smallest thing that can
+ * be styled at all: the scope class and the theme class, which every rule in our injected
+ * stylesheet is rewritten to sit under, and where the theme tokens are declared.
  */
 function BootShell({ children }: { children: ReactNode }) {
   return (
@@ -217,13 +166,10 @@ function BootShell({ children }: { children: ReactNode }) {
 }
 
 /**
- * What a path embed shows while it reads the prefix.
- *
- * ⚠ **Not `null`, and not `BootFallback` either.** The wait reads the same `clients/me`
- * record query mode reads (`App.tsx`), so it is not extra latency — but the richer panel
- * draws the route's own chrome, and the prefix is what the router is still waiting for.
- * `Spinner` is an atom and calls no `useTranslation`, so unlike a view it cannot suspend
- * inside a Suspense fallback, which would throw.
+ * What a path embed shows while it reads the prefix. ⚠ **Not `null`, and not `BootFallback`
+ * either**: the richer panel draws the route's own chrome, and the prefix is what the router is
+ * still waiting for. `Spinner` is an atom and calls no `useTranslation`, so unlike a view it
+ * cannot suspend inside a Suspense fallback, which would throw.
  */
 function BootSurface() {
   return (
@@ -236,15 +182,10 @@ function BootSurface() {
 }
 
 /**
- * What it shows when the record cannot be read for any reason but a refused key.
- *
- * The same screen, in the visitor's own language, that query mode reaches for the same
- * failure — `RootFallback` is the rung for a failure in what the app is BUILT on, and a
- * `clients/me` 5xx is an ordinary classified one.
- *
- * ⚠ **`canReport` is false as a surface limit, not as policy.** `ReportIssueModal`'s
- * host mounts inside `App` and portals into the theme root, and neither exists yet here,
- * so the action would open nothing.
+ * What it shows when the record cannot be read for any reason but a refused key: the same screen,
+ * in the visitor's own language, that query mode reaches for the same failure. ⚠ **`canReport` is
+ * false as a surface limit, not as policy** — `ReportIssueModal`'s host mounts inside `App` and
+ * portals into the theme root, and neither exists yet here, so the action would open nothing.
  */
 function BootFailure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
@@ -301,29 +242,10 @@ function Atlas({
   // call i18n.changeLanguage here in the render body — it re-fired on every render
   // before, racing the effect's own switch.
 
-  // Where the widget boots, and whether its route reaches the URL — decided ONCE, on
-  // the first render. Guarded to a ref, because the widget re-renders reactively (a
-  // locale change), and re-deciding would teleport the visitor back to the embed's
-  // default route.
-  //
-  // `path` is the opt-in third case: the route is the pathname under the client
-  // record's mount. `query` is the normal case: the route lives in `?atlas=` on the
-  // host's own URL, which is a real, indexable, shareable link on their domain.
-  // `memory` is a degradation, taken only where the document refuses `replaceState`,
-  // which the loader has already probed. ⚠ A sandboxed iframe is not that case: it still
-  // permits the write (`src/components/AGENTS.md`). The widget no longer routes through
-  // the fragment, so a host's `#respond` anchor is simply none of its business (the whole
-  // of #92 goes with it). Only its own old `#!/…` links are read, and the history drops one
-  // at boot (`createQueryHistory`).
-  //
-  // Memory mode still costs the two things it always did, and `linkable` is how the
-  // tree asks, rather than finding out by handing a viewer a wrong link (#115): the
-  // route is not in the URL, and Back leaves the host page. The third cost — in-widget
-  // hrefs resolving against the host origin — is fixed everywhere else by
-  // `createHref`.
-  //
-  // Re-entrancy: React may discard and retry this render. This stays safe, because
-  // this is a pure read of the URL plus the config — it writes nothing.
+  // Where the widget boots, and whether its route reaches the URL — decided ONCE, on the first
+  // render. Guarded to a ref, because the widget re-renders reactively (a locale change), and
+  // re-deciding would teleport the visitor back to the embed's default route. React may discard and
+  // retry this render, which stays safe: the decision is a pure read of the URL plus the config.
   const mount = useRef<MountDecision>(undefined)
 
   // The route the page's own address shows. A path embed with no `base` has the record by now, so it
@@ -331,11 +253,17 @@ function Atlas({
   // the region later.
   const home = homeRouteFor({ route: config.home, region })
 
+  // `path` is the opt-in third case: the route is the pathname under the host's `base`. `query` is
+  // the normal case, `?atlas=` on the host's own URL — a real, indexable, shareable link on their
+  // domain. `memory` is a degradation, taken only where the document refuses `replaceState`; ⚠ a
+  // sandboxed iframe is NOT that case, as `src/components/AGENTS.md` records.
   if (!mount.current) {
     mount.current = mountDecision({
       routing: config.routing,
       search: window.location.search,
       pathname: window.location.pathname,
+      // The fragment routes nothing now, so a host's `#respond` anchor is none of our business
+      // (#92). Only our own old `#!/…` links are read, and the history drops one at boot.
       hash: window.location.hash,
       base: config.base,
       prefix,
@@ -366,55 +294,41 @@ function Atlas({
       )
   }, [usesAtlasAlias])
 
-  // One name for the one decision: it picks the router below AND is the `linkable`
-  // mode axis handed to the tree. Deriving both from the same const is what stops a
-  // later reader from answering "is our route in the URL?" a second, divergent way.
+  // One name for the one decision: it picks the router below AND is the `linkable` mode axis handed
+  // to the tree. Deriving both from the same const is what stops a later reader from answering "is
+  // our route in the URL?" a second, divergent way. Memory mode costs what it always did — the route
+  // is not in the URL and Back leaves the host page — and `linkable` is how the tree asks (#115).
   const linkable = mount.current.mode === 'query' || mount.current.mode === 'path'
   const hasMap = config.map
 
-  // The widget scopes its theme to this wrapper, so it never mutates the host page's
-  // `<html>`. This sets the initial light/dark class synchronously to avoid a flash.
-  // The wrapper is published as the theme root before `App` renders, and BrandTheme
-  // paints the brand palette onto it. `dir` derives from the ACTIVE locale (reactively),
-  // so every descendant — and Tailwind's `rtl:` variants — follow text direction.
-  // It also carries WIDGET_SCOPE_CLASS: every rule in our injected stylesheet is
-  // rewritten to sit under that class (issue #91), so without it here the embed
-  // renders completely unstyled. This must be the same element as the theme class,
-  // because the scoped `dark:`/`rtl:` variants resolve both against one ancestor.
-  //
-  // ⚠ Published from the callback ref, and `App` waits for it — `usePublishedNode`
-  // says why. Anything later, and a portal read in `App`'s first render lands on the
-  // host's `<body>`, outside the scoped stylesheet.
+  // The widget scopes its theme to this wrapper, so it never mutates the host page's `<html>`, and
+  // the wrapper carries WIDGET_SCOPE_CLASS on the same element as the theme class: every rule in
+  // our injected stylesheet is rewritten to sit under that class (issue #91), and the scoped
+  // `dark:`/`rtl:` variants resolve both against one ancestor.
+
+  // ⚠ Published from the callback ref, and `App` waits for it — `usePublishedNode` says why.
+  // Anything later, and a portal read in `App`'s first render lands on the host's `<body>`,
+  // outside the scoped stylesheet.
   const { node: themeRoot, adopt: adoptThemeRoot } =
     usePublishedNode<HTMLDivElement>(publishThemeRoot)
   const { locale: activeLocale, t } = useLocale()
 
-  // The URL shape the router ACTUALLY uses, handed down for the readiness marker to
-  // attest (#153) — not `config.routing`, which is the shape somebody ASKED for, and
-  // which a path embed does not always get: `mountDecision` degrades to query when
-  // the prefix is missing or the page sits outside it. A marker carrying a request,
-  // rather than a finding, is worth nothing to the verifier reading it.
-  //
-  // **The attesting itself deliberately does NOT happen here**, even though this is
-  // where the decision is made: `AppShell` publishes it, below the app error
-  // boundary, because a boundary catches during the commit's layout phase, and this
-  // component's effect would run after it — so a widget that threw on its first
-  // render would have a marker published over its own error screen, with nothing left
-  // to take it down. See the effect in `App.tsx`.
+  // The URL shape the router ACTUALLY uses, handed down for the readiness marker to attest (#153) —
+  // not `config.routing`, which is the shape somebody ASKED for and a path embed does not always
+  // get: `mountDecision` degrades to query when the prefix is missing or the page sits outside it.
+  // A marker carrying a request rather than a finding is worth nothing to the verifier reading it.
+
+  // **The attesting itself deliberately does NOT happen here.** `AppShell` publishes it, below the
+  // app error boundary, because a boundary catches during the commit's layout phase and this
+  // component's effect would run after it — so a widget that threw on its first render would have a
+  // marker published over its own error screen (`App.tsx`).
   const attested = mount.current.routing
 
   const atlas = (
-    /* display:contents keeps the wrapper out of the layout while still carrying the theme
-       class and brand CSS vars down to every descendant. `lang` tracks the ACTIVE locale
-       alongside `dir`, because the host page's <html lang> is almost never the widget's: a
-       French atlas on an English site was being announced with English pronunciation
-       (WCAG 3.1.2, Language of Parts). Both attributes inherit down the DOM tree, and
-       display:contents does not interrupt that. `role="region"` plus a localized name make
-       the embed a landmark a screen-reader user can jump to and out of, rather than an
-       unbounded run of content in the middle of somebody else's page. `translate="no"`
-       keeps page translators out of text nodes React owns: Google Translate rewrites them
-       in place, and React's next update to one throws onto the error screen (#239). The
-       widget localises itself. */
+    /* display:contents keeps the wrapper out of the layout while still carrying the theme class
+       and brand CSS vars down. `lang` tracks the ACTIVE locale beside `dir`: a French atlas on an
+       English site was announced with English pronunciation (WCAG 3.1.2). `translate="no"` keeps
+       Google Translate out of text nodes React owns, whose next update to one throws (#239). */
     <div
       ref={adoptThemeRoot}
       // Deliberately NOT tenant-named (#156). The name lives on the client record and
@@ -472,42 +386,22 @@ type AtlasElement = HTMLElement & {
 }
 
 /**
- * r2wc's own "am I connected" flag, a globally registered symbol.
- *
- * r2wc initialises the flag to **true in its constructor**, and its
- * `attributeChangedCallback` renders whenever the flag is set. So an element carrying
- * any observed attribute would mount its React root during attribute upgrade, BEFORE
- * `connectedCallback` runs at all. A one-per-page rule enforced in `connectedCallback`
- * would then refuse an element that had already mounted, and say so in a message that
- * was not true.
- *
- * This element observes no attributes any more (configuration comes from the loader's
- * script URL), so that path is much harder to reach — but the reset stays, because what
- * guarantees the ordering is a language rule, rather than a version of r2wc: base-class
- * field initialisers run inside `super()`, so a derived constructor body always follows
- * them. Removing it would make the lifecycle depend on r2wc's internals staying the
- * shape they are.
+ * r2wc's own "am I connected" flag, a globally registered symbol. r2wc sets it true in its
+ * constructor and renders from `attributeChangedCallback` whenever it is set, so an element with
+ * any observed attribute would mount React before `connectedCallback`, and the one-per-page rule
+ * would then refuse an element that had already mounted, in a message that was not true.
  */
 const R2WC_CONNECTED = Symbol.for('r2wc.connected')
 
-// No `props`: the element observes no attributes at all. Everything the widget needs
-// was parsed off the loader's script URL before this element existed, and lives in
-// `config/embed.ts`.
-// **`shadow: 'open'` is the boundary this element exists to put up (#236).** A host
-// selector cannot match an element inside a shadow root at any specificity, `!important`
-// or not, so the whole leak class the `all: revert` reset could only blunt — measured at
-// 24 of 72 page checks across the WordPress theme fleet — stops being reachable. r2wc
-// calls `attachShadow` in its own constructor and mounts React into that root rather
-// than into the element.
-//
-// Two things still cross, and both are intended. Inherited properties arrive from
-// `<sahaj-atlas>` exactly as they arrive at any element, which is why the baseline in
-// `styles/globals.css` does NOT retire with the reset — it is what makes the widget the
-// root of its own world. And a host rule aimed at `sahaj-atlas` itself still sets that
-// element's own box: that is their slot, and legitimately theirs.
-//
-// `open`, not `closed`: it keeps the widget inspectable, keeps our own focus reads
-// simple, and closed buys nothing a host cannot already defeat from script.
+// No `props`: the element observes no attributes; everything came off the loader's script URL
+// (`config/embed.ts`). **`shadow: 'open'` is the boundary this element exists to put up (#236)**:
+// a host selector cannot match inside a shadow root at any specificity, so the leak class
+// `all: revert` could only blunt — 24 of 72 page checks across the WordPress theme fleet — is gone.
+
+// Two things still cross, both intended. Inherited properties arrive from `<sahaj-atlas>` as they
+// do at any element, which is why the baseline in `styles/globals.css` does NOT retire with the
+// reset. And a host rule aimed at `sahaj-atlas` itself still sets that element's own box: their
+// slot, legitimately theirs. `open` keeps the widget inspectable, and closed buys nothing.
 const AtlasElementBase = r2wc(Widget, { shadow: 'open' }) as unknown as new () => AtlasElement
 
 // Which element owns the page (`lib/ownership.ts`). ⚠ Neither action may throw, or the actor
@@ -546,6 +440,9 @@ class SahajAtlasElement extends AtlasElementBase {
 
   constructor() {
     super()
+    // The reset stays although this element observes no attributes: what guarantees the ordering is
+    // a language rule rather than a version of r2wc — base-class field initialisers run inside
+    // `super()`, so a derived constructor body always follows them.
     ;(this as unknown as Record<symbol, boolean>)[R2WC_CONNECTED] = false
   }
 
@@ -559,11 +456,10 @@ class SahajAtlasElement extends AtlasElementBase {
     // Refused: another element stands as owner, and the machine has said so.
     if (currentOwner() !== this) return
 
-    // **Before `super`, which is what mounts React.** The stylesheet no longer lives in
-    // the host's `<head>`, because a document sheet cannot reach into a shadow root
-    // (`styles/sheet.ts`) — so adopting it IS the styling, and a frame of unstyled
-    // widget is the cost of doing it after the first render. Only the element that
-    // renders adopts: a refused duplicate above has already returned.
+    // **Before `super`, which is what mounts React.** The stylesheet no longer lives in the host's
+    // `<head>`, because a document sheet cannot reach into a shadow root (`styles/sheet.ts`), so
+    // adopting it IS the styling and a frame of unstyled widget is the cost of doing it late. Only
+    // the element that renders adopts: a refused duplicate above has already returned.
     if (this.shadowRoot && !this.adopted) {
       this.adopted = true
       adoptStyles(this.shadowRoot)
@@ -582,23 +478,13 @@ class SahajAtlasElement extends AtlasElementBase {
 }
 
 /**
- * Defines the element and hands it the configuration the loader parsed.
+ * Defines the element and hands it the configuration the loader parsed, once the element is near
+ * the viewport. It deliberately takes no element: defining the tag upgrades whatever is already in
+ * the document, so a second parameter would only invite someone to think this renders into it.
  *
- * Called by `auto.js` once the element is near the viewport. Everything it needs was
- * decided before this module was fetched, which is what lets the whole widget stay out
- * of the host's initial payload.
- *
- * This deliberately takes no element: defining the tag upgrades whatever is already in
- * the document, so the loader's element needs no handing over, and a second parameter
- * would only invite someone to think this renders into it.
- *
- * **Nothing is sent from here, and nothing about the host's URL arrives here either.**
- * Defining an element is not a mount: this can be called on a page whose element never
- * renders, so a report filed at this point would attest to a widget that may never
- * exist. The observation is parked on the boot singleton, and `AppShell` joins it to
- * the page's mount and sends it once the widget has genuinely rendered — which is also
- * why the pre-composed report this used to take is gone. It carried a URL captured on
- * loader idle, which was neither this moment nor the one that matters.
+ * **Nothing is sent from here, and nothing about the host's URL arrives here either**: defining an
+ * element is not a mount, and this can be called on a page whose element never renders, so a report
+ * filed here could attest to one that never exists. `AppShell` sends it once the widget rendered.
  *
  * `geo` is the default export of `/geo.js`, which the loader waited for (`GEO_WAIT_MS`): the
  * visitor's approximate location, known before the first render, or `null`.

@@ -1,41 +1,13 @@
 /**
  * The widget's one configuration surface: the query string on the loader's own `<script src>`
- * (#149).
+ * (#149). **Not HTML attributes**, which a platform rewrite does not survive — WordPress runs
+ * `wp_kses` over saved content for anyone below Administrator, stripping unknown attributes and
+ * `<script>` outright, and Wix's Custom Element would need a second, editor-driven path. A
+ * sanitizer can then only destroy the whole tag, which is obvious, unlike half a configuration.
  *
- * ```html
- * <script type="module" src="https://atlas.example/auto.js?key=…&map=false&locale=fr"></script>
- * ```
- *
- * **Why the script URL, and not HTML attributes.** Every earlier version used attributes. The
- * widget must install on platforms that rewrite host markup. Attributes are the part that does
- * not survive that rewrite:
- *
- * - WordPress runs `wp_kses` over saved content for anyone below Administrator, and for every
- *   Site Administrator on multisite. It strips unknown attributes. It strips `<script>` outright.
- * - Wix's Custom Element takes a bare "Server URL" plus its own attribute panel. An
- *   attribute-configured widget would need a second, editor-driven configuration path there.
- *
- * Putting every parameter in the URL gives one mechanism everywhere. A sanitizer can then destroy
- * only the whole script tag. That failure is obvious, unlike a widget that mounts with half its
- * configuration silently missing.
- *
- * **What this deliberately leaves out matters as much as what it keeps.** This removed two
- * classes of setting, rather than porting them:
- *
- * - **Identity — the display name and the brand colours — belongs to the client record**, not to
- *   whoever pasted the snippet. A tenant's name and palette stay the same on every page it embeds
- *   on. Making them per-embed would let two pages of one site disagree about the product's name.
- *   It would also hand a branding decision to whoever copies a script tag.
- * - **There are no privacy opt-outs.** `analytics`, `geolocation`, and `error-reporting` are gone.
- *   Analytics is cookieless and aggregate. Crash reports carry no cookies, breadcrumbs, or session
- *   replay, and reduce the host page to origin plus path. The approximate location is Cloudflare's
- *   reading of the loader's own request for `/geo.js`, answered by the app Worker, and sent
- *   nowhere else. An IP is personal data in the EU, and the visitor is on the
- *   HOST's page. So if a host ever needs to refuse a flow, the setting belongs on the client
- *   record. The embed URL is not where somebody else's compliance posture should live. Anyone who
- *   can edit a page can change it.
- *
- * There is exactly one way to configure each setting. Do not add a second.
+ * Identity (the display name, the brand colours) and every privacy opt-out are deliberately absent:
+ * both belong to the client record, not to whoever pasted the snippet. There is exactly one way to
+ * configure each setting — `docs/embedding.md` is its host-facing table. Do not add a second.
  */
 import { legacyLoaderRoute, safeLoaderPath } from './literals'
 
@@ -100,25 +72,18 @@ export type LoaderConfig = {
 }
 
 /**
- * The two spellings that switch something off, and nothing else.
- *
- * This is a duplicate of `attributeEnabled` (`src/config/attributes.ts`). The loader cannot
- * import from the widget at runtime without undoing the bundle split, so `literals.test.ts` pins
- * the two copies to match. The reasoning stays the same after the move from attributes to query
- * parameters. An integrator writes `false` or `0` to disable a setting, and **anything else must
- * leave it on**. A typo can never silently disable a flow the host relies on. This does mean
- * `map=no` does not do what it looks like it does — `docs/embedding.md` states this.
+ * The two spellings that switch something off, and nothing else: an integrator writes `false` or
+ * `0`, and **anything else must leave the setting on**, so a typo can never silently disable a flow
+ * the host relies on (`map=no` does not do what it looks like — `docs/embedding.md` states this). A
+ * duplicate of `attributeEnabled` (`src/config/attributes.ts`), pinned by `literals.test.ts`.
  */
 const enabled = (value: string | null): boolean => value !== 'false' && value !== '0'
 
 /**
  * `path` only when asked for by name. Anything else is the default, and needs no host config.
- *
- * Path routing needs to know which part of the pathname belongs to the host and which to the
- * widget, and the loader cannot work that out: on a deep link it sees `/map/nl/amsterdam`, before
- * the region tree has loaded. The host says it, as `base` beside this parameter
- * (sydevs/SahajAtlasWeb#667). The host owns the page, so the host is who knows it — under a
- * language folder, on a test copy, on a host the client record never named.
+ * Path routing needs to know which part of the pathname is the host's and which the widget's, and
+ * the loader cannot work that out — on a deep link it sees `/map/nl/amsterdam` before the region
+ * tree has loaded. The host owns the page, so the host says it, as `base` (sydevs/SahajAtlasWeb#667).
  */
 const routingMode = (value: string | null): RoutingMode => (value === 'path' ? 'path' : 'query')
 
@@ -131,17 +96,14 @@ const text = (value: string | null): string | undefined => value || undefined
 /**
  * The script's home view, and whether the page names a route of its own.
  *
- * `?atlas=` on the **page** URL means a visitor deep-linked, navigated, or followed a shared link.
- * It says where the visitor is, never what the home view is, and the widget reads it off the page
- * itself. `home=` on the **script** URL is the host saying "the bare page shows this". `atlas=` on
- * the script is the deprecated alias for it, and `home` wins when both are present.
+ * `?atlas=` on the **page** URL means a visitor deep-linked, navigated, or followed a shared link:
+ * it says where the visitor is, never what the home view is. `home=` on the **script** URL is the
+ * host saying "the bare page shows this", `atlas=` on the script is the deprecated alias for it,
+ * and `home` wins when both are present. An old `#!/…` link on the page is a deep link too, below
+ * `?atlas=`: the widget keeps the fragment while it writes the parameter, so the fragment is older.
  *
- * Both sources pass through `safeLoaderPath`, including the page's. A route is a route wherever
- * it comes from. A hostile `?atlas=//evil.example` on a clicked link is the more likely of the
- * two to be an attack.
- *
- * An old `#!/…` link on the page is a deep link too, below `?atlas=`: the widget keeps the
- * fragment while it writes the parameter, so beside one the fragment is the older address.
+ * Both sources pass through `safeLoaderPath`, the page's included — a hostile
+ * `?atlas=//evil.example` on a clicked link is the more likely of the two to be an attack.
  */
 export function resolveRoute(
   scriptValue: string | null,

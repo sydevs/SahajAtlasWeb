@@ -4,18 +4,10 @@ import type { MountedA11y } from '@/config/a11y/a11y'
 import type { DeclaredTranslations } from '@/config/translations'
 
 /**
- * This types every `t()` key against the key declaration (#198, #559).
- *
- * A misspelled key used to be invisible until it rendered as its own dotted name in front of a
- * visitor. With this, `pnpm typecheck` rejects it — which is what makes a 193-key rename across
- * 33 files a mechanical change rather than a leap of faith.
- *
+ * This types every `t()` key against the key declaration (#198, #559), so `pnpm typecheck` rejects
+ * a misspelling that would otherwise render as its own dotted name in front of a visitor.
  * ⚠ **The declaration is this repo's own** (`config/translations/schema.json`), so a key and the
- * `t()` that reads it land in one commit. It used to be the English snapshot of SahajCloud's
- * catalogue, checked back against SahajCloud's generated types — which made every new key wait
- * for those types to come back round through `pnpm types:cms`, after a merge in another repo.
- * What replaces that check is `config/translations.test.ts`, which holds the declaration and the
- * call sites against each other in both directions.
+ * `t()` that reads it land in one commit, held together by `config/translations.test.ts`.
  */
 declare module 'i18next' {
   interface CustomTypeOptions {

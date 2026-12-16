@@ -43,12 +43,10 @@ describe('fingerprint', () => {
     })
 
     /**
-     * `routing` arrives on the host's own script URL. Exempting `path` from the
-     * `paramPersisted` requirement let the page set the one judgement in this payload, about
-     * itself. This happens even for a mount that query-routes anyway, since `mountDecision`
-     * does not honour `path`. Nothing server-side could contradict it either, because the
-     * endpoint stores no `canonicalViable` value. Every input to this field is now something
-     * the widget measured.
+     * `routing` arrives on the host's own script URL, so exempting `path` from the
+     * `paramPersisted` requirement let the page set the one judgement in this payload about
+     * itself — even for a mount that query-routes anyway, since `mountDecision` does not honour
+     * `path`, and the endpoint stores no `canonicalViable` to contradict it.
      */
     it('cannot be turned on by asking for a routing mode', () => {
       const eaten = { ...ideal, paramPersisted: false }
