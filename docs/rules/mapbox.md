@@ -198,8 +198,10 @@ status, and only one of the two ways a class comes to have no real place.
   so zooming in and out feel symmetric. The zoom constants are in
   `use-map-controller-mapbox.tsx`, the feel in `use-mapbox.ts`. `frameEvent` keeps the current
   zoom only for an on-screen pin already at detail zoom; an area fit caps at `AREA_MAX_ZOOM` with
-  edge padding, so a place whose classes meet a few streets apart still shows the whole place,
-  and Back from a class visibly zooms out. A venue frames at `VENUE_MAX_ZOOM`.
+  edge padding, and Back from a class visibly zooms out. A venue frames at `VENUE_MAX_ZOOM`.
+  ⚠ **The cap does not keep the whole place in view.** Only a country's page fits its land
+  (`regionFrame`, below), so a state whose classes meet a few streets apart opens a few streets
+  wide.
 - Drive the atlas map's camera only through `useMapbox().flyTo/fitBounds/moveMap(...)` — never
   `map.flyTo`/`easeTo` directly from a component, and never from a map outside the provider, which
   reaches none of this. `flyTo` and `fitBounds` both carry the tuned arc; `moveMap` is the plain
