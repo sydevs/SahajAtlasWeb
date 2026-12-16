@@ -61,6 +61,7 @@ afterEach(() => {
 
 async function mountForm(
   client = new QueryClient({ defaultOptions: { mutations: { retry: 0 } } }),
+  upcomingDates = [new Date('2026-12-01T18:00:00Z')],
 ) {
   const root = createRoot(container)
 
@@ -72,7 +73,7 @@ async function mountForm(
           eventTitle="Evening meditation"
           isOnline={false}
           questions={['questions']}
-          upcomingDates={[new Date('2026-12-01T18:00:00Z')]}
+          upcomingDates={upcomingDates}
         />
       </QueryClientProvider>,
     )
@@ -100,17 +101,49 @@ async function type(selector: string, value: string) {
   })
 }
 
-async function submitFilled(extra?: () => Promise<void>) {
-  await type('#name', 'Ada Lovelace')
-  await type('#email', 'ada@example.org')
-  await extra?.()
-
+async function submit() {
   await act(async () => {
     container
       .querySelector('form')
       ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   })
 }
+
+async function submitFilled(extra?: () => Promise<void>) {
+  await type('#name', 'Ada Lovelace')
+  await type('#email', 'ada@example.org')
+  await extra?.()
+  await submit()
+}
+
+describe('an empty submit', () => {
+  it('moves focus to the first invalid field as the form draws it', async () => {
+    // `shouldFocusError` walks the order `register` was CALLED in, not the DOM, so hoisting the
+    // address for its wrapped handlers put focus there with an empty name above it.
+    const root = await mountForm()
+
+    await submit()
+
+    expect(container.querySelectorAll('[aria-invalid="true"]')).toHaveLength(2)
+    expect(document.activeElement).toBe(container.querySelector('#name'))
+
+    await act(async () => root.unmount())
+  })
+
+  it('reaches the date too, which the form draws above every field below it', async () => {
+    // `RegistrationView` hands down no date when the feed holds none and the resolver answers no
+    // next occurrence. The date is then empty, required, and drawn first — and its `Controller`
+    // registers after the form body, so it is the field a registration order can only reach by
+    // claiming its slot there.
+    const root = await mountForm(undefined, [])
+
+    await submit()
+
+    expect(document.activeElement).toBe(container.querySelector('#startingAt'))
+
+    await act(async () => root.unmount())
+  })
+})
 
 /** Payload's `APIError` envelope: the code, and any field, nested under `data`. */
 const refusal = (code: string, status: number, field?: string) =>

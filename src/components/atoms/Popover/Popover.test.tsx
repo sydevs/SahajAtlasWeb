@@ -1,18 +1,18 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, it, expect } from 'vitest'
 
-import { Dropdown } from './Dropdown'
+import { Popover } from './Popover'
 
 // Node-only SSR assertions (`docs/testing.md`). Floating UI portals and positions the panel on
 // the client only, so this asserts the trigger contract and that panel content stays absent
 // until opened. Open, placement, flip, shift and dismiss belong in Ladle or the browser.
 
-describe('Dropdown', () => {
+describe('Popover', () => {
   it('renders the trigger as a focusable button and keeps the panel closed', () => {
     const html = renderToStaticMarkup(
-      <Dropdown trigger={<span>Open</span>}>
+      <Popover trigger={<span>Open</span>}>
         <p>Panel content</p>
-      </Dropdown>,
+      </Popover>,
     )
 
     expect(html).toContain('role="button"')
@@ -26,9 +26,9 @@ describe('Dropdown', () => {
 
   it('takes its ARIA role from `role` so a dialog panel is announced correctly', () => {
     const html = renderToStaticMarkup(
-      <Dropdown aria-label="Filters" role="dialog" trigger={<span>Open</span>}>
+      <Popover aria-label="Filters" role="dialog" trigger={<span>Open</span>}>
         <p>Panel content</p>
-      </Dropdown>,
+      </Popover>,
     )
 
     expect(html).toContain('aria-haspopup="dialog"')

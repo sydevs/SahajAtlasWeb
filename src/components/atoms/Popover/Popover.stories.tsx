@@ -5,7 +5,7 @@ import { ChevronDown, MapPin } from 'lucide-react'
 import { StoryWrapper, StorySection } from '../../ladle'
 import { Checkbox } from '../Checkbox'
 
-import { Dropdown } from './Dropdown'
+import { Popover } from './Popover'
 
 export default {
   title: 'Atoms',
@@ -13,19 +13,18 @@ export default {
 
 const sizes = ['sm', 'md', 'lg'] as const
 
-// A plain styled trigger. The Dropdown wrapper makes it the focusable
+// A plain styled trigger. The Popover wrapper makes it the focusable
 // `role="button"`. So the trigger itself must not be an interactive element.
 // Nesting a real <button> inside would give two focus stops for one control.
 const triggerClass =
   'inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-7 px-4 py-2 text-sm font-medium text-foreground pointer-coarse:min-h-11'
 
 /**
- * Dropdown — a portaled popover shell with viewport-aware placement (flip and
+ * Popover — a portaled popover shell with viewport-aware placement (flip and
  * shift), built on Floating UI. It frames arbitrary content and takes its
- * ARIA role from `role`. Menus with radio groups use
- * `@radix-ui/react-dropdown-menu` instead (the `Menu` atom). Panel chrome
- * uses the Radix semantic tokens, so it follows light and dark mode and the
- * accent theme.
+ * ARIA role from `role`. A menu renders the `Menu` atom's parts instead, which
+ * bring Radix's roving focus and typeahead. Panel chrome uses the Radix
+ * semantic tokens, so it follows light and dark mode and the accent theme.
  */
 export const Default: Story = () => (
   <StoryWrapper>
@@ -33,7 +32,7 @@ export const Default: Story = () => (
       <div className="flex flex-wrap gap-4">
         {sizes.map((size) => (
           <StorySection key={size} title={size} variant="subsection">
-            <Dropdown
+            <Popover
               size={size}
               trigger={
                 <span className={triggerClass}>
@@ -43,7 +42,7 @@ export const Default: Story = () => (
               }
             >
               <div className="p-3 text-sm text-foreground">Panel content ({size})</div>
-            </Dropdown>
+            </Popover>
           </StorySection>
         ))}
       </div>
@@ -56,13 +55,13 @@ export const Default: Story = () => (
       <div className="flex flex-wrap gap-6">
         {(['bottom', 'top', 'left', 'right'] as const).map((side) => (
           <StorySection key={side} title={`side="${side}"`} variant="subsection">
-            <Dropdown
+            <Popover
               align="center"
               side={side}
               trigger={<span className={triggerClass}>Open {side}</span>}
             >
               <div className="p-3 text-sm text-foreground">Opens {side}</div>
-            </Dropdown>
+            </Popover>
           </StorySection>
         ))}
       </div>
@@ -73,23 +72,23 @@ export const Default: Story = () => (
       title="Roles"
     >
       <div className="flex flex-wrap gap-4">
-        <Dropdown
+        <Popover
           aria-label="Filters"
           role="dialog"
           trigger={<span className={triggerClass}>role=&quot;dialog&quot;</span>}
         >
           <div className="p-3 text-sm text-foreground">Rich panel content</div>
-        </Dropdown>
-        <Dropdown fullWidth trigger={<span className={triggerClass}>fullWidth</span>}>
+        </Popover>
+        <Popover fullWidth trigger={<span className={triggerClass}>fullWidth</span>}>
           <div className="p-3 text-sm text-foreground">Panel matches the trigger width</div>
-        </Dropdown>
+        </Popover>
       </div>
     </StorySection>
 
     <StorySection inContext={true} title="Examples">
       <div className="flex items-center gap-4 text-gray-12">
         <span className="text-sm">Filter</span>
-        <Dropdown
+        <Popover
           align="end"
           aria-label="Countries"
           role="dialog"
@@ -104,7 +103,7 @@ export const Default: Story = () => (
             <Checkbox appearance="checkbox">India</Checkbox>
             <Checkbox appearance="checkbox">France</Checkbox>
           </div>
-        </Dropdown>
+        </Popover>
       </div>
     </StorySection>
 
@@ -112,4 +111,4 @@ export const Default: Story = () => (
   </StoryWrapper>
 )
 
-Default.storyName = 'Dropdown'
+Default.storyName = 'Popover'

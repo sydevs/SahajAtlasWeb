@@ -71,7 +71,7 @@ export function framed(): boolean {
  * it. `null` is filtered out by Radix, so with no frame this is today's behaviour exactly.
  *
  * **Spread it at every Radix popper surface**, which `overlay.popper.test.ts` pins as a closed list.
- * Floating UI surfaces (`atoms/Dropdown`, `use-popover`) need none of it: their own default is
+ * Floating UI surfaces (`atoms/Popover`, `use-popover`) need none of it: their own default is
  * `clippingAncestors`, which already respects the frame.
  */
 export function frameCollision(): { collisionBoundary: HTMLElement | null } {
