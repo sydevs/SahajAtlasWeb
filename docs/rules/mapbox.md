@@ -198,8 +198,10 @@ status, and only one of the two ways a class comes to have no real place.
   so zooming in and out feel symmetric. The zoom constants are in
   `use-map-controller-mapbox.tsx`, the feel in `use-mapbox.ts`. `frameEvent` keeps the current
   zoom only for an on-screen pin already at detail zoom; an area fit caps at `AREA_MAX_ZOOM` with
-  edge padding, so a place whose classes meet a few streets apart still shows the whole place,
-  and Back from a class visibly zooms out. A venue frames at `VENUE_MAX_ZOOM`.
+  edge padding, and Back from a class visibly zooms out. A venue frames at `VENUE_MAX_ZOOM`.
+  ⚠ **The cap does not keep the whole place in view.** Only a country's page fits its land
+  (`regionFrame`, below), so a state whose classes meet a few streets apart opens a few streets
+  wide.
 - Drive the atlas map's camera only through `useMapbox().flyTo/fitBounds/moveMap(...)` — never
   `map.flyTo`/`easeTo` directly from a component, and never from a map outside the provider, which
   reaches none of this. `flyTo` and `fitBounds` both carry the tuned arc; `moveMap` is the plain
@@ -419,8 +421,10 @@ venue or a class.
   path would draw a border contradicting the basemap's own underneath it. The tileset has no sea,
   so the sea and lakes fade from the basemap's own `composite` water layer.
 - **A state is drawn from its SahajCloud shape** (`Region.shape`, which SahajCloud computes on
-  read from Natural Earth by the place's ISO code), read apart from the tree by `getRegion`, one
-  place at a time. `lib/region-shape.ts` owns the wash and what either level's page fits.
+  read from Natural Earth by the place's ISO code), read apart from the tree, one place at a time.
+  `getRegion` starts that read and does not wait for it, so the outline can land after the list.
+  `lib/region-shape.ts` owns the wash and what a place's page fits (`regionFrame`): only a
+  country's fits its shape, so a state's outline can run off the map.
 - ⚠ **The focus layers are always mounted, before the ring and the markers**, and hidden when
   nothing is focused, for the reason the ring's source is (above).
 

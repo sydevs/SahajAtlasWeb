@@ -744,6 +744,28 @@ describe('getRegion (region-tree derivation)', () => {
       logged.mockRestore()
     })
 
+    it('lists a state’s classes without waiting for its shape, which it has started to read', async () => {
+      const flanders = { id: 30, slug: 'flanders', level: 'region', name: 'Flanders', parent: 28 }
+      const nodes = tree.map((node) => (node.id === 473 ? { ...node, parent: 30 } : node))
+
+      mockBackend(countryFeed, [...nodes, flanders])
+      sdk.findByID.mockReturnValue(new Promise(() => {}))
+
+      const region = await api.getRegion('flanders')
+
+      expect(region.subregions).toHaveLength(1)
+      expect(sdk.findByID).toHaveBeenCalledWith(expect.objectContaining({ id: 30 }))
+    })
+
+    it('waits for the shape of a state with no located class, which its page fits', async () => {
+      const flanders = { id: 30, slug: 'flanders', level: 'region', name: 'Flanders', parent: 28 }
+
+      mockBackend(countryFeed, [...tree, flanders])
+      sdk.findByID.mockResolvedValue({ id: 30, shape })
+
+      expect((await api.getRegion('flanders')).shape).toEqual(shape)
+    })
+
     it('reads none for a city', async () => {
       mockBackend()
 

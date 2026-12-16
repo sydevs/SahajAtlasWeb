@@ -1,8 +1,8 @@
-import type { RegionShape } from '@/types'
+import type { Bounds, RegionShape } from '@/types'
 
 import { describe, expect, it } from 'vitest'
 
-import { focusOf, outsideOf, shapeFrame } from './region-shape'
+import { focusOf, outsideOf, regionFrame } from './region-shape'
 
 import { mockCountryRegion, mockLeafRegion, mockParentRegion } from '@/mocks/regions'
 
@@ -30,15 +30,40 @@ const winding = (ring: number[][]) =>
     return sum + (x1 * y2 - x2 * y1)
   }, 0)
 
-describe('shapeFrame', () => {
-  it('fits the parts the classes reach, not the whole shape', () => {
-    expect(shapeFrame(france, [2, 48, 3, 49])).toEqual([-5, 42, 5, 52])
-    expect(shapeFrame(france, [-53, 4, 3, 49])).toEqual([-54, 2, 5, 52])
+describe('regionFrame', () => {
+  const country = (bounds: Bounds | null) =>
+    regionFrame({ level: 'country', bounds, shape: france })
+
+  it('fits a country to the parts of its shape the classes reach, not the whole shape', () => {
+    expect(country([2, 48, 3, 49])).toEqual([-5, 42, 5, 52])
+    expect(country([-53, 4, 3, 49])).toEqual([-54, 2, 5, 52])
   })
 
-  it('fits the largest part where no class reaches one, or there are none', () => {
-    expect(shapeFrame(france, [100, 10, 101, 11])).toEqual([-5, 42, 5, 52])
-    expect(shapeFrame(france, null)).toEqual([-5, 42, 5, 52])
+  it('fits a country to its largest part where no class reaches one, or there are none', () => {
+    expect(country([100, 10, 101, 11])).toEqual([-5, 42, 5, 52])
+    expect(country(null)).toEqual([-5, 42, 5, 52])
+  })
+
+  it('fits any other place to its classes, with room enough to show the whole of Karnataka', () => {
+    // Production, 2026-12-16: the box of the state's classes, then of its shape.
+    const [west, south, east, north] = regionFrame({
+      level: 'region',
+      bounds: [74.129, 12.296, 78.175, 17.91],
+      shape: france,
+    })!
+
+    expect(west).toBeLessThan(74.091)
+    expect(south).toBeLessThan(11.626)
+    expect(east).toBeGreaterThan(78.568)
+    expect(north).toBeGreaterThan(18.46)
+  })
+
+  it('falls back to whichever of the two a place has', () => {
+    expect(regionFrame({ level: 'region', bounds: null, shape: france })).toEqual([-5, 42, 5, 52])
+    expect(regionFrame({ level: 'country', bounds: [4, 50, 4, 50], shape: null })).toEqual([
+      4, 50, 4, 50,
+    ])
+    expect(regionFrame({ level: 'city', bounds: null, shape: null })).toBeNull()
   })
 })
 
@@ -62,12 +87,11 @@ describe('focusOf', () => {
     })
   })
 
-  it('outlines a state by its id, and not one without a shape', () => {
-    expect(focusOf({ ...mockParentRegion, shape })).toEqual({
+  it('outlines a state by its id, before its shape is read', () => {
+    expect(focusOf({ ...mockParentRegion, shape: null })).toEqual({
       level: 'region',
       id: mockParentRegion.id,
     })
-    expect(focusOf({ ...mockParentRegion, shape: null })).toBeNull()
   })
 
   it('outlines no city', () => {

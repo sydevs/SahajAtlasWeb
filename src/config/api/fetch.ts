@@ -236,12 +236,12 @@ export const regionShapeQuery = (id: number) => ({
   gcTime: WHOLESALE_GC_TIME,
 })
 
-/** The outline a country's or state's page frames and draws, or null where it has none. */
+/** A country's or state's outline, or null where it has none. */
 const loadRegionShape = (node: RegionNode): Promise<RegionShape | null> =>
   node.level === 'country' || node.level === 'region'
     ? queryClient
         .ensureQueryData({ ...regionShapeQuery(node.id), retry: false, revalidateIfStale: true })
-        // The page frames by its classes without one, so a failed read costs only the outline.
+        // Every page works without one: a country's then frames by its classes.
         .catch((error: unknown) => {
           reportInternalError(error, `region ${node.id} shape`)
 
@@ -525,6 +525,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
   const node = index.bySlug.get(slug)
 
   if (!node) throw atlasError('not-found', `Region not found: ${slug}`)
+  // Started for every country and state, so a state's is under way before the map draws it.
   const shape = loadRegionShape(node)
 
   // A region with no events under it, located or online, still resolves, and the view renders
@@ -602,7 +603,8 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
     // So a subtree holding only online events still renders.
     eventCount,
     bounds,
-    shape: await shape,
+    // Awaited only where the camera fits it (`regionFrame`), so it never holds up a state's classes.
+    shape: node.level === 'country' || !bounds ? await shape : null,
     center: bounds ? centerOfBounds(bounds) : null,
     searchArea: searchAreaOf(node, index),
     path,

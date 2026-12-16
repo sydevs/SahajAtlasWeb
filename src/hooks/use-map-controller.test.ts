@@ -44,7 +44,7 @@ describe('drawer width — the TS constant and its CSS twin', () => {
   })
 })
 
-describe('area framing — Back from a class zooms out to the whole place', () => {
+describe('area framing — Back from a class zooms out', () => {
   const controller = read('hooks/use-map-controller-mapbox.tsx')
   const zoom = (name: string) =>
     Number(controller.match(new RegExp(`const ${name} = (\\d+(?:\\.\\d+)?)`))?.[1])
