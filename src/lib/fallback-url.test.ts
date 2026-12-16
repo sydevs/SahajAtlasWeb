@@ -17,11 +17,10 @@ describe('fallbackUrl', () => {
     },
   )
 
-  // ⚠ The whole point of parsing: the WHATWG parser strips leading/embedded ASCII whitespace
-  // BEFORE parsing, so a value with a leading space is a valid `https:` URL to `new URL` and is
-  // NOT one to `isSafeHref`, whose scheme test is `^`-anchored. Returning the raw string
-  // therefore passed this gate and produced the dead card the gate exists to prevent — for the
-  // likeliest `.env` typo there is. Returning the PARSED url is what closes it.
+  // ⚠ The whole point of parsing: the WHATWG parser strips leading/embedded ASCII whitespace BEFORE
+  // parsing, so a value with a leading space is a valid `https:` URL to `new URL` and is NOT one to
+  // `isSafeHref`, whose scheme test is `^`-anchored. Returning the raw string therefore passed this
+  // gate and produced the dead card it exists to prevent — the likeliest `.env` typo there is.
   it.each([
     ' https://example.org/classes',
     '\thttps://example.org/classes',

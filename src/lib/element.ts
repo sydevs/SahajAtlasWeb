@@ -7,8 +7,7 @@
  * would drag mapbox-gl, vaul and every eager view into the node lane — the same argument that
  * keeps `views/nav-names.ts` apart from the views.
  *
- * The name is a **published contract**: it is in `docs/embedding.md`, and a Wix Custom Element is
- * configured by typing it into an editor field. Renaming it breaks every existing install for no
- * visitor-facing gain.
+ * The name is a **published contract** — it is in `docs/embedding.md`, and a Wix Custom Element is
+ * configured by typing it into an editor field, so renaming it breaks every existing install.
  */
 export const ELEMENT_NAME = 'sahaj-atlas'

@@ -12,11 +12,10 @@ import { READY_ATTR } from './readiness'
 
 import { fingerprint } from '@/loader/detect'
 
-// The same boundary mock as `config/api/mutate.test.ts`: the SDK is stubbed
-// so the real `reportEmbed` runs against a controlled Response, and i18n is
-// stubbed so importing the client does not boot the real HTTP backend.
-// Mocking our own `api` instead would defeat the point. What this file
-// exists to prove is that the send is wired, not that a spy can be called.
+// The same boundary mock as `config/api/mutate.test.ts`: the SDK is stubbed so the real
+// `reportEmbed` runs against a controlled Response, and i18n is stubbed so importing the client
+// does not boot the real HTTP backend. Mocking our own `api` would defeat the point — what this
+// file proves is that the send is wired, not that a spy can be called.
 const sdk = vi.hoisted(() => ({ find: vi.fn(), findByID: vi.fn(), request: vi.fn() }))
 
 vi.mock('@payloadcms/sdk', () => ({
@@ -191,10 +190,9 @@ describe('announceEmbed', () => {
 
   /**
    * The guarantee this module exists for, and the one a pure test of the pieces cannot see: a
-   * `.catch` that was never attached looks exactly like one that was. Both refusals name something
-   * a person has to fix — 403 an origin outside `allowedDomains` (or no allowlist at all, which
-   * this endpoint refuses rather than reading as allow-all), 429 the 50-mount cap — and neither is
-   * allowed to become an exception in somebody else's page.
+   * `.catch` that was never attached looks exactly like one that was. Both refusals name something a
+   * person has to fix — 403 an origin outside `allowedDomains` (absent is refused, not read as
+   * allow-all), 429 the 50-mount cap — and neither may become an exception in somebody else's page.
    */
   it.each([
     [403, 'This origin is not allowed for this API client.'],
@@ -282,12 +280,9 @@ describe('announceEmbed', () => {
   })
 
   /**
-   * The property the composition move exists for.
-   *
-   * The mount used to be built by the loader on idle and carried on the boot singleton, so it
-   * named whatever page the widget first loaded on — and kept naming it after a host SPA had
-   * navigated somewhere else. Reading it at the send site means the report describes the page the
-   * widget is actually on when it files.
+   * The mount is read at the send site, never carried: a report built on the boot singleton named
+   * whatever page the widget first loaded on, and kept naming it after a host SPA had navigated
+   * somewhere else.
    */
   it('reports the page it is on when it sends, not the one it loaded on', async () => {
     sdk.request.mockResolvedValue(jsonResponse({ ok: true, mount: 'x', stored: true }))
@@ -357,14 +352,10 @@ describe('announceEmbed', () => {
   })
 
   /**
-   * The asymmetry between the two halves, and the reason it survives the composition move.
-   *
-   * The marker is a fresh statement about the widget on screen now, so a re-mounted widget must
-   * publish one or a verification that would have passed finds no attestation. The report is
-   * bounded instead — one per page load — and that is now a volume decision rather than a
-   * correctness one: a re-send would name the page the widget is on, since the mount is read at
-   * send time, but a host SPA carrying the widget across routes would file a mount per route
-   * against a client's 50-mount cap.
+   * The asymmetry between the two halves. The marker is a fresh statement about the widget on
+   * screen now, so a re-mounted widget must publish one or a verification that would have passed
+   * finds no attestation. The report is bounded instead — one per page load — and that is a volume
+   * decision: a host SPA across routes would file a mount per route against a 50-mount cap.
    */
   it('re-publishes the marker after a release but does not re-file the report', async () => {
     const attributes = stubDocument()

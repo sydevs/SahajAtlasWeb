@@ -5,11 +5,9 @@
  *
  * ⚠ **Absolute, resolved against `import.meta.url`.** A bare `/flags/` in an `<img>` inside the
  * shadow root resolves against the HOST page and 404s on every embed, the same trap
- * `src/styles/fonts.ts` documents for fonts. `import.meta.url` is this chunk's own URL, so
- * the path lands on the origin the widget was served from.
+ * `src/styles/fonts.ts` documents for fonts.
  *
- * ⚠ **`@vite-ignore` keeps it a runtime resolution everywhere**, which is what the build already
- * emitted. Without it, a dev server resolves the literal as an asset: Ladle's, rooted elsewhere,
- * rewrote it to `/@fs/flags`, dropping the slash, and no flag loaded there.
+ * ⚠ **`@vite-ignore` keeps it a runtime resolution everywhere.** Without it Ladle's dev server,
+ * rooted elsewhere, rewrote the literal to `/@fs/flags` and no flag loaded.
  */
 export const FLAG_CDN_URL = new URL(/* @vite-ignore */ '/flags/', import.meta.url).href

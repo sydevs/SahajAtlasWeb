@@ -35,20 +35,15 @@ export type TurnstileStatus = 'loading' | 'ready' | 'blocked'
 export const HANDSHAKE_TIMEOUT_MS = 20_000
 
 /**
- * One mounted challenge frame, from its first silent moment to a token.
+ * One mounted challenge frame, from its first silent moment to a token. Only `solved` holds one.
  *
- * - `loading`: mounted, nothing heard. Silence for {@link HANDSHAKE_TIMEOUT_MS} is `blocked`; any
- *   message at all proves the frame alive and leaves this state.
+ * - `loading`: mounted, nothing heard; silence for {@link HANDSHAKE_TIMEOUT_MS} is `blocked`.
  * - `unsolved`: Turnstile is running and has not asked for anything.
  * - `needsClick`: Cloudflare wants a click, so the frame is shown.
- * - `solved`: holding a token. `shown` while the frame that asked for the click is still on screen,
- *   until `settled` collapses it. `spent` once a submit has taken it: a token is single-use, so a
- *   second submit sent in the same tick finds none to take, and the owner resets after a failure.
- * - `blocked`: errored or silent. ⚠ It must NOT latch: Turnstile's `retry` defaults to `auto`, so a
- *   transient failure is often followed by a retry that solves, and a latched `blocked` would leave
- *   a visitor holding a valid token behind the mailto escape.
- *
- * Only `solved` holds a token, and leaving it drops the token.
+ * - `solved`: `spent` once a submit has taken the token — single-use, so a second submit in the
+ *   same tick finds none to take.
+ * - `blocked`: ⚠ must NOT latch. Turnstile's `retry` defaults to `auto`, so a latched `blocked`
+ *   would leave a visitor holding a valid token behind the mailto escape.
  */
 export const challengeMachine = setup({
   types: {} as { context: { token: string | null }; events: ChallengeEvent },

@@ -3,26 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { readSourceWithoutComments as read, sourceFiles } from '@/test-support/source-tree'
 
 /**
- * Every box the fixed interface resolves against CLIPS — it never hides (issue #326), as a
- * CLOSED list.
- *
- * `overflow: hidden` paints like a clip and behaves like a scroller, so the browser counts such
- * a box as somewhere it may scroll to reach a focused field, and a clipped box offers no
- * scrollbar and no wheel to scroll back. Measured in Chrome on `/__review/contained-map.html`
- * at 390×844: focusing a registration field below the fold put the then compact card's dialog
- * at `scrollTop: 528`, carrying the entire widget out of its own surface.
- *
- * ⚠ **The list is named rather than derived.** `contain: layout` re-parents the fixed layer onto
- * the expanded dialog and onto the inline map's box, but a box can take the containing block
- * another way — `DrawerStack`'s map-less container once did, through `position: relative` — and a
- * scan for `[contain:layout]` alone would silently miss it. So the names carry the list, and the
- * `[contain:layout]` scan runs beside it only to catch another module added that way.
- *
- * Asserted rather than written down for the reason `overlay.popper.test.ts` gives: this repo's
- * recurring failure is applying a frame rule in one place and not the other, and that is exactly
- * what happened here — the drawer panel was fixed first while the dialog went on scrolling.
- * `Drawer.scroll.test.tsx` holds the panel itself, which is the fixed element rather than one of
- * these boxes.
+ * Every box the fixed interface resolves against CLIPS — it never hides (#326), as a CLOSED list.
+ * ⚠ **The list is named rather than derived**: `contain: layout` re-parents the fixed layer onto
+ * the expanded dialog and the inline map's box, but a box can take the containing block another
+ * way — `DrawerStack`'s map-less container once did, through `position: relative`.
  */
 
 // Comment-stripped, so a docblock quoting a class list cannot satisfy or break the scan.
@@ -49,11 +33,9 @@ const BOXES: Record<string, { marker: string; why: string }> = {
 /**
  * The class TOKENS of each quoted string carrying `marker`, template holes and all.
  *
- * ⚠ Tokens, never a substring of the whole list. The compact card's spec carried the defect
- * that settled this: prettier-plugin-tailwindcss ate the leading space of a template literal and
- * shipped `text-foregroundh-full`, a class in the DOM matching no rule, with every gate green —
- * and a substring assertion passes on that. One of the strings scanned here is a template literal
- * with a `${}` hole, which is exactly that shape.
+ * ⚠ Tokens, never a substring of the whole list: prettier-plugin-tailwindcss once ate the leading
+ * space of a template literal and shipped `text-foregroundh-full`, a class in the DOM matching no
+ * rule with every gate green — and a substring assertion passes on that.
  */
 const classListsCarrying = (source: string, marker: string) => {
   const quoted = new RegExp(`(['"\`])([^'"\`]*${marker.replace(/[[\]]/g, '\\$&')}[^'"\`]*)\\1`, 'g')

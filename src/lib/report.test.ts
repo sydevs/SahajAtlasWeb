@@ -14,11 +14,10 @@ import { mockErrorKinds, mockErrors, sdkError } from '@/mocks/errors'
 // which is exactly the case the guards in `report.ts` exist for.
 const browser = { pageUrl: 'https://host.example/classes', userAgent: 'TestAgent/1.0' }
 
-// This file covers the seam's console half. This pins the DSN empty so it
-// stays that way. With one set in the environment, `reportInternalError`
-// would reach the real `@sentry/browser` (unmocked here: the Sentry cases
-// live in `report.sentry.test.ts`), and these specs would quietly start
-// exercising a network client. See `docs/environment.md`.
+// This file covers the seam's console half, so the DSN stays empty: with one set in the
+// environment `reportInternalError` would reach the real `@sentry/browser` (unmocked here — the
+// Sentry cases live in `report.sentry.test.ts`) and these specs would quietly exercise a network
+// client. See `docs/environment.md`.
 beforeEach(() => vi.stubEnv('VITE_SENTRY_DSN', ''))
 
 afterEach(() => {
@@ -172,11 +171,10 @@ describe('classifyError', () => {
   })
 
   it('classifies a zod parse failure as unknown, not as its own kind', () => {
-    // Schema drift used to be `contract`, a kind of its own that withheld
-    // the retry. It named a cause the viewer can do nothing with, so it
-    // collapsed into the catch-all. This means the ZodError shape must fall
-    // all the way through, instead of matching some other branch on its way
-    // (it carries `name` and `issues`, and both were once read here).
+    // Schema drift used to be `contract`, a kind of its own that withheld the retry. It named a
+    // cause the viewer can do nothing with, so it collapsed into the catch-all — which means the
+    // ZodError shape must fall all the way through rather than matching some other branch on the
+    // way (it carries `name` and `issues`, and both were once read here).
     expect(classifyError(mockErrors.unknown)).toBe('unknown')
   })
 
@@ -220,12 +218,10 @@ describe('classifyError', () => {
   })
 
   it('blames the server, not the viewer, for an ambiguous network failure', () => {
-    // `fetch` rejects identically for a dropped connection, a DNS failure,
-    // SahajCloud being down, a rejected CORS preflight, and a host page
-    // whose CSP omits `connect-src`. Calling those "offline" blames the
-    // wrong party. It also suppresses the report CTA, leaving no way to
-    // tell us about the ones that are ours or the host's. `server` keeps
-    // both the retry and the report.
+    // `fetch` rejects identically for a dropped connection, a DNS failure, SahajCloud being down,
+    // a rejected CORS preflight, and a host page whose CSP omits `connect-src`. Calling those
+    // "offline" blames the wrong party and suppresses the report CTA, leaving no way to tell us
+    // about the ones that are ours or the host's. `server` keeps both the retry and the report.
     vi.stubGlobal('navigator', { onLine: true })
 
     expect(classifyError(new TypeError('Failed to fetch'))).toBe('server')

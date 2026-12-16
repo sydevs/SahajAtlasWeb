@@ -4,11 +4,10 @@ import { describe, it, expect } from 'vitest'
 
 import { answeredQuery, geocodeCountryCode, geocodeRegionIds } from './geocode'
 
-// A geocoder result reduced to what the reader touches: its `feature_type` (only to
-// distinguish the cases below — the read itself is level-independent by design) and
-// its country context. This is cast at the boundary. The real GeocodingFeature
-// carries a dozen fields the reader never looks at, and `country_code` is not on
-// the SDK's context type at all (see geocode.ts).
+// A geocoder result reduced to what the reader touches: its `feature_type` (only to distinguish the
+// cases below — the read itself is level-independent by design) and its country context. Cast at
+// the boundary: the real `GeocodingFeature` carries a dozen fields the reader never looks at, and
+// `country_code` is not on the SDK's context type at all (see geocode.ts).
 const feature = (featureType: string, country?: Record<string, unknown>): GeocodingFeature =>
   ({
     properties: { feature_type: featureType, context: country ? { country } : {} },

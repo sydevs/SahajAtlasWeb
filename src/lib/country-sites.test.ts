@@ -2,11 +2,10 @@ import { describe, it, expect } from 'vitest'
 
 import { COUNTRY_SITES, countrySite } from './country-sites'
 
-// The mapping is hand-scraped static data, so the contract it has to hold is
-// mechanical: canonical uppercase alpha-2 keys (what `isoCountryCode` normalizes
-// a `?cc` value to — a lowercase or aliased key would simply never be found),
-// and http(s) values (they are rendered as an external link). This is asserted
-// here, so a refresh from shrimataji.org cannot quietly break either.
+// The mapping is hand-scraped static data, so the contract it has to hold is mechanical:
+// canonical uppercase alpha-2 keys (what `isoCountryCode` normalizes a `?cc` value to — a
+// lowercase or aliased key would simply never be found), and http(s) values, rendered as an
+// external link. Asserted here, so a refresh from shrimataji.org cannot quietly break either.
 
 describe('COUNTRY_SITES', () => {
   const entries = Object.entries(COUNTRY_SITES)
