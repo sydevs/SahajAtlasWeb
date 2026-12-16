@@ -43,11 +43,11 @@ const BUILD_DIR = 'build'
 const AXE_PATH = '/__axe-core.js'
 
 /**
- * Two of axe's own rules, turned off, each for a property of a STORY page rather than of the
- * widget. `region` asks that every node sit inside a landmark; a story renders one component into
- * a bare div, while the widget's own landmark is the `role="region"` on the element `Widget.tsx`
- * mounts. `landmark-unique` is that pointed the other way: a story page is a CATALOGUE, stacking
- * six copies of a panel the app mounts one of.
+ * Everything axe enables by default stays on but these two, each off for a property of a STORY
+ * page rather than of the widget. `region` asks that every node sit inside a landmark, and a story
+ * renders one component into a bare div, while the widget's own landmark is the `role="region"` on
+ * the element `Widget.tsx` mounts. `landmark-unique` is that pointed the other way: a story page
+ * is a CATALOGUE, stacking six copies of a panel the app mounts one of.
  *
  * ⚠ **axe ships `target-size`, and this gate does not turn it on**: it measures
  * `getBoundingClientRect`, blind to the absolutely-positioned `::after` `touch-target` draws, so

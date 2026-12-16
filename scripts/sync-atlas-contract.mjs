@@ -7,7 +7,7 @@
  * `src/lib/atlas/atlas-url-contract.json` upstream, our `src/lib/shape/atlas-url-contract.json`
  * (taken apart again by `src/lib/shape/atlas-url-contract.test.ts`), and SahajAtlasWordpress's
  * `tests/atlas-url-contract.json` — and its own `$comment` says to sync by raw URL, never to
- * re-derive the rules. The review loop's `contractSync` fetches upstream itself (claude-workflow#269).
+ * re-derive the rules.
  *
  * ⚠ **A drift is not a conflict to resolve but a behaviour change to read**: a moved `version`
  * means a canonical URL changed shape and our parser may no longer restore the view it names.
@@ -16,6 +16,10 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+// Why a script, and not a test: the unit lane must never touch the network (`docs/testing.md`).
+// Nothing automated here calls this one — SahajAtlasWordpress's CI diffs its own copy against
+// upstream, and the loop's `contractSync` fetches upstream itself and opens the sync PR
+// (sydevs/claude-workflow#269).
 const UPSTREAM =
   'https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/atlas/atlas-url-contract.json'
 

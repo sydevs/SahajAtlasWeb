@@ -55,7 +55,8 @@ not clear-cut.
 - **`jsx-sort-props` autofix moves props and leaves comments where they sat.** In #161 it swapped a
   note for `measureAgainst` onto `handleOnly`, and lint stayed green. Insert a new prop in its
   alphabetical position by hand. Never edit a comment inside a JSX opening element. Re-read the
-  block after `--fix`.
+  block after `--fix`. **The line cap cannot reach such a comment** — leave it over the cap rather
+  than move it, and say so where the cap is being enforced.
 - **`src/lib/brand.test.ts` reads raw file text**, comments included, and fails if a visitor-facing
   brand name appears in any file on its `COPY_FILES` list (#156). It fired once on a comment
   reflowed onto one line. The hyphenated form is safe. The spaced form is not.
