@@ -43,9 +43,8 @@ const NO_ZOD_STRING_FORMAT = {
     'Zod 4 deprecates a format method on z.string(): write the top-level parser — z.email(), z.url(), z.uuid(), z.iso.date().',
 }
 
-// ⚠ On the IDENTIFIER, not the import: the one call outside the atoms was
-// `const { forwardRef } = await import('react')`, which `no-restricted-imports` cannot see, and
-// neither it nor a namespace `React.forwardRef` would have been refused by an import ban.
+// ⚠ On the IDENTIFIER, not the import: a namespace `React.forwardRef`, or a destructured
+// `await import('react')`, escapes an import ban.
 const NO_FORWARD_REF = {
   selector: 'Identifier[name="forwardRef"]',
   message: 'React 19 passes `ref` as an ordinary prop: take it beside the others (#698).',

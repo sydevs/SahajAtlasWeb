@@ -125,9 +125,8 @@ describe('an owned package or platform API', () => {
   })
 })
 
-// Owned by nobody, so the ban is in `EVERY_SCOPE` — one case per scope that carries a selector
-// list, with a spelling each. The dynamic import and `React.forwardRef` are the two forms an
-// import ban cannot see, which is the ⚠ beside the selector.
+// Owned by nobody, so the ban is in `EVERY_SCOPE`: one case per scope that carries a selector
+// list, plus the global baseline, with a spelling each.
 describe('forwardRef', () => {
   const IMPORTED =
     "import { forwardRef } from 'react'\n\nexport const Probe = forwardRef(() => null)\n"
