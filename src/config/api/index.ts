@@ -35,7 +35,8 @@ export const eventQuery = (id: number, locale: string) => ({
 // This is the single-region query contract, in one place.
 // RegionView's suspense read, OnlineView's re-read of the same parent, and the live-preview overlay all share it.
 // So the key and fetcher can never drift.
-// Locale is part of the key, since a region's name and subtitle are localized.
+// Locale is part of the key for what the page derives, not for the place's own words: a region's
+// `name` and `subtitle` carry no locale, while its `webUrl` and every class it lists do.
 // ⚠ A writer under a divergent key is SILENT: `setQueryData` creates the entry it was handed and no reader ever asks for it.
 // That is how live preview shipped writing `['region', slug]` while the drawer read `['region', slug, locale]`, and no live edit rendered.
 // Filters join the key only when active, so the plain key every writer above relies on stays as it is.
