@@ -5,18 +5,10 @@ import { lockedEngines, lockedPackages } from '@/test-support/pnpm-lock'
 import { readRepoSource } from '@/test-support/repo-source'
 
 /**
- * Pinned exact to SahajCloud's own `payload` version, and why: `docs/rules/data-layer.md`. A
- * range is what let `@payloadcms/sdk` resolve a minor ahead of SahajCloud here (#624), and in
- * sydevs/WeMeditateWeb#223 before that.
- *
- * The version is carried by `pnpm types:cms`, which reads SahajCloud's `package.json` at the
- * commit it fetched the types from and records `dependencies.payload` in `provenance.json`
- * (#627). So this file still runs offline, on two file reads.
- *
- * Reading the names off the manifest keeps the list closed: a fourth `@payloadcms/*` package
- * added with a range fails here, where a named triple would have admitted it. Both dependency
- * sections are read, since the plausible fourth is dev-only — SahajCloud carries
- * `@payloadcms/typescript-plugin` in that section, and it generates against the same producer.
+ * Pinned exact to SahajCloud's own `payload` version, and why: `docs/rules/data-layer.md`. A range
+ * is what let `@payloadcms/sdk` resolve a minor ahead of SahajCloud here (#624), and in
+ * sydevs/WeMeditateWeb#223 before that. The version comes from `provenance.json`, which
+ * `pnpm types:cms` records (#627), so this file still runs offline, on two file reads.
  */
 const manifest = JSON.parse(readRepoSource('package.json')) as {
   dependencies: Record<string, string>
@@ -64,11 +56,10 @@ describe('the @payloadcms packages pinned to SahajCloud', () => {
     }
   })
 
-  // `.npmrc` sets `engine-strict`, so the install refuses a release this declaration ADMITS and
-  // the tree refuses — but only once the pin names one. A declaration that merely admits such a
-  // release installs green, which is the state #624 found by hand and `scripts/ci-workflows.test.ts`
-  // leaves to the install. `payload` is the one package in the family declaring `engines`, and the
-  // lockfile records it verbatim, so the copy is held here with no network.
+  // `.npmrc` sets `engine-strict`, so the install refuses a release this declaration ADMITS only
+  // once the pin NAMES one; one that merely admits such a release installs green, the state #624
+  // found by hand and `scripts/ci-workflows.test.ts` leaves to the install. `payload` is the one
+  // package in the family declaring `engines`, and the lockfile records it verbatim, offline.
   it("declares an engines.node inside payload's own range", () => {
     const [version] = pinned.map(([, range]) => range)
 

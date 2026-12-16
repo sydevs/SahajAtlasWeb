@@ -2,48 +2,27 @@ import { createContext, useContext, useEffect, useLayoutEffect, useState } from 
 import { useMediaQuery } from 'react-responsive'
 
 /**
- * # Responsive signals, and which question each one answers
- *
- * This widget is embedded in layouts we do not own.
- * So "how big is the screen" and "how big are WE" are different questions, and most of the app wants the second one. See issue #107.
- * Every responsive decision in the app now names which of three signals it reads.
- * The table, behavior by behavior, with the reason, is in `src/components/AGENTS.md`.
- * This file is the mechanism, and `responsive.test.ts` stops a call site drifting off it.
- *
- *  - **container** (`useIsWide` / `useIsWideWidget`): this is a fit question.
- *    Does a 384px side panel leave usable space beside it? Does a short sheet scroll the CTA away?
- *    A 320px column on a 1600px desktop must answer these the way a phone does.
- *  - **viewport** (`useIsWideViewport`): this is for the case where the screen genuinely is the question.
- *    It has no app call sites left. The map camera padding was the last one, and #169 moved it to the container signal,
- *    because a frame and the viewport stopped being the same box.
- *    It survives as `useIsWide`'s own fallback, which is how a widget with nothing to measure still gets the right answer,
- *    and in a Ladle story, where the viewport really is the container.
- *  - **input** (`useCoarsePointer`, `useHasRealPointer`): this is for affordances that depend on the DEVICE, not the space, such as whether `tel:` reaches a dialer.
- *    Narrowing a desktop window has never given it a phone.
- *
- * ## Why the container signal is a strict generalization, not a behavior change
- *
- * In the map-first page, the widget has no container to measure, by construction.
- * The map canvas is `position: fixed; inset: 0`, and every drawer is `fixed` too, so the widget occupies the viewport.
- * With nothing to observe, `useIsWide` falls through to the viewport, and returns exactly the answer `useIsDesktop` used to.
- * Inline, the content column is a real box in the host's page, and that box is what the app reads.
- *
- * **The expanded map has a box too: its dialog**, which takes the containing block with `contain: layout`.
- * So the panel a fit question is asking about is genuinely inside it.
- * `frameElement()`, in `lib/overlay.ts`, is what that box is passed as, and `null` there still means the viewport.
+ * Responsive signals: "how big is the screen" and "how big are WE" are different questions in a
+ * layout we do not own, and most of the app wants the second (#107). **container** (`useIsWide`),
+ * **viewport** (`useIsWideViewport`) and **input** (`useCoarsePointer`) each answer one, and
+ * `src/components/AGENTS.md` holds which behaviour reads which, with the reason for each.
  */
 
 /**
- * This is the single width crossing in the app, in px.
- * It is the old `breakpoints.md` value, the only one of the five ever consumed.
- * Below it, the drawer is a bottom sheet with a drag handle and a snap ladder.
- * At or above it, the drawer is an anchored side panel.
+ * The viewport signal has no app call sites left — #169 moved the camera padding to the container
+ * one, once a frame and the viewport stopped being the same box — and survives as `useIsWide`'s
+ * fallback, right because a widget with nothing to measure spans the viewport. The expanded map's
+ * dialog IS a box, taken as the containing block and passed as `frameElement()` (`lib/overlay.ts`).
+ */
+
+/**
+ * The single width crossing in the app, in px. Below it the drawer is a bottom sheet with a drag
+ * handle and a snap ladder; at or above it, an anchored side panel.
  *
- * This stays a number, not a Tailwind screen name.
- * JS reads it, and a ResizeObserver measures px, not media queries.
- * A container query and a media query would otherwise have to be kept in agreement by hand.
- * Tailwind's own `md:` variants still key off the viewport, and stay unaffected.
- * The rule file says which of them that is a problem for.
+ * It stays a number, not a Tailwind screen name: JS reads it and a ResizeObserver measures px, not
+ * media queries, so a container query and a media query would otherwise have to be kept in
+ * agreement by hand. Tailwind's own `md:` variants still key off the viewport and stay unaffected;
+ * the rule file says which of them that is a problem for.
  */
 export const WIDE_MIN_PX = 768
 
@@ -135,12 +114,10 @@ export const SHEET_OPEN_PX = 356
 // peek of the next, as the open stop does for other views.
 export const SHEET_HOME_PX = 380
 
-// On a phone on its side, the open and taller stops covered nearly all of a 375px-tall map. There
-// every pixel stop stays this far below the top of the window, the band of map a 300px open stop
-// left on such a screen.
-// shortcut: this is under the 160px the camera reserves above the sheet for a pin it just framed
-// (`MIN_MAP_STRIP_PX`), so on a short window a framed pin can land under the sheet. Raise it to
-// the camera's reserve once the landscape sheet has been measured on a phone.
+// On a phone on its side the open and taller stops covered nearly all of a 375px-tall map, so every
+// pixel stop stays this far below the window's top — the band a 300px open stop left there.
+// shortcut: under the camera's 160px reserve above the sheet (`MIN_MAP_STRIP_PX`), so a framed pin
+// can land under it; raise it to that reserve once the landscape sheet is measured on a phone.
 const ABOVE_SHEET_WHEN_SHORT_PX = 75
 
 /** Where a short window caps the frameless phone sheet's pixel stops (`useIsShortViewport`). */
@@ -186,18 +163,15 @@ export function useHasRealPointer(): boolean {
 }
 
 /**
- * This checks whether the widget itself is wide, measured, not inferred.
+ * Whether the widget itself is wide, measured, not inferred. Pass the widget's own layout root —
+ * the inline column, or map mode's frame — or `null` where there is none, such as an unboxed map
+ * embed, which spans the viewport and so gets the same answer from it.
  *
- * Pass the widget's own layout root: the inline column, or map mode's frame.
- * Pass `null` when there is none, such as an unboxed map embed. The viewport then stands in.
- * That is the same answer, because such an embed spans the viewport.
- *
- * **Measuring a new element is not damped. A change of width is.**
- * The seed runs in a layout effect, so it lands before the browser paints, and the correct model is on screen from the first frame.
- * Damping it instead would paint one frame of the viewport's answer, then remount the drawer into the container's answer.
- * That is precisely the remount `SETTLE_MS` exists to prevent, and it would fire on every mount, not only on a resize.
- * The same argument applies to every change of `element` IDENTITY, not only the first.
- * `DrawerStack`'s node stays stable for the session, so in practice it is the first.
+ * **Measuring a new element is not damped. A change of width is.** The seed runs in a layout
+ * effect, so it lands before the browser paints; damping it would paint one frame of the viewport's
+ * answer and then remount the drawer into the container's — precisely the remount `SETTLE_MS`
+ * exists to prevent, and on every mount rather than only on a resize. The same applies to every
+ * change of `element` IDENTITY, though `DrawerStack`'s node stays stable for the session.
  */
 export function useIsWide(element: HTMLElement | null, delayMs = SETTLE_MS): boolean {
   const viewportWide = useIsWideViewport()
@@ -215,14 +189,10 @@ export function useIsWide(element: HTMLElement | null, delayMs = SETTLE_MS): boo
       return
     }
 
-    // This reads `offsetWidth`, NOT `getBoundingClientRect().width`. The difference is not pedantry.
-    // The rect is the TRANSFORMED box. The observer's `borderBoxSize` is the untransformed layout box.
-    // Under a host that scales an ancestor, such as a page builder or a "responsive preview" pane, the two disagree.
-    // So seeding from the rect would read one width at mount and a different one on the first unrelated resize.
-    // That would flip the whole interaction model for no reason the viewer can see.
-    // The layout box is also the right answer on its own merits.
-    // A widget scaled to half size still lays itself out in its own CSS pixels.
-    // `offsetWidth` rounds to an integer, which at this crossing is a sub-pixel difference.
+    // `offsetWidth`, NOT `getBoundingClientRect().width`: the rect is the TRANSFORMED box and the
+    // observer's `borderBoxSize` is the untransformed layout box, so under a host that scales an
+    // ancestor the two disagree and seeding from the rect would flip the interaction model on the
+    // first unrelated resize. A widget scaled to half size still lays out in its own CSS pixels.
     const seed = element.offsetWidth >= WIDE_MIN_PX
 
     setContainerWide(seed)
@@ -233,12 +203,10 @@ export function useIsWide(element: HTMLElement | null, delayMs = SETTLE_MS): boo
       const entry = entries[0]
 
       if (!entry) return
-      // This reads `borderBoxSize` to match the seed's `offsetWidth`.
-      // `contentRect` is the content box, and it would move the crossing by whatever padding the element carries.
-      // Reading `borderBoxSize` is spec-correct, even though `observe()` uses the default content-box option.
-      // That option chooses when a notification FIRES, not which sizes it reports.
-      // The `contentRect` fallback exists for an engine too old to report `borderBoxSize`, and it does reintroduce that mismatch.
-      // This accepts that fallback because the observed node carries no padding or border, so the two coincide there.
+      // `borderBoxSize` to match the seed's `offsetWidth`; `contentRect` would move the crossing by
+      // whatever padding the element carries. It is spec-correct despite `observe()`'s default
+      // content-box option, which chooses when a notification FIRES, not which sizes it reports.
+      // The fallback reintroduces the mismatch, accepted because the observed node has no padding.
       const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width
 
       setContainerWide(width >= WIDE_MIN_PX)

@@ -20,14 +20,10 @@ export const CLIENT_PAGE_LIMIT = 2000
 export const MAX_PAGE_WALK = 20
 
 /**
- * How many of those pages may be in flight at once.
- *
- * The walk is not speculative, so unlike `createPrefetchIntent` it may never drop a page — but it
- * has the same storm shape, from the same place: an embed on a page nobody here owns. One
- * `Promise.all` over the whole range would be a `MAX_PAGE_WALK`-wide burst, doubled at mount
- * where `warmCaches` walks regions and the feed together. A browser serializes past ~6 sockets
- * per host anyway, so windowing costs almost no latency and stops the walk issuing the rest of
- * its pages after one fails.
+ * How many of those pages may be in flight at once. The walk may never drop a page, unlike
+ * `createPrefetchIntent`, but it has the same storm shape: one `Promise.all` over the range would
+ * be a `MAX_PAGE_WALK`-wide burst, doubled at mount where `warmCaches` walks regions and the feed
+ * together. Windowing costs little latency and stops the walk issuing its rest after one fails.
  */
 const MAX_PAGES_IN_FLIGHT = 4
 

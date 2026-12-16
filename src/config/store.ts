@@ -158,27 +158,10 @@ export const currentCamera = (): CameraSnapshot => {
 // ===== CAMERA SETTLED ===== //
 
 /**
- * This tracks whether the camera has been commanded yet this session.
- * In other words, has the map ARRIVED anywhere, or is it still sitting on the boot-time world view?
- *
- * `<ReactMapGL>` is deliberately uncontrolled. It takes no `initialViewState`.
- * So it boots at `[0, 0]`, zoom 0, and the first framing must carry it to wherever the visitor actually asked for.
- * Two things need to know that this is the first move, and both need the same fact:
- *
- *  - **The first camera command jumps rather than flies** (`use-mapbox.ts`). A `flyTo` from zoom 0 to zoom 15
- *    arcs across the whole planet. On a deep link to a region or an event, that arc is a long, disorienting
- *    animation of somewhere the visitor never asked to see. Every LATER transition still flies.
- *    That symmetry between drilling in and backing out is deliberate.
- *  - **The map stays hidden until then** (`Map.tsx`), so the world frame is never painted.
- *
- * ⚠ **This is not `isEntry`.** `isEntry` looks like the obvious choice, but it is wrong.
- * `isEntry` is `atlasDepth(location) === 0`. That is true both for a fresh deep link and for a structural climb.
- * So dismissing an event up to its region an hour into a session would jump, breaking the rule that every
- * in-app level transition flies one tuned arc.
- * "Has the camera moved yet" is a fact about the map, and it is exactly the condition under which a fly is disorienting.
- *
- * ⚠ **This flag lives here, not beside `usePaddingState` in `use-mapbox.ts`.**
- * That module imports react-map-gl and this one is eager, so an eager reader of the flag there would put react-map-gl in every embed's payload (`use-map-controller.tsx`).
+ * Whether the camera has been commanded yet this session. `<ReactMapGL>` is uncontrolled and takes
+ * no `initialViewState`, so it boots at `[0, 0]` zoom 0: the first command JUMPS rather than flies
+ * (`use-mapbox.ts`), since a `flyTo` from zoom 0 arcs across the planet, and the map stays hidden
+ * until then (`Map.tsx`) so the world frame is never painted. Every later transition still flies.
  */
 type CameraSettled = {
   settled: boolean
@@ -186,6 +169,15 @@ type CameraSettled = {
   forgetSettled: () => void
 }
 
+/**
+ * ⚠ **This is not `isEntry`.** `isEntry` is `atlasDepth(location) === 0`, true both for a fresh deep
+ * link and for a structural climb, so dismissing an event up to its region an hour into a session
+ * would jump, breaking the rule that every in-app level transition flies one tuned arc.
+ *
+ * ⚠ **This flag lives here, not beside `usePaddingState` in `use-mapbox.ts`.** That module imports
+ * react-map-gl and this one is eager, so an eager reader of the flag there would put react-map-gl
+ * in every embed's payload (`use-map-controller.tsx`).
+ */
 export const useCameraSettled = create<CameraSettled>((set) => ({
   settled: false,
   // This is idempotent by identity, not only by value.
@@ -194,16 +186,10 @@ export const useCameraSettled = create<CameraSettled>((set) => ({
   // That would re-render the map on every pan and zoom, for a boolean that stopped changing after the first call.
   markSettled: () => set((state) => (state.settled ? state : { settled: true })),
   /**
-   * This clears the settled flag, because the map it described has gone.
-   *
-   * ⚠ **This is not housekeeping. Without it, both fixed defects come back on the second view.**
-   * This store is module-global, but the map is not.
-   * The inline embed swaps its own map for the expanded one, and back, without a reload.
-   * A stale `true` value would then meet a freshly mounted map sitting at `[0, 0]`, zoom 0.
-   * So the curtain would not draw, the world frame would paint, and the first framing would fly across the planet again.
-   *
-   * The map's own unmount calls this function.
-   * "The camera has arrived" is a fact about a live map instance, and it must die with that instance.
+   * ⚠ **Not housekeeping. Without it, both fixed defects come back on the second view.** This store
+   * is module-global and the map is not: the inline embed swaps its own map for the expanded one
+   * and back, so a stale `true` would meet a map freshly mounted at `[0, 0]` zoom 0 — no curtain,
+   * a painted world frame, and a first framing that flies across the planet. The unmount calls it.
    */
   forgetSettled: () => set((state) => (state.settled ? { settled: false } : state)),
 }))
@@ -226,19 +212,10 @@ export const useCalendarPosition = create<CalendarPositionState>((set) => ({
 
 // ===== RESULTS REVEAL ===== //
 
-// This holds how much of the search results list is revealed.
-// It holds the row count, and whether the distant segment, beyond the distance boundary, has been reached.
-// This state is session-scoped and clears on reload.
-// A fresh visit starts at the first page, which is what a reload is asking for.
-// This is a store, not component state, because the drawer stack REMOUNTS views.
-// Opening an event and coming back would otherwise drop the reader back to the top of a list they had paged deep into.
-// This state does not live in the URL either.
-// Paging is a reading position, not a destination, so it has no place in a shared link.
-//
-// `key` names the result set the counts describe: center, filters, sort, and locale.
-// When the list reads a different key than the one stored, the reveal simply IS the first page.
-// So a new search, a filter edit, or a re-sort resets the reveal by construction.
-// No call site that changes those things needs to call a reset.
+// How much of the search results list is revealed: the row count, and whether the distant segment
+// beyond the distance boundary has been reached. Session-scoped, and a store rather than component
+// state because the drawer stack REMOUNTS views. `key` names the result set the counts describe, so
+// a list reading a different key simply IS the first page — no call site needs to call a reset.
 type ResultsRevealState = {
   key: string
   shown: number
@@ -255,13 +232,10 @@ export const useResultsReveal = create<ResultsRevealState>((set) => ({
 
 // ===== REPORT MODAL ===== //
 
-// This holds the open state for the report-issue modal, issue #79.
-// This modal is deliberately NOT part of the URL-driven drawer stack.
-// The modal is ephemeral. It never appears in the URL. `resolveStack` never sees it.
-// Opening or closing it must neither push nor pop history.
-// This is a store, not local state, because its two triggers live in unrelated subtrees:
-// the app-level `ErrorFallback` and the in-drawer `DrawerErrorFallback`.
-// The two error CTAs must reach a modal host mounted OUTSIDE the ErrorBoundary that is currently rendering them.
+// The open state for the report-issue modal (issue #79), deliberately NOT part of the URL-driven
+// drawer stack: it never appears in the URL, `resolveStack` never sees it, and opening or closing
+// it neither pushes nor pops history. A store because its two triggers live in unrelated subtrees
+// and both must reach a modal host mounted OUTSIDE the ErrorBoundary rendering them.
 type ReportModalState = {
   open: boolean
   /** This carries whatever was thrown, when an error CTA opens the modal, into the report context. */
@@ -283,10 +257,8 @@ export const useReportModal = create<ReportModalState>((set) => ({
 
 // Where the visitor roughly is: the default export of `/geo.js` (`lib/approx-location.ts`), or
 // `null` without one, set once before the first render. A store so the visitor's own answer can
-// join it (`dismissed`), and so a story can set one.
-//
-// `dismissed` is the visitor's X on the guessed town, kept for the browser session: the town is
-// not offered again, and the country list stops putting their country first.
+// join it — `dismissed`, their X on the guessed town, kept for the browser session, so the town is
+// not offered again and the country list stops putting their country first.
 type ApproxLocationState = {
   location: ApproxLocation | null
   dismissed: boolean
@@ -308,11 +280,10 @@ export const bootApproxLocation = (geo: unknown): void =>
 
 // ===== REGISTRATION DRAFT ===== //
 
-// This holds in-progress registration form values, hoisted out of the form.
-// So a drawer remount, such as the md-crossing direction remount, cannot drop a half-filled form.
-// This state is scoped to one event at a time.
-// It clears on submit, or when a different event's form opens.
-// The form reads and writes this through `getState()`, to avoid a loop between watching and writing the store.
+// In-progress registration values, hoisted out of the form so a drawer remount — the md-crossing
+// direction remount — cannot drop a half-filled one. Scoped to one event at a time, cleared on
+// submit or when a different event's form opens. The form reads and writes through `getState()`,
+// to avoid a loop between watching and writing the store.
 type RegistrationDraftState = {
   eventId: number | null
   values: Record<string, unknown>

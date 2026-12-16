@@ -1,53 +1,32 @@
-// This file holds i18next options shared by the app's instance, `src/config/i18n.ts`, and the
-// Ladle story instance, `.ladle/i18n.ts`.
-// So the single namespace and the Ruby-style `%{...}` interpolation delimiters, shared with
-// SahajCloud, which owns every string since #198, can never drift between the two.
+// i18next options shared by the app's instance, `src/config/i18n.ts`, and the Ladle story
+// instance, `.ladle/i18n.ts`, so the single namespace and the Ruby-style `%{...}` delimiters —
+// shared with SahajCloud, which owns every string since #198 — cannot drift between the two.
 // SahajCloud's `src/lib/translations/translator.ts` and WeMeditateWeb's `lib/i18n/i18n.ts` read
-// SahajCloud-owned strings through i18next too, with the same delimiters and
-// `_one`/`_few`/`_many`/`_other` plural keys. Their fallback options are their own.
+// them the same way. Keep this side-effect-free: Ladle imports it without the language detector.
 //
-// Keep this module side-effect-free.
-// Ladle imports it without booting the language detector.
-// So the unit lane can assert this config without a network request.
-//
-// ⚠ **There is no `supportedLanguages` list here any more, and that is the point of #198.**
-// Which languages the widget offers is an operator's decision, held in SahajCloud's
-// `sy-atlas-config.availableLocales` and read at runtime (`hooks/use-available-locales.ts`). A list
-// compiled in here could only ever be a second opinion about it, and a stale one: this repo would
-// have to deploy before a language an operator had already published could be chosen.
-// `supportedLngs` went with it, for the same reason — `preferredLocale` below does the
-// narrowing that option used to, against the set the CMS actually answered.
+// ⚠ **No `supportedLanguages` list here, which is the point of #198.** Which languages the widget
+// offers is an operator's decision, read at runtime (`hooks/use-available-locales.ts`), so a list
+// compiled in here could only be stale; `preferredLocale` below narrows against the live set.
 import { DECLARED_ENGLISH } from './translations'
 import { EN_A11Y, withA11y } from './a11y/a11y'
 
 import { LOCALE_PARAM } from '@/lib/shape/locale-param'
 import { WIDGET_SCOPE_CLASS } from '@/lib/scope'
 
-// This spells out language detection explicitly.
-// `i18next-browser-languagedetector`'s DEFAULTS are wrong for an embedded widget. See issue #95.
-// Left implicit, its `order` reads cookies and localStorage, and its `caches: ['localStorage']` WRITES `i18nextLng` onto the HOST page's origin.
-// That is storage on a domain that is not ours, and no integrator was ever told about it.
-// The reason to drop it is the undeclared write itself, not a crash risk. The library does guard the access.
-// Detection now reads the `?locale` query param, then the host page's `<html lang>`, then the browser's own language preference, and persists nothing, through `caches: []`.
-// Nothing is lost.
-// The host sets the widget's language per page load, through `<html lang>` or the loader script's `locale=` parameter.
-// SahajCloud's client record still carries a `locale` field, and the widget deliberately does not read it — see the ⚠ in `types/client.ts`.
-//
-// This spreads into `init`, instead of passing by reference.
-// The detector writes its own defaults back into the object it is handed.
+// `i18next-browser-languagedetector`'s DEFAULTS are wrong for an embedded widget (issue #95): its
+// `caches: ['localStorage']` WRITES `i18nextLng` onto the HOST page's origin — undeclared storage
+// on a domain that is not ours. So detection is spelled out and persists nothing; the host sets the
+// language per page load, and the client record's `locale` is not read (the ⚠ in `types/client.ts`).
 /**
- * This is the host page's declared language, the strongest signal short of somebody saying it outright.
+ * The host page's declared language — `<html lang>`, the one declaration every CMS already sets.
+ * **The widget's content should match the page it is embedded in**, so a Dutch site wants a Dutch
+ * atlas whatever the visitor's browser prefers. It sits below the explicit `locale` on the script
+ * URL or `?locale=` on the page, and above the browser, which is a guess about the visitor.
  *
- * **The widget's content should match the page it is embedded in.**
- * A Dutch site embedding the atlas wants a Dutch atlas, whatever language the visitor's browser happens to prefer.
- * `<html lang>` is the one declaration every CMS already sets.
- * This signal sits below the explicit configuration, `locale` on the script URL or `?locale=` on the page.
- * It sits above the browser, which is a guess about the visitor, not a statement about the content.
- *
- * ⚠ **This is deliberately NOT i18next's built-in `htmlTag` detector**, because that detector would read our OWN shell.
- * The standalone build is `<html class="sy-atlas" lang="en">`, a hard-coded placeholder describing nothing.
- * So the built-in detector would pin every standalone visitor to English, and quietly undo the browser detection that works today.
- * The scope class is the discriminator. It marks a document as ours, and a host's page never carries it on `<html>`.
+ * ⚠ **Deliberately NOT i18next's built-in `htmlTag` detector**, which would read our OWN shell: the
+ * standalone build is `<html class="sy-atlas" lang="en">`, a placeholder describing nothing, so the
+ * built-in would pin every standalone visitor to English. The scope class is the discriminator, and
+ * a host's page never carries it on `<html>`.
  */
 export const hostHtmlLangDetector = {
   name: 'hostHtmlLang',
@@ -94,37 +73,25 @@ export const i18nSharedOptions = {
     suffix: '}',
   },
   react: {
-    // `applyLocale` ADDS a locale's bundle after init, so components must re-render when a
-    // bundle lands, not only when the language changes. Without this, a `?locale=fr` page whose
-    // French bundle arrives a beat after mount would keep painting English until something else
-    // happened to re-render it.
-    // ⚠ Shared, not app-only: react-i18next reads these per instance, so Ladle's story instance
-    // has only what this object carries.
+    // `applyLocale` ADDS a locale's bundle after init, so a component must re-render when a
+    // bundle lands, not only when the language changes: without this a `?locale=fr` page whose
+    // French bundle arrives after mount keeps painting English. ⚠ Shared, not app-only —
+    // react-i18next reads these per instance, so Ladle's story instance has only what this holds.
     bindI18nStore: 'added',
   },
 }
 
 /**
- * This picks the language to actually show, from what was asked for and what the CMS offers.
+ * The language to actually show, narrowed BEFORE the fetch: a bundle is one request per locale, so
+ * asking for a language nobody published is a guaranteed round trip answered in English, with the
+ * wrong locale left in the query key. Four steps, each a case the widget sees:
  *
- * i18next's `supportedLngs` used to narrow this, against a list compiled into the bundle. With
- * the set now coming from `sy-atlas-config.availableLocales`, the same job has to happen against
- * a runtime value — and BEFORE the fetch, not after, because a bundle is one request per locale:
- * asking for a language nobody published is a guaranteed round trip whose answer is English, with
- * the wrong locale left in the query key.
+ * 1. an exact match, case-folded (`PT-br` on a host's `<html lang>` is `pt-BR`); 2. the base tag
+ * (a `de-DE` browser wants the `de` bundle); 3. a regional variant of it (`pt` gets `pt-BR` where
+ * that is the only Portuguese published, which beats English); 4. English, which SahajCloud
+ * refuses to save an `availableLocales` without, so it is a floor rather than a hope.
  *
- * Four steps, in order, each a case the widget actually sees:
- *
- * 1. An exact match, case-folded — `PT-br` on a host's `<html lang>` is `pt-BR`.
- * 2. The base tag — a `de-DE` browser gets the `de` bundle, which is what it wants.
- * 3. A regional variant of that base — a viewer asking for `pt` gets `pt-BR` where that is the
- *    only Portuguese an operator publishes. Better than English, which is the alternative.
- * 4. English, which `availableLocales` always contains: SahajCloud refuses to save a set without
- *    it, so this is a floor rather than a hope.
- *
- * This is pure, and takes the set as an argument rather than reading it. So it is testable with
- * no i18next instance and no network, and `use-offered-locales.ts` stays the only place that decides
- * what the set IS.
+ * Pure, so `use-offered-locales.ts` stays the only place deciding what the set IS.
  */
 export function preferredLocale(requested: string | null | undefined, offered: string[]): string {
   const fallback = offered.find((locale) => locale.toLowerCase() === 'en') ?? 'en'

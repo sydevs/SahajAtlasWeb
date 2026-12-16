@@ -44,23 +44,20 @@ const isMapboxFeatureId = (value: unknown): value is string =>
  * submission (#147, SahajCloud#1021). A manager reviews it, and Accept writes `proposed` to
  * Events verbatim.
  *
- * **Every key is filtered against `EVENT_SUBMISSION_FIELDS` here**, so intake's
- * `proposed_field_invalid` stays a defect this widget cannot produce rather than copy a visitor
- * ever reads.
- *
  * ⚠ **A 201 means ACCEPTED, not reviewed.** Nothing reads the row back.
- *
- * `location` names the place's Mapbox layers, which intake matches to a region itself.
  */
 const sendEventSubmission = async (
   payload: EventSubmissionPayload,
 ): Promise<UserSubmissionResponse> => {
+  // Filtering here keeps intake's `proposed_field_invalid` a defect this widget cannot produce,
+  // rather than copy a visitor ever reads.
   const proposed = Object.fromEntries(
     Object.entries(payload.proposed).filter(([key]) =>
       (EVENT_SUBMISSION_FIELDS as readonly string[]).includes(key),
     ),
   )
 
+  // `location` names the place's Mapbox layers, which intake matches to a region itself.
   const location = Object.fromEntries(
     Object.entries(payload.location ?? {}).filter(([, id]) => isMapboxFeatureId(id)),
   )

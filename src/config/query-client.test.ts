@@ -86,18 +86,16 @@ describe('retryDelayFor', () => {
   })
 })
 
-// These hold by construction today.
-// `EVENTS_*` derives from the feed's window. The wholesale pair are hand-chosen literals.
-// These tests are tripwires, not derivations.
-// The relations are what the comments in `query-client.ts` promise.
-// The moment someone replaces a derived constant with an independent literal, the obvious "let's tune the events window separately" edit, this test notices the promise broke.
+// These hold by construction today: `EVENTS_*` derives from the feed's window, and the wholesale
+// pair are hand-chosen literals. So these are tripwires, not derivations — the moment someone
+// replaces a derived constant with an independent literal, the obvious "tune the events window
+// separately" edit, the promise `query-client.ts`'s comments make has visibly broken.
 describe('cache window invariants', () => {
   it('never garbage-collects a wholesale cache before it goes stale', () => {
-    // This is the load-bearing relation.
-    // A `gcTime` below the stale window makes the stale window unobservable.
-    // The entry gets evicted while still nominally fresh, and "fetched once per session" quietly becomes "fetched once per idle gap."
-    // These two values compare independently chosen literals.
-    // The events pair is derived instead, and the meaningful form of that check lives on the FACTORY, in `api/query-pressure.test.ts`.
+    // The load-bearing relation: a `gcTime` below the stale window makes that window
+    // unobservable, since the entry is evicted while still nominally fresh and "fetched once per
+    // session" becomes "fetched once per idle gap." These two are independently chosen literals;
+    // the events pair is derived, and checked on the FACTORY in `api/query-pressure.test.ts`.
     expect(WHOLESALE_GC_TIME).toBeGreaterThan(REGIONS_STALE_TIME)
     expect(WHOLESALE_GC_TIME).toBeGreaterThan(GEOJSON_STALE_TIME)
   })

@@ -1,21 +1,13 @@
-// The atlas's translation keys, declared here rather than in SahajCloud (#559).
-//
-// `schema.json` beside this file is the whole declaration: every key the widget reads, its
-// English, its translator note, and the bounds a translator is held to. A bot copies it into
-// SahajCloud's `sy-atlas-translations` on every merge that changes it
-// (sydevs/claude-workflow#335), so the key a `t()` call asks for and the key the CMS answers
-// are one statement in one commit.
+// The atlas's translation keys, declared here rather than in SahajCloud (#559). `schema.json`
+// beside this file is the whole declaration, copied by a bot into SahajCloud's
+// `sy-atlas-translations` on every merge that changes it (sydevs/claude-workflow#335).
 //
 // ⚠ **It also declares the keys SahajCloud's own server reads and no widget surface renders** —
-// its registrant emails, the atlas landing page's `<head>`, an event's auto-title, and the
-// submission flow #318 will render (sydevs/SahajCloud#1324). SahajCloud composes nothing and
-// declares no key of its own, so one file answers "who may name a translation key". Each such
-// node carries `reader`, and everything below reads that mark rather than a list of tab names.
+// registrant emails, the landing `<head>`, auto-titles, and the submission flow #318 will render
+// (sydevs/SahajCloud#1324). Each carries `reader`, which everything below reads.
 //
-// ⚠ **An editor's wording in SahajCloud's admin wins, in every language including English.**
-// A `default` here is the English the widget boots with before SahajCloud answers, and the source
-// SahajCloud machine-translates every other locale from, so rewording one retranslates the key
-// everywhere (`docs/rules/i18n-and-state.md`).
+// ⚠ **An editor's wording in SahajCloud's admin wins, in every language, English included** — a
+// `default` is what it machine-translates from (`docs/rules/i18n-and-state.md`).
 import type { TranslationTree } from '@/types'
 
 // ⚠ The import attribute is required, not decoration: the browser lane's specs reach this module
@@ -47,19 +39,10 @@ type SchemaNode = {
 export type DeclaredTranslations = Branch<typeof schema>
 
 /**
- * ⚠ **A plural leaf expands into one key per form**, so `sessions_count` is declared once and
- * typed as `sessions_count_one` and `sessions_count_other`. i18next resolves a plural from the
- * suffixed keys and never from the bare one, so the bare name would type a call that renders its
- * own dotted name.
- *
- * The forms come from the leaf's own `default` object, which is why a new plural category needs
- * no edit here.
- *
- * ⚠ **A `reader` node is discriminated on the field being THERE, never on its value**, because a
- * JSON module types a string as `string` and `{ reader: 'sahajcloud' }` can never match. The
- * value still has to be exactly that, and `config/translations.test.ts` is the only thing holding
- * it — without that pin a misspelled one would excuse a key from both directions of that spec
- * while reading as if it had not.
+ * ⚠ **A plural leaf expands into one key per form**, from its own `default` object: i18next
+ * resolves a plural from the suffixed keys, never the bare one, which would type a call rendering
+ * its own dotted name. ⚠ **A `reader` node is discriminated on the field being THERE, not on its
+ * value** — a JSON module types a string as `string`, so `config/translations.test.ts` holds it.
  */
 type Branch<Node> = Node extends { properties: infer Props }
   ? {
@@ -76,16 +59,13 @@ type Branch<Node> = Node extends { properties: infer Props }
   : string
 
 /**
- * The English tree a declaration's `default`s describe.
- *
- * Pure, and takes the declaration as an argument, so a spec can build a three-key fixture and
- * read the result rather than searching the real tree for the one case it is about.
+ * The English tree a declaration's `default`s describe. Pure, and takes the declaration as an
+ * argument, so a spec can build a three-key fixture rather than searching the real tree.
  *
  * ⚠ **`plural` is what decides a plural leaf, here and in `Branch` above — one field, read
- * twice.** Deciding it from the shape of `default` instead would state the same rule a second
- * way: a leaf with an object `default` and no flag would then type as one key and render as two,
- * with lint, typecheck and the lane green. `config/translations.test.ts` pins the flag and the
- * shape against each other for the same reason.
+ * twice.** Deciding it from the shape of `default` would state the same rule a second way: a leaf
+ * with an object `default` and no flag would type as one key and render as two, with every gate
+ * green. `config/translations.test.ts` pins the flag and the shape against each other.
  *
  * ⚠ **A `reader` node and everything under it is left out**, so copy SahajCloud reads for itself
  * never reaches a public bundle.

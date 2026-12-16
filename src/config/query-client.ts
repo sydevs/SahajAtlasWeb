@@ -5,17 +5,14 @@ import { classifyError } from '@/lib/report'
 // ── Freshness windows ───────────────────────────────────────────────────────────
 
 /**
- * This is the floor under every query that does not name its own window.
+ * The floor under every query that does not name its own window — a floor, not a policy; the
+ * caches that know their own cadence override it below.
  *
- * React Query's default is 0. Every query goes stale the instant it arrives.
- * So every mount refetches in the background, even when the data landed a moment ago.
- * Two costs matter here, and both are measurable.
- * The hover prefetch pays for itself and is then thrown away: it warms the detail, the viewer clicks, and the view's own mount immediately re-requests the same id.
- * The drawer stack also remounts a view on every navigation, so moving back and forth costs a fresh round trip each way.
- * Half a minute sits comfortably inside "the same interaction," and comfortably outside "this might have changed."
- *
- * This is a floor, not a policy.
- * The caches that know their own cadence override it below.
+ * React Query's default is 0, so every mount refetches in the background even when the data landed
+ * a moment ago. Two costs: the hover prefetch warms a detail and the view's own mount immediately
+ * re-requests the same id, and the drawer stack remounts a view on every navigation, so moving
+ * back and forth costs a fresh round trip each way. Half a minute sits inside "the same
+ * interaction" and outside "this might have changed."
  */
 export const DEFAULT_STALE_TIME = 30 * 1000
 
@@ -46,32 +43,27 @@ export const EVENTS_STALE_TIME = GEOJSON_STALE_TIME
 // ── Retention windows ───────────────────────────────────────────────────────────
 
 /**
- * This is how long the WHOLESALE caches survive with nothing observing them.
+ * How long the WHOLESALE caches survive with nothing observing them. `['regions']` and
+ * `['geojson', locale]` are the fetch-once spine the rest of the data layer assumes.
  *
- * `['regions']` and `['geojson', locale]` are the fetch-once spine the rest of the data layer assumes.
- * Every hierarchy read, every count, and every card title comes out of them.
- * React Query's default `gcTime` is 5 minutes from the moment the last observer unmounts.
- * That default is shorter than `REGIONS_STALE_TIME`, so the region tree could be evicted while still nominally fresh.
- * The "cached once per session" architecture would then quietly become "re-downloaded after every idle gap."
- * This exposure is worst exactly where it is least visible.
- * A `map=false` embed holds no observer on the feed at all, so the whole dataset becomes a garbage-collection candidate the moment a navigation finishes.
+ * React Query's default `gcTime` is 5 minutes from the last observer's unmount, shorter than
+ * `REGIONS_STALE_TIME`, so the region tree could be evicted while still nominally fresh and
+ * "cached once per session" would become "re-downloaded after every idle gap" — worst where it is
+ * least visible, since a `map=false` embed holds no observer on the feed at all.
  *
- * An hour outlives any idle gap within one page view.
- * The cost is bounded and known: one region tree, plus one feed per locale the visitor actually switches to.
+ * An hour outlives any idle gap within one page view, at one region tree plus one feed per locale.
  */
 export const WHOLESALE_GC_TIME = 60 * 60 * 1000
 
 /**
- * The derived events cache gets a shorter leash than the wholesale ones.
- * Unlike them, it GROWS with use: one entry per quantized center, filter set, and locale combination the session visits, each holding its own freshly-parsed copy of the matching set.
+ * A shorter leash than the wholesale caches, because this one GROWS with use: one entry per
+ * quantized center, filter set and locale the session visits, each with its own parsed copy.
  *
- * The floor is `EVENTS_STALE_TIME`.
- * React Query starts the gc clock when the last observer unmounts, never before the data landed.
- * So anything less would evict entries while still fresh, and make the stale window unobservable.
- * The doubling on top deliberately buys the STALE half.
- * `useSuspenseQuery` re-paints instantly from a stale entry and revalidates behind it, but SUSPENDS when the entry is gone.
- * So retention past staleness is the difference between a repaint and a spinner, on a drawer the viewer left ten minutes ago.
- * Two windows is the point where that stops being worth the memory.
+ * The floor is `EVENTS_STALE_TIME` — anything less evicts entries while still fresh and makes the
+ * stale window unobservable. The doubling buys the STALE half: `useSuspenseQuery` re-paints
+ * instantly from a stale entry and revalidates behind it, but SUSPENDS when the entry is gone, so
+ * retention past staleness is the difference between a repaint and a spinner on a drawer the
+ * viewer left ten minutes ago.
  */
 export const EVENTS_GC_TIME = 2 * EVENTS_STALE_TIME
 
@@ -93,35 +85,16 @@ export const MAX_QUERY_RETRIES = 1
 export const MAX_RETRY_DELAY = 4000
 
 /**
- * This decides whether a failed query is worth retrying. This function is pure, and it is exported so its spec can pin it.
+ * Whether a failed query is worth retrying. Pure, and exported so its spec can pin it.
+ * `failureCount` is 0 on the first failure, so `< MAX_QUERY_RETRIES` allows that many extra tries.
  *
- * `failureCount` is React Query's own value. It is 0 on the first failure, since query-core's retryer increments it after asking.
- * So `< MAX_QUERY_RETRIES` allows exactly that many extra attempts.
+ * Never a 4xx: the server answered and will answer the same way, and a 429 is it asking for LESS
+ * traffic. The raw `status` is read because `classifyError` maps only some — 400, 409, 422 and 429
+ * fall through to `unknown`, right for the screen's wording and wrong for retrying. `atlasError`
+ * throws carry no status, and `offline` stays retryable because `networkMode: 'online'` pauses it.
  *
- * This never retries a 4xx response.
- * The server answered, and it will answer the same way.
- * A missing event stays missing. A rejected API key stays rejected.
- * A 429 is the server explicitly asking for LESS traffic, so retrying it is the one response that makes things worse.
- * Only 5xx, network, and unrecognized failures get a second chance.
- *
- * This reads the raw `status` because `classifyError` deliberately maps only some statuses.
- * It maps 401 and 403 to `config`, 404 to `not-found`, and 5xx to `server`.
- * Statuses 400, 409, 422, and 429 fall through to `unknown` there, which is right for what the screen SAYS, and wrong for whether to try again.
- * This is not a second, independent status table.
- * Everything this function cannot decide, it hands straight to the classifier.
- *
- * Our own throws, through `atlasError`, carry no HTTP status at all, so this reads them through `classifyError`.
- * `not-found` and `config` are the same "answered, definitively" cases in our own vocabulary.
- * A dead region link and a missing API key both fail identically on attempt two.
- * `offline` is deliberately still retryable.
- * React Query's default `networkMode: 'online'` pauses those attempts, rather than burning them.
- *
- * **The kind list here mirrors the `retry` column of `ERROR_POLICY`**, in `components/molecules/Fallbacks`.
- * That column decides whether the viewer sees a "Try again" button for the same failure.
- * These are two statements of one judgement, in two layers.
- * A new kind, or a flipped flag, must change in both places.
- * Unifying them would need a `RETRYABLE_KINDS` constant in `lib/report.ts` that both import.
- * That change is worth doing, but out of scope here, since it edits a molecule a sibling branch holds.
+ * **The kind list mirrors `ERROR_POLICY`'s `retry` column** — one judgement stated twice, so a new
+ * kind changes both. Unifying them needs a `RETRYABLE_KINDS` in `lib/report.ts` both import.
  */
 export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   if (failureCount >= MAX_QUERY_RETRIES) return false
@@ -179,14 +152,10 @@ export const queryClient = new QueryClient({
       retryDelay: (failureCount) => retryDelayFor(failureCount),
     },
     mutations: {
-      // This is explicit even though it matches React Query's default. The default is not the reason.
-      // Every mutation this app has is unsafe to repeat: a registration, a report, a class listing.
-      // A re-sent registration is not a recovered one: since sydevs/SahajCloud#1092 the server
-      // folds a repeat signup into the row this app already created, clearing its screening
-      // verdict and re-sending the registrant's confirmation.
-      // A re-sent report would replay a single-use Turnstile token the server has already redeemed.
-      // That replay would be refused anyway, or worse, it could send the report twice.
-      // A `retry` value added to `queries` above must never be assumed to cover mutations too.
+      // Explicit even though it matches React Query's default: a `retry` on `queries` above must
+      // never be assumed to cover mutations, and every mutation here is unsafe to repeat. Since
+      // sydevs/SahajCloud#1092 a re-sent registration folds into the row this app already created,
+      // clearing its screening verdict and re-sending the confirmation; a report replays its token.
       retry: 0,
       // React Query's default, `'online'`, PAUSES a mutation fired while the browser reports itself offline.
       // It makes no request and calls no `onError`, so the form spins with nothing to say.

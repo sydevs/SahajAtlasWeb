@@ -2,12 +2,10 @@ import type { PaletteRoles } from './palette'
 
 import { createContext, useContext } from 'react'
 
-// `BrandTheme` resolves the active palette per role and paints it as CSS variables.
-// The map cannot read those: an SVG `fill` and a Mapbox paint take a literal color.
-// So `BrandTheme` hands the same resolved roles down here, and the map derives its own hexes.
-//
-// Reading the variables back with `getComputedStyle` would need a second change signal, and a role
-// that fell back to the built-in default writes no variable at all (`applyPalette`).
+// `BrandTheme` resolves the active palette per role, paints it as CSS variables, and hands the same
+// resolved roles down here, because the map cannot read those: an SVG `fill` and a Mapbox paint
+// take a literal colour. Reading them back with `getComputedStyle` would need a second change
+// signal, and a role that fell back to the built-in default writes no variable (`applyPalette`).
 
 /**
  * This is what a subtree with no `BrandTheme` above it renders as: no tenant seed, so the stock

@@ -76,26 +76,20 @@ import {
   TranslationBundleSchema,
 } from '@/types'
 
-// These are the region fields for the geojson feed and the event reads.
-// Ancestry comes from the wholesale regions dict, through parent links.
-// This object has no `breadcrumbs` field. Breadcrumbs used to add about 20% to the feed size.
-// `slug` and `name` control the display. The route is the server `webPath` field.
-// `as const` keeps each `true` value literal. This satisfies the SDK's generated `RegionsSelect` type.
-// A widened `boolean` type does not satisfy fields that require `true`.
+// No `breadcrumbs` field: it added about 20% to the feed size, and ancestry comes from the
+// wholesale regions dict through parent links instead.
+// `as const` keeps each `true` literal — a widened `boolean` does not satisfy the SDK's generated
+// `RegionsSelect`, whose fields require `true`.
 const REGION_POPULATE = {
   regions: { slug: true, name: true, level: true, subtitle: true },
 } as const
 
 /**
- * A select over exactly the fields `FeedEventSchema` parses, `id` aside, which always
- * comes back. A field the schema parses and this omits never arrives. One this adds is fetched
- * and then stripped.
- *
- * The two groups may select fewer members than their schema parses: the feed leaves out what
- * only the event page reads.
+ * A select over exactly the fields `FeedEventSchema` parses, `id` aside. Either group may select
+ * fewer members than its schema parses: the feed leaves out what only the event page reads.
  *
  * ⚠ The select reaches `requestJson` as an untyped query string, so this type is the only thing
- * that checks it. The schema's own keys are pinned to the synced SahajCloud types in turn.
+ * checking it. The schema's own keys are pinned to the synced SahajCloud types in turn.
  */
 type FeedSelect = Record<Exclude<keyof FeedEvent, 'id' | 'address' | 'schedule'>, true> & {
   address: Partial<Record<keyof EventAddress, true>>
@@ -120,11 +114,10 @@ const FEED_SELECT = {
     latitude: true,
     longitude: true,
   },
-  // The feed carries the structured recurrence fields that the resolver and cards read.
-  // Issue #52 verified this pass-through.
-  // So cards derive event type and status the same way the panel does.
-  // The feed does not include calendar-export-only fields: monthDay, weekdayOfMonth, untilDate, exclusions.
-  // The export reads those fields from the full event document.
+  // The structured recurrence fields the resolver and cards read, so a card derives type and
+  // status the same way the panel does (issue #52 verified the pass-through).
+  // The calendar-export-only fields — monthDay, weekdayOfMonth, untilDate, exclusions — are absent:
+  // the export reads those off the full event document.
   schedule: {
     firstDate: true,
     firstDate_tz: true,
@@ -152,11 +145,9 @@ const FEED_SELECT = {
 
 // ── Wholesale region tree (agnostic, cache-once) ────────────────────────────────
 
-// This reads every region at every level in one request.
-// The client derives ancestry, child lists, counts, and the 0-event gate from this dict.
-// This replaces the per-navigation `getRegionDoc` and `getChildRegions` reads.
-// It also replaces `getCountries`' own `/regions` read.
-// Region names do not depend on locale, so the app caches this once for every language.
+// Every region at every level in one request: the client derives ancestry, child lists, counts
+// and the 0-event gate from this dict. Region names do not depend on locale, so one cached copy
+// serves every language.
 const REGIONS_SELECT = {
   slug: true,
   isoCode: true,
@@ -175,34 +166,8 @@ const REGIONS_SELECT = {
 // ── Region tree + feed reads (stale-while-revalidate) ───────────────────────────
 
 // The loaders below read the shared React Query cache through
-// `ensureQueryData({ revalidateIfStale: true })`.
-// A cold cache awaits the fetch. It throws to an ErrorBoundary on failure, which keeps the data-layer contract.
-// A warm cache returns immediately and revalidates in the background when stale.
-// So a navigation past the stale window never blocks on a slow refetch.
-// That slow refetch used to cause the "sometimes slow" region open.
-// A plain `fetchQuery` call would block on that refetch instead.
-//
-// Each contract below pins `gcTime`, for its loader and its observers alike.
-// These three caches fetch once and serve every reader, which is the point of this design.
-// React Query counts retention from the moment the last observer unmounts.
-// Some of these caches have only intermittent observers, like the feed behind the drawer's fallback chrome.
-// Others have no observer at all in a `map=false` embed, like the feed.
-//
-// So the 5-minute default would evict the wholesale data during a normal idle gap.
-// The next navigation would then re-download all of it.
-// See `WHOLESALE_GC_TIME`.
-// ⚠ The pin sits in the contract because React Query keeps the longest `gcTime` any writer of a key has stated.
-// A reader that omits it leaves the retention to whoever built the entry first.
-//
-// Each loader also pins `retry: false`, which stays OUT of the contract. This is not a new policy.
-// `fetchQuery` used to apply this same default for free, through a guard that checked for an undefined `retry` option.
-// `query-client.ts` later gave the client its own `retry` default, so that guard became dead code.
-//
-// This setting matters because these loaders are not leaf reads.
-// `getRegion`, `getCountries`, and `getEvents` await these loaders from inside a query that already retries on its own.
-// A retry here would multiply with that outer retry.
-// So a single failing region open could send four requests for the feed, though `MAX_QUERY_RETRIES` promised two.
-// The observer layer owns retry behavior, not these loaders.
+// `ensureQueryData({ revalidateIfStale: true })`: a warm cache returns at once and revalidates
+// behind the navigation, where a plain `fetchQuery` would block on the stale refetch.
 
 const getRegions = (): Promise<RegionNode[]> =>
   readAllPages('regions', async (page) => {
@@ -232,14 +197,16 @@ export const regionsQuery = () => ({
   queryKey: ['regions'] as const,
   queryFn: getRegions,
   staleTime: REGIONS_STALE_TIME,
-  // This is pinned because the default `gcTime`, 5 minutes, is SHORTER than the stale window above.
-  // The tree could be evicted while still nominally fresh.
-  // Every navigation after an idle gap would then re-read the whole of `/regions`. See `WHOLESALE_GC_TIME`.
+  // Pinned because the 5-minute default is SHORTER than the stale window above: the tree would be
+  // evicted while still nominally fresh, and every navigation after an idle gap would re-read the
+  // whole of `/regions`. ⚠ The pin belongs in the contract, never in a reader — React Query keeps
+  // the longest `gcTime` any writer of a key has stated.
   gcTime: WHOLESALE_GC_TIME,
 })
 
-// This reads the region tree through the shared React Query cache.
-// So the whole app fetches and parses it once per stale window, not on every navigation.
+// `retry: false` is deliberate and stays out of the contract: this loader is awaited from inside a
+// query that already retries, so a retry here would multiply — one failing region open could send
+// four feed requests where `MAX_QUERY_RETRIES` promised two.
 const loadRegions = (): Promise<RegionNode[]> =>
   queryClient.ensureQueryData({
     ...regionsQuery(),
@@ -285,7 +252,7 @@ const loadRegionShape = (node: RegionNode): Promise<RegionShape | null> =>
 // ── GeoJSON feed (geometry, counts and the locale's text) ──────────────────────
 
 // The locale is named on the request, not left to `applyRequestContext`, so a warm-up for the
-// boot locale fetches the text its key promises even before i18next has switched to it.
+// boot locale fetches the text its key promises even before i18next has moved to it.
 const getGeojson = async (locale: string): Promise<Geojson> => {
   const features = await readAllPages('geojson feed', async (page) => {
     // This is a custom, non-CRUD endpoint.
@@ -316,20 +283,16 @@ const getGeojson = async (locale: string): Promise<Geojson> => {
 }
 
 /**
- * This is the feed's query contract: its key, fetcher, and windows together.
- * The loader below shares it with every screen that observes the feed, the map included.
- * `title` and the address text come back in the request's locale, so the key carries the locale
- * and a language switch refetches the whole feed. Each locale's feed is its own cache entry.
+ * The feed's query contract. `title` and the address text come back in the request's locale, so
+ * the key carries the locale and a language switch refetches the whole feed.
  *
- * Several screens read it CACHE-ONLY (`enabled: false`): the drawer's loading and error chrome,
- * the map's pin popover and the duplicate check. A mismatched key would not throw. It would
- * silently miss, with every check still passing, so the key has exactly one definition.
- * It is declared here and re-exported from `config/api/index.ts`, because that module imports this one.
+ * Several screens read it CACHE-ONLY (`enabled: false`). A mismatched key would not throw — it
+ * would silently miss with every check still passing, so the key has exactly one definition,
+ * declared here and re-exported from `config/api/index.ts`, which imports this module.
  *
- * ⚠ `keepPreviousData` is what keeps the map drawn across a language switch. The map renders its
- * clustering `<Source>` only while it holds features, so an undefined gap unmounts every pin and
- * redraws them a whole feed later. The previous locale's pins stand instead, their titles one
- * language stale for one fetch.
+ * ⚠ `keepPreviousData` keeps the map drawn across a language switch: the clustering `<Source>`
+ * renders only while it holds features, so an undefined gap unmounts every pin and redraws it a
+ * whole feed later, the previous locale's titles standing for one fetch.
  */
 export const geojsonQuery = (locale: string) => ({
   queryKey: ['geojson', locale] as const,
@@ -350,11 +313,9 @@ const loadGeojson = (): Promise<Geojson> =>
     revalidateIfStale: true,
   })
 
-// This type pairs a feature with its region ancestry: the direct region plus the full parent chain.
-// It is compatible with `GeoEvent`, so the hierarchy helpers can aggregate over it.
-// The `feature` field stays attached, for building the event list, and `ancestry` names the chain
-// on every surface that lists the class.
-// The app computes this once per feature.
+// A feature paired with its region ancestry, kept compatible with `GeoEvent` so the hierarchy
+// helpers can aggregate over it. `feature` stays attached for building the event list, and
+// `ancestry` names the chain on every surface that lists the class.
 type IndexedFeature = GeoEvent & { feature: GeoFeature; ancestry: PlaceAncestor[] }
 
 const indexFeatures = (geojson: Geojson, regions: RegionIndex<RegionNode>): IndexedFeature[] =>
@@ -372,12 +333,9 @@ const indexFeatures = (geojson: Geojson, regions: RegionIndex<RegionNode>): Inde
     ancestry: placeAncestry(regions, feature.properties.region.id),
   }))
 
-// The region index and the per-feature ancestry are pure derivations of the cached region tree and geojson feed.
-// React Query returns both with a stable reference until a refetch replaces them.
-// So this memoizes the derivation on those references.
-// The app computes the derivation once per feed load and reuses it across every navigation.
-// This avoids an O(regions) plus O(features) re-index on each read.
-// A refetch swaps the reference, and the memo recomputes on the next read.
+// React Query returns the region tree and the feed with a stable reference until a refetch
+// replaces them, so memoizing on those references saves an O(regions) plus O(features) re-index on
+// every read. A refetch swaps the reference and the memo recomputes on the next one.
 let feedMemo: {
   regions: RegionNode[]
   geojson: Geojson
@@ -412,12 +370,10 @@ const visibleFeatures = (
   )
 }
 
-// This builds a list or map item from a feed feature.
-// It falls back to an empty string if a title is missing, so a data gap cannot fail the parse.
-// The feed carries the canonical `webPath` value.
-// This falls back to a flat `/id` route only when `webPath` is absent.
-// The ancestry is joined after the parse, so every row shares the feed memo's arrays rather than
-// a copy per row: it is built here, never read from SahajCloud.
+// A missing title falls back to an empty string, so a data gap cannot fail the parse, and the
+// route falls back to a flat `/id` only where the feed's canonical `webPath` is absent.
+// The ancestry is joined after the parse, so every row shares the feed memo's arrays rather than a
+// copy per row: it is built here, never read from SahajCloud.
 const toSlim = ({ feature, ancestry }: IndexedFeature, from?: Position): EventSlim => ({
   ...EventSlimSchema.parse({
     ...feature.properties,
@@ -430,18 +386,14 @@ const toSlim = ({ feature, ancestry }: IndexedFeature, from?: Position): EventSl
 
 // ── Region-tree derivation (routes, ISO code, list items) ───────────────────────
 
-// The server computes the canonical route, `webPath`.
-// This falls back to a flat `/slug` route.
-// This function is exported so the live-preview controller in issue #40 reuses the same route derivation.
+// The server computes the canonical route, `webPath`; this falls back to a flat `/slug`.
+// Exported so the live-preview controller reuses the same derivation (issue #40).
 //
-// The fallback route is guarded too, not only `webPath`.
-// `slug` is an unconstrained server string, so `/${slug}` becomes text inside an href.
-// A slug of `/evil.com` would produce `//evil.com`.
-// react-router then renders that foreign-origin target as a plain anchor.
-// A click would redirect the same tab to that foreign origin, inside the host page.
-// This risk predates issue #89. That issue also puts this route on the error screen.
-// A lost viewer scans that one screen for something to click.
-// `'/'` is the last resort. It is always safe and it always exists.
+// The fallback is guarded too, not only `webPath`: `slug` is an unconstrained server string, so a
+// slug of `/evil.com` makes `//evil.com`, which react-router renders as a plain anchor and a click
+// sends the host page's own tab to that foreign origin.
+// The risk predates issue #89, which also puts this route on the error screen — the one screen a
+// lost viewer scans for something to press. `'/'` is the last resort: always safe, always there.
 export const regionRoute = (node: RegionNode): string =>
   safePath(node.webPath) ?? safePath(`/${node.slug}`) ?? '/'
 
@@ -564,12 +516,9 @@ const getOnlineCount = async (filters?: EventFilters): Promise<number> => {
   return events.filter((event) => isOnline(event.feature.properties)).length
 }
 
-// This is one fetcher for every region level.
-// Parent levels, `country` and `region`, list their child regions as cards.
-// Leaf levels, `city` and `venue`, list their located events instead.
-// Every level also rolls up the placeless online events under it.
-// The cached region tree supplies the node, its children, and its ancestry.
-// The feed supplies bounds, center, and counts.
+// One fetcher for every region level. Parent levels, `country` and `region`, list their child
+// regions as cards; leaf levels, `city` and `venue`, list their located events instead, and every
+// level rolls up the placeless online events under it.
 const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> => {
   const [regions, geojson] = await Promise.all([loadRegions(), loadGeojson()])
   const { index, events } = indexedFeed(regions, geojson)
@@ -578,14 +527,10 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
   if (!node) throw atlasError('not-found', `Region not found: ${slug}`)
   const shape = loadRegionShape(node)
 
-  // A region with no events under it, located or online, still resolves.
-  // The view then renders `EmptyEventList`.
-  // This used to throw a 404 into the error boundary instead.
-  // Nothing a viewer could press there would help.
-  // A retry there fails the same way. This is not a wrong turn. See issue #89.
-  // `getCountries` still hides 0-event countries from the home list.
-  // So a viewer reaches this state only through a direct link, or through a region whose events have all ended.
-  // A viewer never reaches it by browsing in.
+  // A region with no events under it, located or online, still resolves, and the view renders
+  // `EmptyEventList`: a retry would fail the same way, and an empty region is not a wrong turn
+  // (issue #89). `getCountries` still hides 0-event countries from the home list, so a viewer
+  // reaches this state only by a direct link or a region whose events have all ended.
   const visible = visibleFeatures(events, regions, filters)
   const eventCount = countUnder(visible, node.id)
   const path = regionRoute(node)
@@ -665,13 +610,10 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
     webUrl: node.webUrl,
     subregions,
     singleEventPath: loneClass,
-    // These are located events directly under this region.
-    // For a leaf, these are its own events.
-    // A parent region usually has none. A viewer reaches a child's events through the child's card instead.
-    // Feed order otherwise, with unverified listings moved to the end. Two passes, so
-    // the relative order inside each group survives. `onlineEvents` below keeps its
-    // soonest-first ordering instead: that one is a real ranking, and a partition would
-    // override it.
+    // Located events directly under this region: its own, for a leaf; a parent usually has none,
+    // since a viewer reaches a child's through the child's card. Feed order otherwise, with
+    // unverified listings moved to the end in two passes, so the order inside each group survives.
+    // `onlineEvents` below keeps its soonest-first ranking, which a partition would override.
     events: [
       ...directEvents.filter((event) => !isUnverified(event)),
       ...directEvents.filter(isUnverified),
@@ -702,30 +644,18 @@ const getEvents = async (
   const events = await filteredFeed(filters)
   const from: Position = [longitude, latitude]
 
-  // This returns the WHOLE matching set, ranked by distance, with no cap. `getCalendarEvents` works the same way.
-  // This code used to slice the list to the nearest 50 results here.
-  // That slice truncated the pool before the client sorted it.
-  // So the order really meant "best among the 50 nearest."
-  // Match #51 was then permanently out of reach.
-  // Paging is a render budget, not a network one.
-  // The app fetches and caches the feed once. The list then reveals this set a page at a time. See `revealRows` in `@/lib/shape/reveal`.
-  // The rendered set can still differ from the map. The map has no geometry for online events, and it applies no distance cut.
-  //
-  // This code uses `byDistance` instead of the inline subtraction it used to do.
-  // Two distanceless online events used to produce `Infinity - Infinity`, which is `NaN`, an invalid comparator result.
-  // That bug stayed hidden while the nearest-50 slice kept online events off the rendered list.
-  // Without the cap, online events always form the list's tail.
-  // So this guarded comparator is the correct one to use.
+  // The WHOLE matching set, ranked by distance, with no cap: a nearest-50 slice truncated the pool
+  // BEFORE the client sorted it, so match #51 was permanently unreachable. Paging is a render
+  // budget, not a network one (`revealRows`). `byDistance` guards the comparator — two distanceless
+  // online events subtract to `Infinity - Infinity`, a `NaN` an inline comparator reads as valid.
   return events.map((event) => toSlim(event, from)).sort(byDistance)
 }
 
 // ── Calendar source events (the whole filtered set, for occurrence expansion) ────
 
-// This returns every event matching the filters, shaped for `CalendarView`'s occurrence expansion.
-// Each entry carries the event's title and its canonical route.
-// Unlike `getEvents`, this list is not ranked by distance, and it has no cap.
-// A calendar shows the whole matching set, online events included.
-// The client expands each event's `upcomingDates` field into per-occurrence entries.
+// Every event matching the filters, shaped for `CalendarView`'s occurrence expansion: not ranked
+// by distance and uncapped, since a calendar shows the whole matching set, online ones included.
+// The client expands each event's `upcomingDates` into per-occurrence entries.
 const getCalendarEvents = async (
   filters: EventFilters = DEFAULT_FILTERS,
 ): Promise<CalendarSourceEvent[]> => {
@@ -842,11 +772,10 @@ const getEvent = async (id: number): Promise<Event> => {
 // ── Widget bootstrap (client config + atlas-wide defaults) ───────────────────────
 
 const getClient = async () => {
-  // This reads through the raw `request` helper, not `sdk.me()`.
-  // SahajCloud requires an explicit `select` on every client read.
-  // The bare `sdk.me()` call sends no `select`, `populate`, or `depth` option.
-  // The trade-off: the type checker does not check this one `select` object, because this endpoint is not a typed collection read.
-  // The runtime gate still checks it, though.
+  // Raw `request`, not `sdk.me()`: SahajCloud requires an explicit `select` on every client read
+  // and the bare `sdk.me()` sends no `select`, `populate` or `depth`. The trade-off is that this
+  // one `select` is type-checked by nothing — the endpoint is not a typed collection read, so only
+  // the runtime gate holds it.
   const { user } = await requestJson<{ user?: unknown }>({
     method: 'GET',
     path: '/clients/me',
@@ -874,16 +803,15 @@ const getClient = async () => {
 
 // ── UI copy and the language set (issue #198) ────────────────────────────────────
 
-// These are the translation groups the widget renders — the top-level groups of the key
-// declaration, `config/translations/schema.json`. `emails`, `event.auto_title` and `seo` are
-// deliberately absent: each holds copy SahajCloud's own server reads, with no widget surface, so
-// asking for them would ship a registrant email template into a public bundle for nothing.
+// The translation groups the widget renders — the top-level groups of the key declaration,
+// `config/translations/schema.json`. `emails`, `event.auto_title` and `seo` are deliberately
+// absent: each holds copy SahajCloud's own server reads, so asking for them would ship a registrant
+// email template into a public bundle for nothing.
 //
-// ⚠ **Spelled out, not derived from the declaration, and exported so a spec can hold the two
-// together.** The SDK type-checks a `select` against the generated CMS types, which needs these
-// `true` literals — an object composed at runtime widens to `Record<string, unknown>` and the
-// check is gone. So the list stays duplicated here and `src/config/translations.test.ts` pins it
-// against the declaration instead, `event`'s sub-groups included.
+// ⚠ **Spelled out, not derived, and exported so a spec can hold the two together.** The SDK
+// type-checks a `select` against the generated CMS types, which needs these `true` literals — an
+// object composed at runtime widens to `Record<string, unknown>` and the check is gone, so
+// `src/config/translations.test.ts` pins this list against the declaration, `event`'s groups too.
 export const TRANSLATION_SELECT = {
   common: true,
   countries: true,
@@ -929,12 +857,11 @@ const getAtlasConfig = async (): Promise<AtlasConfig> => {
 }
 
 /**
- * This reads the authored report-issue form named on `sy-atlas-config` (issue #216).
+ * The authored report-issue form named on `sy-atlas-config` (issue #216).
  *
  * ⚠ **The `select` must never name `recipient` or `client`.** `recipient` is a relationship to a
- * manager, so a populated read would hand a person's name and email address to every browser on
- * every host page. SahajCloud locks that field against client reads (SahajCloud#813), and this
- * list is the half of that lock we own: it asks for nothing but what the form renders.
+ * manager, so a populated read hands a person's name and address to every browser on every host
+ * page. SahajCloud locks the field against client reads (SahajCloud#813); this list is our half.
  */
 const getReportForm = async (id: number): Promise<ReportForm> => {
   const form = validateSDKResponse(
@@ -955,11 +882,9 @@ const getReportForm = async (id: number): Promise<ReportForm> => {
   return ReportFormSchema.parse(form)
 }
 
-// This reads ONE locale's bundle, naming the locale explicitly.
-// The explicit `?locale=` is the reason `applyRequestContext` only fills the parameter in when
-// it is absent: this is the one request in the app whose locale is not the active UI language.
-// Fetching `fr` while the widget still shows English is the normal case — it is how the widget
-// gets to French at all.
+// ONE locale's bundle, naming the locale explicitly. This is why `applyRequestContext` fills
+// `?locale=` only when absent: it is the one request whose locale is not the active UI language —
+// fetching `fr` while the widget still shows English is how the widget gets to French at all.
 const getTranslations = async (locale: string): Promise<TranslationTree> => {
   const bundle = validateSDKResponse(
     await sdk.findGlobal({
@@ -975,18 +900,16 @@ const getTranslations = async (locale: string): Promise<TranslationTree> => {
 }
 
 /**
- * These two contracts live here, beside their fetchers, because `config/api/index.ts` imports this module:
- * `config/api/index.ts` imports this module, so declaring them there would close a cycle.
- * Their callers import them from here: that module re-exports the three wholesale caches only.
+ * These two contracts live beside their fetchers because `config/api/index.ts` imports this
+ * module, so declaring them there would close a cycle; that module re-exports the three
+ * wholesale caches only.
  *
- * Both windows match the region tree's. This is operator-set copy on a human editing cadence,
- * not event data, and `WHOLESALE_GC_TIME` keeps a bundle for the session rather than re-reading
- * it after every idle gap — the same reasoning `regionsQuery` spells out.
+ * Both windows match the region tree's: operator-set copy on a human editing cadence, not event
+ * data.
  *
- * `retryOnMount: false` matters here and nowhere else. A failed translations read must not
- * re-fire on every remount of every component that reads a string: the widget already renders
- * in English when a bundle does not arrive (`applyLocale`), so a retry storm would buy a
- * viewer nothing they can see.
+ * `retryOnMount: false` matters here and nowhere else. A failed translations read must not re-fire
+ * on every remount of every component that reads a string — the widget already renders in English
+ * when a bundle does not arrive (`applyLocale`).
  */
 export const ATLAS_CONFIG_STALE_TIME = REGIONS_STALE_TIME
 
@@ -1028,41 +951,27 @@ export const translationsQuery = (locale: string) => ({
 
 // ── Bootstrap warm-up (break the clients/me → data waterfall) ────────────────────
 
-// This starts warming the region tree and the geojson feed as soon as the API key is set.
-// It runs in parallel with the client bootstrap.
-// The app suspends on `clients/me` (see `AppShell`), which would otherwise serialize every map or hierarchy read behind it.
-// The feed is per locale, and AppShell resolves the UI locale only after `clients/me`, so the caller
-// passes the locale the boot will resolve to (`bootLocale`). A wrong guess costs one wasted feed fetch.
-// ⚠ The locale is required rather than defaulted: a second caller taking `activeLocale()` here would
-// fill a different key from the one `App` warmed, which is a whole second feed fetched for nothing.
-// This warm-up is best-effort and idempotent, since React Query merges in-flight fetches for the same key.
-// This function swallows any failure.
-// The real read's ErrorBoundary surfaces that failure later, instead of an unhandled rejection.
+// Warms the region tree and the feed in parallel with the client bootstrap, which the app suspends
+// on (`clients/me`) and which would otherwise serialize every map and hierarchy read behind it.
+// ⚠ The locale is required, not defaulted: `AppShell` resolves the UI locale only after that read,
+// so the caller passes the boot's own (`bootLocale`), and `activeLocale()` would warm a second key.
 const warmCaches = (locale: string): void => {
+  // Best-effort and idempotent: React Query merges in-flight fetches for one key, and a swallowed
+  // failure resurfaces at the real read's ErrorBoundary rather than as an unhandled rejection.
   void queryClient.prefetchQuery(geojsonQuery(locale)).catch(() => {})
   void loadRegions().catch(() => {})
   // The unfiltered root list derives from those two with no request of its own. Cold, the root
-  // drawer suspends the moment the app's boundary reveals, and React 19 holds each fallback it
-  // shows for at least 300 ms, so a boot would pay that hold twice.
-  // It reads the feed of the active language, so it waits for that feed's own warm-up: started
-  // while i18next still says English, it would fetch a second, English feed for a French boot.
+  // drawer suspends as the app's boundary reveals, and React 19 holds each fallback for at least
+  // 300 ms, so a boot would pay that hold twice. It reads the ACTIVE language's feed, so starting
+  // it while i18next still says English would fetch a second, English feed for a French boot.
   if (locale === activeLocale()) void queryClient.prefetchQuery(countriesQuery()).catch(() => {})
 }
 
 /**
- * These two warm the boot reads that decide what the viewer READS, rather than what they see.
- *
- * They are separate from `warmCaches` because they are fired from a different place, for a
- * different reason. `warmCaches` fills the data caches once the API key is set.
- * These run beside `clients/me` — from `App`'s mount effect and, in path mode, from `PathBoot`,
- * which reads the client record above `App`. PR #168 measured the difference: warmed in
- * parallel the config settled 1 ms after `clients/me`; serialized behind it, the language
- * flipped in front of the viewer.
- *
- * They are best-effort and idempotent, like `warmCaches`: React Query merges an in-flight fetch
- * for the same key, so firing both from both places costs one request each. A failure is
- * swallowed here and answered where it matters — `use-available-locales` offers English only, and
- * `applyLocale` stays on English.
+ * These two warm the boot reads that decide what the viewer READS. They run beside `clients/me`,
+ * from `App`'s mount effect and, in path mode, from `PathBoot`: PR #168 measured the difference —
+ * warmed in parallel the config settled 1 ms after `clients/me`, serialized behind it the language
+ * flipped in front of the viewer. Best-effort and idempotent, like `warmCaches`.
  */
 const warmConfig = (): void => {
   void queryClient.prefetchQuery(atlasConfigQuery()).catch(() => {})
