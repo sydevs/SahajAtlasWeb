@@ -51,9 +51,9 @@ const NO_FORWARD_REF = {
   message: 'React 19 passes `ref` as an ordinary prop: take it beside the others (#698).',
 }
 
-// The selectors that hold in every scope. Flat config REPLACES a rule's options per block, so
-// each selector list spreads this rather than listing the three — otherwise the next block
-// inherits some of them and silently misses the rest.
+// The selectors that hold in every scope, set as the baseline in the global block below. Flat
+// config REPLACES a rule's options per block, so each narrower selector list spreads this rather
+// than listing the three — otherwise that block inherits some of them and silently misses the rest.
 const EVERY_SCOPE = [NO_ZOD_REFINE, NO_ZOD_STRING_FORMAT, NO_FORWARD_REF]
 
 // One walk of `src/`, in `src/test-support/source-tree.ts` (#286). Nine specs grew their own
@@ -397,6 +397,10 @@ export default [
       'unused-imports': unusedImports,
     },
     rules: {
+      // ⚠ The baseline, so a scope list cannot go stale: every narrower block setting this rule
+      // re-spreads EVERY_SCOPE, and what no block below matches — `.ladle/`, `tests/`, the root
+      // configs — is reached here.
+      'no-restricted-syntax': ['error', ...EVERY_SCOPE],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       'react/prop-types': 'off',
       'react/jsx-uses-react': 'off',
@@ -499,15 +503,6 @@ export default [
             'A component file exports by name, and a barrel lists its surface (DESIGN_SYSTEM.md).',
         },
       ],
-    },
-  },
-  {
-    // The React outside `src/`: the Ladle decorators and the browser lane's fixtures, which
-    // `src/**` misses and which is where a `forwardRef` would next be reached for —
-    // `.ladle/react-map-gl.tsx` shims a component whose real version is one.
-    files: ['.ladle/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-syntax': ['error', ...EVERY_SCOPE],
     },
   },
   {
