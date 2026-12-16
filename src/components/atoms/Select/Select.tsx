@@ -172,15 +172,12 @@ export type SelectItemProps = {
   value: string
   textValue?: string
   children: ReactNode
-  className?: string
 }
 
-export function SelectItem({ value, textValue, children, className }: SelectItemProps) {
+export function SelectItem({ value, textValue, children }: SelectItemProps) {
   return (
     <RadixSelect.Item
-      className={`relative flex cursor-pointer items-center rounded-lg px-3 py-2 text-sm text-foreground outline-none select-none data-[highlighted]:bg-primary-4 data-[state=checked]:font-semibold ${
-        className ?? ''
-      }`}
+      className="relative flex cursor-pointer items-center rounded-lg px-3 py-2 text-sm text-foreground outline-none select-none data-[highlighted]:bg-primary-4 data-[state=checked]:font-semibold"
       textValue={textValue}
       value={value}
     >
