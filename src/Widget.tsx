@@ -29,6 +29,7 @@ import { adoptStyles } from './styles/sheet'
 // this entry's eager graph (`App.tsx` has the measurement).
 import { Spinner } from './components/atoms/Spinner'
 import { ErrorFallback, ResetErrorBoundary } from './components/molecules/Fallbacks'
+import { LegacyLinks } from './legacy-links'
 import { homeRegionOf, homeRouteFor, mountDecision, mountPrefix } from './lib/shape'
 
 // **This bundle is no longer what a host loads.** `auto.js` (`src/loader/`) is the one script in
@@ -45,7 +46,9 @@ import { homeRegionOf, homeRouteFor, mountDecision, mountPrefix } from './lib/sh
 export default function Widget() {
   return (
     <RootBoundary>
-      <AtlasBoot />
+      <LegacyLinks fallback={<BootSurface />}>
+        <AtlasBoot />
+      </LegacyLinks>
     </RootBoundary>
   )
 }
