@@ -50,7 +50,6 @@ function CopyLinkButton({ url }: { url: string }) {
   )
 }
 
-// The panel's own background, inset and width cap, against the Popover atom's defaults.
 const SHARE_PANEL = popoverPanel({ surface: 'background', padded: true, fitViewport: true })
 
 export type ShareButtonProps = ShareContentProps &
