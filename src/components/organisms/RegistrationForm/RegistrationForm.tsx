@@ -55,13 +55,10 @@ import { useTurnstile } from '@/hooks/use-turnstile'
 import { useViewerCountry } from '@/hooks/use-viewer-country'
 
 /**
- * This is our copy for each **state** refusal SahajCloud can return (409 and
- * `code`, SahajCloud#601). The endpoint's own messages are English-only
- * prose. This is typed as a total Record over the synced union, so a
- * `pnpm types:cms` that adds or renames a code fails the build here,
- * instead of silently degrading to the generic error. Three of the four
- * reuse the display copy the panel already shows for the same state, so the
- * form and the panel cannot word it differently.
+ * Our copy for each **state** refusal SahajCloud can return (409 and `code`, SahajCloud#601); the
+ * endpoint's own messages are English-only prose. A total Record over the synced union, so a
+ * `pnpm types:cms` that adds or renames a code fails the build here rather than degrading to the
+ * generic error. Three of the four reuse the panel's display copy, so the two cannot word it apart.
  */
 const STATE_MESSAGE_KEYS: Record<EventRegistrationErrorCode, TranslationKey> = {
   external_registration: 'event.display.registration_external',
@@ -71,16 +68,10 @@ const STATE_MESSAGE_KEYS: Record<EventRegistrationErrorCode, TranslationKey> = {
 }
 
 /**
- * This holds every code a `RegistrationRefusedError` can carry, so a caller finds a
- * refusal's copy once rather than treating one kind as a special case.
- *
- * It splits in two only so the half above stays total over the SYNCED union. That
- * totality is what makes a `types:cms` re-sync fail the build here, rather than
- * silently routing a new code to the generic sentence.
- *
- * `event_not_found` borrows the sentence the fallback panel already shows for a class
- * that cannot be joined: the event left the caller's view since the read. The three
- * input refusals borrow the report form's own words (#259).
+ * Every code a `RegistrationRefusedError` can carry, so a caller finds a refusal's copy once. It
+ * splits in two only so the half above stays total over the SYNCED union. `event_not_found` borrows
+ * the sentence the fallback panel shows for a class that cannot be joined — the event left the
+ * caller's view since the read — and the three input refusals the report form's own words (#259).
  */
 const REFUSAL_MESSAGE_KEYS: Record<RegistrationErrorCode, TranslationKey> = {
   ...STATE_MESSAGE_KEYS,
@@ -114,9 +105,8 @@ const refusalKey = (error: unknown): TranslationKey | undefined =>
  * The sentence under the generic title, for a failure that names no refusal.
  *
  * A request that got no response at all — offline, SahajCloud unreachable, a rejected CORS
- * preflight — never reached the captcha check, so asking for the challenge again would send the
- * visitor round the same failure. Anything that did get a response may have spent the token, so
- * it keeps the "wait for the check, then register again" sentence.
+ * preflight — never reached the captcha check, so asking again would repeat the same failure.
+ * Anything that did respond may have spent the token, so it keeps the "wait, then register again".
  */
 const unansweredKey = (error: unknown): TranslationKey => {
   const answered = typeof (error as { status?: unknown } | null)?.status === 'number'
@@ -167,10 +157,9 @@ type RefusableField = 'email' | 'name' | `questions.${RegistrationQuestionName}`
 /**
  * The form field a refusal is about, when the visitor can fix it there.
  *
- * SahajCloud names the input as `field`: `senderEmail` for the address (or
- * `email`, when the sender's `users` row refused it), and the `submissionData`
- * key for an answer that carried a link. An address refusal always means the
- * one email field, named or not.
+ * SahajCloud names the input as `field`: `senderEmail` for the address (or `email`, when the
+ * sender's `users` row refused it), and the `submissionData` key for an answer that carried a link.
+ * An address refusal always means the one email field, named or not.
  */
 const refusedField = (
   error: unknown,
@@ -195,24 +184,17 @@ export type RegistrationFormProps = {
   isOnline: boolean
   eventTitle: string
   /**
-   * This is the event's link, for the confirmation screen's
-   * invite-a-friend block. It is **optional**, and the block drops without
-   * it (issue #115). An event with no canonical page, viewed on a host page
-   * the widget routes off-URL on, has no URL that identifies it. The only
-   * string in reach is then the host page's own address, which would send
-   * the friend to somebody's article instead. `ShareContent` keeps its
-   * `url` REQUIRED for the same reason: a share block is a URL plus ways to
-   * send it, so there is no such thing as one without a URL. The caller
-   * with no link renders no block.
+   * The event's link, for the confirmation screen's invite-a-friend block. **Optional**, and the
+   * block drops without it (issue #115): an event with no canonical page, on a host page the widget
+   * routes off-URL on, has no URL identifying it, and the host page's own address would send the
+   * friend to somebody's article. `ShareContent` keeps its `url` REQUIRED for the same reason.
    */
   eventUrl?: string
   /**
-   * These are export primitives for the confirmation screen's
-   * add-to-calendar block (issue #105). This is optional, and deliberately
-   * NOT an `Event`: the form stays config-driven, so RegistrationView builds
-   * this from the full event doc. That doc is also the only place that HAS
-   * the exclusion and untilDate fields the trimmed feed omits. When this
-   * prop is absent, the block does not render.
+   * Export primitives for the confirmation screen's add-to-calendar block (issue #105). Optional,
+   * and deliberately NOT an `Event`: the form stays config-driven, so RegistrationView builds this
+   * from the full event doc, which is also the only place that HAS the exclusion and untilDate
+   * fields the trimmed feed omits. Absent, the block does not render.
    */
   calendar?: Omit<IcsEventInput, 'from'>
   /** This is the zone the starting-date options render in — the event's
@@ -371,26 +353,20 @@ export function RegistrationForm({
       useRegistrationDraft.getState().clearDraft()
     },
     onError: (error) => {
-      // A Turnstile token is single-use, and the server redeems it before
-      // doing the work it gates. So once a request reaches the captcha check
-      // the token is spent, whether or not it was the reason for the failure,
-      // and re-sending it would be refused for the rest of this form's life.
-      // This resets on EVERY failure, coded or not: a 500 after the guard
-      // spends the token too, and a failure that stopped earlier (the address
-      // checks run first) costs only a fresh challenge. The fallback copy
-      // promises exactly this reset.
+      // A Turnstile token is single-use and the server redeems it before the work it gates, so once
+      // a request reaches the captcha check the token is spent whatever failed, and re-sending it
+      // would be refused for the rest of this form's life. Hence a reset on EVERY failure: a 500
+      // after the guard spends it too, and one that stopped earlier costs only a fresh challenge.
       resetChallenge()
 
       if (!(error instanceof RegistrationRefusedError)) return
 
       flagRefusal(error, true)
 
-      // A state refusal means our cached event disagrees with the server
-      // about whether it can be joined — it filled up, ended, or its course
-      // started since the read. This refetches it, so the surfaces behind
-      // this form flip to the real state, instead of continuing to offer a
-      // Register button. This uses a prefix key, since the event is cached
-      // per locale (`['event', id, locale]`).
+      // A state refusal means our cached event disagrees with the server about whether it can be
+      // joined — filled up, ended, or its course started since the read — so refetching it flips
+      // the surfaces behind this form to the real state instead of still offering Register. A
+      // prefix key, since the event is cached per locale (`['event', id, locale]`).
       if (EVENT_REFUSALS.has(error.code)) {
         void queryClient.invalidateQueries({ queryKey: ['event', eventId] })
       }
@@ -407,11 +383,10 @@ export function RegistrationForm({
 
   const registered = mutation.variables?.registration
 
-  // A refused registration renders OUR copy for the reason, never the
-  // endpoint's English prose, and never the thrown message, which is
-  // developer text. Anything else — offline, a 5xx, a code this build does
-  // not know — keeps the generic title, in the error colour, over a sentence
-  // that says what to do next (`unansweredKey`).
+  // A refused registration renders OUR copy for the reason, never the endpoint's English prose and
+  // never the thrown message, which is developer text. Anything else — offline, a 5xx, a code this
+  // build does not know — keeps the generic title, in the error colour, over a sentence saying what
+  // to do next (`unansweredKey`).
   const refusal = mutation.error ?? initialRefusal
   const refusalMessage = refusalKey(refusal)
   const failureDescription = refusalMessage ? undefined : unansweredKey(refusal)
@@ -810,12 +785,10 @@ function RegistrationFields({
   )
 }
 
-// This sets the relative-label unit per recurrence, so the options read in
-// the class's own cadence. For weekly: "This week," "Next week," "In 2
-// weeks." For daily: "Today," "Tomorrow," "In 2 days." For monthly: "This
-// month," "Next month," and so on. This replaces Luxon's auto unit, which
-// drifts ("in 6 days," then "next month"). A one-off or course, with no
-// recurrence, keeps the auto unit.
+// The relative-label unit per recurrence, so the options read in the class's own cadence: "This
+// week / Next week / In 2 weeks", "Today / Tomorrow / In 2 days", "This month / Next month". It
+// replaces Luxon's auto unit, which drifts ("in 6 days," then "next month"). A one-off or course,
+// with no recurrence, keeps the auto unit.
 const RELATIVE_UNIT: Record<RecurrenceType, 'days' | 'weeks' | 'months'> = {
   DAILY: 'days',
   WEEKLY: 'weeks',

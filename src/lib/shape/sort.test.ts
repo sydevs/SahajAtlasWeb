@@ -97,9 +97,8 @@ describe('sortEvents', () => {
 
   // ⚠ The parameter is a base subtag, and an event's language is always an ISO 639-1 code, so a
   // regional tag matches nothing: the penalty lands on every event, cancels out, and distance
-  // decides alone. That silent language-blindness was #223, not a visibly wrong order. Both
-  // assertions are needed — the second is the same set under the base subtag, and only the pair
-  // shows the tag shape changing the ranking rather than the fixtures.
+  // decides alone — the silent language-blindness of #223, not a visibly wrong order. Both
+  // assertions are needed: only the pair shows the tag shape changing the ranking, not the fixtures.
   it('matches no event on a regional tag, leaving distance to decide alone', () => {
     const events = [at(1, 30, { languages: ['pt'] }), at(2, 20, { languages: ['de'] })]
 

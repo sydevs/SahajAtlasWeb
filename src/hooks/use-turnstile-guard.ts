@@ -5,19 +5,16 @@ import { probeTurnstile } from '@/hooks/use-turnstile'
 
 const GUIDE = 'https://github.com/sydevs/SahajAtlasWeb/blob/main/docs/embedding.md'
 
+// Where a host's developer is told what to change. `docs/embedding.md` carries the durable version;
+// this is the copy that reaches them with the page in front of them, and it goes to the console
+// rather than the screen because the two audiences are different people: the visitor gets the
+// registration form's own message, the person who can edit the CSP gets the fix.
+
 /**
- * This is where a host's developer is told what to change.
- * `docs/embedding.md` carries the durable version. This is the copy that reaches them when the page is actually in front of them.
- *
- * This appears on the console, not on the screen, because the two audiences are different people.
- * The visitor sees the registration form's own message, which offers to try again.
- * The person who can edit the CSP, or ask for their domain to be listed, gets the fix instead.
- *
  * ⚠ **It names SahajCloud's origin under `frame-src`, not Cloudflare's or ours** (#343,
  * sydevs/SahajCloud#1072): the challenge renders in a frame SahajCloud serves. The origin is read
- * off the configured API URL, so a build pointed at a local SahajCloud names the host it needs.
- * It names both causes rather than carrying SahajCloud's reason for a refusal: the browser logs a
- * CSP refusal itself, beside this line, which tells the two apart.
+ * off the configured API URL, so a build pointed at a local SahajCloud names the host it needs. It
+ * names both causes rather than SahajCloud's reason, since the browser logs the refusal beside it.
  */
 const captchaAdvice = (serverOrigin: string, hostname: string) =>
   'Turnstile could not load, so registration and issue reports are impossible on this page. ' +

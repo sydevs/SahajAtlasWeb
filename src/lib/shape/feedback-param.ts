@@ -1,39 +1,22 @@
 /**
- * The post-event feedback answer, as it arrives on the host page's own URL (#164).
+ * The post-event feedback answer, as it arrives on the host page's own URL (#164): SahajCloud asks
+ * a registrant of an unverified event by email whether the class took place (sydevs/SahajCloud#626),
+ * records the vote, then 302s them to the event's own page or its REGION page with the answer on it.
+ * The host-facing shape of this flow: `docs/embedding.md` § `?feedback=`.
  *
- * A registrant of an unverified event gets a follow-up email asking "did this class take place?"
- * (sydevs/SahajCloud#626). SahajCloud records the vote and then 302s the reader here, carrying the
- * answer in one parameter:
- *
- * ```
- * https://wemeditate.com/map/gb/london/1204?feedback=confirmed   # the event's own page
- * https://wemeditate.com/map/gb/london?feedback=denied           # the event's REGION page
- * ```
- *
- * ⚠ **This parameter is on the HOST's real query string, not inside `?atlas=`, and that is why it
- * cannot be read with `useSearchParams`.** The widget's router describes the route it owns — in
- * query mode the value of `?atlas=`, in path mode the pathname plus the query nested inside
- * `?atlas=` (`routeFromPathname`). A parameter the CMS appended to a canonical URL is in neither,
- * so the router's `location.search` never contains it. It is read off `window.location` at the call
- * site, exactly as `pageLocaleOverride` is and for the same reason.
- *
- * This module is pure — no `window` — so the decision is testable in the node lane.
- * `clearFeedback` is the one part that touches `history`.
- *
- * **The URL editing itself is not here.** Removing one parameter without disturbing the rest is a
- * general problem the widget has wherever it writes onto a host's URL, so it lives in `query.ts`.
- * This module only says which name it claims and what the two answers mean.
+ * ⚠ **The parameter is on the HOST's real query string, not inside `?atlas=`, and that is why it
+ * cannot be read with `useSearchParams`.** The router owns only `?atlas=` — in path mode the
+ * pathname plus the query nested inside it (`routeFromPathname`) — so `location.search` never
+ * holds this one. It is read off `window.location`, exactly as `pageLocaleOverride` is.
  */
 
 import { searchWithout } from './query'
 
 /**
- * The parameter name, defined once.
- *
- * ⚠ **The widget does not own this name the way it owns `atlas`.** That one it writes. This one
- * it only ever reads and then removes. It is spelled here so the reader and the
- * remover cannot drift — the failure mode of a drift is silent in both directions: a banner that
- * never shows, or a parameter that rides along in every link the visitor copies afterwards.
+ * ⚠ **The widget does not own this name the way it owns `atlas`.** That one it writes; this one it
+ * only ever reads and then removes. Spelled once so the reader and the remover cannot drift — a
+ * drift is silent in both directions: a banner that never shows, or a parameter riding along in
+ * every link the visitor copies afterwards.
  */
 const FEEDBACK_PARAM = 'feedback'
 
@@ -72,21 +55,13 @@ export function feedbackAnswer(search: string | null | undefined): FeedbackAnswe
 /**
  * Take the answer back out of the host's URL, once it has been read.
  *
- * The parameter is a one-shot instruction from an email, not a place. Left in the address bar it
- * would ride along in anything the visitor copies, reappear on every reload as a fresh
- * acknowledgement, and — since these pages are indexed — offer a crawler a second URL for a page
- * that already has a canonical one.
- *
- * Three things about how this is written matter:
- *
- *  - **`replaceState`, not push.** Consuming a parameter is not a navigation. A pushed entry would
- *    put the answer back on Back.
+ *  - **`replaceState`, not push.** Consuming a parameter is not a navigation, and a pushed entry
+ *    would put the answer back on Back.
  *  - **`history.state` is passed through verbatim**, which keeps the atlas history's `__sy_atlas`
  *    slice — the entry key and depth that `rememberCamera` and the drawer's dismissal read.
  *    Dropping it would make the next X climb to the structural parent instead of going back.
- *  - **it does not go through `AtlasRouter`.** The router mints a route entry per write, and this
- *    is not a route change. Writing behind the history's back is safe precisely because `?atlas=`
- *    is untouched, and that is the only parameter the history re-reads.
+ *  - **It does not go through `AtlasRouter`**, which mints a route entry per write. This is safe
+ *    precisely because `?atlas=` is untouched, the only parameter the history re-reads.
  */
 export function clearFeedback(win: Window = window): void {
   try {

@@ -105,11 +105,10 @@ export const pinLayer: Props = {
 export const APPROXIMATE_RADIUS_KM = 3
 
 /**
- * A selected listing with no point of its own draws its area as a soft circle of
- * `APPROXIMATE_RADIUS_KM`, to scale (`selectedRingLayer`), and never unselected: one is a marker until
- * the visitor picks it (owner, 2026-12-03). The radius doubles with each zoom, which `exponential`
- * 2 interpolates exactly, and widens by `1 / cos(latitude)` as Mercator does — `cosLat` rides on
- * the selection's feature, since an expression cannot read a point's latitude.
+ * A selected listing with no point draws its area as a soft circle of `APPROXIMATE_RADIUS_KM`, to
+ * scale, and never unselected: one is a marker until the visitor picks it (owner, 2026-12-03). The
+ * radius doubles per zoom, which `exponential` 2 interpolates exactly, and widens by
+ * `1 / cos(latitude)` as Mercator does — `cosLat` rides on the feature, as no expression reads it.
  */
 // The ring's edge is its own colour, partly see-through, so it reads as the area's limit and not
 // as a second outline beside the pins' black or white one.
@@ -276,12 +275,9 @@ export const hoveredAreaLayer: SymbolLayerProps = {
 }
 
 /**
- * The selected region's outline.
- *
- * A factory, like `clusterLayer`, and memoised the same way. This is a
- * debug-only layer, rendered behind `DEBUG_BOUNDARY` in `Map.tsx`, so nothing
- * on screen shows whether its color is right — the node lane asserts it
- * instead.
+ * The selected region's outline: a factory, like `clusterLayer`, and memoised the same way. A
+ * debug-only layer, rendered behind `DEBUG_BOUNDARY` in `Map.tsx`, so nothing on screen shows
+ * whether its color is right — the node lane asserts it instead.
  */
 /**
  * The brand line colour the two brand-coloured line layers share. Step 9 stays visible on both
@@ -374,12 +370,12 @@ export const focusLayers = (
       // The tileset has no sea, so the sea and every lake fade from the basemap's own streets tiles
       // (`composite`, in both styles), which costs no source of its own.
       // shortcut: a lake inside the country fades too; cut it out if a big one ever reads wrong.
-      // shortcut: `composite` and `water` are names a Mapbox Studio style owns, edited outside this
-      // repo, and mapbox-gl answers a missing source with an error event nothing reads — so a
-      // rename there drops the sea fade in silence. Give the sea a source of ours if that happens.
       water: {
         id: 'focus-country-water',
         type: 'fill',
+        // shortcut: `composite` and `water` are names a Mapbox Studio style owns, edited outside
+        // this repo, and mapbox-gl answers a missing source with an error event nothing reads — so
+        // a rename there drops the sea fade in silence. Give the sea a source of ours if it does.
         source: 'composite',
         'source-layer': 'water',
         layout: shown(!!focus.countryCode),

@@ -46,11 +46,10 @@ export function useLocale() {
   const getSnapshot = useCallback(() => i18n.resolvedLanguage || 'en', [i18n])
   const locale = useSyncExternalStore(subscribe, getSnapshot, () => 'en')
 
-  // This caches per locale at module scope, not per hook instance.
-  // `useMemo` is scoped to the component, so a long results list, up to `MAX_REVEAL` rows, each card calling this, held one pair of ICU objects per row.
-  // Constructing `Intl.DisplayNames` is not cheap, and the result depends on nothing but the locale.
-  // So there only ever needs to be one pair per language, for the widget's lifetime.
-  // This mirrors how `formatDistance` already caches its `Intl.NumberFormat` instances.
+  // `displayNames` caches per locale at module scope, not per hook instance: `useMemo` is scoped
+  // to the component, so a results list up to `MAX_REVEAL` rows held one pair of ICU objects per
+  // row. Constructing `Intl.DisplayNames` is not cheap and depends on nothing but the locale, so
+  // one pair per language lasts the widget's lifetime, as `formatDistance` already does.
   const languageNames = useMemo(() => displayNames(locale, 'language'), [locale])
   const regionNames = useMemo(() => displayNames(locale, 'region'), [locale])
 
@@ -68,11 +67,10 @@ export function useLocale() {
     [languageNames],
   )
 
-  // This is the guarded country-name lookup the place-naming rules take as a parameter.
+  // The guarded country-name lookup the place-naming rules take as a parameter.
   // `Intl.DisplayNames.of` throws on a malformed code, and a pure rule in `lib/` is the wrong
-  // place for that to surface.
-  // It sits here beside `languageLabel` so that no surface wraps `regionNames` itself.
-  // `place-naming.test.ts` refuses a second reader of the instance.
+  // place for that to surface. It sits here beside `languageLabel` so no surface wraps
+  // `regionNames` itself; `place-naming.test.ts` refuses a second reader of the instance.
   const countryName = useCallback(
     (code: string) => {
       try {

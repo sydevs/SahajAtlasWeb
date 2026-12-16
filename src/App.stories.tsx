@@ -18,12 +18,10 @@ const HOST_PAGE = 'https://host.example/meditate'
 const hrefOnHostPage = (route: string) => hrefFor(HOST_PAGE, route)
 
 /**
- * A stand-in for the page an embed sits in. Raw markup and the host's own colors on purpose: this
- * is the host's page, not ours, so it pads its own content and keeps its colors whatever theme the
- * widget takes. Its sticky header is what the inline map sticks below and the expanded map opens
- * under, and its `h1` is why the widget's own heading is an `h2`, left out on the view it opens on. The widget shows the page's
- * background through it wherever its text reads on it, and takes its own where it would not (a
- * dark page under the light theme, say).
+ * A stand-in for the page an embed sits in: the host's own raw markup and colors, not ours. Its
+ * sticky header is what the inline map sticks below and the expanded map opens under, and its `h1`
+ * is why the widget's own heading is an `h2`, left out on the view it opens on. The widget shows
+ * this background through it wherever its text reads on it, and takes its own where it would not.
  */
 function HostPage({ background, children }: { background: HostBackground; children: ReactNode }) {
   const colors = HOST_BACKGROUNDS[background]

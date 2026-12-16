@@ -10,37 +10,16 @@ import { EVENT_CADENCES, TIME_PERIODS } from '@/lib/shape'
 import { readSource, sourceFiles } from '@/test-support/source-tree'
 
 /**
- * This holds the key declaration and the call sites against each other (#198, #559).
- *
- * The failure it prevents: a key a call site asks for and the copy does not answer renders as
- * its own dotted name, in front of a visitor, with lint, typecheck and every other spec green.
- *
- * ⚠ **The declaration is this repo's own now** — `config/translations/schema.json`, which a bot
- * copies into SahajCloud on merge (sydevs/claude-workflow#335). That is what retired the two
- * exemption lists this file used to carry. A key and the `t()` that reads it land in one commit,
- * so there is no window in which one exists without the other, and no reason for an entry saying
- * so. Both directions are now exact:
- *
- * - every key the source asks for is DECLARED, so nothing renders as a raw key; and
- * - every key the declaration holds is ASKED FOR somewhere, so copy nobody can see does not
- *   accumulate in a CMS that translators are paid to fill in.
- *
- * ⚠ **The second direction is the one that needs the dynamic families spelled out.** A key built
- * at runtime — `filters.time.${period}`, a `messageKey` out of `ERROR_POLICY` — appears in no
- * literal, so a referenced-key sweep that only reads `t('…')` would call every one of them dead
- * and delete perfectly live copy. Each family below reads the OPTIONS out of the constant that
- * generates them, either by import or out of the source of the module that holds them, so
- * adding a filter format or a registration question keeps the two sides in step
- * with no edit here.
- *
- * ⚠ **The fixed chrome each group also owns — its `label`, and the `any` that clears it — used to
- * be written down beside those options, and that is what kept three dead keys alive.** Every
- * `label` is read by a literal, and no `any` is read at all, so a hand-written floor under them
- * could only ever hide a key nothing renders.
- *
- * ⚠ **A table read out of source that stops matching goes vacuously green**, which is the one
- * way this file can lie. `derives each dynamic family from a table it actually found` below is
- * what stops that, so keep a new regex-read family listed there.
+ * This holds the key declaration and the call sites against each other (#198, #559), in both
+ * directions exactly: every key the source asks for is DECLARED, so nothing renders as its own
+ * dotted name in front of a visitor; and every key the declaration holds is ASKED FOR somewhere,
+ * so copy nobody can see does not accumulate in a CMS translators are paid to fill in.
+ */
+
+/**
+ * ⚠ **The declaration is this repo's own** — `config/translations/schema.json`, which a bot copies
+ * into SahajCloud on merge (sydevs/claude-workflow#335). A key and the `t()` that reads it land in
+ * one commit, which is what retired the two exemption lists this file used to carry.
  */
 const sources = sourceFiles({ includeStories: true, includeGeneratedTypes: false }).map((path) =>
   readSource(path),
@@ -60,13 +39,11 @@ const keys = new Set(dottedKeys(withA11y(DECLARED_ENGLISH, EN_A11Y)))
 const resolves = (key: string) => keys.has(key) || keys.has(`${key}_other`)
 
 /**
- * Every node of the declaration, by dotted key. A node carrying `properties` is a group; one
- * without is a leaf.
+ * Every node of the declaration, by dotted key; a node carrying `properties` is a group.
  *
- * ⚠ This is a third walk of the same tree — `englishDefaults` and the build plugin's
- * `defaultsOnly` have their own. The plugin's cannot be shared (a `.mjs` cannot import the TS
- * module) and is pinned against `englishDefaults` by its own spec; this one is pinned by the
- * leaf count below, which a walk that stopped matching would fail.
+ * ⚠ A third walk of the same tree — `englishDefaults` and the build plugin's `defaultsOnly` have
+ * their own. The plugin's cannot be shared (a `.mjs` cannot import the TS module) and is pinned
+ * against `englishDefaults` by its own spec; this one is pinned by the leaf count below.
  */
 type Node = {
   properties?: Record<string, Node>
@@ -87,12 +64,10 @@ const nodes = walk(declaration as Node)
 const leaves = nodes.filter(([, node]) => !node.properties)
 
 /**
- * The same walk, stopping at a `reader` node.
- *
- * ⚠ **Four assertions below are about what the WIDGET renders, and the declaration is wider than
- * that since sydevs/SahajCloud#1324** — it carries the 101 keys SahajCloud's own server reads, so
- * that one file answers who may name a translation key. Asking those keys for a boot English
- * form, a `select` entry or a call site would fail for copy that is doing its job.
+ * The same walk, stopping at a `reader` node. ⚠ **Four assertions below are about what the WIDGET
+ * renders, and the declaration is wider than that since sydevs/SahajCloud#1324** — it also carries
+ * the keys SahajCloud's own server reads, so asking those for a boot English form, a `select`
+ * entry or a call site would fail for copy that is doing its job.
  */
 const widgetWalk = (node: Node, prefix = ''): [string, Node][] =>
   Object.entries(node.properties ?? {})
@@ -166,6 +141,15 @@ const REFUSAL_KEYS = [
   }),
 ]
 
+// ⚠ **The second direction is what needs the dynamic families spelled out.** A key built at
+// runtime — `filters.time.${period}`, a `messageKey` out of `ERROR_POLICY` — appears in no
+// literal, so a sweep reading only `t('…')` would call it dead and delete live copy. Each family
+// reads the OPTIONS out of the constant that generates them, so adding one needs no edit here.
+
+// ⚠ **The fixed chrome each group also owns — its `label`, and the `any` that clears it — used to
+// be written down beside those options, and that is what kept three dead keys alive.** Every
+// `label` is read by a literal and no `any` is read at all, so a hand-written floor under them
+// could only ever hide a key nothing renders.
 const DYNAMIC_KEYS = [
   ...FILTER_OPTIONS,
   ...QUESTIONS,
@@ -179,10 +163,9 @@ const LITERAL_KEYS = [...allSource.matchAll(/\bt\(\s*'([a-z_][a-zA-Z0-9_.]*)'/g)
 describe('the declaration', () => {
   it('gives every leaf its English and its translator note', () => {
     // A blank value is the failure a key-name check cannot see: i18next resolves it, renders
-    // nothing, and the control it labels becomes invisible or unnameable. `countries.title` is
-    // the sharp case — WebKit drops the widget root's landmark role outright when its
-    // accessible name resolves empty (#92). The note is what a translator works from, and
-    // SahajCloud has no other source for it.
+    // nothing, and the control it labels becomes unnameable — WebKit drops the widget root's
+    // landmark role outright when its accessible name resolves empty (#92). The note is what a
+    // translator works from, and SahajCloud has no other source for it.
     expect(leaves.length).toBeGreaterThan(150)
 
     const blank = leaves.filter(([, leaf]) =>
@@ -277,13 +260,10 @@ describe('the declaration', () => {
   })
 
   it('marks every node SahajCloud reads for itself, and names the one reader', () => {
-    // These keys are declared here and rendered by nothing in this repo (sydevs/SahajCloud#1324):
-    // `emails` is the registrant mail SahajCloud sends, `seo` the atlas landing page's `<head>`,
-    // `event.auto_title` its auto-titles, and `common.chrome.widget_label` that page's fallback
-    // `<title>`. The mark is what keeps them out of the boot
-    // English, the `t()` key type and the widget's `select` — so a mark that goes missing ships
-    // email copy to every visitor, and one whose value is misspelled excuses a key from BOTH
-    // directions of this file while reading as if it had not.
+    // Declared here and rendered by nothing in this repo (sydevs/SahajCloud#1324): `emails` is the
+    // registrant mail, `seo` the landing page's `<head>`, `event.auto_title` its auto-titles and
+    // `common.chrome.widget_label` that page's fallback `<title>`. The mark keeps them out of the
+    // boot English, the `t()` type and the `select`, so a missing one ships email copy to visitors.
     const marked = nodes.filter(([, node]) => node.reader)
 
     expect(
@@ -360,13 +340,10 @@ describe('the tab list the widget reads', () => {
 
 describe('every key a call site asks for', () => {
   it('derives each dynamic family from a table it actually found', () => {
-    // A regex that stops matching — a constant renamed, a table reformatted — returns `[]`, and
-    // every assertion below it then passes for a reason that has nothing to do with the copy.
-    // The sharp case is `DYNAMIC_KEYS` clearing its own floor on the strength of the families
-    // that still match, while a silently empty one covers nothing at all.
-    //
-    // Emptiness is the whole assertion. Pinning the CONTENTS here would put the hand-written
-    // list back, one file over from the one it was just taken out of.
+    // ⚠ **A table read out of source that stops matching goes vacuously green** — a constant
+    // renamed or a table reformatted returns `[]`, and every assertion below then passes for a
+    // reason that has nothing to do with the copy. Emptiness is the whole assertion here: pinning
+    // the CONTENTS would put the hand-written list back, one file over.
     for (const [name, family] of Object.entries({
       FORMATS,
       WEEK_NUMBERS,

@@ -1,39 +1,14 @@
 /**
- * Gives a JS entry the same discovery coverage an HTML entry gets for free
- * (issue #96).
+ * Gives a JS entry the same discovery coverage an HTML entry gets for free (issue #96).
  *
- * Vite writes a `<link rel="modulepreload">` hint into the HTML shell, for
- * the entry's WHOLE transitive static closure. `dist/index.html` lets a
- * browser discover every eager chunk from a single parse. `embed.js` has
- * no shell — nothing writes HTML for a page this widget does not own — so
- * a host discovers only what the entry itself imports directly, and
- * everything deeper costs an extra round trip. Measured on this build
- * before the fix: `embed.js` imported 7 of its 10 chunks directly. The
- * three it missed included `shared`, the single largest chunk in the
- * eager payload. A third of the embed's bytes arrived one round trip late.
+ * Vite writes a `<link rel="modulepreload">` for an entry's whole static closure into the HTML
+ * shell, so `dist/index.html` lets a browser discover every eager chunk from one parse. `embed.js`
+ * has no shell, so a host discovers only direct imports and everything deeper costs a round trip —
+ * measured at 7 of 10 chunks, missing the largest. An injected `<link>` cannot fix it, since static
+ * imports are fetched AND evaluated before a module's body runs.
  *
- * The fix has to be a static import, not an injected `<link>` tag. A
- * module's static imports get fetched AND evaluated before its body runs.
- * So a preload hint written from inside `embed.js` would execute after the
- * very graph it hints at — runtime injection cannot be early, even in
- * principle. Appending the missing chunks to the entry's own import list
- * puts the same information in the one place a host reads it in time.
- *
- * Two properties are load-bearing here:
- *
- *   1. **The missing chunks get appended AFTER the existing imports.** ES
- *      modules evaluate depth-first, in import order. Every chunk already
- *      reachable through an earlier import still evaluates exactly when
- *      it did before. These trailing specifiers resolve to
- *      already-evaluated modules. They only add fetch parallelism. They
- *      never reorder evaluation.
- *   2. **This only rewrites an entry whose filename carries no content
- *      hash.** The rewrite happens to `chunk.code` inside
- *      `generateBundle`, which runs AFTER rolldown has already hashed the
- *      output. Flattening an `assets/[name]-[hash].js` entry would ship
- *      bytes that no longer match the hash in their own filename, and
- *      that would break cache-busting. `embed.js` is safe, because
- *      `entryFileNames` pins it to that one literal name.
+ * ⚠ So the missing chunks join the entry's own import list, AFTER the existing ones: ES modules
+ * evaluate depth-first, so a trailing specifier only adds fetch parallelism, never reordering.
  */
 
 /**
@@ -122,13 +97,10 @@ export default function flattenEntryImports(entryName) {
       // is not really a second condition — an asset can never match `name`
       // and `isEntry` together.
       if (!entry || entry.type !== 'chunk') {
-        // This calls `error`, not `warn`. A warning here would be as
-        // invisible as silence. `pnpm build` has no `onwarn` override, and
-        // Vite does not fail the build on rollup warnings. `pnpm size`
-        // cannot catch this either — flattening changes DISCOVERY, not
-        // bytes, so the size budget stays identical whether this plugin
-        // ran or not. Renaming the input key would otherwise silently
-        // revert this whole optimization, with every gate still green.
+        // `error`, not `warn`: `pnpm build` has no `onwarn` override and Vite does not fail on
+        // rollup warnings, and `pnpm size` cannot catch it either — flattening changes DISCOVERY,
+        // not bytes. Renaming the input key would otherwise silently revert this whole
+        // optimization with every gate still green.
         this.error(
           `flattenEntryImports: no entry chunk named "${entryName}". Update the name to ` +
             'match the `rolldownOptions.input` key in vite.config.ts.',
@@ -137,14 +109,10 @@ export default function flattenEntryImports(entryName) {
         return
       }
 
-      // This enforces the invariant this file's header docblock calls
-      // load-bearing. It does not trust a ternary elsewhere in the
-      // codebase to keep holding. Rewriting a hash-named entry would ship
-      // bytes that do not match the hash in their own filename. `_headers`
-      // marks that path `immutable, max-age=31536000`, so the URL would
-      // promise content-addressing while serving something else. `pnpm
-      // size` cannot see this failure, because flattening changes
-      // discovery, not bytes.
+      // The rewrite lands in `generateBundle`, after rolldown has hashed the output, so rewriting
+      // a hash-named entry would ship bytes that do not match their own filename — and `_headers`
+      // marks that path `immutable, max-age=31536000`, so the URL would promise content-addressing
+      // while serving something else. Checked here rather than trusted to an `entryFileNames`.
       if (/-[A-Za-z0-9_-]{8}\.js$/.test(entry.fileName)) {
         this.error(
           `flattenEntryImports: refusing to rewrite hash-named "${entry.fileName}" — ` +

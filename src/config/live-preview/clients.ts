@@ -27,20 +27,16 @@ const brandFrom = (data: Record<string, unknown> | undefined): PaletteRoles => (
 })
 
 /**
- * The SahajCloud `clients` preview session, on the standalone page only.
+ * The SahajCloud `clients` preview session, on the standalone page only, and a no-op on every page
+ * load but a verified `clients` session. A service manager edits their three atlas colours and the
+ * map repaints as the picker moves, with no save; the atlas answers with what it rendered, which is
+ * what lets the CMS show the colour visitors get.
  *
- * A service manager edits their three atlas colours on the Atlas tab and the map
- * repaints as the picker moves, with no save. The atlas answers with what it
- * actually rendered, which is what lets the CMS show the colour visitors get.
+ * ⚠ **Colours only.** Payload posts the whole `clients` form, admin-only fields included. Every
+ * other field of the message is ignored and nothing is stored.
  *
- * ⚠ **Colours only.** Payload posts the whole `clients` form, admin-only fields
- * included. Every other field of the message is ignored and nothing is stored.
- *
- * ⚠ **Nothing here may enter `Widget.tsx`'s import graph** — a host page can open
- * no session, so the embed must not carry the code that would serve one
- * (`src/Widget.standalone.test.ts`).
- *
- * A no-op on every page load but a verified `clients` session, which is all of them.
+ * ⚠ **Nothing here may enter `Widget.tsx`'s import graph** — a host page can open no session, so
+ * the embed must not carry the code that would serve one (`src/Widget.standalone.test.ts`).
  */
 export function startClientsPreview(repaint: (brand: PaletteRoles) => void): () => void {
   if (!livePreview.active || livePreview.scope !== 'clients') return () => {}

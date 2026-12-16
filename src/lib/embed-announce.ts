@@ -1,21 +1,14 @@
 /**
  * Attest that this embed booted, and tell SahajCloud what it found (#153).
  *
- * Two halves of one statement, so they live together: the marker
- * (`./readiness.ts`) is what a *server-side* verifier reads off the rendered page, and the report
- * is what the widget says about itself. SahajCloud trusts them differently on purpose — reports
- * nominate a mount, the render decides — which is why the routing published here is the shape the
- * router actually uses rather than the shape the report carries.
+ * Two halves of one statement: the marker (`./readiness.ts`) is what a *server-side* verifier reads
+ * off the rendered page, the report is what the widget says about itself. SahajCloud trusts them
+ * differently — reports nominate a mount, the render decides — so the routing published here is the
+ * shape the router actually uses.
  *
- * **Separate from `Widget.tsx` because it has to be assertable.** The one thing this module
- * guarantees is that a refusal from the endpoint reaches the console instead of the host's page,
- * and that guarantee lives entirely in the wiring — a `.catch` that was never attached looks
- * exactly like one that was, to every pure test of the pieces. Importing `Widget.tsx` to exercise
- * it would drag mapbox-gl, vaul and every eager view into the node lane, the same argument
- * `views/nav-names.ts` makes.
- *
- * `Widget.tsx` still owns *when* this runs — once, after a real mount, released with page-global
- * ownership. Calling it early is the failure this whole mechanism exists to prevent.
+ * **Separate from `Widget.tsx` because it has to be assertable.** A `.catch` that was never attached
+ * looks exactly like one that was to every pure test of the pieces, and importing `Widget.tsx` would
+ * drag mapbox-gl, vaul and every eager view into the node lane (`views/nav-names.ts` argues it too).
  */
 import type { RoutingMode } from '@/loader/config'
 import type { EmbedFingerprint } from '@/loader/detect'
@@ -28,22 +21,10 @@ import { errorMessage, reportIntegrationWarning } from './report'
 import api from '@/config/api'
 
 /**
- * Whether this page load has already filed its report.
- *
- * It lives here rather than in `Widget.tsx` because "one POST per page load" is a wiring guarantee
- * like the `.catch` below, and `Widget.tsx` has no spec that could hold it — a duplicate send is
- * precisely the regression no gate would see.
- *
- * **`releaseAnnouncement` deliberately does NOT reset it once the report has gone**, which is the
- * difference between this and the marker. One report per page load: a widget re-mounted after a
- * teardown has nothing new to tell the server, and the endpoint would suppress the repeat anyway.
- * A report released before it was sent was never filed, so that one gives the flag back.
- *
- * ⚠ Lifting this is now *safe* but still a decision, not a tidy-up. The mount is read fresh at
- * every send (`currentMount`), so a re-mount would file the page it is actually on rather than —
- * as it did when the report was composed by the loader and carried — the page the widget first
- * loaded on. What lifting it would change is volume: a host SPA carrying the widget across routes
- * would file a mount per route, and the client's 50-mount cap is the thing that runs out.
+ * Whether this page load has already filed its report. **`releaseAnnouncement` does NOT reset it
+ * once sent** — a re-mounted widget has nothing new to tell — but a report released before it was
+ * sent was never filed, so that one gives the flag back. ⚠ Lifting this is *safe* but a decision:
+ * a host SPA across routes would file a mount per route and exhaust the client's 50-mount cap.
  */
 let reported = false
 
@@ -82,31 +63,18 @@ export function pageIdentity({
 const IDLE_DEADLINE_MS = 500
 
 /**
- * The report waiting for its idle moment, if one is.
- *
- * Release nulls `atlasAuth.apiKey`, and `applyRequestContext` only attaches `Authorization` when
- * there is one — so a send that outlived its owner would go out *unauthenticated*, or under the
- * key of whichever element replaced it. The server refuses the first, and the catch below then
- * reports it to the host as a problem with their allowed-domains list: their console, our race. A
- * different-key replacement releases at once rather than after the grace window, which is what put
- * this inside the wait. So `releaseAnnouncement` cancels a send that has not started, and gives the
- * flag back — nothing was filed, and the next owner's mount is the one to file.
+ * The report waiting for its idle moment. Release nulls `atlasAuth.apiKey`, so a send that outlived
+ * its owner would go out *unauthenticated* or under a replacement's key — the server refuses the
+ * first, and the catch below then blames the host's allowed-domains list on their console for our
+ * race. So a send that has not started is cancelled and the flag given back.
  */
 let waiting: AbortController | null = null
 
 /**
- * Wait for the host's page to be idle, for at most {@link IDLE_DEADLINE_MS}.
- *
- * The report has no deadline of its own — by the docblock below it feeds an admin picker — while
- * the widget's `clients/me`, `geojson` and `regions` reads are what the visitor is waiting for, and
- * all four go to one origin from one mount. So the POST yields rather than competes, the same call
- * the loader already makes before it runs detection at all (`src/loader/index.ts`).
- *
- * **The timer is not a fallback for a missing API. It runs on both paths**, because the failure
- * this guards is a host that *patched* `requestIdleCallback`. Consent managers and performance
- * shims do this, turning it into something that throws or never calls back. Either would otherwise
- * leave this promise pending forever, and since the flag above is already spent, nothing would
- * retry. `resolve` is idempotent, so whichever arrives first wins.
+ * Wait for the host's page to be idle, for at most {@link IDLE_DEADLINE_MS}: the report has no
+ * deadline while `clients/me`, `geojson` and `regions` do, so it yields as the loader already does
+ * (`src/loader/index.ts`). **The timer is not a fallback for a missing API — it runs on both
+ * paths**: a host that *patched* `requestIdleCallback` to throw or never call back strands this.
  */
 const whenIdle = (): Promise<void> =>
   new Promise((resolve) => {
@@ -124,21 +92,15 @@ const whenIdle = (): Promise<void> =>
 /**
  * Publish the marker and send the report — **once per page**, on the first call that means it.
  *
- * **Resolves whatever happens.** This runs in a page we do not own, purely to produce a record for
- * an admin panel, so there is no failure here worth surfacing to a viewer — and an unhandled
- * rejection in a host's page is their bug report, not ours. The returned promise exists so a test
- * can wait for the send. The caller fires it and forgets.
+ * **Resolves whatever happens.** It runs in a page we do not own, and an unhandled rejection there
+ * is the host's bug report, not ours. The returned promise exists so a test can wait for the send.
  *
- * A refusal is still worth saying out loud, because both kinds name something a person has to fix:
- * **403** is an origin outside a non-empty `allowedDomains` (an empty list allows every origin,
- * as SahajCloud's `clients/report` endpoint does) — and **429** is the 50-mount cap. Neither
- * affects what the visitor sees, and the message says so, because a console error on somebody's
- * site that does not say "your widget is fine" will be read as "your widget is broken".
+ * A refusal is still worth saying out loud, because both name something a person has to fix: **403**
+ * is an origin outside a non-empty `allowedDomains` (an empty list allows every origin), **429** is
+ * the 50-mount cap. The message says the widget is unaffected; without that it reads as broken.
  *
- * The report is sent on **every** page load rather than only when the fingerprint changed. That
- * gate (#149) made `lastSeen` useless as a liveness signal: an unchanged, healthy embed would
- * report once, ever. The server suppresses an unchanged report for the length of SahajCloud's
- * `EMBED_REPORT_REFRESH_MS`, so the real cost is at most one write per mount per window.
+ * Sent on **every** page load, not only when the fingerprint changed: that gate (#149) made
+ * `lastSeen` useless as a liveness signal, and the server suppresses an unchanged report anyway.
  */
 export async function announceEmbed(args: {
   /** The URL shape the router actually uses — not the one that was configured. */
@@ -146,17 +108,11 @@ export async function announceEmbed(args: {
   /** What the loader probed, or `null` on a surface it never booted. */
   observed: EmbedFingerprint | null
   /**
-   * The mount prefix, in `path` routing only.
+   * The mount prefix, in `path` routing only — the subtree root, not the route inside it.
    *
-   * ⚠ **Without it, path mode poisons the very field it reads back.** The mount is filed from
-   * `window.location`, and in path mode the widget's route IS the pathname — so a visitor
-   * deep-linked to `/map/gb/london/1204` would file THAT as a mount. SahajCloud matches reported
-   * mounts against the page's `base` (and the deprecated `canonical.embed`), so the record would
-   * fill with one "mount" per route anybody ever linked to, the operator's picker would no longer
-   * contain a nameable page, and the 50-mount cap would be exhausted inside a day of traffic —
-   * after which every report 429s and prints on the host's console on every page view.
-   *
-   * The mount is the subtree root, not the route inside it.
+   * ⚠ **Without it, path mode poisons the field it reads back.** The mount is filed from
+   * `window.location`, and in path mode the route IS the pathname, so a deep link files THAT as a
+   * mount — one per route anybody linked to, until the 50-mount cap is spent and every report 429s.
    */
   prefix?: string
   /** The language the widget runs in, which SahajCloud files the page under (#667). */
@@ -187,11 +143,10 @@ export async function announceEmbed(args: {
 
   if (reported) return
 
-  // **Read here, not carried.** The observation and the page it describes are joined at the moment
-  // of sending: the probes are the loader's and cannot be redone, but the URL can be read now, and
-  // now is when it is true. `undefined` means this page has no mount the endpoint would store — a
-  // `blob:` document, an over-long path — which costs the report and NOT the marker above, since a
-  // widget on an unreportable URL is still a widget that booted.
+  // **Read here, not carried**: the probes are the loader's and cannot be redone, but the URL can be
+  // read now, and now is when it is true. `undefined` means this page has no mount the endpoint
+  // would store — a `blob:` document, an over-long path — which costs the report and NOT the marker
+  // above, since a widget on an unreportable URL is still a widget that booted.
   const mount = currentMount(routing === 'path' ? prefix : undefined)
 
   if (!mount) return

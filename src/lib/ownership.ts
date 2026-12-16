@@ -3,10 +3,9 @@
  *
  * A widget owns page-global singletons — the API key (`config/api/auth`), the boot config
  * (`config/embed`), the theme root, and BrandTheme's system-theme watcher — so a second element
- * would run on the first one's key and steal its theme root, in silence. Exactly one runs, and the
- * rule is enforced where the thing being counted actually lives: the element's own lifecycle
- * callbacks, not a React render pass. `Widget.tsx` feeds this machine those callbacks and carries
- * out the two effects it names, `release` and `refuse`.
+ * would run on the first one's key and steal its theme root, in silence. Exactly one runs, enforced
+ * where the thing being counted lives: the element's own lifecycle callbacks, not a React render
+ * pass. `Widget.tsx` feeds this machine those callbacks and carries out `release` and `refuse`.
  *
  * Pure: no DOM, no React, no singleton — the element is anything with `isConnected`, so every
  * cell of the table is reachable from the node lane (`ownership.test.ts`).
@@ -33,21 +32,14 @@ type OwnershipContext<E extends Ownable> = { owner: E | null }
 /**
  * How long a removed element has to come back before its page-global state is released.
  *
- * **Moving a node is a disconnect followed by a connect**, and page builders do it:
- * Elementor's "Optimized Markup" relocates elements after load. Releasing the API key
- * and clearing the query cache the instant an element is removed therefore meant a
- * builder rearranging its canvas wiped an hour of warm cache (`WHOLESALE_GC_TIME`)
- * mid-session, and refetched the whole feed.
+ * **Moving a node is a disconnect followed by a connect**, and page builders do it: Elementor's
+ * "Optimized Markup" relocates elements after load, so releasing on removal wiped an hour of warm
+ * cache (`WHOLESALE_GC_TIME`) mid-session. `Element.moveBefore()` preserves state across a move but
+ * has no Safari support, and it is the *host* who would have to call it.
  *
- * `Element.moveBefore()` — which preserves state across a move — does not help twice
- * over: it has no Safari support, and it is the *host* who would have to call it.
- *
- * So the teardown is deferred rather than removed. The reason it exists stays
- * unchanged and still load-bearing: an element re-added with a DIFFERENT `key` must
- * not authenticate as the first, and only `['client', apiKey]` carries the credential
- * in its key — `['regions']`, `['geojson', locale]`, and every event stay
- * key-agnostic, so a re-add under another key would read the first key's responses out
- * of the cache.
+ * The teardown is deferred rather than removed, because an element re-added with a DIFFERENT `key`
+ * must not authenticate as the first: only `['client', apiKey]` carries the credential in its key,
+ * so a re-add under another key would read the first key's responses out of the cache.
  */
 export const TEARDOWN_GRACE_MS = 1_000
 
@@ -109,11 +101,8 @@ export function createOwnershipMachine<E extends Ownable>() {
         on: {
           connect: [
             { guard: 'isOwner', target: 'owned' },
-            // A host router that re-renders its page replaces the element on every Back/Forward
-            // press, so what the cache has to survive is a NEW element and not only a returning
-            // one. A different key must still release — `TEARDOWN_GRACE_MS` says why — and
-            // asking only for a new element keeps a plain reconnect out of a key comparison
-            // `AtlasBoot` may not have answered yet.
+            // A host router re-rendering its page replaces the element on every Back/Forward press,
+            // so the cache must survive a NEW element too; a different key still releases.
             // shortcut: only `['client', apiKey]` is key-scoped, so a release is the whole cache;
             // key every factory in `config/api/index.ts` if two keys reach one page.
             { guard: 'keyChanged', target: 'owned', actions: ['release', 'claim'] },

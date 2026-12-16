@@ -48,21 +48,17 @@ export function DynamicEventsList({
   longitude,
   hasSearchCenter = false,
 }: DynamicEventsListProps) {
-  // These are the active, applied filters. getEvents applies the shared
-  // `matchesFilters` predicate. The map filters its pins and clusters with the
-  // same filters, so the list and the map agree. The key includes the
-  // filters, so applying a new set triggers a refetch. Filters are edited in
-  // the filters' drawer or buttons, not here.
+  // The active, applied filters. `getEvents` applies the shared `matchesFilters` predicate, the
+  // same one the map filters its pins and clusters with, so the list and the map agree. They are
+  // part of the query key, so applying a new set refetches.
   const filters = useEventFilters()
   const addClass = useAddClassLink()
   const { locale, languageCode } = useLocale()
 
-  // This query uses the shared `eventsQuery` factory, so the SearchView story
-  // seeds the exact key this reads (see config/api). The key holds the
-  // quantized center, the filters, and the locale. It deliberately omits the
-  // order and the reveal count. Both are presentation concerns, re-applied
-  // client-side below. A count in the key would trigger a refetch on every
-  // press.
+  // The shared `eventsQuery` factory, so the SearchView story seeds the exact key this reads
+  // (`config/api`). The key holds the quantized center, the filters and the locale, and omits the
+  // order and the reveal count: both are re-applied client-side below, and a count in the key
+  // would refetch on every press.
   const query = eventsQuery(latitude, longitude, filters, locale)
   const { data: events } = useSuspenseQuery(query)
 
@@ -71,24 +67,17 @@ export function DynamicEventsList({
   // resolved locale: an event's language is ISO 639-1 (#223).
   const sorted = useMemo(() => sortEvents(events, languageCode), [events, languageCode])
 
-  // This tracks how much of the list is revealed. It is session state, keyed
-  // by the result set, so it survives the drawer stack's remount-on-navigation:
-  // opening an event and coming back keeps your place. It resets on a reload
-  // and whenever the key changes — a new place, an edited filter, or a
-  // language switch. `revealRows` splits the sorted set at the distance
-  // boundary (tightened for events across a border from the searched
-  // country), then slices to the count. Nothing here refetches. Every match
-  // stays in memory. The key is the events query key itself. This way, the reveal's notion of "the same
-  // search" cannot drift from the fetch's. The center quantization lives in
-  // one place.
+  // How much of the list is revealed: session state keyed by the result set, so it survives the
+  // drawer stack's remount-on-navigation and resets on a reload or a new place, filter or
+  // language. Nothing here refetches. The key is the events query key itself, so the reveal's
+  // notion of "the same search" cannot drift from the fetch's.
   const searchCountry = useSearchCountry()
   const { shown, showAll, pending, revealMore } = useReveal(revealKey(query.queryKey))
 
-  // This is the searched place each card names in its distance line, read
-  // ONCE here. A card that reads the URL directly subscribes the whole list
-  // to every URL change — see the prop's note on `EventsList`. Typing never
-  // writes `?q`, so this names the picked place, not half-typed text. The
-  // precise reference point stays in each card's accessible label.
+  // The searched place each card names in its distance line, read ONCE here: a card reading the
+  // URL itself would subscribe the whole list to every URL change. Typing never writes `?q`, so
+  // this names the picked place, not half-typed text. The precise reference point stays in each
+  // card's accessible label.
   const searchedPlace = searchedPlaceName(useSearchParams()[0].get('q'))
   const { rows, more, next, total, nearbyKm } = useMemo(
     () => revealRows(sorted, { shown, showAll, hasSearchCenter, searchCountry }),
@@ -139,11 +128,9 @@ export function DynamicEventsList({
     revealMore(next)
   }
 
-  // This keeps focus somewhere sensible after a reveal. While the button
-  // survives a press, it keeps focus for free: it is the same DOM node, and
-  // only its label changes. The one case to handle is the LAST press. That
-  // press unmounts the button, and would otherwise drop focus to the
-  // document body. So focus instead goes to the first newly revealed card.
+  // Focus after a reveal. The button keeps it for free while it survives a press — the same DOM
+  // node, only the label changes. The LAST press unmounts it, which would drop focus to the
+  // document body, so focus goes to the first newly revealed card instead.
   useEffect(() => {
     const index = focusFrom.current
 
@@ -208,43 +195,23 @@ export function DynamicEventsList({
   )
 }
 
-// This renders when no events match. The three branches below appear in the
-// order that best explains the empty list. The first two and the plain empty
-// list use the same `FallbackPanel` that a dead link and a broken query also
-// render — one component reading one policy table (issue #89). So this function
-// only decides WHICH row to show:
-//
-//  1. The searched country lists NO programs at all. This row offers that
-//     country's own national site (issue #82). It comes before the
-//     distance-boundary row below, because `getEvents` returns every match
-//     ranked by distance with no limit. So a program-less country's nearest
-//     results usually sit a thousand km away, and the "no events within N km"
-//     branch would fire for almost every such search, burying the one useful
-//     next step. `useCountrySite` answers from the FULL feed. It stands down
-//     while any filter is active, because an empty list under a filter is
-//     explained by the filter — case 3 owns the "Clear filters" escape hatch
-//     there. So this offer waits, rather than replacing that one.
-//  2. Every match lies beyond the distance boundary. This row says so. The
-//     "show events farther than N km" control below the list is how the user
-//     reaches them. This is the one row that offers nothing else, because
-//     that control is already the way out.
-//  3. Otherwise, when filters are the reason, `FilterNotice` says so, with the one removal
-//     that brings classes back and "Clear filters". Else this shows the plain "no events" line,
-//     with the onward offer behind it.
-//
-// The country-site offer does NOT suppress the "show events farther" control
-// below the list. The offer keeps the top of the empty state, and a second
-// way out below it does not bury the first. This also keeps `useCountrySite`
-// off the path a NON-empty list renders on — that hook scans the whole feed
-// and rebuilds a region index.
-//
-// `hasSearchChrome` appears throughout, because SearchView's header already
-// IS a geocoder. A second one under the sentence would look odd on the screen.
+// Decides WHICH row explains an empty list. Every branch, the plain line included, renders the
+// same `FallbackPanel` a dead link and a broken query render — one component reading one policy
+// table (issue #89). `hasSearchChrome` throughout, because SearchView's header already IS a
+// geocoder, and a second one under the sentence would look odd on the screen.
 function EmptyResults({ nearbyKm }: { nearbyKm?: number }) {
   const { countryName } = useLocale()
   const filters = useEventFilters()
+  // Answers from the FULL feed, scanning it and rebuilding a region index, which is why this is
+  // its own component: the hook never runs on the path a NON-empty list renders on. It stands
+  // down while any filter is active, because an empty list under a filter is explained by the
+  // filter, and the `FilterNotice` branch below owns the "Clear filters" escape hatch there.
   const countrySite = useCountrySite()
 
+  // First, because `getEvents` returns every match ranked by distance with no limit: a
+  // program-less country's nearest results usually sit a thousand km away, so the no-nearby
+  // branch below would fire for almost every such search and bury the one useful next step
+  // (issue #82). This offer does not suppress that control — a second way out does not bury it.
   if (countrySite) {
     // The code is all this offer holds of the country, so `placeName` has no name to fall back
     // on and the raw code stands in for one it cannot resolve.
@@ -267,6 +234,8 @@ function EmptyResults({ nearbyKm }: { nearbyKm?: number }) {
     )
   }
 
+  // The one row that offers nothing else: the "show events farther than N km" control below the
+  // list is already the way out.
   if (nearbyKm !== undefined) {
     return (
       <FallbackPanel hasSearchChrome align="start" kind="no-nearby" values={{ km: nearbyKm }} />

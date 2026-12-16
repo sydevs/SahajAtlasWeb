@@ -43,12 +43,10 @@ const reveal = (
 type RevealState = [TestEvent[], { shown: number; showAll: boolean }]
 
 /**
- * The cross-product both property tests below sweep: result-set shape × `showAll` ×
- * count. This is one matrix, not one each, because both properties are universal. A
- * shape added for either is worth checking against the other, and the two lists had
- * already drifted apart by a count. The shapes are the segment mixes around the two
- * ceilings, including the #129 case: a nearby segment past the ceiling, with distant
- * events behind it.
+ * The cross-product both property tests below sweep: result-set shape × `showAll` × count. One
+ * matrix, not one each, because both properties are universal, and the two lists had already
+ * drifted apart by a count. The shapes are the segment mixes around the two ceilings, the #129
+ * case included: a nearby segment past the ceiling, with distant events behind it.
  */
 const everyReachableState = (): RevealState[] => {
   const sets = [
@@ -399,16 +397,14 @@ describe('revealRows', () => {
 // DOM bound being given back, or the reserve between the two segments being closed up.
 describe('MAX_REVEAL and MAX_NEARBY_REVEAL', () => {
   it('is the whole-list bound the two segments divide, inside its DOM budget', () => {
-    // This is about 22 nodes per card, measured in the running widget (331 rows
-    // rendered 7,331 nodes), so 400 rows is about 8,800. This is an average over real
-    // cards — chips and a distance line come and go — so treat it as a sizing
-    // estimate, not a per-row invariant.
-    //
-    // The budget is ours, picked to sit just above the profiled-smooth depth. It is
-    // not an external standard. Lighthouse's DOM audit warns an order of magnitude
-    // lower, which this product cannot meet. Raising the ceiling means re-running
-    // that profile and moving this number deliberately, which is the whole point of
-    // failing here.
+    // About 22 nodes per card, measured in the running widget (331 rows rendered 7,331 nodes), so
+    // 400 rows is about 8,800. An average over real cards — chips and a distance line come and go
+    // — so treat it as a sizing estimate, not a per-row invariant.
+
+    // The budget is ours, picked to sit just above the profiled-smooth depth, not an external
+    // standard: Lighthouse's DOM audit warns an order of magnitude lower, which this product
+    // cannot meet. Raising the ceiling means re-running that profile and moving this number
+    // deliberately, which is the whole point of failing here.
     const NODES_PER_ROW = 22
     const NODE_BUDGET = 10_000
 
@@ -430,11 +426,10 @@ describe('MAX_REVEAL and MAX_NEARBY_REVEAL', () => {
   })
 
   it('reserve enough for the distant segment to be worth reaching', () => {
-    // This subsumes the strict check above at today's numbers, and both stay on
-    // purpose. This one is a product floor — a one-row reserve is correct, but it
-    // makes "Show distant events" reveal a single card. The check above is the
-    // correctness ratchet, and it has to survive someone deciding the floor is
-    // negotiable.
+    // This subsumes the strict check above at today's numbers, and both stay on purpose: this one
+    // is a product floor — a one-row reserve is correct, but it makes "Show distant events" reveal
+    // a single card — while the check above is the correctness ratchet, which has to survive
+    // someone deciding the floor is negotiable.
     expect(MAX_REVEAL - MAX_NEARBY_REVEAL).toBeGreaterThanOrEqual(PAGE_SIZE * 2)
   })
 

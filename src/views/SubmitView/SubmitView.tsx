@@ -32,12 +32,9 @@ import { useDrawerControl, useEventFromPath } from '@/views/shared'
 
 /**
  * The add-a-class and correction flows (#147), at `<region-path>/add`, `/add` and
- * `<event-path>/correct`: one panel, with the page it opened over still showing behind it.
- *
- * Over a map — the expanded map, or the standalone page — DrawerStack renders this in a sheet of
- * its own, docked at the bottom right on a wide widget, rising from the bottom on a narrow one,
- * while the base sheet keeps the page. The inline column has no sheet to keep, so there this is
- * the column's view, in the page's place.
+ * `<event-path>/correct`: one panel, with the page it opened over still showing behind it. Over a
+ * map, DrawerStack renders this in a sheet of its own while the base sheet keeps the page; the
+ * inline column has no sheet to keep, so there this is the column's view, in the page's place.
  */
 
 /** What a flow opened on: the route's own draft, and whatever place or class it opened over. */

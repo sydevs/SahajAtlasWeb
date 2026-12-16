@@ -27,29 +27,16 @@ import { overlayContainer } from '@/lib/overlay'
 /**
  * The submission arm of live preview (issue #163): a proposal, rendered from the message alone.
  *
- * It is a whole arm rather than a branch inside `<LivePreviewController>` because nothing it
- * does is shared with the event and region arms. Those two populate against the CMS and write
- * the drawer's own cache entry; this one answers the populate in the browser, keeps no saved
- * document to fall back on, and renders its own waiting state. What the three DO share is the
- * populate filter (`./populate`) and the route lock (`./route-lock`).
+ * A whole arm rather than a branch in `<LivePreviewController>` because it shares nothing with
+ * the event and region arms: it answers the populate in the browser, keeps no saved document to
+ * fall back on, and renders its own waiting state.
  */
 
 /**
- * The populate handler for a proposal — the one that never leaves the browser.
- *
- * `mergeData` is only ever `requestHandler(…).then((res) => res.json())`, so answering it
- * locally is what turns the library's populate round trip into a pure read of the message.
- * That is not an optimization: API clients hold **create-only** on `user-submissions`, so
- * posting the form state back for population is a certain 403, and a new-event proposal has
- * no Event id to fetch instead. SahajCloud populates the message's own relationships instead
- * (SahajCloud#816).
- *
- * ⚠ **The answer keeps the SUBMISSION's id and nests the event under it.** The library caches
- * what it returns and addresses the next populate at `<collection>/<that result's id>`, so
- * answering with the merged event directly would re-address the second message at the event's
- * id and `namesPreviewedDoc` would refuse every edit after the first.
- *
- * `readPreviewEvent` is the PII containment — see its own note.
+ * The populate handler for a proposal — the one that never leaves the browser. API clients hold
+ * **create-only** on `user-submissions`, so posting the form state back for population is a
+ * certain 403, and a new-event proposal has no Event id to fetch instead. SahajCloud populates
+ * the message's own relationships instead (SahajCloud#816).
  */
 function submissionHandler(submissionId: string) {
   const seed = () => jsonResponse({ id: submissionId })
@@ -58,6 +45,10 @@ function submissionHandler(submissionId: string) {
     if (!namesPreviewedDoc(endpoint, LIVE_PREVIEW_COLLECTION, submissionId)) return seed()
 
     try {
+      // ⚠ **The answer keeps the SUBMISSION's id and nests the event under it.** The library
+      // caches what it returns and addresses the next populate at `<collection>/<that result's
+      // id>`, so answering with the merged event directly would re-address the second message
+      // at the event's id, and `namesPreviewedDoc` would refuse every edit after the first.
       return jsonResponse({ id: submissionId, previewEvent: readPreviewEvent(data) })
     } catch {
       // A structured clone can carry a cycle, and `JSON.stringify` throws on one. The
@@ -86,12 +77,11 @@ function SubmissionPreviewSkeleton() {
 }
 
 /**
- * Puts the merged proposal where the drawer stack reads an event from, then pins the route to
- * it.
+ * Puts the merged proposal where the drawer stack reads an event from, then pins the route to it.
  *
  * ⚠ **The seed is a LAYOUT effect and the route lock is a passive one**, so the cache entry
- * always exists before the navigation that renders `EventView` against it. Reversed, the
- * view's suspense read would miss and fetch `events/0`, which is a 404.
+ * always exists before the navigation that renders `EventView` against it. Reversed, the view's
+ * suspense read would miss and fetch `events/0`, which is a 404.
  */
 function SubmissionPreviewRoute({ event }: { event: Event }) {
   const queryClient = useQueryClient()
@@ -120,12 +110,10 @@ export function SubmissionLivePreview({ submissionId }: { submissionId: string }
     serverURL: SERVER_ORIGIN,
   })
 
-  // ⚠ **A refused message must not un-render the previous one.** The event arm's parse gates
-  // a cache WRITE, so a failure there leaves the last good document alone. Here it feeds
-  // render state instead. `mergeData` hands back whatever the handler answered and merges
-  // nothing of its own, so every `seed()` above — a message naming another collection, a
-  // payload `JSON.stringify` refuses — arrives as `{ id }` and would otherwise drop the
-  // skeleton over an event the reviewer was reading.
+  // ⚠ **A refused message must not un-render the previous one.** The event arm's parse gates a
+  // cache WRITE, so a failure there leaves the last good document alone; here it feeds render
+  // state. `mergeData` merges nothing of its own, so every `seed()` above arrives as `{ id }`
+  // and would otherwise drop the skeleton over an event the reviewer was reading.
   const preview = useMemo(() => {
     const parsed = PreviewEventSchema.safeParse(data?.previewEvent)
 

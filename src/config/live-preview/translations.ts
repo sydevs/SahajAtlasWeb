@@ -8,24 +8,16 @@ import {
 } from './translation-preview'
 
 /**
- * The SahajCloud `sy-atlas-translations` preview session, on the standalone page only.
- *
- * Three things a translator gets beside the panel:
- *
- * - **A screen to look at.** A tab whose strings live on one class names a `?sample=`, which
- *   `sample.ts` turns into that class's path before the router reads the URL.
- * - **Their unsaved words, as they type.** Payload posts the whole form on every change; the
- *   strings are merged over the fetched bundle, which already holds the fallback for anything left
- *   empty.
- * - **Where a key is.** Every string carries an invisible mark of its key
- *   (`translation-preview.ts`), and focusing a row in the admin outlines it here.
+ * The SahajCloud `sy-atlas-translations` preview session, on the standalone page only. A tab whose
+ * strings live on one class names a `?sample=` that `sample.ts` turns into that class's path;
+ * Payload posts the whole form on every change, merged over the fetched bundle; and every string
+ * carries an invisible mark of its key (`translation-preview.ts`) the admin can focus a row on.
  *
  * ⚠ **Nothing here may enter `Widget.tsx`'s import graph** (`src/Widget.standalone.test.ts`): a
  * host page opens no session, and must never carry marked copy.
  *
- * ⚠ **`main.tsx` hands it what it needs rather than this module importing it.** It is a lazy
- * chunk, and an import of an eager module from here made the bundler re-cut the eager chunks
- * around that module: 1.4 KiB more on every page load, for a session almost none of them open.
+ * ⚠ **`main.tsx` hands it what it needs rather than importing it here.** This is a lazy chunk, and
+ * an eager import from it re-cut the eager chunks: 1.4 KiB on every page load, for a rare session.
  */
 export type TranslationsPreviewContext = {
   i18n: I18n

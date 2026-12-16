@@ -12,19 +12,14 @@ import { formatDate } from '@/lib/time'
 import { type EventFilters, isDateRestricted, isTimeRestricted } from '@/lib/shape'
 
 /**
- * The active filters, as a row of removable chips at the top of the search
- * results. It shows one chip per filter type. The day-of-week and language
- * selections each collapse into a single chip. Each chip's X clears that
- * filter immediately, as a quick edit on the applied filters. This renders
- * nothing when no filter is active.
+ * The active filters, as a row of removable chips at the top of the search results: one chip per
+ * filter type, with the day-of-week and language selections each collapsing into one, and each
+ * chip's X clearing that filter immediately. It renders nothing when no filter is active, and
+ * nothing beside the filter buttons, which already name every answer.
  *
- * Every chip here is one of the USER's own filters. The results list's
- * automatic distance cut used to ride along as one more chip, which read as
- * a filter someone had chosen. It is now a segment boundary the list pages
- * across instead, signposted by its own control at the foot of the list
- * (see `revealRows` in `@/lib/shape/reveal`).
- *
- * Beside the filter buttons, which already name every answer, it shows nothing.
+ * Every chip here is one of the USER's own filters. The results list's automatic distance cut is
+ * a segment boundary the list pages across, signposted by its own control at the foot of the list
+ * (`revealRows` in `@/lib/shape/reveal`) — as a chip it read as a filter someone had chosen.
  */
 export function ActiveFilterChips({ filters }: { filters?: EventFilters } = {}) {
   const menusShown = useFilterButtonsShown()

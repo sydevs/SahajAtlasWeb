@@ -6,12 +6,10 @@ import { LIVE_PREVIEW_PATH } from '@/config/live-preview/protocol'
 import { EventDocSchema, EventImageSchema, OptionalScheduleSchema, RegionRefSchema } from '@/types'
 
 /**
- * Live preview of a user submission: turning one `previewEvent` payload into an event the
- * drawer stack can render (issue #163).
- *
- * Pure — no React, no fetch. The arm that subscribes, hydrates and seeds the cache is
- * `<LivePreviewController>`. Everything here is a function of the message plus the relations
- * the caller already holds, so the node lane can drive it with no DOM and no network.
+ * Live preview of a user submission: turning one `previewEvent` payload into an event the drawer
+ * stack can render (issue #163). Pure — no React, no fetch; the arm that subscribes, hydrates and
+ * seeds the cache is `<LivePreviewController>`, so everything here is a function of the message
+ * plus the relations the caller holds, and the node lane drives it with no DOM and no network.
  */
 
 /**
@@ -53,18 +51,14 @@ export function readPreviewEvent(populateBody: unknown): unknown {
 /**
  * `previewEvent` as it arrives: an Events-shaped patch merged over its target, at depth 0.
  *
- * It is the same document `EventDocSchema` describes, minus the guarantees a SAVED event
- * carries. A new-event proposal starts from SahajCloud's `newEventDefaults`, which sets
- * neither an id, a title nor a registration mode, and one whose screening has not anchored a
- * region yet names none. So each of those is optional here and filled in by
- * {@link shapePreviewEvent} — relaxing `EventDocSchema` itself would drop the contract check
- * every fetched event depends on.
+ * The same document `EventDocSchema` describes, minus the guarantees a SAVED event carries: a
+ * new-event proposal (SahajCloud's `newEventDefaults`) has no id, title or registration mode, and
+ * one whose screening has not anchored a region names none. Each is optional here and filled in by
+ * {@link shapePreviewEvent}; relaxing `EventDocSchema` would drop the check every fetch depends on.
  *
- * ⚠ **Relax nothing else.** `newEventDefaults` supplies `eventType` and `languages` on a
- * new-event proposal, and an update proposal inherits its target's, so a message missing one
- * is a cleared required field — which Accept would refuse to write. Refusing the parse holds
- * the last good preview (see `<SubmissionLivePreview>`); a fallback would show the reviewer a
- * value nobody is going to get.
+ * ⚠ **Relax nothing else.** A message missing `eventType` or `languages` is a cleared required
+ * field, which Accept would refuse to write; refusing the parse holds the last good preview, where
+ * a fallback would show the reviewer a value nobody is going to get.
  */
 export const PreviewEventSchema = EventDocSchema.extend({
   id: z.number().nullish(),

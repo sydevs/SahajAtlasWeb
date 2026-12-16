@@ -45,10 +45,9 @@ export function allowedLivePreviewPaths(previewPath: string, kind: 'event' | 're
  * The document a live-preview URL names, or `null` when it names none.
  *
  * ⚠ **`resolvePath` alone is not enough here, and its own docblock says so**: it reads the
- * terminal segment as a region slug whatever the segment is, so `/preview` would resolve to a
- * region called "preview" and the controller would try to render it. Every routed word is
- * already enumerated in `RESERVED_SLUGS`, `'preview'` included, so one guard covers the boot
- * route and `/…/register` at the same time.
+ * terminal segment as a region slug whatever it is, so `/preview` would resolve to a region
+ * called "preview". Every routed word is enumerated in `RESERVED_SLUGS`, `'preview'` included,
+ * so one guard covers the boot route and `/…/register` at once.
  *
  * `/preview` resolving to nothing is the CORRECT answer, not a gap: it is the boot route for
  * `user-submissions`, whose render-ready shape rides the message payload rather than the

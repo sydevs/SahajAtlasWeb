@@ -1,16 +1,14 @@
 /**
  * Pins the values the loader duplicates against the widget's copies (#149).
  *
- * The loader must not import from the widget at runtime. That is what keeps a host's eager cost
- * at about 3 KiB instead of the whole widget, so a handful of values exist twice. Duplication
- * is only safe while something asserts the copies agree — this file does that. It is the same
- * arrangement `src/lib/scope.ts` and `scripts/postcss-scope-widget.test.ts` use across the
- * PostCSS boundary.
+ * The loader must not import from the widget at runtime — that is what keeps a host's eager cost at
+ * about 3 KiB instead of the whole widget — so a handful of values exist twice, and duplication is
+ * only safe while something asserts the copies agree. The same arrangement holds `WIDGET_SCOPE`
+ * across the PostCSS boundary (`src/lib/scope.ts`, `scripts/postcss-scope-widget.test.ts`).
  *
- * Both sides get imported here, because the *spec* has no bundle to keep small. Note which
- * module the widget's element name comes from: `src/lib/element.ts`, a leaf, deliberately not
- * `Widget.tsx`. Importing that to read one string would drag mapbox-gl, vaul, and every eager
- * view into the node lane.
+ * Both sides get imported here, because the *spec* has no bundle to keep small. The widget's
+ * element name comes from `src/lib/element.ts`, a leaf, deliberately not `Widget.tsx`: importing
+ * that to read one string would drag mapbox-gl, vaul and every eager view into the node lane.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -85,11 +83,10 @@ describe('the loader/widget duplication pins', () => {
   })
 
   describe('safeLoaderPath matches safePath', () => {
-    // Every case `safePath`'s docblock argues for, plus the ordinary ones. The three that are
-    // easy to lose in a "simplification" are the backslash and the TAB, LF, and CR trio. The
-    // WHATWG URL parser strips those before parsing, so it reads `/<TAB>/evil.example` as
-    // `//evil.example`. That would walk straight through a check that only looked at the
-    // character after the leading slash. #100 found exactly that shape passing.
+    // Every case `safePath`'s docblock argues for, plus the ordinary ones. The three easy to lose
+    // in a "simplification" are the backslash and the TAB, LF, and CR trio: the WHATWG URL parser
+    // strips those before parsing, so `/<TAB>/evil.example` reads as `//evil.example` and walks
+    // through a check that only looked at the character after the leading slash (#100).
     const cases = [
       '/map',
       '/gb/london/507',

@@ -9,26 +9,10 @@ import {
 } from '@/test-support/source-tree'
 
 /**
- * Every Radix popper surface is bounded by the frame (issue #169), as a CLOSED list.
- *
- * **Radix's popper defaults to an empty collision boundary, which Floating UI reads as the
- * viewport.** That was correct while the widget owned the viewport, and is wrong the moment a
- * frame contains it: a menu opened near the bottom of a contained map sees free browser window
- * below its trigger, places itself there, and the frame's `overflow-clip` erases it — a control
- * that appears to do nothing, with nothing in the console and every other gate green.
- *
- * It is asserted rather than written down because **this branch already made exactly that mistake
- * once**: the settings cog's offset was moved onto the measured signal in one place and left on a
- * viewport media query in another, 480 lines apart in the same file. So a new popper turns this
- * lane red with instructions instead of shipping unbounded.
- *
- * ⚠ **The check is per SURFACE, not per file.** A file-level `toMatch` passed while the cog's
- * Theme submenu carried no boundary and its Language sibling did — three surfaces in that file,
- * two of them bounded. So each surface is read as an element, through the AST: counting the two
- * sides per file is the same hole one scope narrower, and two boundaries on one surface would
- * cover for its unbounded sibling.
- *
- * Same shape as `href.test.ts` pinning the app's JSX anchors, and for the same reason.
+ * Every Radix popper surface is bounded by the frame (#169), as a CLOSED list — the same shape as
+ * `href.test.ts` pinning the app's JSX anchors. ⚠ **The check is per SURFACE, not per file**: a
+ * file-level `toMatch` passed while the cog's Theme submenu carried no boundary and its Language
+ * sibling did, and two boundaries on one surface would cover for its unbounded sibling.
  */
 
 // Every scan reads comment-stripped source, so these assertions are about CODE. Without it the
@@ -60,14 +44,10 @@ const BOUNDED: Record<string, string> = {
 }
 
 /**
- * Every popper surface a module renders, as a JSX element — a popper package's `Content` or
- * `SubContent` part. Nothing renders a `SubContent` today; the pattern keeps one from slipping
- * past if a submenu comes back.
- *
+ * Every popper surface a module renders, as a JSX element — a `Content` or `SubContent` part.
  * ⚠ It runs over `BOUNDED` alone, and must: the tag pattern matches any `X.Content`, so a menu's
  * own `<Menu.Content>` would read as a surface needing a boundary it cannot carry. A surface
- * spelled some other way — a destructured `Content` — falls out of this scan, which is the blind
- * spot `BOUNDED`'s closed list covers.
+ * spelled some other way — a destructured `Content` — is the blind spot the closed list covers.
  */
 const surfacesIn = (relative: string) => {
   const parsed = parseSource(relative)
@@ -140,13 +120,9 @@ describe('Radix poppers are bounded by the frame', () => {
 /**
  * `MENUS` render the `Menu` atom, and spell none of the skin themselves (#367).
  *
- * `menuChrome`'s own docblock carries why there is one recipe. What matters here is that an
- * unintended class is still a valid class, so nothing else in the repo — not lint, not typecheck,
- * not the rest of this lane — goes red while two menus drift apart.
- *
- * Asserted here, with the parts in `atoms/Menu`, because this file holds the closed list every
- * menu belongs to: one file answers which popper surfaces exist and where each menu's skin
- * comes from.
+ * An unintended class is still a valid class, so nothing else in the repo goes red while two menus
+ * drift apart. Asserted here rather than in `atoms/Menu` because this file holds the closed list
+ * every menu belongs to — `menuChrome`'s own docblock carries why there is one recipe.
  */
 const SKIN_RUNS = [
   // Each run is distinctive as a run, not by its first class: the Modal also rounds to `2xl`

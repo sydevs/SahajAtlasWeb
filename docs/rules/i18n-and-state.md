@@ -7,6 +7,8 @@ paths:
   - 'src/hooks/use-filters.ts'
   - 'src/hooks/use-locale.ts'
   - 'src/hooks/use-reveal.ts'
+  - 'src/lib/shape/reveal.ts'
+  - 'src/lib/shape/feedback-param.ts'
   - 'src/config/translations/**'
   - 'src/config/a11y/**'
   - 'src/config/locale.ts'

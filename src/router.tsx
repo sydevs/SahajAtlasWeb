@@ -9,24 +9,15 @@ import { HomeRouteContext, RoutingContext } from './config/routing'
 import { createQueryHistory, pathShape, queryShape } from './lib/atlas-history'
 
 /**
- * The widget's router (#154).
+ * The widget's router (#154). Wraps react-router's low-level `Router` with our own history and owns
+ * the one decision about where the route lives, so no view below ever asks. The state plumbing is
+ * copied from `unstable_HistoryRouter` rather than imported: `Router`, `RouterProps` and `Navigator`
+ * are stable public API, where an `unstable_` name react-router may change under an evergreen embed.
  *
- * Wraps react-router's low-level `Router` with our own history, and owns the one decision about
- * where the route lives so that no view below ever asks. It is fifteen lines of state plumbing
- * copied from `unstable_HistoryRouter` rather than an import of it: `Router`, `RouterProps` and
- * `Navigator` are stable public API, and an `unstable_` export is a name react-router has reserved
- * the right to change under a widget that deploys evergreen.
- *
- * Three modes:
- *
- * - **query** — the route is `?atlas=…` on the host's own URL. The default, and the whole point:
- *   it is a real, indexable, shareable URL on the client's domain.
- * - **path** — the route is the pathname under a prefix the host serves as a subtree, e.g.
- *   `/map/gb/london`. Opt-in, and the prefix comes from the client record rather than from a
- *   parameter, so `Widget.tsx` resolves it before this mounts.
- * - **memory** — a degradation, taken when the URL cannot be written at all. The widget works; its
- *   route is simply not anywhere a visitor could copy, which is what `hrefFor` being `undefined`
- *   tells the tree.
+ * - **query** — `?atlas=…` on the host's own URL: the default, and a real indexable, shareable one.
+ * - **path** — the pathname under a prefix the host serves as a subtree, e.g. `/map/gb/london`,
+ *   taken from the client record rather than a parameter, so `Widget.tsx` resolves it before mount.
+ * - **memory** — a degradation where the URL cannot be written at all; `hrefFor` is `undefined`.
  */
 export type AtlasRouterProps = {
   mode: RouterMode

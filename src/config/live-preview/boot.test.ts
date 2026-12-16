@@ -12,17 +12,10 @@ import livePreview, { LIVE_PREVIEW_INACTIVE } from './protocol'
 import { applyRequestContext } from '@/config/api/client'
 
 /**
- * The boot half of live preview: what a URL may switch on, and when.
- *
- * jsdom, because both halves of what is under test are agreements with a DOM API — the scrub
- * IS `history.replaceState`, and there is no pure part of it left to extract once the pure
- * string work is `stripLivePreviewToken`, which is tested here without a DOM.
- *
- * ⚠ **`./token` is mocked, and only here.** The signature check is a cross-repo format with
- * its own suite (`token.test.ts`), which mints with the construction SahajCloud mints with.
- * What these cases are about is the SEQUENCE around it: that nothing is unlocked before the
- * answer arrives, and that a `false` leaves nothing behind. Signing a real token would need
- * the CMS's private key, which by design does not exist on this side.
+ * The boot half of live preview. jsdom, because the scrub IS `history.replaceState` and no pure
+ * part is left once `stripLivePreviewToken` is extracted. ⚠ **`./token` is mocked, and only
+ * here** — the signature check has its own suite (`token.test.ts`), so these cases cover the
+ * SEQUENCE: nothing unlocked before the answer arrives, nothing left behind by a `false`.
  */
 const verify = vi.hoisted(() => vi.fn())
 
@@ -195,11 +188,9 @@ describe('activateLivePreview', () => {
 /**
  * The reader that replaced the pathname gate.
  *
- * ⚠ **The old spec pinned the opposite behaviour, case for case.** It asserted that anything
- * other than `/preview` returns `null`, and that `/preview` with NOTHING on it still returns
- * `{ active: true }`. Both were true, both were the defect: the route was the whole check, and
- * a session opened without anything being verified. Every case below is written against what
- * has to be true instead.
+ * ⚠ **The old spec pinned the opposite behaviour, case for case** — anything but `/preview`
+ * returned `null`, and a bare `/preview` returned `{ active: true }`. Both were true and both
+ * were the defect: the route was the whole check, so a session opened with nothing verified.
  */
 describe('readLivePreviewParams', () => {
   it('reads a token off ANY route, because the path now names the document', () => {
@@ -274,11 +265,10 @@ describe('readLivePreviewParams', () => {
   })
 
   it('reads no collection off the boot URL, whatever the CMS put there', () => {
-    // `/preview` serves one collection, so the route already names it. The CMS still sends the
-    // parameter; a session that carried it would be a second, unauthenticated claim about what
-    // is on screen, and `events` and `regions` were valid values here until their previews
-    // moved to their own pages. `event-submissions` is the spelling SahajCloud#800 folded into
-    // `user-submissions` — it opened a session while it was read, and now neither does.
+    // `/preview` serves one collection, so the route already names it; a session carrying the
+    // parameter the CMS still sends would be a second, unauthenticated claim. `events` and
+    // `regions` were valid here until their previews moved to their own pages, and
+    // `event-submissions` is the spelling SahajCloud#800 folded into `user-submissions`.
     for (const collection of [
       'user-submissions',
       'event-submissions',

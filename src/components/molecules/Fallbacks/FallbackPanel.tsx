@@ -38,16 +38,14 @@ const offerLabel = (t: ReturnType<typeof useTranslation>['t'], offer: RecoveryOf
 }
 
 /**
- * Where `onward` leads: a link INSIDE the sentence's banner, not a button beside it. It
- * is the one control that continues the sentence, rather than acting on it. For
- * example: "we couldn't find that place… see events in Belgium." Read as one thought,
- * it needs the banner's own tint and its own line, not the weight of a filled button
- * competing with a retry that is not there.
+ * Where `onward` leads: a link INSIDE the sentence's banner, not a button beside it — the one
+ * control that continues the sentence rather than acting on it ("we couldn't find that place… see
+ * events in Belgium"). Read as one thought, it needs the banner's own tint and its own line, not
+ * the weight of a filled button competing with a retry that is not there.
  *
- * This is an anchor, never a `<Button href>`. The widget runs under its own router,
- * inside someone else's page. A plain `<a href="/gb">` there would navigate the HOST
- * document away. The `Link` atom routes internally instead. It stamps the depth and
- * camera that the drawer stack's back-navigation depends on.
+ * An anchor, never a `<Button href>`: the widget runs under its own router inside someone else's
+ * page, so a plain `<a href="/gb">` would navigate the HOST document away. The `Link` atom routes
+ * internally, and stamps the depth and camera the drawer stack's back-navigation depends on.
  */
 export function OnwardLink({ offer }: { offer: RecoveryOffer }) {
   const { t } = useTranslation()
@@ -93,16 +91,10 @@ type FallbackShellProps = FallbackActionsProps & {
 }
 
 /**
- * The presentation layer, with nothing that can fail: the sentence in its register
- * (carrying the onward link), the action row beneath it, and a field when offered. The
- * live body and the floor it degrades to both render this, so the two cannot look like
- * different screens.
- *
- * ONE column at ONE width. Every part is `w-full` inside a single box: `max-w-xs` when
- * centred, and the panel's full width when it starts at the top of a list. Left
- * to shrink-wrap on its own, each part came out a different width, stacked on a centre
- * line: a banner as wide as its sentence, a button row as wide as its labels, and a
- * full-width field.
+ * The presentation layer, with nothing that can fail: the sentence in its register (carrying the
+ * onward link), the action row beneath it, and a field when offered. The live body and the floor
+ * it degrades to both render this, so the two cannot look like different screens. ONE column at
+ * ONE width — left to shrink-wrap, each part came out a different width on a centre line.
  */
 function FallbackShell({
   policy,
@@ -160,13 +152,10 @@ export type FallbackPanelProps = {
   /** Interpolation for the row's sentence — see `FallbackValues`. */
   values?: FallbackValues
   /**
-   * The sentence itself, when another owner holds its copy. Only one row uses this:
-   * `unavailable`. Its four reasons (full / ended / closed / hidden) are already
-   * resolved and tested by `useEventDisplay`'s status table. Copying them into
-   * `ERROR_POLICY` would recreate the hand-agreement this whole table exists to
-   * remove. So this row keeps a generic sentence, and the caller supplies the specific
-   * one. This is not a general escape hatch. Everything else the TABLE defines still
-   * gets its copy from the table, where the English-parity test can see it.
+   * The sentence itself, when another owner holds its copy. Only `unavailable` uses it: its four
+   * reasons (full / ended / closed / hidden) are already resolved by `useEventDisplay`'s status
+   * table, and copying them into `ERROR_POLICY` would recreate the hand-agreement that table
+   * exists to remove. Not a general escape hatch — every other row's copy stays in the table.
    */
   message?: string
   /** The organiser to put a viewer in touch with, for the `contact` action. */
@@ -203,25 +192,15 @@ export type FallbackPanelProps = {
 }
 
 /**
- * The one body every state with no content renders: a dead link, a broken query, an
- * empty list (issue #89). What it says, and what it offers, come entirely from
- * `ERROR_POLICY`, so those three cannot drift apart.
+ * The one body every state with no content renders: a dead link, a broken query, an empty list
+ * (issue #89). What it says and what it offers come entirely from `ERROR_POLICY`, so those three
+ * cannot drift apart.
  *
- * This is built in layers, because THE FALLBACK MUST NEVER THROW. It runs where a
- * throw would escape to the app-level boundary, and blank the whole widget inside
- * someone else's page:
- *
- *   1 — copy and policy (`useFallbackDisplay`, `visibleActions`): pure, and defaults
- *       to the `unknown` row, instead of looking up a missing one.
- *   2 — the offer (`useRecoveryOffer`) and the geocoder: three cache reads and a
- *       custom element. These sit behind their OWN boundary, and degrade to the floor
- *       rung — "Browse all countries", which needs no data at all — reporting why
- *       through `reportInternalError`.
- *
- * The floor keeps layer 1's retry and report actions. Only the parts that actually
- * failed are dropped. This also never defaults to `null`. Unlike the report modal,
- * which stays off screen until asked, this IS the screen. So falling back to nothing
- * would strand the viewer.
+ * Built in layers, because THE FALLBACK MUST NEVER THROW: a throw here would escape to the
+ * app-level boundary and blank the whole widget inside someone else's page. Layer 1, copy and
+ * policy, is pure and defaults to the `unknown` row. Layer 2, the offer and the geocoder, sits
+ * behind its OWN boundary and degrades to the floor rung, reporting why through
+ * `reportInternalError`. It never degrades to `null`: this IS the screen.
  */
 export function FallbackPanel({
   kind,
@@ -258,28 +237,20 @@ export function FallbackPanel({
     onward,
   }
 
-  // Only the rows that can SHOW a rung pay the cost of resolving one. Eight of
-  // the fourteen policy rows set `onward: false`, and `country-site` brings its
-  // own rung. Three of those rows — the two empty-list rows and the country
-  // offer — render during normal operation, not just on failure. There, the
-  // ladder's cache reads and region scan would be pure waste. Hook order is
-  // per-component, so the branch must sit between two components, not inside
-  // one. `FallbackShell` is the same component the degraded path below renders.
+  // Only the rows that can SHOW a rung pay the cost of resolving one: eight of the fourteen
+  // policy rows set `onward: false`, and three of those — the two empty-list rows and the country
+  // offer — render during normal operation, where the ladder's cache reads would be pure waste.
+  // Hook order is per-component, so the branch must sit BETWEEN two components, not inside one.
   if (!actions.onward || offer || onward)
     return <FallbackShell {...shared}>{children}</FallbackShell>
 
   return (
     <ErrorBoundary
       fallbackRender={() => (
-        // The floor keeps layer 1's retry and report actions. It drops only what
-        // the ladder and the geocoder contribute. It covers a DATA failure — a
-        // rejected cache read, or an unexpected region shape — which is what
-        // layer 2 can realistically throw. It does not cover a missing Router.
-        // This rung's own link is an internal `Link`, so it would call
-        // `useLocation` and throw the same way. Every call site sits under a
-        // Router, Ladle included. The alternative, a plain `<a href="/">`, would
-        // reload the standalone build and navigate the HOST page away from an
-        // embed. That is worse than the case this guards against.
+        // The floor keeps layer 1's retry and report actions, dropping only what the ladder and
+        // the geocoder contribute: a DATA failure — a rejected cache read, an unexpected region
+        // shape. Not a missing Router, since this rung's own `Link` calls `useLocation` and would
+        // throw the same way; a plain `<a href="/">` instead would navigate the HOST page away.
         <FallbackShell
           {...shared}
           actions={{ ...actions, search: false }}

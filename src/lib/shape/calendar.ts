@@ -85,16 +85,12 @@ export const entryTime = (at: string): DateTime =>
   DateTime.fromFormat(at, WALL_CLOCK, { zone: 'utc' })
 
 /**
- * Expands events into calendar entries: one per `upcomingDates` occurrence whose start
- * falls in `[from, to]` (absolute instants, defaulting to today through +12 months), and
- * matches the active day, time, and date filters (via `occurrenceMatchesFilters`, the
- * same cut `matchesFilters` applies). The event-level filters (format/language/cadence/
- * region) are already applied upstream, but a recurring event's individual occurrences
- * must still be trimmed. A "Mondays only" filter shows only the Monday occurrences of a
- * matching event. Each occurrence is read in the event's display zone (`eventTimeZone`:
- * the event's own zone for physical events, the viewer's for online, UTC when
- * `firstDate_tz` is null), and emitted as a wall-clock entry. The end is that day's
- * `endTime`, or +1h otherwise. An event with no occurrences contributes nothing.
+ * Expands events into calendar entries: one per `upcomingDates` occurrence whose start falls in
+ * `[from, to]` (absolute instants, defaulting to today through +12 months) and matches the active
+ * day, time and date filters — the same cut `matchesFilters` applies, through
+ * `occurrenceMatchesFilters`. Format, language, cadence and region are already applied upstream at
+ * event level, but a recurring event's occurrences must still be trimmed one by one: "Mondays
+ * only" shows the Monday occurrences of an otherwise matching event.
  */
 export const eventsToCalendarEntries = (
   events: CalendarSourceEvent[],

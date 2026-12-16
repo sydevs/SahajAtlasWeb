@@ -3,15 +3,10 @@ import * as RadixToggleGroup from '@radix-ui/react-toggle-group'
 
 import { type VariantProps, tv } from '@/styles/tv'
 
-// A single- or multi-select on the brand tokens, wrapping
-// @radix-ui/react-toggle-group. Compose it with ToggleGroupItem (this
-// mirrors Select/SelectItem). Roving focus and keyboard selection come from
-// Radix. The selected item fills with the primary ramp, through
-// `data-[state=on]`. `joined` renders the items as one segmented control,
-// flush with shared borders and rounded outer corners, instead of separate
-// pills. `size="md"` is the form size: as tall as a field (`field-height`), so a
-// choice row sits level with the inputs around it. The root takes a layout
-// through `className` (a grid), and the items fill its cells.
+// A single- or multi-select on the brand tokens, wrapping @radix-ui/react-toggle-group; compose
+// it with ToggleGroupItem, as Select/SelectItem is composed. `joined` renders the items as one
+// segmented control, flush with shared borders, rather than separate pills, and `size="md"` is the
+// form size — as tall as a field (`field-height`), so a choice row sits level with the inputs.
 const toggleGroup = tv({
   slots: {
     root: 'inline-flex items-center',
@@ -32,11 +27,10 @@ const toggleGroup = tv({
       // Segmented: natural-width items in a single row, flush with overlapping
       // (collapsed) borders, only the outer corners rounded.
       true: {
-        // ⚠ One pixel over the 44px floor on a touch screen: the later sibling owns the
-        // collapsed border's column, so a 44px item answers to 43 (#432).
-        // ⚠ The collapse runs on the END edge so that every item loses the same pixel. On the
-        // START edge the first item alone was never pulled back over a neighbour, and in a
-        // grid, where the track and not the content places it, no `min-w` returns it (#599).
+        // ⚠ One pixel over the 44px floor on a touch screen: the later sibling owns the collapsed
+        // border's column, so a 44px item answers to 43 (#432). ⚠ The collapse runs on the END
+        // edge so every item loses the same pixel — on the START edge the first item alone was
+        // never pulled back over a neighbour, and in a grid no `min-w` returns it (#599).
         item: '-me-px rounded-none first:rounded-s-lg last:me-0 last:rounded-e-lg pointer-coarse:min-w-[45px]',
       },
     },

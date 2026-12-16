@@ -5,11 +5,10 @@ import { useWebShare } from './use-web-share'
 
 import { DEFAULT_WIDGET_MODE, WidgetModeContext } from '@/config/mode'
 
-// This is a node-only hook test, with no jsdom.
-// A probe component renders the hook, so its synchronous `canShare` shows up in the SSR markup.
-// It also captures the returned value, so the async `share()` can be driven directly.
-// This stubs `navigator.share` per case. Node has a global `navigator`, but no `.share`.
-// `standalone` is the page a native app opens; the default is an embed on somebody's site.
+// A node-only hook test, with no jsdom: a probe component renders the hook, so its synchronous
+// `canShare` shows up in the SSR markup, and it captures the returned value so the async `share()`
+// can be driven directly. `navigator.share` is stubbed per case — Node has a global `navigator`,
+// but no `.share`. `standalone` is the page a native app opens; the default is somebody's embed.
 
 let captured: ReturnType<typeof useWebShare> | undefined
 

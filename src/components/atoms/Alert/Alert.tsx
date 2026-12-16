@@ -28,19 +28,10 @@ const alert = tv({
     // `sm` is a slimmer banner (tighter padding + gap) for compact inline prompts.
     size: { md: '', sm: { base: 'gap-2 p-2' } },
     /**
-     * Where the content sits. This also sets the whole layout.
-     *
-     * `left` is the default. It renders the banner shape: an icon in a column beside the text.
-     *
-     * `center` stacks the content instead. The icon sits above the text, and everything
-     * centres. An icon pinned to the left of centred text would look like a misaligned
-     * banner, not a centred one.
-     *
-     * `left` emits `text-start` instead of nothing. These alerts can render inside
-     * containers that centre their own text, such as the fallback panel. An unset
-     * alignment would inherit that centring. `textAlign` is declared LAST, so its classes
-     * win the merge against `align` above. `align` sets the cross-axis for the row layout
-     * that `textAlign` replaces.
+     * Where the content sits, which also picks the layout: `left` is the banner row,
+     * `center` stacks. `left` emits `text-start` rather than nothing, so an alert inside a
+     * container that centres its own text (the fallback panel) cannot inherit that centring.
+     * Declared LAST so its classes win the merge against `align`, the row's cross-axis.
      */
     textAlign: {
       left: { base: 'text-start' },
@@ -110,14 +101,9 @@ export function Alert({
   children,
   className,
 }: AlertProps) {
-  // This centres the icon and the dismiss button vertically by default, when the alert
-  // shows one line of text. That means exactly one of `title` or `description`, and no
-  // extra children. A taller two-line alert aligns to the top instead. A caller can
-  // override this with `align`.
-  //
-  // This choice does not matter under `textAlign="center"`. That layout already centres
-  // everything on the cross-axis. The code still passes `align` on, so the two variants
-  // stay independent. Otherwise one variant would silently control the other.
+  // One line of text centres the icon and dismiss button; a taller alert top-aligns.
+  // Moot under `textAlign="center"`, which centres the cross-axis already — `align` is
+  // still passed on there so neither variant silently controls the other.
   const autoAlign = !children && Boolean(title) !== Boolean(description) ? 'center' : 'start'
   const slots = alert({ color, variant, size, textAlign, align: align ?? autoAlign })
 

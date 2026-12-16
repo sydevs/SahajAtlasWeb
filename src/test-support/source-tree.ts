@@ -6,9 +6,8 @@ import { REPO_ROOT, readRepoSource } from './repo-source'
 // The one walk of `src/` behind every spec that inventories the source (#286). Nine specs rolled
 // their own, in three incompatible path shapes.
 //
-// ⚠ **The SCOPES stay with the specs.** Each option below names one real distinction, and every
-// caller states its own beside the assertions it serves. Widening or narrowing a spec's scope
-// from here changes what it asserts, silently and in the passing direction.
+// ⚠ **The SCOPES stay with the specs.** Every caller states its own beside the assertions it
+// serves; widening or narrowing one from here changes what it asserts, in the passing direction.
 
 const SRC_DIR = join(REPO_ROOT, 'src')
 

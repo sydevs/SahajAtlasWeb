@@ -242,11 +242,10 @@ describe('buildEventIcs', () => {
     expect(ics).toContain('BEGIN:VCALENDAR')
     expect(ics).toContain('UID:event-42@cloud.sydevelopers.com')
 
-    // This asserts the rule the UID exists to satisfy, rather than only
-    // describing it. The same event exported from two different client
-    // embeds must produce the same identifier, or a visitor who reaches one
-    // class from the national site, and again from a city one, gets two
-    // calendar entries for it. Nothing tenant-derived may enter this string.
+    // This asserts the rule the UID exists to satisfy, rather than only describing it: the same
+    // event exported from two client embeds must produce the same identifier, or a visitor who
+    // reaches one class from the national site and again from a city one gets two calendar
+    // entries. Nothing tenant-derived may enter this string.
     expect(ics).not.toMatch(/UID:[^\r\n]*(sahajatlas|sahajayoga|wemeditate)/i)
     expect(ics).toContain('DTSTART;TZID=Europe/Prague:20260701T193000')
     expect(ics).toContain('DTEND;TZID=Europe/Prague:20260701T204500')

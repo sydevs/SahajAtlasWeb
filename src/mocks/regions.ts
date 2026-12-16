@@ -34,17 +34,15 @@ export const mockCountries: RegionListItem[] = [
 ]
 
 /**
- * The wholesale region tree (`['regions']`) — the cache-once dict the region filter's
- * options, the region matcher, and the country-website check all read. Seeded for
- * every view story by the harness.
+ * The wholesale region tree (`['regions']`) — the cache-once dict the region filter's options, the
+ * region matcher and the country-website check all read, seeded for every view story.
  *
  * Country slugs are the **lowercase ISO code** (`gb`, `in`), as most live ones are, rather than
  * `mockCountries`' display slugs; each country also carries its `isoCode`, which is what
  * `countryHasPrograms` and the flags look a country up by (SahajCloud#1360). Ids match
  * `mockCountries`, and the two UK descendants match the feed's own region refs
- * (`mockEventSlim.region`, id 8001), so a feed feature really does resolve two levels
- * under `gb`. Iceland is deliberately absent: it is the program-less country the
- * country-website offer exists for.
+ * (`mockEventSlim.region`, id 8001), so a feed feature resolves two levels under `gb`. Iceland is
+ * deliberately absent: it is the program-less country the country-website offer exists for.
  */
 export const mockRegionNodes: RegionNode[] = [
   // Every `mockCountries` row carries a `countryCode`. A row without one would slug to

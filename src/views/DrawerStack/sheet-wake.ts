@@ -1,17 +1,14 @@
 /**
- * Whether an event can have moved the bottom sheet's top edge, and so should re-arm the
- * `--sy-sheet-top` mirror loop.
+ * Whether an event can have moved the bottom sheet's top edge, and so re-arm the `--sy-sheet-top` mirror loop.
  *
- * ⚠ **`event.target` stopped answering this the moment the widget gained a shadow root
- * (#236).** The pointer listener sits on the host's `document`, which sees everything from
- * inside the root retargeted to `<sahaj-atlas>` — the sheet's own *ancestor*. So
- * `sheet.contains(target)` is false for the very drag that moves the sheet, the
- * loop stays parked after `IDLE_FRAMES` of stillness, and the sticky Register bar and
- * `FallbackRegion`'s max-height keep a stale offset until something resizes the window.
- * The composed path carries the real nodes, so it is what the tests below ask.
+ * ⚠ **`event.target` stopped answering this the moment the widget gained a shadow root (#236).**
+ * The pointer listener sits on the host's `document`, which retargets everything from inside the
+ * root to `<sahaj-atlas>` — the sheet's own *ancestor* — so `sheet.contains(target)` is false for
+ * the very drag that moves the sheet: the loop stays parked, and the Register bar and
+ * `FallbackRegion`'s max-height keep a stale offset. The composed path carries the real nodes.
  *
- * `resize` has no Node target and must still wake the loop, which is why the pointer gate
- * is the target's TYPE rather than its position in the path.
+ * `resize` has no Node target and must still wake the loop, so the pointer gate is the target's
+ * TYPE, not its position in the path.
  */
 export function wakesSheetLoop(event: Event | undefined, sheet: HTMLElement | null): boolean {
   if (!event) return true

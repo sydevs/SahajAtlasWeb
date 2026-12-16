@@ -47,20 +47,15 @@ const EXAMPLES: Record<string, Event> = {
 type ExampleKey = keyof typeof EXAMPLES
 
 /**
- * EventView — the full event panel screen: header, facts, actions, Register, images, About.
- * Switch resolver states with the Example control. The State control instead runs any of them
- * into the drawer's fallback. The phone map sheet's pinned Register is the Expanded form in a
- * narrow window.
+ * EventView — the full event panel screen: header, facts, actions, Register, images, About. The
+ * Example control switches resolver states, the State control runs any of them into the drawer's
+ * fallback, and the phone map sheet's pinned Register is the Expanded form in a narrow window.
  *
- * "Not found · event" is the failure this view actually reaches. A link to an event the CMS no
- * longer serves gets a 404 from SahajCloud, and `classifyError` reads that status. It is a dead
- * end, not a malfunction, so it renders the empty-state register: a neutral note saying "that
- * event", not "that page", a working close control, somewhere real to go, and no retry — a dead
- * link fails identically every time.
- *
- * Each example renders at its own event path (`/united-kingdom/cambridge/<id>`), so the ladder
- * drops the dead id and offers **Cambridge**, the nearest ancestor the region tree still knows,
- * with nothing configured per error.
+ * "Not found · event" is the failure this view actually reaches: a link to an event the CMS no
+ * longer serves gets a 404 from SahajCloud, which `classifyError` reads. It is a dead end, not a
+ * malfunction, so it renders the empty-state register — a neutral note saying "that event", a
+ * working close control, somewhere real to go, and no retry, since a dead link fails identically.
+ * Each example renders at its own event path, so the ladder drops the dead id and offers Cambridge.
  */
 export const Default: Story<{ example: ExampleKey; state: StoryFallbackArg }> = ({
   example,

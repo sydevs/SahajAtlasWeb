@@ -1,18 +1,12 @@
 // @vitest-environment jsdom
 //
-// The ONE spec in the unit lane that boots a DOM, opted in per file so the rest of the lane
-// stays node-only (see `docs/testing.md`). It earns that because what it covers is a
-// re-render behaviour that SSR markup cannot express: a `resetKeys` change clearing an
-// already-thrown boundary.
-//
-// That behaviour is load-bearing for issue #89. The drawer's boundary is keyed on the
-// PATHNAME, but a re-search and a calendar filter change move only the QUERY STRING. So the
-// body-level boundaries in SearchView and CalendarView must reset on their own keys. Without
-// that, one failed fetch pins its error over every later attempt, and the boundary added to
-// contain a failure instead *creates* a permanent dead end.
-//
-// Deliberately no @testing-library/react. React exports `act`, and `createRoot` is all
-// this needs. One new devDependency (jsdom), not two.
+// A DOM per file (`docs/testing.md`), because what this covers is a re-render SSR markup cannot
+// express: a `resetKeys` change clearing an already-thrown boundary. That is load-bearing for
+// issue #89 — the drawer's boundary is keyed on the PATHNAME, but a re-search and a calendar
+// filter change move only the QUERY STRING, so the body-level boundaries in SearchView and
+// CalendarView must reset on their own keys, or one failed fetch pins its error over every later
+// attempt and the boundary added to contain a failure instead *creates* a permanent dead end.
+// Deliberately no @testing-library/react: React exports `act`, and `createRoot` is all this needs.
 import { StrictMode, act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ErrorBoundary } from 'react-error-boundary'
@@ -151,12 +145,10 @@ describe('resetKeys on the body-level boundaries', () => {
 })
 
 /**
- * The wiring that turns a boundary trip into telemetry (issue #108).
- *
- * This lives in `ResetErrorBoundary` precisely so the six call sites do not each carry it.
- * That means there is exactly one place it can silently stop working, and no amount of SSR
- * markup can show whether `onError` fired. This uses the same jsdom exception as the specs
- * above, for the same reason: the behaviour IS the re-render.
+ * The wiring that turns a boundary trip into telemetry (issue #108). It lives in
+ * `ResetErrorBoundary` precisely so the six call sites do not each carry it, which means there is
+ * exactly one place it can silently stop working, and no SSR markup can show whether `onError`
+ * fired — the same jsdom exception as the specs above, for the same reason.
  */
 describe('ResetErrorBoundary reports through the seam', () => {
   beforeEach(() => reported.mockClear())

@@ -17,18 +17,14 @@ export const skipWithoutPreview = !PREVIEW_URL
 /**
  * How long this lane waits out a 5xx before it reports the status.
  *
- * A 5xx is never how a MISSING file answers: `assets.not_found_handling` serves the SPA
- * shell with 200 `text/html`, which each spec's own body or content-type check reports with
- * no waiting at all. What a 5xx does mean is a version uploaded seconds ago that has not
- * finished serving its own assets — four chunks for about 25 seconds on PR #466, and on
- * PR #656 the whole deploy, read as 500 up to 63 seconds after the upload step returned.
- * The lane's own `retry: 2` cannot buy that time, because each retry reads from scratch and
- * so races the same window again.
+ * A 5xx is never how a MISSING file answers — `assets.not_found_handling` serves the SPA shell
+ * with 200 `text/html`, reported with no waiting at all. What it does mean is a version uploaded
+ * seconds ago still not serving its own assets: four chunks for about 25 seconds on PR #466, and
+ * on PR #656 the whole deploy, read as 500 up to 63 seconds after the upload step returned.
  *
- * ⚠ Keep `SETTLE_BUDGET_MS` above the WIDEST window measured, never the typical one. At 45s
- * it sat under #656's and the lane was back to depending on the retry, which is the defect
- * this replaced. It is the whole headroom, because `settling()` spends it once rather than
- * per read.
+ * ⚠ Keep this above the WIDEST window measured, never the typical one. At 45s it sat under
+ * #656's and the lane was back to depending on `retry: 2`, which is the defect this replaced.
+ * It is the whole headroom, because `settling()` spends it once rather than per read.
  */
 export const SETTLE_BUDGET_MS = 90_000
 
@@ -36,43 +32,26 @@ export const SETTLE_BUDGET_MS = 90_000
 const SETTLE_WAIT_MS = 3_000
 
 /**
- * How long one read may take before it is abandoned.
- *
- * ⚠ `settling()` is consulted only AFTER a read answers, so a connection that is accepted
- * and never answered is bounded by nothing below undici's 300s header timeout. `testTimeout`
- * ends the spec instead, naming neither the status nor the budget — PR #466's Smoke spent
- * 225s that way, three retries of one stalled asset read, each a bare "Test timed out".
- *
- * ⚠ It also costs the retries their independence, which is the defect `fetchGraph`'s reset
- * exists to prevent. A timed-out spec leaves a module-level promise PENDING rather than
- * rejected, so no `catch` reset runs and `??=` hands every retry the same stalled read: one
- * request served all three attempts, measured against a stub that never answers.
- *
- * Keep it below `testTimeout - SETTLE_BUDGET_MS`, so a read starting as the budget runs out
- * still throws inside the spec. The slowest healthy read measured on a preview is 0.6s, and
- * `embed.smoke.test.ts`'s whole chunk crawl 3.2s.
+ * How long one read may take before it is abandoned: below `testTimeout - SETTLE_BUDGET_MS`, and
+ * above the 0.6s slowest healthy read measured (3.2s for `embed.smoke.test.ts`'s chunk crawl).
+ * ⚠ `settling()` is consulted only AFTER a read answers, so a connection accepted and never
+ * answered is bounded by nothing below undici's 300s header timeout — PR #466's Smoke spent 225s.
  */
 const READ_TIMEOUT_MS = 10_000
 
 /**
- * The budget is wall clock from this module's load, not a per-read count, because what is
- * being waited out belongs to the deploy's age rather than to any one path.
- *
- * ⚠ Per read it was unbounded in aggregate: 23 cases × `retry: 2` each starting a fresh
- * budget took 12 minutes to red a wholly-5xx host, past the 10-minute `timeout-minutes`
- * `production-smoke.yml` had then. A cancelled job is neither failure nor success, so its
- * alert step files no `production-red` issue at all — a slow red that reports nothing, where
- * the lane used to red in a second. Each spec file gets its own module instance, so this
- * bounds the settling at one budget per file, retries included, and the files run in
- * parallel.
- *
- * ⚠ That per-file bound is vitest's `isolate` default. Turn isolation off and the whole
- * lane shares this one deadline, leaving a late spec none of it — the defect above, back
- * silently.
+ * The budget is wall clock from this module's load, not a per-read count, because what is waited
+ * out belongs to the deploy's age rather than any one path. ⚠ Per read it was unbounded in
+ * aggregate: 23 cases × `retry: 2` took 12 minutes to red a wholly-5xx host, past
+ * `production-smoke.yml`'s then 10-minute timeout — and a cancelled job files no alert at all.
  */
 const SETTLE_UNTIL = Date.now() + SETTLE_BUDGET_MS
 
-/** Whether the lane's settle budget still has time in it. */
+/**
+ * Whether the lane's settle budget still has time in it. ⚠ One budget per spec FILE, which is
+ * vitest's `isolate` default: turn isolation off and the whole lane shares this one deadline,
+ * leaving a late spec none of it.
+ */
 function settling() {
   return Date.now() < SETTLE_UNTIL
 }
@@ -85,6 +64,9 @@ function settling() {
  */
 function fetchPreview(path: string, init?: RequestInit): Promise<Response> {
   // The deadline covers the body the caller reads too, since the signal outlives this call.
+  // ⚠ It also costs a retry its independence: a timed-out spec leaves a module-level promise
+  // PENDING rather than rejected, so no `catch` reset runs and `??=` hands every retry the same
+  // stalled read — one request served all three attempts, against a stub that never answers.
   const deadline = AbortSignal.timeout(READ_TIMEOUT_MS)
 
   return fetch(`${PREVIEW_URL}${path}`, {

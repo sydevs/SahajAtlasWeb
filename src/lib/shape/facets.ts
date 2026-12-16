@@ -15,14 +15,10 @@ import {
 import { isOnline } from './event'
 
 /**
- * What each filter can still do in the current scope: how many classes every option would
- * leave, and which whole groups could change the results at all. The filter form reads this to
- * show live counts and to drop the questions that would be noise here.
- *
- * The events passed in are already cut to the scope (the world, a region, or the area around a
- * searched place), so the region filter is not consulted again. Every count goes through
- * `matchesFilters`, the predicate the list and the map apply, so the numbers cannot drift from
- * what the list then shows.
+ * What each filter can still do in the current scope: how many classes every option would leave,
+ * and which whole groups could change the results — the filter form's live counts, and which
+ * questions would be noise here. The events are already cut to the scope, so the region filter is
+ * not consulted again; every count goes through `matchesFilters` so it cannot drift from the list.
  */
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const
@@ -144,12 +140,10 @@ type FacetRelevance = {
 }
 
 /**
- * Which groups could change the results in this scope. A group earns its place when at least
- * one option would leave some classes, but not all of them. So a town whose classes are all on
- * Tuesday asks nothing about days.
- *
- * Judged on the scope alone, never on the other filters already picked. Otherwise tapping
- * "Online" could remove the Day group from under the visitor's thumb, and the form would jump.
+ * Which groups could change the results in this scope. A group earns its place when at least one
+ * option would leave some classes, but not all of them: a town whose classes are all on Tuesday
+ * asks nothing about days. Judged on the scope alone, never on the other filters already picked —
+ * otherwise tapping "Online" could remove the Day group from under the visitor's thumb.
  */
 const facetRelevance = (scope: FacetCounts): FacetRelevance => {
   const narrows = (counts: number[]) => counts.some((n) => n > 0 && n < scope.total)

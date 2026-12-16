@@ -20,14 +20,10 @@ import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 import { EventDocSchema } from '@/types'
 import de from '@/config/a11y/de.json'
 
-// This mocks `@payloadcms/sdk` at the boundary, the same way earlier tests mocked axios.
-// The `PayloadSDK` constructor returns a stub. Its `find`, `findByID`, and `request` methods are what the fetchers call.
-// The cross-cutting auth, locale, and preview logic lives in `applyRequestContext`.
-// This suite tests that function directly, with no network round trip.
-// This suite also mocks i18n, so importing the client does not boot the real HTTP backend or language detector.
-//
-// `vi.hoisted` runs before the hoisted `vi.mock` factory.
-// So `sdk` is already spied when `client.ts` calls `new PayloadSDK(...)`.
+// This mocks `@payloadcms/sdk` at the boundary: the `PayloadSDK` constructor returns a stub whose
+// `find`, `findByID` and `request` are what the fetchers call. It also mocks i18n, so importing the
+// client boots neither the real HTTP backend nor the language detector.
+// `vi.hoisted` runs before the hoisted `vi.mock` factory, so `sdk` is already spied at construction.
 const sdk = vi.hoisted(() => ({
   find: vi.fn(),
   findByID: vi.fn(),
@@ -158,12 +154,9 @@ describe('applyRequestContext (auth + locale + preview on every request)', () =>
     expect(url.search).toBe('?locale=fr')
   })
 
-  // This tests the end-to-end seam.
-  // `interceptFetch` parses the URL the SDK already serialized, with bracket-encoded `select` and `populate` values.
-  // It then layers auth and locale on top.
-  // This test drives the real wrapper against a spied global fetch.
-  // It proves the injected params do not clobber the SDK's params, and the SDK's params do not clobber the injected ones.
-  // The pure-function tests above cannot cover this.
+  // The end-to-end seam: `interceptFetch` parses a URL the SDK already serialized, with
+  // bracket-encoded `select` and `populate`, so neither set of params may clobber the other. The
+  // pure-function cases above cannot cover that.
   it('adds locale + auth without dropping the SDK-serialized select/depth params', async () => {
     atlasAuth.apiKey = 'k'
     const fetchSpy = vi
@@ -475,12 +468,10 @@ describe('getRegion (region-tree derivation)', () => {
     },
   })
 
-  // This is Belgium (id 28), a country with three city children.
-  // Antwerpen (id 473) has 2 located events, so it cards.
-  // Brussels (id 470) has 1 located event, so it cards too.
-  // Ghent (id 475) has 1 online event only, so it gets no card.
-  // The wholesale regions read returns the whole tree, with each node's parent link.
-  // Ancestry is walked from those links, not from the feed.
+  // Belgium (id 28) with three city children: Antwerpen (473) cards on 2 located events, Brussels
+  // (470) on 1; Ghent (475) has an online event only, so it gets no card.
+  // The wholesale regions read returns the whole tree with each node's parent link, and ancestry is
+  // walked from those links, not from the feed.
   const tree = [
     {
       id: 28,

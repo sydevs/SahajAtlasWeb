@@ -222,12 +222,10 @@ describe('registration question names', () => {
     expect(() => RegistrationQuestionNameSchema.parse('priorExperience')).toThrow()
   })
 
-  // The #191 regression, at the seam that hid it. `RegistrationQuestionsSchema` is a
-  // plain `z.object`, so zod STRIPS a key it does not declare rather than raising —
-  // a schema naming the pre-rename questions parsed `{aspirations: true}` to `{}`,
-  // and every event rendered an empty form with nothing anywhere reporting a problem.
-  // Assert the enabled key SURVIVES the parse, not merely that the parse succeeds:
-  // a `.toBeDefined()` on the result would pass against the stale schema too.
+  // The #191 regression, at the seam that hid it: `RegistrationQuestionsSchema` is a plain
+  // `z.object`, so zod STRIPS a key it does not declare rather than raising — a schema naming the
+  // pre-rename questions parsed `{aspirations: true}` to `{}`, and every event rendered an empty
+  // form in silence. Assert the key SURVIVES: a `.toBeDefined()` would pass against the stale one.
   it('keeps an enabled CMS question through the parse, rather than stripping it', () => {
     const parsed = RegistrationQuestionsSchema.parse({ aspirations: true, experience: false })
 
@@ -257,10 +255,8 @@ describe('registration question names', () => {
     expect(enabledQuestions({ registrationQuestions })).toEqual([])
   })
 
-  // Every question renders its label from `registration.questions.<name>`, so a key outside the
-  // CMS set is copy nothing can reach and a missing one is a raw key on screen. Since #198 that
-  // pairing is asserted against the committed snapshot rather than ten hand-maintained bundles,
-  // and it lives with the rest of the key gate — `src/config/translations.test.ts`, which derives
-  // its expectation from `REGISTRATION_QUESTION_NAMES` exactly as this did. SahajCloud pins the
-  // same list on its own side (its `atlas-translations-schema` spec).
+  // Every question renders its label from `registration.questions.<name>`, so a key outside the CMS
+  // set is copy nothing can reach and a missing one is a raw key on screen. The pairing is asserted
+  // with the rest of the key gate (#198): `src/config/translations.test.ts`, off
+  // `REGISTRATION_QUESTION_NAMES`. SahajCloud pins the same list (`atlas-translations-schema`).
 })

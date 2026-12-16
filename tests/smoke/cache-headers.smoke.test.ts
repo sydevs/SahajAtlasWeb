@@ -2,37 +2,16 @@ import { describe, expect, test } from 'vitest'
 
 import { fetchPreviewSettled, skipWithoutPreview } from './_helpers/preview'
 
-// Smoke test: does Cloudflare actually apply the caching rules on the unhashed entry
-// files? (#148)
-//
-// This is a deploy-time fact, and the unit lane cannot reach it in two ways.
-// `public/_headers` is an inert text file in the repo until the platform reads it out
-// of the build output — Workers static assets on the preview and, since #283, on
-// `sahajatlas.com` too. The thing under test is platform behavior, not code this repo
-// wrote.
-//
-// This is also a regression test. The defect it guards against shipped invisibly.
-// `_headers` carried a comment saying `embed.js` "must stay revalidated", but nothing
-// enforced it, so the platform default applied. That default differed by host while Pages
-// served both: `sahajatlas.com` served `max-age=14400`, `*.pages.dev` served `max-age=0`.
-// Every check anyone ran used the second host, so a four-hour staleness window on the
-// production domain went unnoticed. A comment stating an intention is not a mechanism.
-// This test is the mechanism.
-//
-// Four hours matters because these files are unhashed and mutable, and they import
-// content-hashed chunks by name. A browser holding a stale copy requests chunk names
-// the deploy no longer serves. `docs/embedding.md` states the result plainly: those
-// 404 errors kill the widget with no fallback.
+// Does Cloudflare actually apply the caching rules on the unhashed entry files? (#148)
+// `public/_headers` is inert text in the repo until the platform reads it out of the build output
+// — on the preview and, since #283, on `sahajatlas.com` too — so no local gate can reach this.
+// A stale entry file names chunks the deploy no longer serves: `docs/embedding.md` has the rest.
 
 /**
- * The unhashed files at the dist root, each with the type it must serve as. Hosts hardcode the
- * first script, and each names the next.
- *
- * `/release-assets.json` is here because it is the same rule for a second reason: it names the
- * `/assets/*` files this version serves, and the NEXT build reads it off the deploy to decide
- * what to carry forward (`scripts/carry-release-assets.mjs`), so a stale copy would make a
- * release carry the wrong set. Its own `public/_headers` pairing is pinned before a deploy in
- * `scripts/carry-release-assets.test.ts`.
+ * The unhashed files at the dist root, each with the type it must serve as; hosts hardcode the
+ * first script and each names the next. `/release-assets.json` takes the same rule because the
+ * next build reads it off the deploy (`scripts/carry-release-assets.mjs`) to pick what to carry,
+ * so a stale copy carries the wrong set — pinned in `scripts/carry-release-assets.test.ts`.
  */
 const ENTRY_FILES: [string, RegExp][] = [
   ['/auto.js', /javascript|ecmascript/i],
@@ -113,13 +92,10 @@ describe('entry-file caching', () => {
     },
   )
 
-  // #91's actual subject is the self-hosted Raleway woff2, which ships under `/assets/`.
-  // That rule carried CORS explicitly until #279 lifted the header to `/*`, and until this
-  // spec no check ever read CORS on a hashed asset — the specs above read the two entry
-  // files only. A font is served by this same rule, so one asset here covers it.
-  //
-  // The path is discovered from the deploy rather than written down: an asset name is
-  // content-hashed, so a literal would be stale on the next build.
+  // #91's actual subject is the self-hosted woff2, which ships under `/assets/`. That rule carried
+  // CORS explicitly until #279 lifted the header to `/*`, and until this spec no check ever read
+  // CORS on a hashed asset. A font is served by the same rule, so one asset here covers it. The
+  // path is discovered from the deploy: an asset name is content-hashed, so a literal would rot.
   test.skipIf(skipWithoutPreview)('hashed assets are readable cross-origin', async () => {
     const html = await (await fetchPreviewSettled('/')).text()
     const asset = /["'(](\/assets\/[^"')]+)/.exec(html)?.[1]

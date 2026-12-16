@@ -9,12 +9,11 @@ import { headRow, showRows } from './geocoder-list'
 import { controlTheme } from './themes'
 
 /**
- * jsdom, against the installed `@mapbox/search-js-web` build rather than a stand-in: what this
- * module leans on is the listbox's own `handleSuggest` and the rows it draws, and a stand-in
- * would keep passing whatever a release of the library changes. `MapSearch`'s specs stub both.
+ * jsdom, against the installed `@mapbox/search-js-web` build, not a stand-in: this module leans on
+ * the listbox's own `handleSuggest` and the rows it draws, which a stand-in would keep passing.
  *
- * ⚠ The ESM build, by path, as `src/lib/shadow-patches.test.ts` drives it: the one every consumer
- * loads. Resolved from `@mapbox/search-js-react`, which is what declares it.
+ * ⚠ The ESM build, by path, as `src/lib/shadow-patches.test.ts` drives it — resolved from
+ * `@mapbox/search-js-react`, which is what declares it.
  */
 const ESM_BUILD = createRequire(
   createRequire(import.meta.url).resolve('@mapbox/search-js-react'),

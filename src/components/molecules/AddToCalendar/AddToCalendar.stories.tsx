@@ -30,19 +30,15 @@ const oneOff: EventSchedule = {
 }
 
 /**
- * AddToCalendar — one "Add to calendar" button opening a menu of calendar
- * services, offered on the registration confirmation. Apple, Google and both
- * Outlook rows **subscribe** to the class's own feed, so a later change or
- * cancellation reaches the viewer on its own; Yahoo adds the next session
- * alone; the last row downloads a file.
+ * AddToCalendar — one button opening a menu of calendar services, offered on the registration
+ * confirmation. Apple, Google and both Outlook rows **subscribe** to the class's own feed, so a
+ * later change reaches the viewer; Yahoo adds the next session; the last row downloads a file.
  *
- * ⚠ **The feed addresses here are fictional, so no subscribe row can work in
- * Ladle.** They are minted by SahajCloud and carry a signed token. What this
- * story shows is the menu: its order, which rows are anchors, and the one case
- * the unit lane cannot — a class with no address, which drops Apple and Google
- * and keeps the rest. Choose that last row to download and open the file in a real calendar
- * app, which is still the only way to watch the recurrence, the timezone and
- * the cancelled week land correctly.
+ * ⚠ **The feed addresses here are fictional, so no subscribe row can work in Ladle** — SahajCloud
+ * mints them with a signed token. What the story shows is the menu: its order, which rows are
+ * anchors, and the case the unit lane cannot — a class with no address, which drops Apple and
+ * Google. Only the downloaded file, opened in a real calendar app, shows the recurrence, the
+ * timezone and the cancelled week landing correctly.
  */
 export const Default: Story = () => (
   <StoryWrapper>

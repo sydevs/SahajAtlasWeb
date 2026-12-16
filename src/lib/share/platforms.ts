@@ -1,16 +1,12 @@
 // Region-aware share-target ordering.
 //
-// A meditation event is shared globally. A viewer in Russia reaches for VK
-// or Telegram, one in Japan for LINE, one in India for WhatsApp. So the
-// share targets follow the *viewer's* country, instead of showing
-// everyone the same Western five. No npm package ships per-country platform
-// preferences, so this map is hand-maintained: an ISO alpha-2 code to the
-// platforms that country actually uses, most-popular first, seeded from
-// DataReportal's "Digital 2026". `platformsForCountry` falls back to a
-// broad default for any unseeded or unknown code. Only platforms
-// react-share can compose a web-share URL for appear here. Native-only apps
-// (KakaoTalk, WeChat, Zalo, SMS) are reached through the OS share sheet
-// (see `useWebShare`), which is the ultimate per-device filter.
+// A meditation event is shared globally: a viewer in Russia reaches for VK or Telegram, one in
+// Japan for LINE, one in India for WhatsApp, so the targets follow the *viewer's* country instead
+// of showing everyone the same Western five. No npm package ships per-country platform
+// preferences, so this map is hand-maintained — an ISO alpha-2 code to the platforms that country
+// actually uses, most-popular first, seeded from DataReportal's "Digital 2026", with a broad
+// fallback for any unseeded code. Only platforms react-share can compose a web-share URL for
+// appear here; native-only apps (KakaoTalk, WeChat, Zalo, SMS) go through the OS share sheet.
 
 export type PlatformKey =
   | 'whatsapp'

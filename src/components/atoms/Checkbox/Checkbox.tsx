@@ -6,27 +6,12 @@ import { Check } from 'lucide-react'
 
 import { tv, type VariantProps } from '@/styles/tv'
 
-// A two-in-one boolean control. The default `switch` appearance is the brand
-// track/thumb toggle. It is unchanged from the former Switch atom, with
-// `role="switch"`. The `checkbox` appearance is a square box with a check
-// indicator, on the same brand tokens, with `role="checkbox"`. Both share the
-// `color` and `size` variants and an optional trailing label. Both can be
-// controlled or uncontrolled.
-//
-// Disabled is always GREY, never a faded brand colour. Fading the brand fill
-// produced a pale tint that read as "a lighter shade of on", not "you can't
-// touch this". Against a pale brand, it was also hard to tell from the
-// enabled-unchecked track. So a disabled control repaints on the neutral ramp
-// instead: gray-9 when on, gray-5 when off, both off the enabled steps, at FULL
-// opacity. A control you can see but can't use beats one faded to
-// near-invisible. The inert cue moves to the knob or box instead.
-//
-// This reads Radix's own `data-disabled` attribute, not a tv variant. So the
-// override beats the `color` and `isInvalid` fills by CSS
-// SPECIFICITY: one more attribute in the selector. It does not depend on class
-// order or on where a variant sits in the recipe. `isInvalid`'s ring is a
-// different property, so an errored control keeps its ring while it goes grey.
-//
+// Disabled is always GREY, never a faded brand colour: a faded fill read as "a lighter shade
+// of on", and against a pale brand it was hard to tell from the enabled-unchecked track. So a
+// disabled control repaints on the neutral ramp at FULL opacity — gray-9 on, gray-5 off — and
+// the inert cue moves to the knob or box. It keys off Radix's own `data-disabled` rather than
+// a tv variant, so it beats the `color` and `isInvalid` fills by SPECIFICITY, not by class
+// order; `isInvalid`'s ring is a different property, so an errored control keeps its ring.
 // Exported for a switch drawn as a picture inside a control that is already the toggle, where
 // Radix's own `<button>` cannot nest (`FilterMenus`' Online). It sets `data-state` itself.
 export const switchSurface = tv({
@@ -86,11 +71,9 @@ export const switchSurface = tv({
   defaultVariants: { color: 'primary', size: 'md' },
 })
 
-// Disabled follows the toggle's note above: the same neutral ramp off the same
-// `data-disabled` selector. The unchecked box also FILLS, gray-4 over the
-// enabled `bg-background`, while it keeps its border weight. So "off and
-// disabled" reads as a solid inert box, not a fainter copy of the plain
-// unchecked one.
+// Disabled follows the toggle's note above, off the same `data-disabled` selector. The
+// unchecked box also FILLS — gray-4 over the enabled `bg-background`, border weight kept — so
+// "off and disabled" reads as a solid inert box, not a fainter copy of the unchecked one.
 const box = tv({
   slots: {
     // 4px, the one exception to the corner rule (globals.css): at 8px a 16px box reads as a radio.

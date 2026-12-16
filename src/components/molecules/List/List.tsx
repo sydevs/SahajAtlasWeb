@@ -5,17 +5,10 @@ import { ChevronRight } from 'lucide-react'
 import { Link, type LinkProps } from '@/components/atoms/Link'
 import { tv } from '@/styles/tv'
 
-// The list row's chrome and its horizontal gutter live here, not in each
-// card. EventListItem and ListItem used to hand-maintain the same class
-// string, and had already drifted apart: region rows lost their
-// `active:` press state. List's divider inset was a third copy of the
-// gutter, held in sync by a comment. One recipe, one constant. Change the
-// gutter here, and the divider follows.
-//
-// The row's inset is the gutter, but never under 12px: inline, the gutter is 0 so the widget's
-// text lines up with the host's, and a row whose hover reached its text would look cut off. Read
-// where the row is, as `max()` in an arbitrary value: a theme token built on the gutter would
-// resolve where `@theme` declares it, at 24px, whatever the inline box sets.
+// One recipe, one constant for the row's chrome and gutter — hand-kept copies drifted and region
+// rows lost their `active:` press state; change the gutter here and the divider follows. The inset
+// is that gutter but never under 12px: inline the gutter is 0, and a row whose hover reached its
+// text would look cut off. `max()` in an arbitrary value — a theme token resolves at 24px instead.
 
 const listRow = tv({
   slots: {
@@ -79,13 +72,10 @@ export function ListRow(props: ListRowProps) {
   )
 }
 
-// The divider draws here. Cards carry no border of their own, so mixed
-// region and event lists stay uniform. It is a ::before rule on every
-// child `<li>` EXCEPT the first, so it separates cards without trailing
-// after the last. Its inset matches the row's, so
-// the line stops short of the edges, exactly as the per-card border it
-// replaced did, while each card's hover background still bleeds the full
-// width.
+// The divider draws here, so cards carry no border of their own and mixed region and event lists
+// stay uniform: a ::before on every child `<li>` EXCEPT the first separates cards without trailing
+// after the last. Its inset matches the row's, so the line stops short of the edges while each
+// card's hover background still bleeds the full width.
 const DIVIDER =
   "[&>*+*]:relative [&>*+*]:before:absolute [&>*+*]:before:inset-x-[max(var(--spacing-gutter),12px)] [&>*+*]:before:top-0 [&>*+*]:before:border-t [&>*+*]:before:border-divider [&>*+*]:before:content-['']"
 
@@ -93,18 +83,15 @@ export type ListProps = {
   children: ReactNode
 }
 
-// A scrollable list wrapper. The surrounding drawer body is the actual
-// scroll container, so this is a plain styled `<ul>`.
+// A scrollable list wrapper. The surrounding drawer body is the actual scroll container, so this
+// is a plain styled `<ul>`.
 //
-// The list-none, m-0, and p-0 resets deliberately duplicate preflight.
-// They were defence against a host typography rule on bare `ul` or `li`,
-// such as `li { list-style: disc }`; a host selector cannot match inside
-// the embed's shadow root (#236), and the two boundary-less builds have
-// no host page, so that hazard is unreachable. What they still buy is
-// independence from preflight, which resets `ol, ul, menu` and not `li`:
-// the suppression is stated at class level, where it out-specifies any
-// element rule a third-party sheet we `@import` carries, and
-// `[&>li]:list-none` states it on the `<li>` instead of inheriting it.
+// The `list-none`, `m-0` and `p-0` resets deliberately duplicate preflight. The host-typography
+// hazard they were defence against is unreachable — a host selector cannot match inside the
+// embed's shadow root (#236), and the boundary-less builds have no host page. What they still buy
+// is independence from preflight, which resets `ol, ul, menu` and not `li`: stated at class level
+// they out-specify any element rule a third-party sheet we `@import` carries, and
+// `[&>li]:list-none` states it on the `<li>` rather than inheriting it.
 export function List({ children }: ListProps) {
   return (
     <ul

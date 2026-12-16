@@ -70,13 +70,10 @@ const inputType = (blockType: ReportFormField['blockType']) =>
   blockType === 'email' ? 'email' : blockType === 'number' ? 'number' : 'text'
 
 /**
- * Our own words for the two blocks this form has words for.
- *
- * The form-builder's `label` is optional, so a field authored without one would otherwise show
- * its machine name. Where the operator authored nothing, the widget supplies the whole set —
- * label, placeholder, and for an optional address the reply caveat. Where they authored a label,
- * the field is theirs and none of this applies: a placeholder of ours under a question of theirs
- * would describe a different question.
+ * Our own words for the two blocks this form has words for. The form-builder's `label` is optional,
+ * so a field authored without one would otherwise show its machine name, and the widget supplies
+ * the whole set — label, placeholder, and for an optional address the reply caveat. Where they
+ * authored a label the field is theirs: a placeholder of ours would describe a different question.
  */
 type FieldCopy = { label: TranslationKey; placeholder: TranslationKey; help?: TranslationKey }
 
@@ -100,10 +97,9 @@ const ownCopy = (field: ReportFormField) =>
 /**
  * The sentence under a failed field, where one exists.
  *
- * Only the two blocks with copy of their own get one. Everything else is a required field the
- * viewer has not filled in yet, which keeps Send disabled and is already marked on the label —
- * inventing English for it here would go untranslated, since every string the widget shows is
- * CMS-owned.
+ * Only the two blocks with copy of their own get one. Everything else is a required field not yet
+ * filled in, which keeps Send disabled and is already marked on the label — inventing English here
+ * would go untranslated, since every string the widget shows is CMS-owned.
  */
 const errorCopy = (field: ReportFormField, error: FieldError | undefined, t: TFunction) => {
   if (!error) return undefined
@@ -127,16 +123,10 @@ type AuthoredFieldProps = {
 }
 
 /**
- * One authored block.
- *
- * `select` and `checkbox` go through `Controller` because neither is a native input RHF can
- * `register`. Everything else is a text control, `country` and `state` included: the widget has
- * no authored option list for either, and the answer travels as a string whichever control
- * collects it. The control is a `switch` over the union rather than a chain of guards, so a
- * block type added to the schema cannot render a labelled field with nothing inside it.
- *
- * Memoized because the form validates on every keystroke. Without it, each keystroke re-renders
- * every field and re-walks each prose block's Lexical tree.
+ * One authored block. `select` and `checkbox` go through `Controller` because neither is a native
+ * input RHF can `register`; everything else is a text control, `country` and `state` included. A
+ * `switch` over the union rather than a chain of guards, so a block type added to the schema cannot
+ * render a labelled field with nothing inside it. Memoized: the form validates on every keystroke.
  */
 const AuthoredField = memo(function AuthoredField({
   field,
@@ -249,22 +239,16 @@ const AuthoredField = memo(function AuthoredField({
 })
 
 /**
- * This is the report-issue form (issues #79, #103 and #216): the questions an
- * operator authored on SahajCloud, over the auto-attached `context` the viewer
- * never types, behind a Turnstile challenge.
+ * The report-issue form (issues #79, #103 and #216): the questions an operator authored on
+ * SahajCloud, over the auto-attached `context` the viewer never types, behind a Turnstile challenge.
  *
- * Submit POSTs a `contact` row NAMING that form to SahajCloud's shared
- * `/api/user-submissions` (sydevs/SahajCloud#695, #813), which verifies the
- * token, screens for spam, and hands the message to a delivery job that
- * resolves the form's own recipient. **The thank-you screen is derived
- * from the mutation's own success and nothing else.** It used to be set
- * beside a `window.alert`, so every report "sent" successfully and none of
- * them went anywhere. This form is reached BECAUSE something already
- * failed, often the network, so its failure state has to be the honest one.
+ * Submit POSTs a `contact` row NAMING that form to SahajCloud's shared `/api/user-submissions`
+ * (sydevs/SahajCloud#695, #813), which verifies the token, screens for spam and hands the message
+ * to a delivery job. **The thank-you screen is derived from the mutation's own success and nothing
+ * else**: it was once set beside a `window.alert`, so every report "sent" and none went anywhere.
+ * This form is reached BECAUSE something already failed, so its failure state must be the honest one.
  *
- * The modal unmounts its content on close, so this remounts fresh on each
- * reopen. The captcha is also removed with it, so a reopened form always
- * gets a new challenge.
+ * The modal unmounts its content on close, so a reopened form remounts fresh, with a new challenge.
  */
 export function ReportIssueForm({
   form,
@@ -297,25 +281,17 @@ export function ReportIssueForm({
 
   const mutation = useMutation({
     mutationFn: api.sendReport,
-    // A Turnstile token is single-use, and the write-guard redeems it
-    // during verification — BEFORE the collection accepts the row. So
-    // after any later failure, the token is already spent, and
-    // re-submitting it would be refused as a replay for as long as the
-    // form stays open. This resets on every failure, not just the 403. The
-    // one case where the token survives is a request that never reached
-    // the server, where a fresh challenge costs nothing.
+    // A Turnstile token is single-use, and the write-guard redeems it during verification — BEFORE
+    // the collection accepts the row. So after any later failure the token is spent, and
+    // re-submitting it would be refused as a replay while the form stays open. Hence a reset on
+    // every failure, not just the 403; a request that never reached the server loses nothing by it.
     onError: resetCaptcha,
   })
 
-  // Nothing else may set this. `mutation.isSuccess` means a resolved,
-  // zod-parsed create envelope — the message is stored and queued.
-  //
-  // ⚠ It no longer means DELIVERED, and that is a real narrowing (#171).
-  // The old endpoint sent the email inline and answered 502 rather than a
-  // false 200, so a resolved promise meant the team had it. Delivery is
-  // now a background job minutes later. A send that fails surfaces to
-  // SahajCloud admins as a `failed` row — the sender cannot be told. So
-  // the thank-you copy promises receipt, not arrival.
+  // Nothing else may set this: `mutation.isSuccess` means a resolved, zod-parsed create envelope.
+  // ⚠ It no longer means DELIVERED, and that is a real narrowing (#171). Delivery is a background
+  // job minutes later, and a send that fails surfaces to SahajCloud admins as a `failed` row, never
+  // to the sender — so the thank-you copy promises receipt, not arrival.
   const submitted = initialSubmitted || mutation.isSuccess
 
   const {
@@ -392,14 +368,10 @@ export function ReportIssueForm({
     >
       <ModalBody>
         <div className="flex flex-col gap-4 py-2">
-          {/* `announceError={false}` on every field, because this form is
-              the shape FormField's default is wrong for (issue #102). It
-              validates on every keystroke (`mode: 'onChange'` above), and
-              it gates Send on `isValid`. So there is no failed submit to
-              announce — only an assertive interruption on the first
-              character typed. The errors stay wired to each control through
-              `aria-describedby`, so a reader standing on the field is told
-              what is wrong with it. */}
+          {/* `announceError={false}` on every field, because this form is the shape FormField's
+              default is wrong for (issue #102): it validates on every keystroke and gates Send on
+              `isValid`, so there is no failed submit to announce — only an assertive interruption
+              on the first character typed. `aria-describedby` still wires each error to its field. */}
           {fields.map((field, index) => (
             <AuthoredField
               key={index}
@@ -435,12 +407,10 @@ export function ReportIssueForm({
             </Alert>
           )}
 
-          {/* A failed submit is the one thing here worth interrupting a screen
-              reader for. This is unlike the field errors above
-              (`announceError={false}`), which fire per keystroke on a
-              form that gates its own submit. The typed message stays in
-              the fields behind this, so the retry costs nothing to
-              compose. */}
+          {/* A failed submit is the one thing here worth interrupting a screen reader for, unlike
+              the field errors above (`announceError={false}`), which fire per keystroke on a form
+              that gates its own submit. The typed message stays in the fields behind this, so the
+              retry costs nothing to compose. */}
           {failed && (
             <Alert align="start" color="danger" description={failureMessage} role="alert" />
           )}

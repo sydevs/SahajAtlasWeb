@@ -3,21 +3,10 @@ import { initReactI18next } from 'react-i18next'
 
 import { bootResources, i18nSharedOptions } from '@/config/i18n-options'
 
-// A self-contained i18next instance for Ladle.
-//
-// Stories read the key declaration's own English (`src/config/translations/`). Ladle talks to no
-// API, and since #198 the app's own strings come from one — so this file is the one place a
-// story's copy can come from, and it is the same text the widget boots with.
-//
-// It carries English only, on purpose. The offered languages come from
-// `sy-atlas-config.availableLocales` at runtime (`hooks/use-available-locales.ts`), and Ladle's
-// fixture offers English alone, so a story renders the one language it can actually resolve.
-//
-// Stories render this instance through <I18nextProvider> (see components.tsx). Both
-// `useTranslation()` and `useLocale()` read from it, so story text resolves offline.
-//
-// The namespace and the Ruby-style %{...} delimiters come from the shared options
-// (src/config/i18n-options.ts). This keeps them in step with the app.
+// A self-contained i18next instance for Ladle: it talks to no API, and since #198 the app's own
+// strings come from one, so this is the one place a story's copy can come from — the key
+// declaration's own English, the text the widget boots with, read via `.ladle/components.tsx`.
+// English only: the offered languages come from `hooks/use-available-locales.ts` at runtime.
 const storyI18n = i18n.createInstance()
 
 storyI18n.use(initReactI18next).init({

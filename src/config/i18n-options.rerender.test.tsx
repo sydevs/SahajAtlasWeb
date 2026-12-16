@@ -8,12 +8,10 @@ import { describe, expect, it } from 'vitest'
 import { i18nSharedOptions } from './i18n-options'
 
 /**
- * jsdom, because the subject is a re-render: `applyLocale` ADDS a locale's bundle after init,
- * with no language change, and a component already on screen has to pick it up.
- *
- * ⚠ The instance here is built the way `.ladle/i18n.ts` builds Ladle's, from the shared options
- * alone. react-i18next 18 reads its `react` options off each instance, so an option set only in
- * `config/i18n.ts` reaches the app and silently skips every story.
+ * jsdom, because the subject is a re-render: `applyLocale` ADDS a locale's bundle after init and a
+ * component already on screen has to pick it up. ⚠ The instance is built from the shared options
+ * alone, the way `.ladle/i18n.ts` builds Ladle's — react-i18next 18 reads `react` options per
+ * instance, so one set only in `config/i18n.ts` would silently skip every story.
  */
 function Greeting() {
   const { t } = useTranslation()

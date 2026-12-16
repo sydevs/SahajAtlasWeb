@@ -10,25 +10,22 @@ import { sourceFiles } from '@/test-support/source-tree'
 
 // The rule this enforces is in `docs/rules/data-layer.md` ("SahajCloud query rules"): a client read
 // sends an explicit `limit` and `page` and walks the rest with `readAllPages`. #253 converted the
-// three wholesale reads and pinned what each one sends in `fetch.test.ts`. Those assertions say
-// nothing about the next read somebody adds, and the failure mode is the quietest one in the rule:
-// an ABSENT `limit` is not a refusal — Payload defaults it to 10, so the read returns ten rows
-// while lint, typecheck and the unit lane all stay green.
-//
+// three wholesale reads, and the failure mode it leaves is the quietest in the rule — an ABSENT
+// `limit` is no refusal: Payload defaults it to 10, so ten rows come back with every gate green.
+
 // Precedent for the shape: `lib/shape/href.test.ts`'s "JSX anchor inventory" and
-// `components/atoms/Icons/Icons.usage.test.tsx`.
-//
-// It is parsed, not grepped, for the reason `href.test.ts:156` records: a regex over raw text has
-// to strip comments first, and every cheap way of doing that has a false pass in it. Commenting
-// out a `limit` is exactly the edit this has to catch.
-//
+// `components/atoms/Icons/Icons.usage.test.tsx`. It is parsed, not grepped: a regex over raw text
+// has to strip comments first, and every cheap way of that has a false pass in it — commenting out
+// a `limit` is exactly the edit this has to catch.
+
 // Known blind spots, since a guard that oversells itself is worse than none. A read is seen only
 // where the SDK or `requestJson` is reached through a static default or named import of
-// `config/api/client`: a namespace import would hide one, so the last spec below fails on one
-// rather than leaving this note to carry it, but a re-export under another name or a dynamic
-// import is still invisible. `limit` resolves through one import hop to a module-level numeric
-// literal, so a computed one reads as unresolvable, which fails rather than passes. Nothing here
-// checks `select` or `populate`; those are their own clause of the same rule.
+// `config/api/client`: a re-export under another name or a dynamic import is still invisible, and
+// the last spec below fails on a namespace import rather than leaving this note to carry it.
+
+// `limit` resolves through one import hop to a module-level numeric literal, so a computed one
+// reads as unresolvable, which fails rather than passes. Nothing here checks `select` or
+// `populate`; those are their own clause of the same rule.
 
 const CLIENT_MODULE = 'config/api/client'
 const PAGINATE_MODULE = 'config/api/paginate'
@@ -358,12 +355,10 @@ const finds = reads.filter((read) => read.kind === 'find')
 const customReads = reads.filter((read) => read.kind === 'request' && !read.hasBody)
 
 /**
- * Every claim the rule makes about one list read, as a list of violations.
- *
- * `limit` and `page` are the ticket's criteria. The `readAllPages` and `walkSort` checks are the
- * stronger claim the rule actually makes, and both are visible from this one call expression:
- * a read sending `limit: 2000, page: 1` and never walking truncates silently above 2000 rows, and
- * a walk sorted by a non-unique key repeats and drops rows at every page boundary.
+ * Every claim the rule makes about one list read, as a list of violations. The `readAllPages` and
+ * `walkSort` checks go beyond `limit` and `page`, and all four are visible from this one call
+ * expression: `limit: 2000, page: 1` without a walk truncates silently above 2000 rows, and a walk
+ * sorted by a non-unique key repeats and drops rows at every page boundary.
  */
 const violationsOf = (read: Read): string[] => {
   const problems: string[] = []

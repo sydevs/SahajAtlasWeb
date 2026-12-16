@@ -3,12 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { readSource, readSourceWithoutComments, sourceFiles, stripComments } from './source-tree'
 
 /**
- * Eleven specs inventory `src/` through this one walk, and most of them assert that a list of call
- * sites is CLOSED. A scope that quietly stopped matching would make every one of them pass by
- * vacuum, so each option is asserted to bite in both directions — the default leaves a named
- * file out, and the opt-in brings that same file back.
- *
- * ⚠ These are the walk's own properties. What each spec's scope has to BE stays at that spec.
+ * Eleven specs inventory `src/` through this one walk, and most assert that a list of call sites
+ * is CLOSED. A scope that quietly stopped matching would make every one of them pass by vacuum, so
+ * each option is asserted to bite both ways — the default leaves a named file out, and the opt-in
+ * brings it back. ⚠ These are the walk's own properties; what each spec's scope must BE stays there.
  */
 describe('the shared src/ walk', () => {
   it('finds the tree, relative and `/`-joined', () => {
@@ -62,15 +60,10 @@ describe('the comment strip two closed-list specs read through', () => {
 })
 
 /**
- * ⚠ The gate is the `node:fs` import, not "test-only code under `src/`". `src/mocks/` is
- * browser-safe data that `src/views/story-harness.tsx` imports on purpose, so nothing here
- * reaches it. `test-support/` walks the filesystem, and the bundler and `pnpm size` are both
- * blind to who imports it: an app module pulling the walk in would ship a directory walk to
- * every host page, and no other gate would say so. `Widget.standalone.test.ts`'s graph walk
- * cannot — `resolveModule` returns null for a bare `node:` specifier by design.
- *
- * `eslint.config.js` bans a SECOND walk. This is the other direction: who may import the one
- * there is. Stories are in scope because a story ships to the Ladle build.
+ * ⚠ The gate is the `node:fs` import, not "test-only code under `src/`": `src/mocks/` is
+ * browser-safe data that `src/views/story-harness.tsx` imports on purpose. An app module — or a
+ * story, which ships to the Ladle build — pulling the walk in would ship a directory walk to every
+ * host page, and nothing else would say so; `eslint.config.js` bans a second walk, never an import.
  */
 describe('nothing outside `test-support/` imports the test support', () => {
   it('has no importer among the app modules or the stories', () => {

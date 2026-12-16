@@ -58,34 +58,15 @@ const emptied = (region: Region): Region => ({
 })
 
 /**
- * RegionView — the drawer screen for a region at any level. "Country" is a large parent
- * whose events all sit under its child regions; it is the visitor's own country, so its search
- * carries no location line, which "Another country" shows. "City" lists only its own events, with
- * online ones inline. "City with Centers" is a city whose children are SY Centers (venues),
- * led by an "Online classes" roll-up. "Region" is a state. A country's or state's page outlines
- * the place on the map, fades the rest, and fits the camera to its land.
+ * RegionView — the drawer screen for a region at any level. "Country" is a large parent whose events
+ * sit under its child regions, and is the visitor's own, so its search carries no location line,
+ * which "Another country" shows. "City" lists only its own events, online ones inline; "City with
+ * Centers" leads with an "Online classes" roll-up over SY Center venues; "Region" is a state.
  *
- * **The two axes multiply, and both fall out of the example.** `Empty` empties whichever
- * region is selected. It is a state of a region, not a region of its own, so the header still
- * names the place the reader chose, and every example can appear barren. Each case also
- * renders at its own `region.path`, so "Not found · place" shows what that URL can offer,
- * with nothing configured per fallback:
- *
- *  - **City** (`/united-kingdom/cambridgeshire/cambridge`) → the ladder drops the failing
- *    terminal and finds **Cambridgeshire** in the region tree: the under-a-region variant.
- *  - **City with Centers** (`…/greater-london/london`) → **Greater London**, the same rung
- *    one level up.
- *  - **Country** (`/united-kingdom`) → nothing sits above it, so the ladder falls past rung 1
- *    to the cached IP guess: **"See classes near Cambridge"**. That IS the top-level variant.
- *    The bare "Browse all countries" floor only appears when even the guess is absent
- *    (Molecules › Fallbacks shows it).
- *
- * `Empty · filtered` is `Empty` with two days filtered, so the list says "No classes match your filters"
- * and offers the one removal that brings classes back, then Clear filters, as links.
- *
- * `Empty` and the not-found cases render the very same `FallbackPanel`, one policy row apart —
- * which is the point. A barren region gets the same way out as a URL that never existed
- * (issue #89). Put them side by side, and the only difference should be the sentence.
+ * `Empty` empties whichever region is selected — a state of a region, not a region of its own — and
+ * `Empty · filtered` adds two filtered days. Each case renders at its own `region.path`, so "Not
+ * found · place" drops the failing terminal and offers the parent region by name, or, above the top
+ * rung, the cached IP guess. `Empty` and not-found render one `FallbackPanel`, a row apart (#89).
  */
 export const Default: Story<{ example: ExampleKey; state: StoryFallbackArg }> = ({
   example,

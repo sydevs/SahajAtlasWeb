@@ -1,57 +1,15 @@
 #!/usr/bin/env node
 /**
- * A post-build gate. It proves `postcss-scope-widget.mjs` reached every
- * rule this repo ships (#91).
+ * A post-build gate. It proves `postcss-scope-widget.mjs` reached every rule this repo ships
+ * (#91). `src/components/AGENTS.md` owns why the pass exists at all.
  *
- * The EMBED's sheet is behind a shadow boundary since #236, so it cannot
- * reach a host page. The standalone shell and Ladle have no boundary, and
- * both put the same sheet on `<html class="sy-atlas">` — the document
- * root, so `:where(.sy-atlas) :is(main)` matches exactly what `main`
- * matched. The prefix confines nothing in either build, and the page it
- * would be confining the sheet from is our own.
+ * It reads the CSS back out of `dist/**\/*.js` — there are no separate .css assets, since the
+ * injector inlines each stylesheet as a JS string literal. Checks 1 to 4 ask whether a rule can
+ * reach a host page; checks 5 and 6 the other direction, whether what we ship resolves at all.
  *
- * What survives the boundary is the collapse, and it is load-bearing:
- * `postcss-scope-widget.mjs` maps `:root`, `html`, `body` and `:host`,
- * and the theme classes, onto `.sy-atlas`. Inside the shadow root there
- * is no `html` element to match, so without that rewrite nothing defines
- * the theme tokens or the palette, and Preflight's own `html`/`body`
- * rules never land. The pass is functional, not defensive — do not
- * retire it on the strength of the boundary. This gate reads the result
- * back out of the emitted bytes rather than trusting the pass.
- *
- * This script reads the CSS back out of `dist/**\/*.js`. There are no
- * separate .css assets — the injector inlines each stylesheet as a JS
- * string literal. The script checks six things:
- *
- *   1. every top-level selector is scoped to the widget class,
- *   2. every `@keyframes` name carries the widget namespace — keyframe
- *      names are document-global, and the last definition wins, so a bare
- *      `fadeIn` would hijack a host page's animation — and some declaration
- *      names it, or the animation it was renamed from never runs,
- *   3. no request to a third-party font CDN survives (a Raleway `@import`
- *      once disclosed every visitor's IP address to Google — LG München I
- *      3 O 17493/20),
- *   4. no `rem` length ships in any sheet — a `rem`
- *      resolves against the HOST's root font size, so the reverse
- *      direction leaks too: `html { font-size: 62.5% }` shrank the side
- *      panel to 220px while the map still padded for 352 (#238),
- *   5. every fallbackless `var()` names a property this build declares —
- *      an undeclared one voids its whole declaration at computed-value
- *      time, which for an INHERITED property hands the HOST page the
- *      value (#262),
- *   6. every `@property` rule is one `src/styles/sheet.ts` can lift onto
- *      the document — inside the shadow root the engine ignores it, and
- *      Tailwind's borders and shadows compute to `none` without it.
- *
- * Checks 1 to 4 ask whether a rule can reach a host page. Checks 5 and 6 ask
- * the other direction: whether what we ship resolves at all.
- *
- * `pnpm build` runs this gate, so both CI and the Cloudflare Workers build
- * enforce it.
- *
- * Every check is a function of the emitted text, because each one's failure
- * mode is to stop firing, which a build with nothing to find cannot show.
- * `assert-css-scoped.test.ts` hands each a sheet built to fail it.
+ * Every check is a function of the emitted text, because each one's failure mode is to stop
+ * firing, which a build with nothing to find cannot show. `assert-css-scoped.test.ts` hands each
+ * a sheet built to fail it.
  */
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -63,13 +21,10 @@ import postcss from 'postcss'
 import { WIDGET_SCOPE, assertScoped } from './postcss-scope-widget.mjs'
 
 /**
- * What marks one CSS injection site in a built chunk.
- *
- * ⚠ **Not the sink key.** `src/styles/sheet.ts` names the key too, as the READER, so a
- * chunk carrying that module counts one site more than it has. This is the dev-id lookup
- * inside the stringified sink in `vite.config.ts`, which nothing else in the app contains
- * — so it appears exactly once per site. `src/styles/sheet.test.ts` pins it against that
- * file.
+ * What marks one CSS injection site in a built chunk: the dev-id lookup inside the stringified
+ * sink in `vite.config.ts`, which nothing else in the app contains, so it appears exactly once per
+ * site. ⚠ **Not the sink key** — `src/styles/sheet.ts` names that too, as the READER, so a chunk
+ * carrying that module would count one site more than it has. `sheet.test.ts` pins it.
  */
 const INJECTION_MARKER = 'data-vite-dev-id'
 
@@ -78,26 +33,22 @@ const INJECTION_MARKER = 'data-vite-dev-id'
 // never depends on where someone runs it from.
 const DIST = join(dirname(fileURLToPath(import.meta.url)), '../dist')
 
-// Origins the widget must never request a font from. Self-hosting the
-// font removed both origins. A re-added `@import` would silently bring
-// back the GDPR exposure, and the two CSP origins the README no longer
-// asks hosts to allow.
+// Origins the widget must never request a font from. A re-added `@import` would silently bring
+// back the GDPR exposure a Raleway `@import` once caused — every visitor's IP address disclosed
+// to Google, LG München I 3 O 17493/20 — and the two CSP origins hosts no longer have to allow.
 const FORBIDDEN_ORIGINS = ['fonts.googleapis.com', 'fonts.gstatic.com']
 
 /**
  * Pulls out every stylesheet the injector embedded.
  *
- * ⚠ **There is no `<style>` tag to scan for any more (#236).** The widget renders in a
- * shadow root, which a document stylesheet cannot reach into, so the build hands each
- * chunk's CSS to the sink in `src/styles/sheet.ts` instead of appending a tag. The CSS is
- * now the first argument of that sink call: `vite.config.ts` passes a JSON string, which
- * the minifier re-quotes as a template literal.
+ * ⚠ **There is no `<style>` tag to scan for any more (#236).** The widget renders in a shadow
+ * root, so the build hands each chunk's CSS to the sink in `src/styles/sheet.ts` instead of
+ * appending a tag. The CSS is the first argument of that call: `vite.config.ts` passes a JSON
+ * string, which the minifier re-quotes as a template literal.
  *
- * So the scan anchors on `INJECTION_MARKER` — one occurrence per injection site, inside
- * the stringified sink — and takes the template literal opening the call that follows it.
- * Deliberately narrow, exactly as the `createTextNode` version was: if the shape ever
- * changes again this finds nothing, and finding nothing fails the gate below rather than
- * passing on an empty set.
+ * So the scan anchors on `INJECTION_MARKER` and takes the template literal opening the call that
+ * follows it. Deliberately narrow: if the shape ever changes again this finds nothing, and
+ * finding nothing fails the gate below rather than passing on an empty set.
  *
  * @param {string} source
  * @returns {string[]}
@@ -142,22 +93,16 @@ export function extractInjectedCss(source) {
   return found
 }
 
-// A stylesheet can reach the host document without being scoped by
-// selector. `@font-face` carries no selector, so the scoping pass cannot
-// touch it, and `assertScoped` cannot see it. But the font-family name is
-// document-global, and the last definition wins — the same property that
-// made a bare `@keyframes` a leak. Our own font family is namespaced, and
-// allowed through by name, so the exemption stays visible instead of silent.
+// `@font-face` carries no selector, so the scoping pass cannot touch it and `assertScoped` cannot
+// see it — but a font-family name is document-global and the last definition wins, the same
+// property that made a bare `@keyframes` a leak. Ours is namespaced and allowed through by name,
+// so the exemption stays visible instead of silent.
 const ALLOWED_FONT_FAMILIES = new Set(['Atlas Rethink Sans'])
 
-// `@property` is the third document-global namespace, beside `@keyframes`
-// and `@font-face`, and it arrived with Tailwind 4: the utilities compose
-// through registered `--tw-*` custom properties. Registering a name in the
-// host document imposes `inherits: false` and a typed initial value on it
-// there, so a host page using the same name gets our semantics. Unlike a
-// keyframe, these cannot be namespaced — Tailwind writes the `var()` refs
-// itself. So the prefix is allowed by name, the way our font family
-// is, and anything else fails loudly rather than shipping unnoticed.
+// `@property` is the third document-global namespace, beside `@keyframes` and `@font-face`, and
+// it arrived with Tailwind 4. Registering a name in the host document imposes `inherits: false`
+// and a typed initial value on it there. These cannot be namespaced — Tailwind writes the `var()`
+// refs itself — so the prefix is allowed by name, as our font family is, and anything else fails.
 const ALLOWED_PROPERTY = /^--tw-[a-z0-9-]+$/
 
 // ⚠ A copy of `PROPERTY_RULE` in `src/styles/sheet.ts`, which lifts these rules out of the
@@ -165,16 +110,16 @@ const ALLOWED_PROPERTY = /^--tw-[a-z0-9-]+$/
 // two copies equal. A registration this misses is one the document never gets.
 const PROPERTY_RULE = /@property\s+--[\w-]+\s*\{[^}]*\}/g
 
-// Declarations only: a media query's `rem` is the browser's initial font
-// size, which no stylesheet can change. A sign is allowed, an identifier
-// (`--x-2rem`) is not.
+// Declarations only: a media query's `rem` is the browser's initial font size, which no stylesheet
+// can change. A sign is allowed, an identifier (`--x-2rem`) is not. A shipped `rem` resolves
+// against the HOST's root font size — `html { font-size: 62.5% }` shrank the side panel to 220px
+// while the map still padded for 352 (#238).
 const REM_LENGTH = /(?<![\w.-])-?(?:\d*\.)?\d+rem\b/i
 
-// A `var()` can legitimately name a property no stylesheet declares, when a
-// pinned library's own JavaScript sets it on the element at runtime. Each
-// prefix below belongs to one such library, allowed by name so the exemption
-// stays visible instead of silent — the rule `ALLOWED_FONT_FAMILIES` and
-// `ALLOWED_PROPERTY` already follow.
+// A `var()` can legitimately name a property no stylesheet declares, when a pinned library's own
+// JavaScript sets it on the element at runtime. Each prefix below belongs to one such library,
+// allowed by name so the exemption stays visible instead of silent, as `ALLOWED_FONT_FAMILIES`
+// and `ALLOWED_PROPERTY` are.
 const RUNTIME_SET_PROPERTY = new RegExp(
   [
     '^--radix-', // Radix UI — trigger width, measured when the surface opens
@@ -187,17 +132,14 @@ const BARE_VAR = /var\(\s*(--[\w-]+)\s*\)/g
 /**
  * What a sheet declares, and every fallbackless `var()` it references (#262).
  *
- * ⚠ **This reads the emitted sheet, and no source gate can replace it.** Tailwind 4
- * tree-shakes `@theme`, so a token `globals.css` declares ships only while some
- * utility still retains it — `--color-foreground` only because `text-foreground`
- * has a call site.
+ * ⚠ **This reads the emitted sheet, and no source gate can replace it** — Tailwind 4 tree-shakes
+ * `@theme`, so a token `globals.css` declares ships only while some utility still retains it.
  *
- * Deliberately permissive about WHERE a declaration sits, and the caller pools
- * these across the build for the same reason: a custom property resolves per
- * ELEMENT, and every injected sheet styles the same `.sy-atlas` subtree. A token
- * supplied only inside an `@media`, or only once a lazy chunk has loaded, is a
- * subtler defect than this gate is for, and a false positive here blocks every
- * build.
+ * Deliberately permissive about WHERE a declaration sits, and the caller pools these across the
+ * build for the same reason: a custom property resolves per ELEMENT, and every injected sheet
+ * styles the same `.sy-atlas` subtree. A token supplied only inside an `@media`, or only once a
+ * lazy chunk has loaded, is a subtler defect than this gate is for, and a false positive here
+ * blocks every build.
  *
  * @param {import('postcss').Root} root
  */
@@ -482,11 +424,10 @@ export function auditBuild(files, read, fail) {
   const remByCss = new Map()
   const injections = []
 
-  // The injector emits one copy of the same stylesheet per build entry, so
-  // the shared App chunk carries it twice. Checking an already-checked sheet
-  // again adds no coverage, and it doubles the parse time of a roughly
-  // 150 KB string. The `sheets` counter still counts every copy — it only
-  // needs to answer one question: did this gate find any CSS at all?
+  // The injector emits one copy of the same stylesheet per build entry, so the shared App chunk
+  // carries it twice, and re-parsing a roughly 150 KB string adds no coverage. The `sheets`
+  // counter still counts every copy — it only has to answer whether this gate found any CSS at
+  // all.
   const checked = new Set()
 
   // A .css asset in the build output means the injector failed to inline

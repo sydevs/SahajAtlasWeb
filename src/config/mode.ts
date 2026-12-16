@@ -1,39 +1,37 @@
 import { createContext, useContext } from 'react'
 
-// These are the runtime axes the widget renders under. See issue #30.
+// `useShareUrl` reads `useHrefFor` (`config/routing.tsx`), not `linkable` (#154): it resolves the
+// EVENT's route rather than whatever drawer the sharer stood in, and `createHref` returns an
+// absolute host-origin URL, which fixed the middle-click 404 of #92 and #142. The residue: in
+// memory mode an in-widget href still resolves against the host origin.
+
+// The runtime axes the widget renders under. See issue #30.
+// `useShareUrl` does NOT read `standalone`: whether a host's route URL outranks the canonical is
+// `canonicalViable`, what the loader measured (`config/embed.ts`).
 //
-//  - `standalone`: this is the standalone SPA build, BrowserRouter and `main.tsx`, versus the
-//    embedded `<sahaj-atlas>` element, which uses query routing.
-//    Canonical and `og:url` tags appear only in the standalone build. The widget's hash URLs are not canonical.
-//    `useShareUrl` does NOT read it: whether a host's route URL outranks the canonical is `canonicalViable`, what the loader measured (`config/embed.ts`).
-//    NOT every crawler directive the app emits gates on this flag.
-//    The `noindex` directive from issue #106 ships from `index.html`, which the embed never serves,
-//    and from `public/_headers`, which governs our OWN URLs, `embed.js` and its assets, but never a host page's document.
-//    Both gate by construction, not at runtime, so this flag is not the whole answer to "what do we tell crawlers."
-//  - `hasMap`: this is whether a Mapbox canvas renders. It defaults to true.
-//    `map=false` omits the whole map subtree, and the `MapController` becomes a no-op.
-//  - `linkable`: this is whether the route on screen can be handed to somebody else.
-//    It is true for the standalone build, where the route is the pathname, and for embedded query or path routing, where it is `?atlas=` on the host's own URL.
-//    It is false in memory mode.
-//    `mountDecision`, in `lib/shape/routing.ts`, makes that call ONCE at mount, and `Widget.tsx` passes its answer down.
-//    Nothing may re-derive it from `window.location`. A second reading is how the two drift. See issue #115.
-//    This defaults to TRUE, so a component that never heard of this axis behaves as it always has.
-//
-//    **This flag is no longer for two things it used to warn about. See #154.**
-//    `useShareUrl` no longer reads `linkable`.
-//    It asks `useHrefFor`, in `config/routing.tsx`, instead.
-//    A resolver that is `undefined` answers the same question, and it also resolves the EVENT's route, rather than whatever drawer the sharer was standing in.
-//    The `Link` atom's hrefs are now correct everywhere the route is in a URL, because `createHref` returns an absolute host-origin URL.
-//    That fixes the middle-click 404 that #92 recorded and #142 left open.
-//    What remains is the honest residue: in memory mode, an in-widget href still resolves against the host origin.
-//
-// Live preview, issue #40, is NOT a mode axis.
-// It is boot session-state, only ever in the standalone build's iframe, never the web component.
-// It lives in the `config/live-preview/protocol.ts` singleton, and code reads it directly where needed.
-// ⚠ Keep it off this type. An axis here is a prop every entry passes, and `Widget.tsx` would then be passing one — which is the shape of the mistake `Widget.standalone.test.ts` exists to prevent.
+// Live preview, issue #40, is NOT an axis: it is boot session-state, only ever in the standalone
+// build's iframe, held in the `config/live-preview/protocol.ts` singleton and read directly where
+// needed. ⚠ Keep it off this type — an axis here is a prop every entry passes, and `Widget.tsx`
+// would then be passing one, the shape of the mistake `Widget.standalone.test.ts` prevents.
 export type WidgetMode = {
+  /**
+   * The standalone SPA build (BrowserRouter, `main.tsx`) versus the embedded `<sahaj-atlas>`
+   * element, which uses query routing; canonical and `og:url` tags appear only here. NOT every
+   * crawler directive gates on it — `noindex` (issue #106) ships by construction from `index.html`
+   * and from `public/_headers`, neither of which ever governs a host page's document.
+   */
   standalone: boolean
+  /**
+   * Whether a Mapbox canvas renders, true by default. `map=false` omits the whole map subtree and
+   * makes the `MapController` a no-op.
+   */
   hasMap: boolean
+  /**
+   * Whether the route on screen can be handed to somebody else: true for the standalone build and
+   * for embedded query or path routing, false in memory mode, TRUE by default. `mountDecision`
+   * (`lib/shape/routing.ts`) makes the call ONCE at mount and `Widget.tsx` passes it down; nothing
+   * may re-derive it from `window.location`, which is how the two drift (issue #115).
+   */
   linkable: boolean
 }
 

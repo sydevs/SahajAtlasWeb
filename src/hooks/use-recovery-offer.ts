@@ -32,46 +32,22 @@ export type RecoveryOffer =
   | { kind: 'country-site'; path: string; name: string; countryCode: string }
 
 /**
- * This is the one destination a not-found screen offers, chosen from the first rung that resolves. See issue #89.
- * It composes cached reads with the pure `nearestKnownRegion` walker, exactly as `useCountrySite` composes `['regions']` with `countryHasPrograms`.
+ * The one destination a not-found screen offers, chosen from the first rung that resolves (#89). It
+ * composes cached reads with the pure `nearestKnownRegion` walker, exactly as `useCountrySite`
+ * composes `['regions']` with `countryHasPrograms`. The rungs, in the order they actually help: the
+ * nearest ancestor in the URL the region tree still knows, the host's configured home region, the
+ * visitor's approximate town, then the country list — which names nowhere in particular, so it is
+ * last, and always exists, so it is the floor a not-found screen can never fall through.
  *
- * These are the rungs, in the order they actually help:
- *
- *  1. **The nearest ancestor in the URL the region tree still knows.**
- *     This is evidence about THIS navigation. The viewer was already heading into that place.
- *     This links by the node's canonical `webPath`, not the URL prefix, which may be a legacy chain.
- *
- *     This checks for EXISTENCE, not for events.
- *     The wholesale tree carries no counts.
- *     Deriving them needs the per-feature ancestry index that `getRegion` builds, an O(feed) scan the data layer memoizes and deliberately keeps private.
- *     So a region whose programs have all ended is still offered, and lands on `EmptyEventList`.
- *     That is a real place with working navigation and a search field, not the dead end this ladder exists to remove.
- *     That trade is better than the scan would buy.
- *  2. **The host's configured home region.**
- *     This is evidence about the SITE, not this navigation, so it ranks below rung 1.
- *     But a France-scoped embed's visitor almost certainly wants France.
- *     `AppShell` already suspends on the client record, so this costs no request.
- *  3. **The visitor's approximate town**, such as "See classes near Bordeaux."
- *     It was loaded beside the widget, so an error screen never fires a request for it; if that
- *     load failed too, this rung is simply skipped.
- *  4. **The country list.**
- *     This names nowhere in particular, which is why it is last.
- *     It always exists, which is why it is the floor.
- *     It guarantees a not-found screen always has somewhere to go.
- *
- * In total: a cache miss costs a rung, never an answer.
- * Any internal failure degrades to the floor, instead of throwing.
- * This runs inside an error fallback, where a throw would blank the widget on someone else's page.
- * So the seam that exists to explain a failure must never become a second one.
+ * A cache miss costs a rung, never an answer, and any internal failure degrades to the floor rather
+ * than throwing: this runs inside an error fallback, where a throw would blank someone else's page.
  */
 export const useRecoveryOffer = (): RecoveryOffer => {
   const location = useLocation()
-  // `enabled: false` on both means this reads the cache, and never fetches.
-  // This renders inside an error fallback.
-  // On a `server` or `offline` failure, the backend is already the thing that broke.
-  // Re-issuing an authenticated read from the screen explaining the outage would amplify it, and on a 401 would re-send the API key that was just rejected.
-  // Both caches warm at bootstrap, through `api.warmCaches`, and AppShell suspends on the client record.
-  // So in practice both are present. A genuine miss costs a rung, which is what the ladder's floor is for.
+  // `enabled: false` on both means this reads the cache and never fetches. This renders inside an
+  // error fallback: on a `server` or `offline` failure the backend is already what broke, so
+  // re-issuing an authenticated read from the screen explaining the outage would amplify it, and on
+  // a 401 would re-send the API key that was just rejected. Both warm at bootstrap regardless.
   const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
   const { data: client } = useQuery({ ...clientQuery(atlasAuth.apiKey), enabled: false })
   const guess = useApproxLocation((s) => s.location?.place)
@@ -81,7 +57,10 @@ export const useRecoveryOffer = (): RecoveryOffer => {
     const countries: RecoveryOffer = { kind: 'countries', path: '/' }
 
     try {
-      // Rung 1: the nearest ancestor the tree confirms.
+      // Rung 1: the nearest ancestor the tree confirms — evidence about THIS navigation, linked by
+      // the node's canonical `webPath` rather than the URL prefix, which may be a legacy chain. It
+      // checks EXISTENCE, not events: the wholesale tree carries no counts, so a region whose
+      // programs have all ended still lands on `EmptyEventList`, a real place, not a dead end.
       if (regions) {
         const slug = nearestKnownRegion(
           location.pathname,
@@ -98,9 +77,10 @@ export const useRecoveryOffer = (): RecoveryOffer => {
         }
       }
 
-      // Rung 2: the host's home region.
-      // `!== '/'` because the root is rung 4's job.
-      // `!== location.pathname` because a France-scoped embed whose France listing has emptied would otherwise answer "nothing here" with a link back to the page you are already looking at.
+      // Rung 2: the host's home region — evidence about the SITE rather than this navigation, so it
+      // ranks below rung 1, and `AppShell` already suspends on the client record, so it costs no
+      // request. `!== '/'` because the root is the last rung's job; `!== location.pathname` because
+      // a France-scoped embed whose France listing has emptied would link back to this very page.
       const home = typeof client?.region === 'object' ? client.region : undefined
       const homePath = homeRegionOf(client)
 
@@ -115,7 +95,8 @@ export const useRecoveryOffer = (): RecoveryOffer => {
         }
       }
 
-      // Rung 3: the visitor's approximate town.
+      // Rung 3: the visitor's approximate town, loaded beside the widget, so an error screen fires
+      // no request for it; if that load failed too, this rung is simply skipped.
       if (guess) return { kind: 'city', path: searchPath(guess.center), name: guess.city }
 
       return countries

@@ -9,12 +9,10 @@ import { ListItem } from './ListItem'
 // supplies the router context the internal Link needs.
 
 describe('ListItem', () => {
-  // The trailing count and chevron step down from the title, and not to
-  // the same place. The count is still information, so it holds the ramp's readable text step
-  // — `gray-10` is a hover solid, and measured 3.9:1 here (#432). The chevron only
-  // restates what tapping the row does, so it goes one step further. Both were unstyled, and
-  // inherited the row's default text colour, the same weight as the
-  // title. That is what flattened the row's hierarchy.
+  // The trailing count and chevron step down from the title, and not to the same place. The count
+  // is still information, so it holds the ramp's readable text step — `gray-10` is a hover solid,
+  // measured 3.9:1 here (#432) — while the chevron only restates what tapping the row does, so it
+  // goes one step further. Unstyled, both inherited the row's colour and flattened the hierarchy.
   it('steps the count and the chevron below the title, the chevron furthest', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>

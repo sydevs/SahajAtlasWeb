@@ -6,10 +6,8 @@ export interface EventsListProps {
   events: EventSlim[]
   /**
    * The searched place, named in each card's distance line ("3.6 km from Brussels").
-   * Read ONCE by the container and passed down rather than read per card: it comes from
-   * `?q`, and a card that subscribes to the URL re-renders on every URL change (a filter, a
-   * sort) no matter how well it's memoized. With the list paging to hundreds of rows that
-   * is the difference between one re-render and hundreds.
+   * Read ONCE by the container and passed down: a card that subscribed to `?q` would
+   * re-render on every URL change, and router context bypasses `memo` entirely.
    */
   searchedPlace?: string
   /** False when nothing was searched, so a card's distance would be from nowhere in particular. */

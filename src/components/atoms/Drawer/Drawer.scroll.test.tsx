@@ -9,27 +9,10 @@ import { STICKY_FOOTER_CLEARANCE } from './drawer-style'
 import { readRepoSource } from '@/test-support/repo-source'
 
 /**
- * The panel is not a scroll container (issue #326).
- *
- * `overflow: hidden` clips, but it is still a scroll container — so the browser counts the
- * panel as somewhere it may scroll to reach a focused field. Measured in Chrome at 390×844 on
- * `/gb/south-east/brighton/163/register`: `scrollIntoView` on the form's submit button put the
- * panel at `scrollTop: 762`. The header went off-screen, the footer floated over a blank band,
- * and nothing brought it back — a clipped box paints no scrollbar and takes no wheel.
- *
- * **What it was scrolling into is vaul's own, which is why the atom owns this and no view can
- * opt out**: `styles/vaul.css` gives every panel a `::after` background filler at `top: 100%;
- * height: 200%`, so a 844px sheet carries ~1688px of scrollable overflow that no view creates.
- * `overflow: clip` paints identically and has no scroll box. ⚠ It is not identical in every
- * respect — `clip` establishes no block formatting context where `hidden` does — which is moot
- * here (the panel is a flex container) and for the frames (`contain: layout` already gives them
- * an independent formatting context).
- *
- * ⚠ **The assertion is the class, and it has to be.** jsdom has no layout: every box is 0×0,
- * `scrollTop` never leaves 0, and no Tailwind sheet is loaded, so `getComputedStyle().overflow`
- * reads empty. A spec asserting `scrollTop === 0` would pass against the very defect it is
- * named for, which `docs/testing.md` calls the worst kind of green. What the browser does is
- * recorded in the pull request; what the atom renders is held here.
+ * The panel is not a scroll container (issue #326): `overflow: hidden` clips but is still a
+ * scroll box, and in Chrome at 390×844 `scrollIntoView` on a register form's submit button put
+ * the panel at `scrollTop: 762`, with no scrollbar and no wheel to bring it back. ⚠ `clip`
+ * paints identically but establishes no block formatting context — moot for this flex panel.
  */
 
 let host: HTMLElement
@@ -76,6 +59,9 @@ describe('Drawer — the panel cannot scroll', () => {
   )
 
   // Any importance, any variant prefix, any axis. `overflow-clip` is the one allowed answer.
+  // ⚠ The assertion is the CLASS, and has to be: jsdom has no layout, so `scrollTop` never
+  // leaves 0 and no sheet is loaded for `getComputedStyle().overflow` to read. A spec asserting
+  // `scrollTop === 0` would pass against the defect it is named for (`docs/testing.md`).
   const SCROLLS = /(^|:)!?overflow(-[xy])?-(hidden|auto|scroll)!?$/
 
   it.each(VARIANTS)('clips the panel, never hides it — %o', (variant) => {
@@ -97,14 +83,10 @@ describe('Drawer — the panel cannot scroll', () => {
 })
 
 /**
- * The phone sheet ends its body where the visible sheet ends, at every stop.
- *
- * vaul translates the full-height sheet down by its snap offset, so a body as tall as the sheet
- * ran that far below the screen: a list scrolled to its end left its last rows out of sight at
- * any stop but the top one. Measured at 390×844 in the Full Widget story's 633px frame, sheet at
- * the first screen's stop: the body's bottom edge 242px below the frame's. So the sheet pads its
- * bottom by its live top (`--sy-sheet-top`), and by no less than the 3% the 0.97 stop hides.
- * Asserted as the class, for the reason the block above gives.
+ * The phone sheet ends its body where the visible sheet ends, at every stop. vaul translates the
+ * full-height sheet down by its snap offset, so a body as tall as the sheet ran that far below
+ * the screen — measured at 390×844 in the Full Widget story's 633px frame, the body's bottom
+ * edge 242px below the frame's at the first stop. Hence the pad, asserted as a class.
  */
 describe('the phone sheet’s visible end', () => {
   const PAD = 'pb-[max(calc(var(--sy-frame-h)*0.03),var(--sy-sheet-top,0px))]'
@@ -120,13 +102,9 @@ describe('the phone sheet’s visible end', () => {
 
 /**
  * Where a sticky footer's SCROLL clearance lives: `STICKY_FOOTER_CLEARANCE`, on each body beside
- * a `sticky` DrawerFooter (issue #326) — EventView's Register bar, the sign-up form's and the
- * filters' Show button.
- *
- * The body slot's own trailing spacer clears the content at the footer's published height
- * (#320, `Drawer.sticky.test.tsx`). That leaves focus, which a spacer cannot stop parking a
- * field behind the bar — only `scroll-padding-bottom` does. The sheet's own padding already ends
- * the body where the bar paints, so the bar's height is the whole of it.
+ * a `sticky` DrawerFooter (issue #326). The body's trailing spacer clears content at the footer's
+ * published height (#320, `Drawer.sticky.test.tsx`) but cannot stop focus parking a field behind
+ * the bar — only `scroll-padding-bottom` does, and the bar's own height is the whole of it.
  */
 describe('the sticky footer’s clearance', () => {
   it('scroll-pads at the published height, and nothing fixed', () => {

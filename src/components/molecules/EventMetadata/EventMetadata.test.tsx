@@ -30,13 +30,9 @@ vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ locale: 'en' }) }))
 
 /**
  * The `schema.org/Event` graph this component publishes to a search engine. Under
- * `renderToStaticMarkup` Helmet emits its children into the returned markup rather than into
- * its SSR context, so the `ld+json` block is read back out of that string.
- *
- * Fixture pre-mortem: `mockEvent` is the repo's own schema-typed event, whose `region` is a
- * city-level `RegionRef` (`slug: 'cambridge'`, `name: 'Cambridge'`) and whose address names
- * `5 Market St` in Cambridge. `src/mocks/sahajcloud.test.ts` runs the wire fixtures derived
- * from it through the real fetchers, so the shape is the one the parse accepts.
+ * `renderToStaticMarkup` Helmet emits its children into the returned markup rather than its SSR
+ * context, so the `ld+json` is read back out of that string. `mockEvent`'s `region` is a city-level
+ * `RegionRef` for Cambridge, and `src/mocks/sahajcloud.test.ts` holds its wire shape.
  */
 const publishedSchema = (event: Event): Record<string, unknown> => {
   const markup = renderToStaticMarkup(

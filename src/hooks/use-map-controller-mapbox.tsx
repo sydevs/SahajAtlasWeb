@@ -18,41 +18,25 @@ import { hasApproximatePlace, isOnline } from '@/lib/shape'
 import { frameElement } from '@/lib/overlay'
 import { focusOf, shapeFrame } from '@/lib/region-shape'
 
-// These are the fixed left-drawer footprint and the mobile sheet's open height.
-// The code feeds them to map padding directly, so the camera and controls stay unoccluded.
-// This never DOM-measures the panel. The bottom sheet's own height is the one exception, which
-// `DrawerStack` resolves from its active snap and hands over (`useSheetCover`).
-//
-// **`DRAWER_W_PX` is one half of a pair. See the other half before you change it.**
-// The drawer's actual width comes from a `384px` fallback baked into its Tailwind classes.
-// That fallback is `w-[var(--sy-drawer-w,384px)]`, in `components/atoms/Drawer/Drawer.tsx`.
-// A class string cannot read a value from this file, because the Tailwind JIT scanner needs a literal.
-// So you must keep the two values in step by hand.
-// Moving only one value throws no error.
-// The map's camera padding then stops matching the panel that occludes it, and the framing goes quietly wrong by the difference.
-//
-// `use-map-controller.test.ts` scans those files. It fails if any fallback stops matching this constant.
-// That test exists because comments alone did not hold.
-// The first version of this pairing named two files and missed two of the five literals.
-//
-// ⚠ The pair is in px, never rem: a host page that restyles its root font size (`html { font-size: 62.5% }`) shrank a `22rem` panel to 220px while this padding still reserved 352 (#238).
-// One thing can still desync it without touching either literal: a host that overrides the `--sy-drawer-w` custom property. Nothing in this repo sets it today, so the fallback always wins.
-// Reading the resolved variable at runtime would cover that case.
-// This code rejects that approach, because it would put a DOM read in the map's hot path, to serve an override that is not a supported feature yet.
-// If a host is ever invited to set that variable, this is the constant that must start resolving it.
+// **`DRAWER_W_PX` is one half of a pair. See the other half before you change it.** The drawer's
+// actual width is the `384px` fallback in `w-[var(--sy-drawer-w,384px)]`
+// (`components/atoms/Drawer/Drawer.tsx`), which the Tailwind JIT needs as a literal, so the two
+// move by hand and `use-map-controller.test.ts` scans both files for a mismatch.
+
+// ⚠ The pair is in px, never rem: a host restyling its root font size (`html { font-size: 62.5% }`)
+// shrank a `22rem` panel to 220px while this padding still reserved 352 (#238). A host overriding
+// `--sy-drawer-w` could still desync them, and resolving that variable at runtime is refused: it
+// would put a DOM read in the map's hot path for an override that is not yet a supported feature.
 const DRAWER_W_PX = 384
 // The phone sheet's open height is only a fallback (`SHEET_OPEN_PX`): the stack publishes what
 // the sheet actually covers. Padding for the peek alone centred a framed place on map the open
 // sheet hides, and on /fr/paris the classes listed first sat under it.
 const MAP_MARGIN = 20
 
-// These constants keep zoom consistent.
-// An event frames at `EVENT_ZOOM`.
-// A venue frames no closer than `VENUE_MAX_ZOOM`, 2 levels wider.
-// So clicking an event from its region is always a zoom-in, never a jarring zoom-out.
-// A city, region or country fits no closer than `AREA_MAX_ZOOM`, so a city whose classes all
-// meet a few streets apart still shows the whole city, and Back from a class visibly zooms out.
-// `REGION_FIT_PADDING` keeps edge events off the map border.
+// An event frames at `EVENT_ZOOM`, a venue no closer than `VENUE_MAX_ZOOM`, 2 levels wider, so
+// clicking an event from its region is always a zoom-in, never a jarring zoom-out. A city, region
+// or country fits no closer than `AREA_MAX_ZOOM`, and `REGION_FIT_PADDING` keeps edge events off
+// the map border.
 const EVENT_ZOOM = 15
 const VENUE_MAX_ZOOM = 13
 const AREA_MAX_ZOOM = 11.5
@@ -62,14 +46,10 @@ const RING_FIT_PADDING = 16
 
 type PointedEvent = Pick<EventSlim, 'id' | 'address' | 'eventType' | 'inactive' | 'schedule'>
 
-// This is the map point an event emphasizes. `frameEvent` and `highlightEvent` share it, so both
-// derive the point identically: `frameEvent` commits it to `selection` and moves the camera,
-// `highlightEvent` only sets `hover`. It returns null when there is nothing to frame or highlight.
-//
-// An online class stands at its place (`onlinePlaces`), whatever address it may still carry: the
-// map draws it there, so its selection must be there too. A class with a venue stands at its
-// stored point, and `hasMapPoint` is the one test for whether that is there — `useFrameEventOnTop`
-// reads the same verdict, and a second test here could disagree with it.
+// The map point an event emphasizes, shared by `frameEvent` (which commits it to `selection`) and
+// `highlightEvent` (which only sets `hover`), so the two cannot derive it differently. An online
+// class stands at its place (`onlinePlaces`) whatever address it carries, since the map draws it
+// there; `hasMapPoint` is the one test for a venue's point, and `useFrameEventOnTop` reads it too.
 const eventPoint = (
   event: PointedEvent,
   places: ReadonlyMap<number, OnlinePlace> | null | undefined,
@@ -117,16 +97,10 @@ export function MapboxControllerProvider({
   const setBoundary = useViewState((s) => s.setBoundary)
   const setFocus = useViewState((s) => s.setFocus)
   const sheetCover = useSheetCover((s) => s.bottom)
-  // This is the box the map actually occupies.
-  // It is the frame when the expanded dialog has taken the containing block. See issue #169.
-  // Otherwise it is the viewport, which is what this value computed before frames existed.
-  //
-  // **This must be the same box `DrawerStack` measures.** This value pads the camera around the panel that box decides.
-  // A viewport read agrees with it only by luck of a shared crossing, and a frame breaks that agreement.
-  //
-  // So this provider is the one that measures it on a map, and provides the answer as `WidgetWidthContext` to the map and to `DrawerStack`, which reads it rather than measuring again.
-  // The expanded dialog publishes the frame in the layout phase, so the first render already measures it.
-  // Inline it provides nothing: the inline column is the box there, and `DrawerStack` measures it.
+  // The box the map actually occupies: the frame once the expanded dialog has taken the containing
+  // block (#169), else the viewport. **It must be the same box `DrawerStack` measures**, since the
+  // camera pads around the panel that box decides, so this provider measures it and publishes
+  // `WidgetWidthContext`. Inline it provides nothing — there `DrawerStack` measures its own box.
   const isWide = useIsWide(frameElement())
   // A ref, not a dependency: the controller's identity is what every view's framing effect keys
   // on, so the places arriving must not re-frame them. `useFrameEventOnTop` keys on its own place.
@@ -235,22 +209,15 @@ export function MapboxControllerProvider({
       },
       frameSearch({ bbox, center }) {
         // **The framing call owns the emphasized point, not a view's unmount.**
-        // `EventView` used to clear the point from an effect cleanup instead.
-        // That cleanup runs 150ms AFTER the incoming view has already framed.
-        // So on a back navigation, it wiped the selection and boundary that `restore` had just reinstated.
-        // Its dependency was the controller's identity.
-        // So a resize while an event was open cleared the pin, with no navigation at all.
         setSelection(null)
         setBoundary(undefined)
         setFocus(null)
         if (bbox) fitBounds(bbox, { maxZoom: VENUE_MAX_ZOOM, padding: REGION_FIT_PADDING })
         else if (center) flyTo(center, EVENT_ZOOM)
-        // No bbox and no center means nothing was searched.
-        // So there is nothing to frame, and the camera stays where the visitor left it.
-        // This code used to reset the camera to the world view instead.
-        // That reset threw the map to zoom 0 when a visitor pressed Search from a region.
-        // `SearchView` was, at that same moment, snapshotting that camera to rank results by.
-        // Framing the world is something only the root view wants. It asks for that framing by name, through `reset()`.
+        // No bbox and no center means nothing was searched, so the camera stays where the visitor
+        // left it. Resetting to the world instead threw the map to zoom 0 on a Search from a
+        // region, the camera `SearchView` was at that moment snapshotting to rank results by.
+        // Only the root view wants the world, and it asks for it by name through `reset()`.
       },
       restore(camera) {
         setSelection(camera.selection ?? null)

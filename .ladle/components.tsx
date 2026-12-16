@@ -18,25 +18,17 @@ import { applyPalette, type PaletteRoles } from '@/config/theme/palette'
 import { WIDGET_SCOPE_CLASS } from '@/lib/scope'
 import { VIEW_CONTROLS } from '@/views/story-controls'
 
+// In production the widget injects its CSS through JS, so a story has to import it directly.
 import '@/styles/globals.css'
 // Stories mount components without App. So this file also registers the
 // self-hosted faces (#91). Without this line, every preview renders in
 // the fallback system sans-serif font.
 import '@/styles/fonts'
 
-// Ladle has no widget wrapper. `<html>` is the theme root here, exactly
-// as in the standalone build. So `<html>` must carry the style scope
-// class, or no rule in the sheet matches anything (issue #91). This code
-// runs at module scope, not inside an effect. An effect runs after the
-// first render, so every story would paint unstyled for one frame.
-//
-// Warning: this alone is not enough, and the gap stays invisible until
-// you hit it. Ladle's viewport control (`?width=…`) re-renders the story
-// inside an iframe. This side effect ran against the document that
-// loaded the module, not the document the story lands in. The iframe got
-// the stylesheet but no `.sy-atlas` class, so every rule matched nothing,
-// and every component rendered with browser defaults. The wrapper below
-// also carries the class. That is what makes this work in any document.
+// Ladle has no widget wrapper: `<html>` is the theme root, as in the standalone build, so it must
+// carry the style scope class or no rule in the sheet matches (issue #91). At module scope, since
+// an effect would let every story paint unstyled for one frame. ⚠ Not enough alone — the viewport
+// control re-renders the story into an iframe this never reaches; the wrapper below carries it too.
 if (typeof document !== 'undefined') {
   document.documentElement.classList.add(WIDGET_SCOPE_CLASS)
 }
@@ -44,12 +36,10 @@ if (typeof document !== 'undefined') {
 // Every SahajCloud read a story makes is answered from fixtures (`./backend.ts`).
 if (typeof window !== 'undefined') installBackend()
 
-// Brand presets sampled from real tenants (issue #16). Selecting one runs
-// the production applyPalette on the story wrapper, so Ladle previews
-// exactly what an embed renders. The first preset is the default. It
-// applies no override, so it uses the built-in green and coral colors.
-// ⚠ Each preset is one module object: the map memoises its marker colors on
-// the palette's identity, so a fresh object per render would re-register them.
+// Brand presets sampled from real tenants (issue #16). Selecting one runs the production
+// applyPalette on the story wrapper, so Ladle previews what an embed renders; the first preset
+// applies no override, keeping the built-in green and coral. ⚠ Each preset is one module object,
+// because the map memoises its marker colors on the palette's identity.
 const PALETTES: Record<string, PaletteRoles> = {
   'wemeditate.com': NO_BRAND_PALETTE,
   'shrimataji.org': { primary: '#64032E', secondary: '#A11F0C', background: '#F0ECE2' },
@@ -84,42 +74,22 @@ const addressValue = (key: string, type: string): unknown => {
   return type === 'boolean' ? raw === 'true' : decodeURI(raw)
 }
 
-// Global decorator for every story.
+// The global decorator, mirroring src/providers.tsx: React Query and Helmet, with no UI-library
+// provider — Radix primitives are headless and need none. It adds the two things the app entry
+// supplies and a story otherwise lacks: a Router, for the components that call react-router hooks,
+// and i18n with bundled resources (`./i18n`).
 //
-// This mirrors src/providers.tsx: React Query and Helmet, with no
-// UI-library provider — Radix primitives are headless and need none.
-// This decorator supplies two things the app entry normally provides,
-// that a story otherwise lacks:
-//
-//   1. A Router. Radix components are headless, but many components
-//      still call react-router hooks (Link, useNavigate,
-//      useSearchParams). MemoryRouter keeps the preview URL clean.
-//   2. i18n with bundled resources (see ./i18n), wired through
-//      I18nextProvider.
-//
-// In production, the widget injects its CSS through JS. So each story
-// must import globals.css directly.
-//
-// Theme: Ladle's own light, dark, and auto toggle drives the whole
-// canvas. This decorator maps the active theme onto the root `light` or
-// `dark` class, through the same applyTheme seam useTheme uses. Tailwind
-// (darkMode: 'class') and useTheme both read that class. So flipping
-// Ladle's toggle re-themes every story, including the Mapbox basemap,
-// which follows useTheme. `auto` resolves against the OS preference, and
-// it tracks that preference live. The wrapper carries `bg-background`,
-// so the whole preview area follows the app theme, including when a
-// story's own <ThemeSwitch> toggles it, not only Ladle's toolbar.
-// Ladle's own chrome stays on Ladle's theme — that is expected.
-//
-// Brand palette: a native Ladle control, registered on every story (see
-// below), applies a tenant preset to the story wrapper through the
-// production applyPalette. It re-applies whenever the palette or the
-// resolved light/dark theme changes. It also hands the preset down through
-// BrandPaletteContext, as BrandTheme does, so the map's markers follow it.
+// The brand palette is a native Ladle control registered on every story. It applies a tenant
+// preset to the story wrapper through the production applyPalette, and hands it down through
+// BrandPaletteContext as BrandTheme does, so the map's markers follow it.
 export const Provider: GlobalProvider = ({ children }) => {
   const { globalState, dispatch } = useLadleContext()
   const ladleTheme = globalState.theme
 
+  // Ladle's light, dark and auto toggle drives the whole canvas: this maps it onto the root class
+  // through the same applyTheme seam `useTheme` uses, which Tailwind (`darkMode: 'class'`) and
+  // `useTheme` both read, so the toggle re-themes every story including the Mapbox basemap.
+  // Ladle's own chrome keeps Ladle's theme, which is expected.
   useEffect(() => {
     if (ladleTheme === ThemeState.Auto) {
       const sync = () => applyTheme(mediaMatches(DARK_SCHEME_QUERY) ? 'dark' : 'light')
@@ -164,16 +134,10 @@ export const Provider: GlobalProvider = ({ children }) => {
     }
   }, [control])
 
-  // The brand palette is a first-class Ladle control, in the Controls
-  // panel, not a custom <select>. Ladle wipes control state on each
-  // story change. The args provider only re-seeds a story's own args. So
-  // this effect re-adds the palette control whenever it is missing, but
-  // only after the story's controls finish initializing. This effect
-  // merges onto the story's own controls. It never overwrites them. The
-  // args provider's effect runs once per story (deps []), so it never
-  // wipes the palette control back out afterward.
-  //
-  // Every view, and only views, gets the view controls too.
+  // Ladle wipes control state on each story change, and the args provider only re-seeds a story's
+  // own args, so this re-adds the palette control whenever it is missing — after the story's
+  // controls initialize, and merging onto them rather than overwriting. The args provider's own
+  // effect runs once per story, so it never wipes it back out. Views, and only views, get theirs.
   useEffect(() => {
     if (!controlInitialized) return
 
@@ -233,16 +197,10 @@ export const Provider: GlobalProvider = ({ children }) => {
       {/* Keyed on the story, so each one starts at `/`, not where the last one navigated. */}
       <MemoryRouter key={globalState.story}>
         <Providers>
-          {/* The scope class sits on both this wrapper and <html>, on purpose.
-              See the note at the top of this file: in viewport mode, the story
-              renders into an iframe that the module-scope class never reaches.
-              Only an ancestor inside the tree travels with it.
-
-              The theme class has to travel with it. The palette block's `:root`
-              arm is emitted as a bare `:where(.sy-atlas)`, so a second scope
-              element carrying no theme class re-declares the LIGHT palette for
-              everything below it — which left every story light while <html>
-              said dark. */}
+          {/* The scope class sits on both this wrapper and <html>: in viewport mode the story
+              renders into an iframe the module-scope class never reaches, and only an ancestor
+              inside the tree travels with it. The theme class travels too, or the palette's bare
+              `:where(.sy-atlas)` `:root` arm re-declares the LIGHT palette below this element. */}
           <main
             ref={setWrapper}
             className={clsx(

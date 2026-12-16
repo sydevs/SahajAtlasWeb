@@ -16,14 +16,8 @@ import { useEventDisplay } from '@/hooks/use-event-display'
 
 export default { title: 'Molecules' } satisfies StoryDefault
 
-// These samples exercise each chip and the compact trimming, assuming an
-// `en` UI:
-// - a plain weekly English class (compact hides both)
-// - a daily French online class
-// - a multi-language event, where languages fold into one chip
-// - a class on today
-// - an at-capacity class
-// - the precedence case where both would apply
+// These samples exercise each chip and the compact trimming, assuming an `en` UI. The last is the
+// precedence case: a class that is both full and on today shows no Today chip.
 const SAMPLES: { name: string; event: Event & { languages: string[] } }[] = [
   { name: 'Weekly class · English', event: mockEvent },
   { name: 'Daily online · French', event: mockEventSlimOnline as unknown as Event },

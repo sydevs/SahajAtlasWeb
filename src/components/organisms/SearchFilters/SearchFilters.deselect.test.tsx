@@ -10,19 +10,10 @@ import { SearchFilters } from './SearchFilters'
 import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 
 /**
- * Clicking the SELECTED option in Format or Frequency clears that filter
- * (issue: the four toggle groups were set-only).
- *
- * **This uses jsdom, since a pure spec genuinely cannot do this job.** The
- * whole assertion is an agreement with a third party. Radix's
- * single-select `ToggleGroup` fires `onValueChange('')` from
- * `onItemDeactivate` when you press the item that is already on. This
- * component's handler maps that empty string onto the `'any'` sentinel. A
- * pure test of the handler could only re-assert the mapping just written,
- * while ASSUMING the signal that reaches it, and the signal is exactly
- * what the old `next && patch(…)` guard got wrong. Driving the real Radix
- * component is the only thing that proves the round trip
- * (`docs/testing.md`, the `routing.router` precedent).
+ * Clicking the SELECTED option in Format or Frequency clears that filter. **jsdom, since a pure
+ * spec cannot do this job** (`docs/testing.md`): the assertion is an agreement with Radix, whose
+ * single-select `ToggleGroup` fires `onValueChange('')` from `onItemDeactivate`, which this
+ * handler maps onto the `'any'` sentinel. A pure test would assume the signal the old guard broke.
  */
 
 vi.mock('react-i18next', () => ({

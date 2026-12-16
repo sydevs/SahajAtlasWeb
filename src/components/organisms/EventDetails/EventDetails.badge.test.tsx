@@ -8,13 +8,11 @@ import { EventListItem } from '@/components/molecules/EventListItem'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { mockEvent, mockEventSlim } from '@/mocks/events'
 
-// Node-only SSR assertions (see `docs/testing.md`). The panel and the card are asserted
-// together, from one stage value, because the property under test is the difference
-// between them: the badge belongs to the event page, and the card must stay unmarked.
+// Node-only SSR assertions (`docs/testing.md`). Panel and card are asserted together
+// from one stage value: the badge belongs to the event page, the card stays unmarked.
 //
-// ⚠ `EventChips` is deliberately NOT stubbed, unlike in the card's own spec. The panel
-// and the card share it, so a badge added there would reach both — stubbing it is
-// exactly how the card's half of this pair would go vacuous.
+// ⚠ `EventChips` is deliberately NOT stubbed, unlike in the card's own spec. Panel and
+// card share it, so stubbing it is how the card's half of this pair would go vacuous.
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))

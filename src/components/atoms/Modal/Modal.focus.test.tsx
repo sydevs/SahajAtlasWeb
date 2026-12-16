@@ -8,21 +8,10 @@ import { Modal, ModalBody, ModalContent } from './Modal'
 import { setThemeRoot } from '@/hooks/use-theme'
 
 /**
- * Closing a dialog must leave focus where it was, and Radix does not do that here (#432).
- * `use-opener-restore.ts` owns the why: there is no `Dialog.Trigger` here to restore to.
- *
- * jsdom, because the whole property is where focus goes across a portal's unmount, which
- * `renderToStaticMarkup` runs none of.
- *
- * ⚠ **Radix dispatches its unmount auto-focus from a `setTimeout(…, 0)`, so every case reads
- * `asked` through `close()`, which waits that timer out** (`@radix-ui/react-focus-scope`).
- * Asserting straight after the click reads a trace the restore has not reached yet, at random:
- * `docs/testing.md` holds the measurements and what the wait must not be collapsed into (#475).
- *
- * ⚠ **Each case asserts the focus CALL, not `document.activeElement` afterwards.** What this
- * atom owns is asking for focus back. Where focus ends up once Radix, the browser and a
- * teardown have all had their say is not a property of it, and the browser pass recorded in the
- * pull request settles the end state.
+ * Closing a dialog must leave focus where it was, and Radix does not do that here (#432);
+ * `use-opener-restore.ts` owns the why. jsdom, because the whole property is where focus goes
+ * across a portal's unmount. ⚠ **Each case asserts the focus CALL, not `document.activeElement`
+ * afterwards** — what this atom owns is the asking; `docs/testing.md` holds the rest.
  */
 
 let cleanup: (() => void) | null = null

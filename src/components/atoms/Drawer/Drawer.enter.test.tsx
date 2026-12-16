@@ -6,13 +6,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Drawer, DrawerContent } from './Drawer'
 
 /**
- * `enterInPlace`: where vaul starts the panel, so a drawer taking over from a stand-in already on
- * screen does not slide in a second time.
- *
- * jsdom, like `Drawer.snap.test.tsx`, because this is an agreement with vaul: its stylesheet
- * (vendored in `styles/vaul.css`) starts a panel at `--initial-transform`, off screen by default,
- * and animates from there to the snap point. jsdom lays nothing out, so this asserts the variable
- * the panel starts from, not the motion.
+ * `enterInPlace`: where vaul starts the panel, so a drawer taking over from a stand-in already
+ * on screen does not slide in a second time. jsdom, like `Drawer.snap.test.tsx`, because this is
+ * an agreement with vaul's vendored stylesheet (`styles/vaul.css`), which starts a panel off
+ * screen at `--initial-transform`. jsdom lays nothing out, so this asserts that, not the motion.
  */
 let cleanup: (() => void) | null = null
 

@@ -52,12 +52,10 @@ describe('RegistrationForm', () => {
     consent.text = consent.marked
   })
 
-  // Every free-form answer rides in `submissionData`, where SahajCloud bounds one value
-  // at `USER_SUBMISSION_VALUE_MAX`. An over-long one refuses the WHOLE registration as a
-  // `ValidationError` — no `errors[].data.code`, so the registrant gets the generic
-  // panel and loses everything they typed. The hard stop is what keeps that unreachable.
-  // These checks are case-insensitive: react-dom/server emits the prop name verbatim
-  // (`maxLength`), while the browser parses it as the lowercase `maxlength` attribute.
+  // Every free-form answer rides in `submissionData`, where SahajCloud bounds one value at
+  // `USER_SUBMISSION_VALUE_MAX`. An over-long one refuses the WHOLE registration as a
+  // `ValidationError` with no `errors[].data.code`, so the registrant gets the generic panel and
+  // loses everything they typed. Case-insensitive, since react-dom/server emits `maxLength` as is.
   it('caps every free-form answer at the collection bound', () => {
     const html = render(form)
 

@@ -1,38 +1,23 @@
 /**
- * Where the built stylesheet lives, now that the widget renders inside a shadow root
- * (#236).
+ * Where the built stylesheet lives, now that the widget renders inside a shadow root (#236): a
+ * stylesheet in the DOCUMENT cannot reach into one, so `vite.config.ts` hands every CSS chunk to
+ * this module's sink on `globalThis` and each entry adopts it into the root it owns — the shadow
+ * root for the embed (`Widget.tsx`), the document for the standalone shell (`main.tsx`).
  *
- * A host selector cannot match an element inside a shadow root, which is the whole
- * boundary that move buys. The same cut runs the other way: a stylesheet in the
- * DOCUMENT cannot reach into a shadow root either. So the sheet has to travel with the
- * subtree it styles, and `document.head` stops being a usable home for it.
+ * ⚠ **`SINK_KEY` and the sink's shape are a contract with a stringified `injectCodeFunction`
+ * that cannot import them**, so a rename here is silent; `sheet.test.ts` fails on drift.
  *
- * `vite.config.ts` therefore hands every CSS chunk to this module's sink on
- * `globalThis` instead of appending a `<style>`, and each entry adopts the sink into
- * the root it owns — the shadow root for the embed (`Widget.tsx`), the document for the
- * standalone shell (`main.tsx`). Ladle is not in this path at all: `.ladle/vite.config.ts`
- * deliberately skips the injector and imports `globals.css` the ordinary way.
- *
- * ⚠ **`SINK_KEY` and the sink's shape are a contract with a function that cannot import
- * them.** `injectCodeFunction` is stringified into the bundle, so it reaches this module
- * by key alone and a rename here is silent. `sheet.test.ts` reads both files and fails
- * on drift.
- *
- * `@font-face` is NOT here and must not be: a face registered inside a shadow root is
- * never applied. `styles/fonts.ts` keeps putting its own tag in `document.head`, which
- * is why the `'Atlas Rethink Sans'` family-name hack stays load-bearing.
+ * `@font-face` is NOT here and must not be: a face registered inside a shadow root is never
+ * applied, so `styles/fonts.ts` keeps its own tag in `document.head`.
  */
 
 /** The property the build's `injectCodeFunction` writes to on `globalThis`. */
 export const SINK_KEY = '__syAtlasCss'
 
 /**
- * One emitted CSS chunk.
- *
- * `id` is Vite's `data-vite-dev-id` — the module id, present only under `pnpm dev`,
- * where an HMR edit re-sends the same module's text. Keying on it is what makes an edit
- * REPLACE a chunk rather than stack a second copy behind it. A production build sends
- * each chunk once and carries no id.
+ * One emitted CSS chunk. `id` is Vite's `data-vite-dev-id`, present only under `pnpm dev`, where
+ * an HMR edit re-sends the same module's text: keying on it is what makes an edit REPLACE a chunk
+ * rather than stack a second copy behind it. A production build sends each chunk once, with no id.
  */
 type Chunk = { id: string | null; css: string }
 
@@ -60,14 +45,10 @@ export function propertyRules(css: string): string[] {
 let propertySheet: CSSStyleSheet | null = null
 
 /**
- * Register the sheet's `@property` rules on the document that owns `root`.
- *
- * ⚠ **An `@property` rule inside a shadow root is ignored** (measured, Chromium 143), and
- * Tailwind 4 composes every border, shadow and ring through registered `--tw-*` names — so
- * unregistered, `border-style: var(--tw-border-style)` and `box-shadow: var(--tw-…)` are
- * invalid at computed-value time and the embed shipped with no borders and no shadows. The
- * registration is document-global either way, which `docs/embedding.md` already declares.
- * A constructed sheet, like the widget's own, so `style-src` is not asked again.
+ * Register the sheet's `@property` rules on the document that owns `root` — document-global either
+ * way, as `docs/embedding.md` declares, and a constructed sheet so `style-src` is not asked again.
+ * ⚠ **An `@property` rule inside a shadow root is ignored** (Chromium 143), and Tailwind 4 composes
+ * every border, shadow and ring through `--tw-*` names, so the embed shipped with none of them.
  */
 function hoistProperties(root: DocumentOrShadowRoot, chunks: Chunk[]): void {
   if (!(root instanceof ShadowRoot)) return

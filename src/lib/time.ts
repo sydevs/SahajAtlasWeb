@@ -35,19 +35,10 @@ export function zoneCity(zone: string | null | undefined): string {
 }
 
 /**
- * An instant's wall clock, re-pinned to one fixed calendar day.
- *
- * `formatRange` widens its pattern to a full date on each end as soon as the two
- * instants fall on different calendar days, and no option turns that off (#325).
- * An occurrence spans at most one night (`withEndTime`), so those dates say
- * nothing. The day is in UTC, where no transition can swallow the wall clock it
- * carries.
- *
- * An overnight range therefore reaches `formatRange` with its start later than
- * its end — pinned 21:30 against pinned 00:30. No spec or MDN text covers that
- * pair, but every locale checked renders it in the order given. Do not "fix" it:
- * re-dating the end restores the day boundary, and swapping the arguments prints
- * the range backwards.
+ * An instant's wall clock, re-pinned to one fixed UTC calendar day: `formatRange` widens to a full
+ * date once the ends fall on different days, with no option off (#325), and an occurrence spans at
+ * most one night (`withEndTime`). An overnight range therefore arrives start-later-than-end and
+ * every locale renders it in order — do not re-date the end (the day boundary returns) or swap them.
  */
 const wallClockOnOneDay = (at: DateTime): Date => new Date(Date.UTC(2000, 0, 1, at.hour, at.minute))
 
@@ -193,14 +184,9 @@ const dayFirst = (locale: string): boolean => {
 
 /**
  * `language` in a browser locale's region, on that locale's clock: `en-CZ` for cs-CZ. CLDR has no
- * English for some regions, and Intl drops the region rather than saying so — `en-BR` resolves to
- * plain `en`, which is US date order. So the region is probed, never listed: the set is CLDR's
- * and every browser ships its own. A dropped region falls back to the `GB` or `US` base matching
- * the browser's own day/month order, and either way the clock is stated outright when it differs
- * (`en-GB-u-hc-h12`). Null for a tag Intl refuses.
- *
- * ⚠ The result's region is then a date-order choice, not the visitor's: pt-BR formats through
- * `en-GB`. Anything that needs where the visitor is reads `browserRegion`.
+ * English for some regions and Intl drops it rather than saying so (`en-BR` → plain `en`, US date
+ * order), so the region is probed, never listed. ⚠ The result's region is a date-order choice, not
+ * the visitor's — pt-BR formats through `en-GB`; where the visitor IS reads `browserRegion`.
  */
 const inBrowserRegion = (language: string, browser: string): string | null => {
   try {

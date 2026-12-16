@@ -3,11 +3,10 @@ import type { PartialZodShape } from './zod-shape'
 
 import z from 'zod'
 
-// Low-level region primitives referenced by *events* and *clients* (which embed a
-// region), split out from the region view-model in `region.ts` to break the
-// import cycle: `event.ts` needs `RegionRef`, and the `Region` view-model needs
-// `EventSlim`. Keeping these here (no import of `event.ts`) enforces a clean DAG
-// region-ref → event → region.
+// Low-level region primitives referenced by *events* and *clients* (which embed a region), split
+// out from the region view-model in `region.ts` to break the import cycle: `event.ts` needs
+// `RegionRef`, and the `Region` view-model needs `EventSlim`. Importing no `event.ts` here is what
+// enforces the DAG region-ref → event → region.
 
 // SahajCloud region taxonomy. The backend `level` values the widget routes on.
 // SahajCloud#605 renamed the leaf level `center` → `venue`. No environment still

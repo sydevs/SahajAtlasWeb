@@ -40,18 +40,15 @@ function Panel({ children }: { children: ReactNode }) {
 }
 
 /**
- * ReportIssueForm is the report-issue form, rendered inside the Modal atom
- * (issues #79, #103 and #216). Its questions are AUTHORED: they come from the
- * `contact` form an operator named on `sy-atlas-config.reportIssueForm`, over the
- * auto-attached context the viewer never types, behind a Cloudflare Turnstile
- * challenge.
+ * ReportIssueForm is the report-issue form, rendered inside the Modal atom (issues #79, #103 and
+ * #216). Its questions are AUTHORED: they come from the `contact` form an operator named on
+ * `sy-atlas-config.reportIssueForm`, over the auto-attached context the viewer never types, behind
+ * a Cloudflare Turnstile challenge.
  *
- * The live sections render a REAL Turnstile widget, in the challenge page the
- * configured SahajCloud serves, so submit becomes enabled once it is solved and
+ * The live sections render a REAL Turnstile widget, so submit becomes enabled once it is solved and
  * every authored field answers its own rule. Submitting performs a real
- * `POST /api/user-submissions`. Ladle carries no API key, so it comes back
- * refused, and you land on the failure state. That is the honest outcome, and
- * the point of the ticket: the thank-you screen shows only for a stored message.
+ * `POST /api/user-submissions`; Ladle carries no API key, so it comes back refused and you land on
+ * the failure state — the honest outcome, and the point of the ticket.
  */
 export const Default: Story = () => {
   const [open, setOpen] = useState(false)

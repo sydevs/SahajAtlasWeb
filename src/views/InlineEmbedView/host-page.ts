@@ -8,12 +8,10 @@ import { framed } from '@/lib/overlay'
 import { tooSmall } from '@/views/InlineEmbedView/fit'
 
 /**
- * What the inline embed reads off, and writes onto, the HOST's page: its own element, the
- * host's header, the host's main heading, and the host's height rule. Kept apart from the view
- * so a spec can drive it in jsdom without the map.
- *
- * ⚠ Every read is guarded, like every host-DOM read in this app: hosts patch
- * `getBoundingClientRect` and friends, and a throw here would take the inline embed down with it.
+ * What the inline embed reads off, and writes onto, the HOST's page: its own element, the host's
+ * header, its main heading and its height rule. Kept apart from the view so a spec can drive it in
+ * jsdom without the map. ⚠ Every read is guarded: hosts patch `getBoundingClientRect` and friends,
+ * and a throw here would take the inline embed down with it.
  */
 
 /**
@@ -36,24 +34,16 @@ export function hostElement(): HTMLElement | null {
 }
 
 /**
- * How far down the host's own header reaches, in px. Two questions, because a header can be in
- * view now and scroll away, or be further down now and pin itself to the top later:
+ * How far down the host's own header reaches, in px: stated by the host with `--sahaj-atlas-header`
+ * on the element or any ancestor, else looked for (`headerCandidates`), else zero. Three answers,
+ * because a header can be in view now and scroll away, or sit further down and pin itself later:
  *
  * - `now` — what covers the top of the window at this moment: where the expanded map starts.
  * - `stuck` — what pins itself to the top once the page scrolls: where the inline map sticks.
+ * - `pinned` — `stuck` counting fixed bars only: what a theme pins from script turns fixed, while a
+ *   sticky bar met further down sticks only within its own section.
  *
- * The host states it with `--sahaj-atlas-header` on the element or any ancestor, which answers
- * both. Failing that, the widget looks for the header itself: a fixed or sticky bar, a `<header>`
- * or a `role="banner"` — and, for `now` only, an absolutely positioned bar layered over the top of
- * the page. Failing both, zero — the expanded map covers the whole screen. `pinned` is `stuck`
- * counting fixed bars only: what a theme pins from script turns fixed, while a sticky bar met
- * further down sticks only within its own section.
- *
- * ⚠ Not the WordPress plugin's `--sahaj-atlas-top`, which is where the atlas element starts in
- * the document — the header's bottom only while nothing else sits between them.
- *
- * `host` is the `<sahaj-atlas>` element, or, where the widget renders without one, its own
- * outermost box: the header is looked for outside it, in its own document.
+ * ⚠ Not the WordPress plugin's `--sahaj-atlas-top`, which is where the atlas ELEMENT starts.
  */
 export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck' | 'pinned'): number {
   try {
@@ -75,19 +65,15 @@ export function headerOffset(host: HTMLElement | null, when: 'now' | 'stuck' | '
 
 /**
  * `headerOffset`, while `active`, read before the first paint — so the expanded map's first frame
- * already starts below the header rather than covering the point the search reads — then again,
- * once a frame at most, after that paint (a header the page commits beside the widget, or lays out
- * after it, is not there yet when the widget mounts) and on every resize, since a header's height
- * moves at the host's own breakpoints. React bails out on an unchanged number, so a re-read that
- * finds the same offset re-renders nothing.
+ * already starts below the header — then again once a frame at most after that paint (a header laid
+ * out after the widget is not there yet at mount) and on every resize, at the host's breakpoints.
  *
- * While `stuck` has found no header it looks again on scroll, for one a theme pins from script
- * only once the page scrolls (fixto, on shrimataji.org). It stops once it has one, so the inline
- * map's bands never follow a header that hides: following one live made them jump.
+ * While `stuck` has found no header it looks again on scroll, for one a theme pins from script only
+ * once the page scrolls (fixto, on shrimataji.org). It stops once it has one, so the inline map's
+ * bands never follow a header that hides: following one live made them jump.
  *
- * shortcut: a header that changes height without a resize (a dismissed promo bar, one pinned
- * below a bar already found) keeps its old offset; a host with one states
- * `--sahaj-atlas-header`. Observe the header found, if a host ever needs more.
+ * shortcut: a header that changes height without a resize (a dismissed promo bar) keeps its old
+ * offset; such a host states `--sahaj-atlas-header`. Observe the header found if one needs more.
  */
 export function useHeaderOffset(
   host: HTMLElement | null,
@@ -394,9 +380,8 @@ export function useGrowHost(host: HTMLElement | null, content: HTMLElement | nul
  * verifier reads it as "has room" (`lib/readiness.ts`).
  *
  * `box` is the widget's outermost element, which fills the host element when `boxed`. A framed
- * document cannot grow past its frame either, so there the window's height is the box's height.
- * The box is the one measured as it crossed the floor: a resize either side of it re-renders
- * nothing.
+ * document cannot grow past its frame either, so there the window's height is the box's height. The
+ * box measured is the one that crossed the floor: a resize either side re-renders nothing.
  */
 export function useTooSmall(box: HTMLElement | null, boxed: boolean): Fit | undefined {
   const [small, setSmall] = useState<Fit | undefined>(undefined)

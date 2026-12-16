@@ -17,19 +17,10 @@ import {
 } from './palette'
 
 /**
- * The colour ramps rebuilt on a host page's own background, where the inline embed shows it
- * through. Every step is an opaque colour tuned against our white, so on a tinted page the pale
- * steps (`bg-gray-3`, `bg-primary-3`, the hovers) land on the page's own colour and vanish. Each
- * ramp moves by the CIELAB distance from our step 1 to the page; the neutral one takes the page's
- * tint as well, and a brand solid stays the tenant's colour while it still reads. The neutral text
- * steps stay our own black or white: the page's tint is for fills, never for text. Only a page a
- * gentle step from our own background gets here (`nearOwnBackground`); further out the fills grow
- * too strong, and the box takes its own background instead (`useHostSurface`).
- *
- * ⚠ The result must be `--color-*`: Tailwind resolves `--color-gray-3: var(--gray-3)` where `@theme`
- * declares it, so a `--gray-3` set lower down changes nothing.
- * ⚠ Its own module, so the Radix ramps it reads reach only the lazy inline chunk, not the eager
- * graph `pnpm size` budgets.
+ * The ramps rebuilt on a host page's own background, where the inline embed shows it through. Each
+ * moves by the CIELAB distance from our step 1 to the page, so a pale step cannot vanish on a tint;
+ * the neutral TEXT steps stay our own black or white; and only a page a gentle step from our own
+ * background gets here (`nearOwnBackground`), the rest taking their own (`useHostSurface`).
  */
 
 type Ramp = Record<Step, Colord>
@@ -164,6 +155,11 @@ const hex = (color: Colord) => color.toHex()
 /**
  * The `--color-*` properties that repaint the inline box's ramps on `host`, the page colour behind
  * it (any colour colord parses), for `palette`'s brand roles in `mode`.
+ *
+ * ⚠ The result must be `--color-*`: Tailwind resolves `--color-gray-3: var(--gray-3)` where `@theme`
+ * declares it, so a `--gray-3` set lower down changes nothing.
+ * ⚠ This is its own module, so the Radix ramps it reads reach only the lazy inline chunk, not the
+ * eager graph `pnpm size` budgets.
  */
 export function hostRamps(
   host: string,

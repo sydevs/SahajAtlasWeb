@@ -9,24 +9,18 @@ import { locatedPlace } from '@/lib/geolocation'
 import { placeSearchPath } from '@/lib/shape'
 
 /**
- * This is what "find my location" does: it opens the distance-ranked results centered on the visitor, framed around the classes near them.
+ * What "find my location" does: open the distance-ranked results, centered on the visitor.
  *
- * **This is a navigation, not a camera command.** That is what makes the whole thing simple.
- * The URL becomes `/search?center=…&bbox=…`, and SearchView's existing `frameSearch` does the framing.
- * So the fit caps at `VENUE_MAX_ZOOM` for free, the results list re-ranks from the new center, and the bottom sheet rises out of its peek.
- * Mapbox's control on its own only moved the camera, to the accuracy circle at zoom 15.
- * That left a street corner with the classes off-screen, and the list still ranked from wherever the map happened to be.
+ * **This is a navigation, not a camera command.** The URL becomes `/search?center=…&bbox=…`, so
+ * SearchView's `frameSearch` caps the fit at `VENUE_MAX_ZOOM` and the list re-ranks from the new
+ * center. Mapbox's own control only moved the camera, leaving the classes off-screen at zoom 15.
  *
- * ⚠ Two structural reasons put this handler here, not in `Map.tsx`:
+ * ⚠ Two structural reasons put this handler here, not in `Map.tsx`: importing `views/shared.tsx`
+ * there would be a real cycle (it pulls `MapSearch` from the organisms barrel, which re-exports
+ * `Mapbox`), and `Map.tsx` is a SIBLING of `MapboxControllerProvider`, not a descendant, so
+ * `useMapController()` would silently hand it the no-op.
  *
- *  - `Map.tsx` cannot import `views/shared.tsx`.
- *    This wiring would otherwise sit there, beside `GeolocationSuggestion`'s identical flow.
- *    `shared.tsx` imports `MapSearch` from the organisms barrel, which re-exports `Mapbox`. That would be a real cycle.
- *  - `Map.tsx` cannot call `useMapController()` at all.
- *    It is a SIBLING of `MapboxControllerProvider`, not a descendant, so it would silently receive the no-op.
- *
- * The feed arrives as an argument because `Map.tsx` already holds it.
- * Passing it keeps this hook off a second `['geojson', locale]` observer, for a value the caller is already subscribed to.
+ * @param geojson The caller's own feed, passed in to avoid a second `['geojson', locale]` observer.
  */
 export function useGeolocateToSearch(geojson: Geojson | undefined) {
   const navigate = useAtlasNavigate()
@@ -40,22 +34,19 @@ export function useGeolocateToSearch(geojson: Geojson | undefined) {
   const { locale } = useLocale()
 
   /**
-   * ⚠ **This handler is memoized with empty deps, so it must not close over router state.**
-   * react-map-gl re-assigns the control's props to a ref every render and reads each handler off it, so the prop itself is live — what cannot change is this callback's own closure.
-   * (The `locale` prop IS construction-only; `Map.tsx` documents that separately.)
-   * This is not theoretical.
-   * The first version of this hook read `searchParams` and `setSearchParams` from the closure.
-   * The stale `replace` function they carried rewrote `/search?center=…&bbox=…` back to the route the widget had been on when the map mounted.
-   * That dropped the search the visitor had just performed.
-   * Only a browser test measured this. Nothing else caught it.
-   *
-   * A ref refreshed every render is the fix, which is why the empty deps below stay.
-   * `Mapbox` already re-renders on filter and location changes, so this ref is always current by the time anyone can press the control.
+   * ⚠ **The handler below is memoized with empty deps, so it must not close over router state.**
+   * react-map-gl re-assigns the control's props to a ref every render and reads each handler off
+   * it, so the prop itself is live — what cannot change is the callback's own closure. (The
+   * `locale` prop IS construction-only; `Map.tsx` documents that separately.)
    */
   const live = useRef({ navigate, replace, location, searchParams, geojson, locale })
 
   live.current = { navigate, replace, location, searchParams, geojson, locale }
 
+  // Not theoretical: the first version read `searchParams` from the closure, and the stale
+  // `replace` it carried rewrote `/search?center=…&bbox=…` back to the route the widget had been
+  // on when the map mounted, dropping the search just performed. Only a browser test caught it.
+  // `Mapbox` re-renders on filter and location changes, so the ref is current before any press.
   return useCallback((position: GeolocationPosition) => {
     const { navigate: go, searchParams: params, geojson: feed, locale: lang } = live.current
     // `locatedPlace` rounds before anything serializes it. That rounding lives there, not in
@@ -70,13 +61,10 @@ export function useGeolocateToSearch(geojson: Geojson | undefined) {
 
     go(target)
 
-    // This then names the place, if the network obliges.
-    // `?q` fills the search field, so it says where the results are from.
-    // `?cc` turns on the country-site offer and the foreign-distance rule.
-    // A `GeolocationPosition` can supply neither value.
-    //
-    // This rebuilds the URL from the same `params` and `place`, instead of merging onto whatever the URL says by then.
-    // So the naming cannot disturb the search it is naming.
+    // `?q` fills the search field, so it says where the results are from; `?cc` turns on the
+    // country-site offer and the foreign-distance rule. A `GeolocationPosition` supplies neither.
+    // Rebuilt from the same `params` and `place` rather than merged onto whatever the URL says by
+    // then, so the naming cannot disturb the search it is naming.
     void named.then((name) => {
       if (!name?.q && !name?.countryCode) return
 

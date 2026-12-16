@@ -34,11 +34,10 @@ export const controlSurface = tv({
       link: 'bg-transparent hover:underline',
     },
     /**
-     * ⚠ `sm` and `md` are drawn at 44px on a touch screen, which is the tap floor (#432).
-     * They are a real height rather than the invisible `touch-target` area the base applies,
-     * because controls of this size sit in rows — a header's four, the calendar's nav pair at
-     * a 2px gap — and two invisible areas that meet take each other's pixels, leaving both
-     * controls measuring short. `lg` is already past the floor.
+     * ⚠ `sm` and `md` are drawn at 44px on a touch screen, the tap floor (#432) — a real
+     * height, not the base's invisible `touch-target` area, because controls of this size sit
+     * in rows (a header's four, the calendar's nav pair at a 2px gap) and two invisible areas
+     * that meet take each other's pixels, leaving both short. `lg` is already past the floor.
      */
     size: {
       sm: 'h-8 px-3 text-sm pointer-coarse:h-11',
@@ -55,22 +54,18 @@ export const controlSurface = tv({
       full: 'rounded-full',
     },
     /**
-     * Drops the horizontal padding and squares the width against the size
-     * scale, for a control whose entire content is a glyph. It sets `shrink-0`
-     * because the square shape is the whole point. These controls sit in flex
-     * header rows next to long titles. The default flex-shrink would squash the
-     * width, and the hover square with it. This is independent of `radius`.
-     * Square icon buttons use `sm`.
+     * For a control whose whole content is a glyph: no horizontal padding, width squared
+     * against the size scale. `shrink-0` because these sit in flex header rows beside long
+     * titles, where the default flex-shrink squashes the square and the hover surface with
+     * it. Independent of `radius` — a square icon button asks for `radius: 'sm'`.
      */
     isIconOnly: { true: 'shrink-0 px-0', false: '' },
   },
   compoundVariants: [
-    // solid: a dark brand background with WHITE text in light mode. Even a light
-    // brand seed, such as a pale secondary, still reads with white. Dark mode
-    // keeps the ramp's light solid (step 9) and its adaptive on-color. `neutral`
-    // uses the fixed gray solid. Gray-9 pairs with gray-1 or white in both modes.
-    // `floating` shares this row: primary is the one call to action over a map, so it is filled
-    // rather than bordered. `border-transparent` is inert on `solid`, which draws no border.
+    // solid: a dark brand background with WHITE text in light mode — even a pale secondary
+    // seed still reads against white. `floating` shares this row: primary is the one call to
+    // action over a map, so it is filled rather than bordered, and `border-transparent` is
+    // inert on `solid`, which draws no border.
     {
       color: 'primary',
       variant: ['solid', 'floating'],
@@ -220,16 +215,9 @@ export type ButtonProps =
 
 const SPINNER_SIZE = { sm: 'sm', md: 'sm', lg: 'md' } as const
 
-// This uses forwardRef so Radix `asChild` slots (Dialog.Trigger / Dialog.Close)
-// and floating-ui popover triggers can attach their ref to the underlying
-// element.
-//
-// Every button carries `data-vaul-no-drag`. Buttons can sit on the vaul bottom
-// sheet, which is draggable across its whole surface. Without this attribute,
-// vaul reads any tap with a little movement as a drag, and swallows the click.
-// So controls would fire only sometimes. The attribute does nothing outside
-// vaul. So applying it everywhere costs nothing, and no control has to
-// remember it itself.
+// `forwardRef` so Radix `asChild` slots (Dialog.Trigger / Dialog.Close) and floating-ui
+// popover triggers can attach their ref to the underlying element. Both arms carry
+// `data-vaul-no-drag`: vaul reads a tap with any movement as a drag and swallows the click.
 export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonProps>(
   function Button(
     { color, variant, size, radius, isIconOnly, isLoading = false, children, className, ...props },
@@ -246,27 +234,17 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
     if ('href' in props && props.href != null) {
       const { href, target, rel, ...anchorProps } = props as { href: string } & ComponentProps<'a'>
 
-      // This uses the shared gate (`lib/shape/href.ts`). It shares the same failure
-      // mode as the `Link` atom, not a second one of its own: report the failure,
-      // then degrade to the same content on a non-interactive `<span>` that
-      // carries the control's classes.
-      //
-      // Like `Link`'s span, this span takes NO props. That is a real loss, not a
-      // free one. `target`, `download`, and `rel` mean nothing on a span, but
-      // `aria-label`, `id`, and `onClick` are dropped too. So an `isIconOnly`
-      // Button whose only accessible name came from `aria-label` degrades to
-      // unnamed content. This is accepted, because the path is unreachable by
-      // design. A refusal is a developer error, found in the report, not a state
-      // the app must design around. This note spells that out so nobody reads the
-      // span as free of cost.
-      //
-      // This is specific to this site: the `.ics` download does NOT come through
-      // here. It builds its own `blob:` URL on a detached anchor (see
-      // `downloadIcs` in `AddToCalendar`). So keeping `blob:` out of the allowed
-      // set costs it nothing.
+      // The shared gate, `lib/shape/href.ts`, with the `Link` atom's failure mode rather than
+      // a second one of its own. The `.ics` download never comes through here — `downloadIcs`
+      // (`AddToCalendar`) builds its own `blob:` URL on a detached anchor — so keeping `blob:`
+      // out of the allowed set costs it nothing.
       if (!isSafeHref(href)) {
         reportInternalError(atlasError('unknown', `Refusing to link to ${href}`), 'Button')
 
+        // Like `Link`'s span, this one takes NO props: `aria-label`, `id` and `onClick` go the
+        // way of `target` and `rel`, so an `isIconOnly` Button degrades to unnamed content.
+        // Accepted because a refusal is a developer error, found in the report, not a state
+        // the app must design around.
         return <span className={classes}>{content}</span>
       }
 

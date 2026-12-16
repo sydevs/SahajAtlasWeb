@@ -8,13 +8,10 @@ import { type UseTurnstile, useTurnstile } from './use-turnstile'
 import { type PageMessage, sendFromFrame } from '@/test-support/turnstile-frame'
 
 /**
- * The challenge lives in a frame SahajCloud serves (#343, sydevs/SahajCloud#1072), so what this covers is the
- * `postMessage` seam between the widget and that frame — the part no pure test can express,
- * and the part a real browser cannot reach either, since jsdom will not run Cloudflare's
- * script and a browser pass cannot drive an unsolved challenge to each of these states.
- *
- * **jsdom, because an iframe and its `contentWindow` are the subject.** `renderToStaticMarkup`
- * runs no effects, so it would never mount the frame these cases send messages from.
+ * The challenge lives in a frame SahajCloud serves (#343, sydevs/SahajCloud#1072), so this covers
+ * the `postMessage` seam between the widget and that frame — the part no pure test can express and
+ * no browser pass can reach, since one cannot drive an unsolved challenge to each of these states.
+ * **jsdom, because an iframe and its `contentWindow` are the subject**: SSR mounts no frame at all.
  */
 
 // Mutable, so the re-mount case can change one between renders — the hook keys its effect on
@@ -375,15 +372,10 @@ describe('probeTurnstile', () => {
     )
 
   /**
-   * Starts the check on a FRESH copy of the module, and reports what it has decided so far.
-   *
-   * ⚠ **Fresh, because the verdict is memoized at module scope.** Every case here would
-   * otherwise read whichever answer the first one cached.
-   *
-   * ⚠ **Every case runs on fake timers, and that is the only thing that makes them
-   * non-vacuous.** The handshake timeout answers `false` too, so on real timers a case that
-   * awaits the verdict passes whether the signal it dispatched was read or ignored — it just
-   * takes forty seconds about it. Frozen, an ignored signal leaves the verdict pending for good.
+   * Starts the check on a FRESH copy of the module. ⚠ **Fresh, because the verdict is memoized at
+   * module scope.** ⚠ **Every case runs on fake timers, the only thing that makes them
+   * non-vacuous**: the handshake timeout answers `false` too, so on real timers a case passes
+   * whether its signal was read or ignored; frozen, an ignored signal stays pending for good.
    */
   async function startProbe() {
     vi.useFakeTimers()

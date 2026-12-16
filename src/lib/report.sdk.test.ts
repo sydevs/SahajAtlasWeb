@@ -2,14 +2,9 @@
 
 /**
  * The Sentry seam against the REAL `@sentry/browser`, read off the wire (#108).
- *
- * `report.sentry.test.ts` mocks the SDK, so it pins the options we pass and never what the SDK
- * makes of them. A default the SDK applies on its own is invisible there: a major version can
- * turn one on, or start ignoring the value that pinned it, while that suite stays green. Only
- * `fetch` is stubbed here — the page's own, which the transport posts through.
- *
- * The host page below runs its own Sentry and carries secrets in its URL. Every value it owns
- * starts with `host-`, so one string check covers each way one could ride out on our event.
+ * `report.sentry.test.ts` mocks the SDK instead, pinning the options we pass and never what the SDK
+ * makes of them — a default a major version turns on is invisible there. The host page below runs
+ * its own Sentry and carries secrets in its URL, every value it owns starting `host-`.
  */
 import type { reportInternalError as ReportInternalError } from './report'
 

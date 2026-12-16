@@ -4,12 +4,9 @@ import { describe, it, expect } from 'vitest'
 import { DEFAULT_MARKER_COLORS, MARKER_IDS, markerColors, markerImages } from './markers'
 
 /**
- * The art an embed with no tenant seed renders on the light basemap, frozen byte
- * for byte.
- *
- * `DEFAULT_SEEDS` through a tenant's own rules, frozen so a change to the seeds,
- * the ladder or the marker steps shows here as what it is: a visible change to
- * every unbranded embed.
+ * The art an embed with no tenant seed renders on the light basemap, frozen byte for byte:
+ * `DEFAULT_SEEDS` through a tenant's own rules, so a change to the seeds, the ladder or the marker
+ * steps shows here as what it is — a visible change to every unbranded embed.
  */
 const STOCK = {
   [MARKER_IDS.pin]: {

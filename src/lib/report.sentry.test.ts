@@ -6,11 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { atlasError } from './report'
 
 /**
- * The Sentry half of the seam (issue #108). This is kept in its own file, because
- * every case needs a fresh module registry. `report.ts` memoizes the SDK load
- * and counts events for the life of the page, on purpose, so a spec that
- * shared one instance would be asserting against whichever test happened to
- * run first.
+ * The Sentry half of the seam (issue #108), in its own file because every case needs a fresh module
+ * registry: `report.ts` memoizes the SDK load and counts events for the life of the page, so a
+ * shared instance would assert against whichever test happened to run first.
  */
 const DSN = 'https://publickey@o0.ingest.sentry.io/0'
 
@@ -128,12 +126,10 @@ describe('the DSN gate', () => {
     expect(sdk.captured).toHaveLength(0)
   })
 
-  // The host opt-out this used to cover is gone (#149). There is no
-  // `error-reporting` parameter any more, so the DSN is the only gate, and the
-  // case above already pins it. What is worth keeping is that the gate is read
-  // per failure, instead of once at module load. That is what would let a
-  // future veto take effect without a reload, and it is a property of
-  // `reportingDsn()` that nothing else asserts.
+  // The DSN is the only gate since the host opt-out went (#149), and the case above pins it. What
+  // is worth keeping is that the gate is read per failure rather than once at module load: that is
+  // what would let a future veto take effect without a reload, and nothing else asserts it of
+  // `reportingDsn()`.
   it('reads the gate per failure rather than caching it at module load', async () => {
     const { reportInternalError } = await freshSeam()
 
@@ -245,13 +241,10 @@ describe('what is allowed to travel with an event', () => {
     expect((options.dataCollection as { userInfo?: boolean }).userInfo).toBe(false)
     expect(options.maxValueLength).toBe(500)
 
-    // Two defaults that reach outside the widget, pinned because a version
-    // bump could reinstate either one silently. `release` otherwise reads
-    // `window.SENTRY_RELEASE`, the host's global, which would stamp our
-    // events with their deploy version. `sendClientReports` otherwise posts
-    // an extra outcome beacon from their page. ⚠ This proves only what we
-    // pass, not what the SDK does with it: `report.sdk.test.ts` drives the
-    // real one.
+    // Two defaults that reach outside the widget, pinned because a version bump could reinstate
+    // either silently: `release` otherwise reads `window.SENTRY_RELEASE`, the host's global, and
+    // `sendClientReports` otherwise posts an extra outcome beacon from their page. ⚠ This proves
+    // only what we pass, not what the SDK does with it — `report.sdk.test.ts` drives the real one.
     expect(options).toHaveProperty('release', '')
     expect(options.sendClientReports).toBe(false)
   })
@@ -319,14 +312,10 @@ describe('what is allowed to travel with an event', () => {
     expect((scrubbed.request as { url: string }).url).toBe('https://host.example/classes/london')
   })
 
-  // The one field the scrub must not take (#130). `prepareEvent` fills
-  // `debug_meta` from the debug IDs the bundler plugin injected into each
-  // chunk, and it does so before this hook runs. So dropping it here would
-  // leave every production frame pointing into a minified chunk, with the
-  // upload, the deletion gate, and the whole ticket still green. The hook
-  // survives on being a delete-list. The docblock beside it says "allowlist",
-  // and the day someone makes that literally true is the day this spec has
-  // to fail.
+  // The one field the scrub must not take (#130). `prepareEvent` fills `debug_meta` from the debug
+  // IDs the bundler plugin injected into each chunk, before this hook runs, so dropping it here
+  // would leave every production frame pointing into a minified chunk with the upload, the deletion
+  // gate and the whole ticket still green. The hook survives on being a delete-list.
   it('keeps debug_meta, without which the uploaded source maps cannot be matched', async () => {
     const { reportInternalError } = await freshSeam()
 
@@ -338,21 +327,10 @@ describe('what is allowed to travel with an event', () => {
       hint: Record<string, unknown>,
     ) => Record<string, unknown>
 
-    // **This is typed against the SDK's own `Event`, which is the half that
-    // makes this a real assertion.** A delete-list scrub returns any key you
-    // hand it, so a fixture invented here would pass even if `debug_meta`
-    // were misspelled, or the SDK had renamed it. The spec would then be
-    // pinning a field nothing produces. Binding the fixture to
-    // `Event['debug_meta']` means a rename or a shape change fails
-    // `pnpm typecheck`.
-    //
-    // Driving the real `applyDebugIds`/`applyDebugMeta` would be stronger
-    // still, and this is deliberately not done. They are not public API
-    // (`@sentry/core`'s `exports` map offers only `.`, `./server`, and
-    // `./browser`), so reaching them means a deep import into
-    // `build/esm/utils/`, which is exactly the library-internals coupling
-    // `docs/testing.md` rules out. This is the strongest form available at
-    // the seam.
+    // **Typed against the SDK's own `Event`, which is what makes this a real assertion**: a
+    // delete-list scrub returns any key you hand it, so an invented fixture would pass even with
+    // `debug_meta` misspelled or renamed. Driving the real `applyDebugIds` would be stronger, but
+    // it is not public API, and a deep import is the coupling `docs/testing.md` rules out.
     const debugMeta: NonNullable<Event['debug_meta']> = {
       images: [
         {
@@ -371,12 +349,10 @@ describe('what is allowed to travel with an event', () => {
 
 describe('a host whose CSP blocks the ingest origin', () => {
   it('stops sending after the first refusal instead of once per failure', async () => {
-    // The chunk itself loads fine. It comes from our own origin under
-    // `script-src`, which the host already allows because they loaded the
-    // widget. What CSP blocks is the transport POST. Sentry's own transport
-    // never learns from that. It records an outcome and rethrows, and the
-    // only back-off it keeps comes from a rate-limit header on a response,
-    // which a blocked request never produces. Hence the latch.
+    // The chunk itself loads fine, from our own origin under `script-src`. What CSP blocks is the
+    // transport POST, and Sentry's own transport never learns from that: it records an outcome and
+    // rethrows, and the only back-off it keeps comes from a rate-limit header on a response, which
+    // a blocked request never produces. Hence the latch.
     sdk.sendFails = true
 
     const { reportInternalError } = await freshSeam()

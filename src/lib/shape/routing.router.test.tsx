@@ -1,18 +1,10 @@
 // @vitest-environment jsdom
 
 /**
- * The one jsdom spec Stage R earns, and it replaces `hash.router.test.tsx` — whose lesson is the
- * reason it exists.
- *
- * That file was written because `hash.test.ts` covered `mountRoute` exhaustively, in the node lane,
- * and still missed the thing that mattered: react-router writes `#/!/gb/london`, not `#!/gb/london`,
- * because it normalises the basename. A pure spec can only pin what OUR function decides, never
- * whether the library it feeds agrees.
- *
- * **A custom `History` is a far larger foreign contract than a basename was.** `Router` reads
- * `location`, calls `navigator.createHref` for every `<Link>`, and defaults `location.key` to a
- * constant if we do not mint one. Each of those is an agreement we can only assert by driving the
- * real router.
+ * What only the real router can answer. `Router` reads `location`, calls `navigator.createHref`
+ * for every `<Link>`, and defaults `location.key` to a constant if we do not mint one — a custom
+ * `History` being a far larger foreign contract than the basename this spec's predecessor was
+ * written for. A pure spec can only pin what OUR function decides, never whether the library agrees.
  */
 import { act, useEffect, useLayoutEffect } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -221,13 +213,10 @@ describe('the query router, against the real react-router', () => {
 })
 
 /**
- * Path mode against the real router.
- *
- * Same justification as the query suite above, and one addition specific to this mode: react-router
- * has its own `basename` feature that does what this looks like, and we deliberately do not use it,
- * because `Router` renders `null` on a basename miss, silently, which is #92's blank widget. Our
- * guard lives in `mountDecision`, and is asserted in the node lane. What can only be asserted here
- * is that the library agrees with the URLs our history composes.
+ * Path mode against the real router. react-router has its own `basename` feature that does what
+ * this looks like, and we deliberately do not use it: `Router` renders `null` on a basename miss,
+ * silently, which is #92's blank widget. Our guard is `mountDecision`, asserted in the node lane;
+ * what only this suite can assert is that the library agrees with the URLs our history composes.
  */
 describe('the path router, against the real react-router', () => {
   it('boots at the pathname under the prefix', () => {

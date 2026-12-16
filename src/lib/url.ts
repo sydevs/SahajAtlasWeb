@@ -42,34 +42,14 @@ export const isWebUrl = (value: string): boolean => {
 
 /**
  * The URL an event's share / calendar-export surfaces should hand out, or `undefined` when there
- * honestly is not one (issues #115, #154).
+ * honestly is not one (issues #115, #154). The canonical (`event.webUrl`) wins, except on a host's
+ * own page (`hostPage`), where the route's URL there does; each stands in for the other where it is
+ * missing or not http(s), and `undefined` is the point — a caller shows no link, not a wrong one.
+ * It resolves the EVENT's route, not the address bar, which handed over the sharer's own drawer.
  *
- * The canonical (`event.webUrl`: the event's own public page, indexable, unfurling in a share
- * sheet, outliving the session) wins, except on a host's own page (`hostPage`), where the route's
- * URL there does: a link or code handed out there should bring the next visitor back to the site
- * they were reading, even when another site owns the canonical. Each stands in for the other where
- * it is missing or not http(s) — memory mode has no route URL, and an unpublished or
- * publication-gated event has a null `webUrl`.
- *
- * **`hrefFor(route)` rather than the address bar, and that is a fix rather than a refactor.**
- * Handing over `window.location.href` handed over *the drawer the sharer was standing in* — a
- * share of `/507/share`, or a half-filled registration form — which report 115 recorded and could
- * not fix while the widget's URL was a fragment. Resolving the EVENT's route removes that whole
- * class of wrongness, and it also means the answer no longer depends on when in a session it is
- * read.
- *
- * `undefined` is the point: a caller must then show no link rather than a wrong one. The canonical
- * still goes through `validateWebUrl`, so a CMS value that slipped a non-http scheme cannot reach
- * a third-party share intent.
- *
- * **Known residue, deliberately left:** the host page's own query string rides along in the
- * resolved URL, because `hrefFor` preserves it — and on a host's page that string reaches the
- * clipboard, `navigator.share`, every `react-share` intent and the printable QR poster.
- * `hostPageUrl` (`lib/report.ts`) reduces the same URL to `origin + pathname` before telemetry,
- * for the reason stated there. Sharing does NOT follow suit, because the host's query is sometimes
- * what makes the page resolve at all: WordPress's default permalinks are `/?p=123`, and this whole
- * feature exists for WordPress hosts.
- * The trade — leak a host param, or break the link on a query-routed host — is a product call.
+ * **Known residue, deliberately left:** the host page's own query string rides along, because
+ * `hrefFor` preserves it. `hostPageUrl` (`lib/report.ts`) strips it before telemetry; sharing does
+ * not, because WordPress's default permalinks are `/?p=123` and this feature exists for them.
  */
 export const shareableUrl = (
   canonical: string | null | undefined,

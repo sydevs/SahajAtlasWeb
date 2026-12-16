@@ -10,6 +10,7 @@ import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 // row and its buttons render, which is what these cases are about. The URL (through the filter
 // editor and the search params), copy and the scope are mocked at the boundary; with no scope,
 // the Language button has nothing to offer.
+
 // One online and one in-person class: a scope the online-or-in-person question can narrow.
 const MIXED = [{ eventType: 'online' }, { eventType: 'offline' }]
 

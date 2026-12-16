@@ -2,15 +2,11 @@
  * Fetches the SahajCloud OpenAPI spec, the REST API contract, to
  * src/types/payload/openapi.json for local reference.
  *
- * This file is **gitignored**. It is a large, frequently-changing
- * artifact. This script uses it to check request and response shapes, and
- * to keep our zod schemas and `select`/`populate` objects honest. It is
- * not a committed source (`types:cms` fetches the committed TS types
- * separately).
+ * That file is **gitignored** — a large, frequently-changing artifact for checking request and
+ * response shapes, not a committed source (`types:cms` fetches the committed TS types separately).
  *
- * The docs endpoint uses HTTP Basic auth. This script reads the password
- * from `SAHAJCLOUD_DOCS_PASSWORD`, either from the environment or from
- * `.env.local`. Any username works. See `docs/environment.md`.
+ * The docs endpoint uses HTTP Basic auth, with any username. The password comes from
+ * `SAHAJCLOUD_DOCS_PASSWORD`, in the environment or in `.env.local` (`docs/environment.md`).
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -33,11 +29,9 @@ async function resolvePassword() {
     const line = env.match(/^\s*SAHAJCLOUD_DOCS_PASSWORD\s*=\s*(.*)$/m)
     if (line) {
       const raw = line[1].trim()
-      // A quoted value: this takes only the text inside the quotes. A
-      // trailing ` # comment` is ignored, matching the other .env.local
-      // variables. An unquoted value: this returns the text verbatim, so a
-      // `#` inside the password stays intact instead of truncating the
-      // value.
+      // A quoted value gives only the text inside the quotes, so a trailing ` # comment` is
+      // ignored as it is for the other .env.local variables. An unquoted one is verbatim, so a
+      // `#` inside the password stays intact instead of truncating the value.
       const quoted = raw.match(/^(["'])(.*?)\1/)
       return quoted ? quoted[2] : raw
     }

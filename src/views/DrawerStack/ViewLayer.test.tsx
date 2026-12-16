@@ -11,11 +11,9 @@ import Providers from '@/providers'
 /**
  * The drawer's view cross-fade, mid-fade.
  *
- * jsdom, because the subject is a re-render: a key change leaves the outgoing layer mounted
- * while it exits, and only then can a spec ask what that layer is doing. jsdom has no layout,
- * so the halfway-down flicker itself is out of reach here — `no-restricted-syntax` in
- * `eslint.config.js` refuses the `popLayout` that caused it, and the shared grid cell is what
- * replaced it.
+ * jsdom, because the subject is a re-render: a key change leaves the outgoing layer mounted while
+ * it exits, and only then can a spec ask what it is doing. The halfway-down flicker itself needs
+ * layout, so `no-restricted-syntax` in `eslint.config.js` refuses the `popLayout` that caused it.
  */
 
 // ⚠ framer-motion steps its animations on `requestAnimationFrame`, captured when it loads, so

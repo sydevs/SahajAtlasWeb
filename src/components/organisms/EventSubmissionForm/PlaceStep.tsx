@@ -200,9 +200,8 @@ export function PlaceStep({
  * The picked place as a card with Change, or the search that picks one. Its lookups are
  * permanent, since SahajCloud stores the ids it returns (`docs/rules/mapbox.md`).
  *
- * `buildings` adds the names a visitor knows a venue by, which Geocoding has none of. The rule
- * that only a Geocoding answer may be stored is kept here rather than in `MapSearch`, because
- * this is the mount whose answer is submitted.
+ * `buildings` adds the names a visitor knows a venue by, which Geocoding has none of. Only a
+ * Geocoding answer may be stored, and that rule lives here, at the mount whose answer is sent.
  */
 function PlaceField({
   picked,

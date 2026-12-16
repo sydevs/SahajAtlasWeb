@@ -7,37 +7,15 @@ import { TOUCH_ONLY_QUERY, mediaMatches } from '@/config/responsive'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { overlayContainer } from '@/lib/overlay'
 
-// A centred, ephemeral dialog on @radix-ui/react-dialog (issue #79). Radix
-// owns the focus trap, Esc, and scroll lock. This atom owns the Tailwind
-// skin, which reuses the Drawer atom's tokens, so the two surfaces read as
-// one system. It portals into the themed widget root through
-// `overlayContainer()`, so an embedded modal inherits the brand variables
-// and the light/dark class. The Menu and Select atoms make the same call.
-//
-// This is deliberately NOT part of the URL-driven drawer stack
-// (`src/views/`). A modal is ephemeral local state. It never appears in the
-// URL, and opening or closing it must not push or pop history. Reach for
-// the Drawer for anything that IS a navigable place.
-//
-// This sits above the drawer, which is z-40, at z-50. So it overlays the
-// stack, instead of being swallowed by it.
-//
-// **Both axes are measured against the box this modal is CLIPPED to, not
-// the viewport.** It portals through `overlayContainer()`. So inside a
-// frame, such as the inline embed's expanded dialog (#161, #169), `contain: layout` makes
-// that frame the containing block. A viewport unit would then describe something else entirely.
-//
-// Height reads `--sy-frame-h`, which is `100dvh` outside a frame and `100%`
-// inside one. Width is `100%`, which needs no token. A percentage on a
-// fixed element already resolves against its containing block. So it
-// describes the viewport where there is no frame, and the frame where there
-// is one.
-//
-// ⚠ It used to be `100vw`, defended on the reasoning that "`max-w-md` caps
-// it well below `100vw-2rem` on any viewport where the difference could
-// show". That was true only while every frame was near the viewport's size, and a
-// frame's size is not ours to promise.
+// A centred, ephemeral dialog on @radix-ui/react-dialog (issue #79): Radix owns the focus trap,
+// Esc and scroll lock, and this atom owns the Tailwind skin, which reuses the Drawer atom's tokens
+// so the two surfaces read as one system. It portals through `overlayContainer()`, as the Menu and
+// Select atoms do, so an embedded modal inherits the brand variables and the light/dark class.
 const overlay = 'fixed inset-0 z-50 bg-black/50'
+// ⚠ Both axes measure the box this modal is CLIPPED to, never the viewport: inside a frame (#161,
+// #169) `contain: layout` makes that frame the containing block, so `--sy-frame-h` is `100dvh`
+// outside one and `100%` inside, and the width is a plain `100%`, which a fixed element resolves
+// against its containing block anyway. ⚠ It read `100vw`: a frame's size is not ours to promise.
 const content =
   'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(var(--sy-frame-h,100dvh)-32px)] w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-divider bg-background text-foreground shadow-2xl outline-none'
 const header = 'flex shrink-0 items-start gap-2 px-4 pb-2 pt-4'
@@ -80,15 +58,10 @@ export type ModalContentProps = {
   /** Accessible label for the × control. Atoms take their copy as props, not from i18n. */
   closeLabel: string
   /**
-   * ⚠ **Radix restores focus to a `Dialog.Trigger`, and this atom renders none** — it is
-   * controlled through `open`. With no trigger, Radix's own handler calls `preventDefault()`
-   * and focuses nothing, so closing dropped the viewer on `<body>` and a keyboard viewer
-   * started again from the top of the host's page (measured, #432). The atom records the
-   * opener itself instead, and restores to it.
-   *
-   * Handle this event to send focus somewhere else — a menu item that opened the dialog is
-   * gone by the time it closes, for instance. Call `preventDefault()`, then `.focus()` your
-   * own element; the atom's own restore stands down when you do.
+   * ⚠ **Radix restores focus to a `Dialog.Trigger`, and this atom renders none** — it is controlled
+   * through `open`, so Radix's handler calls `preventDefault()` and focuses nothing, which dropped
+   * a keyboard viewer on `<body>` at the top of the host's page (measured, #432). The atom records
+   * the opener itself. Handle this event to send focus elsewhere: `preventDefault()`, then focus.
    */
   onCloseAutoFocus?: (event: Event) => void
   children: ReactNode
@@ -96,13 +69,10 @@ export type ModalContentProps = {
 }
 
 /**
- * Radix starts a dialog on its first tabbable control, which here is always the header's ×, so
- * the dialog read as though Close were already chosen. A form starts in its first field instead,
- * and anything else on the dialog itself. On a touch-only screen the dialog takes focus either
- * way: a focused field there raises the keyboard over the form before the viewer has read it.
- *
- * A form that suspends (the report form behind its spinner) has no field yet at open, so the
- * dialog watches for one and hands focus on, unless the viewer has moved it meanwhile.
+ * Radix starts a dialog on its first tabbable control, which here is always the header's ×, so the
+ * dialog read as though Close were already chosen. A form starts in its first field instead, and
+ * anything else on the dialog itself. On a touch-only screen the dialog takes focus either way: a
+ * focused field there raises the keyboard over the form before the viewer has read it.
  */
 const startInFirstField = (event: Event) => {
   const dialog = event.target
@@ -127,6 +97,8 @@ const startInFirstField = (event: Event) => {
   }
 
   if (handOn()) return
+  // A form that suspends (the report form behind its spinner) has no field yet at open, so the
+  // dialog watches for one and hands focus on, unless the viewer has moved it meanwhile.
   const watch = new MutationObserver(() => {
     if (root.activeElement !== dialog || handOn()) watch.disconnect()
   })

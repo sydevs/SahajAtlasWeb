@@ -10,12 +10,11 @@ import mutate, { RegistrationRefusedError } from '@/config/api/mutate'
 import { queryClient } from '@/config/query-client'
 import { DECLARED_ENGLISH as translations } from '@/config/translations'
 
-// The browser lane answers SahajCloud from `sahajcloud.ts`, and a fixture the app cannot parse would
-// fail there as a blank widget, minutes into a CI run. So this runs every fixture through the
-// REAL fetchers and their zod parses — the real SDK too, composing the real URLs — with only the
-// network swapped for `answerSahajCloud`, the router the lane itself serves. Ladle's bigger demo
-// atlas (`sahajcloud-demo.ts`) goes through the same router, so it is read the same way, below.
-//
+// The browser lane answers SahajCloud from `sahajcloud.ts`, and a fixture the app cannot parse
+// would fail there as a blank widget, minutes into a CI run. So this runs every fixture through
+// the REAL fetchers and their zod parses — the real SDK too, composing the real URLs — with only
+// the network swapped for `answerSahajCloud`. Ladle's demo atlas goes the same way, below.
+
 // i18n is the one module stubbed, as `fetch.test.ts` stubs it: booting it would reach for a
 // browser this lane does not have.
 vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))

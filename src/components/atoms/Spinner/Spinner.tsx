@@ -2,12 +2,10 @@ import { LoaderCircle } from 'lucide-react'
 
 import { tv, type VariantProps } from '@/styles/tv'
 
-// Radix Primitives ships no spinner. Only Radix Themes does. So this uses
-// Lucide's `LoaderCircle`, with `animate-spin` and the colour driven by
-// `currentColor`. A CSS border-ring on a <span> would not animate:
-// `transform` is ignored on inline elements. The size variants set the
-// height and width classes, which override Lucide's own width and height
-// attributes.
+// Radix Primitives ships no spinner — only Radix Themes does — so this is Lucide's
+// `LoaderCircle`, with `animate-spin` and the colour driven by `currentColor`. A CSS border-ring
+// on a <span> would not animate: `transform` is ignored on inline elements. The size variants
+// set height and width classes, which override Lucide's own attributes.
 const spinner = tv({
   slots: {
     base: 'flex flex-col items-center justify-center gap-2',
@@ -47,15 +45,10 @@ export type SpinnerProps = VariantProps<typeof spinner> & {
    */
   decorative?: boolean
   /**
-   * The screen-reader-only name for the busy state. It is used when there is
-   * no visible `label`. It arrives as a prop, like every other atom's copy,
-   * instead of the atom calling `t()` itself: that would make this the first
-   * atom to depend on react-i18next, pulling the provider into the render
-   * path of every atom that composes it, such as Button (issue #102).
-   *
-   * The default is English, because English is the app's `fallbackLng`. A
-   * caller with no translation to hand degrades to exactly the word this
-   * used to hard-code.
+   * The screen-reader-only name for the busy state, used where there is no visible `label`. It
+   * arrives as a prop, like every other atom's copy, rather than the atom calling `t()`: that
+   * would pull react-i18next's provider into the render path of every atom composing it, Button
+   * among them (issue #102). The default is English, the app's own `fallbackLng`.
    */
   srLabel?: string
 }

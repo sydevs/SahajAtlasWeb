@@ -24,33 +24,18 @@ import { HoverLabel } from '@/components/atoms/HoverLabel'
 
 /**
  * ⚠ **This module is lazy-loaded, and everything importing react-map-gl is reached from it**
- * (directly, or through `InlineEmbedView`), so none of it is in the eager graph.
- * mapbox-gl is fetched only when the map renders (`mapLib` in `Map.tsx`).
- *
- * Not rendering an element is not always the same as not importing its module. react-map-gl 7
- * fired that `import('mapbox-gl')` at MODULE scope, so while this lived in `App.tsx` every
- * embed downloaded the entire map library on every page view. `pnpm size` could not see it: it
- * budgets the static graph, and a top-level `import()` inside it is a fetch the budget never
- * counts.
- *
- * Keep every `react-map-gl` edge behind this boundary: the map, `MapProvider`, and the REAL
- * camera provider. `NoopMapControllerProvider` is deliberately imported from the seam module,
- * which carries no such edge.
+ * (directly, or through `InlineEmbedView`), so none of it is in the eager graph and mapbox-gl is
+ * fetched only when the map renders (`mapLib` in `Map.tsx`). Keep every `react-map-gl` edge behind
+ * this boundary; `NoopMapControllerProvider` comes from the seam module, which carries none.
  */
-// ⚠ **Module scope, not a ref.** An interface can unmount and remount within one document — a
-// host SPA re-rendering the element — while `'fathom' in window` stays TRUE, because this
-// project's own script put it there. A ref would reset, the load effect would return early and
-// never re-set the flag, and the pageview effect below would short-circuit for the rest of the
-// document's life.
-//
-// `lastTracked` is module scope for the matching reason. The contract is one pageview per real
-// NAVIGATION, and remounting on the same route is not one.
+// ⚠ **Module scope, not a ref.** An interface can unmount and remount within one document — a host
+// SPA re-rendering the element — while `'fathom' in window` stays TRUE, because this project's own
+// script put it there. A ref would reset, so the load effect would return early and the pageview
+// effect below would short-circuit for the document's life. `lastTracked`: a remount is no pageview.
 let ownsTracker = false
 let lastTracked = ''
 
-/**
- * One Fathom pageview per real navigation, under the client's primary domain.
- */
+/** One Fathom pageview per real navigation, under the client's primary domain. */
 function useAnalytics(primaryDomain: string, pathname: string) {
   const enabled =
     !!import.meta.env.VITE_FATHOM_ID && !!primaryDomain && !primaryDomain.includes('localhost')
@@ -62,12 +47,10 @@ function useAnalytics(primaryDomain: string, pathname: string) {
     if (!enabled || ownsTracker || 'fathom' in window) return
 
     ownsTracker = true
-    // `auto: false` matters more than it looks. Left on, the default, Fathom's script records
-    // the page it lands on — the HOST's real URL, query string and all, which may carry a reset
-    // token or an OAuth parameter and is not this project's to send anywhere. The effect below
-    // instead reports the widget's own route under the client's primary domain, which is the
-    // only thing this is for. `honorDNT` matters because a visitor who set the header has
-    // already answered the question.
+    // `auto: false` matters more than it looks: left on, Fathom's script records the page it lands
+    // on — the HOST's real URL, query string and all, which may carry a reset token or an OAuth
+    // parameter and is not this project's to send anywhere. The effect below reports the widget's
+    // own route instead. `honorDNT`, because a visitor who set the header has already answered.
     Fathom.load(import.meta.env.VITE_FATHOM_ID, { auto: false, honorDNT: true })
   }, [enabled])
 
@@ -82,35 +65,24 @@ function useAnalytics(primaryDomain: string, pathname: string) {
 }
 
 /**
- * The frost over the canvas until the camera has arrived somewhere (issue: deep links used to
- * fly in from the world view).
- *
- * The map is uncontrolled and takes no `initialViewState`, so it necessarily boots at [0, 0]
- * zoom 0, while the region or event the visitor actually asked for is still being fetched. This
- * softens that view until the camera has arrived somewhere worth looking at.
- *
- * ⚠ **It blurs the map. It does not hide it, and the canvas must stay opaque for this to mean
- * anything.** `backdrop-filter` filters what is BEHIND the element. So pairing it with an
- * `opacity: 0` canvas, which an earlier version did, leaves nothing to blur, and the tint paints
- * onto the page's own white — a blank screen, rather than a soft map. `Map.tsx` carries the
- * other half of this pairing, and says so.
- *
- * ⚠ **Use `backdrop-blur` on this overlay, never `filter: blur()` on the canvas.** A backdrop
- * filter is the composited path, and leaves the WebGL surface untouched. Filtering the canvas
- * instead forces it into a filtered layer every frame.
- *
- * The blur is deliberately light (`sm`, 4px) over a 20% tint. It has one job — say "not ready
- * yet". The moment it stops reading as a map behind glass, it has become a loading screen,
- * which is a worse answer than the world view it was meant to soften.
- *
- * Module-private, and rendered in exactly one place, per the single-use rule in
- * DESIGN_SYSTEM.md.
+ * The frost over the canvas until the camera has arrived somewhere. The map is uncontrolled and
+ * takes no `initialViewState`, so it boots at [0, 0] zoom 0 while the region or event the visitor
+ * asked for is still being fetched. The blur is deliberately light (`sm`, 4px) over a 20% tint: the
+ * moment it stops reading as a map behind glass it has become a loading screen, a worse answer.
  */
 function MapCurtain() {
   const settled = useCameraSettled((s) => s.settled)
 
   if (settled) return null
 
+  // ⚠ **It blurs the map. It does not hide it, and the canvas must stay opaque for this to mean
+  // anything.** `backdrop-filter` filters what is BEHIND the element, so an `opacity: 0` canvas
+  // leaves nothing to blur and the tint paints onto the page's own white — a blank screen rather
+  // than a soft map. `Map.tsx` carries the other half of this pairing, and says so.
+
+  // ⚠ **Use `backdrop-blur` on this overlay, never `filter: blur()` on the canvas.** A backdrop
+  // filter is the composited path and leaves the WebGL surface untouched; filtering the canvas
+  // forces it into a filtered layer every frame.
   return (
     // Not a live region, and nothing drawn on it: the sheet's own loading state already says
     // what is happening, and two ways of saying it is one more than a visitor needs.
@@ -143,11 +115,9 @@ export function useInterfaceBoot({ primaryDomain = '' }: InterfaceProps) {
 
 /**
  * The full map's filter buttons, across the top middle of the map the panel leaves, so the corner
- * stays the close button's. Centred, and as wide as that map less a 64px column on each side. The
- * end one keeps the row from reaching "Close map" and the credits; the start one holds Clear,
- * which hangs off the row's start (`FilterMenus`), so it never lands over the panel. In the map's
- * own box rather than its corner, and hidden with the corner while a phone sheet stands tall over
- * the map.
+ * stays the close button's. Centred, and as wide as that map less a 64px column each side: the end
+ * one keeps the row clear of "Close map" and the credits, the start one of Clear, which hangs off
+ * the row's start (`FilterMenus`). Hidden with the corner while a phone sheet stands tall.
  */
 function TopFilters() {
   const map = useMap().current

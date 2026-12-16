@@ -66,12 +66,11 @@ const firstSessions = (schedule: EventSchedule): Session[] => {
 }
 
 /**
- * The day a course's last session falls on: its until date, or the day its count runs out.
+ * The day a course's last session falls on: its until date, or the day its count runs out, and
  * `null` for a class with no end.
  *
  * shortcut: the geojson feed carries no `untilDate` (`FEED_SELECT`), so a listed course with one
- * reads as never-ending and only the new listing's own end is honoured; select it there if a
- * listed course is ever seen matching a class that starts after it finished.
+ * reads as never-ending; select it there if one is seen matching a class starting after it ended.
  */
 const lastDay = (schedule: EventSchedule): DateTime | null => {
   if (schedule.endingType === 'until' && schedule.untilDate) {

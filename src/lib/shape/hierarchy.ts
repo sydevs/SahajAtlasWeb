@@ -199,17 +199,12 @@ export type RegionPartition<T> = {
 }
 
 /**
- * Splits the events under `regionId` into its region view's buckets in a single
- * O(events) pass — replacing a per-child `countUnder` (O(children × events)):
+ * Splits the events under `regionId` into its region view's buckets in a single O(events) pass,
+ * replacing a per-child `countUnder` (O(children × events)). For a childless leaf (`childIds: []`)
+ * every located event lands in `direct`.
  *
- * - `byChild` — located events keyed by the direct child (`childIds`) whose
- *   subtree holds them (the caller cards a child from its bucket size).
- * - `direct` — located events hanging off the region itself (for a childless
- *   leaf, `childIds: []`, this is every located event under it).
- * - `online` — every online event under the region, surfaced via the roll-up.
- *
- * A located event's ancestry meets `childIds` in exactly one place (the hierarchy
- * is a tree), so its attribution is unambiguous.
+ * A located event's ancestry meets `childIds` in exactly one place (the hierarchy is a tree), so
+ * its attribution is unambiguous.
  */
 export const partitionUnder = <T extends GeoEvent>(
   events: T[],

@@ -186,16 +186,14 @@ export const isUnverified = (event: { verificationStage?: string | null }): bool
   event.verificationStage === UNVERIFIED_STAGE
 
 /**
- * The registration questions enabled on an event (each `true` boolean maps to one
- * field), in `REGISTRATION_QUESTION_NAMES` order. These are the CMS names, so the
- * form registers `questions.<name>` field paths and labels them from
- * `events:questions.<name>`.
+ * The registration questions enabled on an event (each `true` boolean maps to one field), in
+ * `REGISTRATION_QUESTION_NAMES` order. These are the CMS names, so the form registers
+ * `questions.<name>` field paths and labels them from `events:questions.<name>`.
  *
- * This lives here, instead of inside RegistrationView, because it is the second
- * half of the #191 seam. The schema parse drops a question the CMS renamed, and
- * this filter is what turns that into an empty form. A spec that re-implements the
- * filter cannot see either half break, so the view calls this function, and so
- * does the test.
+ * It lives here rather than inside RegistrationView because it is the second half of the #191
+ * seam: the schema parse drops a question the CMS renamed, and this filter is what turns that
+ * into an empty form. A spec re-implementing the filter could see neither half break, so the view
+ * and the test both call this.
  */
 export const enabledQuestions = (event: {
   registrationQuestions?: RegistrationQuestions | null
@@ -290,17 +288,14 @@ export const isoWeekday = (code: Weekday): number => WeekdaySchema.options.index
 
 /**
  * Whether the schedule's rule lands on `day`, read in the schedule's own zone: a per-day
- * predicate, not a recurrence engine. A day before the first session never lands.
- *
- * Two surfaces walk days through this — the iCalendar export's EXDATE expansion, and the
- * add-a-class flow's preview of the sessions a draft would produce — and a rule the two read
+ * predicate, not a recurrence engine. Two surfaces walk days through it — the iCalendar export's
+ * EXDATE expansion and the add-a-class preview of a draft's sessions — and a rule they read
  * differently would show a visitor sessions their download does not hold.
  *
  * A monthly day-of-month rule falls on a shorter month's last day: the 31st meets on 30 June.
- * ⚠ The `RRULE` the export writes beside this says otherwise — RFC 5545's `BYMONTHDAY=31` simply
- * does not occur in a 30-day month — so for such a class the clamp shows a session the downloaded
- * file does not hold. The clamp is the flow's own reading, kept because it is what a visitor was
- * shown; which of the two SahajCloud agrees with is not settled here.
+ * ⚠ The `RRULE` the export writes beside this says otherwise — RFC 5545's `BYMONTHDAY=31` does not
+ * occur in a 30-day month — so the clamp shows a session the downloaded file does not hold. It is
+ * kept because it is what a visitor was shown; which spelling SahajCloud agrees with is unsettled.
  */
 export const scheduleOccursOn = (day: DateTime, schedule: EventSchedule): boolean => {
   const type = schedule.recurrenceType
@@ -378,10 +373,9 @@ export const DEFAULT_DURATION = { hours: 1 }
 
 // ── Shared display resolver (issue #52) ─────────────────────────────────────────
 //
-// Every event surface (panel, list card, form/share headers, calendar grid,
-// JSON-LD) derives its type/status/register-state from this resolver, so no two
-// surfaces can disagree about the same event. The status table in issue #52 is
-// the contract. `event.test.ts` asserts every row of it.
+// Every event surface (panel, list card, form/share headers, calendar grid, JSON-LD) derives its
+// type/status/register-state from here, so no two can disagree about the same event. Issue #52's
+// status table is the contract, and `event.test.ts` asserts every row of it.
 
 /** Derived from the structured schedule fields, never host-set. */
 export type EventKind = 'oneoff' | 'class' | 'course'
@@ -496,12 +490,10 @@ export function resolveEventDisplay(
   // Capacity is a server-owned boolean (SahajCloud#601). The widget never counts
   // registrations. This is coalesced so an absent flag degrades to not-full.
   const atCapacity = event.registrationsFull ?? false
-  // Terminal states report not-full. Fullness is moot once an event has ended or
-  // gone inactive, and their own copy must win. Together with the started-course
-  // check below, this mirrors the server's gate order (ended, then started
-  // course, then full). So `full` is true only when it is the reason
-  // registration is blocked. That is what lets every surface reading it first
-  // (`blockedMessage`, the Today chip) stay correct without its own precedence.
+  // Terminal states report not-full: fullness is moot once an event has ended or gone inactive, and
+  // their own copy must win. With the started-course check below, this mirrors the server's gate
+  // order (ended, then started course, then full), so `full` is true only when it is the REASON
+  // registration is blocked — which is what lets `blockedMessage` and the Today chip read it bare.
   const base = { online, kind, full: false }
 
   if (!schedule || isInactive(event, now))

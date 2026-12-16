@@ -3,12 +3,9 @@ import type { ReportForm } from '@/types/report'
 // The authored `contact` form behind "Report an issue" (issue #216), as SahajCloud serves it to
 // this widget's own `select`: no `recipient`, no `client`. The block shapes are the form-builder's
 // own, checked against the generated `Form` interface in `src/types/payload/payload-types.ts` —
-// a fixture inventing a shape would let a story and a spec agree with each other and with nothing
-// real.
-//
-// The two fixtures are the two an operator plausibly authors. `mockReportForm` is the plain one,
-// and matches the fields the widget hard-coded before the CMS owned them.
+// a fixture inventing a shape would let a story and a spec agree with nothing real.
 
+/** The plain form an operator plausibly authors: the fields the widget hard-coded before the CMS. */
 export const mockReportForm: ReportForm = {
   id: 7,
   fields: [

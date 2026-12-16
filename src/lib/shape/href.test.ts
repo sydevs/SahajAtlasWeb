@@ -35,11 +35,10 @@ describe('isSafeHref — refuses', () => {
     },
   )
 
-  // This is the whole point of reusing `safePath`. Each of these passes an
-  // `href.startsWith('/')` test, the exact check #100 found `//evil.com`
-  // walking through, and each resolves off-origin. The TAB/LF/CR forms are
-  // the non-obvious ones. The WHATWG URL parser strips those characters
-  // before parsing, so they are read as `//evil.com`.
+  // The whole point of reusing `safePath`: each of these passes an `href.startsWith('/')` test —
+  // the exact check #100 found `//evil.com` walking through — and each resolves off-origin. The
+  // TAB/LF/CR forms are the non-obvious ones: the WHATWG URL parser strips those characters before
+  // parsing, so they are read as `//evil.com`.
   it.each(['//evil.com', '/\\evil.com', '/\t/evil.com', '/\n\\evil.com', '/\r/evil.com'])(
     '%j — passes a leading-slash test but is not a same-origin route',
     (href) => {
@@ -104,11 +103,10 @@ describe('isSafeHref — allows', () => {
 })
 
 describe('hasAllowedScheme', () => {
-  // This is a rendering question, not a safety one. It is what tells the
-  // `Link` atom to emit a plain `<a>`, instead of routing through
-  // react-router. This is pinned separately so nobody "simplifies" the two
-  // into one: a site-relative path is safe but is not a scheme, and swapping
-  // this in for the gate would refuse every internal route in the app.
+  // A rendering question, not a safety one: it is what tells the `Link` atom to emit a plain `<a>`
+  // instead of routing through react-router. Pinned separately so nobody "simplifies" the two into
+  // one — a site-relative path is safe but is not a scheme, and swapping this in for the gate
+  // would refuse every internal route in the app.
   it('is false for a site-relative path that isSafeHref allows', () => {
     expect(hasAllowedScheme('/gb/london')).toBe(false)
     expect(isSafeHref('/gb/london')).toBe(true)
@@ -143,13 +141,10 @@ describe('hasAllowedScheme', () => {
   })
 })
 
-// A predicate only helps the anchors that call it, and the failure this
-// ticket exists to stop is a fourth anchor being added that does not. The
-// acceptance criteria for #114 spell that as a manual grep ("grep for `<a`
-// under src/components finds no anchor rendering an unguarded caller-supplied
-// href"). A grep nobody re-runs is how the first three recurrences happened,
-// so it is executable here instead. Precedent: `config/i18n-options.test.ts`
-// pins the locale directories the same way.
+// A predicate only helps the anchors that call it, and the failure #114 exists to stop is a fourth
+// anchor being added that does not. Its acceptance criteria spell that as a manual grep for `<a`
+// under src/components, and a grep nobody re-runs is how the first three recurrences happened, so
+// it is executable here instead. Precedent: `config/i18n-options.test.ts` pins locales the same way.
 describe('the JSX anchor inventory', () => {
   const GATED_ANCHORS = ['components/atoms/Button/Button.tsx', 'components/atoms/Link/Link.tsx']
 
@@ -158,12 +153,10 @@ describe('the JSX anchor inventory', () => {
   // sink with a different mechanism, deliberately out of this inventory.
   const sources = sourceFiles({ extensions: ['.tsx'] })
 
-  // This is parsed, not grepped. A regex over the raw text has to strip
-  // comments first, and every cheap way of doing that has a false pass in
-  // it. An unpaired `/*` inside a string, or a line comment, swallows
-  // everything up to the next docblock, hiding a real anchor from the one
-  // test whose whole job is to find it. `typescript` is already a
-  // devDependency.
+  // Parsed, not grepped: a regex over the raw text has to strip comments first, and every cheap
+  // way of doing that has a false pass in it — an unpaired `/*` inside a string, or a line
+  // comment, swallows everything up to the next docblock and hides a real anchor from the one test
+  // whose whole job is to find it. `typescript` is already a devDependency.
   const rendersJsxAnchor = (path: string): boolean => {
     const parsed = parseSource(path)
     let found = false
@@ -197,15 +190,13 @@ describe('the JSX anchor inventory', () => {
   it('is exactly the two components that call isSafeHref', () => {
     const withAnchor = sources.filter(rendersJsxAnchor)
 
-    // A third file here renders an anchor. Route its href through
-    // `isSafeHref` (`lib/shape/href.ts`), then add it below. Adding it below
-    // on its own defeats the test.
-    //
-    // Known blind spots follow, since a guard that oversells itself is worse
-    // than none. This sees JSX only, so `React.createElement('a', …)` (as
-    // `AddToCalendar`'s detached blob anchor legitimately uses), and an
-    // element-type variable (`const Tag = 'a'`), do not trip it. `.ts` files
-    // are not scanned at all.
+    // A third file here renders an anchor. Route its href through `isSafeHref`
+    // (`lib/shape/href.ts`), then add it below. Adding it below on its own defeats the test.
+
+    // Known blind spots, since a guard that oversells itself is worse than none: this sees JSX
+    // only, so `React.createElement('a', …)` — which `AddToCalendar`'s detached blob anchor
+    // legitimately uses — and an element-type variable (`const Tag = 'a'`) do not trip it, and
+    // `.ts` files are not scanned at all.
     expect(withAnchor.sort()).toEqual(GATED_ANCHORS)
   })
 

@@ -2,34 +2,10 @@ import { describe, expect, test } from 'vitest'
 
 import { fetchPreviewSettled, PREVIEW_URL, skipWithoutPreview } from './_helpers/preview'
 
-// Smoke test: does the deploy fetch from itself, or from a developer machine?
-//
-// The other specs in this lane ask whether files were deployed. This spec asks whether
-// the deployed files point at a real origin. That is a different failure. It shipped
-// silently on every preview in this repo until someone found it by hand.
-//
-// **What went wrong.** The build bakes `VITE_HOST` into the bundle. The bundle uses it
-// to compose the absolute URL for the locale JSON fetch. Production set `VITE_HOST` in the
-// Cloudflare dashboard; the variable itself went with the locale bundles in #198. The Preview
-// environment set nothing, so every preview inherited
-// `.env`'s `http://localhost:5174` and shipped it to a `pages.dev` origin. Each locale
-// fetch then became a cross-origin request to the reviewer's own machine. The browser
-// refused it as a private-network access.
-//
-// **Why nothing caught it.** The failure does not degrade into missing strings. Missing
-// strings is the shape a spec would expect and check for. Instead, i18next's `init`
-// never resolves, so every component that reads a translation suspends forever. The
-// widget renders nothing: no canvas, no content, no readiness marker. Meanwhile every
-// existing smoke spec passed, because `_redirects` (since deleted, #283), `_headers`,
-// `robots.txt`, `auto.js` and `index.html` all deployed correctly. "The specs ran" stayed true. It did not mean
-// "the widget works".
-//
-// **Why this spec still only fetches.** Running a browser in CI would catch more
-// failures, and `docs/testing.md` explains why this lane fetches instead (see also the
-// note at the top of `embed.smoke.test.ts`). A browser is not needed here. The defect is
-// a string in the bundle, so reading the bundle observes it directly instead of
-// inferring it. Reading the string also makes the test deterministic. It cannot pass
-// only because a runner happens to have something listening on port 5174.
+// Does the deploy fetch from itself, or from a developer machine? Every other spec in this lane
+// asks only whether a file was deployed — `robots.txt`, `auto.js`, `index.html`, `_redirects`
+// until #283 — and all stayed green while the widget rendered nothing (`docs/testing.md`).
+// This one asks whether the files point anywhere real: since #198 one door carries the copy too.
 
 /** The `assets/*.js` files the standalone entry loads immediately: its `<script>` tag and its modulepreloads. */
 const ASSET_REF = /(?:src|href)="(\/assets\/[^"]+\.js)"/g
@@ -44,37 +20,19 @@ const PRIVATE_HOST =
 
 /**
  * Each origin this build actually requests from, found by the path it composes —
- * `${VITE_SAHAJCLOUD_URL}/api` for the data and the copy, and the `VITE_SENTRY_DSN`
- * ingest host for what we hear when the widget breaks on somebody else's page.
- *
- * ⚠ **This was two origins until #198.** The other was `${VITE_HOST}/locales/…`, and it is the
- * one the original defect was about — but the widget no longer fetches locale JSON at all. Every
- * string now comes from SahajCloud, over the same origin checked below, and an English snapshot
- * is compiled in. The class of failure this spec exists for has not gone away, though: that door
- * is now load-bearing for copy as well as data.
- *
- * Warning: this check targets the origins named here. It does not sweep for any private
- * host. A first draft of this spec swept broadly and produced a false positive.
- * react-router carries its own literal `http://localhost` as the base for `createURL`
- * when `window.location` is absent. A blanket scan flags that string on a healthy
- * deploy. What matters is not whether the string appears. What matters is whether an
- * origin the app fetches from is reachable from a visitor's browser, and this spec can
- * name each of them directly.
+ * `${VITE_SAHAJCLOUD_URL}/api` for the data and the copy, and the `VITE_SENTRY_DSN` ingest host.
+ * ⚠ **This was two origins until #198**, the other `${VITE_HOST}/locales/…`, the one the original
+ * defect was about. Targeted, not a sweep: a blanket scan flags a healthy deploy too.
  */
 const REQUEST_ORIGINS = [
   {
     label: 'SahajCloud API (VITE_SAHAJCLOUD_URL)',
     pattern: /(https?:\/\/[^"'`\s\\)]+?)\/api["'`]/,
   },
-  // Crash reporting, from `VITE_SENTRY_DSN` (#232) — here for presence, not for
-  // reachability, since nothing else observed that the variable was set on neither of the
-  // then-Pages environments. Two caveats, both load-bearing:
-  // ⚠ it can only ever see a preview. `scripts/assert-preview-host.mjs` refuses the
-  // Worker's own production host, so a green run says nothing about production — which is
-  // what `production-smoke.yml` exists for.
-  // ⚠ the `sentry.io` anchor is what stops a lookalike `<key>@<host>/<digits>` literal
-  // from a future dependency standing in for the DSN and turning this green while
-  // reporting stays dead. A move onto a self-hosted ingest goes red instead.
+  // Crash reporting, from `VITE_SENTRY_DSN` (#232) — presence, not reachability. Two caveats:
+  // ⚠ it can only ever see a preview, since `scripts/assert-preview-host.mjs` refuses the Worker's
+  // own production host, so a green run says nothing about production. ⚠ the `sentry.io` anchor
+  // stops a lookalike `<key>@<host>/<digits>` literal standing in for the DSN and going green.
   {
     label: 'Sentry ingest (VITE_SENTRY_DSN)',
     pattern:
@@ -83,14 +41,10 @@ const REQUEST_ORIGINS = [
 ] as const
 
 /**
- * The eager graph, fetched once. `retry: 2` in the smoke config would otherwise triple
- * fourteen round trips.
- *
- * This stays lazy. A run with no preview URL never touches the network. A failure is
- * not cached. The preview is an edge deploy published seconds earlier, and that is
- * exactly when a transient 5xx is most likely to happen. Caching a failed promise would
- * make all three retries identical and instant instead of independent. `embed.smoke.test.ts`
- * uses the same reasoning.
+ * The eager graph, fetched once. `retry: 2` in the smoke config would otherwise triple fourteen
+ * round trips. Lazy, so a run with no preview URL never touches the network; a failure is not
+ * cached, because the preview was published seconds earlier and caching a rejected promise would
+ * make all three retries identical and instant instead of independent.
  */
 let graph: Promise<{ path: string; body: string }[]> | undefined
 
@@ -125,13 +79,10 @@ function fetchGraph() {
 }
 
 /**
- * Reads each request origin from the shipped bundle.
- *
- * This fails when it cannot find an origin. It does not return an empty result. A
- * minifier change, or a refactor that composes the URL differently, could stop the
- * pattern from matching. That would make every assertion below pass vacuously.
- * `docs/testing.md` warns that this failure mode is the hardest to notice, because
- * nothing about it looks like a failure.
+ * Reads each request origin from the shipped bundle. This FAILS when it cannot find one rather
+ * than returning an empty result: a minifier change, or a refactor that composes the URL
+ * differently, would otherwise make every assertion below pass vacuously — which
+ * `docs/testing.md` names the hardest failure mode to notice.
  */
 async function requestOrigins() {
   const graph = await fetchGraph()
@@ -173,11 +124,10 @@ describe('boot origins', () => {
     },
   )
 
-  // ⚠ Cross-repo contract with SahajCloud's `cors.headers` (`src/payload.config.ts` there).
-  // Every registration and report rides `x-turnstile-token` cross-origin, so a preflight that
-  // omits it makes the browser drop the POST unsent: the form fails, and SahajCloud logs only
-  // the OPTIONS. Until SahajCloud#1085 that was every atlas submission, with every lane green.
-  // A preflight writes nothing, so this reads production's intake safely from any preview.
+  // ⚠ Cross-repo contract with SahajCloud's `cors.headers` (`src/payload.config.ts` there). Every
+  // registration and report rides `x-turnstile-token` cross-origin, so a preflight that omits it
+  // makes the browser drop the POST unsent, SahajCloud logging only the OPTIONS — every atlas
+  // submission until SahajCloud#1085, with every lane green. A preflight itself writes nothing.
   test.skipIf(skipWithoutPreview)(
     'SahajCloud lets the browser send the captcha token header',
     async () => {

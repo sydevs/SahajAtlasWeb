@@ -2,32 +2,14 @@
 
 /**
  * `pnpm types:cms [ref-or-sha]` refreshes the checked-in SahajCloud types in `src/types/payload/`.
- *
- * It resolves the ref to ONE commit, then fetches every file at that commit. Fetching each file
- * off a branch name lets a push land between two fetches, and the snapshot then pairs files from
- * two commits. The commit is recorded beside the types, in `provenance.json`, with a hash of each
- * generated file. So the snapshot says where it came from, `pnpm types:cms <sha>` reproduces it,
- * and `sync-cms-types.test.ts` fails on types that moved without their record.
+ * It resolves the ref to ONE commit — off a branch name, two fetches could pair files from two
+ * commits — and records it in `provenance.json` with a hash of each generated file, so
+ * `pnpm types:cms <sha>` reproduces the snapshot. With no argument it reads `refs/heads/main`.
  *
  * ⚠ **The record moves only when a fact it records does** — a generated file, or the `payload`
- * version the `@payloadcms/*` pins must equal (#627). SahajCloud's branch moves far more often
- * than either. A run that rewrote the commit every time would leave a diff in every checkout
- * that ran the contract step, and open a re-sync for a merge that changed nothing here.
- *
- * ⚠ **`commit` therefore names the newest commit at which these facts were already these**,
- * which is still a commit `pnpm types:cms <sha>` reproduces the snapshot from. A record that
- * moved on the types alone would leave `payload` lagging every patch bump that changed no type
- * — the common case — and `src/config/api/payload-pins.test.ts` asserting against a stale
- * version.
- *
- * ⚠ **A run keeps a record that is checked in, and never starts one: `--record` does.** The
- * shared re-sync runs this command and commits only the paths its own list names
- * (sydevs/claude-workflow, `loop-config.json`, `contractSync.consumers.SahajAtlasWeb.paths`).
- * A record checked in before that list names it goes stale on the next re-sync, and the spec
- * then fails that pull request. Keep the two in step.
- *
- * With no argument it reads `refs/heads/main`. A branch, a tag or a full ref is resolved the
- * same way. A commit is taken as given, and needs all 40 characters.
+ * version the `@payloadcms/*` pins must equal (#627) — so `commit` names the NEWEST commit at which
+ * those facts were already these. Moving it on the types alone would leave
+ * `src/config/api/payload-pins.test.ts` asserting against a stale version on every patch bump.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -206,8 +188,10 @@ export function describesSnapshot(provenance, contents) {
 /**
  * What a run does with the record, once the generated files are on disk.
  *
- * `previous` is `null` where none is checked in, and starting one is opt-in: this file's header
- * says why.
+ * ⚠ **A run keeps a record that is checked in and never starts one: `--record` does.** The shared
+ * re-sync commits only the paths its own list names (sydevs/claude-workflow, `loop-config.json`,
+ * `contractSync.consumers.SahajAtlasWeb.paths`), so a record checked in before that list names it
+ * goes stale on the next re-sync and the spec then fails that pull request. Keep the two in step.
  * @param {{ previous: unknown, contents: Record<string, string | undefined>, payload: string, starts: boolean }} run
  * @returns {'keep' | 'write' | 'none'}
  */

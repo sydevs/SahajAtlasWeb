@@ -45,11 +45,9 @@ describe('ERROR_POLICY', () => {
   })
 
   it('gives a dead link and an empty list the same way out', () => {
-    // This is the whole argument for one table. A URL that never existed,
-    // and a region whose programs have all ended, leave a viewer in
-    // exactly the same position. So the rows may differ ONLY in their
-    // sentence. If these ever diverge, one of the two has quietly become
-    // the worse dead end.
+    // The whole argument for one table: a URL that never existed and a region whose programs
+    // have all ended leave a viewer in exactly the same position, so the rows may differ ONLY in
+    // their sentence. If these ever diverge, one of the two has quietly become the worse dead end.
     expect(waysOut(ERROR_POLICY.empty)).toEqual(waysOut(ERROR_POLICY['not-found']))
     expect(waysOut(ERROR_POLICY['not-found-event'])).toEqual(waysOut(ERROR_POLICY['not-found']))
   })
@@ -157,11 +155,9 @@ describe('visibleActions', () => {
   })
 
   it('leaves a state that promised nothing with nothing', () => {
-    // `no-nearby` is a note about the list directly below it, whose own
-    // "Show distant events" control IS the way out. Bolting a report CTA
-    // onto it would invite reports of a feature working exactly as
-    // designed. The never-strand rule would do exactly that, if it fired
-    // on emptiness instead of on a broken promise.
+    // `no-nearby` promised nothing, so the never-strand rule must not fire: it keys on a broken
+    // promise, and keying on emptiness instead would bolt a report CTA onto the list's own
+    // "Show distant events" control, inviting reports of a feature working exactly as designed.
     const actions = visibleActions(ERROR_POLICY['no-nearby'], { canRetry: true })
 
     expect(Object.values(actions).some(Boolean)).toBe(false)

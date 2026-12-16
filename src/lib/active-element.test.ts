@@ -5,11 +5,10 @@ import { deepActiveElement } from './active-element'
 
 /**
  * jsdom, because the whole subject is one DOM agreement: what `activeElement` answers on
- * each side of a shadow boundary. A pure test could only restate the walk it is checking.
+ * each side of a shadow boundary.
  *
- * The first spec asserts the hazard as well as the fix. Without it the rest would pass
- * against a one-line `document.activeElement`, in an engine that did not retarget — which
- * is the shape of vacuous this file exists to avoid.
+ * The first spec asserts the hazard too: without it the rest would pass against a bare
+ * `document.activeElement` in an engine that did not retarget.
  */
 
 // The document is a singleton across this file, and a focused node survives the spec that

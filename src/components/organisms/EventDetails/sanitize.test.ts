@@ -1,24 +1,14 @@
 // @vitest-environment jsdom
 //
-// This is the third spec in the unit lane that boots a DOM (see `docs/testing.md`).
-// It is also the one case where that choice is not a judgment call. DOMPurify
-// sanitizes by parsing a real document and walking it. So there is no DOM-free
-// half to extract. The DOM behavior IS the thing under test. This spec exercises
-// it through the module's own configured instance, so the hook and the config
-// are covered exactly as they ship.
+// DOMPurify sanitizes by parsing a real document, so the DOM here is not a judgment
+// call (`docs/testing.md`), and the module's own configured instance is what runs.
 //
-// This spec pins down that the allowlist is LOAD-BEARING. It once was not.
-// `USE_PROFILES: { html: true }` replaced `ALLOWED_TAGS` and `ALLOWED_ATTR`
-// instead of narrowing them. So the list was only documentation, and the real
-// policy was the full HTML profile. Every gate stayed green the whole time,
-// because nothing asserted on the output. This is why the assertions here
-// check strings a reader can verify by eye.
-//
-// The round trip against `lexicalToHtml` is the other half of this spec. It is
-// the check that would have caught this file's own first draft. Tightening the
-// allowlist is safe only while it stays a superset of what the serializer
-// emits. The first draft dropped five heading levels silently, because a
-// stripped tag keeps its text and looks like plain prose.
+// It pins that the allowlist is LOAD-BEARING. It once was not — `USE_PROFILES:
+// { html: true }` replaced `ALLOWED_TAGS` and `ALLOWED_ATTR` instead of narrowing
+// them, and every gate stayed green because nothing asserted the output. Hence
+// strings a reader can verify by eye, and a round trip against `lexicalToHtml`:
+// tightening the list is safe only while it stays a superset of what the serializer
+// emits.
 import { describe, expect, it } from 'vitest'
 
 import { sanitizeDescription } from './sanitize'

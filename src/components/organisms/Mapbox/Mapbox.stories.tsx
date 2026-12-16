@@ -14,11 +14,9 @@ import { Alert } from '@/components/atoms/Alert'
 
 export default { title: 'Organisms' } satisfies StoryDefault
 
-// Both surfaces are thin skins over Mapbox GL. The map itself and the
-// geocoder search box are Mapbox services. They need VITE_MAPBOX_ACCESSTOKEN,
-// and the map also needs live GeoJSON from the Atlas API. So coverage here
-// is intentionally light: it renders the real thing when a token is present,
-// otherwise a "needs token" notice.
+// Both surfaces are thin skins over Mapbox services: they need VITE_MAPBOX_ACCESSTOKEN, and the
+// map also needs live GeoJSON. So coverage is intentionally light — the real thing when a token
+// is present, otherwise a "needs token" notice.
 const hasToken = Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
 
 // Toscana's stored box, which reaches past the region to villages near Bologna.
