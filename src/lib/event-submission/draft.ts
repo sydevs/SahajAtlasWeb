@@ -6,9 +6,6 @@ import type { PickedPlace } from './place'
  * The add-a-class and correction flows (#147), as pure data: the draft a visitor fills in, the
  * Events patch it becomes, and the listing it previews as. No React and no copy here — the
  * steps and Check both read these, so the two cannot disagree about what is sent.
- *
- * This module is the draft itself: its steps, its fields, and what a filled one says about
- * where the class is and what it is called.
  */
 
 /** The guided steps, in order: the place, the schedule, the details, and the check that sends. */

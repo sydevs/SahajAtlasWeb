@@ -29,12 +29,10 @@ const BARE_BREAKPOINT = /\bmd:text-sm\b/
 const FIELD_COMPONENTS = ['Input', 'Textarea', 'Select']
 
 /**
- * A caller's `text-*` silently outranks the floor.
- *
- * Measured: tailwind-merge does not know `field-size` is a font size, so `fieldChrome({
- * className: 'text-xs' })` keeps both — and Tailwind emits every registered `@utility` ahead of
- * the core `text-*` scale, so at equal specificity the caller's class wins at every width and
- * the field computes 12px on a phone.
+ * A caller's `text-*` silently outranks the floor. Measured: tailwind-merge does not know
+ * `field-size` is a font size, so `fieldChrome({ className: 'text-xs' })` keeps both — and
+ * Tailwind emits every registered `@utility` ahead of the core `text-*` scale, so at equal
+ * specificity the caller's class wins at every width and the field computes 12px on a phone.
  */
 const CALLER_TEXT_SIZE = /\btext-(?:xs|sm|base|lg|xl|2xl|\[)/
 
@@ -149,9 +147,7 @@ describe('the recipe behind the floor', () => {
     // The floor's "every field in the app" claim rests on every field going through an atom, and
     // a caller outside `atoms/` that calls the recipe itself is a field this scan cannot see:
     // `fieldsIn` reads tags, and such a call site renders whatever element it likes. The filters'
-    // language trigger was one, until it moved onto the `FieldTrigger` part.
-    //
-    // Comment-stripped: a file documenting this rule must not count as a caller of it.
+    // language trigger was one. Comment-stripped, so a file documenting this rule is not a caller.
     const callers = sourceFiles().filter((path) =>
       ON_THE_RECIPE.test(readSourceWithoutComments(path)),
     )
@@ -178,10 +174,9 @@ describe('the floor itself, and the one field reached from outside', () => {
 
   it("overrides the geocoder's own input, which our classes cannot otherwise reach", () => {
     // `@mapbox/search-js-web` gives its input `font: inherit` from a container it sizes from
-    // `themes.ts`'s `unit`, which also drives the suggestion list and its `padding: 1em` — hence
-    // a font-size-only override, on the wrapper, rather than a bigger `unit`. No `!`: measured in
-    // Chromium, `.wrapper input` (0,1,1) already beats the library's single-class rule, whatever
-    // hash its class carries.
+    // `themes.ts`'s `unit`, which also drives the suggestion list's `padding: 1em` — hence a
+    // font-size-only override on the wrapper rather than a bigger `unit`. No `!`: measured in
+    // Chromium, `.wrapper input` (0,1,1) already beats the library's single-class rule.
     const search = readSourceWithoutComments('components/organisms/Mapbox/MapSearch.tsx')
 
     expect(search).toContain('[&_input]:field-size')

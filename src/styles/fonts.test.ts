@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { FONT_FAMILY, fontFaceCss } from './fonts'
 
-// This is the one stylesheet of ours that reaches the host document WITHOUT passing
-// through the build's scoping pass — it is assembled at runtime, so `assert-css-scoped`
-// never sees it (issue #91). `@font-face` carries no selector and so cannot be scoped.
-// What has to hold instead is asserted here, so the single exemption from the invariant
-// is mechanical rather than a promise in a comment.
+// This is the one stylesheet of ours that reaches the host document WITHOUT passing through the
+// build's scoping pass — assembled at runtime, so `assert-css-scoped` never sees it (issue #91),
+// and `@font-face` carries no selector and so cannot be scoped. What has to hold instead is
+// asserted here, so the single exemption from the invariant is mechanical.
 describe('fontFaceCss', () => {
   const css = fontFaceCss()
 
