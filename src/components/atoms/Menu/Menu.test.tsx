@@ -78,14 +78,6 @@ describe('a menu opened from the parts', () => {
   })
 })
 
-// A part nothing composes drifts away from the rows beside it with every gate green — a radio row
-// and a separator did, rendered by this file and the story alone. So the surface is a closed list.
-describe('the compound', () => {
-  it('publishes the parts the app renders, and no more', () => {
-    expect(Object.keys(Menu)).toEqual(['Trigger', 'Content', 'Item', 'Label'])
-  })
-})
-
 // Every menu opens inside a vaul drawer, where a modal menu's body pointer-events trap fights the
 // sheet's own drag. So the atom defaults to non-modal, and a caller asks for Radix's modal by name.
 describe('modal', () => {

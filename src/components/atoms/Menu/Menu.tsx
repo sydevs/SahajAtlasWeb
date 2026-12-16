@@ -102,8 +102,7 @@ function MenuLabel({ className, ...props }: DropdownMenu.DropdownMenuLabelProps)
 }
 
 /**
- * The menu, as one compound: `Menu` plus every part it is built from — the parts the app renders
- * and no more, so a part nothing composes cannot drift away from the rows beside it.
+ * The menu, as one compound: `Menu` plus every part it is built from.
  *
  * `Trigger` is Radix's own, published here rather than wrapped: it is pure behaviour with no skin
  * to carry, and a wrapper that only renamed its props would be the pass-through

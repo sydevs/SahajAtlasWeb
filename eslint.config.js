@@ -43,9 +43,6 @@ const NO_ZOD_STRING_FORMAT = {
     'Zod 4 deprecates a format method on z.string(): write the top-level parser — z.email(), z.url(), z.uuid(), z.iso.date().',
 }
 
-// React 19 passes `ref` as an ordinary prop, so a wrapper only hides the prop from the type a
-// caller reads. A props type built on `ComponentProps` already carries `ref`; a hand-written one
-// declares it.
 // ⚠ On the IDENTIFIER, not the import: the one call outside the atoms was
 // `const { forwardRef } = await import('react')`, which `no-restricted-imports` cannot see, and
 // neither it nor a namespace `React.forwardRef` would have been refused by an import ban.
@@ -54,7 +51,10 @@ const NO_FORWARD_REF = {
   message: 'React 19 passes `ref` as an ordinary prop: take it beside the others (#698).',
 }
 
-const ZOD = [NO_ZOD_REFINE, NO_ZOD_STRING_FORMAT]
+// The selectors that hold in every scope. Flat config REPLACES a rule's options per block, so
+// each selector list spreads this rather than listing the three — otherwise the next block
+// inherits some of them and silently misses the rest.
+const EVERY_SCOPE = [NO_ZOD_REFINE, NO_ZOD_STRING_FORMAT, NO_FORWARD_REF]
 
 // One walk of `src/`, in `src/test-support/source-tree.ts` (#286). Nine specs grew their own
 // because prose was the only gate. `importNames` is what leaves the single-file readers
@@ -318,8 +318,7 @@ const OWNER_BLOCKS = [
 
 // Not for specs: this list overlaps neither spec block below.
 const SHIPPED_SYNTAX = [
-  ...ZOD,
-  NO_FORWARD_REF,
+  ...EVERY_SCOPE,
   {
     // framer-motion's popLayout pops the outgoing child out of flow with a `<style>` it appends
     // to `document.head`: the host's head, which cannot reach into the shadow root. So in an
@@ -509,7 +508,7 @@ export default [
     // config hands a file matching the block below its options whole, so the two never stack.
     files: ['src/test-support/**/*.{ts,tsx}', 'scripts/**/*.mjs'],
     rules: {
-      'no-restricted-syntax': ['error', NO_URL_FROM_IMPORT_META, ...ZOD, NO_FORWARD_REF],
+      'no-restricted-syntax': ['error', NO_URL_FROM_IMPORT_META, ...EVERY_SCOPE],
     },
   },
   {
@@ -522,8 +521,7 @@ export default [
       'no-restricted-syntax': [
         'error',
         NO_URL_FROM_IMPORT_META,
-        ...ZOD,
-        NO_FORWARD_REF,
+        ...EVERY_SCOPE,
         {
           // Shape-specific, not a ban on `import.meta.url` itself: `src/lib/shadow-patches.test.ts`
           // resolves into `node_modules` with `createRequire(import.meta.url)`, which no

@@ -100,17 +100,35 @@ async function type(selector: string, value: string) {
   })
 }
 
-async function submitFilled(extra?: () => Promise<void>) {
-  await type('#name', 'Ada Lovelace')
-  await type('#email', 'ada@example.org')
-  await extra?.()
-
+async function submit() {
   await act(async () => {
     container
       .querySelector('form')
       ?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   })
 }
+
+async function submitFilled(extra?: () => Promise<void>) {
+  await type('#name', 'Ada Lovelace')
+  await type('#email', 'ada@example.org')
+  await extra?.()
+  await submit()
+}
+
+describe('an empty submit', () => {
+  it('moves focus to the first invalid field as the form draws it', async () => {
+    // `shouldFocusError` walks the order `register` was CALLED in, not the DOM, so hoisting the
+    // address for its wrapped handlers put focus there with an empty name above it.
+    const root = await mountForm()
+
+    await submit()
+
+    expect(container.querySelectorAll('[aria-invalid="true"]')).toHaveLength(2)
+    expect(document.activeElement).toBe(container.querySelector('#name'))
+
+    await act(async () => root.unmount())
+  })
+})
 
 /** Payload's `APIError` envelope: the code, and any field, nested under `data`. */
 const refusal = (code: string, status: number, field?: string) =>

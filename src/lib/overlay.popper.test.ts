@@ -131,7 +131,42 @@ const SKIN_RUNS = [
   'data-[highlighted]:bg-primary-3',
 ]
 
+/** The parts the compound publishes, read off `Object.assign` rather than listed here as well. */
+const publishedParts = () => {
+  const parsed = parseSource('components/atoms/Menu/Menu.tsx')
+  let parts: string[] = []
+  const visit = (node: ts.Node): void => {
+    const assigned =
+      ts.isCallExpression(node) && node.expression.getText(parsed) === 'Object.assign'
+        ? node.arguments[1]
+        : undefined
+
+    if (assigned && ts.isObjectLiteralExpression(assigned))
+      parts = assigned.properties.flatMap((property) =>
+        property.name ? [property.name.getText(parsed)] : [],
+      )
+
+    ts.forEachChild(node, visit)
+  }
+
+  ts.forEachChild(parsed, visit)
+
+  return parts
+}
+
 describe('the dropdown menus share one skin', () => {
+  it('publishes only the parts a menu renders', () => {
+    // A part nothing composes drifts away from the rows beside it with every gate green — a radio
+    // row and a separator did, rendered by the atom's own story and spec alone. `sourceFiles()`
+    // leaves both out, so a part with no app call site fails here, as an unused glyph does in
+    // `Icons.usage.test.tsx`.
+    const parts = publishedParts()
+    const callers = SOURCE_FILES.map((relative) => read(relative)).join('\n')
+
+    expect(parts).not.toEqual([])
+    for (const part of parts) expect(callers, part).toContain(`<Menu.${part}`)
+  })
+
   it("reads it from the Menu atom's parts at each of them", () => {
     // Call-shaped: the parts replace the recipe call each menu used to make, and `menuChrome`
     // itself is now spelled in one file. The package assertion is the same property from the

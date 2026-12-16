@@ -13,8 +13,6 @@ export default { title: 'Atoms' } satisfies StoryDefault
 const inline = menuChrome()
 const stacked = menuChrome({ rows: 'stacked' })
 
-const DIRECTIONS = ['Google Maps', 'Apple Maps', 'Waze']
-
 /**
  * Menu — the dropdown menu every menu in the app renders (AddToCalendar and an event's action
  * menus). Open each one: the surface portals into the theme root, so it
@@ -40,9 +38,9 @@ export const Default: Story = () => (
             </Button>
           </Menu.Trigger>
           <Menu.Content align="start">
-            {DIRECTIONS.map((name) => (
-              <Menu.Item key={name}>{name}</Menu.Item>
-            ))}
+            <Menu.Item>Google Maps</Menu.Item>
+            <Menu.Item>Apple Maps</Menu.Item>
+            <Menu.Item>Waze</Menu.Item>
           </Menu.Content>
         </Menu>
 

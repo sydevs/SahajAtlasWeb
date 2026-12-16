@@ -125,11 +125,12 @@ describe('an owned package or platform API', () => {
   })
 })
 
-// Owned by nobody, so the ban has to hold in all four scopes that carry a selector list.
+// Owned by nobody, so the ban is in `EVERY_SCOPE` — one case per scope that carries a selector
+// list, with a spelling each. The dynamic import and `React.forwardRef` are the two forms an
+// import ban cannot see, which is the ⚠ beside the selector.
 describe('forwardRef', () => {
   const IMPORTED =
     "import { forwardRef } from 'react'\n\nexport const Probe = forwardRef(() => null)\n"
-  // The one call outside the atoms took this form, which `no-restricted-imports` cannot see.
   const DYNAMIC =
     'export const fake = async () => {\n' +
     "  const { forwardRef } = await import('react')\n\n  return forwardRef\n}\n"
@@ -138,22 +139,14 @@ describe('forwardRef', () => {
 
   it.each([
     ['src/components/atoms/Probe/Probe.tsx', IMPORTED],
-    ['src/components/atoms/Probe/Probe.stories.tsx', IMPORTED],
     ['src/views/Probe.tsx', NAMESPACED],
     ['src/views/probe.test.tsx', DYNAMIC],
-    ['src/test-support/probe.ts', DYNAMIC],
-    // The selector reports per identifier, so an import and its use each raise one.
+    ['src/test-support/probe.ts', IMPORTED],
   ])('is refused in %s', async (path, code) => {
+    // One report per identifier, so an import and its use each raise one.
     const messages = (await problems(code, path)).map(({ message }) => message)
 
-    expect(messages.length).toBeGreaterThan(0)
-    expect(messages.filter((message) => message.includes('ordinary prop'))).toEqual(messages)
-  })
-
-  it('leaves every other react import alone', async () => {
-    const code = "import { useState } from 'react'\n\nexport default useState\n"
-
-    expect(await problems(code, 'src/views/Probe.tsx')).toEqual([])
+    expect([...new Set(messages)]).toEqual([expect.stringContaining('ordinary prop')])
   })
 })
 

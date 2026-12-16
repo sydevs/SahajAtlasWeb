@@ -673,6 +673,11 @@ function RegistrationFields({
     [upcomingDates, recurrenceType, timeZone, formatLocale],
   )
 
+  // ⚠ Registered in the order the fields are drawn in: `shouldFocusError` walks the order
+  // `register` was CALLED in, not the DOM, so a failed submit landed on the address with an empty
+  // name above it. The address has to be hoisted at all because its handlers wrap RHF's below.
+  const name = register('name', { required: true })
+
   // The form validates on submit, so an empty box waits for Register. A mistyped address is
   // flagged as soon as the visitor leaves it, and once flagged, each edit re-checks it — before
   // a submit, react-hook-form re-validates on nothing. Leaving the box never re-checks a
@@ -729,7 +734,7 @@ function RegistrationFields({
         )}
         label={t('registration.form.name')}
         maxLength={USER_SUBMISSION_VALUE_MAX}
-        registration={register('name', { required: true })}
+        registration={name}
         type="text"
       />
 
