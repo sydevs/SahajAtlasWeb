@@ -101,7 +101,7 @@ export function framed(): boolean {
  * list — the cog offset in `DrawerStack` was fixed one place and missed another on this very
  * branch, and five call sites is precisely where that happens again.
  *
- * Floating UI surfaces (`atoms/Dropdown`, `use-popover`) need none of this: their own default is
+ * Floating UI surfaces (`atoms/Popover`, `use-popover`) need none of this: their own default is
  * `clippingAncestors`, which already respects the frame.
  */
 export function frameCollision(): { collisionBoundary: HTMLElement | null } {

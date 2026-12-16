@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { MapPin, Moon, MoonStar, Sun, Sunrise } from 'lucide-react'
 
 import { Disclosure } from '@/components/atoms/Disclosure'
-import { Dropdown } from '@/components/atoms/Dropdown'
+import { Popover } from '@/components/atoms/Popover'
 import { Input } from '@/components/atoms/Input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
 import { FieldTrigger } from '@/components/atoms/Select'
@@ -291,7 +291,7 @@ function LanguageChoices({ control, ...props }: FilterBlockProps & { control: Fi
   const selected = languages.map(languageLabel).join(', ')
 
   return (
-    <Dropdown
+    <Popover
       fullWidth
       aria-label={t('filters.language.label')}
       role="dialog"
@@ -304,7 +304,7 @@ function LanguageChoices({ control, ...props }: FilterBlockProps & { control: Fi
       <div className="max-h-56 overflow-y-auto p-1">
         <LanguageCheckboxes {...props} />
       </div>
-    </Dropdown>
+    </Popover>
   )
 }
 
@@ -498,7 +498,7 @@ export function DayFilter({ value, patch, facets, compact = false }: FilterBlock
         onClear={() => patch({ daysOfWeek: [] })}
       >
         {() => (
-          <Dropdown
+          <Popover
             fullWidth
             aria-label={t('filters.days.label')}
             role="dialog"
@@ -523,7 +523,7 @@ export function DayFilter({ value, patch, facets, compact = false }: FilterBlock
                 onChange={(next) => patch({ daysOfWeek: next.map(Number).sort((a, b) => a - b) })}
               />
             </div>
-          </Dropdown>
+          </Popover>
         )}
       </Question>
     )

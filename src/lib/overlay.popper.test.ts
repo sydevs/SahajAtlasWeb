@@ -32,7 +32,7 @@ import {
  */
 
 // Every scan reads comment-stripped source, so these assertions are about CODE. Without it the
-// list is wrong in the most confusing way: `atoms/Dropdown` renders Floating UI and merely NAMES
+// list is wrong in the most confusing way: `atoms/Popover` renders Floating UI and merely NAMES
 // `@radix-ui/react-dropdown-menu` in a docblock recommending it for menus — which the first
 // version of this spec read as a fifth popper. Same fix, same reason, as `responsive.test.ts`.
 
@@ -132,7 +132,7 @@ describe('Radix poppers are bounded by the frame', () => {
     // `clippingAncestors` is Floating UI's own default, so these need no boundary — and passing
     // one would be a second, weaker definition of the same thing. `readRaw` on purpose: this
     // asserts an ABSENCE, so a mention in a comment is worth catching too.
-    expect(readRaw('components/atoms/Dropdown/Dropdown.tsx')).not.toContain('frameCollision')
+    expect(readRaw('components/atoms/Popover/Popover.tsx')).not.toContain('frameCollision')
     expect(readRaw('hooks/use-popover.ts')).not.toContain('frameCollision')
   })
 })

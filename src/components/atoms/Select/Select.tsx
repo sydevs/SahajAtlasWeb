@@ -37,7 +37,7 @@ export const fieldChrome = tv({
 
 /**
  * The inside both field triggers render. It is a separate piece because the two trigger
- * ELEMENTS are not ours to share: Radix owns the `Select`'s, and the `Dropdown` atom owns the
+ * ELEMENTS are not ours to share: Radix owns the `Select`'s, and the `Popover` atom owns the
  * filters'.
  *
  * `min-w-0` is what lets `truncate` engage — a flex item's `min-width: auto` refuses to shrink
@@ -66,9 +66,9 @@ export type FieldTriggerProps = {
 
 /**
  * A field-shaped trigger for a control that is not a `Select` — the filters' language dropdown,
- * which hands its trigger to the `Dropdown` atom and so owns no Radix trigger of its own.
+ * which hands its trigger to the `Popover` atom and so owns no Radix trigger of its own.
  *
- * It renders the span the `Dropdown` atom expects. A Radix `Select` keeps its own trigger element
+ * It renders the span the `Popover` atom expects. A Radix `Select` keeps its own trigger element
  * and shares only the inside, since Radix needs the trigger to be its own node.
  */
 export function FieldTrigger({ children, highlight, isInvalid }: FieldTriggerProps) {

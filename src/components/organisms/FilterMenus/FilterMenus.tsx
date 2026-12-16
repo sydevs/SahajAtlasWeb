@@ -4,7 +4,7 @@ import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
 import { switchSurface } from '@/components/atoms/Checkbox'
-import { Dropdown } from '@/components/atoms/Dropdown'
+import { Popover } from '@/components/atoms/Popover'
 import { HoverLabel } from '@/components/atoms/HoverLabel'
 import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/Modal'
 import {
@@ -135,7 +135,7 @@ function FilterMenu({
   children: ReactNode
 }) {
   return (
-    <Dropdown
+    <Popover
       fitHeight
       align="end"
       aria-label={label}
@@ -164,7 +164,7 @@ function FilterMenu({
       <div className="flex min-h-0 w-[320px] flex-col gap-5 overflow-y-auto rounded-lg bg-background p-4 text-foreground">
         {children}
       </div>
-    </Dropdown>
+    </Popover>
   )
 }
 

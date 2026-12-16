@@ -168,13 +168,13 @@ const OWNED = [
     rule: 'imports',
     entry: {
       group: ['@floating-ui/react'],
-      message: 'A floating panel is usePopover or the Dropdown atom (docs/stack.md).',
+      message: 'A floating panel is usePopover or the Popover atom (docs/stack.md).',
     },
     owners: [
       'src/hooks/use-popover.ts',
       // usePopover shares the behaviour, not the markup, so each surface renders its own
       // portal and focus manager. Both already take their geometry from the hook.
-      'src/components/atoms/Dropdown/Dropdown.tsx',
+      'src/components/atoms/Popover/Popover.tsx',
       'src/components/molecules/ShareContent/ShareContent.tsx',
     ],
   },

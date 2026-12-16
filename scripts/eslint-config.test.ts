@@ -119,7 +119,7 @@ describe('an owned package or platform API', () => {
   })
 
   it('lets a file inside an owning directory own a second package', async () => {
-    const path = 'src/components/atoms/Dropdown/Dropdown.tsx'
+    const path = 'src/components/atoms/Popover/Popover.tsx'
 
     expect(await reports('no-restricted-imports', RADIX, path)).toEqual([])
     expect(await reports('no-restricted-imports', FLOATING, path)).toEqual([])

@@ -6,45 +6,45 @@ import { overlayContainer } from '@/lib/overlay'
 import { usePopover } from '@/hooks/use-popover'
 
 /** Side of the trigger the panel opens on. */
-type DropdownSide = 'top' | 'bottom' | 'left' | 'right'
+type PopoverSide = 'top' | 'bottom' | 'left' | 'right'
 
 /** Alignment of the panel along the chosen side. */
-type DropdownAlign = 'start' | 'center' | 'end'
+type PopoverAlign = 'start' | 'center' | 'end'
 
 /** ARIA role applied to the panel (and wired into the trigger). */
-type DropdownRole = 'menu' | 'dialog' | 'listbox'
+type PopoverRole = 'menu' | 'dialog' | 'listbox'
 
 /** What a render-function trigger spreads onto its own focusable element. */
-type DropdownTriggerProps = HTMLAttributes<HTMLElement> & {
+type PopoverTriggerProps = HTMLAttributes<HTMLElement> & {
   ref: (node: HTMLElement | null) => void
 }
 
-export interface DropdownProps {
+export interface PopoverProps {
   /**
-   * The trigger that opens and closes the dropdown. A node is wrapped in a focusable
+   * The trigger that opens and closes the panel. A node is wrapped in a focusable
    * `role="button"` element. A function renders the trigger itself, as a real `Button`, by
    * spreading the props it is given onto it, so no control nests inside another.
    */
-  trigger: ReactNode | ((props: DropdownTriggerProps) => ReactNode)
-  /** The content to display in the dropdown */
+  trigger: ReactNode | ((props: PopoverTriggerProps) => ReactNode)
+  /** The content to display in the panel */
   children: ReactNode
   /**
    * Side of the trigger the panel opens on. The panel automatically flips to the
    * opposite side and shifts along the cross-axis to stay within the viewport.
    * @default 'bottom'
    */
-  side?: DropdownSide
+  side?: PopoverSide
   /**
    * Alignment of the panel along `side`.
    * @default 'start'
    */
-  align?: DropdownAlign
+  align?: PopoverAlign
   /**
    * ARIA role for the panel. Use `'menu'` for action lists, `'listbox'` for
    * autocomplete results, and `'dialog'` for rich content panels.
    * @default 'menu'
    */
-  role?: DropdownRole
+  role?: PopoverRole
   /**
    * Accessible name for the panel. This is recommended for `role="dialog"`
    * panels, so the popover is announced, for example "Audio settings".
@@ -63,13 +63,13 @@ export interface DropdownProps {
   fitHeight?: boolean
 }
 
-const dropdownTrigger = tv({
+const popoverTrigger = tv({
   base: '',
   variants: { fullWidth: { true: 'w-full', false: 'inline-block' } },
   defaultVariants: { fullWidth: false },
 })
 
-const dropdownPanel = tv({
+const popoverPanel = tv({
   base: 'z-50 rounded-lg border border-gray-6 bg-gray-2 shadow-xl',
   variants: {
     // The capped panel lays its one child out as a column, so the child can scroll in what is left.
@@ -86,13 +86,13 @@ const dropdownPanel = tv({
 })
 
 /** Map the friendly `side` and `align` props to a Floating UI placement. */
-function toPlacement(side: DropdownSide, align: DropdownAlign): Placement {
+function toPlacement(side: PopoverSide, align: PopoverAlign): Placement {
   return align === 'center' ? side : (`${side}-${align}` as Placement)
 }
 
 /**
- * A generic popover or dropdown, with viewport-aware placement, keyboard
- * accessibility, and click-outside or Escape dismissal.
+ * A generic popover, with viewport-aware placement, keyboard accessibility, and click-outside or
+ * Escape dismissal.
  *
  * Floating UI handles positioning. The panel opens on `side`. It
  * automatically **flips** to the opposite side when there is no room, and
@@ -107,11 +107,11 @@ function toPlacement(side: DropdownSide, align: DropdownAlign): Placement {
  * shell deliberately does not.
  *
  * @example
- * <Dropdown aria-label={t('filters.chrome.title')} role="dialog" trigger={<FilterButton />}>
+ * <Popover aria-label={t('filters.chrome.title')} role="dialog" trigger={<FilterButton />}>
  *   <FilterCheckboxes />
- * </Dropdown>
+ * </Popover>
  */
-export function Dropdown({
+export function Popover({
   trigger,
   children,
   side = 'bottom',
@@ -122,7 +122,7 @@ export function Dropdown({
   className = '',
   fullWidth = false,
   fitHeight = false,
-}: DropdownProps) {
+}: PopoverProps) {
   const { isOpen, refs, floatingStyles, context, getReferenceProps, getFloatingProps } = usePopover(
     {
       placement: toPlacement(side, align),
@@ -142,7 +142,7 @@ export function Dropdown({
           // The wrapper is the focusable button, so callers may keep their inner
           // control out of the tab order.
           {...getReferenceProps({ role: 'button', tabIndex: 0 })}
-          className={dropdownTrigger({ fullWidth, className })}
+          className={popoverTrigger({ fullWidth, className })}
         >
           {trigger}
         </div>
@@ -164,7 +164,7 @@ export function Dropdown({
               ref={refs.setFloating}
               style={floatingStyles}
               {...getFloatingProps({ 'aria-label': ariaLabel })}
-              className={dropdownPanel({ width: fullWidth ? 'full' : sizeVariant, fitHeight })}
+              className={popoverPanel({ width: fullWidth ? 'full' : sizeVariant, fitHeight })}
             >
               {children}
             </div>
