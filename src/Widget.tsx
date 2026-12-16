@@ -4,13 +4,13 @@ import type { LegacyRecord, MountDecision } from './lib/shape'
 
 import r2wc from '@r2wc/react-to-web-component'
 import { type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
-import { QueryClientProvider, useSuspenseQuery } from '@tanstack/react-query'
+import { QueryClientProvider, useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { createActor } from 'xstate'
 
 import App, { RootBoundary } from './App'
 import AtlasRouter from './router'
 import atlasAuth from './config/api/auth'
-import api, { clientQuery } from './config/api'
+import api, { clientQuery, legacyPathQuery } from './config/api'
 import embed from './config/embed'
 import { queryClient } from './config/query-client'
 import i18n from './config/i18n'
@@ -29,14 +29,7 @@ import { adoptStyles } from './styles/sheet'
 // this entry's eager graph (`App.tsx` has the measurement).
 import { Spinner } from './components/atoms/Spinner'
 import { ErrorFallback, ResetErrorBoundary } from './components/molecules/Fallbacks'
-import {
-  homeRegionOf,
-  homeRouteFor,
-  legacyTarget,
-  mountDecision,
-  mountPrefix,
-  routeFromParam,
-} from './lib/shape'
+import { homeRegionOf, homeRouteFor, legacyTarget, mountDecision, mountPrefix } from './lib/shape'
 
 // **This bundle is no longer what a host loads.** `auto.js` (`src/loader/`) is the one script in
 // the snippet: it parses the configuration off its own URL, creates or adopts the element, waits
@@ -60,17 +53,14 @@ export default function Widget() {
 /**
  * Settles an old link and the path prefix before the router exists, and nothing else. **A path
  * embed names its own prefix, as `base` on the script** (sydevs/SahajAtlasWeb#667), so it is known
- * before this element exists and the router mounts at once, like query mode's — the host owns the
- * page, so the host knows where its part of the pathname ends. The home region arrives with the
- * record (`adoptHome`).
+ * before this element exists and the router mounts at once, like query mode's. The home region
+ * arrives with the record (`adoptHome`).
  */
 function AtlasBoot() {
   const { config } = embed
   // The page's fragment, until an old link's record is found: then the same link, spelling today's
-  // route. Empty beside a route in `?atlas=`, which outranks it, so nothing is looked up for one.
-  const [hash, setHash] = useState(() =>
-    routeFromParam(window.location.search) ? '' : window.location.hash,
-  )
+  // route. Whether the page's own route outranks it stays `mountDecision`'s to say.
+  const [hash, setHash] = useState(() => window.location.hash)
 
   // ⚠ **Claimed HERE, not in `Atlas`, because `PathPrefix` below issues a request.** While this
   // lived one component down, the path-prefix read went out unauthenticated, came back 401, threw
@@ -80,11 +70,9 @@ function AtlasBoot() {
     atlasAuth.apiKey = config.key
   }
 
-  const legacy = legacyTarget(hash)
+  const record = legacyTarget(hash)?.record
 
-  if (config.key && legacy && 'record' in legacy) {
-    return <LegacyLinkBoot apiKey={config.key} record={legacy.record} onResolved={setHash} />
-  }
+  if (config.key && record) return <LegacyLinkBoot record={record} onResolved={setHash} />
 
   if (config.routing !== 'path' || !config.key) return <Atlas hash={hash} />
 
@@ -104,54 +92,25 @@ function AtlasBoot() {
  * today's route in it, so everything below reads it as any other `#!/…` link. A record that is
  * gone, or a read that fails, hands back no link: the home view, never another class's page.
  */
+// shortcut: reads `legacyId`, which SahajCloud keeps only for its import; delete this with it.
 function LegacyLinkBoot({
-  apiKey,
   record,
   onResolved,
 }: {
-  apiKey: string
   record: LegacyRecord
   onResolved: (hash: string) => void
 }) {
-  useWarmLanguage(apiKey)
+  // The client is passed in: `Providers` mounts inside `App`, below the router this waits for.
+  const { data: path, error, isPending } = useQuery(legacyPathQuery(record), queryClient)
 
   useEffect(() => {
-    let live = true
+    if (isPending) return
+    if (error) reportInternalError(error, 'legacy link')
 
-    void api
-      .getLegacyPath(record)
-      .catch((error: unknown) => {
-        reportInternalError(error, 'legacy link')
-
-        return undefined
-      })
-      .then((path) => {
-        if (live) onResolved(path ? `#!${path}` : '')
-      })
-
-    return () => {
-      live = false
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `record` is parsed afresh per render, and one link is looked up once
-  }, [onResolved])
+    onResolved(path ? `#!${path}` : '')
+  }, [path, error, isPending, onResolved])
 
   return <BootSurface />
-}
-
-/**
- * Warms the language reads from a screen that waits above `App` (#198). `App`'s own warm-up effect
- * does not exist yet there, so the config and the translations would queue behind that wait instead
- * of beside it — the serialized order PR #168 measured as a visible language flip.
- */
-function useWarmLanguage(apiKey: string) {
-  useEffect(() => {
-    if (!apiKey) return
-
-    api.warmConfig()
-    // The SAME key `App` warms, or the merge is two requests and one is read by nobody — hence
-    // `bootLocale` and the boot singleton's own `locale`, exactly as `App` resolves it.
-    api.warmTranslations(bootLocale(window.location.search, embed.config.locale))
-  }, [apiKey])
 }
 
 /** What the client record answers a path embed: the mount prefix, and the home region's route. */
@@ -171,7 +130,18 @@ function PathBoot({ apiKey, hash }: { apiKey: string; hash: string }) {
   // usable prefix", which is a real answer and must not be mistaken for still waiting.
   const [resolved, setResolved] = useState<PathAnswer>()
 
-  useWarmLanguage(apiKey)
+  // ⚠ **Path mode warms the language reads HERE, not only in `App`** (#198). This component reads
+  // `clients/me` above `App`, so the whole widget waits on that request before `App`'s own warm-up
+  // effect exists, and the config and the translations would queue behind it instead of beside it —
+  // the serialized order PR #168 measured as a visible language flip.
+  useEffect(() => {
+    if (!apiKey) return
+
+    api.warmConfig()
+    // The SAME key `App` warms, or the merge is two requests and one is read by nobody — hence
+    // `bootLocale` and the boot singleton's own `locale`, exactly as `App` resolves it.
+    api.warmTranslations(bootLocale(window.location.search, embed.config.locale))
+  }, [apiKey])
 
   useEffect(() => {
     reportIntegrationWarning(

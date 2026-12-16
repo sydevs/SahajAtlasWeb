@@ -211,17 +211,14 @@ describe('legacyTarget', () => {
     ['#/!/events/1394', { collection: 'events', legacyId: 1394 }],
     ['#!/events/1394/', { collection: 'events', legacyId: 1394 }],
     ['#!/events/1394?utm_source=email', { collection: 'events', legacyId: 1394 }],
+    ['#!/countries/GB', { collection: 'regions', level: 'country', isoCode: 'GB' }],
+    ['#/!/countries/be', { collection: 'regions', level: 'country', isoCode: 'BE' }],
     ['#!/countries/44', { collection: 'regions', level: 'country', legacyId: 44 }],
     ['#!/regions/42', { collection: 'regions', level: 'region', legacyId: 42 }],
     ['#!/areas/2', { collection: 'regions', level: 'city', legacyId: 2 }],
     ['#!/venues/38', { collection: 'regions', level: 'venue', legacyId: 38 }],
   ])('reads %j as a record of the retired atlas', (hash, record) => {
     expect(legacyTarget(hash)).toEqual({ record })
-  })
-
-  it('reads a country code as the country’s own slug', () => {
-    expect(legacyTarget('#!/countries/GB')).toEqual({ route: '/gb' })
-    expect(legacyTarget('#/!/countries/be')).toEqual({ route: '/be' })
   })
 
   // A number under a place's own slugs is one of today's ids, and the old search already spelled
@@ -231,6 +228,7 @@ describe('legacyTarget', () => {
     '/gb/london',
     '/search?q=Paris&center=2.35,48.85',
     '/constructor/12',
+    '/events/areas',
   ])('keeps today’s route %j as it is', (route) => {
     expect(legacyTarget(`#!${route}`)).toEqual({ route })
   })

@@ -13,6 +13,7 @@ import Widget from '@/Widget'
 import atlasAuth from '@/config/api/auth'
 import embed, { DEFAULT_EMBED_CONFIG } from '@/config/embed'
 import { queryClient } from '@/config/query-client'
+import { paginated, sahajCloud } from '@/mocks/sahajcloud'
 
 vi.mock('@/App', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/App')>()),
@@ -24,33 +25,30 @@ const CLASS_PATH = '/br/minas-gerais/brumadinho/1788'
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
 
 let container: HTMLDivElement
-/** Every record lookup the widget sent, as its collection and `where`. */
+/** Every record lookup the widget sent: its collection, then the values it matched on. */
 let lookups: string[]
-/** Answers a lookup. */
 let answer: () => Promise<Response>
 
-const found = (webPath: string) => async () =>
-  Response.json({ docs: [{ id: 1788, webPath }], totalPages: 1 })
+const found = (webPath: string) => async () => Response.json(paginated([{ id: 1788, webPath }]))
 
 beforeEach(() => {
   container = document.createElement('div')
   document.body.append(container)
   lookups = []
   answer = found(CLASS_PATH)
+  // The real client retries a failed read once, after a backoff these cases would wait out.
+  queryClient.setDefaultOptions({ queries: { retry: false } })
 
   vi.stubGlobal(
     'fetch',
     vi.fn((input: URL | string) => {
       const url = new URL(input.toString())
 
-      if (!url.searchParams.has('where[legacyId][equals]')) {
-        return Promise.reject(new Error('no network in this lane'))
-      }
+      const matched = [...url.searchParams].filter(([name]) => name.startsWith('where['))
 
-      const level = url.searchParams.get('where[level][equals]')
-      const id = url.searchParams.get('where[legacyId][equals]')
+      if (matched.length === 0) return Promise.reject(new Error('no network in this lane'))
 
-      lookups.push([url.pathname.split('/').at(-1), level, id].filter(Boolean).join(' '))
+      lookups.push([url.pathname.split('/').at(-1), ...matched.map(([, value]) => value)].join(' '))
 
       return answer()
     }),
@@ -109,19 +107,29 @@ describe('a link to the retired atlas', () => {
     expect(lookups).toEqual(['regions city 2'])
   })
 
+  // By its code, not the slug that code suggests: a manager may edit the slug.
+  it('looks a country up by its code', async () => {
+    answer = found('/united-kingdom')
+
+    expect(await open('/classes#!/countries/GB')).toBe('/classes?atlas=/united-kingdom')
+    expect(lookups).toEqual(['regions country GB'])
+  })
+
   it('opens the bare page when the class is gone, or the lookup fails', async () => {
-    answer = async () => Response.json({ docs: [], totalPages: 1 })
+    answer = async () => Response.json(paginated([]))
     expect(await open('/classes#!/events/9')).toBe('/classes')
 
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    answer = async () => Response.json({ errors: [] }, { status: 500 })
+    answer = async () => Response.json(sahajCloud.serverError, { status: 500 })
     expect(await open('/classes#!/events/1394')).toBe('/classes')
   })
 
-  it('looks nothing up for a link it can already read, or beside a current route', async () => {
-    expect(await open('/classes#!/countries/GB')).toBe('/classes?atlas=/gb')
-    expect(await open('/classes#!/gb/london')).toBe('/classes?atlas=/gb/london')
+  it('keeps the route the page already names', async () => {
     expect(await open('/classes?atlas=/nl#!/events/1394')).toBe('/classes?atlas=/nl')
+  })
+
+  it('looks nothing up for a fragment it can already read', async () => {
+    expect(await open('/classes#!/gb/london')).toBe('/classes?atlas=/gb/london')
     expect(await open('/classes#respond')).toBe('/classes#respond')
     expect(lookups).toEqual([])
   })
