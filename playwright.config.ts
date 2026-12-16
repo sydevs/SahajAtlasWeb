@@ -28,21 +28,18 @@ export default defineConfig({
     // The full Chromium in its new headless mode, not the headless shell, so a local run and CI
     // render through the same browser.
     channel: 'chromium',
-    // ⚠ **A running CSS animation stalls the map's WebGL under SwiftShader.** Software
-    // compositing puts the skeleton's pulse and the spinner's turn in the same GPU process as the
-    // map's GL calls, and each call waits behind those frames: mapbox-gl's `supported()` probe
-    // blocked the main thread for 4–5s in about half the runs, so a deep link missed its 5s
-    // budget, against none of 30 with motion reduced (#550). No scenario asserts an animation.
+    // ⚠ **A running CSS animation stalls the map's WebGL under SwiftShader** (#550): software
+    // compositing puts the skeleton's pulse in the same GPU process as the map's GL calls, and
+    // each call waits behind those frames. No scenario asserts an animation.
     reducedMotion: 'reduce',
     launchOptions: {
       // `scripts/check-a11y.mjs` reads the same resolver, so both lanes land on one browser (#557).
       executablePath: chromiumExecutablePath(),
       args: [
-        // ⚠ **The map needs WebGL, and a runner has no GPU.** SwiftShader is Chromium's software
-        // renderer, reached through ANGLE, and the first switch makes it the renderer on every
-        // machine, so a laptop with a GPU draws the map the way CI does. WebGL's silent fallback
-        // to it is deprecated (issues.chromium.org/40277080), so the second opts in by name,
-        // although Playwright adds it today. Both: `docs/gpu/swiftshader.md` in Chromium.
+        // ⚠ **The map needs WebGL, and a runner has no GPU.** The first switch makes SwiftShader
+        // the renderer on every machine, so a laptop with a GPU draws the map as CI does; WebGL's
+        // silent fallback to it is deprecated (issues.chromium.org/40277080), so the second opts
+        // in by name. Both: `docs/gpu/swiftshader.md` in Chromium.
         '--use-angle=swiftshader',
         '--enable-unsafe-swiftshader',
         // Nothing resolves but the review server. Routing already answers or aborts every
