@@ -2,12 +2,12 @@
  * The post-event feedback answer, as it arrives on the host page's own URL (#164): SahajCloud asks
  * a registrant of an unverified event by email whether the class took place (sydevs/SahajCloud#626),
  * records the vote, then 302s them to the event's own page or its REGION page with the answer on it.
+ * The host-facing shape of this flow: `docs/embedding.md` § `?feedback=`.
  *
  * ⚠ **The parameter is on the HOST's real query string, not inside `?atlas=`, and that is why it
- * cannot be read with `useSearchParams`.** The router describes only the route it owns — the value
- * of `?atlas=`, or in path mode the pathname plus the query nested inside it
- * (`routeFromPathname`) — so its `location.search` never holds this one. It is read off
- * `window.location` at the call site, exactly as `pageLocaleOverride` is and for the same reason.
+ * cannot be read with `useSearchParams`.** The router owns only `?atlas=` — in path mode the
+ * pathname plus the query nested inside it (`routeFromPathname`) — so `location.search` never
+ * holds this one. It is read off `window.location`, exactly as `pageLocaleOverride` is.
  */
 
 import { searchWithout } from './query'
