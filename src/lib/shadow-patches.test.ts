@@ -311,12 +311,7 @@ describe('FocusScope through a shadow boundary', () => {
     })
   })
 
-  /**
-   * ⚠ The `focusout` half of the patch has no behavioural spec and cannot have one here: its
-   * symptom needs the browser's real ordering — a `focusout` carrying a RETARGETED `relatedTarget`
-   * before the arriving control's `focusin` — which jsdom never fires, so every drivable sequence
-   * passes unpatched too. Drift detection and the browser pass `docs/embedding.md` owes stand in.
-   */
+  // The `Tab` cycle and the `focusout` exemption are driven in `tests/browser/modal-focus.spec.ts`.
   it('keeps every hunk in our own pinned copy', () => {
     expectPatched(FOCUS_SCOPE, packageRoot(require_, FOCUS_SCOPE), 'our pin')
   })
