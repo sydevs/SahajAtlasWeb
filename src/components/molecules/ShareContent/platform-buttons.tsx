@@ -49,11 +49,10 @@ type ButtonProps = {
 
 type RenderArgs = { url: string; title: string; button: ButtonProps }
 
-// Each platform maps to its display name, its round icon, and a render that wires the matching
-// react-share button. This renders per-entry, instead of through one generic component, because
-// the networks' props differ. Facebook carries no share text, since it reads the shared page's
-// Open Graph tags. Email maps the event title to the mail subject, and its body defaults to the
-// URL. Every other network takes the title as the composer's prefilled text.
+// Per-entry renders rather than one generic component, because the networks' props differ:
+// Facebook carries no share text, since it reads the shared page's Open Graph tags; Email maps the
+// event title to the mail subject, its body defaulting to the URL; every other network takes the
+// title as the composer's prefilled text.
 const PLATFORMS: Record<
   PlatformKey,
   {

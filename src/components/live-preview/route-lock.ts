@@ -5,17 +5,14 @@ import { allowedLivePreviewPaths } from '@/lib/live-preview'
 import { isCanonicalPath } from '@/lib/shape'
 
 /**
- * This is a route lock. It keeps the preview pinned to the previewed doc.
- * If navigation lands outside the allowed set — a dismissed drawer
- * stranding on a parent, a button-driven route change — it snaps back to
- * `previewPath`. This effect is conditional, so re-running on an
- * already-allowed path is a no-op. So it never fights a legitimate register
- * drawer, even as react-router recreates `navigate` on each navigation. An
- * unconditional effect with `navigate` in its dependencies would snap
- * register straight back.
+ * Keeps the preview pinned to the previewed doc: navigation outside the
+ * allowed set — a dismissed drawer stranding on a parent, a button-driven
+ * route change — snaps back to `previewPath`.
  *
- * It no longer performs an initial hop. The preview URL IS the document's
- * page now, so the widget is already where it belongs at mount.
+ * The condition is what keeps it off a legitimate register drawer. An
+ * unconditional effect with `navigate` in its dependencies would snap
+ * register straight back, since react-router recreates `navigate` on each
+ * navigation.
  */
 export function useLivePreviewRouteLock(previewPath: string, kind: 'event' | 'region'): void {
   const navigate = useNavigate()

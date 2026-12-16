@@ -8,14 +8,10 @@ import { EventListItem } from './EventListItem'
 
 import { mockEventSlim } from '@/mocks/events'
 
-// Node-only SSR assertions (see `docs/testing.md`). The card must be a
-// valid direct child of the List's <ul>: an <li> wrapping the <Link>/<a>,
-// not <a><li> (#65). This mocks the hooks and child that would otherwise
-// pull in i18next, react-query (the online-event IP lookup), and the map
-// controller. This test exercises the DOM nesting and the resolved class
-// list, not visuals. MemoryRouter supplies the router context (internal
-// Link and useSearchParams).
-// The stub keeps each value beside its key, so the distance the card formatted stays readable.
+// Node-only SSR assertions (`docs/testing.md`), over the DOM nesting and the resolved class list,
+// not visuals: the card must be a valid direct child of the List's <ul>, an <li> wrapping the
+// <Link>/<a>, not <a><li> (#65). The mocks keep out i18next, react-query (the online-event IP
+// lookup) and the map controller; the stub keeps each value beside its key, so the distance reads.
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, vars?: Record<string, unknown>) =>
@@ -80,10 +76,9 @@ describe('EventListItem', () => {
       </MemoryRouter>,
     )
 
-    // DynamicEventsList queries `[data-event-row]`, to move focus onto the
-    // first newly revealed card when a "show more" press unmounts its
-    // button. JSX does not type-check hyphenated attributes. So this test
-    // is the only thing standing between a rename here and focus silently
+    // DynamicEventsList queries `[data-event-row]` to move focus onto the first newly revealed
+    // card when a "show more" press unmounts its button. JSX does not type-check hyphenated
+    // attributes, so this test is the only thing between a rename here and focus silently
     // dropping to <body> there.
     expect(html).toContain('data-event-row')
   })

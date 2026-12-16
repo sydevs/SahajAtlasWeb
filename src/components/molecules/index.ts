@@ -29,11 +29,10 @@ export { SummaryList } from './SummaryList'
 export type { SummaryListProps, SummaryListRow } from './SummaryList'
 export type { ListToolbarProps } from './ListToolbar'
 
-// Fallbacks — every state that leaves a viewer with no content, from
-// one policy table (issue #89). `FallbackPanel` is the shared body. A
-// dead link, a broken query, and an empty list are one component reading
-// one table, not three that agree by hand. The table itself, and its
-// narrowing function, stay module-private. See the folder barrel for why.
+// Fallbacks — every state that leaves a viewer with no content, from one policy table
+// (issue #89). `FallbackPanel` is the shared body: a dead link, a broken query and an empty
+// list are one component reading one table, not three that agree by hand. The table and its
+// narrowing function stay module-private — the folder barrel says why.
 export { LoadingFallback, ErrorFallback, FallbackPanel, ResetErrorBoundary } from './Fallbacks'
 export type { FallbackAlign, FallbackKind } from './Fallbacks'
 
@@ -67,17 +66,10 @@ export type { ListItemProps } from './ListItem'
 export { EventListItem } from './EventListItem'
 export type { EventListItemProps } from './EventListItem'
 
-// NOTE: EventActions, ShareContent, and AddToCalendar are deliberately NOT
-// re-exported. The organisms barrel states the same rule for EventDetails
-// and RegistrationForm. Between them, these own react-share. The
-// interface's views import this barrel, so the re-export edge alone would
-// put it in the download every opened interface waits for, even though
-// nothing imported it through it. Tree-shaking will not drop it, since its
-// imports carry side effects. Every real consumer already reaches them by
-// leaf path from inside a lazily-loaded chunk: EventActions from
-// EventDetails, ShareContent from RegistrationForm and EventActions.
-// `index.test.ts` pins it (issue #96). ⚠ Nothing else does: the interface loads behind a lazy
-// seam, outside the graphs `pnpm size` budgets.
+// NOTE: EventActions, ShareContent and AddToCalendar are deliberately NOT re-exported: between
+// them they own react-share, which tree-shaking cannot drop since its imports carry side effects.
+// Consumers reach them by leaf path, from a lazy chunk; `index.test.ts` pins it (#96). ⚠ Nothing
+// else does — the interface loads behind a lazy seam, outside the graphs `pnpm size` budgets.
 
 export { EventMetadata } from './EventMetadata'
 export type { EventMetadataProps } from './EventMetadata'

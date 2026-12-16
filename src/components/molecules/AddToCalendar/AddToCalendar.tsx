@@ -32,18 +32,16 @@ export type AddToCalendarProps = {
 export type CalendarLinkTarget = { label: string; href: string; opensPage: boolean }
 
 /**
- * The link-out providers, in menu order. `lib/ics.ts`'s header owns which rows subscribe:
- * a subscribing row keeps itself current as the class changes, and the rest carry the one
- * session the viewer registered for.
+ * The link-out providers, in menu order. `lib/ics.ts`'s header owns which rows subscribe: a
+ * subscribing row keeps itself current as the class changes, the rest carry the one session the
+ * viewer registered for.
  *
  * ⚠ **A missing feed address removes two rows and demotes two others.** Apple and Google are
- * dropped, since a subscribe row with nothing to subscribe to is inert. The Outlook rows fall
- * back to a single-session compose link instead, because they compose their own URL from the
- * schedule and work regardless — dropping them would retire working rows for nothing.
+ * dropped, a subscribe row with nothing to subscribe to being inert; the Outlook rows fall back
+ * to a single-session compose link, since they build their own URL and work regardless.
  *
- * No row says in words whether it subscribes. The two strings for that were CMS copy, and
- * sydevs/SahajCloud#1134 dropped the keys rather than ship them, so adding a sub-label here
- * starts by filing the copy on SahajCloud.
+ * No row says in words whether it subscribes: sydevs/SahajCloud#1134 dropped those two keys
+ * rather than ship them, so adding a sub-label here starts by filing the copy there.
  */
 export function calendarLinkTargets(event: IcsEventInput): CalendarLinkTarget[] {
   const feed = buildFeedSubscribeUrl(event)
@@ -59,17 +57,16 @@ export function calendarLinkTargets(event: IcsEventInput): CalendarLinkTarget[] 
 }
 
 /**
- * "Add to calendar" on the registration confirmation (issue #105): one button opening a
- * menu of calendar services, instead of a row of five brand buttons.
+ * "Add to calendar" on the registration confirmation (issue #105): one button opening a menu of
+ * calendar services, instead of a row of five brand buttons.
  *
- * The link-outs render as anchors (through `Link`), so middle-click and long-press
- * behave as the viewer expects. The `.ics` row is a button, because it synthesises a file,
- * and it is **last**: it is no longer the Apple path — Apple subscribes to the class's feed
- * now (#368) — but the escape hatch for every other client (Thunderbird, Proton, desktop
- * Outlook), so its row says plainly that it downloads a file.
+ * The link-outs render as anchors (through `Link`), so middle-click and long-press behave as the
+ * viewer expects. The `.ics` row is a button, because it synthesises a file, and it is **last**:
+ * Apple subscribes to the class's feed (#368), so the file is the escape hatch for every other
+ * client (Thunderbird, Proton, desktop Outlook), and its row says plainly that it downloads one.
  *
- * The `Menu` atom for real menu semantics: roving focus, typeahead, and
- * Escape. `rows="stacked"` is the skin for a label over a sub-label.
+ * The `Menu` atom for real menu semantics: roving focus, typeahead and Escape. `rows="stacked"`
+ * is the skin for a label over a sub-label.
  */
 export function AddToCalendar({ event }: AddToCalendarProps) {
   const { t } = useTranslation()

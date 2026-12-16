@@ -13,15 +13,11 @@ import livePreview, { LIVE_PREVIEW_INACTIVE } from '@/config/live-preview/protoc
 import { mockLeafRegion } from '@/mocks/regions'
 
 /**
- * Which restraints a session installs, by what it is previewing (issue #211).
+ * Which restraints a session installs, by what it is previewing (issue #211). The scoped cases
+ * mount on the SAME path as the document ones, so the session's `scope` is the only difference.
  *
- * ⚠ **jsdom, because the link guard IS a capture-phase `window` listener.** What it does is
- * cancel a click, and `renderToStaticMarkup` runs no effects and dispatches no events, so the
- * node lane could only assert the absence of markup this component never renders anyway
- * (`docs/testing.md`).
- *
- * The scoped cases mount on the SAME path as the document ones, so the session's `scope` is the
- * only thing that differs between them.
+ * ⚠ **jsdom, because the link guard IS a capture-phase `window` listener.** It cancels a click,
+ * and `renderToStaticMarkup` runs no effects and dispatches no events (`docs/testing.md`).
  */
 
 const sdk = vi.hoisted(() => ({ find: vi.fn(), findByID: vi.fn(), request: vi.fn() }))

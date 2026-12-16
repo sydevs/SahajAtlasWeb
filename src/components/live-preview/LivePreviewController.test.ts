@@ -23,13 +23,9 @@ vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'fr' } }))
 /**
  * The live-edit cache writes, against a real QueryClient.
  *
- * ⚠ **The defect these cover was invisible to every other kind of test.** `setQueryData` under
- * a key nothing subscribes to succeeds: it creates the entry, returns nothing, and reports no
- * miss. So the whole live-edit pipeline shipped writing `['event', id]` and `['region', slug]`
- * while the drawers read the locale-suffixed keys, and not one edit ever rendered.
- * Each case therefore asserts the key a DRAWER would read, and the event one additionally
- * asserts the old key stays empty — a reader-side assertion alone would pass if a future
- * writer wrote to both.
+ * ⚠ **`setQueryData` under a key nothing subscribes to succeeds**, reporting no miss: the
+ * pipeline once shipped writing `['event', id]` while the drawers read the locale-suffixed keys.
+ * So each case asserts the key a DRAWER would read, and the event one that the old key is empty.
  */
 const LOCALE = 'fr'
 
@@ -129,16 +125,11 @@ describe('writeRegionEdit', () => {
 })
 
 /**
- * The document filter, as a pure predicate.
+ * The document filter, as a pure predicate; wiring in `LivePreviewController.transport.test.tsx`.
  *
  * ⚠ **Every `false` here is a populate that would otherwise fetch, and write, the wrong
- * document.** `useLivePreview` takes no collection, no id and no predicate: it merges any
- * message carrying a slug, and composes the endpoint from the panel's `collectionSlug` joined
- * to our own `initialData.id`. The collection half is therefore whatever the editor happens to
- * have open, and this is the only thing that reads it.
- *
- * The wiring — that each arm actually hands this predicate to the hook, at the right depth —
- * is covered in `LivePreviewController.transport.test.tsx`, which a pure spec cannot see.
+ * document.** The endpoint's collection half is whatever the editor happens to have open, and
+ * this predicate is the only thing that reads it.
  */
 describe('namesPreviewedDoc', () => {
   it('accepts the endpoint composed for the document on screen', () => {

@@ -36,21 +36,10 @@ export interface EventListItemProps {
 const MIN_DISTANCE_KM = 5
 
 /**
- * The list card: the shared EventSummary — the title with its Online tag,
- * recurrence and time, the place with its distance faded below (or the
- * online hosted-from line), then the card's chips. The facts carry the
- * distance, not a chip. The card is a ListRow, so it ends in the same chevron
- * as a place row and a class looks as tappable as a place. Its Link stays
- * hookable for map-pin highlight (#44).
- *
- * **This is memoized** (the only `memo` in the repo, so it needs a
- * reason). The search results list GROWS as it pages, re-rendering with an
- * ever-longer `rows` array, and each card runs a dozen-odd hooks. `event`
- * references stay stable across a reveal, since sorting and slicing reuse
- * the same objects. So every already-read row bails out, and only the new
- * page does work. Without this, paging to the reveal ceiling (`MAX_REVEAL`
- * in `lib/shape/reveal.ts`, 400 rows) would re-render the rows above on
- * every press, which is most of the work and none of the value.
+ * The list card: the shared EventSummary — the title with its Online tag, recurrence and time, the
+ * place with its distance faded below (or the online hosted-from line), then the chips. The facts
+ * carry the distance, not a chip. It is a ListRow, so it ends in the same chevron as a place row
+ * and a class looks as tappable as a place; its Link stays hookable for pin highlight (#44).
  */
 function EventListItemImpl({
   event,
@@ -65,14 +54,10 @@ function EventListItemImpl({
   const { highlightEvent } = useMapController()
   const prefetch = useHoverPrefetch()
 
-  // This highlights the event's pin while the card is hovered or focused,
-  // with no camera move. The unmount cleanup clears any lingering
-  // highlight when the card unmounts mid-hover, for example clicking
-  // through before the pointer leaves. This calls through a ref, so the
-  // effect stays mount-once (`[]`). `highlightEvent`'s identity can
-  // change, since a breakpoint-driven map-padding update rebuilds the
-  // controller. Depending on it directly would re-run the cleanup
-  // mid-hover, and wipe the live highlight.
+  // The unmount cleanup clears a lingering highlight when the card unmounts mid-hover — clicking
+  // through before the pointer leaves. It calls through a ref so the effect stays mount-once:
+  // `highlightEvent`'s identity changes when a breakpoint-driven map-padding update rebuilds the
+  // controller, and depending on it directly would re-run the cleanup mid-hover.
   const highlightRef = useRef(highlightEvent)
 
   highlightRef.current = highlightEvent
@@ -80,12 +65,10 @@ function EventListItemImpl({
 
   const online = isOnline(event)
 
-  // This is distance from the SEARCHED location, never the device's. So
-  // it names the place when it knows it, "3.6 km from Brussels". "away"
-  // would imply "from you", and quietly mislead the moment someone
-  // searches a city they are not in. The list container derives the place
-  // itself from `?q` and hands it down (see the prop). The precise
-  // reference point stays in the accessible label either way.
+  // Distance from the SEARCHED location, never the device's, so it names the place when it knows
+  // it: "3.6 km from Brussels". "away" would imply "from you" and mislead the moment someone
+  // searches a city they are not in. The precise reference point stays in the accessible label
+  // either way.
   const distance =
     showDistance && !online && event.distance !== undefined && event.distance >= MIN_DISTANCE_KM
       ? formatDistance(event.distance, formatLocale, formatRegion)
@@ -99,16 +82,10 @@ function EventListItemImpl({
     ? t('search.results.distance_from_search', { distance })
     : undefined
 
-  // Hover or focus: highlight this card's pin, AND warm its detail query,
-  // so opening it becomes a cache hit. Pointer and keyboard entry share
-  // this, so the two cannot drift.
-  //
-  // The highlight is immediate. It is a local paint, and lagging it would
-  // make the map feel unresponsive. The warm is a request, so it waits out
-  // a dwell in the shared gate. Otherwise, dragging the cursor down a
-  // paged-out list would fire one `GET /events/:id` per row crossed.
-  // `deactivate` is the half that makes the dwell real, not merely
-  // delayed: leaving the row cancels the warm it started.
+  // Hover or focus warms the detail query, so opening it becomes a cache hit. The highlight is
+  // immediate — a local paint, and lagging it would make the map feel unresponsive — while the
+  // warm waits out a dwell in the shared gate, or dragging the cursor down a paged-out list would
+  // fire one `GET /events/:id` per row crossed. `deactivate` is what makes the dwell real.
   const activate = () => {
     highlightEvent(event)
     prefetch.enter(event.id)
@@ -119,11 +96,10 @@ function EventListItemImpl({
     prefetch.leave(event.id)
   }
 
-  // `data-event-row` marks the row's focusable element, so
-  // DynamicEventsList can move focus onto the first newly revealed card
-  // when a "show more" press unmounts its button. This is an explicit hook,
-  // instead of a structural `li > a` query, which would break silently the
-  // day a card grows a second anchor.
+  // `data-event-row` marks the row's focusable element, so DynamicEventsList can move focus onto
+  // the first newly revealed card when a "show more" press unmounts its button. An explicit hook
+  // rather than a structural `li > a` query, which would break the day a card grows a second
+  // anchor.
   return (
     <ListRow
       data-event-row
@@ -152,4 +128,12 @@ function EventListItemImpl({
   )
 }
 
+/**
+ * **Memoized** — the only `memo` in the repo, so it needs a reason. The search results list GROWS
+ * as it pages, re-rendering with an ever-longer `rows` array, and each card runs a dozen-odd
+ * hooks. `event` references stay stable across a reveal, since sorting and slicing reuse the same
+ * objects, so every already-read row bails out and only the new page does work. Without it, paging
+ * to the reveal ceiling (`MAX_REVEAL` in `lib/shape/reveal.ts`, 400 rows) would re-render the rows
+ * above on every press.
+ */
 export const EventListItem = memo(EventListItemImpl)
