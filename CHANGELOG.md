@@ -1266,8 +1266,8 @@ no-referrer`.
   (`?atlas=/gb/london`, or the path under `routing=path`), dropping the old fragment. Any other
   fragment is left alone. No parameter, origin or CSP change.
 
-- **Links to the old `<syatlas-map>` atlas open the class or place they named.** Those links carry
-  the old atlas's own numbers — `classes#!/events/1394`, `#!/areas/2`, `#!/countries/GB` — and the
+- **Links to the old `<syatlas-map>` atlas open the class or place they named.** ([#707]) Those links
+  carry the old atlas's own numbers — `classes#!/events/1394`, `#!/areas/2`, `#!/countries/GB` — and the
   widget read a number as one of today's, so most opened "not found" and a few opened a different
   class. It now looks the old number up and replaces the URL with today's shape. A link whose class
   has ended opens your page's usual first view. No parameter, origin or CSP change.
@@ -2132,3 +2132,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#695]: https://github.com/sydevs/SahajAtlasWeb/pull/695
 [#702]: https://github.com/sydevs/SahajAtlasWeb/pull/702
 [#705]: https://github.com/sydevs/SahajAtlasWeb/pull/705
+[#707]: https://github.com/sydevs/SahajAtlasWeb/pull/707
