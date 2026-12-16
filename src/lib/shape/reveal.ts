@@ -1,37 +1,26 @@
 import { isoCountryCode } from './country'
 
-// This tracks how much of the search results list is revealed. It is a presentation
-// concern, so it stays out of `filtersToParams`/`filtersKey`/`activeFilterCount`, and
-// out of the events query key (a count in the key would refetch per press). Unlike the
-// filters and the sort, it is not in the URL. Paging is a reading position, not a
-// destination, and a reload should start at the first page. It lives in
-// `useResultsReveal` (`src/config/store.ts`), which is session-scoped — see the note
-// there.
-//
-// The distance cut is a segment boundary here, not a filter. `getEvents` returns every
-// match ranked by distance. `revealRows` splits that into a nearby segment and a
-// distant one, and pages through the nearby segment first. Reaching the distant events
-// takes an explicit press ("Show distant events"), which signposts that nearby events
-// have run out. That press is the only distance affordance. There is deliberately no
-// "< N km" chip, so the automatic cut is never mistaken for one of the user's own
-// filters.
+// How much of the search results list is revealed. A presentation concern, so it stays out of
+// `filtersToParams`/`filtersKey`/`activeFilterCount`, out of the events query key (a count there
+// would refetch per press) and out of the URL: paging is a reading position, not a destination,
+// and a reload starts at the first page. It lives in `useResultsReveal` (`src/config/store.ts`).
+
+// The distance cut is a segment boundary here, not a filter: reaching the distant events takes an
+// explicit press, and that press is the list's only distance affordance.
 
 /** Events within this many km of the searched place are the "nearby" segment. */
 export const NEARBY_KM = 300
 
 /**
- * The nearby limit for an event in a different country from the searched one: half the
- * regular cut.
+ * The nearby limit for an event in a different country from the searched one: half the regular
+ * cut.
  *
- * Distance alone is a poor proxy for reachability across a border. Someone searching
- * Lille does not want Belgian and Dutch classes ahead of French ones 250 km away, and
- * the further out the ranking goes, the more of it is foreign. Halving the limit keeps
- * genuinely local cross-border results (a Basel search still reaches Germany), while
- * pushing the rest into the distant segment, where one press still reveals them.
- *
- * This applies only when both countries are known. An event with no address country
- * (every online event, and any in-person one the CMS left incomplete) is never demoted
- * on a fact we do not have.
+ * Distance alone is a poor proxy for reachability across a border. Someone searching Lille does
+ * not want Belgian and Dutch classes ahead of French ones 250 km away, and the further out the
+ * ranking goes, the more of it is foreign. Halving the limit keeps genuinely local cross-border
+ * results (a Basel search still reaches Germany) and pushes the rest into the distant segment,
+ * where one press still reveals them. It applies only when both countries are known: an event
+ * with no address country is never demoted on a fact we do not have.
  */
 export const FOREIGN_NEARBY_KM = NEARBY_KM / 2
 
@@ -41,98 +30,55 @@ export const PAGE_SIZE = 25
 /** The first page's row count — where every result set starts. @alias */
 export const DEFAULT_REVEAL = PAGE_SIZE
 
+// Why 400: the deepest list actually profiled smooth, rounded to a whole page. In the real vaul
+// drawer at 6x CPU throttle over one 40px-per-frame scroll — 331 rows / 7,331 DOM nodes, fully
+// revealed: median 8.3ms, p95 17.4ms, 0/100 frames >32ms; 50 rows / 1,079 nodes, actively paging:
+// median 38.4ms, p95 175ms, 71/100 frames >32ms, the jank being the reveal's own `useTransition`.
+
+// Six times the DOM scrolled BETTER: rendering a card costs, owning one does not. So windowing
+// here is a likely regression, not a measured one (issue #98) — a virtualizer re-renders cards as
+// they enter the viewport, and `content-visibility: auto`, which defers the same per-row work,
+// made this list worse (p95 36→59ms, worst frame 61→307ms, against that run's own 36ms baseline).
+
 /**
- * A hard ceiling on the revealed count: 16 presses' worth of rows.
+ * A hard ceiling on the revealed count: 16 presses' worth of rows, and the bound on `rows.length`
+ * whichever segments are showing — `reveal.test.ts` ratchets it.
  *
- * The list renders every revealed row unvirtualized. Dropping the fetcher's nearest-50
- * slice left nothing bounding that. The count is session state now, not a URL param,
- * so no link can jump straight to a huge one. But the ceiling still matters. It is the
- * only thing standing between a long enough session and a commit that builds the whole
- * matching feed, inside somebody else's page.
- *
- * This answers two separate questions, kept apart because issue #98 conflated them,
- * and the measurements came out the other way round:
- *
- * **Why a ceiling at all: DOM hygiene in a page we do not own.** The old 1,000 rows
- * produced about 22,000 nodes, and 400 rows produce about 8,900. That budget is ours,
- * not an external standard. Lighthouse's DOM audit starts warning an order of
- * magnitude lower, and the product genuinely cannot take that.
- *
- * **Why 400: it is the deepest list actually profiled smooth,** rounded to a whole
- * page. The ticket set out to virtualize these rows, assuming mounted row count is
- * what makes a long list stutter. A profile in the real vaul drawer, at 6x CPU
- * throttle, over an identical 40px-per-frame scroll, disproved that:
- *
- *   - 331 rows / 7,331 DOM nodes, fully revealed:  median 8.3ms, p95 17.4ms, 0/100 frames >32ms
- *   -  50 rows / 1,079 DOM nodes, actively paging: median 38.4ms, p95 175ms, 71/100 frames >32ms
- *
- * Six times the DOM scrolled *better*. What costs is rendering a card, not owning one.
- * The janky frames were the `useTransition` reveal building the next page, and only 1
- * of the 71 coincided with the commit that grew the row count. A windowing virtualizer
- * re-renders cards as they enter the viewport, so it would pay that cost repeatedly on
- * every scroll, instead of once per row.
- *
- * The test checked that inference against the browser-native analogue, not against a
- * virtualizer. `content-visibility: auto` also defers per-row work to scroll-in, and it
- * made the same list worse (p95 36→59ms, worst frame 61→307ms — a noisier run whose own
- * plain baseline was 36ms, so compare inside that pair rather than against the 17.4ms
- * above). Different mechanism, same direction. So windowing here is a *likely*
- * regression, not a measured one, and the ticket's sanctioned fallback was used instead.
- *
- * **A matching set larger than the ceiling ends here.** The control disappears instead
- * of dead-ending, so it never lies about there being more. A ceiling must not end one
- * segment by ending the list. Applied to the combined count, it did exactly that, and
- * `MAX_NEARBY_REVEAL` below is the reserve that stops it. This number stays the bound
- * on `rows.length`, whichever segments are showing. That is the DOM promise, and the
- * ratchet in `reveal.test.ts` covers both constants, so neither can be given back
- * quietly.
- *
- * The real lever on the felt cost is the per-card render (`EventFacts` / `EventChips`
- * and their date formatting), which is a different ticket's surface.
+ * **Why a ceiling at all: DOM hygiene in a page we do not own.** Every revealed row renders
+ * unvirtualized, and dropping the fetcher's nearest-50 slice left nothing else bounding it — the
+ * count is session state rather than a URL param, so no link jumps straight to a huge one, but
+ * nothing else stands between a long session and a commit that builds the whole matching feed. The
+ * old 1,000 rows produced about 22,000 nodes, where 400 produce about 8,900; that budget is ours,
+ * not an external standard, since Lighthouse's DOM audit warns an order of magnitude lower.
  */
 export const MAX_REVEAL = PAGE_SIZE * 16
 
+// The cost sits at the other end, and it is the honest trade: a search with more than
+// `MAX_NEARBY_REVEAL` nearby matches and a distant segment stops at 300 nearby rows, not 400. Some
+// tail is unreachable at any finite ceiling; this makes it the far end of one segment, rather than
+// the whole of the other.
+
 /**
- * A ceiling on the nearby segment alone: 12 pages, applied only while there is a
- * distant segment to reserve the remaining 4 for.
+ * A ceiling on the nearby segment alone: 12 pages, applied only while there is a distant segment
+ * to reserve the remaining 4 for. It must stay STRICTLY below `MAX_REVEAL` (issue #129).
  *
- * The two segments need separate budgets, because one combined clamp deletes a segment
- * instead of trimming a list (issue #129). With enough nearby matches to reach
- * `MAX_REVEAL` on their own, no press could add a distant row without dropping a
- * nearby one. So `more` went null, the control unmounted, and everything past the
- * distance boundary became unreachable for that search. Only the `sr-only` live
- * region acknowledged this, still counting to a total nothing could show. The nearby
- * segment auto-pages on scroll, so arriving there took no press at all.
- *
- * Reserving headroom fixes that **by construction, rather than by a special case**.
- * Nearby paging stops with budget still unspent, so the crossing press always has
- * room to reveal rows into. That is the same no-op-free property every other `next`
- * in this file has. This is why the reserve must be strict: `MAX_NEARBY_REVEAL <
- * MAX_REVEAL`, pinned in `reveal.test.ts`, since an equal pair silently reinstates
- * the bug.
- *
- * An undivided list — no searched place, or every match nearby — has no second
- * segment to reserve for. It keeps the whole budget, and behaves exactly as it did
- * before.
- *
- * The cost sits at the other end, and it is the honest trade. A search with more than
- * `MAX_NEARBY_REVEAL` nearby matches, and a distant segment, stops at 300 nearby
- * rows, not 400. Some tail is unreachable at any finite ceiling. This makes it the far
- * end of one segment, instead of the whole of the other.
+ * With enough nearby matches to reach `MAX_REVEAL` on their own, no press could add a distant row
+ * without dropping a nearby one: `more` went null, the control unmounted, and everything past the
+ * distance boundary became unreachable for that search — acknowledged only by the `sr-only` live
+ * region, still counting to a total nothing could show. Reserving headroom fixes that **by
+ * construction**: nearby paging stops with budget unspent, so the crossing press always has room.
  */
 export const MAX_NEARBY_REVEAL = PAGE_SIZE * 12
 
 /**
- * The identity of a result set, for `useResultsReveal`. A reveal belongs to the set it
- * was made against. When this changes — a new place, an edited filter, a language
- * switch — the stored count no longer describes anything, and the list goes
- * back to its first page. This value is derived, not reset imperatively, so no call
- * site that changes one of these inputs can forget to clear the reveal.
+ * The identity of a result set, for `useResultsReveal`: a reveal belongs to the set it was made
+ * against, so when this changes — a new place, an edited filter, a language switch — the list goes
+ * back to its first page. Derived, not reset imperatively, so no call site that changes one of
+ * those inputs can forget to clear the reveal.
  *
- * This builds from the events query key, instead of re-deriving its parts, so the two
- * notions of "the same search" cannot drift. That key already quantizes the centre
- * (small map moves must not count as a new search), and folds in the filters and
- * locale.
+ * Built from the events query key rather than re-deriving its parts, so the two notions of "the
+ * same search" cannot drift. That key already quantizes the centre (small map moves must not count
+ * as a new search) and folds in the filters and locale.
  */
 export const revealKey = (queryKey: readonly unknown[]): string =>
   // This uses `JSON.stringify`, not `join`. The key carries `filtersKey`, which embeds
@@ -197,32 +143,24 @@ export type Reveal<T> = {
    */
   total: number
   /**
-   * The boundary the empty state should name: the smallest limit actually applied, so
-   * the sentence stays true. "No classes within 300 km" is a lie when a cross-border
-   * match sits at 200 km and the 150 km foreign limit is what excluded it. "Within
-   * 150 km" holds either way, because an empty nearby segment means nothing cleared
-   * either limit.
+   * The boundary the empty state should name: the smallest limit actually applied, so the
+   * sentence stays true. "No classes within 300 km" is a lie when a cross-border match sits at
+   * 200 km and the 150 km foreign limit is what excluded it; "within 150 km" holds either way,
+   * because an empty nearby segment means nothing cleared either limit.
    */
   nearbyKm: number
 }
 
 /**
- * Slices the sorted matches to what is revealed, and works out what the button does
- * next.
+ * Slices the sorted matches to what is revealed, and works out what the button does next.
  *
- * The order of operations is filter, then sort, then **segment, then slice**. The
- * caller sorts the full matching set (so its order ranks all the matches, not an
- * arbitrary nearest-N). This function then splits the result into the
- * nearby segment and the far one, preserving that order within each. Paging is
- * clamped at the segment boundary, so a press can never roll silently past "nearby"
- * into events a thousand km away.
- *
- * Without a searched place (ranking from the map centre), there is no meaningful
- * distance cut, so everything is one segment.
- *
- * `searchCountry` (the geocoder's `?cc`) tightens the boundary to `FOREIGN_NEARBY_KM`
- * for events in another country. When it is absent — an ocean, a country-less
- * feature, a search that predates the param — every event is judged on distance alone.
+ * The order of operations is filter, then sort, then **segment, then slice**: the caller sorts the
+ * FULL matching set, so its order ranks all the matches rather than an arbitrary nearest-N, and
+ * this splits the result into the nearby and far segments, preserving that order within each.
+ * Paging is clamped at the segment boundary, so a press can never roll silently past "nearby" into
+ * events a thousand km away. Without a searched place there is no meaningful distance cut, so
+ * everything is one segment; `searchCountry` (the geocoder's `?cc`) tightens the boundary to
+ * `FOREIGN_NEARBY_KM`, and without it every event is judged on distance alone.
  */
 export function revealRows<T extends Segmentable>(
   sorted: T[],
@@ -256,25 +194,18 @@ export function revealRows<T extends Segmentable>(
   // caller.
   const rows = active.slice(0, Math.min(shown, MAX_REVEAL))
 
-  // Everything below reasons about `rows.length`, what is actually on screen, never
-  // the requested count. The two diverge whenever the nearby segment is shorter than
-  // the count. A count of 99999 renders the 50 nearby matches, not `MAX_REVEAL` of
-  // them (spelled as the constant, so this line cannot go stale when it moves).
-  // Ceiling-gating on the raw count would then hide the control while a whole distant
-  // segment sat unreached. This also keeps every `next` strictly greater than what is
-  // shown, so no press can be a no-op.
+  // Everything below reasons about `rows.length`, what is actually on screen, never the requested
+  // count: the two diverge whenever the nearby segment is shorter than the count, so a count of
+  // 99999 renders the 50 nearby matches, not `MAX_REVEAL` of them. Ceiling-gating on the raw count
+  // would then hide the control while a whole distant segment sat unreached.
   const revealed = rows.length
   // Every match, both segments. `near` and `far` partition `sorted`, so this is what
   // the list counts up to, whether or not the distant segment is showing yet.
   const total = sorted.length
-  // Every match this list can put on screen: `total` less the nearby tail the reserve
-  // holds back. This differs from `total`, because the two count different things.
-  // The announcement counts matches, and `next` counts rows. This value is what keeps
-  // a stored count describing rows that exist, instead of pointing past the end of
-  // the list. It does not keep a press non-empty. `total` here would never produce a
-  // no-op either, since `more` is null whenever `revealed` has reached it. The strict
-  // reserve is what makes the crossing press non-empty, and it is the only thing
-  // that does.
+  // Every match this list can put on screen: `total` less the nearby tail the reserve holds back.
+  // The two count different things — the announcement counts matches, `next` counts rows — and
+  // this is what keeps a stored count describing rows that exist rather than pointing past the end
+  // of the list. It does not keep a press non-empty; only the strict reserve does that.
   const reachable = nearRevealable.length + far.length
 
   // Whether the active segment(s) have anything left. `false` does not mean the list
@@ -285,11 +216,10 @@ export function revealRows<T extends Segmentable>(
   // `auto` in `DynamicEventsList`). The distance boundary is crossed on purpose.
   const crossing = !showAll && far.length > 0
 
-  // Rows still to come. This reads `'farther'` once the distant segment is involved,
-  // either because this press reaches it or because it is already showing and
-  // everything below is distant. It reads `null` only when nothing is left that a
-  // press could reveal. Offering a press the clamp would undo is the one thing worse
-  // than stopping.
+  // Rows still to come. `'farther'` once the distant segment is involved, either because this
+  // press reaches it or because it is already showing and everything below is distant; `null` only
+  // when nothing is left that a press could reveal, since offering a press the clamp would undo is
+  // the one thing worse than stopping.
   const more: RevealMore | null = hasMoreActive
     ? showAll
       ? 'farther'

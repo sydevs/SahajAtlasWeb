@@ -157,12 +157,11 @@ export const backStep = (
 
   if (entries.length === 0) return undefined
   if (entries.at(-1)?.kind === 'filters') {
-    // Where closing the filters lands, by X, swipe or Esc alike. Every tap already wrote the URL, so
-    // closing shows the answers rather than undoing them. Over the search or the calendar it returns
-    // there with the query as it now stands. Over a view that lists no filtered classes, answers open
-    // the search, scoped to the place the filters were opened over; with none, the filters close
-    // like any other view.
-    //
+    // Where closing the filters lands, by X, swipe or Esc alike. Every tap already wrote the URL,
+    // so closing shows the answers rather than undoing them: over the search or the calendar it
+    // returns there with the query as it stands; over a view that lists no filtered classes the
+    // answers open the search, scoped to the place they were opened over, else the filters close.
+
     // A step back says where it lands, query included, and the drawer rewrites the landed entry's
     // query where the answers changed it, so no stale results entry is left behind. Anything else
     // replaces the filters' own entry: Back from the results still leads to the view before the

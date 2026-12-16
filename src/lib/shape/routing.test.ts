@@ -441,11 +441,10 @@ describe('mountPrefix', () => {
     expect(mountPrefix('wemeditate.com/', HOST)).toBe('')
   })
 
-  // ⚠ This is the sharp one. `''` disables `routeFromPathname`'s
-  // segment-boundary check, so a prefix that reaches `''` by accident makes
-  // the #92 basename-miss guard unable to fire. Path mode then adopts the
-  // host's entire URL space, rewriting whatever page it is on. A root mount
-  // has to be spelled with the slash. Everything slashless is a malformed key.
+  // ⚠ The sharp one: `''` disables `routeFromPathname`'s segment-boundary check, so a prefix that
+  // reaches `''` by accident makes the #92 basename-miss guard unable to fire, and path mode then
+  // adopts the host's entire URL space, rewriting whatever page it is on. A root mount has to be
+  // spelled with the slash; everything slashless is a malformed key.
   it.each(['wemeditate.com', 'map', 'not a url', 'javascript:alert(1)'])(
     'refuses a slashless value rather than claiming the whole origin: %j',
     (embed) => {
@@ -533,13 +532,10 @@ describe('routeFromPathname', () => {
 // green for each, so neither property was covered before.
 describe('hrefFor and pathHrefFor on the shared query editor', () => {
   /**
-   * ⚠ This is the trap the move had to avoid: an editor that answers `''` when nothing
-   * changes, which reads as "leave the URL alone" and is right for a caller clearing a
-   * parameter it may not find.
-   *
-   * `hrefFor` feeds `createHref` for every `<Link>`, and a link to the route already on
-   * screen is the commonest case in the whole app. So `''` there blanks the href of every
-   * self-link on the page.
+   * ⚠ The trap the move had to avoid: an editor that answers `''` when nothing changes reads as
+   * "leave the URL alone", which is right for a caller clearing a parameter it may not find. But
+   * `hrefFor` feeds `createHref` for every `<Link>`, and a link to the route already on screen is
+   * the commonest case in the whole app, so `''` there blanks every self-link's href.
    */
   it('still returns a URL when the route is already the current one', () => {
     const href = 'https://host.example/p?atlas=/gb/london'

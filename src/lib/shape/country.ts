@@ -4,26 +4,22 @@ import { type RegionIndex, type RegionTreeNode, indexRegions, subtreeIds } from 
 import { safeDecode } from './path'
 
 /**
- * Countries: the one canonical ISO alpha-2 form, and "does this country list any
- * programs at all?" — the filter-independent question behind the country-website
- * offer (issue #82). A search that empties because a country simply has nothing is a
- * different state from one the filters or the distance cap emptied, and only the
- * first should offer a way out to the country's own site.
+ * Countries: the one canonical ISO alpha-2 form, and "does this country list any programs at
+ * all?" — the filter-independent question behind the country-website offer (issue #82). A search
+ * that empties because a country simply has nothing is a different state from one the filters or
+ * the distance cap emptied, and only the first should offer a way out to the country's own site.
  */
 
 /**
- * A country code normalized to the app's canonical form: **uppercase** alpha-2, or
- * `undefined` for anything else.
+ * A country code normalized to the app's canonical form: **uppercase** alpha-2, or `undefined`
+ * for anything else.
  *
- * Upper is canonical because `Intl.DisplayNames({ type: 'region' })` is
- * case-sensitive — `.of('gb')` echoes back `"gb"` while `.of('GB')` resolves
- * "United Kingdom". Callers needing lower (`CircleFlag`, a region slug) lowercase it
- * at the call site.
- *
- * Guarding the shape here means a malformed value — a hand-entered `isoCode`, a
- * hand-typed `?cc=USA` — yields no country rather than throwing downstream in
- * `Intl.DisplayNames` / `CircleFlag`. Shared by the region tree's `countryCodeOf`
- * (src/config/api/fetch.ts), the searched-country reader, and the IP guess.
+ * Upper is canonical because `Intl.DisplayNames({ type: 'region' })` is case-sensitive —
+ * `.of('gb')` echoes back `"gb"` while `.of('GB')` resolves "United Kingdom". Callers needing
+ * lower (`CircleFlag`, a region slug) lowercase it at the call site. Guarding the shape here means
+ * a malformed value — a hand-entered `isoCode`, a hand-typed `?cc=USA` — yields no country rather
+ * than throwing in `Intl.DisplayNames` or `CircleFlag` downstream of its readers: the region
+ * tree's `countryCodeOf` (src/config/api/fetch.ts), the searched-country reader and the IP guess.
  */
 export const isoCountryCode = (value: string | null | undefined): string | undefined =>
   typeof value === 'string' && /^[A-Za-z]{2}$/.test(value) ? value.toUpperCase() : undefined
@@ -75,20 +71,15 @@ export const countryCodeOf = (
 ): string | undefined => (node?.level === 'country' ? isoCountryCode(node.isoCode) : undefined)
 
 /**
- * What the place behind a region SLUG is called, for a surface holding a slug where another
- * holds the place itself: `placeName`'s answer, then a country's code, then the slug made
- * readable.
+ * What the place behind a region SLUG is called, for a surface holding a slug where another holds
+ * the place itself: `placeName`'s answer, then a country's code, then the slug made readable.
+ * `place` is what the fetched region tree says about it. Four surfaces named a slug themselves and
+ * each stopped short of the visitor's own language for a country (#572) — the chips and the scope
+ * pill at the raw slug, the Where button and the calendar's title at nothing.
  *
- * `place` is what the region tree says about that slug, passed in because the tree is fetched.
- * Four surfaces named a slug for themselves and each stopped a rung short — the chips and the
- * scope pill fell through to the raw slug, the Where button and the calendar's title to nothing,
- * and none of the four reached the visitor's own language for a country (#572).
- *
- * A country is named by its own `isoCode` (SahajCloud#1360), never its slug, and a country the
- * tree names nothing else for reads as that code. Only a slug the tree has not placed yet stands
- * in as its own capitals, since "GB" reads better than "Gb" until it arrives. ⚠ Slugs are unique
- * across the whole tree rather than per level, so a two-letter slug further down is a namesake: a
- * city `as` keeps "As", and the level decides.
+ * A country is named by its own `isoCode` (SahajCloud#1360), never its slug. ⚠ Only a slug the
+ * tree has not PLACED stands in as its own capitals: slugs are unique tree-wide, not per level, so
+ * a two-letter slug further down is a namesake — a city `as` keeps "As".
  */
 export const slugPlaceName = (
   slug: string,
@@ -174,23 +165,16 @@ export const countryOfPath = (
 export type RegionedFeature = { properties: { region: { id: number } } }
 
 /**
- * Whether any event in `features` falls under `countryCode`'s region subtree.
+ * Whether any event in `features` falls under the region subtree of the country whose `isoCode` is
+ * `countryCode` (SahajCloud#1360). An event pinned several levels down, to a city or a venue,
+ * still counts as one of its country's programs.
  *
- * The country node is the one whose `isoCode` is that code (SahajCloud#1360), and the test is a
- * subtree membership check over the wholesale `['regions']` tree — an event pinned to a city or
- * venue several levels down still counts as one of its country's programs.
+ * Pass the FULL feed, not a filtered list: the question is whether the country has anything at
+ * all, independent of the active filters. Both inputs are required, so "still loading" stays the
+ * caller's case (`useCountrySite`) and a cache miss is never read here as a confirmed-empty one.
  *
- * Pass the FULL feed, not a filtered list: the question is whether the country has
- * anything at all, independent of the active filters. Both inputs are required — the
- * "still loading" case belongs to the caller (`useCountrySite`), so a cache miss can
- * never be mistaken here for a confirmed-empty country.
- *
- * Shares the subtree mechanics (`indexRegions` + `subtreeIds`) with
- * `buildRegionMatcher`, but is deliberately not built on it. That function maps an
- * unknown slug to `undefined`, meaning "no region restriction", whose boolean
- * reading would be *has programs*: the exact opposite of what an absent country
- * means here. Keeping them separate means the filter's unknown-slug policy can
- * change without silently redefining "has programs".
+ * Not built on `buildRegionMatcher`, which shares the subtree mechanics: it maps an unknown slug
+ * to "no region restriction", whose boolean reading is *has programs* — the exact opposite.
  */
 export const countryHasPrograms = (
   regions: CountryTreeNode[],
@@ -200,11 +184,10 @@ export const countryHasPrograms = (
   const code = isoCountryCode(countryCode)
   const country = code ? regions.find((node) => countryCodeOf(node) === code) : undefined
 
-  // A country absent from the tree has no programs — the case the offer exists to catch. ⚠ One
-  // the tree holds under no code is indistinguishable from it here, so a country with classes and
-  // no `isoCode` is offered its own national website instead.
-  // shortcut: a code-less country reads as program-less, upgrade when SahajCloud requires a
-  // country's isoCode.
+  // A country absent from the tree has no programs — the case the offer exists to catch. ⚠ One the
+  // tree holds under no code is indistinguishable from it here, so a country with classes and no
+  // `isoCode` is offered its own national website instead.
+  // shortcut: a code-less country reads as program-less, upgrade when SahajCloud requires isoCode.
   if (!country) return false
 
   const subtree = subtreeIds(indexRegions(regions), country.id)
