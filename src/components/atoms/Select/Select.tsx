@@ -2,6 +2,7 @@ import { type ReactNode, type Ref } from 'react'
 import * as RadixSelect from '@radix-ui/react-select'
 import { ChevronDown } from 'lucide-react'
 
+import { popoverPanel } from '@/components/atoms/Popover/panel'
 import { tv } from '@/styles/tv'
 import { frameCollision, overlayContainer } from '@/lib/overlay'
 
@@ -27,6 +28,12 @@ export const fieldChrome = tv({
     highlight: { true: 'border-primary-7 bg-primary-2' },
   },
   defaultVariants: { isInvalid: false, trigger: false },
+})
+
+const LISTBOX = popoverPanel({
+  surface: 'background',
+  fitHeight: true,
+  className: 'max-h-72 w-[var(--radix-select-trigger-width)] overflow-hidden',
 })
 
 /**
@@ -147,7 +154,7 @@ export function Select({
         {/* `position="popper"` exposes `--radix-select-trigger-width`. So the
             listbox matches the trigger's width, instead of sizing to its longest option. */}
         <RadixSelect.Content
-          className="z-50 flex max-h-72 w-[var(--radix-select-trigger-width)] flex-col overflow-hidden rounded-lg border border-gray-6 bg-background shadow-xl"
+          className={LISTBOX}
           {...frameCollision()}
           position="popper"
           sideOffset={4}
@@ -165,15 +172,12 @@ export type SelectItemProps = {
   value: string
   textValue?: string
   children: ReactNode
-  className?: string
 }
 
-export function SelectItem({ value, textValue, children, className }: SelectItemProps) {
+export function SelectItem({ value, textValue, children }: SelectItemProps) {
   return (
     <RadixSelect.Item
-      className={`relative flex cursor-pointer items-center rounded-lg px-3 py-2 text-sm text-foreground outline-none select-none data-[highlighted]:bg-primary-4 data-[state=checked]:font-semibold ${
-        className ?? ''
-      }`}
+      className="relative flex cursor-pointer items-center rounded-lg px-3 py-2 text-sm text-foreground outline-none select-none data-[highlighted]:bg-primary-4 data-[state=checked]:font-semibold"
       textValue={textValue}
       value={value}
     >

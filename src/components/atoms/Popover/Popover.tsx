@@ -1,6 +1,8 @@
 import { type HTMLAttributes, type ReactNode } from 'react'
 import { FloatingPortal, FloatingFocusManager, type Placement } from '@floating-ui/react'
 
+import { popoverPanel } from './panel'
+
 import { tv } from '@/styles/tv'
 import { overlayContainer } from '@/lib/overlay'
 import { usePopover } from '@/hooks/use-popover'
@@ -67,22 +69,6 @@ const popoverTrigger = tv({
   base: '',
   variants: { fullWidth: { true: 'w-full', false: 'inline-block' } },
   defaultVariants: { fullWidth: false },
-})
-
-const popoverPanel = tv({
-  base: 'z-50 rounded-lg border border-gray-6 bg-gray-2 shadow-xl',
-  variants: {
-    // The capped panel lays its one child out as a column, so the child can scroll in what is left.
-    fitHeight: { true: 'flex flex-col', false: '' },
-    // `full` matches the trigger width via the floating-ui size middleware, so it
-    // imposes no min-width of its own.
-    width: {
-      sm: 'min-w-56', // 224px (14rem)
-      md: 'min-w-64', // 256px (16rem)
-      lg: 'min-w-72', // 288px (18rem)
-      full: '',
-    },
-  },
 })
 
 /** Map the friendly `side` and `align` props to a Floating UI placement. */

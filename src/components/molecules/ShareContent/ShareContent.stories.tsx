@@ -5,7 +5,12 @@ import { StoryWrapper, StorySection } from '../../ladle'
 import { ShareContent, ShareRow } from './ShareContent'
 import { ShareTargets } from './platform-buttons'
 
+import { popoverPanel } from '@/components/atoms/Popover/panel'
+
 export default { title: 'Molecules' } satisfies StoryDefault
+
+// In flow rather than floating, so it takes its content's width in place of the viewport cap.
+const panel = popoverPanel({ surface: 'background', padded: true, className: 'w-max max-w-full' })
 
 const label = 'Saturday Morning Meditation'
 const url = 'https://atlas.example/e/1'
@@ -50,7 +55,7 @@ export const Default: Story = () => (
       description="What the Share button's popover holds where there is no share sheet: the region's networks, each named under its disc in its brand colours, then Copy link. X's black disc carries a hairline in dark mode."
       title="Fallback popover"
     >
-      <div className="w-max max-w-full rounded-lg border border-gray-6 bg-background p-3 shadow-xl">
+      <div className={panel}>
         <ShareTargets country="GB" title={label} url={url} />
       </div>
     </StorySection>
