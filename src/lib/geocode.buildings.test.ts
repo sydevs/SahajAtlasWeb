@@ -128,6 +128,15 @@ describe('buildingSuggestions', () => {
 
 describe('buildingStreetAddress', () => {
   const building = async () => (await buildingSuggestions('library', { sessionToken: 's' }))[0]
+  const street = (name: string, town: string) =>
+    ({ properties: { name, context: { place: { name: town } } } }) as unknown as GeocodingFeature
+  const pick = async (suggestion: object) => {
+    api.suggest.mockResolvedValue({ suggestions: [suggestion] })
+
+    return buildingStreetAddress((await buildingSuggestions('place', { sessionToken: 's' }))[0], {
+      country: 'GB',
+    })
+  }
 
   // SahajCloud stores what this answers, and Mapbox allows that only from a permanent lookup.
   it('runs a storable lookup, for a street address alone, on the building’s own address text', async () => {
@@ -161,20 +170,14 @@ describe('buildingStreetAddress', () => {
       name: 'Croydon Town Hall',
       place_formatted: 'Croydon, CR0 1NX, United Kingdom',
       full_address: 'Katharine St, Croydon, CR0 1NX, United Kingdom',
+      // No `context.street`: this is the suggestion shape where `address` does name the street,
+      // so the composed street query comes out as `full_address` itself.
       address: 'Katharine St',
       context: { place: { name: 'Croydon' } },
     }
-    const street = (name: string, town: string) =>
-      ({ properties: { name, context: { place: { name: town } } } }) as unknown as GeocodingFeature
     const katharine = street('Katharine Street', 'Croydon')
     const elsewhere = street('Croydon Road', 'Wallington')
-    const pickHall = async () => {
-      api.suggest.mockResolvedValue({ suggestions: [hall] })
-
-      return buildingStreetAddress((await buildingSuggestions('hall', { sessionToken: 's' }))[0], {
-        country: 'GB',
-      })
-    }
+    const pickHall = () => pick(hall)
 
     beforeEach(() => {
       api.forward.mockImplementation(async (_query, { types }) =>
@@ -197,6 +200,70 @@ describe('buildingStreetAddress', () => {
       )
 
       expect(await pickHall()).toBeNull()
+    })
+  })
+
+  // Mapbox fills some buildings' `address` with the building's own name — "Balham Library Hall"
+  // for a library on Ramsden Road — so `full_address` names no street, the address lookup finds
+  // nothing or something elsewhere, and `context.street` is the only street there is.
+  describe('a building whose address line names the building', () => {
+    const balham = {
+      name: 'Balham Library',
+      place_formatted: 'London SW12 9BS, United Kingdom',
+      full_address: 'Balham Library Hall, London SW12 9BS, United Kingdom',
+      address: 'Balham Library Hall',
+      context: { place: { name: 'London' }, street: { name: 'Ramsden Rd' } },
+    }
+
+    it('looks the street up by the one Mapbox names, not by the building', async () => {
+      const ramsden = street('Ramsden Road', 'London')
+
+      api.forward.mockImplementation(async (_query, { types }) =>
+        types.has('address') ? { features: [] } : { features: [ramsden] },
+      )
+
+      expect(await pick(balham)).toBe(ramsden)
+      expect(api.forward).toHaveBeenLastCalledWith(
+        'Ramsden Rd, London SW12 9BS, United Kingdom',
+        expect.objectContaining({ permanent: true, country: 'GB' }),
+      )
+    })
+
+    it('refuses an address answer on another street, and takes the street instead', async () => {
+      const toyLibrary = {
+        name: 'Lewisham Toy Library',
+        place_formatted: 'London SE13 7EX, United Kingdom',
+        full_address: 'Unit 46, London SE13 7EX, United Kingdom',
+        address: 'Unit 46',
+        context: { place: { name: 'London' }, street: { name: 'Molesworth St' } },
+      }
+      const molesworth = street('Molesworth Street', 'London')
+
+      api.forward.mockImplementation(async (_query, { types }) =>
+        types.has('address')
+          ? // Measured: Geocoding answers this one with a close in another borough, town London
+            // like the library's own, so the town alone does not tell them apart.
+            { features: [street('46 Unity Close', 'London')] }
+          : { features: [molesworth] },
+      )
+
+      expect(await pick(toyLibrary)).toBe(molesworth)
+    })
+
+    it('still takes a numbered address on the building’s own street, in one lookup', async () => {
+      const clapham = {
+        name: 'Clapham Library',
+        place_formatted: 'London SW4 7DB, United Kingdom',
+        full_address: '91 Clapham High St, London SW4 7DB, United Kingdom',
+        address: '91 Clapham High St',
+        context: { place: { name: 'London' }, street: { name: 'Clapham High St' } },
+      }
+      const high = street('91 Clapham High Street', 'London')
+
+      api.forward.mockResolvedValue({ features: [high] })
+
+      expect(await pick(clapham)).toBe(high)
+      expect(api.forward).toHaveBeenCalledTimes(1)
     })
   })
 })

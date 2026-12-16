@@ -138,7 +138,7 @@ export const geocodeRegionIds = (feature: GeocodingFeature): string[] => {
  */
 export type BuildingFeature = GeocodingFeature & {
   syBuilding: true
-  /** Where it stands, for checking a street answer against: never stored. */
+  /** Where it stands, for checking a Geocoding answer against: never stored. */
   syStreet?: { street: string; town: string }
 }
 
@@ -185,13 +185,17 @@ const buildingFeature = (suggestion: {
   place_formatted: string
   full_address: string
   address?: string
-  context?: { place?: { name?: string } }
-}): BuildingFeature =>
-  ({
+  context?: { place?: { name?: string }; street?: { name?: string } }
+}): BuildingFeature => {
+  // ⚠ `address` is the building's own name for some buildings — "Balham Library Hall" for a
+  // library on Ramsden Road — so the street Mapbox names outright is the one to trust, and the
+  // fallback is for a suggestion carrying no street context at all.
+  const street = suggestion.context?.street?.name ?? suggestion.address
+  const town = suggestion.context?.place?.name
+
+  return {
     syBuilding: true,
-    ...(suggestion.address && suggestion.context?.place?.name
-      ? { syStreet: { street: suggestion.address, town: suggestion.context.place.name } }
-      : {}),
+    ...(street && town ? { syStreet: { street, town } } : {}),
     type: 'Feature',
     // ⚠ A suggestion carries no coordinates, so this is a placeholder and never a position. The
     // geocoder would fly a bound map to it, which is why a field offering buildings turns the
@@ -203,7 +207,8 @@ const buildingFeature = (suggestion: {
       place_formatted: suggestion.place_formatted,
       full_address: suggestion.full_address,
     },
-  }) as unknown as BuildingFeature
+  } as unknown as BuildingFeature
+}
 
 /**
  * Buildings matching the typed text, for the geocoder's own suggestion list.
@@ -265,19 +270,23 @@ const withinBudget = async <T>(work: () => Promise<T>, fallback: T): Promise<T> 
  *
  * Then the street itself, for a building Mapbox places on a street with no house number —
  * "Croydon Town Hall" is "Katharine St, Croydon" (owner decision, #601). Its point is the street's,
- * not the building's, so it is taken only where it is plainly the same street in the same town:
- * the second answer for that hall was "Croydon Road, Wallington".
+ * not the building's.
+ *
+ * ⚠ **Both answers are held against the street the suggestion stands on**, so neither can be a
+ * near-match elsewhere: Geocoding answered "Unit 46, London" with a close in another borough, and
+ * the second street answer for that hall was "Croydon Road, Wallington".
  */
 export const buildingStreetAddress = async (
   feature: BuildingFeature,
   { locale, country }: GeocodeScope,
 ): Promise<GeocodingFeature | null> => {
   const query = feature.properties?.full_address
+  const standing = feature.syStreet
 
   if (!query) return null
 
-  const lookup = (types: FeatureTypes[]) => (core: GeocodingCore) =>
-    core.forward(query, {
+  const lookup = (text: string, types: FeatureTypes[]) => (core: GeocodingCore) =>
+    core.forward(text, {
       language: locale,
       limit: types.includes('street') ? STREET_CANDIDATES : 1,
       permanent: true,
@@ -285,12 +294,18 @@ export const buildingStreetAddress = async (
       ...(country ? { country } : {}),
     })
 
-  const address = await firstFeature(lookup(['address']))
+  const onIt = standing
+    ? (candidate: GeocodingFeature) => sameStreet(candidate, standing)
+    : undefined
+  const address = await firstFeature(lookup(query, ['address']), onIt)
 
-  if (address || !feature.syStreet) return address
+  if (address || !standing) return address
 
-  return firstFeature(lookup(['street']), (candidate) =>
-    sameStreet(candidate, feature.syStreet as NonNullable<BuildingFeature['syStreet']>),
+  // The street's own name, since `full_address` carries the building's instead. The rest of that
+  // line is `place_formatted`, which already ends in the town, the postcode and the country.
+  return firstFeature(
+    lookup(`${standing.street}, ${feature.properties?.place_formatted}`, ['street']),
+    (candidate) => sameStreet(candidate, standing),
   )
 }
 
@@ -300,9 +315,9 @@ const STREET_CANDIDATES = 5
 const folded = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase()
 
 /**
- * Whether a Geocoding street is the one a building's address names: in the same town, and named
- * by the same first word. The word, not the whole name, because the two APIs abbreviate apart —
- * "Katharine St" against "Katharine Street".
+ * Whether a Geocoding answer stands on the street a building does: in the same town, and named by
+ * the same first word. The word, not the whole name, because the two APIs abbreviate apart —
+ * "Katharine St" against "Katharine Street" — and because an address leads with its number.
  */
 export const sameStreet = (
   candidate: GeocodingFeature,
