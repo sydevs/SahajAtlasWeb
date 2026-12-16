@@ -1,10 +1,9 @@
 import { tv } from '@/styles/tv'
 
 /**
- * The skin every floating surface in the app shares but the dropdown menus: the `Popover` atom's
- * panel, the Share button's fallback networks (`molecules/ShareContent`) and the `Select` atom's
- * listbox. Each spelled the whole run itself, so an accidental difference read exactly like an
- * intended one — the defect `menuChrome` was built against for the menus (#367).
+ * The skin every floating surface in the app shares but the dropdown menus. Each reader spelled
+ * the whole run itself, so an accidental difference read exactly like an intended one — the
+ * defect `menuChrome` was built against for the menus (#367).
  *
  * Apart from `Popover.tsx`, and apart for the reason `Drawer/drawer-style.ts` is: `atoms/Select`
  * rides in the eager shell, so reading this from the component module would put
