@@ -30,9 +30,6 @@ export const fieldChrome = tv({
   defaultVariants: { isInvalid: false, trigger: false },
 })
 
-// The listbox is a floating surface like the Popover atom's panel, so it reads that skin and
-// adds only its own layout: the trigger-width token `position="popper"` exposes, and a capped
-// height its viewport scrolls inside.
 const LISTBOX = popoverPanel({
   surface: 'background',
   fitHeight: true,
