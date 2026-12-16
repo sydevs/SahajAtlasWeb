@@ -42,7 +42,7 @@ export type MapPoint = {
  *
  * ⚠ **Both arms are identifiers, never geometry.** Every camera snapshot carries a copy of this
  * (`CameraSnapshot`, `MAX_SNAPSHOTS` of them), and a state's shape runs to tens of kilobytes. The
- * map reads it from `regionShapeQuery`, which already holds it.
+ * map reads it from `regionShapeQuery`.
  */
 export type MapFocus = { level: 'country'; countryCode: string } | { level: 'region'; id: number }
 

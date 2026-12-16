@@ -421,9 +421,10 @@ venue or a class.
   path would draw a border contradicting the basemap's own underneath it. The tileset has no sea,
   so the sea and lakes fade from the basemap's own `composite` water layer.
 - **A state is drawn from its SahajCloud shape** (`Region.shape`, which SahajCloud computes on
-  read from Natural Earth by the place's ISO code), read apart from the tree by `getRegion`, one
-  place at a time. `lib/region-shape.ts` owns the wash and what a place's page fits
-  (`regionFrame`): only a country's fits its shape, so a state's outline can run off the map.
+  read from Natural Earth by the place's ISO code), read apart from the tree, one place at a time.
+  `getRegion` starts that read and does not wait for it, so the outline can land after the list.
+  `lib/region-shape.ts` owns the wash and what a place's page fits (`regionFrame`): only a
+  country's fits its shape, so a state's outline can run off the map.
 - ⚠ **The focus layers are always mounted, before the ring and the markers**, and hidden when
   nothing is focused, for the reason the ring's source is (above).
 
