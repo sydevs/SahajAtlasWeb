@@ -1,8 +1,8 @@
-import type { RegionShape } from '@/types'
+import type { Bounds, RegionShape } from '@/types'
 
 import { describe, expect, it } from 'vitest'
 
-import { focusOf, outsideOf, regionFrame, shapeFrame } from './region-shape'
+import { focusOf, outsideOf, regionFrame } from './region-shape'
 
 import { mockCountryRegion, mockLeafRegion, mockParentRegion } from '@/mocks/regions'
 
@@ -30,23 +30,18 @@ const winding = (ring: number[][]) =>
     return sum + (x1 * y2 - x2 * y1)
   }, 0)
 
-describe('shapeFrame', () => {
-  it('fits the parts the classes reach, not the whole shape', () => {
-    expect(shapeFrame(france, [2, 48, 3, 49])).toEqual([-5, 42, 5, 52])
-    expect(shapeFrame(france, [-53, 4, 3, 49])).toEqual([-54, 2, 5, 52])
-  })
-
-  it('fits the largest part where no class reaches one, or there are none', () => {
-    expect(shapeFrame(france, [100, 10, 101, 11])).toEqual([-5, 42, 5, 52])
-    expect(shapeFrame(france, null)).toEqual([-5, 42, 5, 52])
-  })
-})
-
 describe('regionFrame', () => {
-  it('fits a country to its shape', () => {
-    expect(regionFrame({ level: 'country', bounds: [2, 48, 3, 49], shape: france })).toEqual([
-      -5, 42, 5, 52,
-    ])
+  const country = (bounds: Bounds | null) =>
+    regionFrame({ level: 'country', bounds, shape: france })
+
+  it('fits a country to the parts of its shape the classes reach, not the whole shape', () => {
+    expect(country([2, 48, 3, 49])).toEqual([-5, 42, 5, 52])
+    expect(country([-53, 4, 3, 49])).toEqual([-54, 2, 5, 52])
+  })
+
+  it('fits a country to its largest part where no class reaches one, or there are none', () => {
+    expect(country([100, 10, 101, 11])).toEqual([-5, 42, 5, 52])
+    expect(country(null)).toEqual([-5, 42, 5, 52])
   })
 
   it('fits any other place to its classes, with room enough to show the whole of Karnataka', () => {

@@ -27,7 +27,7 @@ const RingSchema = z.array(PositionSchema)
 
 /**
  * A country's or state's outline as SahajCloud stores it: a bare GeoJSON geometry, WGS84. The map
- * outlines a state by it, fades what lies outside, and frames either level by its parts.
+ * outlines a state by it and fades what lies outside, and frames a country by its parts.
  */
 export const RegionShapeSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('Polygon'), coordinates: z.array(RingSchema) }),

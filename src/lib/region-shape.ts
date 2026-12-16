@@ -20,7 +20,7 @@ const parts = (shape: RegionShape): Polygon[] =>
  * where they reach none. The whole shape would frame France with Guiana and Réunion, and the United
  * States round the world from the Aleutians.
  */
-export function shapeFrame(shape: RegionShape, classes: Bounds | null): Bounds {
+function shapeFrame(shape: RegionShape, classes: Bounds | null): Bounds {
   const boxes = parts(shape).map((part) => bbox(part) as Bounds)
   const reached = classes
     ? boxes.filter(
@@ -41,18 +41,10 @@ export function shapeFrame(shape: RegionShape, classes: Bounds | null): Bounds {
 }
 
 /**
- * The room left round a place's classes, as a share of their spread, so the map's size cannot
- * change what it shows. Karnataka set it (owner, 2026-12-16): its classes reach nearly every
- * border, and showing the whole state takes just under this on the southern side.
+ * Room on each side of a place's classes: a share of their spread, not px, so a larger map shows
+ * no less. Karnataka sets it (owner, 2026-12-16): its southern border lies 11.9% past its classes.
  */
 const CLASS_MARGIN = 0.12
-
-const withMargin = ([west, south, east, north]: Bounds): Bounds => {
-  const x = (east - west) * CLASS_MARGIN
-  const y = (north - south) * CLASS_MARGIN
-
-  return [west - x, south - y, east + x, north + y]
-}
 
 /**
  * What a place's page fits: a country its shape, since its classes can all be in one state, and
@@ -64,8 +56,13 @@ export const regionFrame = ({
   shape,
 }: Pick<Region, 'level' | 'bounds' | 'shape'>): Bounds | null => {
   if (shape && (level === 'country' || !bounds)) return shapeFrame(shape, bounds)
+  if (!bounds) return null
 
-  return bounds && withMargin(bounds)
+  const [west, south, east, north] = bounds
+  const x = (east - west) * CLASS_MARGIN
+  const y = (north - south) * CLASS_MARGIN
+
+  return [west - x, south - y, east + x, north + y]
 }
 
 const WORLD: Position[] = [
