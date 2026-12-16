@@ -371,8 +371,14 @@ Where our own code can reach the failure it fixes it itself, as `Mapbox/geocoder
   **modal** dialog does not trap, the `Tab` edges never cycle, and the **mount auto-focus**
   instead focuses every non-link tabbable in turn, `select()`ing each text input. The patch takes
   the target from `composedPath()[0]`, resolves every `activeElement` read through the boundary,
-  and exempts a `relatedTarget` that is the container's own shadow host — a `focusout` between
-  two of our own controls retargets too, and would otherwise read as an escape.
+  and exempts a `relatedTarget` that is the container's own shadow host, which is how focus coming
+  **back in** from the host's page reads. Without that exemption, closing a popup the host opened
+  over our modal sends focus to the wrong control.
+  ⚠ **Focus moving between two of our own controls never reaches `document`.** Seen from outside,
+  the event's target and its `relatedTarget` are one host, so it stops at the shadow root. The trap
+  therefore holds `Tab`, but never pulls back focus our own code moves behind an open modal. It
+  pulls back focus a host's script takes only once focus has entered from the host's page, which
+  is when the scope first records a control.
 - **`@radix-ui/utils@0.0.5`** (what Radix calls for `hideOthers`) does **not** walk
   `host.children`, as an earlier version of this file claimed: it rewrites the target to the
   host, keeps it, and stops there. The conclusion was right and the mechanism was not, which
@@ -389,11 +395,9 @@ Where our own code can reach the failure it fixes it itself, as `Mapbox/geocoder
   patch having been re-cut against it. A second copy instead reds
   `shadow-patches.test.ts`'s consumer pin and reaches a person.
 
-`src/lib/shadow-patches.test.ts` drives both through a real root in jsdom. ⚠ **The
-`focusout` half has no behavioural spec and the file says why**: its symptom needs the
-browser's real ordering, which jsdom does not reproduce, and a vacuous pass is worse
-than none. A drift pin on the installed bundles stands in for it, and the attended
-browser pass `docs/embedding.md` already owes is what settles it.
+`src/lib/shadow-patches.test.ts` drives both through a real root in jsdom, and
+`tests/browser/modal-focus.spec.ts` drives the focus-scope one on a host page in Chromium: the
+`Tab` cycle, and the `focusout` exemption.
 
 **What needed no patch, so nobody re-derives it:** the dismissable layer decides "inside" from a
 React `onPointerDownCapture` on its own content, so click-outside and Escape are unaffected;
