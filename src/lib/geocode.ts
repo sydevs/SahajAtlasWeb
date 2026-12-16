@@ -314,16 +314,21 @@ const folded = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').t
 
 /**
  * Whether a Geocoding answer stands on the street a building does: in the same town, and named by
- * the same first word. The word, not the whole name, because the two APIs abbreviate apart —
- * "Katharine St" against "Katharine Street" — and because an address leads with its number.
+ * the same longest word. One word, not the whole name, because the two APIs abbreviate apart —
+ * "Katharine St" against "Katharine Street" — and because an address leads with its number. The
+ * longest, because a Romance address leads with its type instead, and "rue" holds for every street
+ * in the town.
  */
 export const sameStreet = (
   candidate: GeocodingFeature,
   { street, town }: { street: string; town: string },
 ) => {
+  // shortcut: a street whose name word is shorter than its own abbreviated type ("Oak Blvd")
+  // still refuses a correct answer; upgrade once one is measured.
   const word = folded(street)
     .split(/[^\p{L}\p{N}]+/u)
-    .find((part) => part.length > 2 && !/^\d/.test(part))
+    .filter((part) => part.length > 2 && !/^\d/.test(part))
+    .reduce((longest, part) => (part.length > longest.length ? part : longest), '')
   // Read as `featureToPlace` reads a town: outside a town Geocoding names the locality and no
   // place, and refusing those would tell the visitor their building has no street address.
   const context = candidate.properties?.context

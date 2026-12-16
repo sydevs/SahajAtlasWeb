@@ -485,7 +485,7 @@ So the two APIs have fixed, separate jobs, and `lib/geocode.ts` is where both li
   fallback for a suggestion carrying no street context at all.
   ⚠ **Both answers are held against the street the suggestion says the building stands on**, which
   rides on the feature as `syStreet` and is never stored: the same town, and the street named by
-  the same first word (`sameStreet`). Each half is measured — the second street answer for one hall
+  the same longest word (`sameStreet`). Each half is measured — the second street answer for one hall
   was a street in another town, and the address answer for a library whose address line read "Unit
   46" was a close in another borough with the same town name.
 

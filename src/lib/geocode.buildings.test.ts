@@ -315,9 +315,28 @@ describe('sameStreet', () => {
   })
 
   // A house number leads some addresses, and says nothing about which street it is.
-  it('reads the street by its first word, never a number', () => {
+  it('never reads the street from a house number, however long', () => {
     expect(
       sameStreet(street('Church Street', 'Enfield'), { street: '66 Church St', town: 'Enfield' }),
+    ).toBe(true)
+    expect(
+      sameStreet(street('Oak Street', 'Enfield'), { street: '1066 Oak St', town: 'Enfield' }),
+    ).toBe(true)
+  })
+
+  // ⚠ The part a Romance address leads with is the street TYPE — rue, via, calle — so reading the
+  // first one holds for every street in the right town, which leaves the town check #696 measured
+  // as insufficient. The longest part reads the name instead.
+  it('reads the street by its longest word, not the type word leading it', () => {
+    const rivoli = { street: 'Rue de Rivoli', town: 'Paris' }
+
+    expect(sameStreet(street('Rue de Rivoli', 'Paris'), rivoli)).toBe(true)
+    expect(sameStreet(street('Rue Saint-Honoré', 'Paris'), rivoli)).toBe(false)
+    expect(
+      sameStreet(street('Avenue des Champs-Élysées', 'Paris'), {
+        street: 'avenue des champs elysees',
+        town: 'Paris',
+      }),
     ).toBe(true)
   })
 })
