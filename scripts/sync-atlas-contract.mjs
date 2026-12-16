@@ -1,46 +1,16 @@
 #!/usr/bin/env node
 
 /**
- * Syncs, or just checks, the shared canonical-URL contract against
- * SahajCloud's copy.
+ * Checks, or with `--write` syncs, the shared canonical-URL contract against SahajCloud's copy.
  *
- *   pnpm sync:atlas-contract          # report drift, exit 1 if there is any
- *   pnpm sync:atlas-contract --write  # overwrite our copy with theirs
+ * `atlas-url-contract.json` stays byte-identical in three repos — SahajCloud's
+ * `src/lib/atlas/atlas-url-contract.json` upstream, our `src/lib/shape/atlas-url-contract.json`
+ * (taken apart again by `src/lib/shape/atlas-url-contract.test.ts`), and SahajAtlasWordpress's
+ * `tests/atlas-url-contract.json` — and its own `$comment` says to sync by raw URL, never to
+ * re-derive the rules. The review loop's `contractSync` fetches upstream itself (claude-workflow#269).
  *
- * `atlas-url-contract.json` is byte-identical in three repos:
- *
- *   SahajCloud           src/lib/atlas/atlas-url-contract.json  (upstream)
- *   SahajAtlasWeb        src/lib/shape/atlas-url-contract.json
- *   SahajAtlasWordpress  tests/atlas-url-contract.json
- *
- * SahajCloud composes canonical Atlas URLs from it. We take them apart
- * again (`src/lib/shape/atlas-url-contract.test.ts`), and the WordPress
- * plugin answers them as requests. The file's own `$comment` says to sync
- * it by raw URL, rather than re-deriving the rules. This script does
- * exactly that, as one command.
- *
- * This script is the manual check/write tool, and no workflow in this repo
- * calls it. Two things do run automatically, and neither uses it
- * (sydevs/claude-workflow#269): the review loop's `contractSync`, on every
- * SahajCloud merge that touches `src/lib/atlas/atlas-url-contract.json`, and
- * its alternate-Monday `audit-contracts` sweep. Both fetch the raw upstream
- * file directly, re-write `src/lib/shape/atlas-url-contract.json`, and open a
- * `chore(contracts)` sync PR. SahajAtlasWordpress's CI also diffs its own copy
- * against upstream.
- *
- * **Why a script, and not a test.** The unit lane must never touch the
- * network (`docs/testing.md`). A fixture that fetches on every run would
- * couple `pnpm test` to GitHub's availability. So the committed copy is
- * what the lane asserts against, and drift from upstream is a separate,
- * deliberate check. `pnpm types:cms` uses the same split for the CMS
- * types, and `/sync-workflow`'s audit of `workflow-parity.md` uses the
- * same shape.
- *
- * ⚠ **A drift is not a merge conflict to resolve. It is a behavior change
- * to read.** If the `version` moved, SahajCloud changed the shape of a
- * canonical URL, and our parser may no longer restore the view it names.
- * Read their diff before taking `--write`, and expect the spec to go red
- * afterwards. That redness is the point.
+ * ⚠ **A drift is not a conflict to resolve but a behaviour change to read**: a moved `version`
+ * means a canonical URL changed shape and our parser may no longer restore the view it names.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs'

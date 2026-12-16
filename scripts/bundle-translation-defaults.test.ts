@@ -6,16 +6,10 @@ import declaration from '../src/config/translations/schema.json' with { type: 'j
 import bundleTranslationDefaults, { defaultsOnly } from './bundle-translation-defaults.mjs'
 
 /**
- * The plugin that ships only the part of the key declaration the loader reads (#559).
- *
  * ⚠ **The assertion that matters is the LAST one**: the reduced module still builds the exact
- * English the widget boots with. Everything this plugin drops belongs to the contract rather than
- * the bundle, so the only way it can ship a defect is by dropping something `englishDefaults`
- * reads — and what it reads sits on the same node as what it does not.
- *
- * `apply` and `enforce` are deliberately NOT asserted: what those settings mean is Vite's, so a
- * spec restating them would prove only that the object literal was not edited. The plugin's own
- * docblock carries why each is set.
+ * English the widget boots with (#559). The only way this plugin ships a defect is by dropping
+ * something `englishDefaults` reads, and that sits on the same node as what it does not. `apply`
+ * and `enforce` are NOT asserted — what they mean is Vite's, and the plugin's docblock says why.
  */
 const DECLARATION = '/repo/src/config/translations/schema.json'
 

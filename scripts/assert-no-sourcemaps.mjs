@@ -1,72 +1,23 @@
 #!/usr/bin/env node
 /**
- * A post-build gate. It proves no source map reaches the deployed output
- * (#130).
+ * A post-build gate. It proves no source map reaches the deployed output (#130).
+ * `docs/rules/deployment.md` § "Source maps are uploaded, then deleted" owns the policy, what a
+ * leak would cost, and why a failed deletion is the one path a map could reach the output by.
  *
- * `vite.config.ts` sets `sourcemap: 'hidden'` when a build holds Sentry
- * credentials. `@sentry/vite-plugin` then deletes each map after it
- * uploads. This gate checks the RESULT in the emitted bytes. It does not
- * trust the option that produced the result. `assert-css-scoped.mjs` holds
- * the PostCSS pass to the same standard, for the same reason: a future
- * major version could rename that option, and every gate would then stay
- * green while the build published our source.
- *
- * A leak has a real cost, so this states it plainly. `public/_headers`
- * serves `/assets/*` with `Access-Control-Allow-Origin: *` and a one-year
- * immutable cache. A shipped `.map` file becomes a CORS-open, year-cached
- * copy of this repo's unminified source. Anyone can fetch it from a host
- * page we do not own. The URL is content-hashed, so fixing the build
- * cannot recall it.
- *
- * This gate runs two checks, because a map file is not the only way
- * source can ship:
- *
- *   1. **No `.map` file in `dist/`.** The obvious check.
- *   2. **No `sourceMappingURL` in any emitted file.** This check catches
- *      what the first cannot. `sourcemap: 'inline'` writes the entire map
- *      as a base64 data URI inside the JS, and emits no `.map` file at
- *      all. A one-word config change could then publish every original
- *      source file while check 1 stayed green. This check also catches
- *      the reverse mistake, a plain `sourcemap: true`, whose
- *      `sourceMappingURL` comment would survive the deletion step and
- *      point at a 404.
- *
- * **This gate runs on both build outputs, and each needs its own path.**
- * This repo ships two Cloudflare sites (#279, #280, #283): `sahajatlas-web`
- * builds with `pnpm build`, into `dist/`, which the app Worker serves, and
- * `sahajatlas-design` builds with `pnpm ladle:build`, into `build/`. Both
- * are Workers static assets. `pnpm ladle:build` never runs
- * `pnpm build`. Ladle builds through `.ladle/vite.config.ts`, which does
- * not load this repo's root config, so neither `build.sourcemap` nor the
- * Sentry plugin exists in the Ladle build. The playground cannot emit a
- * map today.
- *
- * This gate still checks the playground, because Ladle stories import the
- * app's real `src/` tree. `public/` gets copied into both build outputs,
- * so both share the same `_headers` file. Someone could add
- * `build: { sourcemap: true }` to a Ladle config to debug a story. That
- * change would publish the whole `src/` tree, with no other gate in the
- * pipeline to catch it. The directory argument below exists for this
- * reason.
- *
- * This is also why an upload failure is allowed to be non-fatal, though
- * the reason is narrower than it looks. Deletion runs inside
- * `writeBundle`'s `finally` block, whether the upload succeeded or not, so
- * a failed UPLOAD leaves no map behind. Passing `errorHandler` only
- * disarms the plugin's own rethrow on a failed DELETION. A failed deletion
- * is the one path by which a map could reach the output. This gate closes
- * that path.
+ * This checks the RESULT in the emitted bytes, never the option that produced it, as
+ * `assert-css-scoped.mjs` holds the PostCSS pass to the same standard: a future major version
+ * could rename `sourcemap` or `filesToDeleteAfterUpload`, and every gate would stay green while
+ * the build published our source.
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 
-// The output directory to check. This path resolves against this module,
-// not the current working directory, matching the other scripts here, so
-// the gate's result never depends on where someone runs it from. It
-// defaults to the app's `dist/`. `pnpm ladle:build` passes `../build`
-// instead.
+// The output directory to check, resolved against this module so the gate's result never depends
+// on where someone runs it from. It defaults to `dist/`; `pnpm ladle:build` passes `../build`,
+// since Ladle imports the app's real `src/` tree and a `sourcemap: true` added to its own config
+// to debug a story would publish it, with no other gate in that pipeline (#279, #280, #283).
 const OUT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), process.argv[2] ?? '../dist')
 
 // Only the file types a browser is actually served. This script matches
@@ -131,12 +82,10 @@ export function auditOutput(names, read, secret) {
       )
     }
 
-    // This is extra protection for the one secret this build reads. Vite
-    // cannot inline a variable without a `VITE_` prefix, so this check
-    // should never trigger. But this whole file exists to replace "should
-    // be" with a proof, and a leaked auth token is worse than a leaked
-    // map. This check costs nothing on an uncredentialed build, where
-    // there is no secret to look for.
+    // Vite cannot inline a variable without a `VITE_` prefix, so this should never trigger — but
+    // this whole file exists to replace "should be" with a proof, and a leaked auth token is
+    // worse than a leaked map. It costs nothing on an uncredentialed build, which has no secret
+    // to look for.
     if (secret && source.includes(secret)) {
       failures.push(
         `${name} contains the value of SENTRY_AUTH_TOKEN.\n` +

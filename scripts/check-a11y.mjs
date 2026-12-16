@@ -1,35 +1,15 @@
 #!/usr/bin/env node
 
 /**
- * The blocking accessibility gate over the component library (#432).
+ * The blocking accessibility gate over the component library (#432). In Chromium at phone size
+ * with a coarse pointer, it asks three things of every story in the built library: axe-core's rule
+ * set over the story's subtree, a tap area probed with `document.elementFromPoint`, and a keyboard
+ * walk that each stop is visible, in DOM order, and paints a focus indicator. ⚠ It needs a real
+ * browser and reads `build/`, never `ladle serve` — `docs/testing.md` § "The accessibility lane
+ * needs a browser" owns the measurement behind both.
  *
- * It drives the built library in Chromium at phone size, with a coarse pointer, and asks three
- * questions of every story:
- *
- *   1. **axe-core**, the rule set, over the story's own subtree.
- *   2. **Tap area**, probed with `document.elementFromPoint` rather than read off a class list.
- *      The widget's small controls keep their drawn size and grow an invisible touch area
- *      (`touch-target` in `globals.css`), so the drawn box is the wrong thing to measure: a
- *      32px control carrying that utility answers to a finger across 44px, and a 44px control
- *      under an overlay answers to nothing. Only a hit test tells those two apart.
- *   3. **The keyboard walk.** Every control is reached by Tab, in the order it appears in the
- *      DOM, is visible when it is reached, and paints a focus indicator — an outline, a ring,
- *      or any other computed difference from its own resting style.
- *
- * ⚠ **It is a browser and not another vitest file, and that is not a preference.** The unit
- * lane is node with a per-file jsdom opt-in, and jsdom has no layout: contrast resolves to
- * nothing and a tap area cannot be measured at all. Measured 2026-11-19 over these 52 stories,
- * counting violation nodes: the same axe configuration under jsdom returned 31, this one 131,
- * and the 80 contrast failures and 24 label-in-name failures were not among the 31.
- *
- * ⚠ It reads `build/`, which `pnpm ladle:build` writes, rather than `ladle serve`. The dev
- * server compiles a story when it is opened, so a story that failed to build would pass here by
- * never having been built.
- *
- * Usage: `node scripts/check-a11y.mjs [--story <id>] [--origin <url>]`.
- * Exit 1 names every story that failed and what it failed on. `--origin` audits an address
- * already serving the library — `pnpm ladle` on :61000, which recompiles as you edit — and is
- * the local fix loop. CI passes neither, so it reads the build.
+ * Usage: `node scripts/check-a11y.mjs [--story <id>] [--origin <url>]`; exit 1 names every story
+ * that failed and on what. `--origin` audits a running library, `pnpm ladle` on :61000 — the fix loop.
  */
 
 import { createServer } from 'node:http'
@@ -64,25 +44,14 @@ const AXE_PATH = '/__axe-core.js'
 
 /**
  * Two of axe's own rules, turned off, each for a property of a STORY page rather than of the
- * widget. Everything axe enables by default stays on.
+ * widget. `region` asks that every node sit inside a landmark; a story renders one component into
+ * a bare div, while the widget's own landmark is the `role="region"` on the element `Widget.tsx`
+ * mounts. `landmark-unique` is that pointed the other way: a story page is a CATALOGUE, stacking
+ * six copies of a panel the app mounts one of.
  *
- * `region` asks that every node sit inside a landmark. A story renders one component into a
- * bare div, so it would fail for every one of them and say nothing: the widget's own landmark
- * is the `role="region"` on the element `Widget.tsx` mounts, which no story renders.
- *
- * `landmark-unique` goes with it, pointed the other way: a story page is a CATALOGUE, so it
- * stacks six copies of a panel the app mounts one of, and six `search` landmarks named alike
- * is a property of the page.
- *
- * ⚠ **axe ships `target-size`, and this gate does not turn it on** — it is one of the handful
- * axe itself leaves disabled, along with `color-contrast-enhanced` and `duplicate-id`. It is
- * not turned on because it cannot answer the question here: it measures
- * `getBoundingClientRect`, which cannot see the absolutely-positioned `::after` the
- * `touch-target` utility draws, so it would fail every control the widget deliberately leaves
- * small — the 24px credits button, the 16px slider thumb, the 12px chip close — while passing a 44px
- * control an overlay covers. The hit-test probe below is what tells those two apart. Its
- * `target-offset` companion, the crowding rule, is the same story: the areas it would measure
- * are the drawn boxes, not the ones a finger reaches.
+ * ⚠ **axe ships `target-size`, and this gate does not turn it on**: it measures
+ * `getBoundingClientRect`, blind to the absolutely-positioned `::after` `touch-target` draws, so
+ * it would fail every control the widget deliberately leaves small. `target-offset` is the same.
  */
 export const DISABLED_RULES = ['region', 'landmark-unique']
 
@@ -317,11 +286,9 @@ async function pageAudit({ disabledRules, minTap, selectors, step }) {
   const tabbable = (el) => !el.disabled && el.tabIndex >= 0 && visible(el) && !exempt(el)
 
   // ⚠ Left on the page for the keyboard walk's own `evaluate`, which runs next without a
-  // navigation between. `page.evaluate` serialises the function it is given, so a helper
-  // cannot be closed over — and `paint` in particular MUST be the same function on both
-  // sides: the walk's verdict is `painted !== resting[order]`, so two lists that drifted
-  // apart by one property would report a focus indicator on every control, for ever, with
-  // nothing failing.
+  // navigation between: `page.evaluate` serialises its function, so a helper cannot be closed
+  // over. `paint` in particular MUST be the same function on both sides — the walk's verdict is
+  // `painted !== resting[order]`, so two lists drifted apart by one property never fail.
   const shared = /** @type {any} */ (window)
   const ORDER = 'data-a11y-order'
   const stops = () =>
@@ -348,11 +315,9 @@ async function pageAudit({ disabledRules, minTap, selectors, step }) {
   })
 
   // ⚠ The window reaches a whole tap area either side, not half of one. The centre it walks out
-  // from is the CONTROL's, and what it measures is the `touch-target` `::after` around it, so the
-  // two part company by a fraction of a pixel — which costs the outermost probe on one side and
-  // reports 43 for an area that is exactly 44. Measured on `atoms--inputs--checkbox`: the
-  // control's centre on 421.86, its area on [399, 443). A window wide enough to find both ends
-  // of the run measures the area wherever its centre sits, so no story needs slack of its own.
+  // from is the CONTROL's and what it measures is the `touch-target` `::after` around it, so the
+  // two part company by a fraction of a pixel, costing the outermost probe on one side —
+  // measured on `atoms--inputs--checkbox`: centre 421.86, area [399, 443), reported 43 for 44.
   const reach = minTap
   const probed = []
 
@@ -393,11 +358,9 @@ async function pageAudit({ disabledRules, minTap, selectors, step }) {
     const axis = (horizontal) => {
       const hits = [true]
       // ⚠ Whether the run ENDED on a point off the VIEWPORT, which is not the same as being
-      // covered. `scrollIntoView` cannot centre a control the page has no room to scroll past,
-      // so a control resting against a clamped edge has probe points off screen — and an
-      // off-screen point answers `null`, which would read as a crowded control and fail a
-      // required check for where it happened to sit. A point past the end of a run changes no
-      // measurement, so only the point that ended a side is asked.
+      // covered: `scrollIntoView` cannot centre a control the page has no room to scroll past, and
+      // an off-screen point answers `null`, which would read as crowding and red a required check
+      // for where a control sat. Only the point that ended a side is asked — the rest change none.
       let clipped = false
       // Each side stops at its own first miss, which is also what bounds the probe count now
       // that the window is twice the area.
@@ -436,16 +399,15 @@ async function pageAudit({ disabledRules, minTap, selectors, step }) {
   }
 
   // Every element is stamped with its position in document order, and the walk reads the stamp
-  // back off whatever Tab focused. That is what lets the order be checked without ALSO
-  // claiming to know which elements Tab should stop on: a roving-tabindex group (every Radix
-  // toggle group, menu and select here) deliberately exposes one stop for the whole set, so a
-  // list of expected stops would be wrong by construction.
-  // The stamp goes on every element, because the order comparison is against document order.
-  // The resting paint does not: only an element Tab can land on is ever looked up, and
-  // resolving a computed style for every node of every story buys nothing.
+  // back off whatever Tab focused — so the order can be checked without ALSO claiming to know
+  // which elements Tab should stop on: a roving-tabindex group (every Radix toggle group, menu
+  // and select here) exposes one stop for the whole set, so a list of expected stops is wrong.
   const resting = new Map()
   let index = 0
 
+  // The stamp goes on every element, because the order comparison is against document order. The
+  // resting paint does not: only an element Tab can land on is ever looked up, and resolving a
+  // computed style for every node of every story buys nothing.
   for (const node of root.querySelectorAll('*')) {
     const el = /** @type {any} */ (node)
 
@@ -471,12 +433,9 @@ async function pageAudit({ disabledRules, minTap, selectors, step }) {
 
 /**
  * How long the DOM must sit still before a story counts as rendered, and the cap on waiting.
- *
- * ⚠ **250ms was short enough that the widget's own boot read as settled on a starved CPU.** It
- * goes quiet before its placeholder commits, so the gate audited the boot panel —
- * `interactive--full-widget` at 1 tab stop of its 34, in 6 of 6 runs with the CPU
- * oversubscribed, against 0 of 8 at 500ms. It costs about 250ms a story, 54s against 67s over
- * the 54 (4 cores, 2026-12-04), so move it on a measurement of both.
+ * ⚠ **250ms let the widget's own boot read as settled on a starved CPU**, auditing the boot panel:
+ * `interactive--full-widget` at 1 tab stop of 34 in 6 of 6 oversubscribed runs, 0 of 8 at 500ms.
+ * Costs ~250ms a story, 54s against 67s over the 54 (4 cores, 2026-12-04) — move it on a measure.
  */
 const QUIET_MS = 500
 const SETTLE_CAP_MS = 4000
@@ -503,29 +462,10 @@ export const PLACEHOLDER_STORIES = [
 ]
 
 /**
- * Waits until the story has stopped changing.
- *
- * ⚠ **A fixed sleep and a "has it rendered anything" check are both wrong here, and the second
- * one is wrong in the way that matters.** `#ladle-root` gains a child long before a component
- * that themes itself on mount has painted — `views--calendar` reported 28 contrast failures
- * against Schedule-X's own default palette that way, every run, because the gate looked while
- * the calendar was still unthemed. A quiet period answers the question actually being asked:
- * nothing has changed for a while, so what is on screen is what a visitor would see. Fonts are
- * waited on for the same reason, since a contrast verdict is taken against painted text.
- *
- * ⚠ **The quiet window may not close before the story has mutated the page once.** `load`
- * fires before React mounts, so a run that looked during that gap found the page quiet because
- * nothing had started, and audited an empty body: measured over the 52 stories, the tap probe
- * reached between 1 and 126 controls across runs on one unchanged tree, and axe reported no
- * violation either way — green having read nothing. The cap still bounds a story that never
- * mutates.
- *
- * ⚠ **Nor may it close while a loading placeholder is on the page** (#515). React holds a
- * Suspense boundary's content back at least 300ms after its fallback commits (react-dom 19's
- * `FALLBACK_THROTTLE_MS`), so a view drawing a skeleton first goes quiet for longer than the
- * window: `views--event` and its sticky-register sibling were read on the skeleton. The window
- * still covers every pending state the widget does not mark — the boot spinner, the lazy map
- * library — so a shorter one reopens those, measured.
+ * ⚠ **A fixed sleep and a "has it rendered anything" check are both wrong**, the second in the way
+ * that matters: `#ladle-root` gains a child long before a component that themes itself on mount
+ * has painted — `views--calendar` reported 28 contrast failures against Schedule-X's default
+ * palette that way, every run. Fonts and a `data-sy-loading` placeholder hold it open too (#515).
  *
  * @param {import('playwright').Page} page
  * @param {{ waitForLoading: boolean }} options
@@ -612,11 +552,10 @@ export function unsettledDetail(audit, now, placeholderStory) {
 async function keyboardWalk(page, count, resting, selectors) {
   const stops = []
 
-  // ⚠ Not `document.body.focus()`, which is a no-op: the body is not focusable, so whatever the
-  // page focused during the audit stays the starting point. Schedule-X's month agenda focuses
-  // its day cell on any attribute change inside it, the audit's own stamping included, so
-  // `views--calendar`'s walk began on that cell and its first Tab left the page — 0 of 9 stops,
-  // passing. A focused, unfocusable-by-Tab anchor at the top resets the starting point.
+  // ⚠ Not `document.body.focus()`, which is a no-op: whatever the page focused during the audit
+  // would stay the starting point. Schedule-X's month agenda focuses its day cell on any attribute
+  // change inside it, the audit's own stamping included, so `views--calendar`'s walk began there
+  // and its first Tab left the page — 0 of 9 stops, passing.
   await page.evaluate(() => {
     const anchor = document.createElement('span')
 
@@ -689,14 +628,9 @@ export async function run({ only, origin } = {}) {
   // story list and the pages come from the same place by construction.
   const site = origin ? { origin, close: async () => {} } : await serveDirectory(BUILD_DIR)
   // ⚠ Why a server of ours and two injection paths, rather than `@axe-core/playwright`: that
-  // package injects axe's source through the debugging protocol into every frame, which is the
-  // 650 KB the `url` branch below exists to avoid, 52 times over. It also audits only axe, and
-  // two of this gate's three checks are the tap probe and the keyboard walk, which need the
-  // page either way. So the dependency would serve the one path we deliberately do not take.
-  //
-  // A dev server knows nothing of `AXE_PATH`, so the fix loop pays the inline cost the gate
-  // does not. It audits one story at a time, where 650 KB over the protocol is not worth a
-  // second server to avoid.
+  // package injects axe's 650 KB source through the debugging protocol into every frame, 52 times
+  // over, and audits only axe, while the tap probe and the keyboard walk need the page anyway. A
+  // dev server knows nothing of `AXE_PATH`, so the fix loop pays that inline cost for one story.
   const axeTag = origin
     ? { content: readFileSync(join(HERE, '..', 'node_modules', 'axe-core', 'axe.min.js'), 'utf8') }
     : { url: AXE_PATH }
@@ -785,11 +719,10 @@ export async function run({ only, origin } = {}) {
 
         if (width >= MIN_TAP_PX && height >= MIN_TAP_PX) continue
 
-        // A control whose probes left the viewport was not measured, and reporting it as
-        // short would be reporting where it sat rather than how big it is. ⚠ Each one is
-        // NAMED rather than counted: the shape that lands here — a control narrower than 44px
-        // pinned to a corner — is the shape this floor exists to catch, so a number alone
-        // cannot say whether the floor quietly stopped applying to a story.
+        // A control whose probes left the viewport was not measured, and calling it short would
+        // report where it sat rather than how big it is. ⚠ Each is NAMED rather than counted: the
+        // shape that lands here — a control under 44px pinned to a corner — is what this floor
+        // exists to catch, so a number alone cannot say the floor stopped applying to a story.
         if (target.clipped) {
           unmeasured.push({ story: id, el: target.el })
           continue

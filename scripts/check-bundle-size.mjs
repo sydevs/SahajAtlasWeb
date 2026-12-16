@@ -1,59 +1,15 @@
 #!/usr/bin/env node
 
 /**
- * The bundle-size budget for the EAGER first-load payload.
+ * The bundle-size budget for the EAGER first-load payload. Run it after `pnpm build` — it
+ * measures whatever is in `dist/`, so a stale build gives stale numbers.
  *
- * Run this after `pnpm build`. It measures whatever is in `dist/`, so a
- * stale build gives stale numbers:
- *
- *   pnpm build && pnpm size
- *
- * ## What this script measures, and why
- *
- * Per-chunk sizes mean nothing here. This build re-chunks freely, through
- * rolldown. Moving code between chunks can shrink any single file, while
- * the payload a visitor actually downloads stays unchanged. The only
- * number worth budgeting is the **eager graph**: everything the browser
- * must fetch and parse before the widget can render, measured gzipped.
- *
- * There are two entries and two graphs, because they differ:
- *
- *   1. **standalone** — `dist/index.html`. This graph is the entry
- *      `<script type="module">` plus every `<link rel="modulepreload">`.
- *      That preload list IS Vite's static import closure. It is exactly
- *      what the page pulls at boot.
- *   2. **embed** — `dist/embed.js`, the `<sahaj-atlas>` bundle a host
- *      installs. This graph is the entry plus its static import graph,
- *      walked here. The embed entry emits **zero** modulepreload hints,
- *      because nothing writes an HTML shell for it. A check that only
- *      read `index.html` would never see the embed's cost at all. The
- *      embed is the actual product.
- *
- * This script excludes dynamic `import()` targets. Read that exclusion
- * carefully — it hid a real regression for the length of one PR. A dynamic
- * import only becomes a second hop when the module HOLDING it is itself
- * lazy. `react-map-gl` 7 ran `const mapLib = import('mapbox-gl')` at module
- * scope. So while anything in the eager graph imported it, including one
- * re-export through the `organisms` barrel, 485 KiB gzipped was fetched at
- * the same time as the rest of the payload. This gate still reported a
- * comfortable number. When adding a heavy dependency, check what its
- * module BODY does, not only how the app imports it. Measuring the eager
- * graph alone keeps this check honest about what it claims to measure.
- *
- * ## About the numbers
- *
- * This script uses gzip at zlib's default level. That matches the
- * readiness-report measurement and Vite's own build report. A CDN may use
- * a different gzip level, or brotli instead. Treat these numbers as a
- * *regression detector*, comparable build-to-build, not as the exact
- * bytes sent over the wire.
- *
- * ⚠ The same bytes gzip to different sizes under different zlib builds. A
- * Homebrew Node links macOS's own zlib, and on 2026-12-08 it read both big
- * graphs about 0.5 KiB under the official Node CI runs, chunk for identical
- * chunk (#645). Quote a figure, or move a budget, only from the Node
- * `.node-version` pins: `pnpm dlx node@$(cat .node-version)
- * scripts/check-bundle-size.mjs` measures as CI does.
+ * The figures are gzip at zlib's default level, as Vite's own build report is: a regression
+ * detector comparable build-to-build, not the exact bytes a CDN sends. ⚠ The same bytes gzip to
+ * different sizes under different zlib builds — a Homebrew Node links macOS's own, and on
+ * 2026-12-08 read both big graphs about 0.5 KiB under the official Node, chunk for identical chunk
+ * (#645). So quote a figure, or move a budget, only from the `.node-version` pin:
+ * `pnpm dlx node@$(cat .node-version) scripts/check-bundle-size.mjs` measures as CI does.
  */
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
@@ -63,44 +19,31 @@ import { gzipSync } from 'node:zlib'
 
 import { annotate, report } from './_ci-output.mjs'
 
-// ---------------------------------------------------------------------------
-// THE BUDGET. One constant, deliberately easy to edit.
-//
-// ⚠ A budget is judged against the SHIPPED payload — a graph's measured size
-// plus its `SENTRY_GAP_KIB` entry. A figure quoted below is the uncredentialed
-// measurement unless its line says credentialed, so a budget edit has to clear
-// that figure plus the graph's own gap.
-//
-// A budget sits just above the payload of the day, at about 3% headroom: enough
-// to absorb a dependency patch bump, tight enough that a newly-eager view still
-// trips it. RATCHET IT DOWN again whenever the payload shrinks, or the budget
-// quietly re-accumulates the slack it just won. `SLACK_RATIO` below enforces
-// that rather than trusting this comment to be read.
-//
-// ⚠ `embed` deliberately holds more, since the #442 rows below. The four steps
-// before them were all raises, and under 1% spare most dependency bumps
-// collided with the gate, so the space those rows won back is kept as headroom;
-// React 19 and framer-motion 14 spent most of it. A newly-eager view no longer
-// trips this budget — `src/Widget.standalone.test.ts` holds the eager graph's
-// barrels and packages by name instead. ⚠ `SLACK_RATIO` still bites at 15%:
-// about 37 KiB more off `embed` and the ratchet asks for a lower budget.
-//
-// ⚠ `standalone` has no entry here, and must not get one. It is judged against
-// `embed`'s SHIPPED figure, injected by `main()`, because the invariant worth
-// holding is that the standalone shell ships no larger than the embed — not
-// that it sits under some number of its own. Shipped against shipped, since the
-// two graphs can emit different chunk counts and so carry different gaps.
-//
-// `loader` is the graph a host pays on every page view (#149). This script
-// budgets it an order of magnitude tighter than the other two, on purpose. The
-// whole justification for the loader is that a host embedding the widget below
-// the fold pays almost nothing until someone scrolls to it. A loader that
-// quietly grew to 30 KiB would still pass a lax budget, and give that benefit
-// away. The `embed` graph now fetches only on reveal, so it is a deferred cost
-// rather than an eager one. This script still budgets it, though, because
-// "deferred" does not mean "free". It is the cost a visitor who does look at
-// the widget waits for.
-//
+// --- The budget: one constant, deliberately easy to edit ---
+
+// ⚠ A budget is judged against the SHIPPED payload: a graph's measured size plus its
+// `SENTRY_GAP_KIB` entry. A figure in the table below is the uncredentialed measurement unless
+// its line says credentialed, so a budget edit has to clear that figure plus the graph's own gap.
+
+// A budget sits about 3% above the payload of the day: loose enough to absorb a dependency patch
+// bump, tight enough that a newly-eager view still trips it. RATCHET IT DOWN whenever the payload
+// shrinks, or it re-accumulates the slack it just won. `SLACK_RATIO` enforces that rather than
+// trusting this comment to be read.
+
+// ⚠ `embed` holds more on purpose, since the #442 rows below. Under 1% spare most dependency
+// bumps collided with the gate, and React 19 and framer-motion 14 spent most of what those rows
+// won back. `src/Widget.standalone.test.ts` now names the eager graph's barrels and packages,
+// which that slack can no longer see. ⚠ `SLACK_RATIO` still bites at 15%.
+
+// ⚠ `standalone` has no entry here, and must not get one. `main()` judges it against `embed`'s
+// SHIPPED figure, because the invariant worth holding is that the standalone shell ships no larger
+// than the embed — shipped against shipped, since the two graphs can emit different chunk counts.
+
+// `loader` is the graph a host pays on every page view (#149), budgeted an order of magnitude
+// tighter than the other two on purpose: the whole justification for the loader is that a host
+// embedding the widget below the fold pays almost nothing until someone scrolls to it. `embed` is
+// a deferred cost now, not a free one — it is what a visitor who does look at the widget waits for.
+
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
@@ -206,10 +149,10 @@ import { annotate, report } from './_ci-output.mjs'
 //                                against 8.3.4's 2444
 //   3.8  2.9                     #199's dependency batch took 0.3 KiB off the
 //                                graph and tripped the ratchet
-//
+
 // ⚠ Ratchet `embed` back below 330 if the zod schemas ever leave the eager
 // graph. `standalone` follows it down by itself, having no budget to move.
-//
+
 // ⚠ #003 ratcheted a budget down while ADDING a package: Lucide's tree-shaken
 // glyphs cost less than the hand-drawn path data they replaced. A swap that
 // adds a dependency can still win space.
@@ -218,30 +161,15 @@ export const BUDGET_KIB = {
   embed: 363,
 }
 
-// What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph,
-// in KiB, for a build with no token to trigger it. It scales with chunk count
-// rather than bytes, so it is per-graph: 0.5 KiB is 15% of the loader graph and
-// 2.3 KiB is 0.6% of the embed graph.
+// What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph, in KiB, for a build
+// with no token to trigger it (`docs/rules/deployment.md`). It scales with chunk count rather than
+// bytes, so it is per-graph. Measured with the plugin at 11.27.0, built plain and then under
+// `ci.yml`'s dry run: standalone 355.332→357.608, loader 3.159→3.622, embed 355.845→358.130.
 //
-// Measured with `@sentry/vite-plugin` 11.27.0, built both ways — `pnpm build`,
-// then again under `ci.yml`'s "Source-map upload chain (offline dry run)"
-// environment, which is the only credentialed build reachable without a real
-// token (`docs/rules/deployment.md`). Each entry's own `chunks` is what dates
-// it, with the plugin version, which writes the snippet:
-//
-//   standalone  355.332 → 357.608 KiB
-//   loader        3.159 →   3.622 KiB
-//   embed       355.845 → 358.130 KiB
-//
-// ⚠ Measure a new graph before giving it an entry, and re-measure all three
-// when a graph's chunk count moves — the gate fails until you do. Deriving a
-// figure from a neighbour, or leaving one at a count it was not taken at, is
-// how it stops being a measurement: `standalone` read 1.1 at ca3f207, 1.2 at 8
-// chunks, 1.6 at 11, 2.1 at 14, and 2.3 at the 15 it emits now — about 0.15 a
-// chunk each time, so a figure left at a lower count understates the
-// shipped payload, which is the #413 direction. Every derived figure in the
-// block above is the one these entries produce, so a re-measure moves them
-// too.
+// ⚠ Measure a new graph before giving it an entry, and re-measure all three when a chunk count
+// moves — the gate fails until you do. `standalone` read 1.1 at ca3f207, 1.2 at 8 chunks, 1.6 at
+// 11, 2.1 at 14 and 2.3 at today's 15, about 0.15 a chunk, so a figure left at a lower count
+// understates the shipped payload: the #413 direction, and it moves the derived figures above too.
 export const SENTRY_GAP_KIB = {
   standalone: { kib: 2.3, chunks: 15 },
   loader: { kib: 0.5, chunks: 3 },
@@ -255,12 +183,10 @@ const REMEASURE =
   '"Source-map upload chain (offline dry run)" step in ci.yml — and enter the difference ' +
   'in scripts/check-bundle-size.mjs with the chunk count you took it at.'
 
-// `@sentry/vite-plugin` names the snippet it injects, so a build that already
-// carries it is recognisable and the gap must not be added twice. ⚠ Match this
-// identifier, never `_sentryDebugIds`: the Sentry SDK's own lookup code spells
-// that one and every build emits it. It sits in a lazy chunk outside all three
-// graphs today, so the looser match happens to read the same — one re-chunk
-// away from declaring every build credentialed and scoring the gap at zero.
+// `@sentry/vite-plugin` names the snippet it injects, so a build that already carries it is
+// recognisable and the gap must not be added twice. ⚠ Match this identifier, never
+// `_sentryDebugIds`, which the Sentry SDK's own lookup code spells and every build emits: it sits
+// in a lazy chunk outside all three graphs today, one re-chunk from scoring every gap at zero.
 const DEBUG_ID_MARKER = '_sentryDebugIdIdentifier'
 
 /**
@@ -275,21 +201,10 @@ export function hasDebugIds(files, read) {
   return files.length > 0 && files.every((file) => read(file).includes(DEBUG_ID_MARKER))
 }
 
-// A budget set far above the real payload is a green check that checks
-// nothing. That is the exact failure this script was written against,
-// just a slower version of it. So running far UNDER budget also fails
-// this check. The fix is one line: bring `BUDGET_KIB` down, in the same
-// commit that won the space.
-//
-// This is also the only guard that catches a half-broken import walker.
-// The walkers are regexes over minified output. If one stops matching
-// some import shape, the graph shrinks, and the total collapses. An
-// over-budget check alone would then report a comfortable pass, on a
-// payload it never actually measured.
-//
-// No floor under this ratio since #414: both rules read the shipped figure
-// now, so the loader budget has the whole 3.26-to-3.83 KiB window the ratio
-// allows, and a floor would only loosen the ratchet on the smallest graph.
+// A budget far above the real payload is a green check that checks nothing, so running far UNDER
+// budget fails too: bring `BUDGET_KIB` down in the same commit that won the space. It is also the
+// only guard on a half-broken import walker, whose regexes over minified output collapse a graph
+// silently. No floor under this ratio since #414 — both rules read the shipped figure now.
 const SLACK_RATIO = 0.15
 
 const DIST = resolve(import.meta.dirname, '..', 'dist')
@@ -303,12 +218,14 @@ function gzipBytes(file) {
 /**
  * The static import specifiers in a built ES module.
  *
- * Two shapes cover rolldown's output: `… from "./x.js"` (an import or a
- * re-export), and the bare side-effect `import "./x.js"`. A dynamic
- * `import("./x.js")` has a paren before the quote, so it matches neither
- * shape. That is the point. This function discards anything that resolves
- * to a file outside `dist/`. A stray string literal that happens to look
- * like a specifier cannot inflate the total.
+ * Two shapes cover rolldown's output: `… from "./x.js"` and the bare side-effect `import "./x.js"`.
+ * A dynamic `import("./x.js")` has a paren before the quote, so it matches neither — the point.
+ * Anything resolving outside `dist/` is discarded, so a stray literal cannot inflate the total.
+ *
+ * ⚠ **Excluding a dynamic import hid a real regression for one PR.** One is a second hop only when
+ * the module HOLDING it is lazy: `react-map-gl` 7 ran `import('mapbox-gl')` at module scope, so
+ * 485 KiB gzipped was fetched with the payload while this gate read comfortable. Check what a
+ * heavy dependency's module BODY does, not only how the app imports it.
  */
 export function staticImports(file, dist = DIST) {
   const code = readFileSync(file, 'utf8')
@@ -327,10 +244,9 @@ export function staticImports(file, dist = DIST) {
 /**
  * Is this a real file inside `dist/`?
  *
- * Existence alone does not prove that. `../../../etc/hosts` both resolves
- * and exists, and this script would then gzip it and name it in the
- * summary. Checking containment is what makes the claim above true: "a
- * stray literal cannot inflate the total".
+ * Existence alone does not prove it: `../../../etc/hosts` resolves and exists, and this script
+ * would then gzip it and name it in the summary. Containment is what makes `staticImports`' claim
+ * true — a stray literal cannot inflate the total.
  */
 function inDist(file, dist) {
   return resolve(file).startsWith(dist + sep) && existsSync(file)
@@ -378,22 +294,14 @@ export function htmlGraph(html, dist = DIST) {
 /**
  * Scores one graph's measured size against its budget, in shipped terms.
  *
- * `kib` is what this build contains. `shipped` is what a visitor downloads,
- * and it is the only figure the verdicts read — a gate that judged `kib`
- * reports spare space on a payload that is over budget, which is what
- * happened on #413: 333.0 KiB measured against the 334 budget of the day,
- * 334.2 shipped.
+ * `kib` is what this build contains; `shipped` is what a visitor downloads, and only `shipped`
+ * feeds the verdicts — on #413, 333.0 KiB measured against that day's 334 budget, 334.2 shipped.
  *
- * `credentialed` says this build already emitted the debug-ID snippet, so its
- * measured size IS its shipped size. Adding the gap anyway would red a loader
- * graph sitting 0.34 KiB inside its budget.
- *
- * `chunks` is how many this build emitted. The gap scales with that count, so
- * one taken at another measures a different build and `stale` refuses the
- * verdict rather than publishing it — except on a credentialed build, which is
- * charged no gap and so has none to be wrong about.
- *
- * `budget` overrides the `BUDGET_KIB` default — the ⚠ beside it says which graph and why.
+ * `credentialed` says this build already emitted the debug-ID snippet, so its measured size IS its
+ * shipped size, and adding the gap would red a loader graph 0.34 KiB inside budget. `chunks` is how
+ * many it emitted: the gap scales with that count, so one taken at another measures a different
+ * build and `stale` refuses the verdict — except when credentialed, which pays no gap. `budget`
+ * overrides the `BUDGET_KIB` default; the ⚠ beside it says which graph and why.
  *
  * @param {string} name
  * @param {number} kib
@@ -486,11 +394,10 @@ export function eagerGraphs(dist = DIST) {
     }
   }
 
-  // The shell's own preload list is what the readiness report measured.
-  // The closure walked from the entry is what the browser actually pulls.
-  // The two agree today. This script scores their UNION, so a dropped
-  // preload hint can never make the payload look smaller than it really
-  // is. It can only show up as the warning in the report.
+  // The shell's preload list is what the readiness report measured; the closure walked from the
+  // entry is what the browser pulls. They agree today, and this scores their UNION, so a dropped
+  // preload hint can never make the payload look smaller than it is — only raise the report's
+  // warning.
   const shell = htmlGraph(indexHtml, dist)
   const declared = [...shell.entries, ...shell.hints]
 
@@ -509,14 +416,10 @@ export function eagerGraphs(dist = DIST) {
   // bridge that imports nothing (`pnpm assert:classic` holds that), and the module it inserts.
   const loaderGraph = [autoJs, ...importClosure(loaderJs, dist)]
 
-  // The whole loader split rests on this seam: `loader.js` must reach
-  // `embed.js` only through a DYNAMIC import, never a static one.
-  // Rolldown would happily hoist `embed.js` into the loader's graph if
-  // someone replaced the `import(…)` call with a top-level import. The
-  // result would look fine — the widget would still work. But every host
-  // would silently go back to paying the full payload on every page view.
-  // The budget check above would catch this, but only as a number. This
-  // check names the actual mistake.
+  // The whole loader split rests on this seam: `loader.js` must reach `embed.js` only through a
+  // DYNAMIC import. Rolldown would hoist `embed.js` into the loader's graph if the `import(…)`
+  // became a top-level import, and the widget would still work — every host would just silently
+  // pay the full payload on every page view. The budget above catches that only as a number.
   if (loaderGraph.some((file) => basename(file) === 'embed.js')) {
     return {
       failure:
@@ -526,28 +429,10 @@ export function eagerGraphs(dist = DIST) {
     }
   }
 
-  // This checks the same seam, one size down — the half of the problem
-  // that actually got through (#153). A single VALUE import from `src/`
-  // into the loader, or out of it, makes that module reachable from both
-  // entries. Rolldown then factors it into a chunk that BOTH `loader.js`
-  // and `embed.js` import statically. The check above cannot see this,
-  // because the shared chunk is not named `embed.js`. The size budget
-  // cannot see it either, because a shared helper costs only a couple
-  // hundred bytes. What the host actually pays is not the bytes. It is an
-  // extra request on the loader's critical path, on every page view,
-  // forever.
-  //
-  // `src/loader/literals.ts` exists to prevent this exact mechanism.
-  // Until now, its only enforcement was that file's own docblock. The fix
-  // is to never import across the seam. Duplicate the value into
-  // `literals.ts` instead, and pin both copies in
-  // `src/loader/literals.test.ts`.
-  //
-  // Rolldown's own runtime helpers are exempt from this check. The
-  // bundler itself emits them into every entry, and this repo does not
-  // own them to deduplicate. If rolldown ever renames these helpers, this
-  // check will fire on them. That reads as a false positive, but it is a
-  // real signal: the exemption below needs the new names.
+  // The same seam, one size down — the half that actually got through (#153). A VALUE import
+  // across it puts a chunk in both graphs, invisible to the check above and too cheap for the
+  // budget; duplicate the value into `src/loader/literals.ts` and pin both copies in
+  // `src/loader/literals.test.ts`. Rolldown's own runtime helpers are exempt, so a rename fires.
   const BUNDLER_HELPER = /^(preload-helper|rolldown-runtime)-/
   const shared = loaderGraph.filter(
     (file) => embedGraph.includes(file) && !BUNDLER_HELPER.test(basename(file)),
@@ -564,11 +449,10 @@ export function eagerGraphs(dist = DIST) {
     }
   }
 
-  // The walkers are regexes over minified output. Their silent failure
-  // mode is finding NOTHING, and scoring a payload of just one small
-  // entry file. That produces an under-budget pass that means the
-  // opposite of what it says. A real graph has several chunks. One file
-  // means rolldown's output shape has moved.
+  // The walkers are regexes over minified output, and their silent failure mode is finding
+  // NOTHING: a payload of one small entry file, scored as an under-budget pass that means the
+  // opposite of what it says. A real graph has several chunks; one file means rolldown's output
+  // shape has moved.
   for (const [entry, graph] of [
     ['index.html', loaded],
     ['embed.js', embedGraph],
@@ -720,11 +604,10 @@ function main() {
     process.exit(1)
   }
 
-  // This fails the check, rather than only warning. A notice here would
-  // leave the budget describing a payload that no longer exists. That is
-  // the same silent-green failure this whole script is aimed at. It is
-  // also what a half-broken import walker looks like, where a passing
-  // check would be actively false.
+  // This fails the check rather than only warning. A notice would leave the budget describing a
+  // payload that no longer exists — the same silent-green failure this whole script is aimed at,
+  // and also what a half-broken import walker looks like, where a passing check would be actively
+  // false.
   if (under.length) {
     annotate(
       'error',
@@ -739,9 +622,8 @@ function main() {
 
 // Lets the spec import `score` without running the check. `realpathSync` on both sides, as
 // `assert-preview-host.mjs` does, because `process.argv[1]` keeps a symlink's path while
-// `import.meta.url` resolves to the target — and a guard that reads false here exits 0 having
-// measured nothing, which is the silent green this whole script refuses. ⚠ It is tested first:
-// `realpathSync('')` throws ENOENT, so a defaulted empty would crash the import.
+// `import.meta.url` resolves to the target, and a guard reading false here exits 0 having measured
+// nothing. ⚠ Tested first: `realpathSync('')` throws ENOENT, so a defaulted empty would crash.
 const invokedAs = process.argv[1]
 
 if (invokedAs && realpathSync(invokedAs) === realpathSync(fileURLToPath(import.meta.url))) {

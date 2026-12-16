@@ -1,63 +1,15 @@
 #!/usr/bin/env node
 
 /**
- * Serves the built widget as a REAL embed, on host pages, for browser
- * review.
+ * Serves the built widget as a REAL embed, on host pages, for browser review:
+ * `pnpm build && pnpm review:embed`, with `--port`, `--dist` and `--key` overriding the defaults
+ * below. The browser lane (`tests/browser/`, `pnpm test:browser`) starts this same server over its
+ * own build, so the pages a reviewer opens and the pages CI drives are one source.
  *
- *   pnpm build && pnpm review:embed
- *
- * `--port`, `--dist` and `--key` override the defaults below. The browser lane
- * (`tests/browser/`, `pnpm test:browser`) starts this same server over its own
- * build, so the pages a reviewer opens and the pages CI drives are one source.
- *
- * Browser verification is where this repo's embedding bugs actually get
- * found. Issue #161's inverted bottom sheet, its collapsed card fetching
- * the whole feed, and the `all: revert` rule that erased every icon were
- * all invisible to lint, typecheck, and a green unit lane. This script
- * exists because standing up that environment by hand costs a dozen
- * turns, and it has four traps in it. The session that produced this
- * script hit every one of them.
- *
- * ## The four traps, and how this script avoids them
- *
- * **1. `<sahaj-atlas>` observes NO attributes.** Config rides on the
- * *script URL* — `auto.js?key=…&map=…` — and this widget parses it once
- * at load (`src/loader/config.ts`). A hand-written
- * `<sahaj-atlas apikey="…" map="true">` is inert. The element mounts, the
- * CSS injects, and React renders nothing, which reads exactly like a
- * crash. Every page below uses the loader form instead.
- *
- * **2. Every string comes from SahajCloud** (#198), not from this
- * origin. The bundle carries an English snapshot and fetches the rest
- * from `VITE_SAHAJCLOUD_URL` with the widget's API key, so a review page
- * must be opened with a key that origin accepts — otherwise the widget
- * renders its configuration-error screen and nothing below is reviewable.
- * There is no longer a locale file to serve, which is what traps 2 and 3
- * used to be about: the bundle hard-coded `VITE_HOST` and fetched
- * `/locales/<lng>/*.json` from it, so a host page on another port, or one
- * without CORS, left i18next retrying forever and the element empty.
- *
- * **4. A stale server on the port you guessed.** A leftover `vite preview`
- * serves the SPA shell for any path it does not have — its own fallback,
- * which `dist/_redirects` spelled out for the deploy too, until #283 deleted
- * the file. So a request for a host page that server does not have returns
- * **200 with the app shell**, and a reviewer reads the wrong document
- * without noticing. This script refuses to start on an occupied port, rather
- * than assuming the occupant is ours.
- *
- * ## What you still need, and what currently blocks it
- *
- * ⚠ **Unstyled drawers or dialogs on `document.body` mean the theme root
- * was not adopted**, not a scoping regression — see `docs/rules/mapbox.md`.
- *
- * The widget reads SahajCloud on boot (`clients/me`). So a rendered
- * *interface* needs a backend, and a key that backend accepts. As of
- * 2026-08-20, the seeded local backend answers `403` — "Not
- * authenticated as an Atlas client" — for both keys in `.env.local`. So
- * the interface falls through to its error panel. What needs no backend
- * at all: which chunks are fetched (mapbox-gl in particular), CSS
- * scoping, and icon rendering. The browser lane needs none either: it
- * answers SahajCloud from `src/mocks/sahajcloud.ts`.
+ * Browser review is where this repo's embedding bugs get found: #161's inverted bottom sheet, its
+ * collapsed card fetching the whole feed and the `all: revert` rule that erased every icon were all
+ * invisible to lint, typecheck and a green unit lane. ⚠ Unstyled drawers on `document.body` mean
+ * the theme root was not adopted, not a scoping regression (`docs/rules/mapbox.md`).
  */
 
 import { createReadStream, existsSync, statSync } from 'node:fs'
@@ -94,13 +46,9 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   process.exit(1)
 }
 
-// ---------------------------------------------------------------------------
-// The host pages. Each one is a shape that has actually produced a bug.
-// ---------------------------------------------------------------------------
+// --- The host pages. Each one is a shape that has actually produced a bug. ---
 
-/**
- * `full` is a full-bleed page, with no centred column: the shape of a site's own atlas page.
- */
+/** `full` is a full-bleed page, with no centred column: the shape of a site's own atlas page. */
 const page = (title, body, note, full = false, head = '') => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${title}</title>
 <style>
@@ -119,26 +67,25 @@ ${body}</div></body></html>`
 const STREAM_PAUSE = '<!--pause-->'
 
 /**
- * ⚠ Long enough that `loader.js` is fetched, parsed and run before the
- * rest of the document arrives — which is the entire bug. Served whole,
- * the body is already parsed by then and the page passes either way: a
- * build with the `DOMContentLoaded` guard removed still claimed the
- * element, so this page is a gate only because of the pause.
+ * ⚠ Long enough that `loader.js` is fetched, parsed and run before the rest of the document
+ * arrives — which is the entire bug. Served whole, the body is already parsed by then and a build
+ * with the `DOMContentLoaded` guard removed still claimed the element, so this page is a gate only
+ * because of the pause.
  */
 const STREAM_PAUSE_MS = 400
 
 function pages(src) {
+  // ⚠ `<sahaj-atlas>` observes NO attributes: config rides on the script URL, parsed once at load
+  // (`src/loader/config.ts`). A hand-written `<sahaj-atlas apikey=… map=true>` is inert — the
+  // element mounts, the CSS injects and React renders nothing, which reads exactly like a crash.
   const loader = (params) => `<script type="module" src="${src}?${params}"></script>`
   const classicLoader = (params) => `<script src="${src}?${params}"></script>`
 
   return {
-    // The shape #410 was filed for, and the only one here that is not a
-    // module tag in the body. Wix's Custom Element writes a CLASSIC
-    // `auto.js` into `<head>`, where the bridge appends `loader.js`
-    // force-async — so the entry can run before `<body>` exists, find no
-    // element, and leave the host's own one unclaimed. Watch for a widget
-    // INSIDE the element below and an empty console: "could not find a
-    // place to render" is the regression this page exists to catch.
+    // The shape #410 was filed for, and the only one here that is not a module tag in the body.
+    // Wix's Custom Element writes a CLASSIC `auto.js` into `<head>`, where the bridge appends
+    // `loader.js` force-async — so the entry can run before `<body>` exists, find no element, and
+    // leave the host's own one unclaimed. "Could not find a place to render" is the regression.
     'classic-head.html': page(
       'Classic auto.js in the head',
       `${STREAM_PAUSE}<h1>An article whose snippet sits in the head</h1>
@@ -180,10 +127,9 @@ function pages(src) {
     ),
 
     // A site builder's page, the shape of Wix's: a fixed header, an h1 hidden from everyone, the
-    // page's background painted in a layer BESIDE the widget's ancestors rather than on one, and
-    // no padding at the page's sides. Check: the widget's own heading shows, as the h1; it starts
-    // clear of the header and keeps off the window's sides; and it frames itself on the texture
-    // rather than painting white strips over it.
+    // page's background painted in a layer BESIDE the widget's ancestors, and no padding at the
+    // sides. Check: the widget's own heading shows as the h1, it starts clear of the header and
+    // keeps off the window's sides, and it frames itself on the texture rather than painting over.
     'page-builder.html': page(
       'Site-builder page',
       `<header style="position:fixed;inset:0 0 auto;height:64px;z-index:100;background:#fff;box-shadow:0 1px 4px #0003;display:flex;align-items:center;padding:0 24px;font-weight:600">A site builder's fixed header</header>
@@ -245,17 +191,10 @@ function pages(src) {
       'the interface should fit the 360px box, not the window.',
     ),
 
-    // Trap: host CSS lands in the same cascade as ours. Since #236 the
-    // widget renders in a shadow root, so NONE of these selectors can
-    // match inside it — anything here that wins is a real leak.
-    //
-    // ⚠ The second block is the one this page was missing, and the gap
-    // is why #236 went unseen for months: every rule here used to carry
-    // `!important` and target a single element, which the old reset
-    // happened to survive. The measured fleet failure was neither —
-    // `body h2 { font-family }` is (0,0,2) with no `!important` at all,
-    // and it beat a (0,0,0) reset on 24 of 72 page checks. Keep both
-    // blocks: they fail in different ways.
+    // Trap: host CSS lands in the same cascade as ours. Since #236 the widget renders in a shadow
+    // root, so nothing here can match inside it — anything that wins is a real leak. ⚠ Keep BOTH
+    // blocks: the measured fleet failure was the second, `body h2 { font-family }` at (0,0,2) with
+    // no `!important`, which beat a (0,0,0) reset on 24 of 72 page checks while #236 went unseen.
     'hostile-css.html': page(
       'Hostile host CSS',
       `<style>
@@ -291,18 +230,10 @@ function pages(src) {
       'do NOT sandbox these — target="_blank" needs allow-popups, and the router needs allow-same-origin.',
     ),
 
-    // Path routing. ⚠ This page is the ONE exception to trap 4's 404
-    // rule. The server serves it for everything under
-    // `/__review/pathmode`, because that wildcard IS what path routing
-    // asks of a host. The exception is narrow on purpose: exactly this
-    // prefix, nothing else.
-    //
-    // Its script deliberately sends no `base`, so it exercises the
-    // deprecated record fallback: query routing until a client record
-    // carries a matching `canonical.embed`
-    // (`localhost:<port>/__review/pathmode`), which the seeded backend
-    // does not. Add `&base=/__review/pathmode` to the script URL to see
-    // path mode engage with no record (`tests/browser/landing.spec.ts`).
+    // Path routing. ⚠ This page is the ONE exception to trap 4's 404 rule: the server serves it for
+    // everything under `/__review/pathmode`, exactly that prefix, because the wildcard IS what path
+    // routing asks of a host. Its script sends no `base`, so it exercises the deprecated record
+    // fallback; `&base=/__review/pathmode` engages path mode (`tests/browser/landing.spec.ts`).
     'pathmode.html': page(
       'Path routing',
       `<sahaj-atlas></sahaj-atlas>${loader('key=KEY&map=false&routing=path')}`,
@@ -333,23 +264,23 @@ if (!existsSync(join(DIST, 'auto.js'))) {
 }
 
 /**
- * This uses Vite's own env loader, not a hand-rolled one. It applies
- * `.env` then `.env.local` precedence, and it handles quoting and inline
- * comments correctly. A 15-line reader here once got both subtly wrong.
- * `fallback-url.ts` on this same branch is the cautionary tale for
- * validating one string and using another.
+ * Vite's own env loader, not a hand-rolled one: it applies `.env` then `.env.local` precedence and
+ * handles quoting and inline comments. A 15-line reader here once got both subtly wrong, and
+ * `fallback-url.ts` is the cautionary tale for validating one string and using another.
  */
 const key = args.key ?? loadEnv('development', process.cwd(), 'VITE_').VITE_SAHAJCLOUD_API_KEY ?? ''
 
+// ⚠ Every visitor-facing string comes from SahajCloud (#198), fetched with this key, and the
+// widget reads `clients/me` on boot — so a page opened with a key that origin refuses shows the
+// configuration-error screen and nothing below it is reviewable. The browser lane needs no backend:
+// it answers SahajCloud from `src/mocks/sahajcloud.ts`.
 if (!key) console.warn('⚠ No VITE_SAHAJCLOUD_API_KEY in .env.local — the widget will not boot.')
 
 const written = pages(`http://localhost:${port}/auto.js`)
 
-// This index page is served from memory, never written to disk. An
-// earlier version wrote the index into `dist/`, which left a stray file
-// for `assert-no-sourcemaps` to scan on the next build. It also implied
-// the same-origin property came from living there. It actually comes
-// from the server, as every other page already demonstrates.
+// This index page is served from memory, never written to disk. An earlier version wrote it into
+// `dist/`, which left a stray file for `assert-no-sourcemaps` to scan on the next build and implied
+// the same-origin property came from living there. It comes from the server.
 const index = page(
   'Embed review',
   '<ul>' +
@@ -382,11 +313,9 @@ const server = createServer((req, res) => {
     return
   }
 
-  // ⚠ This is the single wildcard, and it stays single. Path routing
-  // requires the host to serve one document for a whole subtree, so the
-  // page demonstrating it cannot be reached any other way. But a general
-  // fallback here would re-arm trap 4, which is the whole reason this
-  // server returns 404 for everything else.
+  // ⚠ This is the single wildcard, and it stays single. Path routing requires the host to serve
+  // one document for a whole subtree, so the page demonstrating it is reachable no other way. A
+  // general fallback would re-arm trap 4, the whole reason this server 404s everything else.
   if (pathname === '/__review/pathmode' || pathname.startsWith('/__review/pathmode/')) {
     res.writeHead(200, { 'content-type': MIME['.html'] })
     res.end(written['pathmode.html'].replaceAll('KEY', key))
@@ -424,14 +353,10 @@ const server = createServer((req, res) => {
 
   const file = join(DIST, normalize(pathname).replace(/^(\.\.[/\\])+/, ''))
 
-  // ⚠ This checks `isFile`, not only `existsSync`. A directory EXISTS,
-  // so `existsSync` alone waves it through. This code would then send a
-  // 200, and `createReadStream(dir)` would emit an unhandled `EISDIR` —
-  // an uncaughtException that kills the server. `/assets` and `/locales`
-  // are both real directories in `dist/`, so one speculative fetch was
-  // enough to hit this. It is the same dead-port-and-no-message failure
-  // as the malformed escape above, and it was the second of the two
-  // crash paths.
+  // ⚠ `isFile`, not only `existsSync`. A directory EXISTS, so `existsSync` alone waves it through,
+  // this would send a 200, and `createReadStream(dir)` would emit an unhandled `EISDIR` — an
+  // uncaughtException that kills the server. `/assets` is a real directory in `dist/`, so one
+  // speculative fetch was enough: the same dead-port-and-no-message failure as a malformed escape.
   if (!file.startsWith(DIST) || !existsSync(file) || !statSync(file).isFile()) {
     // Deliberately NOT the SPA fallback: a 404 that says so beats a 200 of the wrong document.
     res.writeHead(404, { 'content-type': 'text/plain' })
@@ -446,6 +371,9 @@ const server = createServer((req, res) => {
     .pipe(res)
 })
 
+// Trap 4: a leftover `vite preview` serves its SPA shell for any path it does not have — which
+// `dist/_redirects` spelled out for the deploy too, until #283 deleted the file — so a request for
+// a host page it lacks returns 200 with the app shell and the reviewer reads the wrong document.
 server.on('error', (/** @type {NodeJS.ErrnoException} */ error) => {
   if (error.code !== 'EADDRINUSE') throw error
 
@@ -458,12 +386,10 @@ server.on('error', (/** @type {NodeJS.ErrnoException} */ error) => {
   process.exit(1)
 })
 
-// ⚠ Loopback ONLY. Without the host argument, Node binds `0.0.0.0`, and
-// every page here has the client API key substituted into it. So on
-// shared Wi-Fi, the whole subnet could read the key and browse `dist/`.
-// The key is a published client credential rather than a secret, but
-// there is no reason to hand it out. A bind that answers only
-// `127.0.0.1` costs nothing.
+// ⚠ Loopback ONLY. Without the host argument Node binds `0.0.0.0`, and every page here has the
+// client API key substituted into it, so on shared Wi-Fi the whole subnet could read the key and
+// browse `dist/`. The key is a published client credential rather than a secret, but there is no
+// reason to hand it out.
 server.listen(port, '127.0.0.1', () => {
   console.log(`\n  Embed review → http://localhost:${port}/\n`)
   console.log(`  Serving ${args.dist}/ and every host page on ${port}, from one origin.`)

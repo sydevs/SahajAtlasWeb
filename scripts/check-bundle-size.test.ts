@@ -21,11 +21,10 @@ const scored = (name: Graph, kib: number, credentialed = false, budget?: number)
   score(name, kib, SENTRY_GAP_KIB[name].chunks, credentialed, budget)
 
 /**
- * A build with no Sentry token emits none of the per-chunk debug-ID snippet
- * production ships, so the files on disk are not the files a visitor downloads.
- * These cases pin that the verdicts read the shipped figure, and that a build
- * already carrying the snippet is not charged for it twice. #413 is the
- * incident: a graph 1.0 KiB inside its budget as measured shipped 0.2 KiB over.
+ * A build with no Sentry token emits none of the per-chunk debug-ID snippet production ships, so
+ * the files on disk are not the files a visitor downloads. These cases pin that the verdicts read
+ * the shipped figure, and that a build already carrying the snippet is not charged twice. #413 is
+ * the incident: a graph 1.0 KiB inside its budget as measured shipped 0.2 KiB over.
  */
 describe('score', () => {
   // Half a gap inside the budget as measured, half a gap outside it as shipped
@@ -172,11 +171,10 @@ describe('hasDebugIds', () => {
 })
 
 /**
- * What counts as the eager payload is decided by regexes over a bundler's output, so a walker
- * that stops matching scores a smaller graph and says nothing. These builds are written in the
- * shapes `dist/` holds (vite 8.4.2, rolldown 1.4.0): a minified static import has no space
- * before its quote, a dynamic one is a template literal, and the preload list names every lazy
- * chunk as a quoted string a careless walker would count.
+ * What counts as the eager payload is decided by regexes over a bundler's output, so a walker that
+ * stops matching scores a smaller graph and says nothing. These builds are written in the shapes
+ * `dist/` holds (vite 8.4.2, rolldown 1.4.0): a minified static import has no space before its
+ * quote, a dynamic one is a template literal, and the preload list names every lazy chunk.
  */
 const MAIN = 'assets/main-BbhIzGzF.js'
 const RUNTIME = 'assets/rolldown-runtime-BWaJ3C7D.js'

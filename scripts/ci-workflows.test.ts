@@ -109,25 +109,17 @@ describe('production-smoke.yml', () => {
     )
   })
 
-  // The trigger is the app's own Cloudflare build, never the `-design` playground's, which
-  // deploys from this repo too. ⚠ The anchor is the app Worker's `name`, so a rename fails this
-  // spec at collection. The `ci.yml` environment value that used to carry it went with the
-  // discovery subsystem (#282).
-  //
-  // ⚠ The integration prefix is part of the match: while the `sahajatlas` Pages project and a
-  // Worker of the same name both posted, `Workers Builds: sahajatlas` and
-  // `Cloudflare Pages: sahajatlas` differed in nothing else (#280, #297). And the comparison must
-  // stay `==`: a `startsWith` or a `contains` accepts any check-run name that EXTENDS this one,
-  // and this repo already builds a second Worker.
+  // The trigger is the app's own Cloudflare build, never the `-design` playground's. ⚠ The anchor
+  // is the app Worker's `name`, so a rename fails this spec at collection (#282). ⚠ So is the
+  // integration prefix: `Workers Builds: sahajatlas` and `Cloudflare Pages: sahajatlas` differed in
+  // nothing else (#280, #297). And `==`, since a `startsWith` accepts a name that EXTENDS this one.
   it('waits on the Workers build of the Worker wrangler.jsonc names', () => {
     expect(match(lane, /check_run\.name == '(.+?)'/)).toBe(`Workers Builds: ${appWorkerName()}`)
   })
 
-  // A red production read reaches a human only as an issue filed by the bot
-  // login: the dispatcher's worklist labels key on the author, so an alert
-  // from `github-actions[bot]` sits in the issue list and in nobody's queue.
-  // That failure is silent from here — the issue exists, and the lane looks
-  // like it worked.
+  // A red production read reaches a human only as an issue filed by the bot login: the
+  // dispatcher's worklist labels key on the author, so an alert from `github-actions[bot]` sits in
+  // nobody's queue — silent from here, because the issue does get filed.
   it('files the alert as the bot, not as the workflow', () => {
     expect(lane).toContain('GH_TOKEN: ${{ secrets.SYDEVS_BOT_PAT }}')
     expect(lane).not.toContain('secrets.GITHUB_TOKEN')
@@ -169,11 +161,10 @@ describe('ci.yml', () => {
 
   const smoke = ci.slice(at)
 
-  // ⚠ This is the one job holding the Cloudflare token, so `versions upload` is the only
-  // wrangler command it may ever run: `deploy`, `versions deploy`, `rollback` or `secret put`
-  // here would move production traffic, or rewrite the production Worker's secrets, from a pull
-  // request. `pnpm exec` is also the whole version pin — it resolves the devDependency, so no
-  // second version in this workflow can drift from `package.json`.
+  // ⚠ This is the one job holding the Cloudflare token, so `versions upload` is the only wrangler
+  // command it may ever run: `deploy`, `versions deploy`, `rollback` or `secret put` here would
+  // move production traffic, or rewrite its secrets, from a pull request. `pnpm exec` is also the
+  // whole version pin — it resolves the devDependency, so nothing here drifts from `package.json`.
   it('runs the pinned wrangler, and no command but the upload', () => {
     const commands = [...smoke.matchAll(/pnpm exec wrangler (\S+(?: \S+)?)/g)].map((m) => m[1])
 
@@ -181,13 +172,10 @@ describe('ci.yml', () => {
     expect(readPackage().devDependencies.wrangler).toContain(pinnedWrangler)
   })
 
-  // ⚠ `wrangler preview` gives an assets-only Worker a placeholder script, and the platform then
-  // serves the SPA fallback to browser navigations only, so `fetch('/search')` 404s on the
-  // preview while production serves the shell (#282, measured on PR #299). `versions upload`
-  // routes like `wrangler deploy`. It must also never become a deploy: that moves production.
-  // ⚠ The default shell here is `bash -e` with no `pipefail`, so `tee` would swallow a failed
-  // upload's status: the step would go green, the seds would write empty addresses, and the
-  // report step would blame a refused address instead of classifying the outage.
+  // ⚠ `wrangler preview` gives an assets-only Worker a placeholder script, so the platform serves
+  // the SPA fallback to browser navigations only and `fetch('/search')` 404s on the preview while
+  // production serves the shell (#282, measured on PR #299). ⚠ The default shell is `bash -e` with
+  // no `pipefail`, so `tee` would swallow a failed upload and the report would blame its address.
   it('fails the publish when the upload fails, not when the capture does', () => {
     expect(smoke).toContain('set -o pipefail')
   })
@@ -207,13 +195,10 @@ describe('ci.yml', () => {
     )
   })
 
-  // ⚠ The reverse coupling, and the one `finalize-pr/SKILL.md` names: a per-commit alias under
-  // the `Branch Preview URL` label freezes, so the reviewer opens a dead build two pushes
-  // later. `branch-preview-url.mjs` matches the anchor's own text, so the label has to sit on
-  // the address that follows the preview. Swapping the two was watched change its output.
-  //
-  // Each address is read off the line wrangler prints it on, and the guard checks both and
-  // hands on only what it checked.
+  // ⚠ The reverse coupling, and the one `finalize-pr/SKILL.md` names: a per-commit alias under the
+  // `Branch Preview URL` label freezes, so the reviewer opens a dead build two pushes later.
+  // `branch-preview-url.mjs` matches the anchor's own text, so the label has to sit on the address
+  // that follows the preview — swapping the two was watched change its output.
   it('labels the branch-following address in the check run, and only that one', () => {
     expect(match(smoke, /<a href=\\"\$(\w+)\\">Branch Preview URL<\/a>/)).toBe('STABLE_URL')
     expect(match(smoke, /^\s*STABLE_URL: \$\{\{ steps\.(\S+) \}\}$/m)).toBe(
@@ -225,9 +210,8 @@ describe('ci.yml', () => {
 
   // ⚠ The upload must run the Worker's own build script, not the plain one. A `dist/_redirects`
   // splat is rejected by the Workers API as an infinite loop (100324) and fails the whole upload
-  // (#280, #295); #283 deleted the file, so the guard is dormant rather than gone. The pairing of
-  // the config with the script that fills it is pinned in `wrangler-config.test.ts`; this is the
-  // pairing of that script with the job that uploads from it.
+  // (#280, #295); #283 deleted the file, so the guard is dormant rather than gone. This pins that
+  // script against the job uploading from it; `wrangler-config.test.ts` pins it to its config.
   it("builds the upload with the app Worker's own build script", () => {
     expect(smoke).toContain('run: pnpm build:worker')
     expect(smoke).not.toMatch(/^\s*(- )?run: pnpm build$/m)
@@ -247,11 +231,10 @@ describe('ci.yml', () => {
     )
   })
 
-  // The plan step names the states, and the report step decides which are loud. Two copies of
-  // one vocabulary, in one file, with nothing between them: a reason the report does not know
-  // reddens a fork's pull request, and a reason nothing emits is dead advice. Only `dependabot`,
-  // `fork` and `queue` may exit 0 — every other route to no preview fails the job, which is this
-  // lane's first invariant (`docs/testing.md`).
+  // The plan step names the states, and the report step decides which are loud. Two copies of one
+  // vocabulary with nothing between them: a reason the report does not know reddens a fork's pull
+  // request, and a reason nothing emits is dead advice. Only `dependabot`, `fork` and `queue` may
+  // exit 0 — every other route to no preview fails the job (`docs/testing.md`).
   it('reports every state the plan step can emit, and makes only three of them quiet', () => {
     const emitted = [...smoke.matchAll(/^\s*reason=(\S+)$/gm)].map((m) => m[1])
     const handled = [...smoke.matchAll(/^\s{12}([a-z|-]+)\)$/gm)].map((m) => m[1])
@@ -285,11 +268,10 @@ describe('ci.yml', () => {
     )
   })
 
-  // The quiet skip above costs a Dependabot pull request its preview read, and what makes that
-  // safe is `.github/dependabot.yml` updating actions alone: such a pull request cannot change
-  // the deployed bundle. An npm entry there would make every dependency bump — the pull requests
-  // that DO change it — collect a green Smoke check that read nothing, with no red anywhere. So
-  // the premise is pinned here rather than left to the prose beside each copy of the reason.
+  // The quiet skip above costs a Dependabot pull request its preview read, and what makes that safe
+  // is `.github/dependabot.yml` updating actions alone: such a pull request cannot change the
+  // deployed bundle. An npm entry there would make every dependency bump — the ones that DO change
+  // it — collect a green Smoke check that read nothing, so the premise is pinned here.
   it('keeps the quiet skip safe by updating actions alone', () => {
     // Matched loosely on purpose: a second entry written with another spacing, quoted, or in a
     // flow-style list must fail here rather than leave the first match passing for the file.
@@ -474,11 +456,10 @@ describe('the Chromium cache key', () => {
     expect(install[0].replace(SCOPE_IF, '')).not.toMatch(/^\s*if:/m)
   })
 
-  // The key names the `playwright` pin, which is what `pnpm exec playwright install` downloads,
-  // while both consumers launch through `@playwright/test`. Bump one alone and pnpm installs a
-  // second, nested `playwright`: the lane then hunts a Chromium revision nothing downloaded and
-  // tells the reader to run the install that just ran. ⚠ #461 held these equal for a reason that
-  // is gone — two readers decided one key, and one reader does now.
+  // The key names the `playwright` pin, which `pnpm exec playwright install` downloads, while both
+  // consumers launch through `@playwright/test`. Bump one alone and pnpm installs a second, nested
+  // `playwright`: the lane then hunts a revision nothing downloaded and tells the reader to run the
+  // install that just ran. ⚠ #461 held these equal for a reason that is gone — one reader now.
   it('names a version the package both consumers launch through agrees with', () => {
     const { devDependencies } = readPackage()
 
@@ -593,11 +574,10 @@ describe("ci.yml's gate job, on formatting", () => {
   })
 })
 
-// `pnpm size` sends whoever re-measures the Sentry gap to the one credentialed build CI runs,
-// and names it in an operator instruction. Nothing else couples that spelling to the step, and
-// the rename is silent both ways: the instruction would name a step `ci.yml` no longer has,
-// while the gate kept failing until someone re-measured. The step is found by the token it
-// sets, so this cannot pass by matching the name against itself.
+// `pnpm size` sends whoever re-measures the Sentry gap to the one credentialed build CI runs, by
+// name. Nothing else couples that spelling to the step, and a rename is silent both ways: the
+// instruction would name a step `ci.yml` no longer has while the gate kept failing. The step is
+// found by the token it sets, so this cannot pass by matching the name against itself.
 describe("ci.yml's gate job, on the credentialed build", () => {
   const credentialed = steps(gateJob).filter((step) => /^\s*SENTRY_AUTH_TOKEN:/m.test(step))
 
@@ -625,14 +605,10 @@ describe("ci.yml's gate job, on the credentialed build", () => {
 describe('the Node release every lane installs', () => {
   const pinned = match(readRepoSource('.node-version'), /^(\d+\.\d+\.\d+)\s*$/)
 
-  // ⚠ This holds the pin against THIS repo's own declaration, whatever form it takes. Every other
-  // `engines.node` in the tree is the install's to hold: `.npmrc`'s `engine-strict` fails it on a
-  // release any of them refuses, naming the package, where pnpm otherwise only warns (#598). A pin
-  // the declaration admits and a dependency refuses therefore reds every lane's install, not this.
-  // ⚠ One coupling is held elsewhere, because no install can see it: a declaration that merely
-  // ADMITS a release the tree refuses installs green until a pin names one, so
-  // `src/config/api/payload-pins.test.ts` holds this one inside `payload`'s own range (#624) and
-  // the describe below holds it inside every installed package's (#627).
+  // ⚠ This holds the pin against THIS repo's own declaration only. Every other `engines.node` is
+  // the install's, `.npmrc`'s `engine-strict` failing where pnpm otherwise warns (#598). ⚠ But no
+  // install sees a declaration that merely ADMITS a refused release (#624), so
+  // `src/config/api/payload-pins.test.ts` and the describe below hold that half (#627).
   it('names a release that satisfies the engines.node package.json declares', () => {
     const declared: string = readPackage().engines.node
 
@@ -657,13 +633,10 @@ describe('the Node release every lane installs', () => {
   })
 })
 
-// The assertion above is satisfiability — one release against the declaration — so it cannot see
-// a declaration WIDER than the tree, and the ⚠ above says why no install can either. Before #626
-// this repo's open-ended upper bound admitted Node 25 against seven installed packages, with
-// every gate green (#627).
-// Measured 2026-12-10 on 4 cores: 634 records, 507 installed here; the read, the YAML parse, the
-// count below and all 507 `subset` calls cost about 140 ms, well inside the per-edit budget
-// `docs/testing.md` holds.
+// The assertion above is satisfiability — one release against the declaration — so it cannot see a
+// declaration WIDER than the tree, and the ⚠ above says why no install can either: before #626 an
+// open-ended upper bound admitted Node 25 against seven installed packages, every gate green
+// (#627). All 507 `subset` calls cost about 140 ms, inside `docs/testing.md`'s per-edit budget.
 describe('the engines.node this repo declares', () => {
   const lockfile = readRepoSource('pnpm-lock.yaml')
   const locked = lockedEngines(lockfile)
@@ -767,11 +740,10 @@ describe('ci.yml light lane', () => {
   })
 })
 
-// The report step decides which KIND of red a skipped smoke run is, and a live Cloudflare
-// outage is the only other thing that exercises its branches — so these run the step's own
-// shell. Branch ORDER and the assembled annotation are the properties at stake, and no
-// assertion over the YAML text reaches either. `docs/testing.md` § "Why a red Smoke check says
-// which kind of red" holds the table they pin.
+// The report step decides which KIND of red a skipped smoke run is, and a live Cloudflare outage
+// is the only other thing exercising its branches — so these run the step's own shell. Branch
+// ORDER and the assembled annotation are what is at stake, and no assertion over the YAML text
+// reaches either. `docs/testing.md` § "Why a red Smoke check says which kind of red" has the table.
 describe("ci.yml's smoke report step", () => {
   const step = steps(jobIn(ciWorkflow, 'smoke')).find((it) =>
     it.startsWith('name: Report a smoke run that read nothing'),

@@ -3,16 +3,12 @@
  * trailing commas included, and `package.json` beside them.
  *
  * Three readers need the app Worker's own `name` and nothing else would couple them:
- * `assert-preview-host.mjs` anchors the preview host on it, `ci-workflows.test.ts` anchors the
- * production lane's trigger on it, and `wrangler-config.test.ts` asserts the shape of every
- * config in the root. A rename has to fail all three at once, so there is one parser (#282).
+ * `assert-preview-host.mjs` anchors the preview host on it, `ci-workflows.test.ts` the production
+ * lane's trigger, `wrangler-config.test.ts` the shape of every config in the root. A rename has to
+ * fail all three at once, so there is one parser (#282). `package.json` is here for the same
+ * reason: two of them read it for the scripts filling `assets.directory` and the wrangler pin.
  *
- * `package.json` sits here for the same reason: the two specs above read it to pin the scripts
- * that fill each config's `assets.directory` and the wrangler version the publish uploads with,
- * and each had grown its own parse and its own hand-written type for it.
- *
- * The underscore prefix marks this file as a helper, not a runnable script, as
- * `_ci-output.mjs` and `tests/smoke/_helpers/` do.
+ * The underscore prefix marks this file as a helper, not a runnable script, as `_ci-output.mjs` does.
  */
 
 import { readFileSync } from 'node:fs'

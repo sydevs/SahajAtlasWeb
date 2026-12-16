@@ -29,10 +29,8 @@ describe('pinnedPlaywrightVersion', () => {
 
 // ⚠ Run as a command, because nothing else covers the step output itself. A guard that stopped
 // firing would write nothing and still exit 0, and all three keys would degrade to the same
-// `playwright-chromium-<os>-` at once — so the cache would keep hitting while it tracked no
-// version at all, with nothing red (`docs/testing.md`, #132's lesson). It also puts the live pin
-// through the refusal: a range entered in `package.json` fails here in seconds instead of as a
-// red required check.
+// `playwright-chromium-<os>-` at once — so the cache would keep hitting while tracking no version
+// at all, with nothing red (`docs/testing.md`, #132's lesson).
 describe('the command the workflows run', () => {
   it('prints the step output the workflows append to `GITHUB_OUTPUT`', () => {
     const printed = execFileSync(process.execPath, [SCRIPT], { encoding: 'utf8' })
