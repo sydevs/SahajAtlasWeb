@@ -487,8 +487,7 @@ So the two APIs have fixed, separate jobs, and `lib/geocode.ts` is where both li
   rides on the feature as `syStreet` and is never stored: the same town, and the street named by
   the same first word (`sameStreet`). Each half is measured — the second street answer for one hall
   was a street in another town, and the address answer for a library whose address line read "Unit
-  46" was a close in another borough with the same town name. Each lookup asks for five candidates
-  and takes the first that holds, since Mapbox bills the request rather than the answers.
+  46" was a close in another borough with the same town name.
 
 ⚠ **They share one field and one suggestion list**, through the geocoder element's own
 `componentOptions.customSearch`, which merges supplemental features into its listbox — so the
