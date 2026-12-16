@@ -40,6 +40,12 @@ const library = {
 
 const georgiaSt = { properties: { name: '350 W Georgia St' } } as unknown as GeocodingFeature
 
+/** A Geocoding answer, as `sameStreet` reads one: its own name, and the town it stands in. */
+const street = (name: string, town?: string, layer: 'place' | 'locality' = 'place') =>
+  ({
+    properties: { name, context: town ? { [layer]: { name: town } } : {} },
+  }) as unknown as GeocodingFeature
+
 beforeEach(() => {
   vi.stubEnv('VITE_MAPBOX_ACCESSTOKEN', 'pk.test')
   api.suggest.mockReset().mockResolvedValue({ suggestions: [library] })
@@ -128,6 +134,13 @@ describe('buildingSuggestions', () => {
 
 describe('buildingStreetAddress', () => {
   const building = async () => (await buildingSuggestions('library', { sessionToken: 's' }))[0]
+  const pick = async (suggestion: object) => {
+    api.suggest.mockResolvedValue({ suggestions: [suggestion] })
+
+    return buildingStreetAddress((await buildingSuggestions('place', { sessionToken: 's' }))[0], {
+      country: 'GB',
+    })
+  }
 
   // SahajCloud stores what this answers, and Mapbox allows that only from a permanent lookup.
   it('runs a storable lookup, for a street address alone, on the building’s own address text', async () => {
@@ -161,20 +174,13 @@ describe('buildingStreetAddress', () => {
       name: 'Croydon Town Hall',
       place_formatted: 'Croydon, CR0 1NX, United Kingdom',
       full_address: 'Katharine St, Croydon, CR0 1NX, United Kingdom',
+      // No `context.street`: this is the suggestion shape where `address` does name the street,
+      // so the composed street query comes out as `full_address` itself.
       address: 'Katharine St',
       context: { place: { name: 'Croydon' } },
     }
-    const street = (name: string, town: string) =>
-      ({ properties: { name, context: { place: { name: town } } } }) as unknown as GeocodingFeature
     const katharine = street('Katharine Street', 'Croydon')
     const elsewhere = street('Croydon Road', 'Wallington')
-    const pickHall = async () => {
-      api.suggest.mockResolvedValue({ suggestions: [hall] })
-
-      return buildingStreetAddress((await buildingSuggestions('hall', { sessionToken: 's' }))[0], {
-        country: 'GB',
-      })
-    }
 
     beforeEach(() => {
       api.forward.mockImplementation(async (_query, { types }) =>
@@ -183,7 +189,7 @@ describe('buildingStreetAddress', () => {
     })
 
     it('stores the street, from a storable lookup, passing over one in another town', async () => {
-      expect(await pickHall()).toBe(katharine)
+      expect(await pick(hall)).toBe(katharine)
       expect(api.forward).toHaveBeenLastCalledWith(
         hall.full_address,
         expect.objectContaining({ permanent: true, country: 'GB' }),
@@ -196,17 +202,93 @@ describe('buildingStreetAddress', () => {
         types.has('address') ? { features: [] } : { features: [elsewhere] },
       )
 
-      expect(await pickHall()).toBeNull()
+      expect(await pick(hall)).toBeNull()
+    })
+  })
+
+  // Mapbox fills some buildings' `address` with the building's own name — "Balham Library Hall"
+  // for a library on Ramsden Road — so `full_address` names no street, the address lookup finds
+  // nothing or something elsewhere, and `context.street` is the only street there is.
+  describe('a building whose address line names the building', () => {
+    it('looks the street up by the one Mapbox names, not by the building', async () => {
+      const balham = {
+        name: 'Balham Library',
+        place_formatted: 'London SW12 9BS, United Kingdom',
+        full_address: 'Balham Library Hall, London SW12 9BS, United Kingdom',
+        address: 'Balham Library Hall',
+        context: { place: { name: 'London' }, street: { name: 'Ramsden Rd' } },
+      }
+      const ramsden = street('Ramsden Road', 'London')
+
+      api.forward.mockImplementation(async (_query, { types }) =>
+        types.has('address') ? { features: [] } : { features: [ramsden] },
+      )
+
+      expect(await pick(balham)).toBe(ramsden)
+      expect(api.forward).toHaveBeenLastCalledWith(
+        'Ramsden Rd, London SW12 9BS, United Kingdom',
+        expect.objectContaining({ permanent: true, country: 'GB' }),
+      )
+    })
+
+    // Measured: Geocoding answers this library's own address line with a close in another
+    // borough, town London like the library's, so the town alone does not tell them apart.
+    describe('and whose address answer is somewhere else', () => {
+      const toyLibrary = {
+        name: 'Lewisham Toy Library',
+        place_formatted: 'London SE13 7EX, United Kingdom',
+        full_address: 'Unit 46, London SE13 7EX, United Kingdom',
+        address: 'Unit 46',
+        context: { place: { name: 'London' }, street: { name: 'Molesworth St' } },
+      }
+      const unityClose = street('46 Unity Close', 'London')
+
+      it('refuses that answer, and takes the street instead', async () => {
+        const molesworth = street('Molesworth Street', 'London')
+
+        api.forward.mockImplementation(async (_query, { types }) =>
+          types.has('address') ? { features: [unityClose] } : { features: [molesworth] },
+        )
+
+        expect(await pick(toyLibrary)).toBe(molesworth)
+      })
+
+      // A street answer stands at the street's own point, so a door behind the near-miss beats
+      // one — and Mapbox bills the request, not the answers, so the lookup asks for several.
+      // ⚠ This stub honours `limit`, since that is the subject: asking for one answer would get
+      // the near-miss alone, refuse it, and fall through to the street.
+      it('takes a numbered address ranked behind it, rather than the street', async () => {
+        const door = street('46 Molesworth Street', 'London')
+
+        api.forward.mockImplementation(async (_query, { limit }) => ({
+          features: [unityClose, door].slice(0, limit),
+        }))
+
+        expect(await pick(toyLibrary)).toBe(door)
+        expect(api.forward).toHaveBeenCalledTimes(1)
+      })
+    })
+
+    it('takes a numbered address that is on the building’s own street', async () => {
+      const clapham = {
+        name: 'Clapham Library',
+        place_formatted: 'London SW4 7DB, United Kingdom',
+        full_address: '91 Clapham High St, London SW4 7DB, United Kingdom',
+        address: '91 Clapham High St',
+        context: { place: { name: 'London' }, street: { name: 'Clapham High St' } },
+      }
+      const high = street('91 Clapham High Street', 'London')
+
+      api.forward.mockResolvedValue({ features: [high] })
+
+      expect(await pick(clapham)).toBe(high)
+      expect(api.forward).toHaveBeenCalledTimes(1)
     })
   })
 })
 
 describe('sameStreet', () => {
   const croydon = { street: 'Katharine St', town: 'Croydon' }
-  const street = (name: string, town?: string) =>
-    ({
-      properties: { name, context: town ? { place: { name: town } } : {} },
-    }) as unknown as GeocodingFeature
 
   // The two APIs abbreviate apart, and write a town's accents apart.
   it('matches across an abbreviation, case and accents', () => {
@@ -225,10 +307,36 @@ describe('sameStreet', () => {
     expect(sameStreet(street('Katharine Street'), croydon)).toBe(false)
   })
 
+  // Outside a town Geocoding names the locality and no place, and this now gates the address
+  // answer too — so reading `place` alone would say a village building has no street address.
+  it('reads the town from the locality where there is no place', () => {
+    expect(sameStreet(street('Katharine Street', 'Croydon', 'locality'), croydon)).toBe(true)
+    expect(sameStreet(street('Katharine Street', 'Millom', 'locality'), croydon)).toBe(false)
+  })
+
   // A house number leads some addresses, and says nothing about which street it is.
-  it('reads the street by its first word, never a number', () => {
+  it('never reads the street from a house number, however long', () => {
     expect(
       sameStreet(street('Church Street', 'Enfield'), { street: '66 Church St', town: 'Enfield' }),
+    ).toBe(true)
+    expect(
+      sameStreet(street('Oak Street', 'Enfield'), { street: '1066 Oak St', town: 'Enfield' }),
+    ).toBe(true)
+  })
+
+  // ⚠ The part a Romance address leads with is the street TYPE — rue, via, calle — so reading the
+  // first one holds for every street in the right town, which leaves the town check #696 measured
+  // as insufficient. The longest part reads the name instead.
+  it('reads the street by its longest word, not the type word leading it', () => {
+    const rivoli = { street: 'Rue de Rivoli', town: 'Paris' }
+
+    expect(sameStreet(street('Rue de Rivoli', 'Paris'), rivoli)).toBe(true)
+    expect(sameStreet(street('Rue Saint-Honoré', 'Paris'), rivoli)).toBe(false)
+    expect(
+      sameStreet(street('Avenue des Champs-Élysées', 'Paris'), {
+        street: 'avenue des champs elysees',
+        town: 'Paris',
+      }),
     ).toBe(true)
   })
 })

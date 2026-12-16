@@ -127,39 +127,48 @@ const GEOCODE_ADDRESS = {
 /**
  * One Search Box POI suggestion, for the buildings the venue field offers beside the addresses.
  * Shaped as the `suggest` response `SearchBoxCore` parses — `name` and `place_formatted` are what
- * the geocoder's list draws, `full_address` is what the storable lookup below is run on.
+ * the geocoder's list draws, `full_address` is what the first storable lookup below is run on.
  */
 const SEARCHBOX_BUILDING = {
   suggestions: [
     {
       name: 'Balham Library',
       place_formatted: 'London SW12 9BS, United Kingdom',
-      full_address: '16 Ramsden Road, London SW12 9BS, United Kingdom',
+      // ⚠ Measured 2026-12-15 (#696): Mapbox answers this library's `address` with its own name,
+      // so `full_address` names no street either and `context.street` is the only street there is.
+      full_address: 'Balham Library Hall, London SW12 9BS, United Kingdom',
+      address: 'Balham Library Hall',
       mapbox_id: 'dXJuOm1ieHBvaTpiYWxoYW0tbGlicmFyeQ',
       feature_type: 'poi',
+      context: {
+        postcode: { id: 'dXJuOm1ieHBsYzpQQw', name: 'SW12 9BS' },
+        street: { id: 'dXJuOm1ieHN0cjpSZA', name: 'Ramsden Rd' },
+        place: { id: 'dXJuOm1ieHBsYzpBUVRC', name: 'London' },
+      },
     },
   ],
 }
 
 /**
- * The storable street address that building resolves to. Deliberately a different street from
- * `GEOCODE_ADDRESS`, so a scenario can tell the building's own lookup from the address search's.
+ * The storable street that building resolves to, Geocoding knowing no numbered address for it.
+ * Deliberately a different street from `GEOCODE_ADDRESS`, so a scenario can tell the building's
+ * own lookup from the address search's.
  */
-const GEOCODE_LIBRARY = {
+const GEOCODE_STREET = {
   type: 'FeatureCollection',
   features: [
     {
       type: 'Feature',
-      id: 'dXJuOm1ieGFkcjo5OTk5',
+      id: 'dXJuOm1ieHN0cjo5OTk5',
       geometry: { type: 'Point', coordinates: [-0.1521, 51.4448] },
       properties: {
-        mapbox_id: 'dXJuOm1ieGFkcjo5OTk5',
-        feature_type: 'address',
-        name: '16 Ramsden Road',
-        full_address: '16 Ramsden Road, London SW12 9BS, United Kingdom',
+        mapbox_id: 'dXJuOm1ieHN0cjo5OTk5',
+        feature_type: 'street',
+        name: 'Ramsden Road',
+        full_address: 'Ramsden Road, London SW12, United Kingdom',
         coordinates: { longitude: -0.1521, latitude: 51.4448 },
         context: {
-          postcode: { name: 'SW12 9BS' },
+          postcode: { name: 'SW12' },
           place: { mapbox_id: 'dXJuOm1ieHBsYzpBUVRC', name: 'London' },
           region: { mapbox_id: 'dXJuOm1ieHBsYzpBVFk=', region_code_full: 'GB-ENG' },
           country: { mapbox_id: 'dXJuOm1ieHBsYzpJdTA', country_code: 'GB' },
@@ -238,12 +247,16 @@ const answerMapbox: Answer = (url) => {
   // ⚠ No retrieve answer, deliberately: nothing may store what Search Box returns (#634), so a
   // retrieve request is a defect, and the lane's guard fails the scenario that made one.
   if (url.pathname.startsWith('/search/searchbox/v1/suggest')) return json(SEARCHBOX_BUILDING)
-  // A picked building is looked up by its own address text, so the query says which lookup this
-  // is — the address search's, or the one answering a building pick.
+  // A picked building is looked up twice: by its own address text, which names the building and
+  // so answers nothing, then by the street Mapbox says it stands on. `types` tells the second
+  // from the typed address search, since both carry the street's name in the query.
   if (url.pathname.startsWith('/search/geocode/v6/')) {
-    const query = url.searchParams.get('q') ?? ''
+    if (url.searchParams.get('types') === 'street') return json(GEOCODE_STREET)
+    if (url.searchParams.get('q')?.includes('Balham Library Hall')) {
+      return json({ type: 'FeatureCollection', features: [] })
+    }
 
-    return json(query.includes('SW12 9BS') ? GEOCODE_LIBRARY : GEOCODE_ADDRESS)
+    return json(GEOCODE_ADDRESS)
   }
 
   return undefined
