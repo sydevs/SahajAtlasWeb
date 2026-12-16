@@ -142,6 +142,8 @@ describe('forwardRef', () => {
     ['src/views/Probe.tsx', NAMESPACED],
     ['src/views/probe.test.tsx', DYNAMIC],
     ['src/test-support/probe.ts', IMPORTED],
+    ['.ladle/probe.tsx', IMPORTED],
+    ['tests/browser/probe.ts', NAMESPACED],
   ])('is refused in %s', async (path, code) => {
     // One report per identifier, so an import and its use each raise one.
     const messages = (await problems(code, path)).map(({ message }) => message)

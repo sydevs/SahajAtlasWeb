@@ -502,6 +502,15 @@ export default [
     },
   },
   {
+    // The React outside `src/`: the Ladle decorators and the browser lane's fixtures, which
+    // `src/**` misses and which is where a `forwardRef` would next be reached for —
+    // `.ladle/react-map-gl.tsx` shims a component whose real version is one.
+    files: ['.ladle/**/*.{ts,tsx}', 'tests/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': ['error', ...EVERY_SCOPE],
+    },
+  },
+  {
     // The non-spec half of the lane's module graph: `source-tree.ts` and the `scripts/*.mjs` a
     // spec imports, with the helpers those import. Shipped code and the build configs are out —
     // `src/styles/fonts.ts` and `.ladle/` write the same form as the Vite asset-URL idiom. Flat
