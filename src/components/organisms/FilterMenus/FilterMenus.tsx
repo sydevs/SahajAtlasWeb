@@ -313,7 +313,7 @@ export function FilterSideButton({
 
 /**
  * The filters on a computer: Online, a toggle with a switch at its end that shows only online
- * classes, then When and Language, each a button whose menu asks the phone's own questions
+ * classes, then When and Class language, each a button whose menu asks the phone's own questions
  * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs, so the
  * place shows only while the results are narrowed to it: a toggle leading the row, pressed, whose
  * press takes the place back and leaves it offered (`useOfferedPlace`); Clear takes it too. They
