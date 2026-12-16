@@ -37,8 +37,7 @@ const FEED = /\/api\/events\/geojson/
  * A place whose node carries a subtitle of its own — the line the chrome can only name once the
  * region tree is cached (#494) — and whose page renders rather than redirecting. Cambridge has a
  * subtitle too, but the feed holds a single class under it, so its page opens that class instead.
- * The route and the line come off the tree, so a fixture that stops carrying one fails here
- * rather than going vacuously green.
+ * The route and the line come off the tree, so a fixture that drops one fails here.
  */
 const cityNode = regionNodes.find((node) => node.slug === 'london')
 
@@ -139,11 +138,11 @@ const VIEWPORTS = [
 // `exactRows` where the fixtures' rows carry nothing a placeholder leaves out: a country's places
 // are a name and a count. The first screen opens on the online-classes row, with its line under
 // the name, and the fixture classes carry chips.
-// `/calendar` is the Month. The Week differs from it in both measured ways — its label is a date
-// range no width bounds, where the Month's is one of twelve month names, and it keeps the 384px
-// panel where the Month takes the whole widget — so both ends of that range are measured: this
-// week, named in words and the shortest label the Week draws, and December 29 a year out, which
-// crosses into January so its range names two years, the widest form there is, whenever this runs.
+
+// `/calendar` is the Month, and the Week differs in both measured ways — its label is a date range
+// no width bounds, where the Month's is one of twelve month names, and it keeps the 384px panel
+// where the Month takes the whole widget. So both ends are measured: this week, the shortest label
+// the Week draws, and December 29 a year out, whose range crosses into January and names two years.
 const DATED_WEEK = DateTime.now().plus({ years: 1 }).set({ month: 12, day: 29 }).toISODate()
 // The Week's own list, so a route that stopped reaching it fails rather than measuring the Month
 // under a name that says Week.

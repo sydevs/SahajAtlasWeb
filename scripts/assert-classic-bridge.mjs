@@ -5,17 +5,9 @@
  * Wix's Custom Element writes `<script src="…/auto.js?key=…">` with no `type`, so the file every
  * host installs is executed as a classic script there (`src/loader/bridge.ts`). Two defects break
  * that, and neither shows anywhere else: the module hosts keep working, the size budget barely
- * moves, and the smoke lane only fetches. So this runs the built bytes the way a browser would,
- * in a `vm` context with a stub page:
- *
- *   1. **It compiles as a script, not a module.** An `import`, an `export` or `import.meta` is a
- *      syntax error there, so nothing of the widget runs and nothing of ours can say why.
- *   2. **It starts the loader**: one `type="module"` script for `loader.js`, beside `auto.js`,
- *      carrying the host's query string and nonce — read once as a classic script, then as a
- *      module, where `document.currentScript` is null.
- *   3. **It declares nothing on the host's global object.** Run twice in one context, a top-level
- *      `let` or `const` throws, as it would beside a host script declaring the same minified name.
- *      A `var`, a function or an assignment shows up as a new global.
+ * moves, and the smoke lane only fetches. So this runs the built bytes in a `vm` context with a
+ * stub page — as a script and then as a module, in ONE context, so a top-level `let` or `const`
+ * throws exactly as it would beside a host script of the same minified name.
  *
  * Run by `pnpm build`, so a deploy whose bridge would not parse never reaches Workers.
  */

@@ -36,29 +36,10 @@ import { DrawerStack } from '@/views/DrawerStack/DrawerStack'
 // `mockEventSeries` rides along for the paged cases, which need bulk over variety.
 export { mockEventSeries, mockEventVariants } from '@/mocks/events'
 
-// A shared harness for the view stories (title group "Views"). A view is a
-// data-connected drawer screen, so previewing one needs four things the Ladle
-// decorator does not give it:
-//
-//  1. Seeded data. The view suspends on `useSuspenseQuery`. The harness seeds the
-//     exact query keys into an ISOLATED client (staleTime/gcTime Infinity, no
-//     retry), so the query resolves synchronously from cache and never touches the
-//     absent backend. Bypassing the fetchers' zod parse is fine — TypeScript
-//     guards the mock shapes.
-//  2. The map, and the contexts around it. The global Map control puts a real canvas
-//     and `MapController` behind the view, or the no-op seam a `map=false` embed has,
-//     and `useWidgetMode` agrees with whichever it is.
-//  3. The surface the view renders in, in the form the global Form control picks: the
-//     inline embed's page, or the expanded map's frame. Views render `DrawerHeader` and
-//     `DrawerBody` directly, so the harness stands in for the drawer with the slots
-//     that form uses.
-//  4. The drawer's OWN fences. Suspense plus ErrorBoundary in DrawerStack's
-//     nesting, with the drawer-shaped fallbacks — the harness used to wrap stories
-//     in the app-level ones, previewing a screen the drawer stack never renders
-//     (#89).
-//
-// Keyed on `seedKey` (the control's use case), so switching case remounts with a
-// freshly seeded client.
+// A shared harness for the view stories (title group "Views"). A view is a data-connected drawer
+// screen, so previewing one needs what the Ladle decorator does not: seeded data, a map and its
+// contexts, the surface it renders in (the Form control picks which, and the harness stands in for
+// its drawer slots), and the drawer's OWN fences, not the app-level ones (#89). Keyed on `seedKey`.
 
 /** A minimal host-client record — CountriesView suspends on this (theme plus home
  *  region bootstrap). With no home region, it emits no canonical link. */
@@ -77,14 +58,10 @@ export type ViewHarnessProps = {
    *  that renders no view (an error case, which throws before any query is read). */
   seed?: (client: QueryClient) => void
   /**
-   * Widget mode. Defaults to what the Form control shows: an embed inline (not `standalone`),
-   * the standalone page expanded, linkable either way.
-   * **Partial**, so a story overrides only the axis it is about — spelling the whole shape
-   * to vary one field silently pins the others, which is how a story once flipped
-   * `standalone` by accident and changed what the screen it previewed actually rendered.
-   *
-   * ⚠ `hasMap` is the Map control's alone. On its own it would tell the tree a map exists
-   * without drawing one or giving it a real `MapController`, a state the app never has.
+   * Widget mode, defaulting to what the Form control shows. **Partial**, so a story overrides only
+   * the axis it is about — spelling the whole shape to vary one field silently pins the others,
+   * which once flipped `standalone` by accident. ⚠ `hasMap` is the Map control's alone: on its own
+   * it would tell the tree a map exists without drawing one or giving it a real `MapController`.
    */
   mode?: Partial<Omit<WidgetMode, 'hasMap'>>
   /**
@@ -98,14 +75,10 @@ export type ViewHarnessProps = {
 }
 
 /**
- * Seeds the pathname onto the decorator's own MemoryRouter (nesting a second Router
- * throws in react-router), and holds `children` back until it lands.
- *
- * The gate is the point: `SeedSearchParams` accepts being one render late, because a
- * filter pill appearing a frame later is invisible. Here the first render would resolve
- * a DIFFERENT recovery rung — "Browse all countries" — and the story would visibly flip
- * to "See events in Antwerpen", which is exactly the layout shift these previews exist
- * to catch, rather than cause.
+ * Seeds the pathname onto the decorator's own MemoryRouter (nesting a second Router throws in
+ * react-router), and holds `children` back until it lands. The gate is the point: the first render
+ * would resolve a DIFFERENT recovery rung — "Browse all countries" — and the story would visibly
+ * flip to "See events in Antwerpen", the layout shift these previews exist to catch, not cause.
  */
 function SeedPath({ path, children }: { path: string; children: ReactNode }) {
   const navigate = useNavigate()
@@ -119,14 +92,10 @@ function SeedPath({ path, children }: { path: string; children: ReactNode }) {
 }
 
 /**
- * Drives a story into its error state: render this as the harness's children, and the
- * value is thrown inside the boundary, exactly as a failing view's query would throw
- * it, so DrawerErrorFallback classifies it for real.
- *
- * This is a thrower rather than a seeded rejection, because the harness seeds its
- * QueryClient synchronously, and React Query has no public API for seeding a REJECTED
- * query. It is passed as `children`, rather than through a prop of its own, so the
- * harness keeps ONE slot for "what renders inside the boundary".
+ * Drives a story into its error state: render this as the harness's children and the value is
+ * thrown inside the boundary, exactly as a failing view's query would throw it, so
+ * DrawerErrorFallback classifies it for real. A thrower rather than a seeded rejection, because
+ * React Query has no public API for seeding a REJECTED query into a synchronously seeded client.
  */
 function Thrower({ error }: { error: unknown }): never {
   throw error
@@ -199,26 +168,22 @@ function Suspender() {
 }
 
 /**
- * The failures EVERY data-reading view can reach, because they come from the FETCH,
- * rather than the route: a dropped connection, a 5xx, a rejected API key, and the
- * catch-all. A view adds its own not-found flavours (and `Empty`, where it has one) on
- * top — those are the ones its ROUTES and its DATA can produce, and they are the only
- * part that differs.
+ * The failures EVERY data-reading view can reach, because they come from the FETCH rather than the
+ * route: a dropped connection, a 5xx, a rejected API key, and the catch-all. A view adds its own
+ * not-found flavours (and `Empty`, where it has one) on top — the ones its ROUTES and its DATA can
+ * produce, which is the only part that differs.
  */
 const FETCH_ERRORS = ['Offline', 'Server', 'Config', 'Unknown'] as const
 
 /**
- * The `error` argType for a view story, as a SECOND axis beside its examples — so any
- * fallback can be seen against any example, rather than the two sharing one control and
- * making most combinations unreachable (issue #89).
+ * The `error` argType for a view story, as a SECOND axis beside its examples — so any fallback can
+ * be seen against any example, rather than the two sharing one control and making most
+ * combinations unreachable (issue #89).
  *
- * Pass what this view can reach that the others cannot: its not-found flavour(s), and
- * `EMPTY` if its list can come back empty. This appends the fetch failures every view
- * shares. A view whose routes cannot 404, and whose body is a single panel (the root,
- * search, the calendar, an event), passes only what applies.
- *
- * This is a `select`, not a radio: with the shared failures appended it runs to seven
- * options, and a radio column that tall pushes the Example control off the panel.
+ * Pass what this view can reach that the others cannot: its not-found flavour(s), and `EMPTY` if
+ * its list can come back empty. This appends the fetch failures every view shares, so a view whose
+ * routes cannot 404 and whose body is a single panel passes only what applies. It is a `select`,
+ * not a radio: seven options in a radio column push the Example control off the panel.
  */
 export const stateControl = (
   ...viewFallbacks: (StoryErrorKey | typeof EMPTY | typeof EMPTY_FILTERED)[]
@@ -237,21 +202,15 @@ export type ViewStoryProps = Omit<ViewHarnessProps, 'seedKey'> & {
 }
 
 /**
- * `ViewHarness` with the fallback axis folded in: renders `children` normally, or
- * throws the selected fixture inside the drawer's boundary.
+ * `ViewHarness` with the fallback axis folded in: renders `children` normally, or throws the
+ * selected fixture inside the drawer's boundary. `EMPTY` renders `children` too — nothing throws to
+ * produce an empty list, so the story seeds it, since which key to empty and what "empty" means for
+ * that view is the story's own knowledge.
  *
- * `EMPTY` renders `children` too — nothing throws to produce an empty list, so the
- * story seeds it. The harness cannot do this itself: which key to empty, and what
- * "empty" means for that view, is the story's own knowledge.
- *
- * Both axes go into `seedKey`, so switching either remounts with a freshly seeded
- * client — without that, flipping from a failure back to the view would re-render onto
- * a client the previous case left behind, and `EMPTY` would never re-seed at all.
- *
- * **`path` is what makes the failure fit the example.** The recovery ladder walks the
- * URL's ancestry, so a story that passes its example's own canonical path gets the
- * rung a real viewer would get — a city offers its parent region, a country has no
- * ancestor and falls through to the IP guess — with no per-fallback stub anywhere.
+ * Both axes go into `seedKey`, so switching either remounts with a freshly seeded client — without
+ * that, `EMPTY` would never re-seed. **`path` is what makes the failure fit the example**: the
+ * recovery ladder walks the URL's ancestry, so a story passing its example's own canonical path
+ * gets the rung a real viewer would, with no per-fallback stub anywhere.
  */
 export function ViewStory({ example, state = NO_ERROR, children, ...harness }: ViewStoryProps) {
   const thrown =
@@ -290,12 +249,10 @@ export function ViewHarness({ seedKey, seed, mode, path, children }: ViewHarness
       defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity, retry: false } },
     })
 
-    // Seeds the feed, the wholesale region tree, the host-client record, and a
-    // approximate location (so the nearby prompt renders where supported) for every
-    // view — no story pings the (absent) backend. The case's own `seed` layers its view-specific keys on top. The
-    // region tree is read by anything filter-adjacent (the Region filter's
-    // options, the active-pill name lookup, the country-website check), which is
-    // why it is global rather than per-case.
+    // Seeds the feed, the wholesale region tree, the host-client record and an approximate location
+    // (so the nearby prompt renders) for every view, into an ISOLATED client — staleTime and gcTime
+    // Infinity, no retry — so every read resolves from cache and no story pings the absent backend.
+    // The region tree is global because anything filter-adjacent reads it; `seed` layers the rest.
     c.setQueryData(geojsonQuery(activeLocale()).queryKey, mockGeojson)
     c.setQueryData(regionsQuery().queryKey, mockRegionNodes)
     c.setQueryData(clientQuery(atlasAuth.apiKey).queryKey, mockClient)
@@ -342,11 +299,10 @@ export function ViewHarness({ seedKey, seed, mode, path, children }: ViewHarness
 }
 
 /**
- * The inline embed's page around one view: its heading, and the real `InlineColumns` with the
- * map box beside the view, or the one column a map-less embed has. The view renders in the
- * `inline` drawer slots, measured as `DrawerStack`'s inline arm measures its column, so its
- * title gives way to the heading where it names a place. "Expand map" is inert here: the Form
- * control is the way to the expanded form.
+ * The inline embed's page around one view: its heading, and the real `InlineColumns` with the map
+ * box beside the view, or the one column a map-less embed has. The view renders in the `inline`
+ * drawer slots, measured as `DrawerStack`'s inline arm measures its column, so its title gives way
+ * to the heading where it names a place. "Expand map" is inert here; the Form control is the way.
  */
 function InlineForm({ host, children }: { host: HostBackground; children: ReactNode }) {
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
@@ -380,11 +336,10 @@ function InlineForm({ host, children }: { host: HostBackground; children: ReactN
 }
 
 /**
- * The expanded map's frame around one view: the canvas filling it, and the real `DrawerStack`
- * over it, showing the story's view at its path, so the sheet drags, snaps and pins as the app's
- * does. Back and the view's links navigate for real, into the routed views. The frame takes the
- * containing block with `contain: layout`, as the expanded dialog does, so the fixed canvas and
- * sheet fill it rather than the window.
+ * The expanded map's frame around one view: the canvas filling it, and the real `DrawerStack` over
+ * it at the story's path, so the sheet drags, snaps and pins as the app's does, and Back and the
+ * view's links navigate for real. The frame takes the containing block with `contain: layout`, as
+ * the expanded dialog does, so the fixed canvas and sheet fill it rather than the window.
  */
 function ExpandedForm({ path, children }: { path: string; children: ReactNode }) {
   // Published as the widget's frame, as the dialog is, so the stack measures this frame's width

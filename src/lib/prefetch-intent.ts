@@ -1,27 +1,14 @@
 /**
  * Hover intent + a concurrency ceiling for speculative prefetching.
  *
- * The problem it exists for: warming an event's detail on `mouseenter` is free when the
- * pointer is *arriving* at a card, and pure waste when it is merely *passing over* one.
- * A results list pages to hundreds of rows, so dragging the cursor down it fires one
- * `GET /events/:id` per row traversed. These are distinct keys, so React Query's dedup
- * cannot help. The widget is also embedded on pages we do not own, so that burst lands
- * on SahajCloud multiplied by however many visitors are sweeping a list at once.
+ * Warming an event's detail on `mouseenter` is free when the pointer is *arriving* at a card and
+ * waste when it is merely *passing over* one: a results list pages to hundreds of rows, so a sweep
+ * down it fires one `GET /events/:id` per row, on distinct keys React Query cannot dedup.
  *
- * Two independent bounds, because either alone leaks:
- *
- * - **Dwell.** A warm fires only after the pointer (or focus) has rested on one row for
- *   `HOVER_DWELL_MS`. Crossing a ~72 px row in a sweep takes tens of milliseconds. A
- *   deliberate hover before a click lasts several hundred. The delay sits in the gap,
- *   so a sweep fires nothing and a real hover still warms well before the click lands.
- * - **Concurrency.** Even deliberate hovering, held long enough, walks a list one warm
- *   at a time. `maxInFlight` caps how many can be outstanding. Over the cap a warm is
- *   *dropped*, never queued — a queue would just deliver the storm late, and the one
- *   card the viewer actually opens fetches through its own suspense read anyway.
- *
- * Kept pure and React-free (a plain closure over `setTimeout`) so the node unit lane can
- * drive it with fake timers — the behaviour worth testing here is timing, and asserting
- * timing through a rendered component would need a DOM to say nothing extra.
+ * Two independent bounds, because either alone leaks. **Dwell**: a warm waits for the pointer (or
+ * focus) to rest on a row for `HOVER_DWELL_MS` — a sweep crosses a ~72px row in tens of
+ * milliseconds, a deliberate hover lasts several hundred. **Concurrency**: `maxInFlight` caps the
+ * outstanding warms, and over the cap one is *dropped*, never queued — a queue delivers it late.
  */
 
 /**

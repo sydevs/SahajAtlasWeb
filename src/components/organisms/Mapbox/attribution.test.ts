@@ -4,14 +4,8 @@ import { readRepoSource as read } from '@/test-support/repo-source'
 
 // Mapbox's terms require both the wordmark and the attribution to be visible, and every way of
 // getting that wrong is silent: a control in the corner the drawer takes renders perfectly, behind
-// a panel, and no gate in this repo looks at a corner name.
-//
-// Two literals pick the corners — `logoPosition` on the map, `position` on the corner control that
-// carries the attribution — and mapbox reads each once, at construction. They name different
-// corners on purpose, so each is pinned on its own.
-//
-// This reads the files rather than rendering them: mapbox reads these literals only when it
-// constructs a map, which takes a WebGL context the node lane does not have.
+// a panel. Two literals pick the corners — `logoPosition` on the map, `position` on the corner
+// control — read once at construction and naming different corners, so each is pinned on its own.
 const MAP = 'src/components/organisms/Mapbox/Map.tsx'
 const CONTROLS = 'src/components/organisms/Mapbox/MapCorner.tsx'
 const LOCATE = 'src/components/organisms/Mapbox/use-locate.ts'
@@ -104,10 +98,9 @@ describe('a refused location request', () => {
 })
 
 // react-map-gl reads `language` once, when it constructs the map. Any other string there — the
-// region-less `languageCode` the worldview reads, say — type-checks, and every label silently
+// region-less `languageCode` the worldview reads, say — type-checks while every label silently
 // starts in the wrong language. The effect beside it is the other half: with `locale` out of its
-// deps the map never relabels on a switch, which is the whole reason `syncMapLanguage` exists.
-// `map-language.test.ts` covers the helper; nothing but this reaches the two wirings.
+// deps the map never relabels, which is the whole reason `syncMapLanguage` exists.
 describe('the map label language', () => {
   const map = read(MAP)
   const element = map.slice(map.indexOf('<ReactMapGL'), map.indexOf('</ReactMapGL>'))

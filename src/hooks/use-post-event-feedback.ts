@@ -9,46 +9,36 @@ export type PostEventFeedback = {
 }
 
 /**
- * This is the post-event feedback answer this page was opened with. It reads once, comes out of the URL, and is dismissable. See #164.
+ * The post-event feedback answer this page was opened with (#164): read once, out of the URL, and
+ * dismissable. The reader arrives from a follow-up email through a SahajCloud redirect carrying
+ * `?feedback=`, and this is the whole wiring — read it, hand it to the view that renders the
+ * acknowledgement, remove it, and let the reader close it.
  *
- * The reader arrives from a follow-up email through a SahajCloud redirect carrying `?feedback=`.
- * This is the whole wiring: read it, hand it to the view that renders the acknowledgement, remove it, and let the reader close it.
- *
- * **This is not a generic `useQueryParam`, and the difference is the whole module.**
- * A generic reader would take the ROUTER's params, the one place this value never appears.
- * `?feedback=` sits on the host page's real query string. The router describes only the route the widget owns, the `?atlas=` value, or the pathname in path mode.
- * This hook also reads once and then removes the value, instead of observing it, and it carries dismissal state.
- * These are three different contracts. See `lib/shape/feedback-param.ts`.
- *
- * **This reads in a `useState` initializer, not an effect.** That choice makes a COLD load work, the ticket's last acceptance criterion.
- * The answer must be known during the very first render.
- * Otherwise the banner would appear one commit late, a flash of the page without it, and could even race the removal below.
- * A reader arriving from an email client always takes this path.
- * An in-widget navigation never carries the parameter at all, so nothing renders and nothing gets stripped.
- *
- * **This removes the parameter in an effect, so the read completes before the URL changes.**
- * Both views can be mounted at once. An event route renders its region as an ancestor in the drawer stack.
- * React runs every render before any effect, so both views see the same answer, whichever order they mount in.
- * The removal is idempotent, so the second call is a no-op, not a conflict.
- *
- * ⚠ **Dismissal is per-view, deliberately.**
- * Each view calls this hook and holds its own state.
- * So closing the acknowledgement on an event does not close it on the region drawer underneath.
- * That is correct. They are two banners on two screens, and only one of them is ever on top.
- *
- * This returns `undefined` where there is no window at all: the node test lane, and any SSR render.
- * `renderToStaticMarkup` runs initializers but no effects.
- * So a view must degrade to "no banner," instead of throwing.
+ * **This is not a generic `useQueryParam`, and the difference is the whole module.** `?feedback=`
+ * sits on the host page's real query string, where a generic reader would take the ROUTER's params,
+ * which describe only the route the widget owns. It also reads once and then removes the value
+ * rather than observing it, and it carries dismissal state (`lib/shape/feedback-param.ts`).
  */
 export function usePostEventFeedback(): PostEventFeedback {
+  // **Read in a `useState` initializer, not an effect**, so a COLD load works: the answer must be
+  // known during the very first render, or the banner arrives one commit late and could race the
+  // removal below. `undefined` where there is no window at all — the node lane, and any SSR render,
+  // where `renderToStaticMarkup` runs initializers but no effects — so a view shows no banner.
   const [answer, setAnswer] = useState<FeedbackAnswer | undefined>(() =>
     typeof window === 'undefined' ? undefined : feedbackAnswer(window.location.search),
   )
 
+  // Removed in an effect, so every read completes before the URL changes: both views can be mounted
+  // at once, an event route rendering its region as an ancestor in the drawer stack, and React runs
+  // every render before any effect, so both see the same answer whichever order they mount in. The
+  // removal is idempotent, so the second call is a no-op rather than a conflict.
   useEffect(() => {
     if (answer) clearFeedback()
   }, [answer])
 
+  // ⚠ Dismissal is per-view, deliberately: each view calls this hook and holds its own state, so
+  // closing the acknowledgement on an event does not close it on the region drawer underneath.
+  // They are two banners on two screens, and only one of them is ever on top.
   const dismiss = useCallback(() => setAnswer(undefined), [])
 
   return { answer, dismiss }

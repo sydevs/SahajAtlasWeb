@@ -1,37 +1,13 @@
 /**
- * `loader.js` — the loader behind `auto.js`, the one script a host installs (#149). `auto.js`
- * only starts this file, because it has to parse as a classic script too (`./bridge.ts`).
+ * `loader.js` — the loader behind `auto.js`, the one script a host installs (#149), which only
+ * starts this file because it has to parse as a classic script too (`src/loader/bridge.ts`). There
+ * is no `<sahaj-atlas>` element in host markup and no attribute to misspell: the loader creates it,
+ * and every parameter rides on the `auto.js` URL (`./config.ts`). The widget's eager payload is
+ * about 290 KiB gz and this is 3 KiB, so a host's LCP and INP pay only for an embed someone opens.
  *
- * ```html
- * <script type="module" src="https://atlas.example/auto.js?key=…"></script>
- * ```
- *
- * That is the entire snippet. There is no `<sahaj-atlas>` element in host markup, and no
- * attribute to misspell. The loader creates the element. Every parameter rides on the `auto.js`
- * URL (`./config.ts` explains why).
- *
- * **What this buys.** The widget's eager payload is about 290 KiB gz. Loading it on every page
- * view of every embed — including the ones nobody scrolls to — spends that budget on the host's
- * LCP and INP. Those are ranking signals for the very pages this program tries to get indexed.
- * The loader is about 3 KiB, and fetches the rest only when the widget is about to become
- * visible. So the cost stays proportional to whether anyone looks at it.
- *
- * **Three things it must never do.** It runs first, in a page this project does not own, before
- * anything of the widget's own is on screen:
- *
- * 1. **Throw.** Every DOM read here reads somebody else's document. A host may have patched
- *    `getBoundingClientRect`, frozen `history`, or be serving a `file://` document. An uncaught
- *    throw in a top-level script is the host's problem to debug, and this code's job to prevent —
- *    the same argument `Widget.tsx` already makes around its slot-measurement probe.
- *    **One exception, at the entry below:** `document.readyState`, `addEventListener` and
- *    `querySelector` run unguarded. A host that patched one into throwing has not been measured,
- *    and a `try` there costs bytes in the one graph with a budget.
- * 2. **Block.** Do no synchronous work beyond parsing a URL, and start no network request before
- *    idle.
- * 3. **Write the host's URL.** The probes below are no-ops by construction (`replaceState` to
- *    the current href, plus a parameter written and immediately removed). The widget's own
- *    routing writes the URL later, deliberately. The loader must leave the URL exactly as it
- *    found it.
+ * **Three things it must never do**, in a page this project does not own: **throw** (every DOM read
+ * reads somebody else's document — patched, frozen, or `file://`), **block** (no sync work beyond
+ * parsing a URL, no request before idle), **write the host's URL** (the probes below are no-ops).
  */
 import type { LoaderConfig } from './config'
 import type { DetectionSignals, EmbedFingerprint } from './detect'
@@ -69,16 +45,10 @@ const error = (message: string, ...detail: unknown[]) => {
 }
 
 /**
- * Does a query parameter survive this host's router?
- *
- * This code measures the answer, rather than assuming it. A host SPA that rewrites the URL on
- * boot would swallow the widget's route silently. The failure would then look like the widget
- * forgetting where it was. This function writes and removes the parameter in the same call, both
- * as `replaceState`. So the host's URL stays unchanged whichever way the answer comes out.
- *
- * ⚠ This is a *synchronous* check, and a host router that reverts asynchronously will pass it
- * anyway. That is why `boot()` runs detection on idle, rather than at mount. By then the host's
- * own router has had a turn.
+ * Does a query parameter survive this host's router? Measured, not assumed: a host SPA rewriting
+ * the URL on boot would swallow the widget's route silently, and look like the widget forgetting
+ * where it was. The write and its removal are both `replaceState`, in one call. ⚠ A SYNCHRONOUS
+ * check, which an async revert passes anyway, so `boot()` detects on idle, after the host's turn.
  */
 function probeParamPersisted(): boolean {
   try {
@@ -99,23 +69,10 @@ function probeParamPersisted(): boolean {
 }
 
 /**
- * Can this document write its own URL?
- *
- * This is a genuine no-op — `replaceState` to the href this code is already on. So it cannot
- * disturb the host or add a history entry. It feeds the embed report's `canonicalViable` value.
- * A page whose URL this code cannot write cannot carry a shareable route, so it cannot be a
- * region's canonical page.
- *
- * ⚠ **This value has more than one reader. Treating it as having only one is how a field gets
- * removed along with the report.** `urlWritable` also decides `mountDecision`'s router
- * (`lib/shape/routing.ts`) — a `false` value puts the WHOLE widget into memory routing. It also
- * rides in the readiness marker that SahajCloud's verifier reads (`lib/embed-announce.ts`,
- * #153). Change any of the three, and check the other two.
- *
- * ⚠ **This is not a sandbox detector**, though it reads like one. This repo believed it was,
- * until #161 measured it. In Chrome 151, a real `sandbox="allow-scripts"` frame has an opaque
- * origin (`localStorage` throws), and still permits `replaceState` and `pushState`. What a
- * sandbox actually blocks is `window.open`.
+ * Can this document write its own URL? A genuine no-op: `replaceState` to the href it is already
+ * on. ⚠ **This value has more than one reader** — besides the embed report's `canonicalViable` it
+ * decides `mountDecision`'s router (`lib/shape/routing.ts`), where `false` puts the WHOLE widget
+ * into memory routing, and it rides in the readiness marker (`lib/embed-announce.ts`, #153).
  */
 function probeUrlWritable(): boolean {
   try {
@@ -123,6 +80,9 @@ function probeUrlWritable(): boolean {
 
     return true
   } catch {
+    // ⚠ **Not a sandbox detector**, though it reads like one: measured in Chrome 151 (#161), a real
+    // `sandbox="allow-scripts"` frame has an opaque origin (`localStorage` throws) and still permits
+    // `replaceState` and `pushState`. What a sandbox actually blocks is `window.open`.
     return false
   }
 }
@@ -156,31 +116,20 @@ function detect(config: LoaderConfig): EmbedFingerprint {
 const CLAIMED_ATTR = 'data-sy-atlas-loaded'
 
 /**
- * The element to render into: the host's, if a platform made one, otherwise this loader's own —
- * or `null` if somebody else already has one.
- *
- * Three cases, all real. The documented install is a bare `<script>`, so normally there is no
- * element, and the loader inserts one where the script sits. **Wix creates the element itself.**
- * Its Custom Element takes a tag name and a script URL, so one already exists there. Making a
- * second would mean two widgets, and `Widget.tsx`'s one-per-page rule would refuse the second one
- * anyway.
- *
- * The third case is why the claim marker exists. Adopting *any* pre-existing element is right for
- * Wix, and wrong for a page carrying the snippet twice. There, the second loader would silently
- * adopt the first one's widget. Its own configuration would be discarded, and the page would look
- * like it had one working embed, instead of one embed and one mistake. Adopting an unclaimed
- * element, and refusing a claimed one, tells the two cases apart.
- *
- * ⚠ **This is a refusal, not a limitation this code could lift.** Two widgets on a page are
- * blocked by the URL, not by this check. Both would mount routers that write the same `?atlas=`
- * parameter, and fight over it every time either one navigated. Whatever makes multiple embeds
- * possible must answer that problem first — that is routing work, not loader work.
+ * The element to render into: the host's, if a platform made one, otherwise this loader's own — or
+ * `null` if somebody else already has one. The documented install is a bare `<script>`, so normally
+ * there is none and the loader inserts one where the script sits; **Wix creates the element
+ * itself**, so adopting an unclaimed one is right there, and `Widget.tsx` allows one per page.
  */
 function resolveElement(script: HTMLScriptElement | null): HTMLElement | null {
   const existing = document.querySelector(ELEMENT_NAME)
 
   if (existing instanceof HTMLElement) {
     if (existing.hasAttribute(CLAIMED_ATTR)) {
+      // ⚠ **A refusal, not a limitation this code could lift.** Adopting a CLAIMED element would
+      // hand the second snippet's widget to the first and discard its configuration, silently. Two
+      // widgets are blocked by the URL anyway: both routers write the same `?atlas=` and would
+      // fight over it on every navigation. Lifting this is routing work, not loader work.
       warn(
         `the embed script is on this page more than once. Only one <${ELEMENT_NAME}> runs per ` +
           'page, so this copy will not render and its settings are ignored — remove the extra ' +
@@ -250,11 +199,9 @@ function whenVisible(element: HTMLElement, run: () => void): void {
 
 /**
  * Runs `run` once, when the page is idle or at {@link IDLE_DEADLINE_MS}, whichever comes first.
- *
- * **The deadline timer runs on both paths**, because the failure this guards is a host that
- * patched `requestIdleCallback` into something that throws or never calls back — consent managers
- * and performance shims do. Either would otherwise leave an empty slot and nothing in the console.
- * `lib/embed-announce.ts` guards the same case; this is a copy, not an import (`./literals.ts`).
+ * **The deadline timer runs on both paths**, because the failure this guards is a host that patched
+ * `requestIdleCallback` into something that throws or never calls back — consent managers and
+ * performance shims do. `lib/embed-announce.ts` guards the same case, as a copy (`./literals.ts`).
  */
 function whenIdle(run: () => void): void {
   let ran = false
@@ -295,18 +242,10 @@ function start(script: HTMLScriptElement | null): void {
 
   if (!element) return
 
-  // A route on the PAGE's URL means a visitor followed a link, and the route is why they
-  // clicked. So waiting for them to scroll to the embed is wrong on its own terms, before
-  // auto-open even enters into it. It also removes a hazard: a lazily-mounted widget can mount
-  // MID-SCROLL, where auto-opening would slam a modal over the page and lock its scroll.
-  // Eager-loading the deep link removes that situation, rather than detecting it. A route from
-  // the SCRIPT url is the host's default view, and stays lazy.
-  //
-  // ⚠ **Eager only into a box that is on the page.** An element inside a closed tab or accordion
-  // has no box at all, and the widget measures what it renders in — its content column, the
-  // host's header. Measured while hidden, a deep link once took the whole viewport and painted
-  // over the host's page when the tab opened. So a deep link into a hidden element waits for it
-  // to be shown, as a lazy one does.
+  // A route on the PAGE's URL means a visitor followed a link, and the route is why they clicked,
+  // so waiting for them to scroll to the embed is wrong on its own terms. It also removes a hazard:
+  // a lazily-mounted widget can mount MID-SCROLL, where auto-opening would slam a modal over the
+  // page and lock its scroll. A route from the SCRIPT url is the host's default, and stays lazy.
   const mount = () => {
     // Started beside the widget's own import, and waited for before it boots, so the location
     // is there at the first render and nothing reorders after it. A failed import, or one slower
@@ -323,16 +262,10 @@ function start(script: HTMLScriptElement | null): void {
     // widget out of the loader's graph, and `pnpm size` asserts the two closures stay disjoint.
     void Promise.all([import('../Widget'), geo])
       .then(([{ boot }, location]) => {
-        // Detection runs on idle, not here. `paramPersisted` is only meaningful once the host's
-        // own router has had a turn. A host SPA that rewrites the URL during boot would
-        // otherwise get measured mid-flight.
-        //
-        // **The observation goes over as it is.** The loader used to compose a
-        // report here too — the observation joined to the page's URL. That meant capturing the
-        // URL at this moment, and carrying it on the boot singleton until the widget mounted
-        // and sent it. The mount is now read by the send site itself (`lib/mount.ts`), so the
-        // loader has no business with the host's URL at all. There is one observation now, not
-        // two copies.
+        // Detection runs on idle, not here: `paramPersisted` is only meaningful once the host's own
+        // router has had a turn, and a host SPA that rewrites the URL during boot would otherwise
+        // get measured mid-flight. **The observation goes over as it is** — the mount is read by the
+        // send site itself (`lib/mount.ts`), so the loader has no business with the host's URL.
         whenIdle(() => boot(config, detect(config), location))
       })
       // A blocked or 404'd chunk is the one failure here a host can act on, and unhandled it is
@@ -347,6 +280,10 @@ function start(script: HTMLScriptElement | null): void {
       })
   }
 
+  // ⚠ **Eager only into a box that is on the page.** An element inside a closed tab or accordion has
+  // no box at all, and the widget measures what it renders in — its content column, the host's
+  // header. Measured while hidden, a deep link once took the whole viewport and painted over the
+  // host's page when the tab opened, so a deep link into a hidden element waits, as a lazy one does.
   if (config.routeFromPage && element.getClientRects().length > 0) {
     mount()
   } else {
@@ -354,9 +291,10 @@ function start(script: HTMLScriptElement | null): void {
   }
 }
 
-// The host's `auto.js` tag, not this file's own: it carries every parameter, and it marks where
-// the widget goes. This file always runs as a module, which has no `document.currentScript`, so
-// the tag is found by the one filename every host installs.
+// The host's `auto.js` tag, not this file's own: it carries every parameter and marks where the
+// widget goes. A module has no `document.currentScript`, so the tag is found by the one filename
+// every host installs. This `querySelector`, and the `readyState`/`addEventListener` below, run
+// unguarded — a `try` there costs bytes in the one graph with a budget, for an unmeasured case.
 const run = () => start(document.querySelector<HTMLScriptElement>('script[src*="auto.js"]'))
 
 // ⚠ **The document may still be parsing.** Since #409 `auto.js` is a classic script, so a tag in

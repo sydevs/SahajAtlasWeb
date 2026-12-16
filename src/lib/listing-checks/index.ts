@@ -11,11 +11,9 @@ import { loadScanLibraries } from './libraries'
 
 /**
  * The add-a-class and correction flow's checks, as one black box: what stops a step, what a
- * free-text field holds that belongs elsewhere, and what in a schedule is rarely meant.
- *
- * Only this module is imported by the flow, and only for its types and `loadListingChecks`. The
- * checks themselves — the rules, the patterns, chrono-node and linkify-it — load as their own
- * chunks the first time the flow opens, so a visitor who never opens it never fetches them.
+ * free-text field holds that belongs elsewhere, and what in a schedule is rarely meant. The flow
+ * imports only this module, so the rules, the patterns, chrono-node and linkify-it load as their
+ * own chunks the first time it opens — a visitor who never opens it never fetches them.
  */
 
 export type { Issue as ListingIssue, TextField } from './detect'

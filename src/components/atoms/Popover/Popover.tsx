@@ -91,20 +91,12 @@ function toPlacement(side: PopoverSide, align: PopoverAlign): Placement {
 }
 
 /**
- * A generic popover, with viewport-aware placement, keyboard accessibility, and click-outside or
- * Escape dismissal.
+ * A generic popover, with viewport-aware placement, keyboard accessibility and click-outside or
+ * Escape dismissal. Floating UI positions it: it opens on `side`, **flips** where there is no
+ * room, **shifts** to stay on screen, and portals out of any clipping ancestor.
  *
- * Floating UI handles positioning. The panel opens on `side`. It
- * automatically **flips** to the opposite side when there is no room, and
- * **shifts** along the cross-axis to stay on screen. The panel renders in a
- * portal, so an ancestor's `overflow` or `@container` or transform context,
- * such as the map, never clips it. Panel chrome uses the Radix semantic
- * tokens, so it follows light and dark mode and the accent theme.
- *
- * This is a **popover shell**, not a menu. It frames arbitrary content and
- * takes its ARIA role from `role`. Menus render the `Menu` atom, which publishes
- * Radix's dropdown parts and so brings roving focus and typeahead — which this
- * shell deliberately does not.
+ * This is a **popover shell**, not a menu: it frames arbitrary content and takes its ARIA role
+ * from `role`. A menu takes the `Menu` atom, whose Radix parts bring roving focus and typeahead.
  *
  * @example
  * <Popover aria-label={t('filters.chrome.title')} role="dialog" trigger={<FilterButton />}>

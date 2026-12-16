@@ -30,7 +30,9 @@ paths:
 - **Apply the razor to every comment you keep, not only to the ones you cut.** "Carries a real
   *why*" and "is worded minimally" are separate judgements. A genuine *why* can still be three times
   too long. Cut the mechanism the code already shows, the consequence of the consequence, and the
-  justification of the justification. A five-line block rarely survives intact.
+  justification of the justification.
+- **A block is at most 4 lines, or 8 on a file header or an export's doc.** Split a longer *why*
+  beside the lines it governs, or put it in a maintained doc.
 - **A one-line summary on a public function or endpoint is fine.** Restating a single clear line
   never is.
 - **Never delete a tool directive, a `⚠` line, a cross-repo sync pointer, a `#NNN` breadcrumb, or
@@ -53,7 +55,8 @@ not clear-cut.
 - **`jsx-sort-props` autofix moves props and leaves comments where they sat.** In #161 it swapped a
   note for `measureAgainst` onto `handleOnly`, and lint stayed green. Insert a new prop in its
   alphabetical position by hand. Never edit a comment inside a JSX opening element. Re-read the
-  block after `--fix`.
+  block after `--fix`. **The line cap cannot reach such a comment** — leave it over the cap rather
+  than move it, and say so where the cap is being enforced.
 - **`src/lib/brand.test.ts` reads raw file text**, comments included, and fails if a visitor-facing
   brand name appears in any file on its `COPY_FILES` list (#156). It fired once on a comment
   reflowed onto one line. The hyphenated form is safe. The spaced form is not.

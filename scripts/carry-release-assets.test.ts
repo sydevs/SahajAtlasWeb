@@ -359,11 +359,10 @@ describe('carryReleaseAssets', () => {
   })
 })
 
-// `public/_headers` is inert text until Cloudflare reads it out of a build output, and the
-// pairing with this script is what nothing else holds: the manifest's whole job is to be read
-// fresh off the deploy by the NEXT build, and the platform default measured on this host is
-// `max-age=14400` (#148). A rename that moved the file and not the rule would leave a release
-// carrying a set up to four hours stale, and only the post-deploy lane could see it.
+// `public/_headers` is inert text until Cloudflare reads it out of a build output, and this
+// pairing is what nothing else holds: the manifest's whole job is to be read fresh off the deploy
+// by the NEXT build, and this host's measured platform default is `max-age=14400` (#148). A rename
+// moving the file and not the rule leaves a release four hours stale, seen only after a deploy.
 describe('the rule public/_headers must carry for it', () => {
   const block = new RegExp(
     `^/${MANIFEST_FILE.replace(/\./g, '\\.')}\\n((?:[ \\t]+\\S+:.*\\n)+)`,

@@ -4,9 +4,8 @@ import { API_BASE_URL, interceptFetch } from '@/config/api/client'
  * The populate transport every preview arm sits on (issue #40).
  *
  * `useLivePreview` gives an arm one seam — the request handler it calls per accepted message —
- * and that seam is both the document filter and the network boundary. It lives here rather than
- * beside any one arm because the filter below is what keeps two arms from ever rendering each
- * other's document.
+ * and that seam is both the document filter and the network boundary. It is shared rather than
+ * per-arm because the filter below is what keeps two arms from rendering each other's document.
  */
 
 // The CMS admin posts live edits from the SahajCloud origin, and `isLivePreviewEvent` compares
@@ -47,26 +46,23 @@ export function namesPreviewedDoc(
  * unsaved form state through Payload's populate endpoint — a GET behind a method override — so
  * relations and computed fields like `upcomingDates` resolve server-side, without saving.
  *
- * It goes through `interceptFetch`, so the API key, the live-preview token header and
- * `draft=true` attach in the one place every other SahajCloud request gets them. Payload's own
- * default handler is what this replaces: it sends `credentials: 'include'` for an admin cookie,
- * which a cross-origin widget has none of.
- *
  * ⚠ **It must never reject, and must always resolve JSON.** `mergeData` is
  * `requestHandler(…).then((res) => res.json())` with no catch and no status check, so a
  * rejection silently takes the subscription's callback with it, and an `{errors:[…]}` body
- * becomes the document the library caches and merges the next edit onto. Every refusal
- * therefore answers with the seed: `{ id }` alone fails the schema parse at the call site, so
- * the last good document stays on screen while the next message still populates under the
- * right id.
+ * becomes the document the library caches and merges the next edit onto.
  */
 export function populateHandler(collection: 'events' | 'regions', id?: number) {
+  // `{ id }` alone fails the schema parse at the call site, so a refusal leaves the last good
+  // document on screen while the next message still populates under the right id.
   const seed = () => jsonResponse({ id })
 
   return async ({ data, endpoint }: PopulateRequest): Promise<Response> => {
     if (!namesPreviewedDoc(endpoint, collection, id)) return seed()
 
     try {
+      // The API key, the live-preview token header and `draft=true` attach here, in the one
+      // place every other SahajCloud request gets them. Payload's own default handler instead
+      // sends `credentials: 'include'` for an admin cookie, which a cross-origin widget lacks.
       const response = await interceptFetch(`${API_BASE_URL}/${endpoint}`, {
         method: 'POST',
         headers: {

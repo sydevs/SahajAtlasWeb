@@ -5,14 +5,10 @@ import { FallbackActions } from './FallbackActions'
 import { OnwardLink } from './FallbackPanel'
 import { ERROR_POLICY, visibleActions } from './policy'
 
-// This mocks the i18n boundary (react-i18next), so the SSR markup asserts
-// on real copy, including the Ruby-style %{country} interpolation, without
-// booting i18next. This is the node lane, with no jsdom (see docs/testing.md).
-//
-// `initReactI18next` must be stubbed alongside `useTranslation`. These
-// components reach the recovery-offer hook's module graph, which pulls in
-// `@/config/api`, then `@/config/i18n`. That module calls
-// `.use(initReactI18next)` at import time.
+// Mocks the i18n boundary, so the SSR markup asserts on real copy — the Ruby-style %{country}
+// interpolation included — without booting i18next (`docs/testing.md`). `initReactI18next` must be
+// stubbed alongside `useTranslation`: these components reach the recovery-offer hook's module
+// graph, which pulls in `@/config/api`, then `@/config/i18n`, which calls `.use()` at import time.
 vi.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: () => {} },
   useTranslation: () => ({
@@ -27,16 +23,10 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 
-// `OnwardLink` is where every recovery rung renders. So the safety
-// properties that used to live on `CountrySiteOffer` are pinned here
-// instead. The country site is the one destination outside the widget,
-// and it must stay a safe new-tab link.
-//
-// Nothing here needs a Router, because this rung is EXTERNAL. The `Link`
-// atom renders a plain <a> for it. An in-widget rung takes the
-// react-router branch instead. That branch is the whole point of the
-// atom, since a bare <a href="/gb"> would navigate the host page away, and
-// the browser covers it, not here.
+// `OnwardLink` is where every recovery rung renders, and the country site is the one destination
+// outside the widget, so it must stay a safe new-tab link. Nothing here needs a Router, because
+// this rung is EXTERNAL and the `Link` atom renders a plain <a> for it; an in-widget rung takes
+// the react-router branch, which the browser lane covers rather than this spec.
 describe('OnwardLink — the country-site rung', () => {
   const html = renderToStaticMarkup(
     <OnwardLink

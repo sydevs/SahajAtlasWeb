@@ -8,12 +8,9 @@ import { isDate } from './iso'
 
 /**
  * The event-filter model, shared by the SearchFilters panel, the URL filter codec
- * (`filtersToParams`/`filtersFromParams`), the events list, and the map.
- * `matchesFilters` is the single predicate both the list and the map apply, so a
- * filtered list and the filtered pins/clusters always agree.
- *
- * All fields have a "no restriction" default (`DEFAULT_FILTERS`). With every field
- * at its default, `matchesFilters` passes every event.
+ * (`filtersToParams`/`filtersFromParams`), the events list and the map. `matchesFilters` is the
+ * single predicate both the list and the map apply, so a filtered list and the filtered
+ * pins/clusters always agree. Every field has a "no restriction" default (`DEFAULT_FILTERS`).
  */
 
 /** The event format filter — `any`, or one of the `eventType` values. */
@@ -264,29 +261,15 @@ const localOccurrences = (event: FilterableEvent): DateTime[] => {
 }
 
 /**
- * Does an event pass the given filters? This is pure and timezone-correct:
+ * Does an event pass the given filters? Pure and timezone-correct.
  *
- * - **Day, time, and date range are evaluated together, per occurrence.** An
- *   event matches only if some `schedule.upcomingDates` occurrence falls on a
- *   selected weekday *and* starts within the time range *and* lands in the
- *   date window. A Monday-morning occurrence and a Wednesday-evening
- *   occurrence do not combine to satisfy "Wednesday morning". A Jul-20
- *   occurrence and a Jul-27 occurrence do not combine to satisfy a single-day
- *   range either.
- * - The date range floors at `today` (the passed-in day, or the viewer's day
- *   otherwise). No upcoming occurrence predates today, so an open-ended
- *   "until Y" cannot surface a stale or timezone-shifted past occurrence. A
- *   set start is already clamped to at or after today by the codec.
- * - Each occurrence is read in the **event's own frame** via `eventTimeZone`:
- *   the viewer's zone for online events, and UTC when `firstDate_tz` is null.
- *   This is the same fallback the display path uses, so a null-tz occurrence
- *   is read as UTC wall-clock here too.
- * - When a day, time, or date filter is active, an event with no
- *   `upcomingDates` is excluded (its occurrences cannot be verified).
- * - The region cut (selected region plus descendants) is applied via the
- *   optional `matchesRegion` resolver. This keeps region the single predicate
- *   the list, map, and filter count share, instead of a separate pass that
- *   could drift.
+ * - The date range floors at `today` (the passed-in day, else the viewer's). No upcoming
+ *   occurrence predates today, so an open-ended "until Y" cannot surface a stale or
+ *   timezone-shifted past one; a set start is already clamped to at-or-after today by the codec.
+ * - Each occurrence is read in the **event's own frame** via `eventTimeZone` — the viewer's zone
+ *   for online events, UTC when `firstDate_tz` is null — the same fallback the display path uses.
+ * - The region cut (selected region plus descendants) goes through the optional `matchesRegion`
+ *   resolver, so region stays the one predicate the list, map and filter counts share.
  */
 export function matchesFilters(
   event: FilterableEvent,
@@ -333,11 +316,10 @@ export function matchesFilters(
     const floor = dateFloor(filters, today)
     const cut = timeless ? { ...filters, timeOfDay: [] } : filters
 
-    // An event matches when SOME occurrence satisfies day, time, and date
-    // together — the Monday-morning and Wednesday-evening occurrences do not
-    // combine. The calendar reuses `occurrenceMatchesFilters` per occurrence
-    // to keep only the matching ones.
-    // No occurrence data means a day/time/date match cannot be verified, so it fails.
+    // An event matches when SOME occurrence satisfies day, time and date together — the
+    // Monday-morning and Wednesday-evening occurrences do not combine. No occurrence data means
+    // such a match cannot be verified, so it fails. The calendar reuses
+    // `occurrenceMatchesFilters` per occurrence to keep only the matching ones.
     const matches = localOccurrences(event).some((local) =>
       occurrenceMatchesFilters(local, cut, floor),
     )
@@ -427,11 +409,10 @@ const parsePeriods = (value: string | null): TimePeriod[] =>
     : []
 
 /**
- * Decodes the `dates` param (`start,end`, either side blank for an open bound)
- * into a `DateRange`. This is defensive like `parsePeriods`/`parseDays`. Each
- * side must be a strict `yyyy-MM-dd`. Each side is also clamped into
- * `[today, today + DATE_WINDOW_MONTHS]`, and a reversed range collapses to no
- * restriction. So a hand-crafted URL cannot escape the window.
+ * Decodes the `dates` param (`start,end`, either side blank for an open bound) into a `DateRange`,
+ * defensively like `parsePeriods`/`parseDays`: each side must be a strict `yyyy-MM-dd` and is
+ * clamped into `[today, today + DATE_WINDOW_MONTHS]`, and a reversed range collapses to no
+ * restriction — so a hand-crafted URL cannot escape the window.
  */
 const parseDates = (value: string | null): DateRange => {
   if (!value) return { start: null, end: null }

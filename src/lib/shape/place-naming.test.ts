@@ -2,15 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import { readSource, readSourceWithoutComments, sourceFiles } from '@/test-support/source-tree'
 
-// The closed-list half of the place-naming family (#572). `country.test.ts` holds what
-// `placeName` and `slugPlaceName` ANSWER; this holds who may ask.
-//
+// The closed-list half of the place-naming family (#572). `country.test.ts` holds what `placeName`
+// and `slugPlaceName` ANSWER; this holds who may ask. DESIGN_SYSTEM.md § Derived display strings
+// points here as the authority on the lists.
+
 // Five surfaces resolved a place's name for themselves before #565, and four more before this —
-// each reading one rung of the ladder and stopping, so a country read "United Kingdom" on its
-// own page, SahajCloud's own name in the calendar's title, and "gb" in a filter chip. Nothing
-// failed, in any lane, for either round. These three lists are what fails now.
-//
-// DESIGN_SYSTEM.md § Derived display strings points here as the authority on the lists.
+// each reading one rung of the ladder and stopping, so a country read "United Kingdom" on its own
+// page, SahajCloud's own name in the calendar's title, and "gb" in a filter chip. Nothing failed,
+// in any lane, for either round: these three lists are what fails now.
 
 // `mocks/` builds the demo atlas rather than rendering it, so it names no place for a visitor.
 const sources = sourceFiles({ includeDeclarations: false, includeGeneratedTypes: false }).filter(
@@ -23,28 +22,20 @@ const sources = sourceFiles({ includeDeclarations: false, includeGeneratedTypes:
  */
 const SLUG_SURFACES = ['components/molecules/ActiveFilterChips/ActiveFilterChips.tsx'] as const
 
-/**
- * Every module that resolves a region slug against the tree. An entry beyond these is a new
- * surface naming a place for itself — the defect this list refuses.
- *
- * Reads that produce a NAME, and must go through the rule:
- * - `hooks/use-place-name.ts` — the naming layer, which hands the node to `slugPlaceName`.
- * - `hooks/use-recovery-offer.ts`, `views/fallbacks.tsx` and `views/CalendarView/CalendarView.tsx`
- *   — each needs the node for more than its name (a route; `ownSubtitle` and the level), so none
- *   can read a name-only hook. The first two read the tree cache-only, since they render on the
- *   failures a second read would amplify.
- * - `views/nav.tsx` — feeds `NavNaming.regionNode`, which `slugPlaceName` reads through Back.
- * - `hooks/use-add-class-link.ts` — the way into the add-a-class flow names the town a venue
- *   stands in, so it needs the node's level and parent, then hands that node to `slugPlaceName`.
- *
- * Reads that produce no name at all — the tree's own mechanics:
- * - `lib/shape/country.ts` — `countryHasPrograms`, a subtree membership test.
- * - `lib/shape/hierarchy.ts` — the index itself, and `ancestorSlugs`.
- * - `lib/shape/filters.ts` — `buildRegionMatcher`, which maps a slug to its subtree's ids.
- * - `config/api/fetch.ts` — resolves the node a view-model is built from.
- * - `components/organisms/EventsList/DynamicEventsList.tsx` — the region filter's id, which each
- *   result row leaves out of its place line with the regions above it.
- */
+// Every module that resolves a region slug against the tree; an entry beyond these is a new
+// surface naming a place for itself. Reads that produce a NAME must go through the rule:
+// `hooks/use-place-name.ts` is the naming layer and hands the node to `slugPlaceName`,
+// `views/nav.tsx` feeds `NavNaming.regionNode`, and `use-add-class-link.ts` needs a venue's town.
+
+// `hooks/use-recovery-offer.ts`, `views/fallbacks.tsx` and `views/CalendarView/CalendarView.tsx`
+// each need the node for more than its name (a route; `ownSubtitle` and the level), so none can
+// read a name-only hook. The first two read the tree cache-only, since they render on the failures
+// a second read would amplify.
+
+// Reads that produce no name at all — the tree's own mechanics: `lib/shape/country.ts`'s
+// `countryHasPrograms` subtree test, `lib/shape/hierarchy.ts`'s index and `ancestorSlugs`,
+// `lib/shape/filters.ts`'s `buildRegionMatcher` (slug to subtree ids), `config/api/fetch.ts`'s
+// view-model node, and `DynamicEventsList.tsx`'s region-filter id.
 const TREE_LOOKUPS = [
   'components/organisms/EventsList/DynamicEventsList.tsx',
   'config/api/fetch.ts',

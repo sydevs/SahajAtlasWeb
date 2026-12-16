@@ -3,12 +3,9 @@ import { describe, expect, test } from 'vitest'
 import { fetchPreviewSettled, skipWithoutPreview } from './_helpers/preview'
 
 // Does the deployed app Worker serve `/geo.js`, the visitor's approximate location, as a module a
-// host page can import? A deploy-time fact: the unit lane holds the Worker's code, but only a
-// deploy shows `run_worker_first` routing, `request.cf` on the platform, and the headers
-// `public/_headers` cannot set on a script-built response.
-//
-// The runner's own location is whatever Cloudflare reads off it, so this asserts the module's
-// shape, not where it places the runner.
+// host page can import? Only a deploy shows `run_worker_first` routing, `request.cf` on the
+// platform, and the headers `public/_headers` cannot set on a script-built response. The runner's
+// own location is whatever Cloudflare reads off it, so this asserts shape, not placement.
 
 describe('the visitor’s approximate location', () => {
   test.skipIf(skipWithoutPreview)(

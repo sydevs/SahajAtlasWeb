@@ -51,13 +51,10 @@ type FieldTarget =
   | { as: 'fieldset'; name: string; htmlFor?: never }
 
 /**
- * Every form field is needed unless it says otherwise, so a needed field carries no marker and
- * its control is `aria-required`, while one that may be left empty says "(optional)" after its
- * label. ⚠ Whichever it says, the form's own validation must agree: a field without `optional`
- * that may be sent empty, or one with it that refuses empty, tells the viewer something false.
- *
- * A filter's question narrows a search rather than asking for an answer, so it is `filter`:
- * never marked and never required.
+ * Every form field is needed unless it says otherwise: a needed field carries no marker and its
+ * control is `aria-required`, one that may be left empty says "(optional)". ⚠ The form's own
+ * validation must agree — a field without `optional` that may be sent empty, or one with it that
+ * refuses empty, tells the viewer something false. A filter's question is `filter`: never either.
  */
 type FieldNeed = { optional?: boolean; filter?: never } | { filter: true; optional?: never }
 
@@ -73,18 +70,10 @@ export type FormFieldProps = FieldTarget &
     warning?: ReactNode
     error?: ReactNode
     /**
-     * Whether the error announces itself when it appears (`role="alert"`).
-     * This is on by default, because the failure this exists to prevent is
-     * silence.
-     *
-     * Turn it OFF for a form that validates as the viewer types. A live
-     * region speaks on mutation. So under `mode: 'onChange'`, the first
-     * character of an email address summons an assertive "Enter a valid
-     * email address" over whatever the reader was doing, an interruption
-     * that reports nothing but a half-typed field. Such a form needs no
-     * announcement anyway, if it gates its submit on validity, because it
-     * has no failed submit to announce (`ReportIssueForm` is exactly that
-     * shape).
+     * Whether the error announces itself when it appears (`role="alert"`). On by default, because
+     * the failure this exists to prevent is silence. Turn it OFF for a form that validates as the
+     * viewer types: a live region speaks on mutation, so under `mode: 'onChange'` the first
+     * character of an email address interrupts the reader to report a half-typed field.
      */
     announceError?: boolean
     /**
@@ -101,13 +90,9 @@ export type FormFieldProps = FieldTarget &
   }
 
 /**
- * Label, control, and help or error: the shared shell for every form in the app — the
- * registration form, the report-issue form and adding or correcting a class. It exists as a
- * molecule, instead of a copy per form, so the optional marker, the help-or-error precedence,
- * and above all the `aria-describedby` id convention are defined once.
- *
- * A single control is labelled by a `<label>`; a group (`as="fieldset"`) by a `<legend>`. Pass
- * the control as a function to receive its wiring:
+ * Label, control, and help or error: the shared shell for every form, a molecule rather than a copy
+ * per form so the optional marker, the help-or-error precedence and above all the
+ * `aria-describedby` id convention are defined once. `as="fieldset"` names a group by its legend.
  *
  * ```tsx
  * <FormField error={error} help={help} htmlFor="email" label="Email">
@@ -219,28 +204,10 @@ export function FormField({
           </label>
         ))}
       {typeof children === 'function' ? children(control) : children}
-      {/* Two jobs sit here, and they are not the same one (issue #102).
-
-          `id` is the aria-describedby target. So the error announces WITH the
-          field, instead of being a red border and a floating sentence a screen
-          reader never connects to it. That only ever covers the field a reader
-          is standing on.
-
-          `role="alert"` covers the rest: the fields further down that also
-          failed, that nobody is focused on, and that a viewer therefore has no
-          way of learning about. Without it, a failed submit is silent for
-          everything except wherever focus happens to land. That is WCAG 4.1.3,
-          and the reason the default is on.
-
-          What keeps it from becoming a per-keystroke chatterbox is WHEN this
-          element exists, not a debounce. It mounts only while `error` is set.
-          Under react-hook-form's default `mode: 'onSubmit'`, the first time that
-          happens is a submit. Re-validation afterwards runs per-change, but a
-          live region speaks on MUTATION. The same sentence in the same node is
-          not a mutation, so typing stays silent until the message genuinely
-          becomes a different sentence, which is worth hearing. Fixing the field
-          unmounts it, which is silent too. A form that validates from the first
-          keystroke breaks that property, and opts out above. */}
+      {/* Two jobs, and not the same one (issue #102). `id` is the aria-describedby target, so
+          the error announces WITH the field a reader is standing on; `role="alert"` covers the
+          rest, the fields further down that also failed (WCAG 4.1.3). It is no chatterbox
+          because it mounts only while `error` is set, and a live region speaks on MUTATION. */}
       {error && (
         <span
           className="text-xs text-danger-11"

@@ -1,16 +1,11 @@
 /**
  * Reporting helpers shared by the CI gate scripts (`check-bundle-size.mjs`,
- * `assert-preview-host.mjs`).
+ * `assert-preview-host.mjs`), so their failure output cannot drift. An early draft copied the code
+ * instead, and one gate raised an annotation while the size gate wrote only to stderr, where its
+ * failure stayed hidden until someone opened the log.
  *
- * Every gate writes the same two kinds of output. This keeps them
- * consistent when they report a failure. An early draft copied this code
- * instead of sharing it, and two gates drifted apart: one raised an
- * annotation on failure, while the size gate only wrote to stderr. A
- * reader could see one failure on the run itself, but the size failure
- * stayed hidden until someone opened the log.
- *
- * The underscore prefix marks this file as a helper, not a runnable
- * script. `tests/smoke/_helpers/` uses the same convention.
+ * The underscore prefix marks this file as a helper, not a runnable script, as
+ * `tests/smoke/_helpers/` does.
  */
 
 import { appendFileSync } from 'node:fs'

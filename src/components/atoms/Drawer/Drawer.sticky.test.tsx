@@ -4,18 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { DrawerBody, DrawerFooter, DrawerSlotsProvider } from './Drawer'
 
 /**
- * What a `sticky` footer and the body it covers agree on (#320). `DrawerFooter`'s own
- * docblock carries why each value is what it is.
- *
- * ⚠ The measured half — that the footer's height reaches the body, and that the bar's
- * bottom edge is the viewport bottom — needs a browser. jsdom has no `ResizeObserver`
- * and reports every rect as zero, so these assert the two seams that carry the numbers.
- *
- * ⚠ **A harness that composes `DrawerFooter` straight under `DrawerContent` cannot see
- * the defect this fixes**, and one did: the bar measured flush there while the app put
- * it 25px high, because the app's crossfade layers (#312) sit in between and `absolute`
- * took one of them as its containing block. Hence the `fixed` assertion below, and hence
- * measuring a deployed preview rather than an isolated story.
+ * What a `sticky` footer and the body it covers agree on (#320); `DrawerFooter`'s own docblock
+ * carries why each value is what it is. ⚠ The measured half — the footer's height reaching the
+ * body, the bar's bottom edge being the viewport bottom — needs a browser, since jsdom has no
+ * `ResizeObserver` and reports every rect as zero. These assert the two seams that carry it.
  */
 const render = (children: React.ReactNode) =>
   renderToStaticMarkup(
@@ -36,8 +28,10 @@ describe('DrawerFooter — sticky', () => {
     expect(footer(true)).toContain('bottom-[var(--sy-sheet-top,0px)]')
   })
 
-  // The offset cancels vaul's translate only when measured from the sheet's own box.
-  // `absolute` takes a crossfade layer instead, which is the sheet's content box.
+  // The offset cancels vaul's translate only when measured from the sheet's own box; `absolute`
+  // takes a crossfade layer instead. ⚠ A harness composing `DrawerFooter` straight under
+  // `DrawerContent` cannot see that defect: the bar measured flush there while the app put it
+  // 25px high, with #312's crossfade layers in between. Hence a deployed preview, not a story.
   it('resolves against the sheet, not the nearest positioned ancestor', () => {
     const markup = footer(true)
 

@@ -17,13 +17,8 @@ import {
  * A react-router `History` that keeps the widget's route in a query parameter on the host page
  * (#154).
  *
- * This is written by hand, instead of adapted from `createBrowserHistory`, because three of its
- * behaviours are wrong for an embed. Each is called out below: where the location is read from,
- * what `createHref` returns, and what happens to the host's own `history.state`.
- *
- * `Router` plus this object is what `unstable_HistoryRouter` does in fifteen lines.
- * `src/router.tsx` copies those, instead of importing an `unstable_` export, so nothing here
- * depends on a name react-router has reserved the right to change.
+ * `Router` plus this object is what `unstable_HistoryRouter` does; `src/router.tsx` copies those
+ * fifteen lines rather than import an `unstable_` export react-router may rename.
  */
 
 /**
@@ -59,21 +54,18 @@ type AtlasState = { usr?: unknown; key: string; idx: number }
 /**
  * Mints an entry key.
  *
- * ⚠ **This is not decorative.** `Router` defaults `location.key` to the literal `"default"`, so a
- * history that does not mint one gives every entry the same key. `rememberCamera(location.key)`
- * (`config/store.ts`) then collapses an entire session's camera snapshots into a single bucket.
- * Back-navigation would restore the wrong viewport, and every test would stay green, because
- * nothing else in the app reads `key`.
+ * ⚠ **Not decorative.** `Router` defaults `location.key` to `"default"`, so without this every
+ * entry shares a key and `rememberCamera(location.key)` (`config/store.ts`) collapses a session's
+ * camera snapshots into one bucket — Back restores the wrong viewport, with every test green.
  */
 const mintKey = () => Math.random().toString(36).slice(2, 10)
 
 /**
  * Split a widget route (`/search?center=1,2`) into the Location fields react-router wants.
  *
- * Every route entering the history passes here — the boot read, each push and replace, and a
- * popstate — so the legacy `?view=week` is rewritten to `/calendar/week` in one place. The old
- * shape therefore never reaches a reader, including the boot panel, which is what keeps it from
- * drawing the Month for an address that means the Week (#576).
+ * Every route entering the history passes here — boot, push, replace and popstate — so the legacy
+ * `?view=week` becomes `/calendar/week` in one place and never reaches a reader, which is what
+ * keeps the boot panel from drawing the Month for an address that means the Week (#576).
  */
 function toLocation(route: string, state: AtlasState): Location {
   const { pathname = '/', search = '', hash = '' } = parsePath(canonicalCalendarRoute(route))
@@ -130,21 +122,18 @@ export type QueryHistoryOptions = {
   /**
    * Where to start when the page's URL names no route and no home view stands in for one.
    *
-   * This is read on **every** location read, not just the first, and that is deliberate. Pressing
-   * Back to an entry the host made, or that predates any widget navigation, lands on a URL with no
-   * parameter. The right answer there is the route the widget booted at, not the root, which the
-   * visitor never chose. An entry the widget wrote is different: with no home view it writes
-   * the world list as the bare page, so there the bare page IS the root.
+   * Read on **every** location read: Back to an entry the host made carries no parameter, and the
+   * right answer there is the boot route, not the root the visitor never chose. An entry the widget
+   * wrote spells the world list as the bare page, so there the bare page IS the root.
    */
   initialPath: string
   /** The home view (H), from `homeRouteFor`. The URL never spells it out. */
   home?: string
   /**
-   * Whether `home` is final. It is where the script's `home` outranks any region, and
-   * where the client record is already in hand (path mode). It is not where the record is still to
-   * come, in query mode with no default: the home region may yet turn `/world` into the world list
-   * beside a home view, so no URL is replaced until `adoptHome` has the answer. Defaults
-   * to true.
+   * Whether `home` is final: where the script's `home` outranks any region, or the client record is
+   * already in hand (path mode). Not where the record is still to come, in query mode with no
+   * default — the home region may yet turn `/world` into the world list beside a home view, so no
+   * URL is replaced until `adoptHome` has the answer. Defaults to true.
    */
   settled?: boolean
   /** Where the route lives. Defaults to the query parameter. */
@@ -163,10 +152,9 @@ export function createQueryHistory({
 
   // Moves the boot route into the URL's current shape and drops an old `#!/…` link.
   //
-  // ⚠ The widget keeps the host's fragment on every write, so a `#!` left in place would outrank
-  // a URL with no route of its own on every reload. In path mode this must also land before the
-  // first read below, which takes the route from the pathname. A `#!/` fragment was only ever
-  // this widget's, so it is ours to remove.
+  // ⚠ The widget keeps the host's fragment on every write, so a `#!` left in place would outrank a
+  // URL with no route of its own on every reload. In path mode it must land before the first read
+  // below. A `#!/` fragment was only ever this widget's, so it is ours to remove.
   if (LEGACY_FRAGMENT.test(win.location.hash)) {
     try {
       const url = new URL(shape.href(win, initialPath, home))
@@ -196,10 +184,8 @@ export function createQueryHistory({
    * **The host's own `history.state` is preserved, not replaced.**
    *
    * `createBrowserHistory` writes `{usr, key, idx}` as the *entire* state, discarding whatever the
-   * host put there. On somebody else's page, that is not ours to do. On a `replace` we are
-   * overwriting an entry the host created, and on a `push` we are adding one inside their stack
-   * that their own router may later pop into. Namespacing under one key, and spreading the rest,
-   * is the same courtesy the widget's old fragment writer extended to the fragment.
+   * host put there. On a `replace` we are overwriting an entry the host created, and on a `push`
+   * adding one inside their stack that their own router may later pop into.
    */
   function writeState(next: AtlasState) {
     const host = (win.history.state as Record<string, unknown> | null) ?? {}
@@ -303,10 +289,9 @@ export function createQueryHistory({
       home = next
       settled = true
 
-      // Only a visitor who has not moved has a location the URL still decides. Past that, each
-      // entry was written under the home view it knew, and only what the links say changes.
-      // shortcut: an entry written before the record answered reads as the home view on Back,
-      // not as the world list it was; write `/world` while unsettled if a visitor is seen to move
+      // Only a visitor who has not moved has a location the URL still decides.
+      // shortcut: an entry written before the record answered reads as the home view on Back, not
+      // as the world list it was; write `/world` while unsettled if a visitor is seen to move
       // within that fetch.
       let moved = false
 

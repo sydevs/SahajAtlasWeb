@@ -28,10 +28,9 @@ import {
 } from '@/components/molecules/Fallbacks'
 import { BootFallback } from '@/views/BootFallback'
 // ⚠ Imports the component's own path, NOT the `@/components/organisms` barrel. The barrel
-// re-exports `Mapbox`, so importing ANYTHING through it pulls the map and `react-map-gl`
-// straight back into the eager graph. Under react-map-gl 7, which fired `import('mapbox-gl')` at
-// module scope, splitting `FullInterface` behind `lazy` was not enough on its own: measured in a
-// browser, an embed still fetched all 485 KiB gz through this one barrel import.
+// re-exports `Mapbox`, so importing ANYTHING through it pulls the map and `react-map-gl` straight
+// back into the eager graph: measured in a browser, an embed fetched all 485 KiB gz through this
+// one import, with `FullInterface` already behind `lazy`.
 import { ReportIssueModal } from '@/components/organisms/ReportIssueForm'
 import { WidgetModeContext } from '@/config/mode'
 import livePreview from '@/config/live-preview/protocol'
@@ -60,24 +59,16 @@ const LivePreviewController = lazy(() =>
 // ===== APP ===== //
 
 /**
- * The last rung: what renders when the failure is one of the things every other
- * fallback is built on top of (issue #92).
- *
- * `ErrorFallback` is a rich, localized, themed screen, and it sits INSIDE `Providers`
- * and `BrandTheme`. So a throw from either of those (or from the query client, or the
- * i18n boot) used to unmount the whole widget with nothing on screen and nothing
- * reported. It does not take the host page down, which is why this went unnoticed — it
- * just leaves a hole in their layout.
- *
- * So this rung depends on none of them: no `t()`, no theme tokens, no Tailwind class a
- * CSS-injection failure could have taken with it, no query client — which is also why
- * it lives here, rather than in `components/molecules/Fallbacks` beside its two richer
- * siblings. Inline styles set only spacing and size, inheriting the host's own colour
- * and font, so it stays legible on whatever page it lands on. Untranslated English is
- * the price of a fallback that cannot itself fail: a translated one would have to read
- * the very thing that just broke.
+ * The last rung, for a failure in the things every other fallback is built on (issue #92).
+ * `ErrorFallback` is rich, localized and themed, and sits INSIDE `Providers` and `BrandTheme`, so a
+ * throw from either — or from the query client or the i18n boot — used to unmount the widget with
+ * nothing reported, leaving a hole in the host's layout rather than a dead page: hence unnoticed.
  */
 function RootFallback() {
+  // Depends on none of them: no `t()`, no theme token, no Tailwind class a CSS-injection failure
+  // could have taken, no query client — which is why it lives here, not beside its richer siblings
+  // in `components/molecules/Fallbacks`. Inline styles set spacing only, inheriting the host's
+  // colour and font; untranslated English is the price of a fallback that cannot itself fail.
   return (
     <div role="alert" style={{ padding: '24px', fontSize: '14px', textAlign: 'center' }}>
       This content could not be loaded. Please reload the page.
@@ -98,11 +89,10 @@ export function RootBoundary({ children }: { children: ReactNode }) {
       FallbackComponent={RootFallback}
       onError={(error) => {
         reportInternalError(error, 'widget root')
-        // The readiness marker attests a WORKING embed, and this rung means there
-        // isn't one (#153). Left up, SahajCloud's verifier would load this page, find
-        // the attestation beside a static "could not be loaded" panel, and adopt it
-        // as a region's canonical URL. This is a no-op when nothing has published —
-        // the standalone entry and every Ladle story.
+        // The readiness marker attests a WORKING embed, and this rung means there isn't one
+        // (#153): left up, SahajCloud's verifier would find the attestation beside a static
+        // "could not be loaded" panel and adopt it as a region's canonical URL. A no-op where
+        // nothing published one — the standalone entry and every Ladle story.
         clearReadiness()
       }}
     >
@@ -156,30 +146,26 @@ export default function App({
 }: AppProps) {
   const inline = inlineAsked || !hasMap
 
-  // Warms the map/hierarchy caches (the boot locale's feed plus the region tree) the moment the
-  // API key is available, in parallel with the client bootstrap the tree suspends on — so
-  // region/map data is not serialized behind clients/me. This is fire-and-forget and idempotent (React Query dedupes).
-  // AppShell still performs the real reads. It stays here, rather than behind the lazy
-  // interface chunk, because the point is the PARALLELISM — moving it there would put the
-  // feed back behind a round trip it currently overlaps.
+  // Warms the map/hierarchy caches (the boot locale's feed plus the region tree) the moment the API
+  // key is available, in parallel with the client bootstrap the tree suspends on, so region/map data
+  // is not serialized behind clients/me. Fire-and-forget and idempotent; AppShell still performs the
+  // real reads. It stays out of the lazy interface chunk because the PARALLELISM is the point.
   useEffect(() => {
     if (apiKey) api.warmCaches(bootLocale(window.location.search, defaultLocale))
   }, [apiKey, defaultLocale])
 
-  // The language and the copy are warmed beside `clients/me`, or the widget paints in English
-  // and then switches in front of the viewer. That is the boot order PR #168 measured: warmed in
-  // parallel, the config settled 1 ms after `clients/me`; serialized behind it, the flip was
-  // visible. `PathBoot` in `Widget.tsx` fires the same pair, because in path mode it reads the
-  // client record above this component.
-  //
-  // ⚠ **`bootLocale`, not `i18n.language`.** The detected tag is not what `AppShell` will
-  // ask for: the script's `locale=fr` reaches it as `defaultLocale`, which no detector reads, and a
-  // browser's `en-US` narrows to `en` in `preferredLocale`. Warming the raw tag in either
-  // case fills a key nothing reads, which is the flip this effect exists to prevent, paid for.
+  // The language and the copy are warmed beside `clients/me`, or the widget paints in English and
+  // then switches in front of the viewer. PR #168 measured it: warmed in parallel, the config
+  // settled 1 ms after `clients/me`; serialized behind it, the flip was visible. `PathBoot` in
+  // `Widget.tsx` fires the same pair, reading the client record above this component in path mode.
   useEffect(() => {
     if (!apiKey) return
 
     api.warmConfig()
+    // ⚠ **`bootLocale`, not `i18n.language`.** The detected tag is not what `AppShell` will ask
+    // for: the script's `locale=fr` reaches it as `defaultLocale`, which no detector reads, and a
+    // browser's `en-US` narrows to `en` in `preferredLocale`. Warming the raw tag fills a key
+    // nothing reads — the flip this effect exists to prevent, paid for.
     api.warmTranslations(bootLocale(window.location.search, defaultLocale))
   }, [apiKey, defaultLocale])
 
@@ -188,11 +174,10 @@ export default function App({
       <Providers>
         <BrandTheme apiKey={apiKey} palette={brand}>
           <Suspense fallback={<StandIn fillsWindow={!inline} />}>
-            {/* `context` names this one in a report: everything below is a drawer failing
-                to load. This is the widget failing to boot. That is also why it, and the root
-                boundary above, are the only two that take the readiness marker down (#153):
-                a drawer that failed is a widget that still works, and over-clearing costs a
-                verification failure against SahajCloud's three-strike budget. */}
+            {/* `context` names this one in a report: below here a drawer failed to load; here the
+                widget failed to boot. That is why it and the root boundary are the only two to take
+                the readiness marker down (#153) — a failed drawer is still a working widget, and
+                over-clearing spends SahajCloud's three-strike verification budget. */}
             <ResetErrorBoundary
               FallbackComponent={ErrorFallback}
               context="app"
@@ -210,21 +195,9 @@ export default function App({
               />
             </ResetErrorBoundary>
             {/* Inside the Suspense boundary, outside the app's ERROR boundary: "Report an issue"
-              still opens while ErrorFallback is on screen — which is exactly when a viewer
-              most wants it — while a suspending read inside it falls to a boundary instead
-              of a hand-written pending branch.
-              Nothing above would catch a THROW from here, so it gets
-              its own boundary: unbounded, a render error here would unmount the whole
-              widget on the host page — the reporting affordance taking down the app it
-              reports on. Failing to nothing is right, since it stays off screen until
-              asked for.
-
-              Not lazy-loaded: the host renders at mount (to stay reachable from the error
-              fallbacks), and the form inside is reached mostly from a failure, where a
-              chunk fetched on open is what `use-report-form.ts` reads the form at mount
-              to avoid. ⚠ The price is 37.6 KiB gz of eager graph for this form alone —
-              react-hook-form and Radix's select, checkbox and switch, measured with the
-              form behind `lazy` — since the registration form went lazy (#96). */}
+              opens over ErrorFallback, and gets a boundary of its own since nothing above would
+              catch a throw. Not lazy-loaded: the path is reached FROM a failure, where a chunk
+              fetched on open is the second thing to fail. ⚠ It costs 37.6 KiB gz eager (#96). */}
             <ErrorBoundary
               fallbackRender={() => null}
               // Failing to nothing is right on screen, but it must not also fail to
@@ -286,11 +259,10 @@ function AppShell({
   const { theme } = useTheme()
   const clientLoaded = !!client
 
-  // Query mode mounts before the record, so the router adopts the home region here
-  // (`adoptHome`). A layout effect, so the swap lands before the first paint: the drawer is
-  // held behind `ClientGate` until the record is in, so the world list is never drawn and then
-  // left. A path embed with `base` adopts it here too; one with none read the record before it
-  // mounted (`Widget.tsx`), and this then changes nothing.
+  // Query mode mounts before the record, so the router adopts the home region here (`adoptHome`).
+  // A layout effect, so the swap lands before the first paint; `ClientGate` holds the drawer until
+  // the record is in, so the world list is never drawn and then left. A path embed with `base`
+  // adopts here too; one without read the record before it mounted (`Widget.tsx`), so this is moot.
   const { adopt } = useHomeRoute()
 
   useLayoutEffect(() => {
@@ -299,22 +271,14 @@ function AppShell({
   }, [adopt, client])
 
   /**
-   * Attests that the widget booted, and tells SahajCloud what it found (#153).
-   *
-   * **It lives HERE, below the app error boundary, and that placement is the whole
-   * guarantee.** The obvious home is the widget's own root — but `componentDidCatch`
-   * runs in the commit's layout phase, and a parent's `useEffect` runs in the passive
-   * phase *after* it. So a synchronous first-render failure (a loader URL with no
-   * `key` throws four lines up) would let the boundary clear a marker that had not
-   * been published yet, and the root's effect would then publish one over the "could
-   * not be loaded" screen, permanently. Reached from here, three things are true at
-   * once, and none of them by luck: the marker cannot precede a successful boot,
-   * because the effect waits for the client record to have resolved, proving
-   * the widget reached the API. It is never published over a failed read, which never
-   * sets `clientLoaded`. And pressing "Try again" remounts this component, which
-   * re-publishes a marker the boundary took down.
+   * Attests that the widget booted, and tells SahajCloud what it found (#153). It lives below the
+   * app error boundary on purpose: `componentDidCatch` runs in the commit's layout phase and a
+   * parent's `useEffect` in the passive phase after it, so from the widget's own root a synchronous
+   * first-render failure would publish a marker over the "could not be loaded" screen, permanently.
    */
   useEffect(() => {
+    // `clientLoaded` proves the widget reached the API, so the marker cannot precede a successful
+    // boot and a failed read never publishes one. "Try again" remounts and re-publishes.
     if (clientLoaded)
       void announceEmbed({
         routing,
@@ -325,40 +289,22 @@ function AppShell({
       })
   }, [clientLoaded, routing, prefix, locale])
 
-  // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language
-  // should match the page it is embedded in, and `<html lang>` says that per page —
-  // where a record-level setting says it once for every page a client embeds on, and
-  // then becomes a second thing to keep in step with the site around it. So the chain
-  // runs: `?locale=` on the page, then this parameter, then the host's `<html lang>`,
-  // then the browser, then English. There is no picker: the visitor's say is their
-  // browser's language. `config/i18n-options.ts` owns the last three.
-  //
-  // **`?locale=` outranks this parameter.** It is a link naming the language to open in —
-  // shared by someone, or written by a host linking to one of its other languages — and
-  // deferring to the script's `locale=` would carry a language the link does not honour.
-  //
-  // `pageLocaleOverride` insists the parameter names a language the operator
-  // published, rather than merely being present: a junk `?locale=zz` resolves to English
-  // through `preferredLocale`, and letting that suppress a host's `locale=fr` would be a
-  // worse answer than either party asked for. It reads `window.location` directly,
-  // because this is the HOST's URL, which no router of ours describes.
-  //
-  // ⚠ **This is the one caller of `applyLocale`** (`config/locale.ts`). A language change is a fetch, a resource write and a
-  // `changeLanguage` in that order, and #168 found what happens when more than one place owns
-  // that sequence: two of them disagree within a frame, and which one wins is whichever effect
-  // React happened to run last.
-  //
-  // It is a LAYOUT effect, so the switch is decided before the browser paints rather than a
-  // frame after it. The bundle may still arrive later — that is a network fact no hook ordering
-  // changes — but a cached one (the warm-up above, on this same mount) applies with no paint in
-  // between.
-  //
-  // `defaultLocale` is read through a ref and the effect runs once: the parameter describes the
-  // page this widget booted on.
+  // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
+  // the page it is embedded in, and `<html lang>` says that per page. The chain is `?locale=`, this
+  // parameter, the host's `<html lang>`, the browser, English — the last three live in
+  // `config/i18n-options.ts`. A ref, read once: the parameter describes the page we booted on.
   const initialLocale = useRef(defaultLocale)
   const locales = useAvailableLocales()
 
+  // ⚠ **The one caller of `applyLocale`** (`config/locale.ts`). A language change is a fetch, a
+  // resource write and a `changeLanguage`, in that order, and #168 found what happens when two
+  // places own that sequence: they disagree within a frame, and whichever effect React ran last
+  // wins. A LAYOUT effect, so the switch is decided before the browser paints.
   useLayoutEffect(() => {
+    // `?locale=` outranks the script's `locale=`: it is a link naming the language to open in, and
+    // deferring would carry a language the link does not honour. `pageLocaleOverride` insists the
+    // parameter names a PUBLISHED language — a junk `?locale=zz` resolves to English, and letting
+    // that suppress a host's `locale=fr` is worse than either asked for. The URL is the HOST's.
     const requested =
       pageLocaleOverride(window.location.search, locales) ?? initialLocale.current ?? i18n.language
 
@@ -366,12 +312,10 @@ function AppShell({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the set's content: `locales` is rebuilt per render, and each run re-applies the boot locale
   }, [locales.join(',')])
 
-  // Fathom injects OUR tracker script into the HOST's page. ⚠ There is NO host-side
-  // opt-out: `analytics="false"` was one, but the element observes no attributes at
-  // all (`Widget.tsx`), and the loader parses no such parameter —
-  // `docs/embedding.md` lists it among the ignored ones. What actually gates analytics
-  // is this build's `VITE_FATHOM_ID` plus the client record's primary domain, and
-  // nothing else. Do not restore the claim without restoring the parameter.
+  // Fathom injects OUR tracker script into the HOST's page. ⚠ There is NO host-side opt-out:
+  // `analytics="false"` was one, but the element observes no attributes at all (`Widget.tsx`) and
+  // the loader parses no such parameter (`docs/embedding.md` lists it among the ignored ones). What
+  // gates analytics is `VITE_FATHOM_ID` plus the record's primary domain. Never restore the claim.
   const primaryDomain = useMemo(
     () =>
       client?.allowedDomains
@@ -383,21 +327,10 @@ function AppShell({
 
   return (
     <WidgetModeContext.Provider value={{ standalone, hasMap, linkable }}>
-      {/* Standalone only. Embedded, this <head> is the HOST page's: their og:locale
-          describes their document, not the widget inside it (hence `standalone` existing
-          at all).
-
-          ⚠ **`lang`/`dir` on <html> are an OUTPUT here, not an input**, and that is the whole
-          asymmetry with the embedded case. Embedded, the host's `<html lang>` describes THEIR
-          content and is evidence this widget reads (`hostHtmlLangDetector`). Standalone, the
-          document is ours: `index.html` ships `lang="en"` as a pre-hydration placeholder, and
-          once a language is resolved it is our job to say so, because WCAG 3.1.1 asks the
-          page to declare the language it is actually in. Without this, a French visitor got
-          French content inside `<html lang="en">`, and a screen reader read it with English
-          pronunciation.
-
-          There is no feedback loop: the detector refuses to read a document carrying our own
-          scope class, so writing this back can never become the thing it detects next time. */}
+      {/* Standalone only. ⚠ **`lang`/`dir` on <html> are an OUTPUT here, not an input** — embedded,
+          the host's `<html lang>` describes THEIR content and is evidence this widget reads
+          (`hostHtmlLangDetector`); here the document is ours, so WCAG 3.1.1 makes us replace
+          `index.html`'s `lang="en"`. No loop: the detector refuses our own scope class. */}
       {standalone && (
         <Helmet htmlAttributes={{ lang: locale, dir: i18n.dir(locale) }}>
           {/* The title for every view that names none; a view's own overrides it. On React 19

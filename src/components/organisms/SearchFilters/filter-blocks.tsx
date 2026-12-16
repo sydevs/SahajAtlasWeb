@@ -164,11 +164,9 @@ function Question({ name, label, active, onClear, children }: QuestionProps) {
   )
 }
 
-// Clamp a typed date into [min, max]. A native date input enforces min
-// and max in its calendar UI, but not for keyboard entry. So this clamps
-// on change. That keeps the URL, and the live counts read from it, in
-// step with what the codec accepts, and keeps the From/To pair from
-// being typed into a reversed range.
+// Clamp a typed date into [min, max]. A native date input enforces min and max in its calendar UI
+// but not for keyboard entry, so clamping on change keeps the URL — and the live counts read from
+// it — in step with what the codec accepts, and the From/To pair out of a reversed range.
 const clampDate = (value: string, min: string, max: string): string => {
   if (value < min) return min
   if (value > max) return max
@@ -537,16 +535,14 @@ export function DayFilter({ value, patch, facets, compact = false }: FilterBlock
       onClear={() => patch({ daysOfWeek: [] })}
     >
       {(control) => (
-        // The abbreviation is the accessible name, not the full day: a name a viewer cannot
-        // see is one a speech-input viewer cannot say (WCAG 2.5.3). `title` keeps the full
-        // name within reach of a pointer.
-        // ⚠ Joined: seven gapped days measured 39px wide each at a 390px screen, under the
-        // 44px tap floor (#432); flush, they keep it down to a 360px phone.
-        // ⚠ A grid track, not a natural width, so the item's own 45px floor must go: at 390px
-        // the track is 44.3px, the 45px item overruns it, and that overrun plus the `-ms-px`
-        // border collapse hands two columns to the neighbour — every day but Sunday then
-        // answers to 43px. The row claws back 4px of each gutter instead, so a track clears 45
-        // on a 360px phone and the collapse costs the one column the atom budgets for.
+        // The abbreviation is the accessible name, not the full day: a name a viewer cannot see is
+        // one a speech-input viewer cannot say (WCAG 2.5.3). `title` keeps the full name in reach.
+        // ⚠ Joined: seven gapped days measured 39px wide each at a 390px screen, under the 44px tap
+        // floor (#432); flush, they keep it down to a 360px phone.
+        // ⚠ A grid track, not a natural width, so the item's own 45px floor must go: at 390px the
+        // track is 44.3px, a 45px item overruns it, and that overrun plus the `-ms-px` border
+        // collapse hands two columns to its neighbour; the row claws back 4px of each gutter, so a
+        // track clears 45 on a 360px phone.
         <Choices
           hideCounts
           joined

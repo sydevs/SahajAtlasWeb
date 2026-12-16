@@ -6,13 +6,10 @@ import { reportFormQuery, reportFormSuspenseQuery } from '@/config/api'
 import { atlasConfigQuery } from '@/config/api/fetch'
 
 /**
- * The id of the authored form behind "Report an issue", or `null` when this atlas has none.
- *
- * ⚠ **Unknown counts as none.** The SahajCloud field hides the report path when it is empty, and
- * the collection refuses a `contact` row naming no form, so an affordance offered on a config we
- * could not read would lead to a send that cannot succeed. The config is warmed at boot
- * (`api.warmConfig`) and kept for the session, so by the time an error fallback asks, the answer
- * is normally already here — a later CMS failure does not evict it.
+ * The id of the authored form behind "Report an issue", or `null` when this atlas has none, warmed
+ * at boot (`api.warmConfig`) and kept for the session, so a later CMS failure does not evict it.
+ * ⚠ **Unknown counts as none**: SahajCloud hides the report path on an empty field and refuses a
+ * `contact` row naming no form, so an affordance on a config we could not read cannot succeed.
  */
 const formIdFrom = (config: AtlasConfig | undefined): number | null =>
   config?.reportIssueForm ?? null
@@ -20,8 +17,7 @@ const formIdFrom = (config: AtlasConfig | undefined): number | null =>
 /**
  * Whether this atlas offers the report path at all.
  *
- * It gates every entry point — the error fallbacks, through `visibleActions`' `canReport` limit —
- * and answers off the CONFIG alone, a round trip ahead of the form itself.
+ * It gates every entry point (the fallbacks' `canReport` limit) and answers off the CONFIG alone.
  *
  * ⚠ **The read stays deliberately non-suspending, in both queries.** Its callers are error
  * fallbacks: a gate that suspended would blank the screen a viewer reached BECAUSE

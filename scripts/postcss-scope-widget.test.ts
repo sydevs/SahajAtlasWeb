@@ -71,14 +71,10 @@ describe('scopeSelector', () => {
   })
 
   it('adds no specificity, so the cascade inside the widget is unchanged', () => {
-    // This is not cosmetic. A bare `.sy-atlas` prefix lifts every rule
-    // by one class, including Preflight. That would then outrank CSS a
-    // library injects at RUNTIME — CSS this pass never sees, and so
-    // never lifts to match. It really happened: scoped Preflight
-    // `input { padding: 0 }` beat the Mapbox geocoder's own
-    // `.mbx…--Input { padding: 0 40px }`, and the search icon landed on
-    // top of the placeholder. `:where()` is specificity-zero, so only
-    // the REACH of a selector changes.
+    // Not cosmetic: a bare `.sy-atlas` prefix lifts every rule by one class, Preflight included,
+    // which then outranks CSS a library injects at RUNTIME and this pass never sees. It happened —
+    // scoped Preflight `input { padding: 0 }` beat the Mapbox geocoder's own
+    // `.mbx…--Input { padding: 0 40px }`, putting the search icon over the placeholder.
     for (const selector of ['input', '.container', '.dark', ':root', '.a > .b::before']) {
       expect(scopeSelector(selector).startsWith(':where(.sy-atlas)')).toBe(true)
     }
@@ -94,22 +90,17 @@ describe('scopeSelector', () => {
   })
 
   it('refuses shapes whose :is() body would be invalid, instead of emitting a dead rule', () => {
-    // `:is()` is a FORGIVING selector list. An invalid body does not
-    // throw, and it does not fail the prefix check — the rule just
-    // silently matches nothing. That is the same failure class this
-    // pass exists to end, pointed inward, so this check has to be loud.
-    //
-    // A pseudo-element the walk cannot reach is the shape that survives:
-    // it is not trailing, so it stays stuck inside the wrapper.
+    // `:is()` is a FORGIVING selector list: an invalid body neither throws nor fails the prefix
+    // check — the rule just silently matches nothing, the same failure class this pass exists to
+    // end, pointed inward. So this check has to be loud. The shape that survives is a
+    // pseudo-element the walk cannot reach: not trailing, so stuck inside the wrapper.
     expect(() => scopeSelector('.a::before + .b')).toThrow(/silently match nothing/)
   })
 
   it('restores the universal selector a CSS optimiser elided before a pseudo-element', () => {
-    // `*::before` and `::before` select the same elements, so dropping
-    // the `*` is a legal optimisation — and v4's own lightningcss pass
-    // makes it, which is how this shape started arriving. Peeling the
-    // pseudo-element off leaves the body ending in a combinator, with
-    // nothing left of the subject compound. These used to throw.
+    // `*::before` and `::before` select the same elements, so dropping the `*` is legal — and v4's
+    // own lightningcss pass makes it, which is how this shape started arriving. Peeling the
+    // pseudo-element off leaves the body ending in a combinator, with no subject compound left.
     expect(scopeSelector('.x>*+:before')).toBe(':where(.sy-atlas) :is(.x>*+*):before')
     expect(scopeSelector('.a > ::before')).toBe(':where(.sy-atlas) :is(.a > *)::before')
   })
@@ -214,12 +205,10 @@ describe('scopeWidgetCss', () => {
   })
 })
 
-// See the `isSelectorScoped` docblock for why the head of the string
-// stopped being sufficient. What matters here is that the two accepted
-// shapes below are the emitted forms, verbatim from `dist/`. They are
-// copied off a real build, rather than imagined, because the point of
-// failure was a mismatch between what we assumed the bytes looked like
-// and what they actually were (issue #104).
+// The two accepted shapes below are the emitted forms, verbatim from `dist/` — copied off a real
+// build rather than imagined, because the point of failure was a mismatch between what we assumed
+// the bytes looked like and what they were (issue #104). `isSelectorScoped`'s docblock says why the
+// head of the string stopped being sufficient.
 describe('isSelectorScoped — flattened nesting', () => {
   it('accepts a leading :is() list when every branch is scoped', () => {
     expect(
@@ -263,11 +252,9 @@ describe('isSelectorScoped — flattened nesting', () => {
   })
 
   it('refuses a sibling of the scope ROOT even when the scope leads the selector', () => {
-    // The head fast path used to wave these through. Leading with the
-    // scope is not the same as confining the subject, and a sibling of
-    // the widget root is an arbitrary HOST element. Hand-writing
-    // `.sy-atlas ~ .foo` in globals.css would have passed through the
-    // transform untouched, and then been waved through the gate.
+    // The head fast path used to wave these through. Leading with the scope is not the same as
+    // confining the subject, and a sibling of the widget root is an arbitrary HOST element:
+    // hand-writing `.sy-atlas ~ .foo` in globals.css passed the transform untouched AND the gate.
     expect(isSelectorScoped('.sy-atlas ~ .foo')).toBe(false)
     expect(isSelectorScoped('.sy-atlas + .foo')).toBe(false)
     expect(isSelectorScoped(':where(.sy-atlas) ~ .b')).toBe(false)
@@ -328,23 +315,18 @@ describe('agreement with the runtime', () => {
   })
 
   it('is never written to whatever getThemeRoot() happens to return', () => {
-    // Writing it here would look natural in `applyTheme`, since the
-    // class belongs on the theme root, which that function owns. But
-    // `getThemeRoot()` falls back to `document.documentElement`, and
-    // the widget releases the module-level root on unmount. So with
-    // two embeds on one page, the survivor's next theme write would
-    // stamp the scope onto the HOST page's `<html>`, and apply the
-    // entire widget stylesheet to their site.
+    // Writing it here would look natural in `applyTheme`, which owns the theme root. But
+    // `getThemeRoot()` falls back to `document.documentElement` and the widget releases the
+    // module-level root on unmount, so with two embeds on one page the survivor's next theme write
+    // would stamp the scope onto the HOST's `<html>` and apply the whole sheet to their site.
     expect(readRepoSource('src/hooks/use-theme.ts')).not.toContain(
       'classList.add(WIDGET_SCOPE_CLASS)',
     )
   })
 
-  // Half of THEME_CLASSES is ours: the classes applyTheme writes. A rule
-  // whose whole selector is one of them must COMPOUND onto the scope
-  // element, rather than descend from it. A renamed theme class would
-  // otherwise silently turn the palette block into a selector that
-  // matches nothing, with every gate still green.
+  // Half of THEME_CLASSES is ours: the classes applyTheme writes. A rule whose whole selector is
+  // one of them must COMPOUND onto the scope element rather than descend from it, so a renamed
+  // theme class would otherwise turn the palette block into a selector matching nothing, green.
   it('compounds the theme classes the theme machinery actually writes', () => {
     const written = [
       ...readRepoSource('src/hooks/use-theme.ts').matchAll(/^ {2}(light|dark): '([\w-]+)',$/gm),
@@ -361,25 +343,10 @@ describe('agreement with the runtime', () => {
 })
 
 describe('the defensive reset, retired by the shadow root (#236)', () => {
-  // The reset is gone: `src/Widget.tsx` mounts the widget in a shadow
-  // root, where a host selector cannot match at all, so a (0,0,0) rule
-  // bounded above by our own utilities has nothing left to buy.
-  //
-  // This block used to pin the reset's SVG exclusion, and it is kept
-  // pointed at the same hazard from the other side. In SVG 2 the geometry
-  // IS CSS — `d`, `fill`, `cx`, `r`, `x`, `y` are properties, and a
-  // presentation attribute is only an author rule of zero specificity. So
-  // `all: revert` over a bare `*` rolled every `d="…"` to `none`: the
-  // `<path>` stayed in the DOM at full size with a computed fill,
-  // `getBBox()` reported 0x0, and every icon rendered as nothing, at 53
-  // of 53 paths in a production build (#161).
-  //
-  // Nothing in lint, typecheck, this lane or `assert:css` can see that,
-  // which is why re-introducing the reset must trip a gate rather than a
-  // memory. This test asserts a STRING, the honest limit of a node lane:
-  // whether a browser paints a glyph is not a question it can answer.
-  // The sheet is host-reset.css since #246: v4's entry is `@import`, and an
-  // `@import` has to lead the file, so a rule can no longer sit above it.
+  // The reset is gone: `src/Widget.tsx` mounts the widget in a shadow root, where a host selector
+  // cannot match. In SVG 2 the geometry IS CSS, so `all: revert` over a bare `*` rolled every
+  // `d="…"` to `none` and 53 of 53 icons rendered as nothing (#161) — re-introducing it must trip
+  // a gate, not a memory. The sheet is `host-reset.css` since #246; this test asserts a STRING.
   const css = readRepoSource('src/styles/host-reset.css')
 
   // Comments stripped, because the retirement note above the baseline QUOTES the rule it
@@ -398,11 +365,9 @@ describe('the defensive reset, retired by the shadow root (#236)', () => {
 })
 
 describe('cascade layers are flattened', () => {
-  // An author layer LOSES to a host page's unlayered rules, so a layer is the one
-  // thing this sheet can never ship (#156). globals.css imports Tailwind's parts
-  // without a `layer()` clause for that reason; this pass closes the remaining
-  // door, including the `@layer properties` block v4 emits for its own
-  // `@property` fallback.
+  // An author layer LOSES to a host page's unlayered rules, so a layer is the one thing this sheet
+  // can never ship (#156). globals.css imports Tailwind's parts without a `layer()` clause for that
+  // reason; this pass closes the remaining door, the `@layer properties` block v4 emits included.
   it('unwraps a layer block, keeping its rules and their position', async () => {
     const css = await run('.a { color: red }\n@layer properties { .b { color: blue } }\n')
 

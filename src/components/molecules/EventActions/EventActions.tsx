@@ -20,9 +20,8 @@ import { Event } from '@/types'
 
 // One quiet grey Button per action, so Register stays the only thing that stands out. Each starts
 // at its own label's width and the row shares the rest: equal thirds cut "Directions" short in the
-// 352px desktop panel. The row's `data-stacked` puts every icon above its label.
-// ⚠ `min-h`, not `h`: tailwind-merge cannot cancel the recipe's `pointer-coarse:h-11` with a plain
-// `h-14`, which pinned stacked buttons to 44px on a phone.
+// 352px desktop panel. ⚠ `min-h`, not `h`: tailwind-merge cannot cancel the recipe's
+// `pointer-coarse:h-11` with a plain `h-14`, which pinned stacked buttons to 44px on a phone.
 const ACTION =
   'min-h-11 min-w-0 flex-auto gap-1.5 px-1 group-data-stacked/actions:min-h-14 group-data-stacked/actions:flex-col group-data-stacked/actions:gap-0.5 group-data-stacked/actions:text-xs [&_svg]:shrink-0 [&_svg]:text-primary-11'
 
@@ -35,11 +34,10 @@ const LABEL = {
   share: 'event.actions.share',
 } as const
 
-// Icon beside label while every label fits on one line, otherwise icon above label across the
-// row. No width breakpoint can tell: three labels need 266px in English and 336px in Portuguese.
-// A cut records the width the inline row needs, and the row goes back inline only once it has
-// that much, so it cannot flip back and forth. Fonts can land after the first check, and the
-// row's own size does not change when they do, so their arrival re-checks too.
+// Icon beside label while every label fits on one line, otherwise icon above label across the row.
+// No width breakpoint can tell: three labels need 266px in English and 336px in Portuguese. A cut
+// records the width the inline row needs, so the row cannot flip back and forth. A font landing
+// after the first check re-checks too, since the row's own size does not change when one arrives.
 function useStackWhenCut(labels: string) {
   const ref = useRef<HTMLDivElement>(null)
   const [cut, setCut] = useState<{ labels: string; needs: number }>()

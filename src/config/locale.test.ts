@@ -3,11 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { preferredLocale } from './i18n-options'
 import { applyLocale, bootLocale } from './locale'
 
-// The single writer's job is a SEQUENCE — fetch, write the resource, switch — so what this
-// suite drives is two of them overlapping. Everything at the boundary is mocked: i18next (whose
-// real instance boots a detector), the shared QueryClient, and the fetcher module (which pulls
-// the SDK in). `preferredLocale` is left real, because which locale each call resolves to is
-// the input the ordering test depends on.
+// The single writer's job is a SEQUENCE — fetch, write the resource, switch — so this suite drives
+// two of them overlapping. Everything at the boundary is mocked: i18next (whose real instance boots
+// a detector), the shared QueryClient and the fetcher module. `preferredLocale` is left real,
+// because which locale each call resolves to is the input the ordering test depends on.
 const {
   changeLanguage,
   addResourceBundle,
@@ -95,10 +94,9 @@ describe('applyLocale', () => {
 
   // ── The two calls `AppShell` makes within one frame (#205 review) ─────────────────
   //
-  // Its layout effect keys on the offered set, which answers `['en']` until `sy-atlas-config`
-  // lands and the real set a beat later. So a `?locale=fr` page asks for English first and
-  // French second, both in flight together, and the loser of that race is decided by which
-  // read the network happens to answer last — not by which one was asked for last.
+  // Its layout effect keys on the offered set, which answers `['en']` until `sy-atlas-config` lands.
+  // So a `?locale=fr` page asks for English first and French second, both in flight, and the loser
+  // is decided by which read the network answers last rather than which was asked for last.
 
   it('ignores a bundle that a newer request has already superseded', async () => {
     const english = deferred<unknown>()
@@ -149,9 +147,8 @@ describe('applyLocale', () => {
 // ── What the boot warm-up should fetch (#205 review) ────────────────────────────────
 //
 // The property under test is AGREEMENT: the key `warmTranslations` fills must be the key
-// `applyLocale` reads a beat later. Every case below picks values that differ from each
-// other, so an implementation that simply returned one of its inputs fails rather than
-// passing by coincidence.
+// `applyLocale` reads a beat later. Every case picks values that differ, so an implementation
+// returning one of its inputs fails rather than passing by coincidence.
 
 describe('bootLocale', () => {
   it("takes `?locale=` verbatim, over the script's locale= and the browser", () => {

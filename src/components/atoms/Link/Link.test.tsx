@@ -61,11 +61,10 @@ describe('Link — scheme guard', () => {
     },
   )
 
-  // "Site-relative" means `safePath`, not a leading slash. `//evil.com` is
-  // the one that bites. react-router treats a `//` prefix as absolute,
-  // renders it verbatim, and drops its click interception. So a left-click
-  // navigates the HOST page off-origin. The backslash and TAB/LF/CR forms
-  // are the strings the WHATWG parser rewrites into that shape.
+  // "Site-relative" means `safePath`, not a leading slash. `//evil.com` is the one that bites:
+  // react-router treats a `//` prefix as absolute, renders it verbatim and drops its click
+  // interception, so a left-click navigates the HOST page off-origin. The backslash and
+  // TAB/LF/CR forms are the strings the WHATWG parser rewrites into that shape.
   it.each(['//evil.com', '/\\evil.com', '/\t/evil.com', '/\n\\evil.com', '/\r/evil.com'])(
     'refuses %j — passes a leading-slash test but is not a same-origin route',
     (href) => {
@@ -125,17 +124,10 @@ describe('Link — site-relative hrefs', () => {
   })
 
   it('does not refuse a site-relative href just because a flag is set', () => {
-    // The guard must not have become stricter. A flag on an internal path
-    // still yields a link, not the refusal span. This spec pins only that
-    // much.
-    //
-    // This case deliberately does NOT bless the resulting markup. No caller
-    // pairs `isExternal` with a site-relative href today, since every one
-    // passes an absolute URL. The pairing is questionable on its own terms.
-    // It renders a plain `<a href="/gb" target="_blank">`, which resolves
-    // against the HOST page, exactly what `OnwardLink` warns about. Making
-    // that route internally is a behaviour change, and belongs in its own
-    // ticket.
+    // The guard must not have become stricter: a flag on an internal path still yields a link.
+    // This deliberately does NOT bless the markup — no caller pairs `isExternal` with a
+    // site-relative href today, and the plain `<a href="/gb" target="_blank">` it renders
+    // resolves against the HOST page, which `OnwardLink` warns about. Routing it is its own work.
     const html = render(
       <Link isExternal href="/gb">
         GB

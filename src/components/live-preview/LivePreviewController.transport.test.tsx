@@ -20,19 +20,10 @@ import { mockLeafRegion, mockRegionNodes } from '@/mocks/regions'
 
 /**
  * The transport, end to end: a `postMessage` from the CMS panel to the request that leaves the
- * browser (issue #40).
+ * browser (#40). Only here is it observable which predicate, depth and origin the hook got (#132).
  *
- * ⚠ **This has to boot a DOM, and the assertions are the reason.** Everything under test is a
- * `window` listener Payload's own `useLivePreview` installs in an effect, and the properties
- * that matter are all properties of the REQUEST it produces — the depth, the endpoint, the
- * headers. `renderToStaticMarkup` runs no effects, and this component renders nothing anyway,
- * so an SSR spec here could only assert the absence of markup that was never going to exist
- * (`docs/testing.md`).
- *
- * It is also the only place the wiring is observable. `namesPreviewedDoc` has its own pure
- * spec, but a pure spec cannot see whether the hook was handed that predicate, the right depth,
- * or the right origin — the class of defect #132 shipped with four green assertions over a
- * helper nothing called.
+ * ⚠ **jsdom, because everything under test is a `window` listener installed in an effect**, and
+ * the properties that matter are the REQUEST's (`docs/testing.md`).
  */
 
 const sdk = vi.hoisted(() => ({ find: vi.fn(), findByID: vi.fn(), request: vi.fn() }))
@@ -139,10 +130,8 @@ afterEach(() => {
 describe('the region arm', () => {
   it('populates at depth 0, or RegionNodeSchema rejects the whole document', async () => {
     // `parent` is `z.number().nullish()` — the wholesale-tree shape. At depth 1 the CMS returns
-    // it as a populated object, the parse fails, and the overlay drops every live edit in
-    // silence. This is the one assertion standing between that and a shipped no-op, and it is
-    // asserted HERE because depth is now a prop handed to `useLivePreview`, not an argument to
-    // a fetcher of ours.
+    // it populated, the parse fails, and the overlay drops every live edit in silence. Asserted
+    // here rather than over a fetcher, because depth is a prop handed to `useLivePreview`.
     mount(REGION_PATH)
     await post(edit())
 
@@ -214,12 +203,10 @@ describe('a failed populate', () => {
   const cached = () => queryClient.getQueryData(regionQuery(mockLeafRegion.slug, 'fr').queryKey)
 
   it('keeps the session alive after a refusal, so the next edit still renders', async () => {
-    // ⚠ **The screen is not what a missing status check costs.** `mergeData` is
-    // `.then((res) => res.json())`, so an `{errors:[…]}` body becomes the document the library
-    // caches — and every later edit is then addressed at `regions/undefined`, because an error
-    // body has no id. The write-side parse already keeps the refusal off the screen, so
-    // asserting only that would pass with no status check at all. What actually breaks is the
-    // REST of the session: one 403 and live preview never renders again.
+    // ⚠ **The screen is not what a missing status check costs.** An `{errors:[…]}` body becomes
+    // the document the library caches, and every later edit is then addressed at
+    // `regions/undefined`. The write-side parse keeps the refusal off the screen, so asserting
+    // only that would pass with no status check: what breaks is the rest of the session.
     fetchMock.mockResolvedValueOnce(
       new Response(JSON.stringify({ errors: [{ message: 'Forbidden' }] }), { status: 403 }),
     )
@@ -340,9 +327,8 @@ describe('the submission arm (issue #163)', () => {
   it('still renders the SECOND edit', async () => {
     // The library caches what the handler returns and addresses the next populate at
     // `<collection>/<that result's id>`. Answering with the merged event directly would
-    // re-address message two at the EVENT's id, `namesPreviewedDoc` would refuse it, and
-    // live preview would freeze on the first keystroke while every other assertion stayed
-    // green.
+    // re-address message two at the EVENT's id, and live preview would freeze on the first
+    // keystroke while every other assertion stayed green.
     mountSubmission()
     await post(proposal())
     await post(proposal({ title: 'Evening Meditation (edited)' }))

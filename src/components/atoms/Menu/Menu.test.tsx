@@ -8,12 +8,10 @@ import { Menu } from './Menu'
 import { setThemeRoot } from '@/hooks/use-theme'
 
 /**
- * The menu parts, mounted open.
- *
- * **jsdom, because an open Radix portal is the only place these assertions exist.** Under
- * `renderToStaticMarkup` a closed menu renders nothing at all and an open one throws, so an SSR
- * spec could only assert the trigger — and the whole contract here is what the surface and its
- * rows carry once the menu is open (`docs/testing.md`, "A CLOSED portal renders nothing").
+ * The menu parts, mounted open. **jsdom, because an open Radix portal is the only place these
+ * assertions exist**: under `renderToStaticMarkup` a closed menu renders nothing and an open one
+ * throws, so an SSR spec could only assert the trigger, while the contract here is what the
+ * surface and its rows carry once open (`docs/testing.md`, "A CLOSED portal renders nothing").
  */
 
 let cleanup: (() => void) | null = null

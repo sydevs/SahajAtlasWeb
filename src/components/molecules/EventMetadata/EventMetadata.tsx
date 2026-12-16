@@ -58,18 +58,13 @@ export function EventMetadata({ event }: EventMetadataProps) {
     },
   }
 
-  // **This is omitted entirely when the client record does not name one
-  // (#156).** It used to hardcode this project's own name on every event in
-  // the world, which was wrong twice over. It named the wrong organization
-  // for anyone else's classes. It also put this project's own brand in
-  // structured data that a tenant publishes under their own domain. An
-  // absent optional property is better structured data than a confidently
-  // false one, and `schema.org/Event` does not require `organizer`.
-  //
-  // This has no URL and no logo: the `/clients/me` select asks for neither.
-  // Inventing one from `allowedDomains` would be a guess published as a
-  // fact.
+  // **Omitted entirely when the client record does not name one (#156).** A hardcoded name is the
+  // wrong organization for anyone else's classes, and puts this project's own brand in structured
+  // data a tenant publishes under their own domain; an absent optional property is better than a
+  // confidently false one, and `schema.org/Event` does not require `organizer`.
   if (client?.title) {
+    // No URL and no logo: the `/clients/me` select asks for neither, and inventing one from
+    // `allowedDomains` would be a guess published as a fact.
     schema.organizer = { '@type': 'Organization', name: client.title }
   }
 

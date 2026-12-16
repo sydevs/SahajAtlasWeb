@@ -8,13 +8,9 @@ import { REPO_ROOT } from '../src/test-support/repo-source'
 import { APP_CONFIG, readPackage, readWranglerConfig } from './_wrangler-config.mjs'
 
 // `pnpm check:wrangler` is the only thing that DEPLOYS from a wrangler config — Workers Builds
-// holds the dashboard's copy of each path (#279, #280). So the gate's own argument list has no
-// second reader: drop a `--config`, or add a config the gate never learns about, and that target
-// ships unvalidated while the gate stays green, because a script that dry-runs one config
-// exits 0.
-//
-// This spec takes the half the dry run cannot. It enumerates the configs on disk rather than
-// listing them, so a third target cannot arrive ungated.
+// holds the dashboard's copy of each path (#279, #280) — and its argument list has no second
+// reader: add a config it never learns about and that target ships unvalidated while the gate
+// stays green, since a script that dry-runs one exits 0. So this enumerates the configs on disk.
 
 /**
  * `wrangler.jsonc` plus every `wrangler.<target>.*` beside it. The extensions are wrangler's
@@ -134,9 +130,8 @@ describe('the targets', () => {
 
   // A Worker's assets directory must carry no `_redirects` splat: the API rejects it as an
   // infinite loop and fails the deploy, and the dry run never reaches the API to catch it. #283
-  // deleted `public/_redirects`, so both deletions are no-ops today, and this pairing reads
-  // `package.json` rather than the file.
-  // Nothing else pairs a config with the script that fills it.
+  // deleted `public/_redirects`, so both deletions are no-ops today. Nothing else pairs a config
+  // with the script that fills it.
   it.each([
     [APP_CONFIG, 'build:worker'],
     ['wrangler.design.jsonc', 'ladle:build'],
@@ -149,9 +144,8 @@ describe('the targets', () => {
 
   // ⚠ The guard above deletes the whole file, which is safe only while there is no file. A
   // `public/_redirects` carrying a rule a Worker accepts — #252 planned a `/map  /  301` before
-  // withdrawing it — would be stripped from every build while the pairing above stayed green. So
-  // the narrowing is held here rather than by a comment: whoever adds the file fails this, and
-  // makes both guards drop the splat alone.
+  // withdrawing it — would be stripped from every build while the pairing above stayed green, so
+  // whoever adds the file fails this and has to make both guards drop the splat alone.
   it('has no `public/_redirects` for that blanket guard to delete', () => {
     expect(existsSync(join(REPO_ROOT, 'public/_redirects'))).toBe(false)
   })

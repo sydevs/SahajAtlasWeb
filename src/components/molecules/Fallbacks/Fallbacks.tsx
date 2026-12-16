@@ -9,22 +9,21 @@ import { Alert } from '@/components/atoms/Alert/Alert'
 import { useReportForm } from '@/hooks/use-report-form'
 
 /**
- * This is the whole-widget surface. It fills the embed when the app has no content to
- * show yet, or has lost its content.
- *
- * Both app-level fallbacks share this style. A stalled boot and a failed boot then look
+ * The whole-widget surface: it fills the embed when the app has no content to show yet, or has
+ * lost it. Both app-level fallbacks share this style, so a stalled boot and a failed boot look
  * the same to a viewer, one frame apart.
- *
- * The code keeps two separate components, not one, for a technical reason. `Suspense`
- * takes an ELEMENT (`fallback={<X/>}`). `ErrorBoundary` takes a COMPONENT TYPE, and calls
- * it with `FallbackProps`. A merged component would need an optional `error` prop to
- * branch at runtime. React already makes that distinction at the mount point. The merge
- * would also drag the policy table, the recovery ladder, and the report modal into the
- * loading spinner's render path.
  */
 const APP_SURFACE = 'flex-center h-full w-full flex-col gap-3 bg-background p-10'
 
-/** The spinner a boxed form shows while its code arrives. The full-window map form has `BootFallback`. */
+/**
+ * The spinner a boxed form shows while its code arrives. The full-window map form has
+ * `BootFallback`.
+ *
+ * Separate from `ErrorFallback` because `Suspense` takes an ELEMENT (`fallback={<X/>}`) while
+ * `ErrorBoundary` takes a COMPONENT TYPE: a merged component would need an optional `error` prop
+ * to branch at runtime, and would drag the policy table, the recovery ladder and the report modal
+ * into this spinner's render path.
+ */
 export function LoadingFallback() {
   const { t } = useTranslation()
 
@@ -55,16 +54,14 @@ export type ErrorFallbackProps = {
 }
 
 /**
- * The app-level error-boundary fallback: the whole-widget screen, shown when the app
- * fails to boot at all. It must never throw itself. So the thrown value passes through
- * `useErrorDisplay`, rather than being read directly. The drawer's `FallbackPanel`
- * shares that hook and this action row. So one failure says and offers the same thing,
- * wherever it surfaces.
+ * The app-level error-boundary fallback: the whole-widget screen, shown when the app fails to
+ * boot at all. It must never throw itself, so the thrown value passes through `useErrorDisplay`
+ * rather than being read directly; the drawer's `FallbackPanel` shares that hook and this action
+ * row, so one failure says and offers the same thing wherever it surfaces.
  *
- * `canNavigate: false` is an honest surface limit here, not a style choice. The drawer
- * stack never mounted, so an onward link would change the URL and leave this same
- * screen on top of it. `visibleActions` restores the report action in its place
- * instead.
+ * `canNavigate: false` is an honest surface limit, not a style choice: the drawer stack never
+ * mounted, so an onward link would change the URL and leave this same screen on top of it.
+ * `visibleActions` restores the report action in its place.
  */
 export function ErrorFallback({ error, resetErrorBoundary, canReport = true }: ErrorFallbackProps) {
   const { policy, message, reportContext } = useErrorDisplay(error)

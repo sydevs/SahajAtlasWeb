@@ -1,5 +1,4 @@
-// Region-aware directions: which map services an event's Directions menu offers, and the link
-// each one takes.
+// Region-aware directions: the map services an event's Directions menu offers, and each link.
 //
 // No maintained web package covers this — the multi-provider libraries are React Native only
 // (react-native-map-link) or stop at Google and Apple — so, like `share/platforms.ts`, this is

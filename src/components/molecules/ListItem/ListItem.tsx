@@ -13,11 +13,9 @@ export type ListItemProps = ListItemTarget & {
   /** How many classes the row leads to; left out where the row is one class. */
   count?: number
   /**
-   * Leading glyph. This is named, not `children`, because its position is
-   * load-bearing. It renders in a fixed slot before the label, not as
-   * body content. The slot owns the size and spacing, so every row lines
-   * up whatever the glyph is, such as a country flag or the
-   * online-classes figure, and callers pass the bare glyph.
+   * Leading glyph. Named, not `children`, because its position is load-bearing: it renders in a
+   * fixed slot before the label, and the slot owns the size and spacing, so every row lines up
+   * whatever the glyph is — a country flag, the online-classes figure — and callers pass it bare.
    */
   icon?: ReactNode
   /** A short tag after the label, such as an online class's "Online" chip. */
@@ -78,11 +76,9 @@ export function ListItem({
         {tag && <span className="ms-2 inline-flex align-middle">{tag}</span>}
         {description && <div className={slots.description()}>{description}</div>}
       </div>
-      {/* The count steps down from the title, and ListRow's chevron one
-          step further. The count is still information, so it keeps
-          gray-11, the ramp's readable low-contrast TEXT step — gray-10 is
-          a hover solid and measured under 4.5:1 here (#432). The title
-          stays `text-foreground` (gray-12), the loudest thing in the row. */}
+      {/* The count steps down from the title, and ListRow's chevron one step further. The count
+          is still information, so it keeps gray-11, the ramp's readable low-contrast TEXT step —
+          gray-10 is a hover solid and measured under 4.5:1 here (#432). The title stays gray-12. */}
       {count !== undefined && <div className="me-1 text-end text-sm text-gray-11">{count}</div>}
     </ListRow>
   )

@@ -1,21 +1,14 @@
 /**
  * Where a framed embed sends a visitor when its frame is too small for the interface (#161).
+ * **The one place the widget names another site**: a framed embed cannot expand (`position: fixed`
+ * resolves against the frame), navigating in place reloads the problem, and `allow-top-navigation`
+ * takes a visitor off the host's site without the host opting in. A new tab is what is left.
  *
- * **This is the one place the widget names another site**, so it earns an argument. A framed
- * embed cannot expand: `position: fixed` resolves against the frame, so an overlay would cover
- * the same undersized box the card is already in. Navigating in place would load the fallback
- * *inside* the frame — the problem restated — and reaching the top document needs
- * `allow-top-navigation`, which takes a visitor off the host's site without the host opting in.
- * A new tab is the only honest destination left.
+ * ⚠ **It is a default, not a decision.** Per-region canonical ownership (SahajCloud #634) will make
+ * the destination the *owner's* site; a function, not `import.meta.env` inline, keeps that one line.
  *
- * ⚠ **It is a default, not a decision.** Per-region canonical ownership (SahajCloud #634) will
- * make the right destination the *owner's* site, and this constant is what stands in until a
- * client record can answer. Resolving it through a function rather than reading
- * `import.meta.env` at the call site is what keeps that a one-line change later.
- *
- * ⚠ **The link carries no route today.** An appended `?atlas=` is dropped (#252), and a link
- * advertising a route it does not honour is worse than one that plainly does not. Why, in
- * `docs/environment.md`.
+ * ⚠ **The link carries no route today** — an appended `?atlas=` is dropped (#252), and a link
+ * advertising a route it does not honour is worse. Why, in `docs/environment.md`.
  */
 
 /** Shipped default, and the value every misconfiguration falls back to. */
@@ -37,10 +30,8 @@ export function fallbackUrl(
   try {
     // ⚠ Return the PARSED url, never `configured`. The WHATWG parser strips leading and embedded
     // ASCII tab, LF, CR and spaces before parsing, so validating one string and returning another
-    // lets a value through that this function has not actually checked. A leading space — the
-    // likeliest `.env` typo — parses clean here and is then refused by `isSafeHref` at the sink,
-    // whose scheme test is `^`-anchored, producing exactly the dead unlabelled card the docblock
-    // above says this exists to prevent.
+    // lets a value through unchecked: a leading space — the likeliest `.env` typo — parses clean
+    // here and is then refused by `isSafeHref` at the sink, whose scheme test is `^`-anchored.
     const url = new URL(configured)
 
     return url.protocol === 'https:' ? url.toString() : DEFAULT_FALLBACK_URL

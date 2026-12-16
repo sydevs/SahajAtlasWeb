@@ -1,25 +1,12 @@
-// Runtime brand theming for the embedded widget.
+// Runtime brand theming: a Radix-Colors-style 12-step scale per brand role, each step an
+// HSL-channel CSS variable Tailwind reads as `hsl(var(--primary-9) / <alpha>)`, so setting them
+// inline on a wrapper repaints the whole widget over the static `globals.css` defaults.
 //
-// The widget uses a Radix-Colors-style 12-step scale for each brand role.
-// Each step is an HSL-channel CSS variable, from `--primary-1` to `--primary-12`.
-// `--primary-contrast` is the on-color for the solid step.
-// Tailwind reads each variable as `hsl(var(--primary-9) / <alpha>)`.
-// These are plain custom properties.
-// So the app can repaint the whole widget at runtime, by setting these variables inline on a wrapper element.
-// Inline values override the static defaults in `globals.css`, and they cascade to every component.
-//
-// The 12 steps follow Radix Colors semantics:
 //   1  app background        2  subtle background
 //   3  component bg          4  hovered component bg   5  active/selected bg
 //   6  subtle border         7  border / focus ring    8  hovered border
 //   9  solid                 10 hovered solid
 //   11 low-contrast text     12 high-contrast text
-//
-// A tenant supplies one seed hex value for each role.
-// `buildScale` derives the full ramp from that seed, aware of the current mode.
-// `applyPalette` writes the resulting variables onto the root element.
-// When no palette is supplied, `applyPalette` writes nothing.
-// The static `globals.css` defaults, built from `DEFAULT_SEEDS`, then stand unchanged.
 
 import { colord, extend, type Colord } from 'colord'
 import a11yPlugin from 'colord/plugins/a11y'
@@ -55,29 +42,23 @@ export type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
 // This field is named `on`, not `contrast`, so it does not collide with the `contrast` brand role.
 export type ColorScale = Record<Step, string> & { on: string }
 
-// These are the built-in brand seeds, used when no tenant supplies its own: the
-// map's green primary, the soft blue secondary, and the coral contrast.
-// The static defaults in `globals.css` are these seeds run through `buildScale()`.
-// The `palette.defaults.test.ts` gate asserts that both stay in sync.
-// So a ladder change cannot silently desync the default theme from every tenant theme.
-// An unbranded map takes its marks from these too, by the rules a tenant's go
-// through (`Mapbox/markers.ts`).
-// ⚠ `secondary` was retuned from `#A1C3D7`, which rendered at 2.0:1 against white and
-// so failed `surface`. `primary`'s step 11 is corrected for `panel-text` rather than
-// its seed moved, which would also move the pins.
-// ⚠ SahajCloud's `ATLAS_DEFAULT_COLORS` (`src/lib/clients/appearance.ts`) mirrors
-// these three.
+// The built-in brand seeds, used when no tenant supplies its own: the map's green primary, the
+// soft blue secondary, and the coral contrast. The static defaults in `globals.css` are these
+// seeds run through `buildScale()`, and `palette.defaults.test.ts` asserts the two stay in sync,
+// so a ladder change cannot desync the default theme from every tenant theme. An unbranded map
+// takes its marks from these too (`Mapbox/markers.ts`).
+// ⚠ `secondary` was retuned from `#A1C3D7`, which rendered at 2.0:1 against white and so failed
+// `surface`. `primary`'s step 11 is corrected for `panel-text` rather than its seed moved.
+// ⚠ SahajCloud's `ATLAS_DEFAULT_COLORS` (`src/lib/clients/appearance.ts`) mirrors these three.
 export const DEFAULT_SEEDS = {
   primary: '#2D9A76',
   secondary: '#5e98ba',
   contrast: '#E0775C',
 } as const
 
-// This holds fixed per-step lightness, as HSL L%, for steps 1 through 8 and 11 through 12.
-// Steps 1 through 8 walk from the near-white app background down through the borders.
-// Steps 11 and 12 are the text steps.
-// Step 9, the solid, and step 10, the hovered solid, derive from the seed itself instead.
-// This keeps the brand color true, so these two steps are absent here.
+// Fixed per-step lightness, as HSL L%, for steps 1-8 (the near-white app background down through
+// the borders) and 11-12 (the text steps). Steps 9 and 10, the solid and its hover, derive from
+// the seed's own lightness instead, which keeps the brand colour true, so they are absent here.
 const LIGHT_L: Record<Exclude<Step, 9 | 10>, number> = {
   1: 99,
   2: 97,
@@ -116,14 +97,10 @@ const WHITE = '0 0% 100%'
 const foregroundFor = (c: Colord) =>
   c.contrast('#000000') >= c.contrast('#ffffff') ? BLACK : WHITE
 
-// Generated scales keep the seed's hue and its lightness, and set its saturation.
-// A dark brand color stays dark. A light one stays light.
-// Every ramp with a hue is held between these two: a vivid or neon seed is pulled
-// down into the brand register, and a muted, pale or near-neutral one is lifted
-// until it reads as a colour — a brand that renders as grey tells a visitor nothing.
-// Lifting is reported (`saturation`), since it changes the colour visibly.
-// A seed with no hue at all, a true grey, white or black, stays neutral: there is no
-// colour to lift.
+// A generated scale keeps the seed's hue and lightness and sets its saturation, held between these
+// two: a vivid seed is pulled down into the brand register, and a muted or near-neutral one lifted
+// until it reads as a colour, since a brand rendering as grey tells a visitor nothing. Lifting is
+// reported (`saturation`). A seed with no hue at all stays neutral — there is no colour to lift.
 const MIN_SATURATION = 40
 const MAX_SATURATION = 60
 
@@ -135,11 +112,10 @@ const CHROMA_GAIN = 2
 
 const NOTICEABLE_LIFT = 10
 
-// The band step 9, the solid, is held inside, per mode: light 20–80, dark 60–90.
-// The darker edge keeps a brand off near-black on the white page and visible on the
-// dark one; the lighter edge keeps it off near-white on either. `surface` then
-// darkens whatever is still too pale for the white page. A move past the far edge
-// is reported as `near-black` (light) or `near-white` (dark).
+// The band step 9, the solid, is held inside, per mode: the darker edge keeps a brand off
+// near-black on the white page and visible on the dark one, the lighter edge keeps it off
+// near-white on either, and `surface` then darkens whatever is still too pale for the white page.
+// A move past the far edge is reported as `near-black` (light) or `near-white` (dark).
 const TONE_RANGE: Record<ThemeMode, readonly [number, number]> = {
   light: [20, 80],
   dark: [60, 90],
@@ -160,13 +136,10 @@ export const HOVER_STEP: Step = 10
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
 
 /**
- * The legibility checks every role is corrected until it passes.
- *
- * There is deliberately no basemap check. The marks take the light-mode palette in
- * both modes and each carries a ring of its own colour, so what sets a mark off from
- * the map is that ring and its shadow rather than a measured contrast
- * (`Mapbox/markers.ts`). Only the pins still carry a fixed per-basemap
- * outline.
+ * The legibility checks every role is corrected until it passes. There is deliberately no basemap
+ * check: the marks take the light-mode palette in both modes and each carries a ring of its own
+ * colour, so what sets a mark off is that ring and its shadow rather than a measured contrast
+ * (`Mapbox/markers.ts`). Only the pins still carry a fixed per-basemap outline.
  */
 type PaletteCheck =
   'panel-text' | 'surface' | 'selected-distinct' | 'saturation' | 'near-white' | 'near-black'
@@ -241,12 +214,10 @@ function correct(start: number, mode: ThemeMode, passes: (lightness: number) => 
 /** A role's ramp, and which checks had to move a step to produce it. */
 export type RoleScale = { scale: ColorScale; adjustedBy: PaletteCheck[] }
 
-// This derives a 12-step color scale from a seed hex, for the given mode.
-// Steps 1 through 8, and 12, walk the fixed lightness ladder at the seed's hue and the brand saturation.
-// Step 9 is the brand solid: the seed's own lightness, clamped to stay visible, then corrected until it passes `surface`.
-// Step 10 is its hover tone.
-// Step 11 is panel text, corrected until it passes `panel-text`.
-// `on` is the readable on-color for the solid, computed after the correction.
+// Derives a 12-step colour scale from a seed hex, for the given mode. Steps 1-8 and 12 walk the
+// fixed lightness ladder at the seed's hue and the brand saturation; step 9 is the brand solid,
+// the seed's lightness clamped to stay visible then corrected until it passes `surface`, with 10
+// its hover and 11 panel text, corrected for `panel-text`. `on` is computed after the correction.
 function buildRole(seedHex: string, mode: ThemeMode): RoleScale {
   const { h, s, l } = colord(seedHex).toHsl()
   const { s: hsvSaturation, v } = colord(seedHex).toHsv()
@@ -257,20 +228,18 @@ function buildRole(seedHex: string, mode: ThemeMode): RoleScale {
   const tone = (lightness: number) => colord({ h, s: saturation, l: lightness })
   const adjustedBy: PaletteCheck[] = []
 
-  // Step 9, the solid, uses the seed's own lightness, held inside the band.
-  // ⚠ A hued solid is also kept far enough from white and black to SHOW the floor:
-  // near either extreme no saturation is visible, so a near-white seed lifted to the
-  // floor still rendered near-white on the dark page, where nothing else moves it.
-  // `reach` is how close to an extreme the solid's chroma still clears the floor.
+  // ⚠ A hued solid is kept far enough from white and black to SHOW the floor: near either extreme
+  // no saturation is visible, so a near-white seed lifted to the floor still rendered near-white on
+  // the dark page, where nothing else moves it. `reach` is how close to an extreme the solid's
+  // chroma still clears the floor.
   const reach = s === 0 ? 0 : (50 * MIN_SATURATION) / (CHROMA_GAIN * saturation)
   const [lowest, highest] = TONE_RANGE[mode]
   const clamped = clamp(l, Math.max(lowest, reach), Math.min(highest, 100 - reach))
 
-  // ⚠ The lift and the band are two independent moves, so each reports itself. Deciding
-  // one from whether the other had already reported gave two near-white seeds different
-  // banners for the same journey, on nothing but how far under the floor they started.
-  // The lift is reported only past one anyone would notice: a teal like `#1E6C71` sits two points
-  // under the floor, and a banner over that would be noise.
+  // ⚠ The lift and the band are two independent moves, so each reports itself: deciding one from
+  // whether the other had reported gave two near-white seeds different banners for the same
+  // journey. The lift is reported only past one anyone would notice — a teal like `#1E6C71` sits
+  // two points under the floor, and a banner over that would be noise.
   if (s > 0 && (colourfulness < MIN_SATURATION - NOTICEABLE_LIFT || l < reach || l > 100 - reach)) {
     adjustedBy.push('saturation')
   }
@@ -347,14 +316,10 @@ export function buildPalette(
   return built
 }
 
-// The selected class must read as a different colour from the ones around it, so
-// `contrast`'s solid moves away from `primary`'s until it does — the nearest
-// lightness in the mode's whole range that clears ΔE2000 20 and still passes
-// `surface`. With none, the furthest apart the range reaches, which is the trade
-// #389 accepted near hues 60 and 184 in dark mode.
-// ⚠ That trade gives up the separation alone, so the fallback is chosen only from
-// the lightnesses that pass `surface` — starting at the one `buildRole` just
-// corrected, which passes by construction.
+// The selected class must read differently from those around it, so `contrast`'s solid moves away
+// from `primary`'s to the nearest lightness clearing ΔE2000 20 that still passes `surface`; with
+// none, the furthest the range reaches — the trade #389 accepted near hues 60 and 184 in dark mode.
+// ⚠ It gives up the separation alone: the fallback comes only from lightnesses passing `surface`.
 function separateSolid(role: RoleScale, primarySolid: string, mode: ThemeMode): void {
   const [low, high] = SOLID_RANGE[mode]
   const { h, s, l } = colord(`hsl(${role.scale[SOLID_STEP]})`).toHsl()
@@ -410,13 +375,10 @@ type RoleReport = {
 
 export type PaletteReport = Partial<Record<BrandRole, RoleReport>>
 
-// ⚠ **A rendered step 9 is not always a seed that renders itself.** The ladder
-// works in HSL and the hex it emits is a quantisation of that, so feeding the hex
-// back can land a point away and be corrected again — which would offer the
-// volunteer a suggestion that changes the colour a second time. This walks to the
-// seed that renders unchanged, which is at most a step or two away. The bound is
-// a guard, not a budget: with no fixed point the entered colour's own rendering
-// is still the honest answer.
+// ⚠ **A rendered step 9 is not always a seed that renders itself.** The ladder works in HSL and the
+// hex it emits is a quantisation of that, so feeding the hex back can land a point away and be
+// corrected again, offering a suggestion that changes the colour a second time. This walks to the
+// seed that renders unchanged, at most a step or two away; the bound is a guard, not a budget.
 function settledSeed(start: string, palette: PaletteRoles, role: BrandRole): string {
   const seen = new Set<string>()
   let seed = start
@@ -469,13 +431,10 @@ export function paletteReport(palette: PaletteRoles): PaletteReport {
   return report
 }
 
-// A brand seed is any valid colour but `#000000`, which is SahajCloud's "unconfigured"
-// sentinel: client records once defaulted `color1`–`color3` to it. That one value is
-// not written, and the static `globals.css` default stands instead.
-// ⚠ Only that value. A grey, a white or a near-white is somebody's choice and is
-// painted as a neutral ramp — treating every achromatic seed as unset snapped a
-// manager's pick to our default, which read as the picker ignoring them.
-// `background` is handled separately. Its shade always snaps to the near-white or near-black app-background step, regardless.
+// A brand seed is any valid colour but `#000000`, SahajCloud's "unconfigured" sentinel: that one
+// value is not written, and the static `globals.css` default stands instead.
+// ⚠ Only that value. A grey, a white or a near-white is somebody's choice and is painted as a
+// neutral ramp — treating every achromatic seed as unset snapped a manager's pick to our default.
 const UNCONFIGURED_SEED = '#000000'
 
 const isBrandSeed = (seedHex: string): boolean => {
@@ -575,12 +534,10 @@ export function applyPalette(root: HTMLElement, palette: PaletteRoles, mode: The
     if (resolved) setRole(root, role, resolved.scale)
   }
 
-  // The background surface derives like every other role.
-  // It honors the seed's hue, at the brand saturation.
-  // Its shade comes from the Radix ladder's app-background step for the active mode, never from the seed's own lightness.
-  // So a near-black seed, such as an unset `#000000` default, still yields a readable near-white surface in light mode, and a near-black surface in dark mode.
-  // This keeps the fixed neutral text legible.
-  // An invalid value fails closed to the static default.
+  // The background surface derives like every other role, honouring the seed's hue at the brand
+  // saturation, but its shade comes from the Radix ladder's app-background step for the active
+  // mode, never from the seed's own lightness: a near-black seed still yields a readable
+  // near-white surface in light mode. An invalid value fails closed to the static default.
   if (palette.background && colord(palette.background).isValid()) {
     root.style.setProperty('--background', buildScale(palette.background, mode)[BACKGROUND_STEP])
   }

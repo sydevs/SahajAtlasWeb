@@ -1,16 +1,10 @@
 import type { GeocodingFeature } from '@mapbox/search-js-core'
 
 /**
- * The geocoder's suggestion list, reached from the field around it: `MapSearch` lists a place's
- * own rows above the world's, and heads the world's with a line saying where they are from.
- *
- * ⚠ `handleSuggest` is the listbox element's own method, the one the geocoder renders every
- * answer through (read off `@mapbox/search-js-web@1.6.0`). `customSearch` cannot do this job: its
- * rows always come first, and it is never shown the answer it would have to remove duplicates
- * from. Re-rendering inside the `suggest` event replaces the element's rows before a frame paints.
- *
- * ⚠ The heading is a node inside a row, never a child of the list: the listbox takes the list's
- * nth child for its nth row, so a node of ours there would be filled, and clicked, as a row.
+ * ⚠ `handleSuggest` is the listbox element's own method, the one the geocoder renders every answer
+ * through (read off `@mapbox/search-js-web@1.6.0`), and called inside the `suggest` event it
+ * replaces the element's rows before a frame paints. `customSearch` cannot do this job: its rows
+ * always come first, and it is never shown the answer it would have to remove duplicates from.
  */
 type Listbox = HTMLElement & { handleSuggest?: (rows: GeocodingFeature[] | null) => void }
 
@@ -57,6 +51,8 @@ export function headRow(scope: HTMLElement | null, index?: number, text?: string
   // Pressing it must neither blur the field nor reach the row's own click, which picks it.
   band.addEventListener('mousedown', (event) => event.preventDefault())
   band.addEventListener('click', (event) => event.stopPropagation())
+  // ⚠ A node inside a row, never a child of the list: the listbox takes the list's nth child for
+  // its nth row, so a node of ours there would be filled, and clicked, as a row.
   row.setAttribute(BANDED, '')
   row.prepend(band)
 }

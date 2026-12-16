@@ -1,59 +1,14 @@
 /**
- * The two repairs the geocoder's own DOM needs, in one observer (#236, #432).
+ * The two repairs the geocoder's own DOM needs, in one observer (#236, #432). Both reach the same
+ * subtree for the same reason — the node is in ours, so our code can fix it with no `patches/`
+ * entry of its own — and both have to run again whenever the geocoder rewrites its children.
  *
- * Both reach the same subtree for the same reason — the node is in ours, so our code can fix it
- * with no `patches/` entry of its own — and both have to run again whenever the geocoder rewrites
- * its children. Two modules meant two `MutationObserver`s over one node with identical options,
- * two subscriptions and two lifetimes, which is the duplication the live-region note below
- * already argues against for patches: one change, not two.
+ * ⚠ **Patching a bundled dependency is the last resort, and the four in `patches/` are not a
+ * licence to reach for another.** Each of those fixes behaviour our own code cannot reach; these
+ * two have a seam, and a patch pins an exact version a bump forces to be re-derived.
  *
- * ⚠ **Patching a bundled dependency is the last resort, and the four in `patches/` are not
- * a licence to reach for another.** Each of those fixes behaviour our own code cannot reach:
- * Radix performs the focus trap and `aria-hidden` the hiding, with no seam on our side, and the
- * geocoder's telemetry timer sits behind private fields. These two have a seam. A patch also
- * pins an exact version, since a bump stops the install with `ERR_PNPM_PATCH_NOT_APPLIED` and
- * has to be re-derived against the new source.
- *
- * ⚠ `patches/@mapbox__search-js-web@1.6.0.patch` covers the telemetry timer alone (#487). The
- * three `activeElement` comparisons `docs/rules/mapbox.md` records are still unpatched, and
- * that is open rather than settled.
- *
- * ⚠ The observer, rather than a read after mount: the geocoder's nodes appear when the custom
- * element connects, which is not ordered against this component's effects. They also reappear
- * if the geocoder remounts.
- *
- * ⚠ It watches children, never attributes. The seed below writes an attribute itself, and an
- * attribute observer would see that write and run again, for ever.
- *
- * ## The live region
- *
- * The geocoder announces its suggestion counts through a live region it looks up with
- * `document.body.querySelector`. A shadow root hides it from that call.
- *
- * `createAriaLiveElement` inserts the region beside its own `<input>`, so inside our root, while
- * `setLiveRegionMessage` reads it back off `document.body`. The two agreed until the widget
- * gained a boundary between them. The read is guarded, so the failure is silent: every count,
- * every "no results", and the selected-suggestion message stop reaching a screen reader, and
- * nothing throws.
- *
- * So the region moves to where the library looks for it. A live region works anywhere in the
- * document, and this one carries its own inline styles, so it travels intact. Its price is
- * accepted: a `querySelector` on every keystroke, and a permanent node in the host's `<body>`
- * (the fifth `docs/embedding.md` exception).
- *
- * ## The combobox state
- *
- * The input claims `role="combobox"` and starts without `aria-expanded`. ARIA makes that
- * attribute required on the role, and the cost is not the axe violation: a screen reader meeting
- * a combobox that does not say whether it is expanded is never told that suggestions appeared
- * under the field, which is the one thing the role exists to announce.
- *
- * ⚠ **`@mapbox/search-js-web@1.6.0` maintains the value itself, and this module must not.**
- * Read off the installed bundle: `hideResults()` writes `aria-expanded="false"` and the show
- * path writes `"true"`. What it never does is set a value before the first of those, so the gap
- * is the INITIAL state alone. Writing after that would make two writers for one attribute, and
- * ours would overwrite a correct `"false"` as soon as anything else inside the wrapper mutated —
- * the status line appearing is enough.
+ * ⚠ `patches/@mapbox__search-js-web@1.6.0.patch` covers the telemetry timer alone (#487); the three
+ * `activeElement` comparisons `docs/rules/mapbox.md` records are open rather than settled.
  */
 
 /** The library's own id suffix (`ARIA_DESCRIPTION_ID`), seeded per geocoder instance. */
@@ -64,6 +19,12 @@ const REGION = `[id$="${DESCRIPTION_ID}"]`
 /** A geocoder input that has no `aria-expanded` yet — the only one this module writes to. */
 const UNSEEDED = 'input[role="combobox"]:not([aria-expanded])'
 
+/**
+ * The geocoder looks its live region up with `document.body.querySelector`, which a shadow root
+ * hides from it: `createAriaLiveElement` inserts the region beside its own `<input>`, inside our
+ * root. The read is guarded, so the failure is silent — every count, every "no results" and the
+ * selected-suggestion message stop reaching a screen reader, and nothing throws.
+ */
 function hoist(scope: HTMLElement): Element | null {
   const region = scope.querySelector(REGION)?.closest('[aria-live]')
 
@@ -72,12 +33,26 @@ function hoist(scope: HTMLElement): Element | null {
   // host's body would take a chunk of the widget with it, teardown deleting it after.
   if (!region || region === scope || !scope.contains(region)) return null
 
+  // Moved to where the library looks for it. A live region works anywhere in the document, and
+  // this one carries its own inline styles, so it travels intact. Its price is accepted: a
+  // `querySelector` on every keystroke, and a permanent node in the host's `<body>` (the fifth
+  // `docs/embedding.md` exception).
   document.body.append(region)
 
   return region
 }
 
+/**
+ * The input claims `role="combobox"` and starts without `aria-expanded`. ARIA makes the attribute
+ * required on the role, and the cost is not the axe violation: a screen reader meeting a combobox
+ * that does not say whether it is expanded is never told that suggestions appeared under the field,
+ * which is the one thing the role exists to announce.
+ */
 function seedExpanded(scope: HTMLElement): void {
+  // ⚠ **`@mapbox/search-js-web@1.6.0` maintains the value itself, and this module must not.** Read
+  // off the installed bundle: `hideResults()` writes `"false"` and the show path `"true"`, but
+  // neither before the first of them, so the gap is the INITIAL state alone. A second writer would
+  // overwrite a correct `"false"` as soon as anything else inside the wrapper mutated.
   for (const input of scope.querySelectorAll(UNSEEDED)) {
     // `false`, because a field that has only just rendered has nothing under it.
     input.setAttribute('aria-expanded', 'false')
@@ -105,8 +80,13 @@ export function repairGeocoderDom(scope: HTMLElement): () => void {
 
   repair()
 
+  // ⚠ An observer, not a read after mount: the geocoder's nodes appear when the custom element
+  // connects, which is not ordered against this component's effects, and they reappear if the
+  // geocoder remounts.
   const observer = new MutationObserver(repair)
 
+  // ⚠ Children, never attributes. `seedExpanded` writes an attribute itself, and an attribute
+  // observer would see that write and run again, for ever.
   observer.observe(scope, { childList: true, subtree: true })
 
   return () => {

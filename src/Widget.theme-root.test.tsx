@@ -11,12 +11,10 @@ import { overlayContainer } from '@/lib/overlay'
 import { readRepoSource } from '@/test-support/repo-source'
 
 /**
- * The widget wrapper is the theme root, and so the portal target, from `App`'s first render.
- *
- * jsdom, because this is commit timing. A render body that reads `overlayContainer()` before the
- * wrapper is published gets the host's `<body>`, outside the scoped stylesheet — which is how the
- * compact card's dialog opened unstyled (#235). The host below is `Widget.tsx`'s shape, with
- * `App`'s `StrictMode` around `BrandTheme`, and no palette or key to re-run anything late.
+ * The widget wrapper is the theme root, and so the portal target, from `App`'s first render. jsdom,
+ * because this is commit timing: a render body that reads `overlayContainer()` before the wrapper
+ * is published gets the host's `<body>`, outside the scoped stylesheet, which is how the compact
+ * card's dialog opened unstyled (#235). The host below is `Widget.tsx`'s shape.
  */
 
 let cleanup: (() => void) | null = null

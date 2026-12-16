@@ -4,13 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { listenForSheetMoves, wakesSheetLoop } from './sheet-wake'
 
 /**
- * jsdom, because the whole question is what a `document` listener is handed for an event
- * dispatched inside a shadow root. A pure test would have to stub the retargeting, which
- * is the thing under test.
- *
- * The suite dispatches real events and reads them in a real document listener, rather than
- * constructing an event object — retargeting happens on dispatch, so a hand-built
- * `{ target }` would prove nothing.
+ * jsdom, because the whole question is what a `document` listener is handed for an event dispatched
+ * inside a shadow root: a pure test would have to stub the retargeting under test. The suite
+ * dispatches real events rather than constructing one, since retargeting happens on dispatch.
  */
 
 let host: HTMLElement

@@ -53,13 +53,10 @@ export type FallbackPolicy = {
 }
 
 /**
- * Four rows leave a viewer somewhere real but empty-handed: three kinds of dead link,
- * and one barren list. They differ ONLY in their sentence. That is the whole reason for
- * one shared table. A URL that never existed, and a region whose programs have all
- * ended, put the viewer in the same position. So they get the same way out: somewhere to
- * go, then a field to name somewhere else. They get none of the actions that cannot
- * help. Retrying a URL that does not exist always fails the same way. Neither case is
- * worth a report.
+ * Four rows leave a viewer somewhere real but empty-handed: three kinds of dead link, and one
+ * barren list. They differ ONLY in their sentence, so they get the same way out — somewhere to
+ * go, then a field to name somewhere else — and none of the actions that cannot help. Retrying a
+ * URL that does not exist always fails the same way, and neither case is worth a report.
  */
 const DEAD_END = {
   color: 'neutral',
@@ -71,27 +68,22 @@ const DEAD_END = {
 } as const
 
 /**
- * This is the action table (issue #89). It is kept as data, so no fallback hard-codes a
- * button list. Every surface renders the same policy in its own chrome. Adding a state
- * means adding a row, not a branch.
+ * The action table (issue #89), kept as data so no fallback hard-codes a button list: every
+ * surface renders the same policy in its own chrome, and adding a state means adding a row, not a
+ * branch.
  *
- * It lives here, not beside `classifyError` in `src/lib/report.ts`, because it is UI
- * policy, not domain logic. `messageKey` is an i18next key, and the flags name specific
- * controls. `src/lib/` stays free of React and i18n. The pure half — which KIND of
- * failure this is — stays in lib, where it is testable alone.
+ * It lives here, not beside `classifyError` in `src/lib/report.ts`, because it is UI policy, not
+ * domain logic — `messageKey` is an i18next key and the flags name specific controls, while
+ * `src/lib/` stays free of React and i18n. Which KIND of failure this is stays in lib.
  *
- * `report` is always the lowest-weight action. So the spec's "secondary" needs no axis
- * of its own. On `server`, it sits under a retry that is more likely to help. On
- * `config`, it is the only thing offered, so it is the only thing to look at.
+ * `report` is always the lowest-weight action, so it needs no axis of its own: on `server` it
+ * sits under a retry more likely to help, and on `config` it is the only thing offered.
  */
 export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
-  // The team cannot act on a connectivity problem. The report POST (#80) needs
-  // the same network that just failed. So this row has no report action. Code reaches
-  // this row only when the BROWSER itself reports offline. An ambiguous network failure
+  // No report action: the report POST (#80) needs the same network that just failed. No onward
+  // link and no geocoder either, for the same reason — both would fail one press later. Code
+  // reaches this row only when the BROWSER itself reports offline; an ambiguous network failure
   // uses `server` instead, which keeps its report action.
-  //
-  // This row also has no onward link and no geocoder. Both need the network that just
-  // failed. Offering them would only produce the same failure one press later.
   offline: {
     messageKey: 'errors.page.offline',
     color: 'danger',
@@ -143,17 +135,10 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
   // An empty region is nobody's mistake, but one sentence and nothing to press is the
   // same dead end whether the URL was wrong or the region is simply empty.
   empty: { ...DEAD_END, messageKey: 'errors.page.no_classes' },
-  // A class that exists and runs, but cannot be joined: full, ended, or
-  // registration closed. Not an error, and not empty. This is the one row whose
-  // best next step is a PERSON. It leads with the organiser's number, and falls
-  // back to "somewhere else nearby" only when the event has no contact.
-  // `visibleActions` enforces this either/or. Offering both would put a weaker
-  // option beside the one that can actually get you in.
-  //
-  // The caller supplies this row's sentence, not the row itself. `useEventDisplay`
-  // already owns the status-to-copy table (full / ended / closed / hidden), and
-  // `event.test.ts` checks it. The text here shows only if that lookup ever comes
-  // back empty.
+  // A class that exists and runs but cannot be joined: full, ended, or registration closed. Not
+  // an error, and not empty — the one row whose best next step is a PERSON, so it leads with the
+  // organiser's number and falls back to "somewhere else nearby" only when there is no contact.
+  // The caller supplies this row's sentence; `useEventDisplay` owns the status-to-copy table.
   unavailable: {
     messageKey: 'errors.page.unavailable',
     color: 'neutral',
@@ -193,25 +178,20 @@ export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
 export type FallbackValues = Record<string, string | number>
 
 /**
- * The copy and policy for one state. The empty states have nothing to classify, so they
- * reach the same table by naming their kind directly instead of through
- * `useErrorDisplay`.
+ * The copy and policy for one state. The empty states have nothing to classify, so they reach the
+ * same table by naming their kind directly instead of through `useErrorDisplay`.
  *
  * The read cannot suspend: the English boot resource is bundled and i18next initialises
- * synchronously (`config/i18n.ts`). That has to hold, because this can render before
- * SahajCloud's copy arrives. An embed with no API key throws on the very first render.
- * Suspending HERE would push the tree back to the parent's loading fallback, and show
- * nothing at all. An untranslated label beats a blank widget, when the whole point is to
- * show the failure.
+ * synchronously (`config/i18n.ts`). That has to hold, because this can render before SahajCloud's
+ * copy arrives — an embed with no API key throws on the very first render — and suspending HERE
+ * would push the tree back to the parent's loading fallback and show nothing at all.
  */
 export function useFallbackDisplay(kind: FallbackKind, values?: FallbackValues) {
   const { t } = useTranslation()
-  // `?? unknown` stops the lookup from returning undefined and breaking the
-  // next line. Callers name the kind from a union type. But `classifyError`'s
-  // own-property check resolves `hasOwnProperty` at call time, and this widget
-  // runs inside host pages that are free to patch `Object.prototype`. This is the
-  // one lookup that could break the promise every fallback relies on. A throw
-  // HERE escapes the only boundary in the tree, and unmounts the whole widget.
+  // Callers name the kind from a union, but `classifyError`'s own-property check resolves
+  // `hasOwnProperty` at call time, and host pages are free to patch `Object.prototype`. A throw
+  // HERE escapes the only boundary in the tree and unmounts the whole widget, so the lookup falls
+  // back rather than returning undefined.
   const policy = ERROR_POLICY[kind] ?? ERROR_POLICY.unknown
 
   return {
@@ -262,20 +242,16 @@ export type SurfaceLimits = {
 }
 
 /**
- * Which controls survive, once the SURFACE narrows what the policy permits. The
- * surface may remove the boundary to reset, remove all navigation, or already show a
- * geocoder on screen.
+ * Which controls survive, once the SURFACE narrows what the policy permits: it may remove the
+ * boundary to reset, remove all navigation, or already show a geocoder.
  *
- * This function never strands a viewer. If the policy promised a way out, and the
- * surface removed every one, the report action still appears regardless. A screen with no
- * controls at all is worse than a screen with the wrong control. That is exactly what
- * `not-found` would produce at the app level, where its onward offer and its field
- * cannot render.
+ * It never strands a viewer — where the policy promised a way out and the surface removed every
+ * one, the report action appears regardless, since a screen with no controls at all is worse than
+ * one with the wrong control. That is what `not-found` would produce at the app level.
  *
- * A policy that promises NOTHING is left alone. `no-nearby` is a note about the list
- * right below it. That list's own "Show distant events" control is the way out. Adding
- * a report action there would invite reports of a working feature. This function is
- * pure, so both rules above are testable without a DOM.
+ * A policy that promises NOTHING is left alone: `no-nearby` is a note about the list right below
+ * it, whose own "Show distant events" control is the way out, and a report action there would
+ * invite reports of a working feature.
  */
 export const visibleActions = (
   policy: FallbackPolicy,

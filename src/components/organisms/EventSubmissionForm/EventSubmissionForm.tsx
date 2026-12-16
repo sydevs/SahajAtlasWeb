@@ -144,9 +144,8 @@ export function EventSubmissionForm({
 
   // Each screen opens at its top: the panel keeps one scrolling body across steps, so it would
   // otherwise open the next one wherever the last was left. Inline the page scrolls instead, so a
-  // screen whose top has gone above the screen brings it back, below the host's header. Keyed on
-  // the screen, so an effect re-run with none changed — the inline column shown again after the
-  // expanded map closes — moves nothing.
+  // screen whose top has gone above the screen comes back below the host's header. Keyed on the
+  // screen, so a re-run with none changed — the inline column shown again — moves nothing.
   useLayoutEffect(() => {
     const node = body.current
     const screen = `${sent ? 'sent' : step}:${intent ?? ''}`
@@ -498,10 +497,9 @@ function Review({
   const compose = (written: string) =>
     submissionNote({ t, locale, formatLocale, report, ruledOut, note: written })
   // What the sender may still write. The collection bounds the whole note, and the report and the
-  // ruled-out classes are composed in front of theirs — so a long note is stopped at the field
-  // rather than losing the whole submission to a refusal that carries no code. The room is held
-  // against every duplicate on screen, never the answered ones: `ruledOut` grows as the sender
-  // answers, and a bound that shrank under an already-filled field would refuse that submission.
+  // ruled-out classes are composed in front of theirs, so a long note is stopped at the field and
+  // not by a refusal that carries no code. The room is held against every duplicate on screen, not
+  // the answered ones: a bound shrinking as `ruledOut` grows would refuse an already-filled field.
   const noteMax = Math.max(
     0,
     userSubmissionValueMax('note') -

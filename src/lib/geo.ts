@@ -5,13 +5,10 @@ import { circle } from '@turf/circle'
 import { distance } from '@turf/distance'
 
 /**
- * Geometry helpers for the map: deriving region geometry from the GeoJSON event
- * feed, plus framing a point that carries no bounds of its own.
- *
- * SahajCloud regions resolved from Mapbox carry no stored lat/lng/bounds (those
- * fields are only set for manually-entered locations), so the map's bounding
- * boxes and centers are computed here from the event points that fall under each
- * region. Uses `@turf/*` for the math — never hand-rolled lat/lng arithmetic.
+ * Geometry helpers for the map: region geometry derived from the GeoJSON event feed, plus framing a
+ * point that carries no bounds of its own. SahajCloud regions resolved from Mapbox carry no stored
+ * lat/lng/bounds (only manually-entered locations do), so boxes and centers are computed from the
+ * event points under each region. `@turf/*` does the math — never hand-rolled lat/lng arithmetic.
  */
 
 /**

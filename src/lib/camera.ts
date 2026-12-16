@@ -59,11 +59,10 @@ export const isWithinPaddedViewport = (
  * An online class follows the same rule at its place (`onlinePlaces`), as a class with no real
  * place does at its town (owner, 2026-12-03): both are markers on the map like any other.
  *
- * - Events ease in to the event zoom on entry, from a wider view, or when
- *   off-screen. Only a genuine pin click — already on-screen *and* already at a detail
- *   zoom (`atDetailZoom`) — keeps the current zoom, so it does not nudge the camera.
- *   `atDetailZoom` is the guard that stops the boot-time world view (zoom 0, where any
- *   point projects as "visible") from reading as "already showing the event".
+ * - Events ease in to the event zoom on entry, from a wider view, or when off-screen. Only a
+ *   genuine pin click — already on-screen *and* already at a detail zoom (`atDetailZoom`) — keeps
+ *   the current zoom. `atDetailZoom` is the guard that stops the boot-time world view (zoom 0,
+ *   where any point projects as "visible") from reading as "already showing the event".
  */
 export const eventFrameZoom = (opts: {
   visible: boolean
@@ -122,23 +121,14 @@ export const ringZoom = (radiusKm: number, px: number, latitude: number): number
 /**
  * The camera for the world view: the world once, filling the map, with no blank edge.
  *
- * The map keeps Mapbox's world copies, so it still wraps across the antimeridian. The world view
- * shows the world once by making it at least as wide (and as tall) as the canvas, with no edge
- * left for a copy to show in. Our padding is lopsided, though: the side panel on the left, only a
- * margin on the right. So the padded centre sits right of the canvas centre, and a world exactly
- * as wide as the canvas would be drawn shifted right by half the difference, with a copy's edge
- * in a strip at the map's left (176px on a desktop).
+ * Mapbox keeps its world copies, so a world exactly as wide as the canvas is drawn shifted by half
+ * our lopsided padding (side panel left, margin right), leaving a copy's edge in a strip at the
+ * map's left — 176px on a desktop. Hence the world is made as wide as the canvas plus the whole
+ * padding difference, so `center` can stay centred in the padded area; half that zoom would do with
+ * the centre moved east, but the list would then cover North America under 1200px.
  *
- * This makes the world as wide as the canvas plus the whole padding difference, so `center` can
- * stay in the middle of the padded area (where the world view has always put it) with the world
- * still reaching both edges of the map. Half that zoom would do if the centre moved east instead,
- * but then the list would cover North America on screens under 1200px. Should the centre asked
- * for leave an edge open anyway, the longitude moves just enough to fill it. The latitude is
- * passed through for Mapbox to clamp, as before.
- *
- * Only the sides are handled. On a phone the sheet makes the padding lopsided top to bottom too,
- * which leaves a blank band low on the map. It shows only with the sheet pulled down to its peek,
- * and curing it would zoom the phone's world view in by about a fifth.
+ * Only the sides are handled. The phone sheet makes the padding lopsided vertically too, and the
+ * blank band that leaves shows only at the peek snap — curing it would zoom in by about a fifth.
  */
 export const worldViewCamera = (
   size: { width: number; height: number },

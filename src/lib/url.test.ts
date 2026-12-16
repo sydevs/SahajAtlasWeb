@@ -21,11 +21,10 @@ describe('shareableUrl', () => {
   const CANONICAL = 'https://wemeditate.example/uk/cambridge/monday-meditation'
   // What `window.location.href` reads in each of the three modes the widget runs in.
   const STANDALONE = 'https://sahajatlas.example/united-kingdom/cambridge/101'
-  // Carries a host query on purpose: everything before the `#` belongs to the host page,
-  // and this fixture is what makes it visible that we hand it on unchanged. See the
-  // "known residue" note on `shareableUrl`. Since #154 the widget's route is a query
-  // parameter on the host's own URL, so the two halves of this string are the host's
-  // permalink and our route, and only the first is theirs.
+  // Carries a host query on purpose: since #154 the widget's route is a query parameter on the
+  // host's own URL, so the two halves of this string are the host's permalink and our route, and
+  // only the first is theirs. The fixture is what makes it visible that we hand theirs on
+  // unchanged — see the "known residue" note on `shareableUrl`.
   const EMBEDDED_QUERY =
     'https://host.example/?p=123&mc_eid=abc&atlas=/united-kingdom/cambridge/101'
 

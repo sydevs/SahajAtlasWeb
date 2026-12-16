@@ -4,15 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SINK_KEY, adoptStyles } from './sheet'
 
 /**
- * `adoptStyles` driven, rather than read as text.
- *
- * Its sibling `sheet.test.ts` pins the seam between this module and the stringified sink in
- * `vite.config.ts`, which has to be a source read. The assertions here cannot be: a chunk
- * arriving AFTER a root has adopted is the entire reason `listeners` exists, and no string
- * check can go red for it. jsdom, because constructable stylesheets and
- * `adoptedStyleSheets` are the subject.
- *
- * The sibling stays node-only because nothing in it needs a DOM.
+ * `adoptStyles` driven, rather than read as text. Its sibling `sheet.test.ts` pins the seam
+ * between this module and the stringified sink in `vite.config.ts`, which has to be a source read
+ * and needs no DOM. The assertions here cannot be: a chunk arriving AFTER a root has adopted is
+ * the entire reason `listeners` exists, and no string check can go red for it.
  */
 
 type Sink = { chunks: { id: string | null; css: string }[]; listeners: (() => void)[] }

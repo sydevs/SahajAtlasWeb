@@ -34,12 +34,10 @@ export const MANIFEST_FILE = 'release-assets.json'
 const PRODUCTION_ORIGIN = 'https://sahajatlas.com'
 
 /**
- * ⚠ Bounds on the network, because a `fetch` carries no deadline of its own. Without them a
- * stalled origin holds the deploy until the platform kills it — the one failure the
- * warn-and-ship path below cannot catch, since nothing is thrown. Per read, the smoke lane's
- * figure; over every read the carry makes, one wall clock, as `SETTLE_BUDGET_MS` is for that
- * lane. ⚠ It is checked between reads, so a read already in flight when it expires still runs to
- * its own deadline: the bound is their sum, not `CARRY_BUDGET_MS` alone.
+ * ⚠ Bounds on the network, because a `fetch` carries no deadline of its own: a stalled origin is
+ * the one failure the warn-and-ship path below cannot catch, nothing being thrown. Per read, the
+ * smoke lane's figure; over every read, one wall clock, as its `SETTLE_BUDGET_MS` is. ⚠ Checked
+ * between reads, so a read in flight at expiry still runs out its own: the bound is their sum.
  */
 const READ_TIMEOUT_MS = 10_000
 const CARRY_BUDGET_MS = 120_000

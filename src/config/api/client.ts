@@ -19,23 +19,19 @@ export const activeLocale = (): Config['locale'] =>
   (i18n.resolvedLanguage || 'en') as Config['locale']
 
 /**
- * This is the cross-cutting request context applied to every SahajCloud request.
- * It is the SDK equivalent of the old single axios interceptor.
- * It attaches API-key auth and the active locale to every call.
- * Anything a host page may not send rides `livePreview.decorateRequest` instead — today the live-preview token header and `draft=true`, issue #40.
- * The token only ever rides a request made inside a session whose signature already held.
- * This mutates the passed `url` and `headers`, and does no IO.
- * So it is unit-testable without a network round trip.
+ * The cross-cutting request context every SahajCloud request passes through.
+ * Anything a host page may not send rides `livePreview.decorateRequest` instead — today the
+ * live-preview token header and `draft=true`, issue #40. The token only ever rides a request made
+ * inside a session whose signature already held.
  *
- * Auth is late-bound here, not baked into `baseInit`.
- * `atlasAuth.apiKey` is set from the widget's prop AFTER this module loads, in `auth.ts`, wired in `Widget.tsx`.
+ * Auth is late-bound here, not baked into `baseInit`: `atlasAuth.apiKey` is set from the widget's
+ * prop AFTER this module loads, in `auth.ts`, wired in `Widget.tsx`.
  */
 export const applyRequestContext = (url: URL, headers: Headers): void => {
-  // ⚠ **Only when absent.** Every other read wants the active UI language, and gets it here.
-  // The translations read (`getTranslations`, `fetch.ts`) is the one request whose locale is not
-  // the active language — it is how the widget REACHES a language, so it names its own and must
-  // win. Overwriting it here would make a `?locale=fr` page fetch the French bundle URL and be
-  // served English, forever, because the resolved language never changes.
+  // ⚠ **Only when absent.** The translations read (`getTranslations`, `fetch.ts`) is the one
+  // request whose locale is not the active language — it is how the widget REACHES a language, so
+  // it names its own and must win. Overwriting it would serve a `?locale=fr` page English forever,
+  // because the resolved language never changes.
   if (!url.searchParams.has('locale')) url.searchParams.set('locale', activeLocale())
 
   if (atlasAuth.apiKey) {
@@ -71,11 +67,6 @@ export const interceptFetch: typeof fetch = (input, init) => {
  */
 export const API_BASE_URL = `${import.meta.env.VITE_SAHAJCLOUD_URL}/api`
 
-// This is one shared, typed SahajCloud client, `baseURL = ${VITE_SAHAJCLOUD_URL}/api`.
-// Both `fetch.ts` and `mutate.ts` use it.
-// `PayloadSDK<Config>` type-checks every `find`, `findByID`, `select`, `populate`, and `where` value against the generated CMS types.
-// The `payload` package it references is types-only, with no runtime import in its dist.
-// So only the SDK and `qs-esm` land in the public bundle. axios and qs are gone.
 const sdk = new PayloadSDK<Config>({
   baseURL: API_BASE_URL,
   fetch: interceptFetch,

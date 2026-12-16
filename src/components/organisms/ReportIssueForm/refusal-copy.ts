@@ -16,28 +16,15 @@ export const INPUT_REFUSAL_KEYS = {
 } as const satisfies Partial<Record<UserSubmissionErrorCode, TranslationKey>>
 
 /**
- * This is our copy for each refusal the user-submissions intake can name — the report form's and
- * the add-a-class flow's, which send to it alike — keyed by its
- * machine-readable code. It is a total `Record` over the union — exactly as
- * `RegistrationForm`'s own map does. So ADDING a code to `UserSubmissionErrorCode` fails
- * the build here, instead of silently routing the new case to the generic
- * "try again" sentence.
+ * Our copy for each refusal the user-submissions intake can name — the report form's and the
+ * add-a-class flow's alike — keyed by its machine-readable code. A total `Record` over the union,
+ * as `RegistrationForm`'s own map is, so ADDING a code to `UserSubmissionErrorCode` fails the build
+ * here instead of silently routing the new case to the generic "try again" sentence.
  *
- * Two of these six are actionable by the sender, and three are not. That is
- * what decides the copy, rather than the HTTP status:
- *
- * - `captcha_failed` — the token was forged, expired, or already redeemed.
- *   The challenge has been reset under the viewer by then, so the copy
- *   tells them to wait for it and re-send, rather than offering the email
- *   escape.
- * - `captcha_unavailable` and `content_unscannable` take the generic
- *   sentence — see `UserSubmissionErrorCode`.
- * - `invalid_email` and `disposable_email` — the address. Both name the
- *   field, because the sender can change it, or clear it, since the
- *   address is optional.
- * - `urls_not_allowed` — a link in the message body. This is actionable,
- *   and worth saying precisely. The generic "wait for the security check"
- *   is actively misleading here, since waiting will never help.
+ * Whether the sender can act on it decides the copy, not the HTTP status. `captcha_failed` resets
+ * the challenge under the viewer, so its copy says to wait for it and re-send; `invalid_email` and
+ * `disposable_email` name the address field, which the sender can change or clear; and
+ * `urls_not_allowed` names the link in the body, because "wait for the security check" never helps.
  */
 export const USER_SUBMISSION_REFUSAL_KEYS: Record<UserSubmissionErrorCode, TranslationKey> = {
   // The address and link refusals, in the words the registration form also uses (#259).

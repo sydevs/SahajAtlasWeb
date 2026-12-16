@@ -1,15 +1,11 @@
-// Fixtures for Ladle stories (and the schema tests). Typed against the
-// zod-inferred entity types in src/types so a schema change surfaces here as a
-// type error.
+// Fixtures for Ladle stories (and the schema tests). Typed against the zod-inferred entity types
+// in src/types so a schema change surfaces here as a type error.
 //
-// Dates are computed RELATIVE TO THE CLOCK, not pinned. Pinned dates force a
-// choice between two bad options: a near date rots (an event dated "next
-// Saturday" silently becomes a past event, and the story starts demonstrating
-// the wrong state), while a far-future date makes `now < firstStart` always true
-// — which is why `running` and `today`, both of which render distinct chips,
-// were previously unreachable in every story. Deriving from `now` gives the
-// intended state every time, forever, without threading a fake clock through the
-// components.
+// Dates are computed RELATIVE TO THE CLOCK, not pinned. Pinned dates force a choice between two
+// bad options: a near date rots (an event dated "next Saturday" silently becomes a past event, and
+// the story starts demonstrating the wrong state), while a far-future date makes
+// `now < firstStart` always true — which once left `running` and `today`, both of which render
+// distinct chips, unreachable in every story. Deriving from `now` needs no fake clock.
 import type { Event, EventImage, EventSlim, RegionRef } from '@/types'
 
 import { DateTime } from 'luxon'
@@ -322,11 +318,9 @@ export const mockEventMinimal: Event = {
 
 // ── A comprehensive gallery of list-card variants ───────────────────────────────
 //
-// One EventSlim per distinct card render — recurrence, resolver status, distance,
-// language, and the terminal states — so a single list exercises every branch of
-// EventListItem / useEventDisplay at once. Shared across the view-list stories (Region
-// / Online / Search) through the story harness so they all preview the same rich
-// set instead of hand-rolling their own short lists.
+// One EventSlim per distinct card render — recurrence, resolver status, distance, language and
+// the terminal states — so one list exercises every branch of EventListItem / useEventDisplay.
+// Shared across the view-list stories (Region / Online / Search) through the story harness.
 
 /** Narrow a full `Event` fixture to the list-card (`EventSlim`) shape, with
  *  per-case overrides (distance, a distinct route, …). */
@@ -397,18 +391,15 @@ export const mockEventVariants: EventSlim[] = [
 ]
 
 /**
- * `count` uniform list cards at increasing distances — for previewing the search
- * results' paging, which needs more matches than a single page and a nearby/distant
- * split to show off. Cloned from the default weekly-class card on purpose: these
- * stories are about the reveal control, not the card variants (`mockEventVariants`
- * covers those).
+ * `count` uniform list cards at increasing distances — for previewing the search results' paging,
+ * which needs more matches than a single page and a nearby/distant split to show off. Cloned from
+ * the default weekly-class card on purpose: these stories are about the reveal control, not the
+ * card variants (`mockEventVariants` covers those).
  *
- * `from`/`step` place the run on the distance scale, so a caller can build a nearby run
- * and a distant one (past `NEARBY_KM`) and concatenate them. `offset` keeps the ids and
- * routes of two runs from colliding. `country` overrides the address country, which the
- * list segments on too — an event across a border from the searched country is held to
- * half the distance (`FOREIGN_NEARBY_KM`), so a run at 200 km is nearby at home and
- * distant abroad.
+ * `from`/`step` place the run on the distance scale, and `offset` keeps two runs' ids and routes
+ * from colliding. `country` overrides the address country, which the list segments on too — an
+ * event across a border is held to half the distance (`FOREIGN_NEARBY_KM`), so a run at 200 km is
+ * nearby at home and distant abroad.
  */
 export const mockEventSeries = (
   count: number,

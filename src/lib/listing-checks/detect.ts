@@ -5,14 +5,10 @@ import { foldAccents } from '@/lib/shape'
 import { weekdayNames } from '@/lib/time'
 
 /**
- * Details a host types into the wrong field: a time in the room, a link in the building's name, a
- * phone number in the contact's name. Each belongs somewhere the listing already shows it.
- *
- * Two layers. Patterns run at once and decide what BLOCKS: only forms no room, building or name
- * holds by accident — `19:30`, `7pm`, `19h30`, `19 Uhr`, a link, an email address, the picked
- * street. Everything else only warns. The libraries, loaded with the form in the visitor's
- * language (`loadScanLibraries`, libraries.ts), widen what is seen — "at 7", "Tuesdays", "Mardi soir", a link
- * with any real TLD — and a widened catch warns, never blocks.
+ * Details a host types into the wrong field — a time in the room, a link in the building's name.
+ * Patterns run at once and BLOCK only forms no room, building or name holds by accident: `19:30`,
+ * `7pm`, `19h30`, `19 Uhr`, a link, an email address, the picked street. The libraries
+ * (`loadScanLibraries`, libraries.ts), loaded in the visitor's language, widen that and only warn.
  */
 
 export type Issue = 'link' | 'email' | 'time' | 'day' | 'phone' | 'free' | 'address'

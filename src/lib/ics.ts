@@ -13,64 +13,24 @@ import {
 import { validateWebUrl } from './url'
 
 /**
- * A hand-rolled iCalendar (RFC 5545) export, with no runtime dependency. The
- * bundle is public (issue #52). The export carries the real recurrence:
- * `DTSTART;TZID` in the event's own zone, an `RRULE` built from the structured
- * schedule fields, and `EXDATE`s expanded from the exclusion windows. The
- * importing calendar app then owns all viewer-timezone and DST conversion,
- * the one place that problem solves itself.
- *
- * This references IANA TZIDs without a VTIMEZONE component, which the
- * importing clients resolve natively. A hand-generated VTIMEZONE, with its own
- * DST RRULEs, is exactly the kind of thing that goes subtly wrong.
- *
- * ## Which rows each builder serves
- *
- * ⚠ **This block owns that policy, and no builder's doc below restates it.** A
- * roster repeated beside each builder goes stale one site at a time.
- *
- * Apple, Google and both Outlooks **subscribe** to SahajCloud's own per-class
- * feed, so they read nothing this file emits: `buildFeedSubscribeUrl`,
- * `buildGoogleCalendarUrl` and `buildOutlookCalendarUrl` are a scheme swap and
- * two encodings over the address the event document carries. Yahoo has no
- * subscribe route at all, and with no feed address the first two return
- * `undefined` while the Outlook rows fall back to a compose link. Everything
- * else is still built here — the `.ics` download (`buildEventIcs`, the last menu
- * row and the escape hatch for every other client).
- *
- * ## Why this is hand-rolled, instead of a dependency (issue #105)
- *
- * This claim is measured, not assumed. `datebook` (3.3 KiB gz, zero deps) and
- * `calendar-link` (4.9 KiB gz, pulls in dayjs, a second date library beside
- * the luxon we already ship) both emit `DTSTART:20260907T180000Z`: a bare UTC
- * instant with **no `TZID`**. That is not a style difference. A weekly 19:00
- * London class anchored to a UTC instant silently becomes 18:00 for every
- * occurrence after the October DST change, because the absolute instant is
- * preserved and the wall-clock time is not. `ics` (23.6 KiB gz) is heavier
- * still, and no better on this point. Recurrence in the viewer's own timezone
- * is the whole job here, so a library that cannot express it is not a
- * smaller version of this file. It is a wrong one. (`calendar-link` also
- * emits `LOCATION:a, b` with the comma unescaped, an RFC 5545 violation.)
- *
- * ## Why not the CMS's own `icalRule`
- *
- * SahajCloud computes `schedule.icalRule` (rrule-temporal's `toString()`),
- * and it is selected onto the feed. But it is not usable as-is, for four
- * reasons, and SahajCloud's own ICS builder rejects it for the same ones:
- *
- *  - A non-recurring event still gets `FREQ=DAILY;COUNT=1` (one-offs are
- *    modelled that way internally), so a single class would import as a
- *    series.
- *  - Its `EXDATE` is UTC-stamped while its `DTSTART` is TZID-local, and a UTC
- *    EXDATE frequently fails to match a TZID-local instance. The cancelled
- *    session then still shows.
- *  - It carries no `DTEND` (`endTime` is absent from it entirely).
- *  - It never folds lines at 75 octets.
- *
- * So the RRULE is rebuilt here from the structured fields, which the full
- * event doc carries in full (`getEventDoc` selects `schedule: true`). Note
- * that the feed does not carry `monthDay` / `weekdayOfMonth` / `untilDate` /
- * `exclusions`. Build the export from the full doc, never from a feed event.
+ * A hand-rolled iCalendar (RFC 5545) export with no runtime dependency, on a public bundle (#52):
+ * `DTSTART;TZID` in the event's own zone, an `RRULE` from the structured schedule fields, `EXDATE`s
+ * from the exclusion windows — so the importing app owns every timezone and DST conversion. IANA
+ * TZIDs carry no VTIMEZONE: clients resolve those natively, a hand-generated one goes subtly wrong.
+ */
+
+/**
+ * ⚠ **Not replaceable by a dependency, and that is measured (#105).** `datebook` (3.3 KiB gz) and
+ * `calendar-link` (4.9 KiB gz, pulling dayjs in beside luxon) both emit a bare UTC `DTSTART` with
+ * **no `TZID`**, so a weekly 19:00 London class silently becomes 18:00 after the October DST
+ * change; `ics` (23.6 KiB gz) is heavier and no better. Recurrence in the viewer's zone is the job.
+ */
+
+/**
+ * ⚠ **This block owns which rows each builder serves; no builder's doc below restates it** — a
+ * roster repeated beside each builder goes stale one site at a time. Apple, Google and both Outlooks
+ * **subscribe** to SahajCloud's own per-class feed, so those three builders only reshape the address
+ * the event document carries; Yahoo has none, and `buildEventIcs` is the escape hatch built here.
  */
 
 export type IcsEventInput = {
@@ -84,9 +44,8 @@ export type IcsEventInput = {
    * The class's own subscribable calendar address, read off the event document
    * (`events.calendarFeedUrl`).
    *
-   * ⚠ **Never composed from `id`.** It carries a signed token, which is the
-   * feed's entire access control — only SahajCloud can mint one, and a class
-   * with no address simply offers no subscribe row.
+   * ⚠ **Never composed from `id`.** It carries a signed token, which is the feed's entire access
+   * control — only SahajCloud can mint one, and a class with no address offers no subscribe row.
    */
   calendarFeedUrl?: string | null
   /**
@@ -110,18 +69,10 @@ const localStamp = (dt: DateTime): string => dt.toFormat("yyyyMMdd'T'HHmmss")
 const utcStamp = (dt: DateTime): string => dt.toUTC().toFormat("yyyyMMdd'T'HHmmss'Z'")
 
 /**
- * The end of an occurrence: the schedule's `endTime`, or `DEFAULT_DURATION`
- * otherwise.
- *
- * A DTSTART with no DTEND is legal. RFC 5545 §3.6.1 makes it a zero-length
- * instant. But every calendar app draws that as a hairline, and the three
- * provider URLs below have no way to express it at all (their APIs require
- * an end). The fallback triggers on any end that is not strictly after the
- * start, not merely on a missing one, so an `endTime` equal to the start
- * time also gets a real span. `shape/calendar.ts` applies the same
- * condition to the grid, from the same constant, so the block a viewer sees
- * and the file they download cannot describe one class two different
- * lengths.
+ * The end of an occurrence: the schedule's `endTime`, or `DEFAULT_DURATION` otherwise. A DTSTART
+ * with no DTEND is legal (RFC 5545 §3.6.1: a zero-length instant), but every calendar app draws it
+ * as a hairline and the provider URLs below require an end. It triggers on any end not strictly
+ * after the start; `shape/calendar.ts` holds the grid to the same condition and constant.
  */
 const occurrenceEnd = (start: DateTime, schedule: EventSchedule): DateTime => {
   const end = withEndTime(start, schedule.endTime)
@@ -130,11 +81,10 @@ const occurrenceEnd = (start: DateTime, schedule: EventSchedule): DateTime => {
 }
 
 /**
- * The calendar day a date-only wire value means, in the event's zone. The
- * CMS stores date pickers as instants at midnight in *some* zone (UTC or the
- * admin's). Read naively in a zone west of that, the instant lands on the
- * previous local day. Normalizing via noon absorbs any offset up to plus or
- * minus 12 hours.
+ * The calendar day a date-only wire value means, in the event's zone. The CMS stores date pickers
+ * as instants at midnight in *some* zone (UTC or the admin's), so read naively in a zone west of
+ * that the instant lands on the previous local day. Normalizing via noon absorbs any offset up to
+ * plus or minus 12 hours.
  */
 const dateOnlyIn = (value: Date, zone: string): DateTime =>
   DateTime.fromJSDate(value).setZone(zone).plus({ hours: 12 }).startOf('day')
@@ -143,6 +93,12 @@ const dateOnlyIn = (value: Date, zone: string): DateTime =>
  * The RRULE for a schedule, or null for a one-off. This reads only the fields
  * the discriminators (`recurrenceType`/`monthlyMode`/`endingType`) make
  * meaningful — the CMS form leaves stale values in the rest.
+ *
+ * Rebuilt here rather than taken from SahajCloud's `schedule.icalRule`, which its own ICS builder
+ * rejects for the same four reasons: a non-recurring event gets `FREQ=DAILY;COUNT=1`, so a single
+ * class imports as a series; its UTC `EXDATE` often fails to match a TZID-local instance, leaving a
+ * cancelled session showing; it carries no `DTEND`; and it never folds at 75 octets. ⚠ The feed
+ * carries no `monthDay`/`weekdayOfMonth`/`untilDate`/`exclusions` — build from the full event doc.
  */
 export const buildRrule = (schedule: EventSchedule): string | null => {
   const type = schedule.recurrenceType
@@ -259,29 +215,19 @@ export type BuildIcsOptions = {
 }
 
 /**
- * The exported series anchor. A recurring series anchors at its first
- * session. RRULE COUNT counts from DTSTART, and past occurrences in a
- * calendar are normal. A one-off anchors at the session the viewer
- * registered for when we know it, or at its next upcoming occurrence
- * otherwise. A rescheduled one-off may carry a stale `firstDate`, while
- * `upcomingDates` holds the real date: the same drift the display resolver
- * trusts.
- *
- * `from` cannot move a recurring anchor. DTSTART is the instance the RRULE
- * counts from, so re-anchoring an 8-session course on session 5 would hand
- * the importer eight more sessions starting there.
+ * The exported series anchor: a recurring series at its first session (RRULE COUNT counts from
+ * DTSTART), a one-off at the session the viewer registered for or its next upcoming one, since a
+ * rescheduled one-off may carry a stale `firstDate`. `from` cannot move a recurring anchor —
+ * re-anchoring an 8-session course on session 5 would hand the importer eight more from there.
  */
 const exportStart = (schedule: EventSchedule, from?: Date | null): DateTime =>
   schedule.recurrenceType ? seriesStart(schedule) : occurrenceStart(schedule, from)
 
 /**
- * The anchor for a target whose URL API has no recurrence parameter. Those get
- * a single event, so it has to be the right single event: the session the
- * viewer registered for, or the next upcoming one otherwise.
- *
- * This is never the series start, which is what `exportStart` gives a
- * recurring event. A weekly class that has run since 2019 would otherwise
- * drop a 2019 date into the viewer's calendar and call it done.
+ * The anchor for a target whose URL API has no recurrence parameter: the session the viewer
+ * registered for, or the next upcoming one. Never the series start, which is what `exportStart`
+ * gives a recurring event — a weekly class that has run since 2019 would otherwise drop a 2019
+ * date into the viewer's calendar and call it done.
  */
 const occurrenceStart = (schedule: EventSchedule, from?: Date | null): DateTime => {
   const anchor = from ?? schedule.upcomingDates?.[0]
@@ -307,21 +253,10 @@ export function buildEventIcs(input: IcsEventInput, options: BuildIcsOptions = {
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
-    // The calendar's dedupe key, namespaced to the CMS the id comes from.
-    //
-    // ⚠ **This must stay tenant-independent, and that is a stronger rule
-    // than it looks.** The same class can be exported from several client
-    // embeds. A visitor might reach it from the national site, and again
-    // from a city one, and those have to land in a calendar as one entry.
-    // Deriving any part of this from the client would turn each embed into a
-    // separate event in somebody's calendar for the same class.
-    //
-    // The host part is an opaque namespace, not a link, so it is pinned to
-    // `cloud.sydevelopers.com`, where the id actually comes from, instead of
-    // to whichever origin happens to be serving the widget. That origin is
-    // being consolidated (#148), and the canonical is moving to per-owner
-    // domains (#156 programme). Neither should be able to change an
-    // identifier whose whole job is to stay the same.
+    // ⚠ The calendar's dedupe key **must stay tenant-independent**: one class exported from several
+    // client embeds has to land on one entry. The host part is an opaque namespace, not a link,
+    // pinned to where the id comes from rather than the serving origin — which is consolidating
+    // (#148) as the canonical moves to per-owner domains (#156 programme).
     `UID:event-${input.id}@cloud.sydevelopers.com`,
     `DTSTAMP:${utcStamp(DateTime.fromJSDate(options.now ?? new Date()))}`,
     `SUMMARY:${escapeText(input.title)}`,
@@ -347,17 +282,10 @@ const details = (input: IcsEventInput): string =>
   [input.description, input.url].filter(Boolean).join('\n\n')
 
 /**
- * The class's feed address as SahajCloud minted it, or `undefined` for a class
- * with no address and for one that is not `http(s)`. Every subscribing row
- * starts here, and they differ only in the form they want it in.
- *
- * Refusing a foreign scheme is the point: each row below rewrites or re-encodes
- * this string, so anything else would be guesswork about a value somebody else
- * minted. `EventDocSchema` already refuses a non-http value, which makes this
- * the second of two checks, deliberately — and it asks `validateWebUrl` rather
- * than restating the regex, so `shape/href.ts`'s list of the http(s) guards
- * stays the whole list. Nothing below re-tests the scheme, so widening that
- * guard cannot leave a caller here disagreeing with it.
+ * The class's feed address as SahajCloud minted it, or `undefined` for a class with no address and
+ * for one that is not `http(s)`. Refusing a foreign scheme is the point: each row below rewrites or
+ * re-encodes this string. It asks `validateWebUrl` rather than restating the regex, so
+ * `shape/href.ts`'s list of the http(s) guards stays the whole list, and nothing below re-tests it.
  */
 function feedAddress(input: IcsEventInput): string | undefined {
   return validateWebUrl(input.calendarFeedUrl?.trim())
@@ -401,11 +329,10 @@ export function buildGoogleCalendarUrl(input: IcsEventInput): string | undefined
 }
 
 /**
- * Outlook's two deep-link hosts. Both serve the same routes under the same
- * paths. Only the host differs — `outlook.live.com` is a personal
- * Microsoft account, and `outlook.office.com` is a work/school (Microsoft 365)
- * one. A viewer signed into the wrong one gets asked to sign in, which is why
- * both are offered, rather than this code guessing.
+ * Outlook's two deep-link hosts. Both serve the same routes under the same paths; only the host
+ * differs — `outlook.live.com` is a personal Microsoft account, `outlook.office.com` a work/school
+ * (Microsoft 365) one. A viewer signed into the wrong one gets asked to sign in, which is why both
+ * are offered rather than guessed at.
  */
 const OUTLOOK_HOSTS = {
   live: 'https://outlook.live.com',
@@ -415,22 +342,10 @@ const OUTLOOK_HOSTS = {
 export type OutlookFlavor = keyof typeof OUTLOOK_HOSTS
 
 /**
- * Outlook's add-from-web route: the class's feed address, so a subscription
- * carries every session and clears a cancelled one.
- *
- * ⚠ **Microsoft documents neither this route nor any other subscribe route**, and
- * both hosts answer 417 to every path a script can try, a bogus one included — so
- * nothing automated can tell a subscribe prompt from the add-event modal one
- * report describes, and the only evidence is a signed-in click on each host. The
- * shape is the one the established add-to-calendar libraries ship. The rejected
- * sibling is `deeplink/compose`'s own `rru=addsubscription`, which a Microsoft Q&A
- * thread reports as superseded.
- *
- * `url` carries the `https://` address, not the `webcal:` one: Outlook on the web
- * is a page rather than a calendar app, so it fetches the feed itself.
- *
- * `undefined` for a class with no feed address, which `buildOutlookCalendarUrl`
- * below resolves.
+ * Outlook's add-from-web route — the feed address, so a subscription carries every session; `url`
+ * carries the `https://` form, not `webcal:`, since Outlook on the web fetches the feed itself.
+ * ⚠ **Microsoft documents no subscribe route** and both hosts answer 417 to every path a script can
+ * try, a bogus one included, so only a signed-in click is evidence; the shape is the libraries'.
  */
 function buildOutlookSubscribeUrl(input: IcsEventInput, flavor: OutlookFlavor): string | undefined {
   const address = feedAddress(input)
@@ -457,16 +372,9 @@ export function buildOutlookCalendarUrl(input: IcsEventInput, flavor: OutlookFla
 
 /**
  * An Outlook.com / Office 365 compose link — one session, not the series.
- *
- * ⚠ **The fallback for a class with no feed address.** It stays because this row
- * needs no address to work: dropping it would retire a working row for nothing.
- *
- * `startdt`/`enddt` are absolute UTC instants. The compose API takes no
- * timezone parameter, so the instant is the only unambiguous thing to send.
- * Outlook then renders it in the viewer's own calendar timezone, which is
- * what they want to see. It also has **no recurrence parameter**, so this
- * is deliberately a single occurrence anchored by `occurrenceStart`. The
- * ICS download is the lossless path for a series, and the UI says so.
+ * ⚠ **The fallback for a class with no feed address**, kept because this row needs no address at
+ * all. `startdt`/`enddt` are absolute UTC instants: the compose API takes no timezone and **no
+ * recurrence parameter**, so this is one occurrence anchored by `occurrenceStart`.
  */
 function outlookComposeUrl(input: IcsEventInput, flavor: OutlookFlavor): string {
   const { schedule } = input

@@ -4,31 +4,16 @@ import { auditBridge } from '../../scripts/assert-classic-bridge.mjs'
 
 import { fetchPreviewSettled, skipWithoutPreview } from './_helpers/preview'
 
-// Smoke test: does the deploy serve the file a host installs?
-//
-// The other two specs in this lane fetch the standalone page (`index.html`), the dev
-// and demo surface. The real product is the embed. A host installs `auto.js`, a
-// classic-script bridge that starts `loader.js`, which fetches `embed.js` on demand
-// (#149). So the crawl below starts at `auto.js` instead of the widget. Starting at
-// `embed.js` would still prove
-// the widget deployed, but it would miss the one file every host actually references. A
-// broken embed next to a healthy standalone page would otherwise pass a green Smoke
-// check (issue #99).
-//
-// This lane stays fetch-level only, by design (`docs/testing.md`). Running the widget
-// in a real browser is the browser lane's job (`tests/browser/`), against this commit's
-// build rather than the deploy.
+// Does the deploy serve the file a host installs? A host installs `auto.js`, a classic-script
+// bridge that starts `loader.js`, which fetches `embed.js` on demand (#149), so the crawl below
+// starts there rather than at the widget: a broken embed beside a healthy standalone page would
+// otherwise pass a green Smoke check (issue #99). Fetch-level only, by design (`docs/testing.md`).
 
 /**
- * `auto.js`, fetched once and shared. Two specs need the same body, and
- * `retry: 2` in the smoke config would otherwise triple the round trips. This stays
- * lazy instead of a `beforeAll`, so a run with no preview URL skips without touching
- * the network.
- *
- * A failure is not cached. Caching one would defeat the retry it exists to save on.
- * The preview is an edge deploy published seconds earlier, and that is exactly when a
- * transient 5xx or a dropped connection tends to happen. Re-awaiting a settled
- * rejection would make all three retries identical and instant instead of independent.
+ * `auto.js`, fetched once and shared: two specs need the same body, and `retry: 2` in the smoke
+ * config would otherwise triple the round trips. Lazy rather than a `beforeAll`, so a run with no
+ * preview URL skips without touching the network. A failure is not cached — the preview was
+ * published seconds earlier, and re-awaiting a settled rejection would defeat the retry.
  */
 let embed: Promise<{ status: number; body: string }> | undefined
 
@@ -50,28 +35,14 @@ function fetchEmbed() {
 async function crawlFromLoader() {
   const { body } = await fetchEmbed()
 
-  // `auto.js`, `loader.js` and `embed.js` are unhashed and mutable. The chunks they name are
-  // hashed. A host or a proxy holding a stale copy can request names the deploy no
-  // longer contains, and the widget then never appears. This spec catches the
-  // deploy-side half of that mismatch: a loader published without the graph behind
-  // it.
-  //
-  // This matches every relative `.js` literal, not only the static-import shape. A
-  // missing lazy chunk is the same broken deploy, found one interaction later.
-  //
-  // The crawl is transitive, not one level deep, and that matters more now than
-  // before. The whole widget sits behind one dynamic import from the loader. A
-  // one-level crawl from `loader.js` would reach `embed.js` and stop, missing every
-  // chunk the widget needs. The views behind a lazy seam load from a chunk that
-  // names them, not from the entry file. A one-level crawl stopped covering the
-  // calendar, registration, and share chunks the moment those moved behind
-  // `React.lazy` (issue #96). Following each body in turn makes the found set the
-  // whole deploy the widget can ever request, however deep the seam goes.
-  //
-  // Backticks matter as much as the transitive crawl. rolldown's minifier emits
-  // dynamic specifiers as template literals, for example
-  // `import(\`./CalendarView-<hash>.js\`)`. A pattern that matches only `"` and `'`
-  // catches the static imports and silently skips every lazy chunk in the build.
+  // `auto.js`, `loader.js` and `embed.js` are unhashed and mutable while the chunks they name are
+  // hashed, so a stale copy can request names the deploy no longer contains. This spec catches the
+  // deploy-side half: a loader published without the graph behind it.
+
+  // Transitive, not one level deep, and matching every relative `.js` literal rather than only the
+  // static-import shape: the whole widget sits behind one dynamic import, and a one-level crawl
+  // stopped covering the calendar, registration and share chunks when those moved behind
+  // `React.lazy` (issue #96). Backticks matter too — rolldown minifies a dynamic specifier to one.
   const RELATIVE_JS = /["'`](\.\/[^"'`]+\.js)["'`]/g
   // Chunks reference each other relative to their own directory. `embed.js` sits at
   // the root and points into `./assets/`. Everything under `assets/` points at its
@@ -89,12 +60,9 @@ async function crawlFromLoader() {
   const bodies = new Map<string, string>([['/auto.js', body]])
 
   const read = async (path: string) => {
-    // Uses GET, not HEAD. The body serves both as the assertion and as the next
-    // frontier to crawl. The whole deploy is roughly 440 KiB gzipped, and this
-    // lane runs separately from the PR gate.
-    //
-    // The lane's settle budget is one absolute deadline, so reading each chunk through it
-    // in turn costs no more wall clock than re-reading them in batched rounds would.
+    // Uses GET, not HEAD: the body serves both as the assertion and as the next frontier to crawl,
+    // and the whole deploy is roughly 440 KiB gzipped. The lane's settle budget is one absolute
+    // deadline, so reading each chunk through it in turn costs no more wall clock than batching.
     const res = await fetchPreviewSettled(path).catch((err: unknown) => {
       // A dropped connection is the settling edge `fetchPreviewSettled` waits out and has
       // no answer to hand back, so the path is named here instead.
@@ -163,11 +131,9 @@ describe('embed bundle', () => {
     expect(body).toContain('sahaj-atlas')
     expect(body).toContain('embed.js')
 
-    // The whole split depends on this seam, and this spec checks it against the
-    // deployed artifact, not only in the build. The widget must load through a
-    // dynamic import. If someone changes it to a static import, the loader stops
-    // being a loader. Every host would then pay the full payload on every page view
-    // again, and nothing else here would notice.
+    // The whole split depends on this seam, checked against the deployed artifact rather than only
+    // in the build: a static import here would stop the loader being a loader, and every host would
+    // pay the full payload on every page view again, with nothing else noticing.
     expect(body).toMatch(/import\(/)
 
     // A loader that is not small is not a loader. This limit is generous enough to

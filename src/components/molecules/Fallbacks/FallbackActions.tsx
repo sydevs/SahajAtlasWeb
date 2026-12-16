@@ -10,17 +10,10 @@ import { useReportModal } from '@/config/store'
 import { telHref } from '@/lib/shape'
 
 /**
- * The contact action is an anchor wearing a button's skin. `tel:` is a real href a
- * viewer may want to long-press or copy, so it is not faked with an onClick handler.
- * `h-auto min-h-10 whitespace-normal py-2` relaxes the recipe's fixed height and its
- * no-wrap rule. This lets a long international number wrap, instead of overflowing a
- * 375px sheet.
- *
- * ⚠ **The coarse-pointer pair relaxes it a second time, and both are needed** (#432). The
- * recipe's 44px tap floor is `pointer-coarse:h-11`, which tailwind-merge does NOT cancel with
- * the `h-auto` above — a different variant is a different key — so without this the number is
- * pinned to 44px on exactly the phone where it wraps. `min-h` keeps the floor while letting it
- * grow.
+ * `h-auto min-h-10 whitespace-normal py-2` relaxes the recipe's fixed height and no-wrap rule, so
+ * a long international number wraps instead of overflowing a 375px sheet. ⚠ **The coarse-pointer
+ * pair relaxes it a second time, and both are needed** (#432): the 44px tap floor is
+ * `pointer-coarse:h-11`, which tailwind-merge does NOT cancel — a different variant, another key.
  */
 const callSkin = controlSurface({
   color: 'primary',
@@ -46,16 +39,14 @@ export type FallbackActionsProps = {
 }
 
 /**
- * The controls a state may offer. This function reads them from the policy, not from
- * a hard-coded list (issue #89). So the app-level fallback, the drawer fallback, and
- * the empty lists can differ in chrome, without ever drifting on what a given state
- * allows.
+ * The controls a state may offer, read from the policy rather than a hard-coded list (issue #89),
+ * so the app-level fallback, the drawer fallback and the empty lists can differ in chrome without
+ * drifting on what a given state allows.
  *
- * These are the ACTIONS: things that operate on the screen you are looking at. They
- * sit outside the banner, so they cannot inherit its tint or read as part of the
- * sentence. One control is not an action: the onward link. It stays inside the banner
- * (`OnwardLink`, in `FallbackPanel.tsx`). The order is by weight: the action most likely to help comes first,
- * and the report action comes last.
+ * These are the ACTIONS: they operate on the screen you are looking at, and sit outside the
+ * banner so they cannot inherit its tint or read as part of the sentence. The onward link is not
+ * one, and stays inside the banner (`OnwardLink`, in `FallbackPanel.tsx`). The order is by
+ * weight, the report action last.
  */
 export function FallbackActions({
   actions,
@@ -90,12 +81,10 @@ export function FallbackActions({
         </Button>
       )}
       {actions.contact && contact && (
-        // The NUMBER is the label, not "Contact". On touch, it dials. On desktop, a
-        // bare `tel:` link is a dead end. So a desktop viewer needs the number on
-        // screen, to read and copy, rather than hidden behind the press. (The event
-        // panel solves the same problem with a popover, which needs a circle to hang
-        // off. This row has buttons instead.) The accessible name states what the
-        // control does.
+        // The NUMBER is the label, not "Contact": on touch it dials, and on desktop a bare
+        // `tel:` link is a dead end, so a desktop viewer needs the number on screen to read and
+        // copy. A real anchor rather than an onClick, for the same reason. (The event panel
+        // solves this with a popover, which needs a circle to hang off; this row has buttons.)
         <Link
           // The number is in the name as well as on screen: it is this link's visible
           // text, and a name that dropped it would leave a speech-input viewer with
@@ -111,11 +100,10 @@ export function FallbackActions({
           {contact.phone}
         </Link>
       )}
-      {/* A way to tell us, when the fault is ours rather than the link's. It
-          carries the thrown message as report context (issue #79). Suppressed for
-          `offline`: connectivity is not ours to fix, and the report POST (#80) needs
-          the same network that just failed. This suppresses only while something
-          else is on offer. */}
+      {/* A way to tell us, when the fault is ours rather than the link's; it carries the
+          thrown message as report context (issue #79). Suppressed for `offline`, and only
+          while something else is on offer: connectivity is not ours to fix, and the report
+          POST (#80) needs the same network that just failed. */}
       {actions.report && (
         // `flat`, not `ghost`. In the same row as another button, a ghost variant
         // would read as disabled next to a filled one. `neutral` keeps its lower

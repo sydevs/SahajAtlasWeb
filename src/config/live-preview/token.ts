@@ -1,36 +1,14 @@
 /**
- * Verifying SahajCloud's live-preview token.
+ * Verifying SahajCloud's live-preview token: the CMS admin opens this widget with a short-lived
+ * Ed25519 token on the URL, checked here with a **public** key before any session begins.
  *
- * The CMS admin opens this widget with a short-lived Ed25519 token on the URL.
- * This checks it with a **public** key before any preview session begins.
+ * Gating on a parameter being PRESENT would turn any atlas URL into a denial of service: the
+ * session is destructive to an ordinary visitor (`protocol.ts`), and the SPA fallback serves the
+ * shell for any path, so `sahajatlas.com/anything?live-preview=x` would qualify.
  *
- * ## Why verification, and not just "a parameter is present"
- *
- * The session this opens (`protocol.ts`) is destructive to an ordinary
- * visitor. Gating it on a parameter being PRESENT would turn any atlas URL
- * into a denial of service: `livePreview.active` inerts every link,
- * snaps navigation back, pins all queries to `staleTime: Infinity` and adds
- * `draft=true` to every request — and the deploy's SPA fallback serves the shell
- * for any path, so `sahajatlas.com/anything?live-preview=x` would qualify.
- * Share that link and the recipient gets a site where nothing is clickable.
- *
- * Verification closes that: a forged token opens no session at all.
- *
- * ## The key is public, and committed
- *
- * This bundle ships to anyone, so it can hold no secret. That is precisely why
- * the CMS signs rather than sharing: a verification key cannot mint, so
- * publishing it costs nothing. A symmetric secret here would BE the signing
- * key.
- *
- * ## Why this is hand-written, when the CMS uses `jose`
- *
- * `jwtVerify` costs about 5.75 KiB gzipped in a browser build. This widget
- * ships to host pages under a hard size budget with single-digit KiB spare,
- * for one verify on a rarely-taken path. The format is a standard compact JWS,
- * so what is written here is a reading of a spec rather than an invention —
- * and `live-preview.test.ts` mints with the construction the CMS uses, so a
- * drift fails a test here first.
+ * The key is public and committed because a verification key cannot mint — a symmetric secret in a
+ * bundle that ships to anyone would BE the signing key. The verify is hand-written because `jose`'s
+ * `jwtVerify` costs ~5.75 KiB gzipped, and `live-preview.test.ts` mints the CMS's construction.
  */
 
 /** Ed25519 public key, base64. Not a secret — see the module docblock. */

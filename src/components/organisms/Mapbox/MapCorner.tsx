@@ -9,12 +9,9 @@ import { useMapCorner } from '@/config/store'
 
 /**
  * The map's top-right corner as ONE Mapbox control, so Mapbox's `position` prop places all of it
- * and no stylesheet rule moves its corner (`docs/rules/mapbox.md`): whatever the caller hands it
- * (the full map's floating filter buttons, `FullInterface`), with the credits under them.
- *
- * The credits are Mapbox's own compact `AttributionControl`, created here rather than added to
- * the map: its information button is the one collapsed form Mapbox's attribution guide allows, so
- * it keeps Mapbox's own look.
+ * and no stylesheet rule moves its corner (`docs/rules/mapbox.md`). The credits are Mapbox's own
+ * compact `AttributionControl`, created here rather than added to the map: its information button
+ * is the one collapsed form Mapbox's attribution guide allows, so it keeps Mapbox's own look.
  */
 class ControlCorner implements IControl {
   readonly slot = document.createElement('div')

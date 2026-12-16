@@ -1,13 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
- * The loader's hand-off to the widget — the one step that runs after the host's page has moved
- * on, so a failure here leaves an empty slot rather than an error anyone sees (#239).
- *
- * Both guarantees live in the wiring: a `.catch` that was never attached and a guard that was
- * never written look exactly like working ones to any test of the pieces. So this imports the
- * real entry, whose top level IS the host path — it reads its own script tag and boots — with
- * `../Widget` mocked at the seam it is fetched across.
+ * The loader's hand-off to the widget — the one step that runs after the host's page has moved on,
+ * so a failure here leaves an empty slot rather than an error anyone sees (#239). A `.catch` never
+ * attached and a guard never written look exactly like working ones to any test of the pieces, so
+ * this imports the real entry, whose top level IS the host path, with `../Widget` mocked.
  */
 const widget = vi.hoisted(() => ({ boot: vi.fn() }))
 

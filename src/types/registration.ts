@@ -20,11 +20,9 @@ export const RegistrationSchema = z.object({
   startingAt: z.coerce.date(),
   name: NAME,
   email: z.email(),
-  // Answers keyed by the event's enabled questions. Keys are constrained to the
-  // EVENT_REGISTRATION_QUESTIONS contract and values must be strings — mirroring
-  // SahajCloud's server-side validation, which 400s a non-conforming payload.
-  // `partialRecord`, not `record`: an event enables a SUBSET of the questions, and
-  // zod's `record` over an enum key requires every member.
+  // Answers keyed by the event's enabled questions, mirroring SahajCloud's server-side validation,
+  // which 400s a non-conforming payload. `partialRecord`, not `record`: an event enables a SUBSET
+  // of the questions, and zod's `record` over an enum key requires every member.
   questions: z.partialRecord(RegistrationQuestionNameSchema, z.string()).optional(),
   // The mailing-list opt-in. Offered only where the event's `offersMailingList` is true, so
   // an absent value and `false` both mean no.

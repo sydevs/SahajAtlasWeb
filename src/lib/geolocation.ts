@@ -68,26 +68,15 @@ const coarsePoint = (coords: { longitude: number; latitude: number }): [number, 
 const roundCoordinate = (n: number): number => Math.round(n * 1e3) / 1e3
 
 /**
- * The area to frame around a located visitor: their point, plus the nearest few classes.
+ * The area to frame around a located visitor: their point plus the nearest few classes, so the
+ * camera holds both. Mapbox's GeolocateControl fits the accuracy circle at zoom 15 — a street
+ * corner, with every class off-screen. Two reused bounds keep ours useful at both extremes: a
+ * FLOOR of `minKm` (`NEARBY_RADIUS_KM`), so a visitor on the only nearby venue gets a neighbourhood
+ * rather than a zero-area box `fitBounds` would zoom to its maximum; and a CAP of `maxKm`
+ * (`NEARBY_MAX_KM`) — a class the app declines to suggest must not widen the camera.
  *
- * "Find my location" should answer *where are the classes near me*, so the camera has to hold
- * both the visitor and something to go to. Mapbox's own GeolocateControl instead fits the
- * accuracy circle at zoom 15 — a street corner, with every class off-screen.
- *
- * Two bounds keep the answer useful at both extremes, and both are reused rather than invented:
- *
- *  - a FLOOR of `minKm` (`NEARBY_RADIUS_KM`), so a visitor standing on top of the only nearby
- *    venue gets a neighbourhood rather than a zero-area box — the degenerate case `boundsOfPoints`
- *    would otherwise hand to `fitBounds`, which would zoom to its maximum.
- *  - a CAP of `maxKm` (`NEARBY_MAX_KM`), which is already this module's definition of "genuinely
- *    near": it is what decides whether the IP prompt is offered at all. A class the app declines
- *    to *suggest* has no business *widening the camera*. Being a radius cap it bounds the box at
- *    roughly 2·maxKm across however the feed is distributed, so a visitor in a country with no
- *    classes gets the floor box, never a continent.
- *
- * ⚠ Neither `@turf/bbox` nor `@turf/circle` handles the antimeridian, so a visitor at ±179°
- * longitude gets a box spanning the world. This is pre-existing, and shared with every
- * other `approxBounds` caller. It is out of scope here.
+ * ⚠ Neither `@turf/bbox` nor `@turf/circle` handles the antimeridian, so a visitor at ±179° gets a
+ * box spanning the world — pre-existing, shared with every `approxBounds` caller.
  */
 export const nearbyBounds = (
   point: [number, number],

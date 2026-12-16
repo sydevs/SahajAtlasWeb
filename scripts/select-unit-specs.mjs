@@ -3,26 +3,10 @@ import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /**
- * Chooses the specs one edit can break, for the per-edit hook
- * (`.claude/hooks/unit-test.mjs`). Two sources, because neither reaches the other's coupling:
- *
- *   1. **Co-located** — the stem's own siblings, so `Foo.tsx` reaches `Foo.test.tsx` and
- *      `Foo.mount.test.tsx` but not every spec sharing their folder.
- *   2. **Referencing** — a spec that names the module, by any specifier the repo writes: the `@/`
- *      alias, a relative sibling, or a quoted repo-relative path the way `src/lib/brand.test.ts`
- *      does — the one form that reaches a dependency patch (`PATCH`). Specifiers are resolved,
- *      never matched by name, because the three forms address one module and a spec picks
- *      whichever its own directory makes natural.
- *
- * `readLane` reports a third set this does not select: the **tree-walking** specs, whose fixture
- * is the source tree, so no reference to the edited file exists in them and nothing here can
- * reach one. They run in `pnpm test:run`, the lean gate and CI instead (#293), and
- * `select-unit-specs.test.ts` keeps them a closed list so one cannot leave the set unnoticed.
- *
- * ⚠ **It does not reach a spec coupled through a second module**: editing `geo.ts` runs
- * `geo.test.ts`, never `camera.test.ts`. Nor does it reach an inventory an edit breaks —
- * `docs/testing.md` carries both trades, the budget this runs inside, and why `vitest related`
- * is not the answer here.
+ * Chooses the specs one edit can break, for the per-edit hook (`.claude/hooks/unit-test.mjs`): the
+ * stem's co-located siblings, plus any spec referencing it through a RESOLVED specifier — of the
+ * three forms, only a quoted repo-relative path reaches a dependency patch (`PATCH`). ⚠ It reaches
+ * neither a spec coupled through a second module nor a tree-walker (#293) — `docs/testing.md`'s trades.
  */
 
 /**
@@ -63,11 +47,10 @@ const ROOT_SOURCES = ['eslint.config.js']
 const QUOTED = /['"]([^'"\n]+)['"]/g
 
 /**
- * Calls that enumerate the tree rather than import from it. The trailing `(` is load-bearing —
- * a spec can name `readdirSync` in prose. Only `readdirSync(` occurs today, and the rest are here
+ * Calls that enumerate the tree rather than import from it. The trailing `(` is load-bearing — a
+ * spec can name `readdirSync` in prose. Only `readdirSync(` occurs today; the rest are here
  * because a spec written with another enumerator would otherwise drop out of the per-edit set in
- * silence, which is the one failure this list exists to prevent. `glob(` also catches the
- * `import.meta.glob(` form.
+ * silence. `glob(` also catches the `import.meta.glob(` form.
  */
 const ENUMERATES = /readdirSync\(|readdir\(|globSync\(|glob\(/
 

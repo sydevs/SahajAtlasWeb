@@ -55,14 +55,10 @@ const PATCHES: Record<string, Patch> = {
     ],
     gone: [],
   },
-  // ⚠ This patch was keyed to `aria-hidden` until Radix vendored a fork of it here; the fork
-  // carries every defect below. A patch follows the CODE, not the package name.
-  // ⚠ The fork also added `notifyExcludedElementMounted`/`Unmounting`, which dispatch
-  // `composed: true` events and read `event.target` — so inside a shadow root they retarget to
-  // the host, and the handler would hide the widget with the modal still open. Nothing calls
-  // them yet; a Radix release that does needs this patch extended before it lands.
-  // shortcut: the aria-live exemption is collected from the FIRST target's root only, which the
-  // fork's `Set` signature makes reachable; widen it once a caller passes targets in two roots.
+  // ⚠ A patch follows the CODE, not the package name: keyed to `aria-hidden` until Radix vendored a
+  // fork here, carrying every defect below. ⚠ The fork's `notifyExcludedElementMounted` pair
+  // retargets to the host inside a shadow root; nothing calls them yet, so extend the patch first.
+  // shortcut: the aria-live exemption reads the FIRST target's root only; widen for two-root calls.
   [RADIX_UTILS]: {
     patch: 'patches/@radix-ui__utils@0.0.5.patch',
     files: ['dist/aria-hidden.js', 'dist/aria-hidden.mjs'],
@@ -88,11 +84,10 @@ const PATCHES: Record<string, Patch> = {
     gone: [['the stylesheet is appended to the page’s <head>', 'head.appendChild(style)']],
     onlyIn: { 'dist/index.mjs': [['Dialog.Root is handed `modal`', 'modal: modal,']] },
   },
-  // ⚠ `dist/index-esm.js` alone, the build every consumer loads: the bundle, the dev
-  // pre-bundle, Ladle and the browser lane all resolve `module`.
-  // shortcut: this lane's own resolution takes the minified `dist/index.js`, which nothing
-  // ships, so the spec below drives the ESM build by path; patch the CJS build too once
-  // anything ships it — its 41kB minified line costs ~83kB of patch file.
+  // ⚠ `dist/index-esm.js` alone, the build every consumer loads: the bundle, the dev pre-bundle,
+  // Ladle and the browser lane all resolve `module`.
+  // shortcut: this lane resolves the minified `dist/index.js`, which nothing ships, so the spec
+  // below drives the ESM build by path; patch the CJS build too once anything ships it (~83kB).
   [SEARCH_JS_WEB]: {
     patch: 'patches/@mapbox__search-js-web@1.6.0.patch',
     files: ['dist/index-esm.js'],
@@ -197,20 +192,10 @@ function consumersOf(module: string) {
 }
 
 /**
- * The dependency patches the shadow boundary forces (#236).
- *
- * Each library reads the DOM in ways a shadow root defeats, and each fails SILENTLY: no
- * throw, no log, just a focus trap that does not trap and a screen reader that still reaches
- * everything behind a modal. `patches/` carries the fixes, so what is asserted
- * here is the installed library's behaviour through a real boundary — the only place the
- * defect is observable.
- *
- * jsdom, because a shadow root and its retargeting ARE the subject.
- *
- * Two patches have nothing to do with the boundary and fail just as silently, so they are
- * pinned here too: vaul's (#30, #91) — a host page's own `fadeIn` replaced by ours, a map that
- * keyboard and screen reader cannot reach behind an open drawer — and the place-search field's
- * leaked telemetry timer (#487), which nothing on screen shows at all.
+ * The dependency patches the shadow boundary forces (#236). Each library reads the DOM in ways a
+ * shadow root defeats and fails SILENTLY — a focus trap that does not trap, a screen reader that
+ * still reaches past a modal — so this asserts the installed library through a real boundary, in
+ * jsdom. Two silent non-boundary patches are pinned too: vaul's (#30, #91) and #487's timer.
  */
 
 function mountShadowHost() {
@@ -327,14 +312,10 @@ describe('FocusScope through a shadow boundary', () => {
   })
 
   /**
-   * ⚠ The `focusout` half of the patch has no behavioural spec, and cannot have one here.
-   * Its symptom needs the browser's real ordering — `focusout` on the leaving control,
-   * carrying a RETARGETED `relatedTarget`, dispatched before the `focusin` on the
-   * arriving one. jsdom fires no `focusout` with a retargeted `relatedTarget`, so every
-   * sequence that can be driven here leaves the scope's last-focused element equal to the
-   * focused one, which the unpatched code also satisfies. A vacuous pass is worse than
-   * none, so what stands in for it is drift detection plus the attended browser pass that
-   * `docs/embedding.md` already owes.
+   * ⚠ The `focusout` half of the patch has no behavioural spec and cannot have one here: its
+   * symptom needs the browser's real ordering — a `focusout` carrying a RETARGETED `relatedTarget`
+   * before the arriving control's `focusin` — which jsdom never fires, so every drivable sequence
+   * passes unpatched too. Drift detection and the browser pass `docs/embedding.md` owes stand in.
    */
   it('keeps every hunk in our own pinned copy', () => {
     expectPatched(FOCUS_SCOPE, packageRoot(require_, FOCUS_SCOPE), 'our pin')
@@ -429,21 +410,10 @@ describe('vaul', () => {
 const FLUSH_MS = 1000
 
 /**
- * The geocoder's telemetry timer (#487).
- *
- * `MapboxEventManager` arms `setTimeout(flush, 1000)` in its constructor, and `#flush` re-arms
- * itself whenever `#flushInterval` is set, which it always is. `remove()` was `#flush()`, so
- * tearing a field down re-armed the timer instead of clearing it, and the count grew for as
- * long as a host page kept the widget open. The patch clears what that last flush re-armed.
- *
- * Counting through the global is the only seam: the manager is a module-private class, holding
- * its `#timer` and `#flushInterval` in private fields.
- *
- * jsdom, because the subject is a custom element's connect and disconnect, which is what calls
- * `remove()`.
- *
- * ⚠ **It drives `dist/index-esm.js` by path**, the build every consumer loads. The `shortcut:`
- * on its `PATCHES` row says why this lane's own resolution is not that build.
+ * The geocoder's telemetry timer (#487). `MapboxEventManager` arms `setTimeout(flush, 1000)` in its
+ * constructor and `#flush` re-arms whenever `#flushInterval` is set, so `remove()` being `#flush()`
+ * re-armed it instead of clearing it; jsdom, because the subject is connect and disconnect.
+ * ⚠ **It drives `dist/index-esm.js` by path**, the build every consumer loads — see its `shortcut:`.
  */
 describe('the place-search field’s telemetry timer', () => {
   /** Defines `<mapbox-geocoder>` from the ESM build, resolved as `search-js-react` resolves it. */
@@ -504,38 +474,10 @@ describe('the place-search field’s telemetry timer', () => {
 })
 
 /**
- * ⚠ The focus-scope and @radix-ui/utils pins above answer for the copy OUR patch is keyed to,
- * so neither can report drift.
- * The copy that matters is the one each consumer resolves, and the two are different questions.
- *
- * Radix pins its own primitives EXACTLY — dialog, menu, popover and select each declare
- * `"@radix-ui/react-focus-scope": "1.3.4"`, and dialog, select and dropdown-menu declare
- * `"@radix-ui/utils": "0.0.5"`. So a newer dialog pins a newer exact copy of either, a SECOND
- * copy arrives unpatched, and ours stays in the tree as a direct devDependency. The patch
- * then applies to a module nothing renders. Nothing fails, and every defect this file
- * documents comes back.
- *
- * Measured, not feared: `pnpm update` on dialog, popover, select and dropdown-menu put all
- * four consumers — `react-menu` included — on an unpatched focus-scope 1.3.1, while our own
- * pin stayed 1.3.1 and patched and the pins above stayed green.
- *
- * ⚠ The same bump showed the second shape this pin has to survive: dialog 1.3.4 and select
- * 2.4.4 dropped `aria-hidden` for a fork of it vendored in `@radix-ui/utils`, with every
- * defect intact. `consumersOf('aria-hidden')` emptied, and the `toBeGreaterThan(0)` guard
- * below is the only assertion that said so — the patch still applied, to a package the
- * runtime graph no longer declares. A patch follows the CODE, not the package name.
- *
- * ⚠ The consumer set is the runtime dependency closure, not `dependencies` filtered by name.
- * Only 3 of our 9 direct `@radix-ui/react-*` packages declare focus-scope; the other 6 resolve
- * it by falling back to the hoisted copy, which is the vacuous question above wearing a new
- * label. And the fourth real consumer, `@radix-ui/react-menu`, is transitive under
- * `react-dropdown-menu`, so a name filter never asks it. Deriving the set also means a newly
- * added primitive is covered the day it lands.
- *
- * ⚠ For `@mapbox/search-js-web` this is the ONLY pin: we declare it nowhere, so it has no
- * "our own pinned copy" case above. It is transitive under `@mapbox/search-js-react`, which
- * declares it under a caret, so one published release puts an unpatched copy under it with no
- * bump of ours — and nothing but this pin would say so.
+ * ⚠ The pins above answer for the copy OUR patch is keyed to; the copy that matters is the one each
+ * consumer resolves. Radix pins its primitives EXACTLY, so a newer dialog brings a second, unpatched
+ * copy while ours stays a direct devDependency and nothing fails. ⚠ The consumer set is the runtime
+ * closure, not `dependencies` by name — only 3 of our 9 declare focus-scope, `react-menu` is deeper.
  */
 describe('the patched copy each consumer resolves', () => {
   it.each([FOCUS_SCOPE, RADIX_UTILS, SEARCH_JS_WEB])(
@@ -543,6 +485,10 @@ describe('the patched copy each consumer resolves', () => {
     (module) => {
       const consumers = consumersOf(module)
 
+      // ⚠ A patch follows the CODE, not the package name: dialog 1.3.4 and select 2.4.4 dropped
+      // `aria-hidden` for a fork vendored in `@radix-ui/utils`, `consumersOf('aria-hidden')`
+      // emptied, and this guard was the only assertion that said so. ⚠ For `@mapbox/search-js-web`
+      // it is the ONLY pin: we declare it nowhere, and its caret parent can slip an unpatched copy in.
       expect(
         consumers.size,
         `nothing declares ${module}, so this pin asks nothing`,

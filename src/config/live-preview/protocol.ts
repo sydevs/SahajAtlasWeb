@@ -1,35 +1,15 @@
 /**
- * Live preview: the vocabulary and the session state every half shares.
+ * Live preview: the vocabulary and the session state every half shares, the one module both
+ * graphs reach, spelled the way WeMeditateWeb's `lib/live-preview/` spells it.
  *
- * Live preview is split across four modules, and this is the one both graphs reach.
+ * ⚠ **The line is STATE versus BEHAVIOUR, not the file count.** Nothing here acts: even the pure
+ * URL reader lives in `boot.ts`, since a module in a shared chunk is carried whole.
  *
- * - **`protocol.ts`** — parameter names, the shape of a session, and the session itself. No
- *   `window`, no `crypto`, nothing that acts. Everything here is safe for any graph.
- * - **`token.ts`** — the signature check.
- * - **`request.ts`** — the header name and the one decorator that spends the credential.
- * - **`boot.ts`** — reading the URL, capture, and activation. Called from `main.tsx`.
+ * ⚠ **A NAME is behaviour too** (#217), so the credential's header is in `request.ts`; the session
+ * below holds only an erased-type REFERENCE to its decorator.
  *
- * ⚠ **The line is STATE versus BEHAVIOUR, and the file count is not the point.** `App` and the
- * request interceptor's callers read the session, so this module is in the embedded widget's
- * import graph as well as the standalone one — which is why nothing here acts. The one
- * function, `documentPreviewActive`, only reads the session object below it. Even the pure
- * reader that builds a session out of a URL lives in `boot.ts`, because a widget that never
- * boots a preview has no use for it, and a module in a shared chunk is carried whole.
- *
- * ⚠ **A NAME is behaviour too, once it is the only thing a writer needs**, so the credential's
- * header is in `request.ts` and not here (#217). The session below holds a REFERENCE to that
- * module's decorator, which is a `null` field until `boot.ts` fills it, and a type the build
- * erases. What stays here selects restraints — `App` and `RegistrationForm` read the session
- * to decide what to inert — and a restraint is not the credential.
- *
- * ⚠ **The other three are standalone-only, and that line is what keeps them there.** The
- * embedded `<sahaj-atlas>` element must carry no verification, no `history.replaceState`, and
- * no way to spend the credential: rewriting `window.location` from inside a host page would
- * rewrite the HOST page's URL. Nothing in `Widget.tsx`'s graph may reach `boot.ts`,
- * `token.ts`, or `request.ts` — `Widget.standalone.test.ts` asserts it.
- *
- * The names match WeMeditateWeb's `lib/live-preview/`, which verifies the same token minted by
- * the same CMS. Two consumers reading one credential should not spell it two ways.
+ * ⚠ **`token.ts`, `request.ts` and `boot.ts` are standalone-only**, asserted by
+ * `Widget.standalone.test.ts`: rewriting `window.location` inside a host page rewrites the HOST's.
  */
 
 /**
@@ -39,21 +19,15 @@
 export const LIVE_PREVIEW_PARAM = 'live-preview'
 
 /**
- * The one collection still previewed at a dedicated route rather than at its own page.
- *
- * A submission is a proposal, so it has no page to preview at — and `user-submissions` is
- * create-only for API clients, so a new-event proposal has no Event id the widget could fetch
- * back either. SahajCloud points that one collection at `/preview` and posts the render-ready
- * shape in the message payload's `previewEvent` instead. Every other document is now previewed
- * at the path it will publish at. `SahajCloud#723` owns retiring this last one; until it does,
- * `'preview'` stays in `RESERVED_SLUGS`.
+ * The one collection still previewed at a dedicated route rather than at its own page. A
+ * submission is a proposal, so it has no page to preview at, and `user-submissions` is create-only
+ * for API clients, so there is no Event id to fetch back either: SahajCloud points it at
+ * `/preview` and posts the render-ready shape as `previewEvent`. `SahajCloud#723` owns retiring
+ * this last one; until it does, `'preview'` stays in `RESERVED_SLUGS`.
  *
  * ⚠ **The name is the CMS's own slug, so it moved with the collection** — SahajCloud#800/#801
- * folded `event-submissions` into `user-submissions`. Nothing reads it off the URL: `/preview`
- * serves one collection, so the route already says which, and the `?collection=` the CMS still
- * sends is ignored. The slug is only what `namesPreviewedDoc` matches the posted message
- * against. A stale spelling fails no build — read off the URL it was a gate that made the arm
- * dead rather than loud, which it silently was through that rename.
+ * folded `event-submissions` into `user-submissions`. It is only what `namesPreviewedDoc` matches
+ * the posted message against, never read off the URL, and a stale spelling fails no build.
  */
 export const LIVE_PREVIEW_COLLECTION = 'user-submissions'
 
@@ -70,21 +44,10 @@ export const LIVE_PREVIEW_PATH = '/preview'
 export const LIVE_PREVIEW_SCOPE_PARAM = 'scope'
 
 /**
- * The scoped, document-less sessions. The spelling is the CMS global's own slug, as
- * WeMeditateWeb's `LivePreviewScope` spells it.
- *
- * ⚠ **A value outside this union must read as an ordinary document session.** The scoped
- * session is the one that keeps fewer restraints, so a typo, a renamed global or a newer CMS
- * falls back to the stricter reading rather than silently dropping the guards, and never to
- * an error.
- *
- * ⚠ **The set has a second home.** `readLivePreviewParams` (`boot.ts`) narrows the raw
- * parameter against the same literal, so a member added here still compiles and is still
- * never parsed. Add it in both places. `collection` above carries the same split.
- *
- * `clients` is a service's own record previewed from its Atlas tab: the manager moves a colour
- * picker and the map repaints, with no save. It keeps navigation and the drawers usable, which
- * is what lets them open a class and see the selected colour.
+ * The scoped, document-less sessions, spelled as the CMS global's slug and WeMeditateWeb's
+ * `LivePreviewScope`. ⚠ **Anything outside this union must read as an ordinary document session**,
+ * which keeps MORE restraints, so a typo or renamed global never drops a guard. ⚠ **Second home**:
+ * `readLivePreviewParams` (`boot.ts`) narrows against the same literal — add a member in both.
  */
 type LivePreviewScope = 'clients' | 'sy-atlas-translations'
 
@@ -116,10 +79,9 @@ export type LivePreviewSession = {
   /**
    * The one decorator `applyRequestContext` calls, `null` until `boot.ts` fills it.
    *
-   * ⚠ **On the session on purpose, not in a slot of its own** (#217). The session is already a
-   * mutable singleton with a closed writer list (`Widget.standalone.test.ts`), so one list
-   * guards both opening a session and spending its credential, and every reset that wipes the
-   * session disarms the credential with it.
+   * ⚠ **On the session on purpose, not a slot of its own** (#217): it is already a mutable
+   * singleton with a closed writer list, so one list guards both opening a session and spending its
+   * credential, and every reset that wipes the session disarms the credential with it.
    */
   decorateRequest: RequestDecorator | null
 }
@@ -134,12 +96,10 @@ export const LIVE_PREVIEW_INACTIVE: LivePreviewSession = {
 }
 
 /**
- * The session the widget is in, right now.
- *
- * A mutable in-memory singleton, mirroring `config/api/auth.ts` and `config/embed.ts`. It is
- * boot session-state, read where it is needed rather than threaded through signatures. The
- * token lives here and nowhere else — not in the bundle, not in storage, and out of
- * `location.href` again once `boot.ts` has scrubbed it.
+ * The session the widget is in, right now. A mutable in-memory singleton, mirroring
+ * `config/api/auth.ts` and `config/embed.ts`: boot session-state read where it is needed rather
+ * than threaded through signatures. The token lives here and nowhere else — not in the bundle, not
+ * in storage, and out of `location.href` again once `boot.ts` has scrubbed it.
  */
 const livePreview: LivePreviewSession = { ...LIVE_PREVIEW_INACTIVE }
 
@@ -147,16 +107,13 @@ export default livePreview
 
 /**
  * Whether a DOCUMENT is being previewed, which is what `LivePreviewController` needs to know.
- *
- * ⚠ **It selects the restraints, never the credential.** A scoped session has no document to
- * be navigated away from and no overlay to protect, so it takes neither the link guard nor the
- * pinned query defaults. It still sends `draft=true` (`request.ts`), which is what
- * fetches an unpublished translation, and still refuses a registration (`RegistrationForm`),
- * because no preview may register anyone against a draft event. Scoping `draft` per READ —
- * drafts for the translations fetch, published for the document ones, as WeMeditateWeb does —
- * is a separate decision, left open by #211.
- *
  * Mirrors WeMeditateWeb's `useDocumentPreviewActive`.
+ *
+ * ⚠ **It selects the restraints, never the credential.** A scoped session has no document to be
+ * navigated away from and no overlay to protect, so it takes neither the link guard nor the pinned
+ * query defaults. It still sends `draft=true` (`request.ts`), which fetches an unpublished
+ * translation, and still refuses a registration, because no preview may register anyone against a
+ * draft event. Scoping `draft` per READ is a separate decision, left open by #211.
  */
 export function documentPreviewActive(): boolean {
   return livePreview.active && livePreview.scope === null

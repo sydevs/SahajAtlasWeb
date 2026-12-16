@@ -42,13 +42,10 @@ export type MenuProps = DropdownMenu.DropdownMenuProps & {
 }
 
 /**
- * A Radix dropdown menu. The root carries the skin for its parts and forwards everything else —
- * `open`, `onOpenChange` — to Radix untouched.
- *
- * ⚠ `modal` defaults to `false`, against Radix's `true`, because every menu in the app opens
- * inside a vaul drawer, where Radix's scroll-lock and body pointer-events trap fight the sheet's
- * own drag and scroll. Only a browser shows that fight, so the default is the safe answer and a
- * menu outside a sheet asks for `modal` by name.
+ * A Radix dropdown menu. The root carries the skin for its parts and forwards everything else to
+ * Radix untouched. ⚠ `modal` defaults to `false`, against Radix's `true`, because every menu here
+ * opens inside a vaul drawer, where Radix's scroll-lock and body pointer-events trap fight the
+ * sheet's own drag and scroll — only a browser shows it, so one outside a sheet asks by name.
  */
 function MenuRoot({ rows = 'inline', modal = false, children, ...root }: MenuProps) {
   return (
@@ -70,12 +67,9 @@ type MenuContentProps = {
 
 /**
  * The menu's surface: the portal into the theme root, the skin, the offset and the collision
- * boundary.
- *
- * Radix's popper defaults to an empty boundary, which Floating UI reads as the viewport — so a
- * menu opened near the bottom of a contained map would place itself in window space the frame's
- * `overflow-clip` then erases (#169). Owning it here is what stops one surface being bounded and
- * its sibling not.
+ * boundary. Radix's popper defaults to an empty boundary, which Floating UI reads as the viewport,
+ * so a menu near the bottom of a contained map placed itself in window space the frame's
+ * `overflow-clip` then erased (#169) — owning it here keeps every surface bounded alike.
  */
 function MenuContent({ align, side, children }: MenuContentProps) {
   const { surface } = useMenuChrome()

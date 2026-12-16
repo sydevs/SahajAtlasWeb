@@ -4,17 +4,10 @@ import { mediaMatches, watchMedia, WIDE_MIN_PX } from './responsive'
 
 import { readSourceWithoutComments as read, sourceFiles } from '@/test-support/source-tree'
 
-// This makes the decision table of issue #107 executable.
-//
-// The table itself, behavior by behavior, container versus viewport versus input, with the reason for each, lives in `src/components/AGENTS.md`.
-// Prose is where the reasoning belongs, but prose does not fail a build.
-// The widget renders in layouts we do not own.
-// The failure mode of reaching for the viewport where the container was meant is a narrow column embed quietly getting the desktop interaction model.
-// Nothing else notices.
-// Lint, typecheck, and every other spec stay green, because a media query is perfectly valid code that simply answers the wrong question.
-//
-// So the sanctioned viewport call sites form an ASSERTED list, exactly as `href.test.ts` pins the app's JSX anchors.
-// A fourth call site turns this lane red with instructions, rather than shipping.
+// This makes the decision table of issue #107 executable. The table itself, behaviour by behaviour
+// with the reason for each, lives in `src/components/AGENTS.md` — but prose does not fail a build,
+// and reaching for the viewport where the container was meant quietly gives a narrow column embed
+// the desktop model, with lint, typecheck and every other spec green. So the callers are a LIST.
 
 // Every scan below reads comment-stripped source, so these assertions are about CODE, not prose.
 // Without that, documenting the rule breaks it.
@@ -36,20 +29,10 @@ const VIEWPORT_CALLERS: Record<string, string> = {
 }
 
 /**
- * These are the call sites that read the measured signal.
- *
- * `DrawerStack`'s direction is the original fix, #107. A narrow map-less embed becomes a bottom sheet.
- * `EventView`'s sticky bar reads the same signal, so it cannot disagree with the drawer it pins inside.
- *
- * **`CalendarView` joined them in #331.** Its Month draws boxes or a dot grid by this signal, and the drawer's width follows the same answer, so a viewport read would draw boxes a 320px column cannot fit.
- *
- * **The map camera padding joined them in #169.** This is the entry worth understanding.
- * It was the ONE sanctioned viewport read in the app, on an argument that was true when it was written.
- * A map only existed in map mode, and map mode spanned the viewport, so the two boxes were the same box.
- * Reading either one kept the padding on the same crossing as the panel it pads around.
- * Containment breaks that equality.
- * A 600px contained map gets the bottom sheet, while a viewport read would still reserve 384px of camera for a panel that is not there.
- * So the map controller now measures `frameElement()` (`null`, and therefore the viewport, wherever no frame exists) and provides it to the map and to `DrawerStack` alike.
+ * The call sites that read the measured signal. `DrawerStack`'s direction is the original fix
+ * (#107); `EventView`'s sticky bar follows it so the two cannot disagree; `CalendarView` joined in
+ * #331, since a viewport read would draw Month boxes a 320px column cannot fit; and the camera
+ * padding joined in #169, once containment broke "a map exists" implying "it spans the viewport".
  */
 const CONTAINER_CALLERS = [
   'views/DrawerStack/DrawerStack.tsx',
@@ -108,12 +91,10 @@ describe('the container-vs-viewport decision table', () => {
   it('keeps one definition of the crossing', () => {
     expect(WIDE_MIN_PX).toBe(768)
 
-    // The old five-entry breakpoint map is gone, along with the generic hook that read it. Only `md` was ever consumed.
-    // A second hardcoded crossing in a component would be the same duplication growing back somewhere the rule file cannot see it.
-    //
-    // This matches a WIDTH, such as `768px` or `min-width: 768`, not the bare number.
-    // The bare number is a perfectly ordinary SVG path coordinate.
-    // This also matches over comment-stripped source, so prose may name the crossing freely.
+    // A second hardcoded crossing in a component is the duplication growing back somewhere the rule
+    // file cannot see it. This matches a WIDTH — `768px` or `min-width: 768` — not the bare number,
+    // which is a perfectly ordinary SVG path coordinate, and it matches over comment-stripped
+    // source, so prose may name the crossing freely.
     const hardcoded = SOURCE_FILES.filter(
       (relative) =>
         relative !== 'config/responsive.ts' &&
@@ -125,17 +106,10 @@ describe('the container-vs-viewport decision table', () => {
 })
 
 /**
- * This is the raw-measurement escape hatch, pinned the same way. See #161.
- *
- * The hook-based list above scans for `useIsWideViewport` and `react-responsive`.
- * So a module that reads `window.innerWidth` or `screen.avail*` directly is invisible to it, and #161 added exactly such a module.
- * ⚠ The receiver is deliberately NOT anchored on `window`: a module that reaches the window some
- * other way reads the viewport just the same, and `host-page.ts` does — `widgetPage(…).win`, the
- * document the widget renders in rather than this script's globals. Three of its reads were
- * invisible to a `window.`-anchored scan, which kept the module listed only by a fourth.
- * Each reading below is sanctioned, because the window itself is what it asks about.
- * But it must stay a CLOSED list, for the same reason the hooks do.
- * The next component that wants "is the widget wide" will copy the nearest precedent, and a raw read in `src/lib/` is now that precedent.
+ * The raw-measurement escape hatch, pinned the same way (#161): a module reading `window.innerWidth`
+ * or `screen.avail*` directly is invisible to the hook scan above. ⚠ The receiver is deliberately
+ * NOT anchored on `window` — `host-page.ts` reaches it as `widgetPage(…).win`, and three of its
+ * reads were invisible to a `window.`-anchored scan. A CLOSED list, for the same reason the hooks.
  */
 const RAW_VIEWPORT_READERS: Record<string, string> = {
   // The height of the box the sheet covers, when no frame owns it, to cap the camera padding.

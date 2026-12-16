@@ -137,11 +137,9 @@ describe('ReportIssueForm', () => {
   it('caps an authored textarea at the schema ceiling', () => {
     const html = render(form())
 
-    // This is a hard stop, so pasting a long stack trace cannot leave
-    // submit silently disabled under a "write at least 10 characters"
-    // message. This check is case-insensitive: react-dom/server emits the
-    // prop name verbatim (`maxLength`), while the browser parses it as the
-    // lowercase `maxlength` attribute.
+    // A hard stop, so pasting a long stack trace cannot leave submit silently disabled under a
+    // "write at least 10 characters" message. Case-insensitive, since react-dom/server emits
+    // `maxLength` verbatim while a browser parses it as `maxlength`.
     expect(html).toMatch(new RegExp(`maxlength="${userSubmissionValueMax('message')}"`, 'i'))
     expect(html).toContain('aria-required="true"')
   })

@@ -5,15 +5,9 @@ import { repairGeocoderDom } from './geocoder-dom'
 
 /**
  * jsdom, because the subject is one DOM disagreement: a node inside a shadow root against
- * `document.body.querySelector`, which cannot see it. A pure test has nothing to assert.
- *
- * ⚠ **This fixture copies the library, and the library is what it has to match.** The
- * shape below — an `[aria-live]` container holding a `<div>` whose id is the geocoder's
- * seed plus `--search-listbox__description`, inserted before the input — is
- * `createAriaLiveElement` and the Geocoder's own mount, read off
- * `@mapbox/search-js-web@1.6.0`'s `dist/index-esm.js`. `LOOKUP` below is that
- * file's `setLiveRegionMessage`, verbatim, so these specs fail if the fix stops satisfying
- * the real reader rather than a paraphrase of it.
+ * `document.body.querySelector`, which cannot see it. ⚠ **This fixture copies the library, and the
+ * library is what it has to match**: the shape below and `LOOKUP` are `createAriaLiveElement` and
+ * `setLiveRegionMessage` verbatim, off `@mapbox/search-js-web@1.6.0`'s `dist/index-esm.js`.
  */
 
 const SEED = 'mbx1a2b3c'
@@ -124,14 +118,11 @@ describe('repairGeocoderDom — the live region', () => {
 })
 
 /**
- * The library case, in its purest form: the geocoder's input is the library's own node, and
- * what is asserted is a property of the one attribute our code writes onto it. There is no
- * pure half — the state is read off the live tree — so this spec drives a real one.
+ * The library case in its purest form: what is asserted is a property of the one attribute our own
+ * code writes onto the library's node, read off the live tree, so this spec drives a real one.
  *
- * ⚠ **The second case is the load-bearing one.** `@mapbox/search-js-web` maintains
- * `aria-expanded` from its own show and hide paths, so the defect this module could introduce
- * is overwriting a value the library has already set. The seed must happen once and never
- * again.
+ * ⚠ **The second case is the load-bearing one.** `@mapbox/search-js-web` maintains `aria-expanded`
+ * from its own show and hide paths, so the seed must happen once and never again.
  */
 
 const field = (attributes = '') => {

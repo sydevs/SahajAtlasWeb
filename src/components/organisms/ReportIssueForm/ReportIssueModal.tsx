@@ -23,18 +23,16 @@ export type ReportIssueModalProps = {
 }
 
 /**
- * This is the single mounted host for the report-issue modal (issues #79, #216).
- * It owns the chrome and the two boundaries; the panel below owns the form and its context.
+ * The single mounted host for the report-issue modal (issues #79, #216). It owns the chrome and the
+ * two boundaries; the panel below owns the form and its context.
  *
  * The app mounts this outside the app's ErrorBoundary, so the error CTAs can still open it while
- * that boundary is rendering ErrorFallback. For the same reason, the client name is read from the
- * query CACHE rather than fetched. When the boundary caught a failed `clients/me`, there simply is
- * no client, and the report goes out without that field, instead of suspending or throwing a
- * second time.
+ * that boundary is rendering ErrorFallback. For the same reason the client name is read from the
+ * query CACHE rather than fetched: when the boundary caught a failed `clients/me` there simply is
+ * no client, and the report goes out without that field rather than throwing a second time.
  *
- * The form read itself is mounted for the widget's whole life by `useReportForm`, never on open:
- * this modal is most often reached from a failure — often the network — and a read fired at that
- * moment would be the second thing to fail.
+ * The form read is mounted for the widget's whole life by `useReportForm`, never on open: this
+ * modal is most often reached from a failure, and a read fired then would be the second to fail.
  */
 export function ReportIssueModal({ apiKey }: ReportIssueModalProps) {
   const { t } = useTranslation()
@@ -55,12 +53,10 @@ export function ReportIssueModal({ apiKey }: ReportIssueModalProps) {
           description={t('errors.report.description')}
           title={t('errors.report.title')}
         >
-          {/* The two states a read can be in, each answered by the mechanism built for it: the
-              Suspense fallback covers "not here yet", the boundary covers "could not be read". The
-              affordance appears as soon as the CONFIG lands, a round trip ahead of the form, so on
-              the one screen a viewer reaches BECAUSE something already failed, a false alarm in
-              that window would be the worst available guess. Both boundaries sit INSIDE the chrome
-              on purpose — a viewer who opened this must keep a titled, dismissable dialog. */}
+          {/* The two states a read can be in: the Suspense fallback covers "not here yet", the
+              boundary "could not be read" — the affordance appears a round trip ahead of the form,
+              and a false alarm in that window would be the worst guess on a screen reached BECAUSE
+              something failed. Both sit INSIDE the chrome, so the dialog stays titled and dismissable. */}
           <ErrorBoundary fallbackRender={() => <ReportUnavailable onClose={closeReport} />}>
             <Suspense
               fallback={

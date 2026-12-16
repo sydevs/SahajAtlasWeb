@@ -4,23 +4,19 @@ import { describe, expect, it } from 'vitest'
 import { readRepoSource } from '@/test-support/repo-source'
 
 /**
- * Every scope root `Widget.tsx` renders opts out of page translation (#239).
- *
- * Google Translate, GTranslate and Weglot's JS mode rewrite a page's text nodes in place. Inside
- * the widget those nodes belong to React, so its next update to one throws (`removeChild`,
- * `insertBefore`) and the visitor lands on the error screen. The widget localises itself.
- *
- * Pinned in source, as `Widget.theme-root.test.tsx` pins its wiring: rendering the real element
- * would boot the router, i18n and the loader's config for one attribute. Read from the AST rather
- * than matched as text, so a reformat cannot hide a scope root from it.
- *
- * A quoted literal, which `scripts/select-unit-specs.mjs` resolves — and `createSourceFile` wants
- * the path beside the text anyway. Not `parseSource`: that reaches the walk (#289).
+ * Every scope root `Widget.tsx` renders opts out of page translation (#239). Google Translate,
+ * GTranslate and Weglot's JS mode rewrite a page's text nodes in place; inside the widget those
+ * nodes belong to React, so its next update to one throws and the visitor lands on the error
+ * screen. The widget localises itself.
  */
 const FILE = 'src/Widget.tsx'
 
 type ScopeRoot = { line: number; translate: string | undefined }
 
+// Pinned in source, as `Widget.theme-root.test.tsx` pins its wiring: rendering the real element
+// would boot the router, i18n and the loader's config for one attribute. Read from the AST, so a
+// reformat cannot hide a scope root; `FILE` stays a quoted literal, which
+// `scripts/select-unit-specs.mjs` resolves, and not `parseSource`, which reaches the walk (#289).
 function scopeRoots(): ScopeRoot[] {
   const source = ts.createSourceFile(
     FILE,

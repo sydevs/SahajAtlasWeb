@@ -5,9 +5,8 @@ import { EventDetails, type EventDetailsProps } from './EventDetails'
 
 import { mockEvent } from '@/mocks/events'
 
-// Node-only SSR assertions (see `docs/testing.md`). Register and the action row travel
-// together, because the mobile map sheet's footer is pinned over the body's last band
-// (#320).
+// Node-only SSR assertions (`docs/testing.md`). Register and the action row travel
+// together: the mobile map sheet's footer is pinned over the body's last band (#320).
 //
 // ⚠ Both stubs render a MARKER, not null. `not.toContain` against a null stub passes
 // whether or not the component was called, which is how this spec would go vacuous.

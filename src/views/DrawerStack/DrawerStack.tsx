@@ -82,24 +82,13 @@ import { RegionView } from '@/views/RegionView/RegionView'
 import { OnlineView } from '@/views/OnlineView/OnlineView'
 import { EventView } from '@/views/EventView/EventView'
 
-// The two views most visitors never open, split out of the eager graph (issue #96). Each
-// one is the only consumer of a large dependency the widget would otherwise pay for at first
-// paint on every host page. The calendar owns its own Month and Week. Registration owns
-// react-hook-form plus the resolver.
-//
-// These are the RIGHT two to split, because neither can be the first thing on screen
-// by accident. Each is reached by pressing something — the calendar button, an event's
-// Register action — or by a deep link that is already a deliberate act. The views
-// that CAN be the entry point — the country index, a region, search, an event — stay eager,
-// so the common path still resolves inside the graph the host already fetched.
-//
-// These are minted per attempt, not once at module scope, for the reason spelled out in
-// `EventView.tsx`. React caches a lazy component's REJECTED payload forever. A module-scope
-// `lazy` would leave the drawer boundary's "Try again" re-throwing the stored rejection
-// instantly — the visibly-does-nothing button that issue #89 removed. The two are minted
-// together, because one reset serves one boundary. A fresh `lazy` for a view that did not
-// fail costs nothing, since the object stays inert until rendered, and only one of them is
-// ever mounted at a time.
+// The two views most visitors never open, split out of the eager graph (issue #96): the calendar
+// owns its Month and Week, registration react-hook-form plus the resolver. The right two, because
+// neither can be the first thing on screen by accident — each is reached by a press or a deep
+// link, while every view that CAN be the entry point stays eager.
+
+// Minted per attempt, and together, for the reason `EventView.tsx` spells out (issue #89): one
+// reset serves one boundary, and a fresh `lazy` for a view that did not fail costs nothing.
 const loadSecondaryViews = () => ({
   CalendarView: lazy(() =>
     import('@/views/CalendarView/CalendarView').then((m) => ({ default: m.CalendarView })),
@@ -154,20 +143,14 @@ function TopView({ entry, secondary }: { entry: StackEntry | null; secondary: Se
   }
 }
 
-// The whole drawer navigation, derived purely from the pathname. ONE persistent vaul
-// drawer holds the active (top) view. The sheet renders once — DrawerStack owns the
-// DrawerContent, and views are just its inner content. So navigating never remounts or
-// re-slides the drawer. The inner content cross-fades instead. Every view is handled the same
-// way: Back goes where it says (`backStep`), and the one view with no parent
-// (CountriesView) collapses to its peek instead. Nothing draws the history behind the view:
-// Back names it. Direction is left at ≥md, bottom on mobile.
+// The whole drawer navigation, derived purely from the pathname. ONE persistent vaul drawer holds
+// the active (top) view: DrawerStack owns the DrawerContent and views are just its inner content,
+// so navigating never remounts or re-slides the drawer — the inner content cross-fades instead.
+// The one view with no parent (CountriesView) collapses to its peek. Direction is left at ≥md.
 //
-// `inline` is the inline embed's content column: the same stack and the same views, in the
-// page's own flow, with no drawer and no sheet. Its map, where it has one, sits beside it rather
-// than under it.
-//
-// `view` stands in for the routed view while the route is its `path`: a story previewing one view
-// with its own props, in the real sheet. Anywhere else the stack routes as usual.
+// `inline` is the inline embed's content column: the same stack and the same views, in the page's
+// own flow, with no drawer and no sheet. `view` stands in for the routed view while the route is
+// its `path`, so a story can preview one view with its own props in the real sheet.
 export function DrawerStack({
   inline = false,
   view,
@@ -191,15 +174,10 @@ export function DrawerStack({
   const sheeted = !inline
   const queryClient = useQueryClient()
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
-  // How wide the WIDGET is, not the screen (issue #107). `container` is the inline content
-  // column. In map mode there is no such element, but there can be a FRAME — the expanded
-  // dialog. Where one exists, it is the honest answer to "does a 384px side panel leave usable
-  // space beside it?", because the panel sits inside it. With no frame, this call is
-  // `useIsWide(null)`, the viewport. On a map the map controller measures that frame and provides
-  // the answer to the map and to this stack alike (`MapboxControllerProvider`), so the map's
-  // controls cannot disagree with the panel; inline, this stack measures its own column and
-  // provides it at its foot. Either way no descendant can
-  // disagree with the drawer it sits in.
+  // How wide the WIDGET is, not the screen (issue #107). `container` is the inline content column;
+  // in map mode there is no such element but there can be a FRAME — the expanded dialog — which is
+  // the honest answer to "does a 384px side panel leave usable space beside it?", because the panel
+  // sits inside it. With neither, the viewport. Provided from above on a map, so nothing disagrees.
   const provided = useContext(WidgetWidthContext)
   const measured = useIsWide(provided === null ? (container ?? frameElement()) : null)
   const isWide = provided ?? measured
@@ -228,32 +206,26 @@ export function DrawerStack({
   const [secondary, setSecondary] = useState(loadSecondaryViews)
 
   const entries = useMemo(() => resolveStack(location.pathname), [location.pathname])
-  // Filters over the full-width calendar (map mode) render as a separate modal drawer
-  // OVER the still-mounted calendar — from the right at ≥md, a bottom sheet on mobile —
-  // rather than replacing it. So the calendar stays the base view, and the trailing
-  // `filters` entry peels off into the overlay below. (Inline keeps the plain replace-stack
-  // behaviour: an overlay belongs to a sheet over a map.)
+  // Filters over the full-width calendar (map mode) are a separate modal drawer OVER the
+  // still-mounted calendar — right at ≥md, a bottom sheet on mobile — so the calendar stays the
+  // base view and the trailing `filters` entry peels off into the overlay below. Inline keeps the
+  // plain replace-stack behaviour: an overlay belongs to a sheet over a map.
   const filterOverlay = isFilterOverlay(entries, sheeted)
 
-  // Reads through `baseStackEntry` rather than the last non-overlay entry — the same value
-  // either way, but stated in the shared vocabulary, so `top.path` is provably
-  // `topViewKey(location.pathname, hasMap)`. `useFrameOnTop` compares itself against
-  // that key to tell whether it is still the view on top, and the two agreeing is what
-  // makes the comparison mean anything. Inline, they part only on a filters, add or correct
-  // route, and none of those views frames the map through `useFrameOnTop`.
+  // Through `baseStackEntry`, so `top.path` is provably `topViewKey(location.pathname, hasMap)`:
+  // `useFrameOnTop` compares itself against that key to tell whether it is still the view on top,
+  // and the two agreeing is what makes the comparison mean anything. Inline they part only on a
+  // filters, add or correct route, and none of those views frames the map through that hook.
   const top = baseStackEntry(entries, sheeted) ?? null
   // The calendar's Month is the one full-width view: it fills the widget, minus the floating
   // margins, instead of the 384px left panel (the Drawer `wide` variant). Its Week is one column
   // and keeps the panel, so the map stays in view. `isWide` is here because the wide panel exists
   // only above the crossing (#331).
   const wide = isCalendarFullWidth(top, isWide)
-  // What Back does, worked out once for its label and its press. A fresh deep link's climb follows
-  // the region tree, not the words typed: `/united-kingdom/south-east/london` shows London, and
-  // Back must lead to the UK at `/gb`, not a `/united-kingdom` that doesn't exist. It also passes
-  // over venues and one-class places. The caches are read, never observed: this component stays
-  // mounted all session, and an observer would keep the wholesale caches from ever being
-  // collected. `cachesFilled` re-reads them when either arrives, since a deep link renders this
-  // before they do.
+  // The caches Back's climb reads are read, never observed: this component stays mounted all
+  // session, and an observer would keep the wholesale caches from ever being collected.
+  // `cachesFilled` re-reads them when either arrives, since a deep link renders this before they do.
+
   // ⚠ The cache notifies synchronously while another component's render builds or observes a
   // query, so the re-read waits a microtask: read there, a change since this component last
   // rendered would schedule its update inside the other render. A query with no data reads as 0.
@@ -353,11 +325,10 @@ export function DrawerStack({
     return () => setSheetCover(null)
   }, [sheetCover, setSheetCover])
 
-  // The sheet's near-full stop covers the map's corner all but its top edge, which would show as
-  // a row of slivers above the sheet. Everywhere else a drawer either leaves the corner clear or
-  // covers it whole. The inline column is no sheet, so it never hides the inline map's.
-  // Any sheet that tall cuts through the corner, so it goes; the filters, a form over the page,
-  // also dim what is left of the map above them.
+  // The sheet's near-full stop covers all but the corner's top edge, which would show as a row of
+  // slivers above it; everywhere else a drawer leaves the corner clear or covers it whole, and the
+  // inline column is no sheet. So any sheet that tall hides the corner, and the filters, a form
+  // over the page, also dim what is left of the map above them.
   const dimmed = canCollapse && sheetTall && top?.kind === 'filters'
   const cornerHidden = canCollapse && sheetTall
   // On a list the sheet covers, "Show map" lowers it to its peek. Not on a class, its sign-up,
@@ -383,41 +354,31 @@ export function DrawerStack({
     )
   })
 
-  // Mirrors the active sheet's live top onto the sheet itself, every frame, so what reads it
-  // tracks a drag without waiting for the snap to settle (map plus mobile only). It is what
-  // pins EventView's sticky register bar to the viewport edge — inside the transformed sheet,
-  // `position: fixed` resolves against the sheet, so the bar offsets by the live top instead
-  // (issue #52, WS4) — and what tells ViewLayer the sheet is at its peek.
-  //
-  // CSS anchor positioning cannot retire this loop, so no `build.target` raise does
-  // either. `anchor()` is valid only in inset properties, and `Fallbacks`'
-  // `CENTERED_BODY` reads this variable in `max-height`, so that consumer keeps the
+  // Mirrors the active sheet's live top onto the sheet itself, every frame, so what reads it tracks
+  // a drag without waiting for the snap to settle (map plus mobile only). Inside the transformed
+  // sheet `position: fixed` resolves against the sheet, so this is what offsets EventView's sticky
+  // register bar to the viewport edge (issue #52, WS4), and what tells ViewLayer it is at its peek.
+
+  // No `build.target` raise retires this loop: `anchor()` is valid only in inset properties, and
+  // `Fallbacks`' `CENTERED_BODY` reads this variable in `max-height`, so that consumer keeps the
   // loop running however high the floor goes.
   useEffect(() => {
-    // This effect runs for every bottom-sheet view, root included. The sticky register bar only
-    // exists above the root, but `--sy-sheet-top` has other consumers.
-    // The error and loading bodies centre themselves within the VISIBLE sheet, and the root
-    // can fail too, on a cold `['countries']` read. Without the variable there, they would
-    // centre inside a body that is `h-dvh` tall while only its top 356px is on screen — below
-    // the fold, which is the same bug that made both states invisible on mobile in the first
-    // place (issue #89).
+    // Runs for every bottom-sheet view, the root included: the sticky register bar only exists
+    // above the root, but the error and loading bodies centre themselves within the VISIBLE sheet,
+    // and a cold `['countries']` read can fail too. Without the variable they centre inside an
+    // `h-dvh` body whose top 356px alone is on screen — invisible, which is issue #89's own bug.
     if (!canCollapse) return
     let raf = 0
     let still = 0
     let last = Number.NaN
-    // This looks the sheet up lazily — it mounts with this effect — and caches it, so there
-    // is no need to re-query the DOM every frame. `isConnected` is what makes caching safe
-    // now that the effect no longer re-runs per depth change. Two elements carry
-    // `[data-vaul-drawer]`, the main sheet and the filter overlay, so a resize across the md
-    // breakpoint can leave this holding the overlay. Once that overlay closes, a detached
-    // node measures `top: 0`, and the live sheet would stop being tracked.
-    //
-    // ⚠ **Scoped to this widget's own portal target, not `document`.** Both drawers portal
-    // through `overlayContainer()` — the frame, or the theme root — never `document.body`,
-    // whatever an older comment here claimed. A document-wide query reaches the HOST's DOM,
-    // and vaul is a common shadcn dependency. A drawer of theirs, earlier in document order,
-    // would win. This code would then write an inline `--sy-sheet-top` onto a host node
-    // every frame.
+    // Looked up lazily — the sheet mounts with this effect — and cached, with `isConnected` as the
+    // guard: two elements carry `[data-vaul-drawer]`, the main sheet and the filter overlay, so a
+    // resize across md can leave this holding an overlay that later detaches and measures `top: 0`.
+
+    // ⚠ **Scoped to this widget's own portal target, not `document`.** Both drawers portal through
+    // `overlayContainer()` — the frame, or the theme root — never `document.body`. A document-wide
+    // query reaches the HOST's DOM, and vaul is a common shadcn dependency: a drawer of theirs,
+    // earlier in document order, would win, and this would write `--sy-sheet-top` onto a host node.
     let sheet: HTMLElement | null = null
     const tick = () => {
       if (!sheet?.isConnected) {
@@ -429,35 +390,23 @@ export function DrawerStack({
       if (!sheet) {
         still += 1
       } else {
-        // This measures against the box the fixed layer resolves against, not the
-        // viewport. `getBoundingClientRect().top` is a VIEWPORT coordinate. It is
-        // consumed as `bottom:` on the sticky Register bar, which a frame contains
-        // (`contain: layout`). Left raw, it sat out inside the expanded dialog by exactly the
-        // dialog's offset from the window's top. With no frame, the offset is zero.
-        // This reads from the node the overlay module already tracks, NOT
-        // `document.querySelector('[data-sy-frame]')`. That would search the host's
-        // whole document, so an element of theirs carrying the attribute would win on
-        // document order and offset the bar by its box. Its RECT is still read per
-        // frame — the dialog's top follows the host's header — but the lookup itself is a
-        // module read, not a query.
-        // ⚠ This is guarded, like every host-DOM read in this app. Hosts
-        // patch `getBoundingClientRect` — consent wrappers, anti-fingerprinting
-        // extensions. A THROW here would kill the loop permanently, because the `raf =`
-        // reassignment below would never run, and then it would re-throw into the
-        // host's `window.onerror` on every wake event. A `NaN` is worse than it looks.
-        // `top === last` is never true, so `still` resets every frame and the loop
-        // never parks, spending a forced layout flush per frame on somebody else's
-        // page.
+        // The frame comes from the node the overlay module already tracks, never a
+        // `document.querySelector('[data-sy-frame]')`: that searches the HOST's whole document, so
+        // an element of theirs carrying the attribute would win on document order. Its rect is read
+        // per frame — the dialog's top follows the host's header — but the lookup is a module read.
+
+        // ⚠ Guarded, like every host-DOM read in this app: hosts patch `getBoundingClientRect`
+        // (consent wrappers, anti-fingerprinting extensions). A THROW would kill the loop
+        // permanently, since the `raf =` below would never run, then re-throw into the host's
+        // `window.onerror` on every wake. A `NaN` is worse — the loop never parks, flushing layout.
         let top = Number.NaN
         let box = 0
 
         try {
-          // ⚠ Read against a `fixed` origin on the same layer, not against the viewport. While
-          // the iOS keyboard is up, Safari pans the page, and a rect read alone shifts by that
-          // pan. The loop then parks on the panned value, because the pan ending fires nothing
-          // that wakes it, and the Register bar stays stranded mid-screen. Both rects shift
-          // together, so the difference holds through a pan, and the origin lands on a frame's
-          // edge where one contains the layer.
+          // ⚠ Read against a `fixed` origin on the same layer, not against the viewport. While the
+          // iOS keyboard is up Safari pans the page, and a lone rect read shifts by that pan, then
+          // parks on it — nothing fires when a pan ends, and the Register bar it offsets (as
+          // `bottom:`) stays stranded mid-screen. Both rects shift together, so the difference holds.
           const origin =
             sheetOriginRef.current?.getBoundingClientRect().top ??
             frameElement()?.getBoundingClientRect().top ??
@@ -478,12 +427,9 @@ export function DrawerStack({
           still = 0
           last = top
           sheet.style.setProperty('--sy-sheet-top', `${top}px`)
-          // One answer for the peek, from the live top rather than from the settled snap, so a
-          // sheet dragged up fills in as it rises instead of when it lands. ViewLayer hides what
-          // the peek cannot show off the attribute; the header's controls read `collapsed`, which
-          // is this same boolean — decided twice, they disagreed for the length of a drag and the
-          // row offered a view's actions over an invisible body. The state setter bails out on an
-          // unchanged value, so this re-renders once per crossing, not once per frame.
+          // ViewLayer hides what the peek cannot show off this attribute, and the header's controls
+          // read `collapsed`, the same boolean. The setter bails out on an unchanged value, so this
+          // re-renders once per crossing, not once per frame.
           const atPeekNow = box - top < SHEET_PEEK_PX + 8
 
           sheet.toggleAttribute('data-sy-peek', atPeekNow)
@@ -492,20 +438,17 @@ export function DrawerStack({
         }
       }
 
-      // Parks once the sheet has held still, and lets the events that can move it
-      // wake the loop back up. Reading `getBoundingClientRect` forces a style/layout
-      // flush, so an always-on loop would spend the map's frame budget on exactly the
-      // most constrained devices — and the sheet stays stationary for almost all of a
-      // session. Half a second of stillness is well past the end of any vaul spring.
+      // Parks once the sheet has held still, and lets the events that can move it wake the loop
+      // back up. Reading `getBoundingClientRect` forces a style/layout flush, so an always-on loop
+      // would spend the map's frame budget on exactly the most constrained devices — and the sheet
+      // stays stationary for almost all of a session.
       raf = still > IDLE_FRAMES ? 0 : requestAnimationFrame(tick)
     }
 
-    // Only this widget's OWN events wake it. The pointer listener sits on the host page's
-    // document, where a composed pointer event arrives (`listenForSheetMoves` says where the
-    // rest listen). So an unfiltered handler would restart the loop on any click anywhere on
-    // the embedding page, spending a third party's main-thread budget on a problem that
-    // belongs to this widget alone. `wakesSheetLoop` owns that filter, and why it reads the
-    // composed path rather than the target.
+    // Only this widget's OWN events wake it: the pointer listener sits on the host page's document,
+    // where a composed pointer event arrives, so an unfiltered handler would restart the loop on any
+    // click anywhere on the embedding page. `wakesSheetLoop` owns that filter and why it reads the
+    // composed path; `listenForSheetMoves` says where the rest listen.
     const wake = (event?: Event) => {
       if (!wakesSheetLoop(event, sheet)) return
 
@@ -541,11 +484,9 @@ export function DrawerStack({
     if (direction === 'bottom') sheetStore.send({ type: 'SEARCH_MOVED' })
   }, [direction, searchCenter, sheetStore])
 
-  // Back, swipe and Esc all run `dismiss`, and Back's label reads the same `step`, so what it
-  // says is where it goes. With in-widget history it goes chronologically back, restoring the
-  // prior camera. Otherwise it climbs: `navigate(-1)` there would take the HOST page back (the
-  // embedded widget shares browser history). The root view collapses to its peek. Closing the
-  // filters replaces their own entry instead, or steps back onto the view they covered.
+  // Back, swipe and Esc all run this, and Back's label reads the same `step`. With in-widget
+  // history it goes chronologically back, restoring the prior camera; otherwise it climbs, since
+  // `navigate(-1)` there would take the HOST page back. The root view collapses to its peek.
   const dismiss = useCallback(() => {
     if (!step) return sheetStore.send({ type: 'COLLAPSE' })
     // A transition: unmounting a heavy view (the calendar's large grid) would otherwise
@@ -577,10 +518,7 @@ export function DrawerStack({
   // ⚠ Geometry, not the logical stop: `atPeek` comes from the sheet's live top (the loop above),
   // so a sheet dragged up fills in as it rises, not when it lands. Decided twice, the header and
   // the body disagreed for the length of a drag, and the row offered a view's actions over an
-  // invisible body. One local, read by the header's control and by the Escape ladder below, is
-  // what keeps them from drifting apart again. The camera is the one reader that stays on the
-  // logical stop (`sheetCover`): it frames for where the sheet settles, and following a drag
-  // would re-frame the map every frame.
+  // invisible body. The camera alone stays on the logical stop (`sheetCover`), where it settles.
   const collapsed = canCollapse && atPeek
   const control = useMemo(
     () => ({
@@ -601,11 +539,10 @@ export function DrawerStack({
     [dismiss],
   )
 
-  // Suspense sits OUTSIDE the boundary, so a lazy view's chunk load is a suspend that shows
-  // `DrawerLoading` — the shared chrome (header plus Back, rebuilt from the URL) over placeholders
-  // shaped like the view — and only a FAILED load throws inward to the boundary. That is what keeps
-  // a first open of the calendar, register, or share drawer from flashing blank or unstyled: the
-  // drawer's identity is on screen from the first frame, and only its body arrives late (#96).
+  // Suspense sits OUTSIDE the boundary, so a lazy view's chunk load suspends into `DrawerLoading`
+  // — the shared chrome over view-shaped placeholders — and only a FAILED load throws inward. A
+  // first open of the calendar or register therefore never flashes blank or unstyled: the drawer's
+  // identity is on screen from the first frame, and only its body arrives late (#96).
   const topView = (
     <Suspense fallback={<DrawerLoading />}>
       <ResetErrorBoundary
@@ -671,11 +608,9 @@ export function DrawerStack({
         onOpenChange={(o) => !o && overlayControl.dismiss()}
       >
         <DrawerContent aria-label={t('filters.chrome.title')}>
-          {/* The one drawer in the app with no fence of its own — a throw here used to
-              escape to the app-level boundary and blank the whole widget on the host
-              page. This stays safe today only because FilterView reads exclusively
-              through non-suspense `useQuery`. Nothing structural keeps it that way
-              (issue #89). */}
+          {/* Safe today only because FilterView reads exclusively through non-suspense
+              `useQuery`, and nothing structural keeps it that way. A throw that escaped here
+              once reached the app-level boundary and blanked the whole widget (issue #89). */}
           <Suspense fallback={<DrawerLoading />}>
             <ResetErrorBoundary FallbackComponent={DrawerErrorFallback}>
               <FilterView />

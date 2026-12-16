@@ -1,22 +1,12 @@
 /**
- * Post-processes the downloaded src/types/payload/payload-types.ts (see the
- * `types:cms` script) by stripping the trailing `declare module 'payload'`
- * augmentation.
+ * Post-processes the downloaded src/types/payload/payload-types.ts (see the `types:cms` script) by
+ * stripping the trailing `declare module 'payload'` augmentation, which SahajCloud emits so the
+ * Payload *backend* can wire its generated `Config` into Payload's `GeneratedTypes`.
  *
- * Upstream (SahajCloud) emits this block so the Payload *backend* can wire
- * its generated `Config` into Payload's `GeneratedTypes`:
- *
- *     declare module 'payload' {
- *       export interface GeneratedTypes extends Config {}
- *     }
- *
- * This widget talks to SahajCloud through `@payloadcms/sdk` and zod. It does not
- * depend on the `payload` package — the synced types are supplementary
- * compile-time types, used to keep our zod schemas and
- * `select`/`populate` objects honest. With `payload` absent, the
- * augmentation fails to compile (`TS2664: module 'payload' cannot be
- * found`). Removing it has no effect on the exported interfaces. It only
- * clears that error.
+ * This widget talks to SahajCloud through `@payloadcms/sdk` and zod and does not depend on the
+ * `payload` package, so with it absent the augmentation fails to compile (`TS2664: module
+ * 'payload' cannot be found`). Removing the block clears that error and nothing else: the
+ * exported interfaces are untouched.
  */
 
 import { readFile, writeFile } from 'node:fs/promises'

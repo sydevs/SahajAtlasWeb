@@ -44,15 +44,14 @@ import {
   useFrameableRegion,
 } from '@/views/shared'
 
-// A region at any level, at route `<region-path>`. It shows child-region cards, then this
-// region's own located events, in ONE mixed list. A city can hold both venue and centre
-// sub-regions, and free-floating events — an event pinned to the city rather than to a venue —
-// and both show together. A region whose online events roll up leads with an "Online classes"
-// card, which opens its own `<region-path>/online` drawer and keeps those placeless classes
-// out of the list. A region without that card lists its online events inline, after the
-// located ones. This view frames the map to the region's bounds when it is the top of the
-// stack. There is no canonicalization redirect. The URL stays where the user navigated. The
-// canonical tag is standalone-only.
+// A region at any level, at route `<region-path>`. It shows child-region cards, then this region's
+// own located events, in ONE mixed list: a city can hold venue and centre sub-regions as well as
+// events pinned to the city itself, and both show together. A region whose online events roll up
+// leads with an "Online classes" card, which opens its own `<region-path>/online` drawer and keeps
+// those placeless classes out of the list; without that card they list inline, after the located
+// ones. This view frames the map to the region's bounds when it is the top of the stack. There is
+// no canonicalization redirect — the URL stays where the visitor navigated, and the canonical tag
+// is standalone-only.
 export function RegionView({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const location = useLocation()
@@ -71,11 +70,10 @@ export function RegionView({ slug }: { slug: string }) {
   const { data: region } = useSuspenseQuery(regionQuery(slug, locale, filters))
   const addClass = useAddClassLink({ slug, path: region.path })
 
-  // A place with one class opens it: a list of one is an extra tap. Only while this view is the
-  // page the URL names — DrawerStack keeps an exiting view mounted under the new one, and router
-  // context reaches it — and not while it answers the post-event email, whose acknowledgement is
-  // this page's. Reached by climbing out of that class, it climbs on, as Back already said it
-  // would; reached by a step back from the class, it shows its page.
+  // A place with one class opens it: a list of one is an extra tap. Only while this view is the page
+  // the URL names — DrawerStack keeps an exiting view mounted under the new one — and not while it
+  // answers the post-event email, whose acknowledgement is this page's. Reached by climbing out of
+  // that class it climbs on, as Back already said; reached by a step back, it shows its page.
   const top = resolveStack(location.pathname).at(-1)
   const lone =
     feedback || top?.kind !== 'region' || top.slug !== slug ? undefined : region.singleEventPath
@@ -119,11 +117,10 @@ export function RegionView({ slug }: { slug: string }) {
   // Whether this view actually shows event cards (vs. only child-region cards).
   const hasEventList =
     region.events.length > 0 || (!showOnlineCard && region.onlineEvents.length > 0)
-  // Nothing to list at all — no child cards and no event cards. `showOnlineCard` needs
-  // sub-regions, so with none, `hasEventList` already covers the online roll-up.
-  // `getRegion` used to 404 a 0-event region into the error boundary. It resolves now, because
-  // no button on an error page could help here (issue #89). So the drawer says so plainly,
-  // instead of rendering an empty <List>.
+  // Nothing to list at all — no child cards and no event cards; `showOnlineCard` needs sub-regions,
+  // so with none `hasEventList` already covers the online roll-up. `getRegion` used to 404 a 0-event
+  // region into the error boundary and resolves now, because no button on an error page could help
+  // here (issue #89), so the drawer says so plainly rather than rendering an empty <List>.
   const isEmpty = region.subregions.length === 0 && !hasEventList
 
   if (redirect) return <Navigate replace state={redirect.state} to={redirect.to} />
@@ -159,10 +156,9 @@ export function RegionView({ slug }: { slug: string }) {
       <DrawerBody fitSheet>
         <ActiveFilterChips />
         {/* Above the region's own content, which IS the "other classes near them" the
-            acknowledgement hands off to. So the banner carries no onward link of its own.
-            This stays neutral and unticked. A tick would read as "yes, it's gone", and one
-            report is not a verdict — the listing only comes down at five denials, with a
-            Wilson upper bound below 0.5. */}
+            acknowledgement hands off to, so the banner carries no onward link of its own. It stays
+            neutral and unticked: a tick would read as "yes, it's gone", and one report is not a
+            verdict — the listing comes down at five denials, with a Wilson upper bound below 0.5. */}
         {feedback === 'denied' && (
           <Alert
             className="mx-gutter mb-4"
@@ -212,11 +208,10 @@ export function RegionView({ slug }: { slug: string }) {
                 label={t('countries.online_title')}
               />
             )}
-            {/* Sub-regions (venues/centres, child areas) then this region's own located
-                events, in one list. Region ids and event ids come from independent
-                sequences, so namespace the keys. A place row is its name and count only:
-                its SahajCloud subtitle (Eastbourne's "Learn to Meditate") advertised a
-                course to someone only choosing the right part of the country. */}
+            {/* Sub-regions (venues/centres, child areas) then this region's own located events, in
+                one list. Region ids and event ids come from independent sequences, so namespace the
+                keys. A place row is its name and count only: its SahajCloud subtitle (Eastbourne's
+                "Learn to Meditate") advertised a course to someone only choosing part of a country. */}
             {region.subregions.map((child) => (
               <ListItem
                 key={`region-${child.id}`}

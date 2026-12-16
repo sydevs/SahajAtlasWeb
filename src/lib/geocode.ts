@@ -10,21 +10,10 @@ import type { BBox } from 'geojson'
 import { isoCountryCode } from '@/lib/shape'
 
 /**
- * The ISO alpha-2 country a geocoded feature sits in, or `undefined` when the
- * result carries none (an ocean, a hand-built feature).
- *
- * Mapbox Geocoding v6 puts the code on `properties.context.country.country_code`
- * for *every* level — a country-level result's own context describes itself — so
- * one read covers both "searched a country" and "searched a town in one".
- *
- * The country context is widened locally rather than the vendor type app-wide:
- * `GeocodingFeatureContextComponent` declares only `mapbox_id`/`name`/`wikidata_id`,
- * even though the API documents (and returns) `country_code`/`country_code_alpha_3`
- * on the country component. It has to be an *intersection* rather than a bare
- * `{ country_code?: string }` — the two share no declared property, so TS rejects the
- * assignment outright. This is optional-chained because it is remote data. The vendor
- * types mark `properties`/`context` required, but a shape change should not throw out
- * of a search callback, and `isoCountryCode` validates whatever does come back.
+ * The ISO alpha-2 country a geocoded feature sits in, or `undefined` (an ocean, a hand-built
+ * feature). Geocoding v6 puts the code on `properties.context.country.country_code` at *every*
+ * level, but `GeocodingFeatureContextComponent` declares only `mapbox_id`/`name`/`wikidata_id`, so
+ * the widening is local and an *intersection* — the two share no declared property.
  */
 type CountryContext = GeocodingFeatureContextComponent & { country_code?: string }
 
@@ -68,9 +57,8 @@ export const answeredQuery = ({ url }: GeocodingResponse) => {
 /**
  * One Geocoding lookup's first feature `accept` takes, or `null`.
  *
- * ⚠ **It never throws, and a missing access token answers `null` too.** Both lookups below run
- * where a failure may cost their own answer and nothing else — the suggestion list a visitor is
- * typing into, and the place name a device fix is given — so neither has a rejection to handle.
+ * ⚠ **It never throws, and a missing access token answers `null` too** — both lookups below run
+ * where a failure costs their own answer and nothing else, so neither has a rejection to handle.
  * The import is dynamic, to keep the SDK out of the eager bundle `pnpm size` gates.
  */
 const firstFeature = async (
@@ -91,23 +79,16 @@ const firstFeature = async (
 }
 
 /**
- * The place a `[longitude, latitude]` sits in — the same `GeocodingFeature` the search field
- * hands `onRetrieve`, so a device fix can name where it is in exactly the terms a typed search
- * does.
+ * The place a `[longitude, latitude]` sits in — the same `GeocodingFeature` the search field hands
+ * `onRetrieve`, so a device fix names where it is in the terms a typed search does.
  *
- * A browser `GeolocationPosition` carries only coordinates. Without this, "find my location"
- * leaves the search field blank over its own results and writes no `?cc`, which is what
- * `useCountrySite` reads to offer a country's own website when it lists no classes, and what
- * `revealRows` reads to stop ranking foreign classes ahead of reachable domestic ones.
+ * A browser `GeolocationPosition` carries only coordinates, so without this "find my location"
+ * leaves the search field blank over its own results and writes no `?cc` — which `useCountrySite`
+ * reads to offer a country's own website, and `revealRows` to stop ranking foreign classes ahead
+ * of domestic ones. A failure costs that name and code, not the feature.
  *
- * **A failure costs a place name and a country code, not the feature.** It runs after a
- * navigation has already happened, with the results on screen ranked by distance from the fix.
- *
- * No CSP consequence: `api.mapbox.com` is already in the documented `connect-src`, because the
- * forward geocoder behind the search field calls the same host.
- *
- * **Deliberately not a `permanent` lookup.** Nothing it answers reaches a row SahajCloud stores,
- * so Mapbox's storage terms never apply.
+ * No CSP consequence: `api.mapbox.com` is already in the documented `connect-src`. **Not a
+ * `permanent` lookup** — nothing it answers reaches a stored row, so Mapbox's terms do not apply.
  */
 export const reverseGeocode = (
   point: [number, number],
@@ -187,11 +168,9 @@ const BUILDING_LIMIT = 3
 /**
  * How long the buildings may hold the suggestion list up.
  *
- * ⚠ The geocoder AWAITS this search before it renders anything, its own street addresses
- * included, and it has already hidden its spinner by then — so a Search Box request that hangs
- * withholds the field's real answer silently and for as long as it hangs. The budget is what
- * makes "a Search Box outage must not take the venue field down with it" true of a stall and not
- * only of an error.
+ * ⚠ The geocoder AWAITS this search before it renders anything, its own street addresses included,
+ * and has already hidden its spinner by then — so a hanging Search Box request withholds the
+ * field's real answer silently. The budget makes a Search Box stall survivable, not just an error.
  */
 const BUILDING_BUDGET_MS = 1500
 

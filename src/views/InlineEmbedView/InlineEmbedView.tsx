@@ -67,32 +67,23 @@ import {
 import { useHostRamps, useHostSurface } from '@/views/InlineEmbedView/host-surface'
 
 /**
- * What every embed is on load: the atlas in the host's own page. A heading names the place,
- * the top view's content runs down the left in the page's flow, and a square map stays in view
- * beside it. "Expand map" opens the map-first interface in a modal over the page, below the
- * host's header; "Close map" brings the visitor back to where they were.
- *
- * **This is a view, not a component, because it is a whole screen** — the alternative to the
- * map-first `FullInterface`, chosen once at mount by the entry.
- *
- * **The dialog lives here, rather than in `atoms/`.** It publishes itself as the app's portal
- * target, needs `contain: layout` because this app's interface is fixed-positioned throughout,
- * and has exactly one caller. `Modal` is the generic dialog atom.
+ * What every embed is on load: the atlas in the host's own page. A heading names the place, the top
+ * view's content runs down the left in the page's flow, and a square map stays in view beside it.
+ * "Expand map" opens the map-first interface in a modal over the page, below the host's header;
+ * "Close map" brings the visitor back to where they were.
  */
 
 // ===== THE HEADING ===== //
 
 /**
- * "Free meditation classes in London": the place the route is in (`headingPlace`), or the
- * world's own title. On a class and its sign-up, the class's own name in its town instead
- * ("Friday Morning Meditation in Cambridge"), so the page has one title for it; a venue keeps its
- * own name as the panel's smaller heading below. On a calendar, the calendar of its place ("Upcoming free meditation classes in London"), which the
- * view's own title gives way to. It is the page's `h1` only where the host's page has none of its
- * own (`hostHeading`). Where it has one on screen, that one titles the view the HOST opened the
- * widget on (`useLandingView`; never a visitor's shared link), so the heading is left out there and
- * is an `h2` everywhere else; a class and a calendar keep theirs, which the host's title does not
- * name. Where the host's is visually hidden, ours is an `h2` that always shows, so the page still
- * reads a title.
+ * "Free meditation classes in London": the place the route is in (`headingPlace`), or the world's
+ * own title. On a class and its sign-up, the class's own name in its town instead, so the page has
+ * one title for it; a venue keeps its own name as the panel's smaller heading below. On a calendar,
+ * the calendar of its place, which the view's own title gives way to. It is the page's `h1` only
+ * where the host's page has none of its own (`hostHeading`). Where it has one on screen, that one
+ * titles the view the HOST opened the widget on (`useLandingView`, never a shared link), so the
+ * heading is left out there and is an `h2` everywhere else; a class and a calendar keep theirs,
+ * which the host's title does not name. Where the host's is visually hidden, ours always shows.
  */
 export function PlaceHeading() {
   const { t, countryName, locale } = useLocale()
@@ -155,24 +146,9 @@ const contentClass = `fixed inset-x-0 bottom-0 ${aboveHost} overflow-clip bg-bac
 
 /**
  * The map-first interface, over the host's page below its header.
- *
- * ⚠ **`contain: layout` is load-bearing, not an optimisation.** Everything rendered inside —
- * the map canvas, every drawer, "Close map" — is `position: fixed`, and without it
- * they would resolve against the viewport and paint over the host's header.
- *
- * ⚠ That is the exact property `src/components/AGENTS.md` forbids on the SCOPE ROOT, for the
- * same mechanism pointed the other way. Do not move it up the tree.
- *
- * **Radix owns the behaviour**: the focus trap, `aria-modal`, Escape, the host page's scroll
- * lock — via `Primitive.Overlay`, where `react-remove-scroll` lives — and dismissal by pointer
- * outside, which includes the host's header.
- *
- * **Escape reaches the topmost layer, which may not be this one.** A vaul drawer inside is a
- * Radix dialog too, so it takes the key first, and `DrawerStack`'s `onEscapeKeyDown` closes this
- * map from there, as its "Close map" button does.
- *
- * **Every portal in the app redirects inside it while it is open** (`setFrame`), because a
- * modal traps focus in its own content and hides everything else from assistive technology.
+ * ⚠ **`contain: layout` is load-bearing**: everything inside is `position: fixed`, so without it
+ * they resolve against the viewport and paint over the host's header. ⚠ It is the property
+ * `src/components/AGENTS.md` forbids on the SCOPE ROOT — do not move it up the tree.
  */
 function ExpandedDialog({
   children,
@@ -189,13 +165,10 @@ function ExpandedDialog({
   const { expanded: open, collapse } = useExpansion()
   // Read when the map opens, not at mount: a header can scroll away, or wrap to two lines.
   const top = useHeaderOffset(hostElement(), 'now', open)
-  // Published as the widget's frame, and the children wait for it — `usePublishedNode`
-  // carries the timing argument.
-  //
-  // The extra `contentRef` is this component's own: `onOpenAutoFocus` below reads the node
-  // synchronously from a callback that must not re-subscribe when it changes. The same node
-  // goes to `useOpenerRestore`, which needs it to tell this dialog's panel from the control
-  // that opened it.
+  // Published as the widget's frame, and the children wait for it — `usePublishedNode` carries the
+  // timing argument. The extra `contentRef` is this component's own: `onOpenAutoFocus` below reads
+  // the node synchronously from a callback that must not re-subscribe when it changes, and
+  // `useOpenerRestore` needs it to tell this dialog's panel from the control that opened it.
   const { node, adopt: adoptFrame } = usePublishedNode<HTMLDivElement>(setFrame)
   const { adoptContent, restoreFocus } = useOpenerRestore<HTMLDivElement>(open)
   const contentRef = useRef<HTMLDivElement | null>(null)
@@ -324,9 +297,8 @@ export function ExpandButton({ className }: { className?: string }) {
 /**
  * The inline map. With a mouse it is a map like any other, pins and all, except that the wheel
  * scrolls the page unless Ctrl or ⌘ is held. On a touch screen a finger on a map partway down a
- * page fights the page for every scroll, so there it is a still picture, and a tap anywhere does
- * what "Expand map" does: a map that looks tappable and does nothing reads as broken. The button
- * stays on both, and is the keyboard's way in to the still one.
+ * page fights it for every scroll, so there it is a still picture and a tap anywhere does what
+ * "Expand map" does. The button stays on both, and is the keyboard's way in to the still one.
  */
 function InlineMap({ controls }: { controls: ReactNode }) {
   const action = useExpandMap()
@@ -352,14 +324,10 @@ const CLASS_VIEWS = new Set<string>(['event', 'register', 'correct'] satisfies S
 const SIDE_PANEL_SPACE_PX = 256
 
 /**
- * The filters open on the inline map's right side, where a page asks for them there
- * (`filters=panel`) and the map is wide enough to spare them; narrower, the toolbar's buttons stand
- * in. Mounted only while it shows (`InlineColumns`), so its live counts are never taken off
- * screen.
- *
- * The inline map's controller writes no padding, since the store's margin-only default is its
- * padding, so this adds the panel's share while it shows and gives the default back. It mounts
- * and unmounts with the inline map, so the expanded map's own padding is never overwritten.
+ * The filters open on the inline map's right side, where a page asks for them (`filters=panel`) and
+ * the map is wide enough to spare them; narrower, the toolbar's buttons stand in. The inline map's
+ * controller writes no padding, so this adds the panel's share while it shows and gives the default
+ * back; it mounts and unmounts with that map, so the expanded map's padding is never overwritten.
  */
 function SideFilters({
   onHide,
@@ -386,21 +354,15 @@ function SideFilters({
 }
 
 /**
- * The inline embed's body: the page heading across the top, then the content column, and the
- * square map box beside it from `--container-sy-cols` wide, measured on the widget rather than the
- * window (#107). A narrower one stacks a short map strip above the content, and it does not stick.
- * `top` is the host header the map sticks below.
+ * The inline embed's body: the page heading across the top, then the content column, and the square
+ * map box beside it from `--container-sy-cols` wide, measured on the widget rather than the window
+ * (#107). A narrower one stacks a short map strip above the content, and it does not stick.
  *
- * Side by side, the map gets up to 60% beside a list and 40% beside a class, and no more than fits
- * on one screen (`--sy-map-cap`); the content takes the rest. Neither column goes under 352px, so
- * at the crossing (two of them and the gap) both start out even. With the filters open on the map
- * (`SideFilters`), a list takes 30%, from 288px to 400px, to give the map their room.
- *
- * The map's controls sit in a toolbar above it, not on it (under it, stacked): a list's Calendar
- * and the filter buttons, in their inline look (`FilterMenus fit`), on the views whose results
- * they filter (`NO_BUTTONS`).
- *
- * The view stories render one view in it, which is why it takes its content as children.
+ * Side by side the map gets up to 60% beside a list and 40% beside a class, and no more than fits on
+ * one screen (`--sy-map-cap`); neither column goes under 352px, so at the crossing both start out
+ * even. With the filters open on it (`SideFilters`), a list takes 30%, from 288px to 400px. Its
+ * controls sit in a toolbar above the map (`FilterMenus fit`, on the views whose results they
+ * filter: `NO_BUTTONS`). `top` is the header it sticks below; the stories pass one view as children.
  */
 export function InlineColumns({
   heading,
@@ -675,13 +637,10 @@ export function useInlineBox(box: HTMLElement | null) {
 }
 
 /**
- * The widget's own background under the host's header, across the box, once the box has scrolled
- * up under it. A header that fades out on scroll (Wix's "Fades out") would otherwise leave the
- * sticky bands floating below a strip of the list scrolling past; behind a header that shows, it is
- * never seen. It sits just above its own place, so it takes no room, and it stays invisible until
- * it sticks: at rest it would paint over the host's page above the widget.
- * ⚠ Its parent must contain its margin (`flow-root`), or it collapses through and the content
- * measures short of the element, which `useGrowHost` reads as a host that clips.
+ * The widget's own background under the host's header, once the box has scrolled up there — a header
+ * that fades out on scroll (Wix's) would leave the sticky bands over a strip of list. Invisible until
+ * it sticks, or at rest it would paint over the host's page. ⚠ Its parent must contain its margin
+ * (`flow-root`), or the content measures short of the element, which `useGrowHost` reads as clipping.
  */
 function HeaderBackdrop({ top }: { top: number }) {
   const [strip, setStrip] = useState<HTMLDivElement | null>(null)

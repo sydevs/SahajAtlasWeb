@@ -1,18 +1,12 @@
+// `yaml` is vite's own optional dependency, already resolved in this tree, so declaring it adds
+// no package — and a parser cannot mistake one key for another the way a regex could.
 import { parse } from 'yaml'
 
 /**
- * The one reader of `pnpm-lock.yaml`'s `packages:` section (#627).
- *
- * Both regexes it replaces were `src/config/api/payload-pins.test.ts`'s, asking about `payload`'s
- * own range. `scripts/ci-workflows.test.ts` is the second caller, asking the same file about the
- * whole installed tree — so this module is justified by two consumers, not by duplication it
- * found. The narrower regex read to the closing brace, which hands `semver` the `npm` range of
- * any package declaring both; it survived only because `payload` declares `node` alone.
- * `src/test-support/source-tree.ts`'s header records this repo's verdict on the same situation
- * at nine walkers.
- *
- * `yaml` is vite's own optional dependency, already resolved in this tree, so declaring it adds
- * no package — and a parser cannot mistake one key for another the way the regexes could.
+ * The one reader of `pnpm-lock.yaml`'s `packages:` section (#627), for
+ * `src/config/api/payload-pins.test.ts` and `scripts/ci-workflows.test.ts` — two consumers, not
+ * duplication. The regexes it replaces read to the closing brace, handing `semver` the `npm` range
+ * of any package declaring both, and survived only because `payload` declares `node` alone.
  */
 
 /** One `packages:` entry, as far as the two consumers read it. */

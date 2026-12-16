@@ -3,10 +3,9 @@ import { createTV, type VariantProps } from 'tailwind-variants/lite'
 
 /**
  * ⚠ Every spacing token our `@theme` adds beyond the numeric scale is named here. tailwind-merge
- * cannot read the theme, so it takes `px-gutter` for an unknown class and ships it BESIDE a
- * slot's `px-4` instead of replacing it — whichever comes later in the sheet wins. Our own
- * `field-height` utility is a height for the same reason: a textarea's `h-auto` replaces it; and
- * `field-rows` a min-height, so a caller's `min-h-*` replaces that.
+ * cannot read the theme, so it takes `px-gutter` for an unknown class and ships it BESIDE a slot's
+ * `px-4` instead of replacing it. Our `field-height` utility is a height for the same reason (a
+ * textarea's `h-auto` replaces it), and `field-rows` a min-height, so a caller's `min-h-*` wins.
  */
 const twMerge = extendTailwindMerge({
   extend: {

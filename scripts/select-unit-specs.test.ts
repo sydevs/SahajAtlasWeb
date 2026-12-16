@@ -39,12 +39,10 @@ const write = (root: string, rel: string, text: string) => {
 }
 
 /**
- * A tree in the shapes this selection reads, to assert each source in isolation.
- *
- * It assumes the lane collects `src/**` and `scripts/**` specs named `*.test.ts(x)`, that an
- * import is written either `@/…` or relative, and that a spec reading source text off disk names
- * it as a quoted repo-relative path. The first is asserted against `vitest.config.ts` below. The
- * others are `src/AGENTS.md`'s "Imports" rule and `src/lib/brand.test.ts`'s `COPY_FILES`.
+ * A tree in the shapes this selection reads, to assert each source in isolation. It assumes the
+ * lane collects `src/**` and `scripts/**` specs named `*.test.ts(x)` — asserted against
+ * `vitest.config.ts` below — that an import is written `@/…` or relative (`src/AGENTS.md`), and
+ * that a spec reading source off disk quotes a repo-relative path (`src/lib/brand.test.ts`).
  */
 let fixture: string
 
@@ -180,16 +178,10 @@ describe('this repository', () => {
   const lane = readLane(ROOT)
 
   /**
-   * The specs whose fixture is the source tree, so an edit anywhere is their input and no
-   * reference to it exists. The hook no longer runs them per edit (#293), so this list gates
-   * nothing — it documents. It is the register of which specs carry no per-edit signal, the set
-   * `docs/testing.md`'s trade paragraph is scoped by, and a spec joining or leaving it fails here
-   * and nowhere else.
-   *
-   * The twelve `src/` inventories and `source-tree.test.ts` are found by importing the shared walk
-   * (#286); the rest by an enumerating call. `wrangler-config.test.ts` lists only the repo root
-   * and `ci-workflows.test.ts` only `.github/workflows`, so no lane edit can break either, but the
-   * detector over-includes on purpose and it costs nothing measurable.
+   * The specs whose fixture is the source tree, so an edit anywhere is their input and no reference
+   * to it exists. The hook no longer runs them per edit (#293): this list is the register of which
+   * specs carry no per-edit signal, the set `docs/testing.md`'s trade paragraph is scoped by, and a
+   * spec joining or leaving it fails here and nowhere else. Found by the shared walk (#286) or a call.
    */
   const WALKERS = [
     'scripts/ci-workflows.test.ts',
@@ -301,12 +293,10 @@ describe('this repository', () => {
       .map((source) => ({ source, count: selectFrom(source, lane).length }))
       .reduce((a, b) => (b.count > a.count ? b : a))
 
-    // 30, on `src/hooks/use-locale.ts` (#289). ⚠ A spec reading one repo file does not grow
-    // this: it names `src/test-support/repo-source.ts`, whose selection is disjoint from this
-    // one, so an adopter moves the reader's width and leaves this where it is (#624).
-    // ⚠ Width is not time, and which of the pair is slower has flipped across machines, so this
-    // bounds the slice as a proxy: when it trips, time the hook and ratchet, never drop a spec.
-    // `docs/testing.md` carries both widths, the times and the method.
+    // 30, on `src/hooks/use-locale.ts` (#289). ⚠ A spec reading one repo file does not grow this:
+    // it names `src/test-support/repo-source.ts`, whose selection is disjoint, so an adopter moves
+    // the reader's width and leaves this where it is (#624). ⚠ Width is not time — which of the
+    // pair is slower has flipped across machines (`docs/testing.md`) — so time the hook and ratchet.
     expect(worst.count, `widest selection: ${worst.source}`).toBeLessThanOrEqual(30)
   })
 })

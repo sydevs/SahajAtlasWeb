@@ -4,10 +4,9 @@
 // ⚠ **Wire shape, not view-model shape.** The mocks beside this file are what a fetcher RETURNS;
 // these are what it PARSES: dates as ISO strings, regions as one flat tree linked by `parent`, the
 // feed as a FeatureCollection carrying Payload's pagination members, relationships populated only
-// as far as each fetcher's `select` asks, and Payload's own envelopes around all of it. A fixture
-// in view-model shape skips the parse the lane exists to exercise. `sahajcloud.test.ts` runs every
-// fixture through the real fetchers, against `answerSahajCloud`, so neither can drift from the
-// contract the app reads.
+// as far as each fetcher's `select` asks. A fixture in view-model shape skips the parse the lane
+// exists to exercise, so `sahajcloud.test.ts` runs every fixture through the real fetchers against
+// `answerSahajCloud`, and neither can drift from the contract the app reads.
 import type { RegionNode } from '@/types'
 
 import { mockEvent, mockEventImages, mockEventSlimList } from './events'

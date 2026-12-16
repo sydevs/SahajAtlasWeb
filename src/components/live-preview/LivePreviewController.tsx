@@ -18,13 +18,10 @@ import { resolveLivePreviewTarget, shouldBlockPreviewLink } from '@/lib/live-pre
 import { EventDocSchema, RegionNodeSchema } from '@/types'
 
 /**
- * This is a capture-phase link guard. It makes every `<a>` in the preview
- * inert, except a same-page `#hash`, so a card, description, or CTA link
- * cannot navigate off the previewed doc. Register and Share are
- * `<button>`s, not anchors, so they stay live. This is ported from
- * WeMeditateWeb's `useLivePreviewLinkGuard`. It uses capture phase plus
- * `stopPropagation`, so it runs before react-router's own click handler,
- * and `auxclick` covers middle-click.
+ * Makes every `<a>` in the preview inert, bar a same-page `#hash`, so a card,
+ * description or CTA cannot navigate off the previewed doc; Register and Share are
+ * `<button>`s and stay live. Capture phase plus `stopPropagation` is what gets in
+ * front of react-router's own click handler. Twin of WeMeditateWeb's `useLivePreviewLinkGuard`.
  */
 function useLivePreviewLinkGuard(): void {
   useEffect(() => {
@@ -105,13 +102,10 @@ function EventLivePreview({ id, previewPath }: { id: number; previewPath: string
   const initialData = useMemo(() => ({ id }), [id])
   const requestHandler = useMemo(() => populateHandler('events', id), [id])
 
-  // There is no seed and no boot fetch. The route names the event, so `EventView`'s own
-  // suspense read has already put the saved draft in the cache — under `draft=true`, because
-  // the session is active. `initialData` only has to carry the id the endpoint is addressed
-  // by; the populate response is a whole document, not a patch.
-  //
-  // Depth 1 brings the region and images back as objects, which is what `EventDocSchema`
-  // expects.
+  // No seed and no boot fetch: the route names the event, so `EventView`'s own suspense read has
+  // already put the saved draft in the cache, under `draft=true` while the session is active.
+  // `initialData` carries only the id the endpoint is addressed by; a populate response is a whole
+  // document, not a patch. Depth 1 brings the region and images back as `EventDocSchema` wants.
   const { data } = useLivePreview({
     depth: 1,
     initialData,
@@ -148,13 +142,10 @@ function RegionLivePreview({ slug, previewPath }: { slug: string; previewPath: s
   const initialData = useMemo(() => ({ id }), [id])
   const requestHandler = useMemo(() => populateHandler('regions', id), [id])
 
-  // Regions have no drafts, so only editable scalars change, and this re-populates the edit for
-  // a validated RegionNode before overlaying it.
-  //
+  // Regions have no drafts, so only editable scalars can change.
   // ⚠ **Depth MUST stay 0.** `RegionNodeSchema` types `parent` as `z.number().nullish()` — the
   // wholesale-tree shape. At depth 1 the CMS returns it populated, the whole document fails the
-  // parse, and the overlay drops every message without a word. A region edit needs no relation
-  // anyway.
+  // parse, and the overlay drops every message without a word. A region edit needs no relation.
   const { data } = useLivePreview({
     depth: 0,
     initialData,
@@ -174,13 +165,10 @@ function RegionLivePreview({ slug, previewPath }: { slug: string; previewPath: s
 }
 
 /**
- * This pins event and region query freshness while previewing. The
- * controller live-overlays the drawer's own cache entries via setQueryData.
- * Without this, a drawer's suspense query background-refetches on remount —
- * for example, after closing register or share — and overwrites unsaved live
- * edits with the last-saved doc. The client's `DEFAULT_STALE_TIME` only
- * postpones that. A preview session needs `Infinity`, and these prefix
- * defaults outrank the client's.
+ * Without this, a drawer's suspense query background-refetches on remount — after closing
+ * register or share, say — and overwrites the unsaved live edits the controller overlays with
+ * `setQueryData`. `DEFAULT_STALE_TIME` only postpones that, so a preview session needs
+ * `Infinity`; these prefix defaults outrank the client's.
  */
 function usePinnedLivePreviewQueries(): void {
   const queryClient = useQueryClient()
@@ -206,27 +194,11 @@ export function LivePreviewController() {
 }
 
 /**
- * The document arm. It renders no drawer of its own. Instead, it drives the drawer cache from
- * the live doc, and disables navigation.
+ * The document arm: it drives the drawer cache from the live doc and disables navigation.
  *
- * It owns the guards every session shares and then picks ONE arm. Each arm is a subscription
- * with its own populate handler, its own parse and its own place to put the result, so the
- * choice below is the whole relationship between them.
- *
- * ⚠ **Identity comes from the ROUTE, not from a boot parameter.** SahajCloud now points every
- * `livePreview.url` at the document's own page, so the path already says which document is on
- * screen and the normal drawer machinery has already fetched it. Taking identity from a
- * `?id=` parameter instead would mean trusting a second, unauthenticated claim about
- * the URL, and then fetching a document the route was not showing.
- *
- * The one exception is `/preview`, where there is no document in the path — see below.
- *
- * ⚠ **`useLivePreview` cannot be told which document the page shows, and holds its merge cache
- * at module scope.** Both are safe here only because there is never more than one subscriber:
- * this returns one arm, and the route lock plus `allowedLivePreviewPaths` confine navigation to
- * sub-paths of that same document, so the target cannot change mid-session. Mounting a second
- * arm — or keying one off anything but the route — would put two subscriptions on one shared
- * `previousData`. `namesPreviewedDoc` is what each arm filters on in the meantime.
+ * ⚠ **`useLivePreview` takes no document and holds its merge cache at module scope**, so exactly
+ * one arm may ever subscribe. The route lock confines navigation to one document's sub-paths, so
+ * keying an arm off anything but the route would put two subscriptions on one `previousData`.
  */
 function DocumentLivePreview() {
   useLivePreviewLinkGuard()
@@ -237,13 +209,16 @@ function DocumentLivePreview() {
   // redefine what is being previewed.
   const { pathname } = useLocation()
   const previewPath = useRef(pathname).current
+  // ⚠ **Identity comes from the ROUTE, not from a boot parameter.** SahajCloud points every
+  // `livePreview.url` at the document's own page, so the path already says which document is on
+  // screen and the drawer machinery has already fetched it. A `?id=` parameter would be a
+  // second, unauthenticated claim about the URL, and then a fetch of a document not on screen.
   const target = useRef(resolveLivePreviewTarget(previewPath)).current
 
-  // `/preview` is the boot route for `user-submissions`, the one collection with no page of
-  // its own: a proposal is not published anywhere, and a new-event one has no Event id to
-  // fetch. Its identity comes from the session the boot URL opened, not from the path, and
-  // its content rides the message payload's `previewEvent` (#163). `id` is read on that route
-  // alone, so holding one is what says the session booted there.
+  // `/preview` is the boot route for `user-submissions`, the one collection with no page of its
+  // own: a proposal is published nowhere, and a new-event one has no Event id to fetch. Its
+  // identity comes from the session the boot URL opened, its content from the message payload's
+  // `previewEvent` (#163). `id` is read on that route alone, so holding one says it booted there.
   if (livePreview.id) {
     return <SubmissionLivePreview submissionId={livePreview.id} />
   }

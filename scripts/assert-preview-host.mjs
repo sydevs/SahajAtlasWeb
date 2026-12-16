@@ -1,21 +1,16 @@
 #!/usr/bin/env node
 
 /**
- * Refuses a preview address that is not the atlas app Worker's own.
+ * Refuses a preview address that is not the atlas app Worker's own. Usage:
+ * `node scripts/assert-preview-host.mjs <url>…` — exit 1 names the first refusal.
  *
- * Nothing is discovered any more: `ci.yml`'s smoke job publishes the preview and reads the
- * address its own publish step returned (#282). So no address needs FINDING. What still needs
- * asserting is which Worker the address belongs to — a wrong `--config`, a copied step or a
- * rename would otherwise aim the lane at the `sahajatlas-design` playground and collect a green
- * check that verified the wrong site.
+ * The address comes from `ci.yml`'s own publish step, so nothing needs FINDING (#282). What needs
+ * asserting is which Worker it belongs to — a wrong `--config`, a copied step or a rename would
+ * otherwise aim the lane at the `sahajatlas-design` playground and pass on the wrong site.
  *
  * ⚠ A preview host is `<preview>-<worker>.<subdomain>.workers.dev` (#280), so the match anchors
- * the whole worker-name label segment at BOTH ends: a bare substring, a domain suffix test or an
- * unanchored regex accepts a Worker whose name EXTENDS the app's, as
- * `pr-1-sahajatlas-web-design.contact-c66.workers.dev` does. `sahajatlas-design` is not that
- * case — it shares only the `sahajatlas-` stem, so every weakening here refuses it anyway.
- *
- * Usage: `node scripts/assert-preview-host.mjs <url>…` — exit 1 names the first refusal.
+ * the whole worker-name label at BOTH ends: a bare substring, a suffix test or an unanchored
+ * regex accepts a Worker whose name EXTENDS the app's — `pr-1-sahajatlas-web-design.…workers.dev`.
  */
 
 import { realpathSync } from 'node:fs'

@@ -11,28 +11,21 @@ import type { CalendarViewName } from './calendar-view'
 import { WEEK_SEGMENT, isFullWidthCalendarView } from './calendar-view'
 import { type EventFilters, filtersFromParams, filtersToParams, ignoringRegion } from './filters'
 
+// ⚠ All three parsers must compose: this one, We Meditate's `canonicalAtlasRoute` and SahajCloud's
+// `parseAtlasRoute`. Where one does not, an NFD address resolves in some and not the others, and a
+// page's SEO canonical then names a different document than the page. SahajCloud's half is
+// sydevs/SahajCloud#1274's; until it lands, an NFD address resolves here and 404s there.
+
 /**
- * Decodes a pathname — or a single segment — to the raw Unicode a `webPath` carries, segment
- * by segment, and composes it to NFC.
+ * Decodes a pathname — or a single segment — to the raw Unicode a `webPath` carries, segment by
+ * segment, and composes it to NFC. A slug keeps its native letters (`софия`, `universität-trier`)
+ * and the address bar hands them over percent-encoded, so every comparison against the region
+ * tree's raw `webPath` decodes first; NFC because the same letter has two spellings (`ä` as one
+ * code point, or `a` plus a combining mark). A segment whose decoded form would change the path's
+ * structure or meaning (`%2F`, `%5C`, `%3F`, `%23`, `%25`, control characters) stays encoded, and
+ * a malformed escape is left as it came — so `/a%2Fb` is one segment to every caller, not two.
  *
- * A slug keeps its native letters (`софия`, `universität-trier`), and the address bar hands
- * them over percent-encoded, so every comparison against the region tree's raw `webPath`
- * decodes first. NFC because the same letter has two spellings (`ä` as one code point, or `a`
- * plus a combining mark), and a typed or pasted address may use either.
- *
- * A segment whose decoded form would change the path's structure or meaning (`%2F`, `%5C`,
- * `%3F`, `%23`, `%25`, control characters) stays encoded, and a malformed escape is left as
- * it came — so `/a%2Fb` is one segment to every caller, not two.
- *
- * ⚠ All three parsers must compose: this one, We Meditate's `canonicalAtlasRoute`, and
- * SahajCloud's `parseAtlasRoute`. Where one does not, an NFD address resolves in some and not
- * the others, and a page's SEO canonical then names a different document than the page.
- * SahajCloud's half is sydevs/SahajCloud#1274's; until that lands it decodes without
- * composing, so an NFD address resolves here and 404s there. `indexRegions` keys `bySlug` both
- * ways besides, which covers a stored slug typed by hand in NFD.
- *
- * ⚠ Decode BEFORE `safePath`, never after: a route has to meet that guard as what it decodes
- * to. Segment by segment, so one malformed escape costs its own slug instead of the whole route.
+ * ⚠ Decode BEFORE `safePath`, never after: a route has to meet that guard as what it decodes to.
  */
 export const safeDecode = (pathname: string): string =>
   pathname
@@ -72,26 +65,15 @@ export const childRoute = (parentPath: string, child: string | number): string =
   `${parentPath === '/' ? '' : parentPath}/${child}`
 
 /**
- * A server-provided route (`webPath`) is only trusted as a same-origin route when it
- * is a site-relative path: a leading `/` that is not protocol-relative (`//host`).
- * This rejects `javascript:`, `https:`, `//evil`, and similar values, so a
- * hostile or misconfigured CMS `webPath` can never reach an `<a href>` — the widget
- * builds a safe `/slug` or `/id` fallback instead. It returns `undefined` for
- * anything else.
+ * A `webPath` is a same-origin route only when it is site-relative: a leading `/` that is not
+ * protocol-relative (`//host`). `javascript:`, `https:` and `//evil` yield `undefined`, so a
+ * hostile or misconfigured CMS `webPath` never reaches an `<a href>` — and #154 made those hrefs
+ * absolute host-origin URLs, so a raw one reaching one is a real off-origin link.
  *
- * `/\evil.com` is rejected alongside `//evil.com`: browsers normalise a leading
- * backslash to a slash, so the standalone BrowserRouter build would render
- * `<a href="/\evil.com">`, and Chrome would resolve it to `https://evil.com` on a
- * middle-click or "copy link address". This has been live in every mode since #154 —
- * the widget's hrefs are absolute host-origin URLs now, so a raw `webPath` reaching
- * one is a real off-origin link. The guard is one character, and this string can
- * reach an href.
- *
- * TAB, LF, and CR are rejected in that same position for the same reason, and it is
- * not obvious why: the WHATWG URL parser **strips** them before parsing, so
- * `/<TAB>/evil.com` and `/<LF>\evil.com` are read as `//evil.com` and resolve
- * off-origin. They would walk straight through a check that only looked at the
- * character after the leading slash.
+ * `/\evil.com` goes with `//evil.com` because browsers normalise a leading backslash to a slash,
+ * and TAB, LF and CR go too because the WHATWG URL parser **strips** them before parsing, so
+ * `/<TAB>/evil.com` is read as `//evil.com`. Each walks straight through a check that looks only
+ * at the character after the leading slash.
  */
 export const safePath = (path: string | null | undefined): string | undefined =>
   path && path.startsWith('/') && !/^[/\\\t\n\r]/.test(path.slice(1)) ? path : undefined
@@ -114,17 +96,14 @@ export const searchPath = (center?: [number, number]): string =>
   center ? `/search?center=${center[0]},${center[1]}` : '/search'
 
 /**
- * Decodes a `?center=lng,lat` value to `[longitude, latitude]`, or `undefined` when
- * it is absent, or not two finite numbers IN RANGE — so a malformed hand-typed value
- * falls back to the map centre, rather than feeding NaNs into Mapbox. This is the
- * inverse of `searchPath`'s encoding, kept beside it: SearchView (framing and distance
- * ranking) and the SearchView story (deriving the seeded query key) both read it, and
- * a third private copy is how the two would silently disagree.
+ * Decodes a `?center=lng,lat` value to `[longitude, latitude]`, or `undefined` when it is absent,
+ * or not two finite numbers IN RANGE. The inverse of `searchPath`'s encoding, kept beside it:
+ * SearchView and its story both read it, and a third private copy is how the two would silently
+ * disagree.
  *
- * The range check matters as much as the finite one: Mapbox's `LngLat` throws outside
- * plus or minus 90 latitude, and this value reaches `flyTo` straight from the URL —
- * so `?center=0,1000` would take the whole widget down to the error boundary inside
- * somebody else's page.
+ * The range check matters as much as the finite one: Mapbox's `LngLat` throws outside plus or
+ * minus 90 latitude, and this value reaches `flyTo` straight from the URL — so `?center=0,1000`
+ * would take the whole widget down to the error boundary inside somebody else's page.
  */
 export const parseCenter = (value: string | null): [number, number] | undefined => {
   if (!value) return undefined
@@ -153,19 +132,14 @@ export const parseBounds = (value: string | null): [number, number, number, numb
 }
 
 /**
- * The part of a search URL that decides WHAT the results query asks for —
- * everything except `?q`.
+ * The part of a search URL that decides WHAT the results query asks for — everything except `?q`.
  *
- * SearchView's results boundary resets on this (issue #89). The place name is not part
- * of the query, so a change to it alone ("Find my location" naming the place it found, just after
- * navigating) must not retry a failing one. And it cannot reset on the
- * pathname, which the drawer boundary already keys on — every re-search and filter
- * change moves only the query string, so without a reset a single failure would pin
- * its error over every later attempt, turning a transient failure into a permanent
- * dead end.
- *
- * `?q` is safe to drop, because nothing downstream reads it: it pre-fills the field's
- * text and suppresses the IP prompt, and neither is part of the events query.
+ * SearchView's results boundary resets on this (issue #89). It cannot key on the pathname, which
+ * the drawer boundary already uses: every re-search and filter change moves only the query string,
+ * so without a reset a single failure would pin its error over every later attempt, turning a
+ * transient failure into a permanent dead end. `?q` is dropped because nothing downstream reads
+ * it — it pre-fills the field's text and suppresses the IP prompt, so a change to it alone ("find
+ * my location" naming the place it found) must not retry a failing query.
  */
 export const listResetKey = (params: URLSearchParams): string => {
   const rest = new URLSearchParams(params)
@@ -190,21 +164,13 @@ export const SEARCH_COUNTRY_PARAM = 'cc'
 
 /**
  * The URL-only state that survives a new place search: the applied filters, which are
- * presentation rather than location.
- *
- * Re-encoding through the filter codec from an EMPTY base drops the searched location
- * (`q`/`center`/`bbox`/`cc`) by construction. The caller then sets the new one. That
- * is what keeps the previous country's `?cc` out of the next search, where it would
- * offer the wrong country's website. A filter edit runs the other direction and
- * merges onto the current params (`filtersToParams(…, prev)`), so it preserves the
- * searched country.
- *
- * The region filter (`?region=gb`) is a Where too, so it goes with the old place. Kept, a
- * search for Prague after choosing the United Kingdom would look for Prague inside the
- * United Kingdom, and find nothing.
- *
- * The results list's reveal is not in the URL at all: a new centre changes
- * `revealKey`, so paging resets on its own (see `use-reveal`).
+ * presentation rather than location. Re-encoding through the filter codec from an EMPTY base drops
+ * the searched location (`q`/`center`/`bbox`/`cc`) by construction, and the caller sets the new
+ * one — which keeps the previous country's `?cc` out of the next search, where it would offer the
+ * wrong country's website. A filter edit runs the other direction and merges onto the current
+ * params (`filtersToParams(…, prev)`), so it preserves the searched country. The region filter
+ * (`?region=gb`) is a Where too and goes with the old place: kept, a search for Prague after
+ * choosing the United Kingdom would look for Prague inside it and find nothing.
  */
 export const preserveSearchState = (params: URLSearchParams): URLSearchParams =>
   filtersToParams(ignoringRegion(filtersFromParams(params)))
@@ -269,18 +235,15 @@ export const filteredCalendarPath = (filters: EventFilters): string =>
 export type ResolvedPath = { kind: 'region'; slug: string } | { kind: 'event'; id: number } | null
 
 /**
- * Resolves a pathname by its **terminal segment only**: an all-digits tail is an
- * event id, and any other tail is a (globally unique) region slug. This is
- * depth-independent, so every nested shape and the legacy flat URLs resolve
- * identically. It returns null for the root (no region/event segment), so the caller
- * can fall back to the home view.
+ * Resolves a pathname by its **terminal segment only**: an all-digits tail is an event id, any
+ * other tail a (globally unique) region slug. Depth-independent, so every nested shape and the
+ * legacy flat URLs resolve identically, and null for the root, which the caller reads as the home
+ * view.
  *
- * Unlike `resolveStack`, this has no `RESERVED_SLUGS` carve-out —
- * `resolvePath('/search')` resolves to a (non-existent) region slug `'search'`, not
- * the search view. That is fine today, because every caller passes an
- * already-derived entity path (for example, `useEventFromPath`'s `eventPath`), never
- * a bare top-level route — but do not reuse this on a raw pathname that might be
- * `/search`, `/register`, or `/share` without adding the same guard.
+ * Unlike `resolveStack`, it has no `RESERVED_SLUGS` carve-out — `resolvePath('/search')` resolves
+ * to a non-existent region slug `'search'`, not the search view. That is fine only because every
+ * caller passes an already-derived entity path, never a bare top-level route: do not reuse this on
+ * a raw pathname that might be `/search`, `/register` or `/share` without adding the same guard.
  */
 export const resolvePath = (pathname: string): ResolvedPath => {
   const segments = pathname.split('/').filter(Boolean)
@@ -299,16 +262,14 @@ export const resolvePath = (pathname: string): ResolvedPath => {
 export const WORLD_SEGMENT = 'world'
 
 /**
- * Words that are never a region slug. `search` / `calendar` / `filters` / `register`
- * / `online` / `add` / `correct` are our own routed views (a CMS region slug can never
- * silently shadow them — this guard prevents that). `week` is the calendar's second view, a
- * segment under `/calendar` alone and no drawer of its own. `share` was one, and stays so an old
- * share link opens its class rather than a region called "share". `preview` is the live-preview
- * boot route, now kept for `user-submissions` alone — every other document previews at
- * its own page (issue #40, and `config/live-preview/protocol.ts`). It carries no drawer.
- * `world` is the world list's spelling beside a home view (`WORLD_ROUTE`, `routing.ts`) and
- * resolves no drawer: the root is the world list. `events` / `areas` / `regions` / `venues` are legacy URL prefixes that carry no
- * drawer of their own. Kept lowercase. Matched case-insensitively.
+ * Words that are never a region slug, so a CMS region slug can never silently shadow a routed
+ * view. `search`/`calendar`/`filters`/`register`/`online`/`add`/`correct` are our own views;
+ * `week` is the calendar's second view, a segment under `/calendar` alone; `share` was a view and
+ * stays so an old share link opens its class, not a region called "share"; `preview` is the
+ * live-preview boot route, kept for `user-submissions` alone since every other document previews
+ * at its own page (issue #40, `config/live-preview/protocol.ts`); `world` is the world list's
+ * spelling beside a home view (`WORLD_ROUTE`, `routing.ts`); `events`/`areas`/`regions`/`venues`
+ * are legacy URL prefixes. None of them resolves a drawer. Lowercase, matched case-insensitively.
  */
 export const RESERVED_SLUGS = new Set([
   'search',
@@ -469,23 +430,15 @@ export const placedPathname = (pathname: string, pathOf?: PlacePathOf): string =
 }
 
 /**
- * The nearest region in a dead URL's ancestry that still exists — where to send
- * someone whose link 404'd (issue #89).
+ * The nearest region in a dead URL's ancestry that still exists — where to send someone whose link
+ * 404'd (issue #89). It drops the LAST entry before walking, because that entry *is* what failed,
+ * then takes the first ancestor whose slug the caller's set holds: one rule steps over the
+ * `register`/`share` segment, a dead event id and a renamed venue slug alike.
  *
- * This drops the LAST entry before walking, because that entry *is* what failed: the
- * top of the stack is the view that threw. It then takes the first ancestor whose
- * slug the caller's set checks. One rule covers every shape with no
- * special-casing — it steps over the `register`/`share` segment, over a dead event
- * id, and over a renamed venue slug the region tree no longer carries.
- *
- * Deliberately NOT `parentOf`: the parent of `<event>/register` is the event path,
- * which 404s identically, so `parentOf` would offer a second dead link as the escape
- * from the first. This returns the ancestor's SLUG. The caller resolves it to a
- * canonical `webPath`, since the URL prefix may be a legacy chain.
- *
- * Pure and total — an unparseable path yields `undefined`, never a throw. This runs
- * inside an error fallback, where a throw would blank the widget on someone else's
- * page.
+ * Deliberately NOT `parentOf`: the parent of `<event>/register` is the event path, which 404s
+ * identically, so it would offer a second dead link as the escape from the first. It returns the
+ * ancestor's SLUG, which the caller resolves to a canonical `webPath` — the prefix may be a legacy
+ * chain. Total: an unparseable path yields `undefined` rather than throwing in the error fallback.
  */
 export const nearestKnownRegion = (pathname: string, known: Set<string>): string | undefined => {
   try {
@@ -539,12 +492,9 @@ export const isCalendarFullWidth = (top: StackEntry | null | undefined, isWide: 
 
 /**
  * Which view an entry shows, as an identity rather than an address: its path, except where two
- * routes are one view.
- *
- * The calendar's Month and Week are that case — one drawer the visitor switches inside, on two
- * routes since #576. Keyed apart, each switch would read as a view change: the drawer would
- * cross-fade and `useFrameOnTop` would re-frame the camera, which is the carve-out `filters`
- * already carries for its overlay.
+ * routes are one view. The calendar's Month and Week are that case — one drawer the visitor
+ * switches inside, on two routes since #576. Keyed apart, each switch would read as a view change:
+ * a cross-fade, and `useFrameOnTop` re-framing the camera, as `filters` is already carved out for.
  */
 const viewIdentity = (entry: StackEntry | null | undefined): string | undefined =>
   entry?.kind === 'calendar' ? '/calendar' : entry?.path
@@ -566,23 +516,16 @@ export const baseStackEntry = (entries: StackEntry[], hasMap = true): StackEntry
     : entries.at(-1)
 
 /**
- * Which view the base drawer is actually showing, as a stable identity —
- * DrawerStack's `AnimatePresence` key, and the thing `useFrameOnTop` compares itself
- * against.
+ * Which view the base drawer is showing, as a stable identity: DrawerStack's `AnimatePresence` key.
  *
- * **The camera belongs to the view that is on top, and only that one.** DrawerStack
- * keeps an outgoing view mounted for its 150ms exit, and router context reaches it —
- * so an exiting view re-renders under the NEW url, and any framing it derives from the
- * url re-runs against a route it no longer owns. SearchView did exactly that: leaving
- * `/search` for an event, its `?center`/`?bbox` read as absent, and `frameSearch({})`
- * reset the camera to the world a beat before the event framed, which read as a
- * zoom-out followed by a long fly back in.
+ * **The camera belongs to the view on top, and only that one**, which is what `useFrameOnTop`
+ * compares against this. DrawerStack keeps an outgoing view mounted for its 150ms exit, so framing
+ * that view derives from the url re-runs against a route it no longer owns: leaving `/search` for
+ * an event, SearchView read its `?center`/`?bbox` as absent and reset the camera to the world.
  *
- * ⚠ **Not `location.pathname`.** At `/calendar/filters` the trailing entry is peeled
- * into a modal overlay, so the base drawer is still the calendar and the key is
- * `/calendar` — a pathname comparison would call that a view change and mute the
- * calendar's framing. This is derived through `baseStackEntry`, so that carve-out has
- * one definition, the same reason `isFilterOverlay` does.
+ * ⚠ **Not `location.pathname`.** At `/calendar/filters` the trailing entry is peeled into a modal
+ * overlay, so the base drawer is still the calendar and the key is `/calendar`; a pathname
+ * comparison would mute the calendar's framing. `baseStackEntry` keeps that carve-out one rule.
  */
 export const topViewKey = (pathname: string, hasMap = true): string =>
   viewIdentity(baseStackEntry(resolveStack(pathname), hasMap)) ?? '/'

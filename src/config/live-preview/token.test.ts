@@ -3,13 +3,10 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { verifyLivePreviewToken } from './token'
 
 /**
- * The consumer half of a cross-repo format.
- *
- * SahajCloud mints these tokens with `jose`; this widget verifies them by hand,
- * because `jwtVerify` costs ~5.75 KiB gzipped and this bundle ships to host
- * pages under a hard budget. So these cases mint the **same** construction the
- * CMS does — an EdDSA compact JWS carrying only `exp`, no `iat` — and a drift
- * on either side fails here before it breaks live preview.
+ * The consumer half of a cross-repo format. SahajCloud mints these tokens with `jose`; this widget
+ * verifies them by hand, because `jwtVerify` costs ~5.75 KiB gzipped. So these cases mint the
+ * **same** construction the CMS does — an EdDSA compact JWS carrying only `exp`, no `iat` — and a
+ * drift on either side fails here before it breaks live preview.
  */
 
 const NOW = 1_800_000_000

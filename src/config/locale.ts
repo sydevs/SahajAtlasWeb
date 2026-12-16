@@ -9,31 +9,15 @@ import { LOCALE_PARAM } from '@/lib/shape/locale-param'
 import { reportInternalError } from '@/lib/report'
 
 /**
- * This is the locale the boot warm-up fetches, and its whole job is to AGREE with what
- * `applyLocale` asks for a beat later. A warm-up that fills a different query key pays for a
- * request nobody reads, and the visible flip #168 measured happens anyway.
+ * The locale the boot warm-up fetches, whose whole job is to AGREE with what `applyLocale` asks for
+ * a beat later: a warm-up that fills a different query key pays for a request nobody reads, and the
+ * visible flip #168 measured happens anyway. `i18n.language` alone does not agree — that is the raw
+ * detected tag, while `AppShell` resolves it through `preferredLocale`.
  *
- * `i18n.language` alone does not agree, which is what this replaces. That is the raw detected
- * tag — `querystring → hostHtmlLang → navigator` — while `AppShell` resolves
- * `pageLocaleOverride(search) ?? defaultLocale ?? i18n.language` through `preferredLocale`.
- * Two ordinary cases diverge: a host passing `locale=fr` on the loader script (a parameter no
- * detector reads, so the browser's tag gets warmed while French is fetched), and a browser
- * reporting `en-US` (which
- * `preferredLocale` narrows to `en`, so the warmed key is never read on most loads).
- *
- * ⚠ **`availableLocales` has not arrived yet** — it is the other half of the same warm-up — so
- * this cannot run `preferredLocale`'s narrowing, which takes the offered set. It narrows the
- * one way that needs no set:
- *
- * - **`?locale=` is warmed verbatim.** A link carrying it is built from the offered set — the
- *   SEO endpoint's `hreflang` alternates are — so it already names a locale the CMS answers, and
- *   `preferredLocale` step 1 takes an exact match before any base tag.
- * - **Everything else is base-tagged.** The script's `locale=` and the browser's own preference
- *   are statements about a page or a visitor, not about what an operator published, and a
- *   regional tag from either resolves through step 2 (`de-DE` → `de`).
- *
- * A locale nobody published still misses, as it always did. That costs one speculative prefetch,
- * and `applyLocale` lands on English regardless.
+ * ⚠ **`availableLocales` has not arrived yet** — it is the other half of the same warm-up — so this
+ * cannot run `preferredLocale`'s narrowing, which takes the offered set. `?locale=` is warmed
+ * VERBATIM, since a link carrying it is built from the offered set and step 1 takes an exact match;
+ * everything else is base-tagged, resolving through step 2 (`de-DE` → `de`).
  */
 export function bootLocale(search: string, defaultLocale?: string | null): string {
   const fromPage = new URLSearchParams(search).get(LOCALE_PARAM)?.trim()
@@ -44,32 +28,25 @@ export function bootLocale(search: string, defaultLocale?: string | null): strin
 }
 
 /**
- * This is the ONE writer of i18next's active language. Everything else asks it to switch.
- *
- * PR #168 found why that matters. With `changeLanguage` called from several places — a mount
- * effect, a language picker, a query-parameter watcher — two of them can disagree within one
- * frame, and the loser wins whichever way the effects happen to order. Worse, each call site
- * then owns its own answer to "has this locale's bundle arrived?", and the ones that forget
- * simply paint English under a French `<html lang>`.
- *
- * So there is one caller, `AppShell`'s language effect. It hands a REQUEST here and gets a
- * promise back; it decides nothing else.
- *
- * ⚠ **One writer is not the same as one call at a time**, which is what `generation` below is
- * for. `AppShell`'s effect runs twice by design — once before `sy-atlas-config` lands, with
- * `useAvailableLocales()` still answering `['en']`, then again on the real set — so a `?locale=fr` page
- * issues `applyLocale('fr', ['en'])` and `applyLocale('fr', [...])` within a frame. Both
- * await a bundle, and without the counter whichever request settles LAST wins: an English read
- * that came back slow would pin the widget to English under a French `<html lang>`, which is
- * #168's failure reached through one function instead of three.
- *
- * ⚠ **English goes through this path too.** The declaration's own English
- * (`config/translations/`) is the boot resource and the last-resort fallback, not the final word
- * — the CMS is. Routing `en` through the same fetch-and-add is what lets an English copy edit in
- * SahajCloud reach a live widget without a deploy of this repo.
+ * ⚠ **One writer is not the same as one call at a time**, which is what this counter is for.
+ * `AppShell`'s effect runs twice by design — once before `sy-atlas-config` lands, with
+ * `useAvailableLocales()` answering `['en']`, then again on the real set — so without it whichever
+ * request settles LAST wins, pinning a `?locale=fr` page to English (#168 through one function).
  */
 let generation = 0
 
+/**
+ * The ONE writer of i18next's active language. Everything else asks it to switch.
+ *
+ * PR #168 found why: with `changeLanguage` called from a mount effect, a picker and a parameter
+ * watcher, two can disagree within a frame and the loser wins on effect order, and each call site
+ * then owns its own answer to "has this locale's bundle arrived?". So there is one caller,
+ * `AppShell`'s language effect, which hands a REQUEST here and decides nothing else.
+ *
+ * ⚠ **English goes through this path too.** The declaration's English is the boot resource and the
+ * last-resort fallback, not the final word — routing `en` through the same fetch-and-add is what
+ * lets an English copy edit in SahajCloud reach a live widget with no deploy of this repo.
+ */
 export async function applyLocale(requested: string | null | undefined, offered: string[]) {
   const preferred = preferredLocale(requested, offered)
   // Claimed BEFORE the first await, so the ordering this establishes is call order, not
@@ -77,11 +54,10 @@ export async function applyLocale(requested: string | null | undefined, offered:
   const request = ++generation
 
   try {
-    // A cached bundle applies synchronously, with no await between the read and the change. This
-    // is the common case after the first switch, and the case the boot warm-up
-    // (`api.warmTranslations`) exists to create: a `?locale=fr` page that fetched French beside
-    // `clients/me` reaches this line with the bundle already in the cache, and never paints an
-    // English frame.
+    // A cached bundle applies synchronously, with no await between the read and the change — the
+    // case the boot warm-up (`api.warmTranslations`) exists to create: a `?locale=fr` page that
+    // fetched French beside `clients/me` reaches this line with the bundle already cached, and
+    // never paints an English frame.
     const cached = queryClient.getQueryData<TranslationTree>(translationsQuery(preferred).queryKey)
 
     if (cached) return void applyBundle(preferred, cached)

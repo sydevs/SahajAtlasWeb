@@ -68,11 +68,10 @@ export const eventsQuery = (
     locale,
   ] as const,
   queryFn: () => api.getEvents(latitude, longitude, filters),
-  // This query makes no request.
-  // It re-derives the list from the already-cached feed: the full-feed predicate, a zod parse per surviving event, and a distance sort.
-  // With React Query's default `staleTime: 0`, every drawer remount redid all of that work against bytes that could not have changed.
-  // So this stays fresh for as long as the feed it derives from does.
-  // The gc window is twice that, so an entry cannot drop before it even goes stale. See `EVENTS_STALE_TIME`.
+  // This query makes no request: it re-derives the list from the cached feed — the full-feed
+  // predicate, a zod parse per surviving event, and a distance sort. At React Query's default
+  // `staleTime: 0` every drawer remount redid all of that against bytes that could not have
+  // changed, so it stays fresh as long as the feed does, with a gc window twice that.
   staleTime: EVENTS_STALE_TIME,
   gcTime: EVENTS_GC_TIME,
 })

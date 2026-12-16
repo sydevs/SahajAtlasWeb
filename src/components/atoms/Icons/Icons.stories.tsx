@@ -56,17 +56,11 @@ export default {
 } satisfies StoryDefault
 
 /**
- * The gallery shows the icons the app ACTUALLY RENDERS. It is not a curated
- * subset of Lucide, and not a wishlist. Adding an icon here without a call
- * site would turn this page into a second, worse copy of the Lucide
- * catalogue. It would go stale the moment Lucide ships anything, and it
- * would invite picking a glyph from our page instead of the 2,000 upstream.
- * So the rule runs one way: an icon earns its row by being used, and the
- * button below covers everything else.
+ * The gallery shows the icons the app ACTUALLY RENDERS, never a curated subset of Lucide: an icon
+ * earns its row by being used, and the button below covers everything else.
  *
- * ⚠ Keep this list in step with the imports in app code, excluding stories
- * and tests. Watch `Video` and `Calendar`. Both appear in `Chip.stories.tsx`
- * only, so neither belongs here.
+ * ⚠ Keep this list in step with the imports in app code, excluding stories and tests. Watch
+ * `Video` and `Calendar`: both appear in `Chip.stories.tsx` only, so neither belongs here.
  */
 const ICONS = [
   { name: 'ArrowUpRight', Icon: ArrowUpRight },
@@ -123,9 +117,7 @@ const PALETTE = [
   { name: 'neutral', className: 'text-gray-12' },
 ] as const
 
-/**
- * Icons — the Lucide glyphs the app renders, as a labelled gallery at size 28.
- */
+/** Icons — the Lucide glyphs the app renders, as a labelled gallery at size 28. */
 export const Default: Story = () => (
   <StoryWrapper>
     <StorySection

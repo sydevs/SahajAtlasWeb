@@ -3,12 +3,10 @@ import { describe, it, expect } from 'vitest'
 
 import { Checkbox, switchSurface } from './Checkbox'
 
-// Node-only SSR-markup assertions (see `docs/testing.md`). The disabled
-// styling is pure CSS, hung off Radix's `data-disabled` attribute. So this spec
-// guards that contract. If Radix stopped emitting the attribute, every disabled
-// rule would silently stop matching. The control would go back to rendering a
-// faded brand fill. Which of the two colours actually wins is CSS specificity,
-// which SSR markup cannot express. That check belongs in Ladle or the browser.
+// Node-only SSR-markup assertions (`docs/testing.md`). The disabled styling is pure CSS hung
+// off Radix's `data-disabled`, so were Radix to stop emitting it every disabled rule would
+// silently stop matching and the control would go back to a faded brand fill. Which of the two
+// colours wins is specificity, which SSR markup cannot express — that belongs in a browser.
 
 describe('Checkbox', () => {
   it('marks the disabled switch and its thumb with the attribute the styling keys off', () => {

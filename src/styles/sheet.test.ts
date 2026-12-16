@@ -30,11 +30,10 @@ describe('the CSS sink contract with vite.config.ts', () => {
     expect(config).toContain("attributes['data-vite-dev-id']")
   })
 
-  // The key and the seed were pinned above; the per-chunk FIELD names were not, and their
-  // drift is the silent one. Rename `css` to `text` in the sink and every other assertion
-  // here stays green, the CSS gate stays green — it reads the template literal, never the
-  // object — and `replaceSync(undefined)` then writes the string "undefined" into every
-  // constructed sheet, shipping the widget with no styles at all.
+  // The key and the seed were pinned above; the per-chunk FIELD names were not, and their drift
+  // is the silent one. Rename `css` to `text` in the sink and every other assertion here stays
+  // green, the CSS gate stays green — it reads the template literal, never the object — and
+  // `replaceSync(undefined)` then ships the widget with the string "undefined" for its styles.
   it('names the chunk fields this module reads', () => {
     expect(config).toContain('sink.chunks.push({ id: id, css: cssCode })')
     expect(config).toContain('existing.css = cssCode')

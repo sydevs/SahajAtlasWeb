@@ -10,15 +10,10 @@ import { MeditateFigure } from '@/components/atoms/Icons'
 import { tv } from '@/styles/tv'
 import { useCopy } from '@/hooks/use-copy'
 
-// The when/where fact list. `page` is the class page treatment: brand-tinted
-// icons, roomy spacing. `card` is the list-card treatment: a size under
-// the card's title, tighter spacing, and icons that shrink to the text
-// height, reading as inline text with a leading glyph, not a labelled
-// block. Its time and address keep the foreground colour, since they are
-// what a visitor came for; only the distance steps back. `EventSummary`
-// boxes the card treatment above the registration and share forms. Each
-// fact has a required primary line (`text`) and an optional faded second
-// line (`subtext`).
+// The when/where fact list. `page` is the class page treatment, `card` the list-card one: a size
+// under the card's title and icons that shrink to the text height, so it reads as inline text with
+// a leading glyph rather than a labelled block. Its time and address keep the foreground colour —
+// what a visitor came for — and only the distance steps back.
 
 const facts = tv({
   slots: {

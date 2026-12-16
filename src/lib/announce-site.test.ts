@@ -4,24 +4,9 @@ import { readSource, sourceFiles } from '@/test-support/source-tree'
 
 /**
  * Where `announceEmbed` is called from is the guarantee, not a detail — so it is pinned here the
- * way `href.test.ts` pins the app's JSX anchors (#153).
- *
- * The readiness marker must never go up over a widget that failed to boot: SahajCloud loads the
- * host page itself and treats the marker as evidence the embed works, so a false one gets a broken
- * page adopted as a region's canonical URL. The obvious home for the call is the widget's own root
- * — and it is wrong there, for a reason no reading of that file would reveal. **A boundary's
- * `componentDidCatch` runs in the commit's layout phase and a parent's `useEffect` in the passive
- * phase after it**, so a synchronous first-render failure (a loader URL with no `key` throws inside
- * `AppShell`) lets the boundary clear a marker not yet published, and the root's effect then
- * publishes one over the "could not be loaded" screen, with nothing left to take it down.
- *
- * Called from `AppShell` — below the app error boundary and below the Suspense read of the client
- * record — three properties hold at once, none of them by luck: the marker cannot precede a
- * successful boot, it is never published over the loading state, and pressing "Try again"
- * remounts the component and re-publishes what the boundary took down.
- *
- * A pure spec cannot see any of that, and a browser check is a one-off. This asserts the shape
- * that keeps it true.
+ * way `href.test.ts` pins the app's JSX anchors (#153). A boundary's `componentDidCatch` runs in
+ * the commit's layout phase and a parent's `useEffect` in the passive phase after it, so a call
+ * from the widget's root publishes a marker over the "could not be loaded" screen, for good.
  */
 
 /** The module that declares it — its own signature is not a call site. */

@@ -2,17 +2,13 @@ import { BAND, BANDED } from './geocoder-list'
 
 import { FONT_FAMILY } from '@/styles/fonts'
 
-// This themes the Mapbox Search JS Geocoder (used by MapSearch) to match the
-// rest of the widget. It reads the project's brand CSS tokens instead of
-// hardcoded colors, so the input and its suggestion dropdown follow
-// light/dark mode and the tenant palette. Colors map to the same tokens
-// Tailwind uses: the neutral ramp (`--gray-*`, dark-adaptive), the surface
-// (`--background`), and the brand accent (`--primary-9`). The input border
-// matches our form inputs (`gray-7`), with their 8px corner.
-// The geocoder styles itself with its own CSS-in-JS, so it cannot inherit
-// our `font-sans`. The stack is restated here and built from FONT_FAMILY,
-// so a rename of the self-hosted face cannot leave this one input in the
-// fallback system sans (#91).
+// Themes the Mapbox Search JS Geocoder to match the rest of the widget: it reads the brand CSS
+// tokens rather than hardcoded colors, so the input and its suggestion dropdown follow light/dark
+// mode and the tenant palette, on the same tokens Tailwind uses. The border matches our form
+// inputs (`gray-7`), with their 8px corner.
+// The geocoder styles itself with its own CSS-in-JS, so it cannot inherit our `font-sans`. The
+// stack is restated here and built from FONT_FAMILY, so a rename of the self-hosted face cannot
+// leave this one input in the fallback system sans (#91).
 export const controlTheme = {
   variables: {
     fontFamily: `${FONT_FAMILY}, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"`,
@@ -37,11 +33,10 @@ export const controlTheme = {
     // touch field drew 132px tall. Only geocoder parts we never render read it themselves.
     spacing: '4px',
   },
-  // The geocoder hardcodes what its variables don't reach. Typed text is 75% black in both
-  // themes, so `colorText` never touches it and it vanishes on a dark panel. Its focus states are
-  // a dotted border and a grey box. And its placeholder is 37% black, about 2.6:1 on white. These
-  // restate them in the panel's tokens, the field with `focus-outline`'s drawing. Its clear
-  // button takes the outline and the tap area from `MapSearch`'s wrapper.
+  // The geocoder hardcodes what its variables don't reach: typed text is 75% black in both themes,
+  // so `colorText` never touches it and it vanishes on a dark panel; its focus states are a dotted
+  // border and a grey box; its placeholder is 37% black, about 2.6:1 on white. These restate them
+  // in the panel's tokens, the field with `focus-outline`'s drawing.
   cssText: `
     .Input, .Input:focus { color: var(--gray-12); caret-color: var(--gray-12); }
     .Input:focus { border: 0; }

@@ -11,13 +11,10 @@ import { setThemeRoot } from '@/hooks/use-theme'
 import { readRepoSource } from '@/test-support/repo-source'
 
 /**
- * `BrandTheme` paints the palette as CSS variables and hands the same resolved roles
- * down the tree, because the map cannot read the variables.
- *
- * jsdom, because the paint IS a layout effect: an SSR render runs no effects at all.
- * Two halves of one resolution drifting apart is exactly the wiring defect a pure
- * spec cannot see — the UI would stay branded while the pins reverted to the default, with
- * every gate green.
+ * `BrandTheme` paints the palette as CSS variables and hands the same resolved roles down the tree,
+ * because the map cannot read the variables. jsdom, because the paint IS a layout effect and an SSR
+ * render runs no effects at all: two halves of one resolution drifting apart is the wiring defect a
+ * pure spec cannot see — the UI branded while the pins reverted, with every gate green.
  */
 
 let cleanup: (() => void) | null = null

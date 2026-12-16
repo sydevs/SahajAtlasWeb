@@ -104,9 +104,8 @@ const sheetMachine = setup({
   on: {
     // A new searched place lifts the sheet out of its peek, so results are never fetched into a
     // sheet the visitor cannot see. A view change does not cover it: the geolocate control lives on
-    // the MAP, so "drag the sheet down to see the map, then press locate" re-searches `/search`
-    // without changing the view. `?center` moves only on a real re-search, and raising ONLY out of
-    // the peek leaves a sheet the visitor pulled tall exactly where they put it.
+    // the MAP, so "drag down to see the map, then press locate" re-searches without changing the
+    // view. Raising ONLY out of the peek leaves a sheet pulled tall exactly where they put it.
     SEARCH_MOVED: {
       actions: assign({
         snap: ({ context }) => (context.snap === PEEK_SNAP ? OPEN_SNAP : context.snap),

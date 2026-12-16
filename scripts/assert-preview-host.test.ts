@@ -3,11 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { WORKERS_SUBDOMAIN, appPreviewHost } from './assert-preview-host.mjs'
 import { appWorkerName, readWranglerConfig } from './_wrangler-config.mjs'
 
-// The security property the Pages-era discovery spec held, carried over by #282. It got
-// stronger in the move, and the provenance ranking it needed went away with the scraping: the
-// address now comes from our own publish step, so nothing is read out of text anyone can edit
-// (#122, #138). What survives is the question of WHICH Worker an address names, and three of the
-// refusals below are that spec's in their Workers spelling.
+// The address comes from our own publish step (#282), so nothing is read out of text anyone can
+// edit (#122, #138). What survives of the Pages-era discovery spec is the question of WHICH Worker
+// an address names, and three of the refusals below are that spec's in Workers spelling.
 const WORKER = appWorkerName()
 const PREVIEW = `https://pr-1-${WORKER}.${WORKERS_SUBDOMAIN}`
 const PLAYGROUND = readWranglerConfig('wrangler.design.jsonc').name

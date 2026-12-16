@@ -5,22 +5,16 @@ import { ChevronDown } from 'lucide-react'
 import { tv } from '@/styles/tv'
 import { frameCollision, overlayContainer } from '@/lib/overlay'
 
-// Shared chrome for every field-like control: this Select's trigger, the
-// registration inputs and textarea (Input/Textarea atoms) and the date
-// bounds. It was previously several hand-copied strings
-// that had drifted to different corner radii on inputs stacked in the same
-// form. `isInvalid` is a variant here, so no caller re-implements the
-// border ternary. `highlight` tints the field primary, to flag an active
-// filter (see FilterView).
+// Shared chrome for every field-like control: this Select's trigger, the Input/Textarea atoms and
+// the date bounds. `isInvalid` is a variant here, so no caller re-implements the border ternary;
+// `highlight` tints the field primary to flag an active filter (see FilterView).
 //
-// **`field-size` is a floor, not a type choice (#322).** It is registered in `globals.css`,
-// which owns the argument for the sizes it picks. A caller must not pass a `text-*` through
-// `className` — a core `text-*` emits after `field-size` and silently outranks it
-// (`src/styles/mobile-zoom.test.ts` refuses it).
+// **`field-size` is a floor, not a type choice (#322)**, with its sizes in `globals.css`: a caller
+// must not pass a `text-*` through `className`, which emits after it and silently outranks it
+// (`src/styles/mobile-zoom.test.ts` refuses one).
 //
-// ⚠ **`field-height` is the 44px tap floor on touch (#432)** — `globals.css` owns its sizes. It is
-// drawn rather than the `touch-target` utility because an `<input>` renders no `::after` for that
-// utility to use, and `@/styles/tv` registers it as a height so `multiline`'s `h-auto` replaces it.
+// ⚠ **`field-height` is the 44px tap floor on touch (#432)**, drawn rather than `touch-target`
+// because an `<input>` renders no `::after`, and a height so `multiline`'s `h-auto` replaces it.
 export const fieldChrome = tv({
   base: 'field-height w-full rounded-lg border bg-background px-3 field-size text-foreground focus-ring transition-colors disabled:opacity-disabled',
   variants: {
@@ -36,15 +30,10 @@ export const fieldChrome = tv({
 })
 
 /**
- * The inside both field triggers render. It is a separate piece because the two trigger
- * ELEMENTS are not ours to share: Radix owns the `Select`'s, and the `Popover` atom owns the
- * filters'.
- *
- * `min-w-0` is what lets `truncate` engage — a flex item's `min-width: auto` refuses to shrink
- * below its text — and it sits on a wrapper because `RadixSelect.Value` drops a `className`.
- * The glyph takes no `RadixSelect.Icon`: that part only adds an `aria-hidden` span, which lucide
- * already sets on the glyph, and leaving it off makes the chevron the trigger's own `shrink-0`
- * flex child.
+ * The inside both field triggers render — separate because the trigger ELEMENTS are not ours to
+ * share: Radix owns the `Select`'s, the `Popover` atom the filters'. `min-w-0` on a wrapper is
+ * what lets `truncate` engage (a flex item refuses to shrink below its text), since
+ * `RadixSelect.Value` drops a `className`; no `RadixSelect.Icon`, so the chevron is a flex child.
  */
 function TriggerInside({ children }: { children: ReactNode }) {
   return (

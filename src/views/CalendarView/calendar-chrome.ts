@@ -1,9 +1,7 @@
 import { tv } from '@/styles/tv'
 
-// The calendar's header layout, in a leaf of the view that OWNS it, because the loading chrome
-// that stands in for that header has to lay out identically — a chrome drawing a different number
-// of rows is a step under everything below it (#494, #565, #576). Both the view and
-// `organisms/Skeleton` read these, so neither imports the other's internals.
+// A leaf of the view that owns the calendar's header, read by both that view and
+// `organisms/Skeleton` (#494, #565, #576), so neither imports the other's internals.
 // ⚠ Keep this module free of React, luxon and i18n: the boot panel reaches it through the
 // Skeleton, so it sits in the eager graph (`Widget.standalone.test.ts`).
 

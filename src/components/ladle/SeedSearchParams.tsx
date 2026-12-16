@@ -9,17 +9,14 @@ export type SeedSearchParamsProps = {
   children: ReactNode
 }
 
-// This seeds URL search params, the filters' source of truth, onto the
-// decorator's OWN router. Nesting a second <Router> throws in react-router.
-// Filter-driven stories, such as ActiveFilterChips and CalendarView, use
-// this to preview the applied-filter state.
+// Seeds URL search params, the filters' source of truth, onto the decorator's OWN router —
+// nesting a second <Router> throws in react-router. Filter-driven stories (ActiveFilterChips,
+// CalendarView) use it to preview the applied-filter state.
 //
-// It seeds each `params` value ONCE, tracked by a ref. The deps alone
-// cannot express that. react-router rebuilds `setSearchParams` whenever the
-// location changes. So any write the story itself makes, such as paging the
-// results or clearing a filter, would re-run this effect and immediately
-// seed the original query back over it. The story would look right, and be
-// dead to every control in it.
+// It seeds each `params` value ONCE, tracked by a ref, which the deps alone cannot express:
+// react-router rebuilds `setSearchParams` on every location change, so a write the story itself
+// makes would re-run the effect and seed the original query back over it, leaving the story
+// looking right and dead to every control in it.
 export function SeedSearchParams({ params, children }: SeedSearchParamsProps) {
   const [, setSearchParams] = useSearchParams()
   const seeded = useRef<URLSearchParams | null>(null)

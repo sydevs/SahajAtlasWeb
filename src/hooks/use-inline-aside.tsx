@@ -2,9 +2,8 @@ import { type ReactNode, createContext, useContext } from 'react'
 import { createPortal } from 'react-dom'
 
 /**
- * One box the inline embed owns and a view fills from wherever it renders: a provider for the
- * box, a hook answering whether it is on screen, and a portal that renders nothing when it is
- * not — so no view branches on the embed's form.
+ * One box the inline embed owns and a view fills from wherever it renders, so no view branches on
+ * the embed's form: a provider, a hook for whether it is on screen, and an otherwise-empty portal.
  *
  * The pieces are named rather than inline because `react-hooks` reads a hook call by the name of
  * the function holding it, and an anonymous one fails lint.

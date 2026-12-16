@@ -7,9 +7,8 @@ import { REPO_ROOT } from '../src/test-support/repo-source'
 
 // Through ESLint rather than over the config's text, because what a selector list contains is not
 // what a file is linted with: `eslint.config.js`'s own ⚠ holds why every scope covering `src/`
-// carries the selector separately, and a hand-edited `files` glob is the way that goes wrong.
-// Named rather than discovered from `cwd`: naming it is also what couples this spec to the file,
-// so an edit to the config selects it per edit (`scripts/select-unit-specs.mjs`).
+// carries the selector separately. Named rather than discovered from `cwd`, which is also what
+// couples this spec to the file so an edit to it selects this (`scripts/select-unit-specs.mjs`).
 const eslint = new ESLint({
   cwd: REPO_ROOT,
   overrideConfigFile: join(REPO_ROOT, 'eslint.config.js'),

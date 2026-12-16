@@ -40,18 +40,10 @@ export type EventDetailsProps = EventSurfaceProps & {
    *  beside a map, both go under the map whatever this says. */
   registerInline?: boolean
   /**
-   * This slot renders below the facts, inside the panel's own flow, above the
-   * unverified caveat, the action row and Register.
-   *
-   * This uses a slot, not a prop, because each caller decides what goes here.
-   * It is a view's job, not this component's job. The alternative was a second
-   * boolean beside `registerInline` for every new addition. EventView passes
-   * the post-event feedback acknowledgement (#164).
-   *
-   * ⚠ Register is sometimes not inline. Then the mobile map sheet pins it in
-   * the sticky footer instead. This slot still renders here,
-   * after the facts and above everything that follows. This position keeps it
-   * above the sticky bar in reading order too.
+   * Renders below the facts, above the unverified caveat, the action row and
+   * Register. A slot, not a prop, so each view chooses its content (#164).
+   * ⚠ Where the mobile map sheet pins Register in its sticky footer, this slot
+   * still renders here, above that bar in reading order.
    */
   children?: ReactNode
 }

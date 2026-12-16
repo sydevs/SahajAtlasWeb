@@ -63,17 +63,10 @@ export interface MapSearchProps {
    */
   permanent?: boolean
   /**
-   * Suggestions of the caller's own, merged into the geocoder's one list so they keep its
-   * keyboard navigation, its Escape and its inline look. The venue field offers buildings this
-   * way, which Geocoding has none of (`use-building-search.ts`).
-   *
-   * ⚠ It is handed the language and country the field's OWN suggestions are scoped to, and must
-   * use them: the two halves share one list, so a caller searching the world would rank a
-   * foreign row above the addresses beside it.
-   *
-   * ⚠ It must never reject, and must settle promptly: the element awaits it before it renders
-   * any suggestion, its own included. Wiring it also stops the element flying a bound map on a
-   * pick — `componentOptions` below owns why.
+   * Suggestions of the caller's own, merged into the geocoder's one list so they keep its keyboard
+   * navigation, Escape and inline look. ⚠ Handed the language and country the field's OWN
+   * suggestions are scoped to, and must use them, or one shared list ranks a foreign row above the
+   * addresses beside it. ⚠ Must never reject, and must settle promptly: the element awaits it.
    */
   suggest?: (text: string, scope: GeocodeScope) => Promise<GeocodingFeature[]>
   /**
@@ -98,15 +91,10 @@ export interface MapSearchProps {
   whenEmpty?: ReactNode
 }
 
-// The geocoder is a custom element from @mapbox/search-js-web. It fails to
-// mount where its element definition is not in the current document's
-// registry. This happens most notably inside an iframe that never received
-// the definition (Ladle's width and preview frames), where its mount effect
-// throws "node.bindMap is not a function." It can also happen under a
-// restrictive host CSP. Rather than let that failure crash the whole widget
-// through the nearest error boundary, this boundary contains it and renders
-// a plain text field instead. In production — same-document registry, valid
-// token — the real geocoder always mounts, so this never triggers.
+// The geocoder is a custom element from @mapbox/search-js-web, and fails to mount where its
+// definition is not in the current document's registry — an iframe that never received it (Ladle's
+// width and preview frames), where its mount effect throws "node.bindMap is not a function", or a
+// restrictive host CSP. Contained here rather than crashing the widget through the boundary above.
 class GeocoderBoundary extends Component<
   { fallback: ReactNode; children: ReactNode },
   { failed: boolean }
@@ -197,11 +185,10 @@ export function MapSearch({
   const fieldLabel = label ?? t('search.chrome.placeholder')
   // Search stays in one country: the one on screen, else the searched place's (`?cc`), else the
   // last country page shown, else the one a client's home region sits in. Mapbox's ranking alone
-  // puts Hampstead, Quebec above Hampstead, London even when told it is near the UK, and it offers
-  // no way to prefer a country short of this filter. A search that finds nothing in that country
-  // looks everywhere instead, by itself, so a visitor on the UK page can still find Prague. The
-  // client and the region tree come from the bootstrap's cache; the field never fetches either.
+  // puts Hampstead, Quebec above Hampstead, London even when told it is near the UK, and offers no
+  // way to prefer a country short of this filter; a search finding nothing there looks everywhere.
   const browsed = useBrowsedCountry((s) => s.code)
+  // Both come from the bootstrap's cache; the field never fetches either.
   const { data: client } = useQuery({ ...clientQuery(atlasAuth.apiKey), enabled: false })
   const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
   const country =
@@ -265,12 +252,10 @@ export function MapSearch({
     return features
   }, [])
 
-  // ⚠ Through the wrapper's `componentOptions` prop, never written onto the element: the wrapper
-  // re-applies the prop whenever it re-renders with a new `ref.current`, which it does right after
-  // mount, and an element-side write was wiped by it (`{}` when the prop is absent).
-  // ⚠ `flyTo: false` because a caller's row need not carry coordinates — a Search Box building
-  // carries none — and on a pick the element would fly a bound map to null island.
-  // Memoised on whether a caller offers any: a new object makes the wrapper re-apply it.
+  // ⚠ Through the wrapper's `componentOptions` prop, never onto the element: the wrapper re-applies
+  // the prop right after mount, with a new `ref.current`, and wipes an element-side write.
+  // ⚠ `flyTo: false` because a caller's row need not carry coordinates — a Search Box building has
+  // none — and on a pick the element would fly a bound map to null island.
   const componentOptions = React.useMemo(
     () => (suggest ? { customSearch: merge, flyTo: false } : undefined),
     [!suggest, merge], // eslint-disable-line react-hooks/exhaustive-deps -- only whether a caller offers any, never which function: `merge` reads the latest off a ref.
@@ -468,19 +453,10 @@ export function MapSearch({
   const heardOnly = !note && lookup === 'rows'
 
   return (
-    // The Geocoder permanently reserves ~40px of right padding for its
-    // "action" slot. The only thing that ever occupies it is the Clear (×)
-    // button, which Mapbox itself hides (`display: none`) while the field is
-    // empty. This returns that space to the placeholder whenever the field
-    // is empty. `:placeholder-shown` stops matching the moment the user
-    // types and the × appears, so the text never runs under it. (The
-    // generated `mbx…--Input` class carries a per-build hash, so this
-    // targets the element, not the class.)
-    //
-    // The geocoder's own input takes the same `field-size` floor `fieldChrome` carries
-    // (#322), reached from out here because that input inherits its size from a container
-    // `themes.ts` sizes with `unit` — the control's whole spacing scale, which also
-    // drives the suggestion list and its `padding: 1em`.
+    // The Geocoder reserves ~40px of right padding for its "action" slot, which only the Clear (×)
+    // occupies — hidden while the field is empty, so `:placeholder-shown` gives that space back and
+    // stops matching the moment the × appears. The `mbx…--Input` class carries a per-build hash, so
+    // these target the element itself. `field-size` is the floor `fieldChrome` carries (#322).
     <div
       ref={field}
       // ⚠ The min-height is the 44px tap floor reaching the geocoder's OWN input (#432), the
@@ -541,9 +517,8 @@ export function MapSearch({
         />
       </GeocoderBoundary>
       {/* Without this a place that doesn't exist left the list as it was, with no answer at all.
-          It is drawn as the suggestion list is (`.Results` in themes.ts): its border, corner and
-          row padding, 1px inside the field and 9px under it, over the panel with the list's
-          shadow, or in the page under an inline field. The region stays mounted, so a screen
+          Drawn as the suggestion list is (`.Results` in themes.ts): its border, corner and row
+          padding, 1px inside the field and 9px under it. The region stays mounted, so a screen
           reader announces the text when it arrives. */}
       <p
         className={

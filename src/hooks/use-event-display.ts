@@ -261,16 +261,14 @@ export function useEventDisplay(
     else whenLine = t('event.display.next_session', { date: next ? date(next) : '' })
 
     // ── Times ──
-    // These are in the display zone, the viewer's for an online event, so they agree with the
+    // These are in the display zone — the viewer's for an online event — so they agree with the
     // weekday, the date and the calendar. Each names its clock by the zone's own city ("8:00 PM
-    // Prague time"), since the viewer's zone and the venue's both reach this line. An online time
-    // is always the viewer's, and always says so. An in-person time is the venue's, and says so
-    // only when the viewer's clock differs at that moment. The zone's city needs no lookup and
-    // exists for every zone, where an abbreviation like EST does not.
-    // A schedule naming no usable zone reads as UTC, which is a placeholder rather than a
-    // venue's clock, so an in-person time says nothing instead of claiming "UTC time". An
-    // online time is the VIEWER's zone, which is real whatever the schedule carries.
+    // Prague time"), which needs no lookup and exists for every zone, where EST does not.
     const namesZone = scheduleNamesZone(schedule)
+    // An online time is always the viewer's, and always says so. An in-person time is the venue's,
+    // and says so only when the viewer's clock differs at that moment. A schedule naming no usable
+    // zone reads as UTC, a placeholder rather than a venue's clock, so an in-person time says
+    // nothing instead of claiming "UTC time".
     const zoneLabel =
       next && (display.online || (namesZone && !sameWallClock(next, next.toLocal())))
         ? t('event.display.zone_time', { city: zoneCity(next.zoneName) })
@@ -291,10 +289,9 @@ export function useEventDisplay(
       }) || zoneCity(origin?.zoneName)
 
     // ── Where ──
-    // An inactive venue, or a street that names no place, has no precise location (#15).
-    // This shows only the town and the places above it, never the street address.
-    // One predicate, which the map reads too, so the two cannot describe the same listing
-    // differently — `hasApproximatePlace` owns what counts as inactive.
+    // An inactive venue, or a street that names no place, has no precise location (#15): only the
+    // town and the places above it, never the street address. One predicate, which the map reads
+    // too, so `hasApproximatePlace` owns what counts as inactive and the two cannot disagree.
     const approximate = hasApproximatePlace(event)
     const listWhere = display.online
       ? t('event.display.hosted_from', { city: hostedFrom(listedUnder) })
@@ -318,13 +315,11 @@ export function useEventDisplay(
     // For an online event only, the host's own clock, faded under the where line, such as
     // "Wed 7:30 PM Prague time" — named like the viewer's time above it, so the two clocks read
     // the same way. The weekday shows ONLY when the host's day differs from the viewer's.
-    // Otherwise it is noise.
-    //
-    // This is skipped entirely when the viewer shares the host's offset, since it would just
-    // restate the time above. Comparing the OFFSET, not the zone id, also catches distinct zones
-    // that happen to agree right now, such as Europe/London and Europe/Lisbon in winter.
     let whereSubtext: string | null = null
 
+    // Skipped where the viewer shares the host's offset, since it would restate the time above.
+    // Comparing the OFFSET, not the zone id, also catches distinct zones that happen to agree
+    // right now, such as Europe/London and Europe/Lisbon in winter.
     if (origin && next && !sameWallClock(origin, next)) {
       whereSubtext = [
         origin.weekday !== next.weekday ? formatWeekday(origin, formatLocale, 'short') : null,

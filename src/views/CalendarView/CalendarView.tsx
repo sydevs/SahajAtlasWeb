@@ -118,11 +118,10 @@ function CalendarHeader({
   const today = todayISO()
   const isWeek = view === 'week'
   const month = DateTime.fromISO(focused).startOf('month')
-  // The short month name is what keeps the Month's one row (`calendarControls`) independent of
-  // which month it is: measured at 390px, "December 2026" wrapped the row where "November 2026"
-  // cleared it by 0.4px, and the short name clears it by about 34px in all twelve (#574).
-  // shortcut: a box narrower than 390px wraps the row again — pass the width signal into the
-  // chrome (`SkeletonCalendarControls`) once one is needed there.
+  // The Month's label is the SHORT month name: at 390px "December 2026" wrapped the one row of
+  // `calendarControls` where "November 2026" cleared by 0.4px, and the short name clears all twelve.
+  // shortcut: a box narrower than 390px wraps the row again (#574) — pass the width signal into
+  // the chrome (`SkeletonCalendarControls`) once one is needed there.
   const label = !isWeek
     ? formatMonth(month, formatLocale, fullWidth ? 'long' : 'short')
     : week.isThisWeek

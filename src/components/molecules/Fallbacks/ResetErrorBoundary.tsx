@@ -7,35 +7,24 @@ import { reportInternalError } from '@/lib/report'
 
 export type ResetErrorBoundaryProps = ErrorBoundaryProps & {
   /**
-   * What to call this boundary in a report. It rides along as the `atlas.context`
-   * tag, so a Sentry issue names which surface failed, without anyone reading a
-   * component stack. The default suits the five in-drawer boundaries, which are all
-   * one kind of thing. The app-level boundary (`App.tsx`) names itself instead. "The
-   * widget failed to boot" and "a drawer failed to load" are not the same alert.
+   * What to call this boundary in a report. It rides along as the `atlas.context` tag, so a
+   * Sentry issue names which surface failed without anyone reading a component stack. The default
+   * suits the five in-drawer boundaries; the app-level one (`App.tsx`) names itself instead, since
+   * "the widget failed to boot" and "a drawer failed to load" are not the same alert.
    */
   context?: string
 }
 
 /**
- * An `ErrorBoundary` whose reset actually re-runs the failed query.
+ * An `ErrorBoundary` whose reset actually re-runs the failed query. `resetErrorBoundary` alone
+ * re-renders onto a query stuck in its error state, so "Try again" visibly does nothing; pairing
+ * each with `QueryErrorResetBoundary`'s `reset` fixes it, and wiring it here means a new boundary
+ * cannot be added without it (issue #89). No `Suspense` is bundled: call sites nest one differently.
  *
- * `resetErrorBoundary` alone re-renders the subtree onto a query still stuck in its
- * error state. That query throws again immediately, so "Try again" visibly does
- * nothing. Pairing every boundary with `QueryErrorResetBoundary`'s `reset` fixes that.
- * Wiring it here means a new boundary cannot be added without it (issue #89).
- *
- * This deliberately does NOT bundle a `Suspense`. Its call sites nest one
- * differently: outside the boundary, inside it, or not at all. Normalizing that would
- * move loading states nobody asked to move.
- *
- * **This is also where an ordinary boundary trip becomes telemetry** (issue #108).
- * Reporting lives here for the same reason `reset` does. One wiring covers every
- * boundary that goes through this component, and one added through it later cannot
- * forget to report. ⚠ Not every boundary does. `RootBoundary`, the report-modal host
- * in `App.tsx` and `FallbackPanel`'s floor are bare `ErrorBoundary`s that report by
- * hand. The one inside `ReportIssueModal` and `MapSearch`'s `GeocoderBoundary` report
- * nothing. A hand-written `onError` prop per call site would instead drift the moment
- * one call site got copied without it.
+ * **It is also where an ordinary boundary trip becomes telemetry** (issue #108), so a boundary
+ * added through it cannot forget to report. ⚠ Not every boundary does: `RootBoundary`, the
+ * report-modal host in `App.tsx` and `FallbackPanel`'s floor report by hand, and the ones inside
+ * `ReportIssueModal` and `MapSearch`'s `GeocoderBoundary` report nothing.
  */
 export function ResetErrorBoundary({
   children,

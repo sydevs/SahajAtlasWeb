@@ -8,23 +8,15 @@ import tsParser from '@typescript-eslint/parser'
 import tsPlugin from '@typescript-eslint/eslint-plugin'
 import reactPackage from 'react/package.json' with { type: 'json' }
 
-// This is a flat config. It matches the other SY projects: WeMeditateWeb and
-// sy-devs-cms. Prettier handles formatting through `.prettierrc`. The lint
-// rules below match this project's existing conventions: import order,
-// jsx-sort-props, padding lines, and automatic removal of unused imports.
-//
 // ⚠ **No `prettier/prettier` rule, deliberately**: `pnpm format:check` gates the same bytes and
 // more, so running prettier from inside eslint only paid for it twice — `pnpm lint` measured 16.9s
 // with the rule against 8.1s without, 4 cores (#468). `eslint-config-prettier` stays, so eslint's
 // own stylistic rules keep out of prettier's way.
 
-// Vite rewrites this expression under the WEB transform, which vitest picks for every jsdom
-// spec, so `fileURLToPath` throws AT IMPORT and the file dies before one assertion.
-// `src/test-support/repo-source.ts` owns the root instead (#302).
-//
+// Vite rewrites this expression under the WEB transform, which vitest picks for every jsdom spec,
+// so `fileURLToPath` throws AT IMPORT (#302); `src/test-support/repo-source.ts` owns the root.
 // ⚠ **Shared by two blocks**, because flat config REPLACES a rule's options rather than merging
-// them, so each block listing `no-restricted-syntax` has to carry every selector that applies
-// in its scope.
+// them, so each block listing `no-restricted-syntax` carries every selector that applies there.
 const NO_URL_FROM_IMPORT_META = {
   selector:
     'NewExpression[callee.name="URL"][arguments.1.object.type="MetaProperty"][arguments.1.property.name="url"]',
@@ -75,10 +67,8 @@ const SOURCE_WALK = ['node:fs', 'fs'].map((name) => ({
 
 // One owner per package or platform API: a call site imports the owner, never what it wraps.
 // `docs/stack.md` lists the jobs; a row here is one a linter can hold. An owner is a file, or a
-// directory as `dir/**`.
-//
-// A row carrying `dir` holds for that directory alone — what it may not import, whoever owns the
-// package. A file's block carries its directory's rows as well as its own.
+// directory as `dir/**`, and a row carrying `dir` holds for that directory alone. A file's block
+// carries its directory's rows as well as its own.
 const TAILWIND_VARIANTS = {
   group: ['tailwind-variants', 'tailwind-variants/*', 'tailwind-merge'],
   message:
@@ -513,15 +503,10 @@ export default [
     },
   },
   {
-    // The non-spec half of the lane's module graph: `source-tree.ts` is what the defect actually
-    // killed and it is no spec, and every `scripts/*.mjs` a spec imports is in the graph one
-    // directory over, with the helpers those import. Shipped code and the build configs are out —
-    // `src/styles/fonts.ts` and `.ladle/` write the same form as the Vite asset-URL idiom, which
-    // is what the form is for.
-    //
-    // A `test-support/` spec matches the block below as well, and flat config hands a
-    // doubly-matched file that block's options whole — so the two never stack, and this scope
-    // is what would still ban the URL form in one if that block ever went.
+    // The non-spec half of the lane's module graph: `source-tree.ts` and the `scripts/*.mjs` a
+    // spec imports, with the helpers those import. Shipped code and the build configs are out —
+    // `src/styles/fonts.ts` and `.ladle/` write the same form as the Vite asset-URL idiom. Flat
+    // config hands a file matching the block below its options whole, so the two never stack.
     files: ['src/test-support/**/*.{ts,tsx}', 'scripts/**/*.mjs'],
     rules: {
       'no-restricted-syntax': ['error', NO_URL_FROM_IMPORT_META, ...ZOD, NO_FORWARD_REF],

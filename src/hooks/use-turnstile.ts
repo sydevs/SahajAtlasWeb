@@ -16,16 +16,15 @@ import {
 
 // Turnstile rendered explicitly, hand-rolled rather than through `@marsidev/react-turnstile`
 // (#79): this bundle ships on host pages we do not control, so a dependency is weight.
-//
+
 // ⚠ **The challenge renders in a frame SahajCloud serves, never in the host's document (#343,
 // sydevs/SahajCloud#1072).** Turnstile validates the hostname of the document that renders it, so
-// one SahajCloud hostname covers every partner. SahajCloud holds both halves of the key and decides
-// which parents may receive a token; this file only frames the page and listens to it.
-//
+// one SahajCloud hostname covers every partner, and SahajCloud decides which parents get a token.
+
 // ⚠ **Cross-repo contract** with SahajCloud's `src/endpoints/atlas/challenge/`: the path, the query
 // parameters, the channel and each message `type`. Change them in both repos in the same release —
 // a drifted protocol fails silently, the frame waiting out its handshake.
-//
+
 // ⚠ **The probe is not lazy (#182).** `useTurnstileGuard` runs it when the INTERFACE mounts, so a
 // host with a stale CSP hears about it on the console. A failure stops nothing else: it shows
 // in the forms that need a token, through `status`.
@@ -73,13 +72,12 @@ const FRAME_HEIGHT = 65
  */
 const PROBE_ATTEMPTS = 2
 
+// Read off Turnstile's own `api.js` on 2026-11-02: what it sets on the widget frame it renders.
+// ⚠ **Every policy-controlled feature is denied to a cross-origin child by default**, so without
+// this the challenge is less capable than when `api.js` ran in the host's document. Permissions
+// Policy is hierarchical, so it grants nothing the host did not.
+
 /**
- * Read off Turnstile's own `api.js` on 2026-11-02: what it sets on the widget frame it renders.
- *
- * ⚠ **Every policy-controlled feature is denied to a cross-origin child by default**, so without
- * this the challenge is less capable than when `api.js` ran in the host's document. Permissions
- * Policy is hierarchical, so it grants nothing the host did not.
- *
  * ⚠ **Private State Tokens cannot be delegated from here.** `api.js` asks for `private-token`,
  * gated on `document.featurePolicy.features()`, which in Chromium 153 lists only
  * `private-state-token-issuance` and `-redemption` — so the pair a parent can delegate reaches
@@ -103,8 +101,7 @@ const collapseSlot = (slot: HTMLElement, collapsed: boolean) => {
  *
  * A 0px-high frame is still focusable, so Tab landed on a "Security check" nothing had drawn —
  * twice on the registration form, since the probe mounts one too — and the viewer had no way
- * to tell where focus had gone. The probe's frame was already hidden this way; this is the
- * same treatment for the one a form mounts, applied whenever its height changes.
+ * to tell where focus had gone.
  */
 const collapseFrame = (frame: HTMLIFrameElement, collapsed: boolean) => {
   frame.height = collapsed ? '0' : String(FRAME_HEIGHT)
@@ -126,13 +123,10 @@ const collapseFrame = (frame: HTMLIFrameElement, collapsed: boolean) => {
 type FrameOptions = { theme: 'light' | 'dark' | 'auto'; language: string; probe?: boolean }
 
 /**
- * The frame, its listener, and the one definition of its liveness, for both the hook and the
- * probe. `event.source` pins a message to this frame's window, which no other document can forge;
- * `origin` pins it to SahajCloud, so a frame navigated elsewhere cannot answer as the challenge.
- *
- * ⚠ **Silence is reported to `onSilence` alone**, apart from the page's own `error`: a frame that
- * never handshakes is as dead as one that failed, but the page-wide check gives silence one more
- * try. A form's frame passes none — its machine times the handshake (`lib/challenge-machine.ts`).
+ * The frame, its listener, and the one definition of its liveness, for the hook and the probe both.
+ * `event.source` pins a message to this frame's window and `origin` pins it to SahajCloud, so a
+ * frame navigated elsewhere cannot answer as the challenge. ⚠ **Silence goes to `onSilence` alone**,
+ * apart from `error`: a form's frame passes none, its machine times it (`lib/challenge-machine.ts`).
  */
 function createChallengeFrame(
   { theme, language, probe = false }: FrameOptions,
@@ -260,14 +254,10 @@ export type UseTurnstile = {
   /** Cloudflare is waiting on the visitor's click, in the frame now shown. */
   needsClick: boolean
   /**
-   * Discards the token and re-runs the challenge in place. A no-op while it is not rendered, so
-   * a caller never has to check `status` first. A frame that has lost its window cannot be told
-   * to reset, so it is replaced instead — keeping its token would keep a spent one.
-   *
-   * **A Turnstile token is single-use**, redeemed the moment the server verifies it and before
-   * the work it gated. So after ANY failed submit the token in hand may be spent, and re-sending
-   * it is refused for the rest of the widget's life: a caller whose submit failed must reset
-   * rather than offer a retry that cannot succeed.
+   * Discards the token and re-runs the challenge in place. A no-op while it is not rendered, so a
+   * caller never has to check `status` first; a frame that lost its window is replaced instead.
+   * **A Turnstile token is single-use**, so after ANY failed submit the token in hand may be spent
+   * and re-sending it is refused for good: a caller whose submit failed must reset, not retry.
    */
   reset: () => void
   /** Mounts a fresh frame, for a visitor pressing Try again after `blocked`. */

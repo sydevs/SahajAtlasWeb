@@ -16,10 +16,9 @@ import { tv } from '@/styles/tv'
 import { CALENDAR_HEADER, calendarControls } from '@/views/CalendarView/calendar-chrome'
 
 // The loading panel: a few generic shapes, one set for every view that loads, shared by the boot
-// panel and the drawer's own loading state. Each is sized like what replaces it — a 56px place
-// row, a class card's title over two lines, the field's 38px box (46px on a touch screen) — so the
-// content lands where its placeholder stood. `tests/browser/skeleton.spec.ts` measures each
-// against the view it stands for.
+// panel and the drawer's own loading state. Each is sized like what replaces it — a 56px place row,
+// a card title over two lines, the field's 38px box (46px on touch) — so the content lands where
+// its placeholder stood. `tests/browser/skeleton.spec.ts` measures each against its view.
 
 /**
  * Marks a loading placeholder. The phone sheet's fit (`useFitSnap`) holds its stop while one is in

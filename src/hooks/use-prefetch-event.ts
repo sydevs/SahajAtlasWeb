@@ -27,34 +27,27 @@ const scheduleIdle = (run: () => void): (() => void) => {
 }
 
 /**
- * This is ONE gate for the whole widget, deliberately at module scope.
- *
- * Both halves of it must be shared to mean anything.
- * There is only one pointer, so only one row can be dwelling at a time.
- * A per-card instance would hand every card its own in-flight budget.
- * A hundred rows would then allow a hundred requests, the storm this exists to prevent.
- * Two widgets on one page share it too, and that is right.
- * The budget is one browser's politeness toward one API, not a per-element budget.
+ * ONE gate for the whole widget, deliberately at module scope: there is only one pointer, so only
+ * one row can be dwelling at a time, and a per-card instance would hand every card its own
+ * in-flight budget — a hundred rows, a hundred requests. Two widgets on one page share it too: the
+ * budget is one browser's politeness toward one API, not a per-element one.
  */
 const hoverIntent = createPrefetchIntent()
 
 /**
- * This is the raw warm. It fills `['event', id, locale]`, so opening the event is a cache hit, not a cold `findByID` round trip.
- * This function is MODULE-PRIVATE.
- * The two hooks below are the ways in, one metered and one deliberately not.
- * An unmetered warm is not something a new caller should be able to reach for by accident.
- *
- * This takes the global retry policy and MUST NOT override it, tempting as `retry: false` looks for a speculative request.
- * `prefetchQuery` calls `fetchQuery`, which calls `query.fetch(opts)`, and that writes those options onto the SHARED `Query` object.
- * `useSuspenseQuery` reaches it through `fetchOptimistic`, which calls `query.fetch()` with no arguments, and so inherits whatever the last writer left.
- * Pinning `retry: false` here would therefore disable retries for EventView's own read of every card the pointer had ever touched.
- * A per-fetch override is simply not expressible through a shared key.
- * `shouldRetryQuery` already caps at one attempt and never retries a 4xx, which is all the restraint a warm needed.
+ * The raw warm: it fills `['event', id, locale]`, so opening the event is a cache hit rather than a
+ * cold `findByID` round trip. MODULE-PRIVATE — the two hooks below are the ways in, one metered and
+ * one deliberately not, and an unmetered warm is not something a new caller should reach for by
+ * accident.
  */
 function usePrefetchEvent() {
   const queryClient = useQueryClient()
   const { locale } = useLocale()
 
+  // This takes the global retry policy and MUST NOT override it, tempting as `retry: false` looks
+  // for a speculative request: `prefetchQuery` writes its options onto the SHARED `Query` object,
+  // and `useSuspenseQuery` reaches it through `fetchOptimistic`, which calls `query.fetch()` with
+  // no arguments, so pinning it here disables retries for EventView's own read of every card too.
   return useCallback(
     // This returns the prefetch promise, which never rejects.
     // So callers that meter concurrency can tell when the request has actually settled.
@@ -77,11 +70,10 @@ const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine ===
  * The fetch then runs during the pointer's travel to click, for a card the viewer is actually aiming at.
  * It never runs for the hundred cards they merely swept across on the way.
  *
- * This deliberately has no per-card unmount teardown, though a card CAN unmount mid-dwell, since the list re-pages under a stationary cursor.
- * This hook runs on every row of the repo's one memoized list, up to the reveal ceiling (`MAX_REVEAL` in `lib/shape/reveal.ts`, 400 rows).
- * A ref plus a cleanup effect on all of them would buy the cancellation of at most one pending warm, since the gate holds a single timer.
- * The uncancelled case costs one speculative request, which the concurrency cap already bounds.
- * Every case where the pointer actually leaves is covered by `leave`.
+ * This deliberately has no per-card unmount teardown, though a card CAN unmount mid-dwell as the
+ * list re-pages under a stationary cursor: the hook runs on every row up to the reveal ceiling
+ * (`MAX_REVEAL` in `lib/shape/reveal.ts`, 400 rows), and a ref plus cleanup on all of them would
+ * cancel at most one pending warm, since the gate holds a single timer. `leave` covers the rest.
  */
 export function useHoverPrefetch() {
   const warm = usePrefetchEvent()

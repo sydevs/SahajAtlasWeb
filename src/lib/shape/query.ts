@@ -1,45 +1,18 @@
 /**
  * Editing ONE parameter on a host page's query string, leaving every other pair byte-identical.
- *
- * The widget edits URLs it does not own — a host's page carries their parameters, and beside
- * them the one the widget writes (`atlas`) and the one it removes (`feedback`). So every edit here
- * answers the same question: how do you change one pair without touching the rest?
- *
- * ⚠ **`URLSearchParams.set()` / `.delete()` are the obvious answer and they are wrong**, because
- * they re-serialize the WHOLE query rather than editing one pair. Measured, on a URL carrying a
- * route and a host parameter:
- *
- * ```
- * in                  ?atlas=/nl/amsterdam?center=4.9,52.3&keep=a%20b
- * .delete('x')        ?atlas=%2Fnl%2Famsterdam%3Fcenter%3D4.9%2C52.3&keep=a+b
- * searchWithout(…)    ?atlas=/nl/amsterdam?center=4.9,52.3&keep=a%20b
- * ```
- *
- * Two separate losses in that middle line. It undoes `routeToParam`'s deliberate restoration of
- * `/` and `,` — the one thing that has to stay readable in a link somebody copies — and it rewrites
- * `keep=a%20b` to `keep=a+b`, which is a HOST's parameter we have no business touching at all.
- * Both are equivalent to a parser and neither is what the page had.
- *
- * So every edit is surgical: split the raw query on `&`, change only the pairs we claim, rejoin.
- * Assigning the result back through `URL.search` is safe where `searchParams` is not — the query
- * percent-encode set covers only C0 controls, space, `"`, `#`, `<`, `>` and `'`, so `/`, `,`, `=`
- * and an already-encoded `%20` all survive verbatim.
- *
- * **Every parameter the widget writes to a host's URL goes through here**, which is what makes
- * "we touch our pair and nothing else" literally true rather than approximately. `hrefFor` and
- * `pathHrefFor` (`routing.ts`) used to write `?atlas=` with `searchParams.set` and then repair the
- * damage with a `readable()` pass over the whole query. That recovered `/` and `,`, and never
- * recovered a host's `%20`, which `set` had already turned into `+`. `routeToParam` is the
- * route-shaped name for {@link encodeParamValue} and delegates to it, so there is one encoder.
- *
- * ⚠ **`src/loader/` must NOT import this.** Its one `searchParams.set` stays hand-rolled: a value
- * import across that seam makes a module reachable from both entries, and `pnpm size` fails the
- * build for it (see `src/loader/literals.ts`). The loader writes a probe parameter onto a URL it
- * throws away, so it has nothing to protect anyway.
- *
- * This module is pure — no `window`, no `history`. The caller that touches the address bar is
- * `clearFeedback` (`feedback-param.ts`).
+ * **Every parameter the widget writes to a host's URL goes through here**: their own pairs, the
+ * one it writes (`atlas`) and the one it removes (`feedback`). ⚠ **`URLSearchParams.set()` and
+ * `.delete()` are the obvious answer and they are wrong** — they re-serialize the WHOLE query,
+ * undoing `routeToParam`'s restoration of `/` and `,` and rewriting a host's `keep=a%20b` to
+ * `keep=a+b`. So every edit is surgical: split the raw query on `&`, change only the pairs we
+ * claim, rejoin. Assigning that back through `URL.search` is safe where `searchParams` is not —
+ * its percent-encode set covers only C0 controls, space, `"`, `#`, `<`, `>` and `'`.
  */
+
+// ⚠ `src/loader/` must NOT import this. Its one `searchParams.set` stays hand-rolled: a value
+// import across that seam makes a module reachable from both entries, and `pnpm size` fails the
+// build for it (see `src/loader/literals.ts`). The loader writes a probe parameter onto a URL it
+// throws away, so it has nothing to protect anyway.
 
 /**
  * The name half of a raw `a=b` pair, percent-decoded so `%66eedback` compares equal to `feedback`.
@@ -72,18 +45,15 @@ function joinPairs(pairs: string[]): string {
 }
 
 /**
- * A value encoded for the query, keeping `/` and `,` readable.
- *
- * Both are legal unencoded in a query component (RFC 3986: `query = *( pchar / "/" / "?" )`) and
- * neither can be confused with the `&` and `=` that separate pairs, so restoring them cannot
- * change how the pair parses — it only keeps a shared link legible.
+ * A value encoded for the query, keeping `/` and `,` readable. Both are legal unencoded in a query
+ * component (RFC 3986: `query = *( pchar / "/" / "?" )`) and neither can be confused with the `&`
+ * and `=` that separate pairs, so restoring them cannot change how the pair parses.
  *
  * `?` is deliberately **left** encoded. It is legal too, but a raw one inside a value makes it
  * ambiguous at a glance whether a nested query belongs to the widget or to the host.
  *
- * This is the one definition. `routeToParam` (`routing.ts`) is the route-shaped name for it, and
- * delegates here, so the encoding `?atlas=` is written with and the encoding every other parameter
- * is written with cannot drift apart.
+ * This is the one definition: `routeToParam` (`routing.ts`) is the route-shaped name for it and
+ * delegates here, so `?atlas=`'s encoding and every other parameter's cannot drift apart.
  */
 export function encodeParamValue(value: string): string {
   return encodeURIComponent(value).replace(/%2F/g, '/').replace(/%2C/g, ',')

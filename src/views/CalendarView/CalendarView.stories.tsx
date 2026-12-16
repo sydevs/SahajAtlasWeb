@@ -18,11 +18,10 @@ export default { title: 'Views' } satisfies StoryDefault
 // one is authored in UTC. Its `firstDate_tz` is null, which the expansion reads as UTC.
 const EVENT_ZONE = 'Europe/London'
 
-// An occurrence `dayOffset` days from now at `hh:mm` IN `zone` — anchored to render time so the
-// occurrences land inside the calendar's (today-anchored) visible window. Building the instant
-// in the event's OWN zone (not machine-local time) keeps the mock timezone-robust: the event's
-// wall-clock start is exactly `hh:mm`, so the event-local `endTime` always lands the same day
-// whatever zone the dev machine is in — no occurrence renders as a multi-day span.
+// An occurrence `dayOffset` days from now at `hh:mm` in `zone`, anchored to render time so it
+// lands inside the calendar's today-anchored window. Built in the event's OWN zone, not
+// machine-local: the wall-clock start is exactly `hh:mm`, so the event-local `endTime` lands the
+// same day whatever zone the dev machine is in.
 const at = (dayOffset: number, hour: number, minute: number, zone: string): Date =>
   DateTime.now()
     .setZone(zone)
@@ -106,11 +105,10 @@ const activeFilters = { ...DEFAULT_FILTERS, region: 'gb' }
 const activeParams = filtersToParams(activeFilters)
 const seededFilters = [activeFilters]
 
-// "Grid failure" stays on the EXAMPLE axis rather than moving to the State control,
-// because the two throw at different depths and that is the whole point of the case: this
-// one trips the boundary BELOW the header (issue #89), so the month nav, the view picker,
-// the filter button, the close control and the pills all stay put and stay usable. The
-// State control throws at the view level, replacing all of that. Compare the two.
+// "Grid failure" stays on the EXAMPLE axis, not the State control: the two throw at different
+// depths, which is the case's whole point. This one trips the boundary BELOW the header (#89),
+// so the month nav, the view picker, the filter button, the close control and the pills stay
+// usable; the State control throws at the view level and replaces all of that.
 const EXAMPLES = ['Calendar', 'Grid failure'] as const
 
 // Not an array — `eventsToCalendarEntries` iterates it, so this throws during the grid's

@@ -4,11 +4,9 @@ import { tv } from '@/styles/tv'
 import { frameElement } from '@/lib/overlay'
 
 // The opened shape of Mapbox's credits button beside it on the map: one pill with the control at
-// its end. The button drops its own outline and shadow while the pill is out, so the two read as
-// one shape.
-// ⚠ The button's outline and shadow fade on the pill's own timing. The Button recipe transitions
-// only background, colour and opacity, so they otherwise vanished at once while the pill was still
-// fading in, and the button showed bare for the length of the fade.
+// its end, the button dropping its own outline and shadow while the pill is out so the two read
+// as one shape. ⚠ Those fade on the pill's own timing: the Button recipe transitions background,
+// colour and opacity only, so they otherwise vanished at once and the button showed bare.
 const label = tv({
   slots: {
     root: 'relative inline-flex [&>button]:transition-[background,color,opacity,border-color,box-shadow] motion-reduce:[&>button]:transition-none',

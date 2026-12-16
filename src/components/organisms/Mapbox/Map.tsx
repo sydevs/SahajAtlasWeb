@@ -58,18 +58,10 @@ import { pointCoordinates } from '@/lib/geo'
 import { LOCATE_POSITION_OPTIONS } from '@/lib/geolocation'
 
 /**
- * This constant sets how long to wait after the style loads before it
- * reveals the map, even when nothing has framed it yet.
- *
- * The canvas stays behind a frosted overlay until the camera arrives
- * (`useCameraSettled`). This way, the boot-time world view never paints on a
- * deep link. Most routes frame promptly, but not all of them do. CalendarView
- * deliberately never touches the camera. So a `/calendar` deep link would
- * otherwise hide the map for the whole session.
- *
- * The coupling to the flag is a feature, not a leak. After the map shows the
- * world this long, the next camera move IS the honest transition, because
- * the visitor has now seen where it starts from.
+ * How long to wait after the style loads before revealing the map even when nothing has framed it.
+ * The canvas stays behind a frosted overlay until the camera arrives (`useCameraSettled`), so the
+ * boot-time world view never paints on a deep link — but CalendarView deliberately never touches
+ * the camera, so a `/calendar` deep link would otherwise hide the map for the whole session.
  */
 const REVEAL_TIMEOUT_MS = 1500
 
@@ -150,16 +142,10 @@ function EventPinCard({ event }: { event: FeedEvent }) {
   )
 }
 
-// This is a non-interactive hover popover over an individual event pin, on
-// devices with a real pointer only (see `useHasRealPointer` where it is wired).
-//
-// This renders only for the `pin` layer, never clusters, since one
-// recurrence line is meaningless for a cluster of events. The caller
-// re-joins the hovered pin's id to the full feed event. It mounts this once
-// for the one hovered pin, because a hook cannot run per-feature in a loop.
-// `pointer-events: none` (set on the popup in globals.css) keeps it from
-// stealing hover from the pin beneath it, and from blocking tap-to-open.
-// `focusAfterOpen={false}` stops it from grabbing focus.
+// A non-interactive hover popover over one event pin, on devices with a real pointer only. Never
+// for a cluster: one recurrence line is meaningless for a cluster of events. Mounted once for the
+// one hovered pin, because a hook cannot run per-feature in a loop. `pointer-events: none` (on the
+// popup in globals.css) keeps it from stealing hover from the pin beneath and blocking tap-to-open.
 function EventPinPopover({
   event,
   longitude,
@@ -291,21 +277,15 @@ export function Mapbox({
 
   // The map's control answers the place search's "Find my location" while it is mounted
   // (`use-locate.ts`). A fix that arrives after its request gave up opens the results centered on
-  // the visitor, rather than just moving the camera. See the hook, and the `followUserLocation`
-  // note on the control below. This component gives the hook the feed, since the feed is already
-  // available here. The hook frames around the nearest classes in it.
+  // the visitor, rather than just moving the camera. The feed is passed in because it is already
+  // available here, and the hook frames around the nearest classes in it.
   const geolocateToSearch = useGeolocateToSearch(data)
   const locate = useLocate(geolocateToSearch)
 
-  // The tenant's resolved palette, as `BrandTheme` painted the UI from it.
-  //
-  // ⚠ Each result is memoised because react-map-gl's `Layer` force-renders on
-  // every `styledata` event, so a factory called in the JSX below would rebuild
-  // a ramp per tile batch. `docs/rules/mapbox.md` states the rule.
-  //
-  // The pins, bubbles and count take the light-mode palette in both modes
-  // (`MARKER_MODE`), so a light/dark switch repaints only what is mode-aware:
-  // the pins' edge and the debug bounds.
+  // ⚠ Each result is memoised because react-map-gl's `Layer` force-renders on every `styledata`
+  // event, so a factory called in the JSX below would rebuild a ramp per tile batch
+  // (`docs/rules/mapbox.md`). Pins, bubbles and the count take the light-mode palette in both
+  // modes (`MARKER_MODE`), so a light/dark switch repaints only the pin edge and the debug bounds.
   const palette = useBrandPalette()
   const colors = useMemo(() => markerColors(palette), [palette])
   const clusters = useMemo(() => clusterLayer(palette), [palette])
@@ -319,30 +299,19 @@ export function Mapbox({
     if (mapbox) return registerMarkerImages(mapbox, colors, theme)
   }, [mapbox, colors, theme])
 
-  // This holds the canvas until the camera has arrived somewhere, so a deep
-  // link never paints the boot-time world view before jumping off it.
-  // `MapCurtain` draws the frost over the top. This is the canvas's own half
-  // of that mechanism. This fades, rather than toggling `visibility`, so the
-  // arrival reads as the map resolving, not as a panel being swapped out.
+  // Holds the canvas until the camera has arrived, so a deep link never paints the boot-time world
+  // view before jumping off it; `MapCurtain` draws the frost over the top. It fades rather than
+  // toggling `visibility`, so the arrival reads as the map resolving, not a panel being swapped.
   const settled = useCameraSettled((s) => s.settled)
   const reveal = useCameraSettled((s) => s.markSettled)
   const canvasStyle = useMemo(
     () => ({
       width: '100%',
       height: '100%',
-      // ⚠ **The canvas stays VISIBLE while the camera is still arriving.**
-      // `MapCurtain` blurs it, rather than hiding it. An earlier version also
-      // set `opacity: 0` here, alongside the frosting, and the two effects
-      // canceled each other. `backdrop-filter` filters what is BEHIND the
-      // element, so with a transparent canvas there was nothing to blur, and
-      // the tint painted onto the page's own white. The result was a blank
-      // screen where a soft map should be — the whole point of a frost is
-      // that you can see something is there.
-      //
-      // This is also not interactive. A map nobody can read clearly should
-      // not take clicks. The curtain above it is `pointer-events-none`, so
-      // without this setting, a click would land on pins behind the blur
-      // and open a class the visitor never chose.
+      // ⚠ **The canvas stays VISIBLE while the camera is still arriving.** `MapCurtain` blurs it
+      // rather than hiding it: `backdrop-filter` filters what is BEHIND the element, so an
+      // `opacity: 0` here left nothing to blur and painted the tint onto the page's own white.
+      // Not interactive, though — the curtain is `pointer-events-none`, so a click would reach a pin.
       pointerEvents: settled ? undefined : ('none' as const),
     }),
     [settled],
@@ -396,11 +365,9 @@ export function Mapbox({
     if (mapbox) setCooperative(mapbox.getMap(), cooperative)
   }, [mapbox, cooperative])
 
-  // This filters the feed before it reaches the clustering source, so
-  // cluster counts reflect the filters — a layer-level `filter` would leave
-  // stale counts. Then it trims the result to a geometry-only source. This
-  // recomputes only when the feed or filters change, not on pan or zoom, so
-  // the Mapbox source identity stays stable across camera moves.
+  // Filters the feed before it reaches the clustering source, so cluster counts reflect the
+  // filters — a layer-level `filter` would leave stale counts. Recomputed only when the feed or
+  // the filters change, so the Mapbox source identity stays stable across camera moves.
   const shown = useMemo(() => {
     if (!data) return undefined
 
@@ -430,11 +397,9 @@ export function Mapbox({
     [selection],
   )
 
-  // This re-joins the hovered pin's id to the FULL feed event — the map
-  // source is trimmed to id plus webPath. It reads the same `['geojson', locale]`
-  // cache the pins come from, and reads its coordinates for the popover
-  // anchor. Only events with a Point geometry are pinnable, so a
-  // geometry-less (online) event can never be hovered here.
+  // Re-joins the hovered pin's id to the FULL feed event, since the map source is trimmed to id
+  // plus webPath, from the same `['geojson', locale]` cache the pins come from. Only events with a
+  // Point geometry are pinnable, so a geometry-less (online) event can never be hovered here.
   const hovered = useMemo(() => {
     if (hoveredId == null || !data) return undefined
 
@@ -503,12 +468,10 @@ export function Mapbox({
       // a cluster).
       mapbox.getCanvas().style.cursor = feature ? 'pointer' : ''
 
-      // This tracks the hovered INDIVIDUAL pin for the timing popover —
-      // never a cluster, since one recurrence line is meaningless for a
-      // cluster of events — and it is null over a cluster or empty map.
-      // React skips a re-render when the id is unchanged (Object.is), so
-      // this stays a no-op while the pointer sits on one pin.
-      // An online marker has no popover: the feed gives an online class no point to anchor one to.
+      // The hovered INDIVIDUAL pin for the timing popover — never a cluster, since one recurrence
+      // line is meaningless for a cluster of events, and never an online marker, which the feed
+      // gives no point to anchor one to. React skips a re-render when the id is unchanged
+      // (Object.is), so this stays a no-op while the pointer sits on one pin.
       const pinId =
         feature &&
         feature.layer?.id !== LAYER_IDS.cluster &&
@@ -636,16 +599,10 @@ export function Mapbox({
             offset={hovered.offset}
           />
         )}
-        {/* `followUserLocation={false}` stops Mapbox from moving the camera itself.
-            Its `_updateCamera` method fits the accuracy circle at zoom 15 — a
-            street corner — with its own curve and speed, and it fires BEFORE
-            the `geolocate` event. So it would race the framing our handler asks
-            for through the URL. The flag is read in `_onSuccess`, and it gates
-            only that one call. `_updateMarker` is separate, so the blue dot,
-            the accuracy circle and the permission flow all stay.
-            ⚠ Mapbox's own .d.ts file claims this option still recenters. Its
-            source code says otherwise. This was verified against the running
-            control, rather than trusting either claim. */}
+        {/* `followUserLocation={false}` stops Mapbox moving the camera itself: `_updateCamera` fits
+            the accuracy circle at zoom 15 and fires BEFORE the `geolocate` event, racing our own
+            framing. It gates that call alone, so the blue dot, accuracy circle and permission flow
+            stay. ⚠ Mapbox's .d.ts claims it still recenters; the source and the control say not. */}
         <GeolocateControl
           ref={locate.geolocateRef}
           followUserLocation={false}

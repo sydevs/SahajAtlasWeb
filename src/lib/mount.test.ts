@@ -19,13 +19,10 @@ describe('mountParts', () => {
   })
 
   /**
-   * The property this whole module exists to guarantee.
-   *
-   * A host's query string can carry a password-reset token, an email address or an OAuth code,
-   * and their fragment can carry an `#access_token`. `hostPageUrl()` strips exactly this before
-   * anything reaches Sentry and Fathom is loaded `auto: false` on the same grounds — this is the
-   * third time the repo has ruled that way, and a reporting endpoint added for our own
-   * convenience is not the place to start making an exception.
+   * The property this whole module exists to guarantee. A host's query string can carry a
+   * password-reset token, an email address or an OAuth code, and their fragment an `#access_token`.
+   * `hostPageUrl()` strips the same before anything reaches Sentry and Fathom is loaded
+   * `auto: false` on the same grounds: the third time the repo has ruled that way.
    */
   it.each([
     ['https://host.example/page?reset_token=secret', '/page'],
@@ -38,11 +35,9 @@ describe('mountParts', () => {
 
   /**
    * The one carve-out, and the direction that makes it a carve-out rather than a hole (#153).
-   *
    * WordPress default permalinks make every page `/?p=<id>`, so discarding the query collapses a
-   * whole site onto one mount, and the page an operator needs to name as canonical cannot be named
-   * at all. A post id is not seeker input. Everything else still is, so a permalink with anything
-   * appended is refused whole, instead of trimmed back to its first parameter.
+   * whole site onto one mount and the page an operator must name as canonical cannot be named at
+   * all. A post id is not seeker input; everything else is, so anything appended is refused whole.
    */
   describe('the WordPress permalink carve-out', () => {
     it.each([

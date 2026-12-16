@@ -5,11 +5,10 @@ import { Map as ReactMapGL, useMap } from 'ladle:react-map-gl'
 
 export * from 'ladle:react-map-gl'
 
-// Ladle's viewport control renders a story into an iframe while its code runs in this window, so
-// a map's container belongs to another realm, and mapbox-gl refuses one that fails `instanceof
-// HTMLElement` against this window's class. The HTMLElement family here also matches an element
-// of a same-origin realm by that realm's class of the same name. Installed once, configurable so
-// a reload of this module can install it again; nothing loads it until a map is about to draw.
+// Ladle's viewport control renders a story into an iframe while its code runs in this window, so a
+// map's container belongs to another realm and mapbox-gl refuses one that fails `instanceof
+// HTMLElement` here. This makes the HTMLElement family match a same-origin realm's class of the
+// same name too — installed once, configurable so a reload of this module can reinstall it.
 if (!(HTMLElement as { ladleRealms?: true }).ladleRealms) {
   const ownRealm = Function.prototype[Symbol.hasInstance]
 

@@ -33,11 +33,10 @@ type LocationKey = keyof typeof LOCATIONS
  * classes" entry with its count read from the feed, then the global country list, the visitor's
  * own country first and the rest busiest first.
  *
- * The State control carries no not-found flavour. There is no slug to get wrong at the root, so
- * no dead link reaches it. What a viewer meets here is the first fetch of the session failing.
- * Unlike the app-level fallback, the drawer stack IS mounted here, so it renders in the root's
- * own chrome — geocoder, filters, collapse — with the panel top-left, where the country list
- * would have been.
+ * The State control carries no not-found flavour: there is no slug to get wrong at the root, so no
+ * dead link reaches it, and what a viewer meets is the first fetch of the session failing. The
+ * drawer stack IS mounted here, unlike the app-level fallback, so it renders in the root's own
+ * chrome — geocoder, filters, collapse — the panel top-left, where the country list would have been.
  */
 export const Default: Story<{
   example: ExampleKey

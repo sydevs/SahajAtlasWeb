@@ -13,11 +13,10 @@ import {
 
 import { emptyDraft } from '@/lib/event-submission'
 
-// These stores are the single source of truth for the map view, plus the registration draft.
-// They are plain zustand vanilla stores.
-// So this suite drives their actions directly, through `getState()`, with no React.
-// Each `beforeEach` resets the initial slice, since the module singletons persist between tests.
-// Search filters moved to the URL. Their serialization is covered in `filters.test.ts`.
+// These stores are the single source of truth for the map view, plus the registration draft, and
+// are plain zustand vanilla stores, so this suite drives their actions through `getState()` with no
+// React. Each `beforeEach` resets the initial slice, since the module singletons persist between
+// tests. Search filters live in the URL; their serialization is covered in `filters.test.ts`.
 
 describe('useViewState', () => {
   beforeEach(() => {
@@ -186,11 +185,10 @@ describe('useCameraSettled', () => {
     expect(useCameraSettled.getState()).toBe(first)
   })
 
-  // The flag describes one map instance, and this store outlives it.
-  // The inline embed swaps its own map for the expanded one, and back.
-  // Without this reset, the SECOND view meets a stale `true`.
-  // No curtain draws, and the first framing flies across the planet from `[0,0]` zoom 0.
-  // That brings back both of the defects this store exists to fix.
+  // The flag describes one map instance, and this store outlives it: the inline embed swaps its own
+  // map for the expanded one and back, so without this reset the SECOND view meets a stale `true`,
+  // no curtain draws, and the first framing flies across the planet from `[0,0]` zoom 0 — both of
+  // the defects this store exists to fix.
   it('is forgotten when the map goes, so the next one arrives afresh', () => {
     useCameraSettled.getState().markSettled()
     expect(useCameraSettled.getState().settled).toBe(true)

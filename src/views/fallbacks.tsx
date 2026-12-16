@@ -42,14 +42,10 @@ import {
 } from '@/views/shared'
 
 /**
- * Whether this route's chrome leads with the geocoder, rather than a title — the root and
- * the search view, which get the header their own view would render.
- *
- * Both the chrome, to render the field, and the body, to suppress its own, read this. A
- * `not-found` at `/` or `/search` is a DEAD_END row, which asks for a geocoder, so
- * without this check the screen would draw two. `docs/rules/i18n-and-state.md` states
- * the invariant — "`visibleActions` narrows by surface … a geocoder already in the
- * chrome" — and this function implements it.
+ * Whether this route's chrome leads with the geocoder, rather than a title — the root and the
+ * search view, which get the header their own view would render. Both the chrome, to render the
+ * field, and the body, to suppress its own, read this, so the screen cannot draw two: it is
+ * `docs/rules/i18n-and-state.md`'s "`visibleActions` narrows by surface" invariant in code.
  */
 const leadsWithGeocoder = (
   entry: StackEntry | undefined,
@@ -65,46 +61,21 @@ const leadsWithGeocoder = (
  */
 const hasFieldBand = (entry: StackEntry | undefined) => entry?.kind === 'region'
 
-// What a DRAWER adds around the shared fallback body — the chrome that survives when
-// a view cannot render, and the routing knowledge only a drawer has. What the body
-// itself says and offers lives in one table (`ERROR_POLICY`, molecules/Fallbacks),
-// shared with the app-level fallback and with every empty list.
-//
-// The governing rule, which every component here obeys: THE FALLBACK MUST NEVER
-// THROW. It runs where a throw would escape to the app-level boundary and blank the
-// whole widget inside someone else's page. So it is built in layers, and a failure in
-// an outer one costs only that layer:
-//
-//   0 — the frame (`DrawerChrome`): a header plus a working way back, rebuilt
-//       from the URL and already-cached data. Only total calls — `t()`, a context
-//       read, non-suspending cache reads, and `resolveStack`, which is pure.
-//   1+2 — the message and the offer, layered inside `FallbackPanel` (see its doc
-//       comment).
-//
-// Split out of `views/shared.tsx` (issue #89), which had grown to hold the drawer
-// controls, the search field, the geolocation suggestion, AND all of this.
+// What a DRAWER adds around the shared fallback body: the chrome that survives when a view cannot
+// render, and the routing knowledge only a drawer has — the drawer controls and the search field
+// are its siblings in `views/shared.tsx`. THE FALLBACK MUST NEVER THROW, because it runs where a
+// throw escapes to the app-level boundary and blanks the whole widget on someone's page (#89).
+
+//   0 — the frame (`DrawerChrome`): a header plus a working way back, rebuilt from the URL and
+//       already-cached data. Only total calls — `t()`, a context read, non-suspending cache
+//       reads, and `resolveStack`, which is pure.
+//   1+2 — the message and the offer, layered inside `FallbackPanel` (see its doc comment).
 
 /**
- * The header a drawer keeps when its view cannot render — while loading, or after it
- * threw.
- *
- * Every view renders its own `DrawerHeader` *inside* the boundary and below its
- * `useSuspenseQuery`, so a throw or a suspend erases the header and its Back button
- * along with the content. That left an error state with no way out of the drawer at
- * all (issue #89), and a load with nothing on screen to say which thing was opening.
- *
- * Deriving the title from the URL plus already-cached data, rather than from the
- * query that is failing or pending, is what makes this worth rendering instead of
- * "Loading…".
- *
- * It cannot THROW. Every lookup is a non-suspending cache read that degrades to
- * `undefined`. An unrecognised route simply omits the title — a header with only a way
- * back still beats no header.
- *
- * Nor can it SUSPEND on a string. `useLocale()` and every control this renders read
- * i18next through a plain `useTranslation()`, which is always ready: the English
- * snapshot is bundled and there is no backend to wait on (`config/i18n.ts`). So a
- * language switch re-renders this in place.
+ * The header a drawer keeps when its view cannot render: every view renders its own `DrawerHeader`
+ * *inside* the boundary and below its `useSuspenseQuery`, so a throw or a suspend erased the header
+ * and its Back button along with the content (issue #89). It can neither throw nor suspend — cache
+ * reads degrading to `undefined`, and i18next through a plain `useTranslation()` (`config/i18n.ts`).
  */
 function DrawerChrome({
   loading = false,
@@ -140,9 +111,8 @@ function DrawerChrome({
   )
   // The header its own view will draw, from the one rule both read, so the band below it lands
   // where the view puts it (#494). The node is the one `getRegion` derives the page from, so
-  // neither can name something the other contradicts. A country needs no region tree, so a deep
-  // link names it at once — but not a place that doesn't exist: any two letters name some
-  // "region", and the slug is all a dead link leaves to read.
+  // neither can contradict the other. A country needs no region tree, so a deep link names it at
+  // once — but not a place that doesn't exist: the slug is all a dead link leaves to read.
   const { title, subtitle } = pageHeader(entry?.kind, {
     t,
     place: { ...region.node, countryCode: region.slug },
@@ -154,11 +124,9 @@ function DrawerChrome({
         : undefined,
   })
 
-  // The root and the search view lead with the geocoder, rather than a title, so
-  // they get the header their view would render. Everything in it is a NAVIGATION —
-  // a new search, a filter drawer — not a read of the data that failed, so none of
-  // it needs disabling: on an `offline` search the field is the most useful thing on
-  // screen, since a new URL remounts the boundary and may well succeed.
+  // Everything in this header is a NAVIGATION — a new search, a filter drawer — not a read of the
+  // data that failed, so none of it needs disabling: on an `offline` search the field is the most
+  // useful thing on screen, since a new URL remounts the boundary and may well succeed.
   if (leadsWithGeocoder(entry)) {
     // A LOADING chrome gets the field's shape, not a working field. `SearchField` mounts a
     // Mapbox Geocoder — a shadow-DOM custom element bound to the live map — which the view
@@ -269,12 +237,10 @@ function DrawerChrome({
 }
 
 /**
- * A region from the cached tree, by slug. Cache-only (`enabled: false`), not merely
- * non-suspending: the chrome renders on EVERY loading and error state, so a fetch here would
- * re-issue a read on exactly the failures where the backend is already the problem. A miss costs
- * the title, never the frame. The factory keeps the key the loaders write: a cache-only read
- * under a divergent key does not error, it silently misses. The tree is the whole global list,
- * so the scan is memoized on the slug.
+ * A region from the cached tree, by slug. Cache-only (`enabled: false`), not merely non-suspending:
+ * the chrome renders on EVERY loading and error state, so a fetch here would re-issue a read on
+ * exactly the failures where the backend is already the problem, and a miss costs the title, never
+ * the frame. The factory keeps the key the loaders write — a divergent key silently misses.
  */
 function useCachedRegion(slug: string | undefined) {
   const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
@@ -330,19 +296,10 @@ export function DrawerLoadingBody({ body, cta }: { body: SkeletonBodyKind; cta?:
 }
 
 /**
- * Which posture the fallback takes in this view's body.
- *
- * The **list** views — the root country index, a region, its online roll-up, and
- * search — put content at the top-left of the body, so a fallback standing in for
- * that list belongs there too. Centring it moves the sentence away from where the
- * reader is already looking, and makes the drawer read as a different kind of
- * screen. Everything else (an event, a registration, the calendar) is
- * a single composed panel with no such anchor, so its fallback centres.
- *
- * This is derived from the URL, rather than passed down, because the view
- * boundary's fallback is mounted by `DrawerStack` — the failing view never gets to
- * say anything about it. The empty-list states call `FallbackPanel` directly and
- * pass `align` themselves.
+ * Which posture the fallback takes in this view's body. The **list** views put content at the
+ * top-left, so a fallback standing in for that list belongs there too; everything else is a single
+ * composed panel with no such anchor, so its fallback centres. Derived from the URL rather than
+ * passed down, because `DrawerStack` mounts the fallback and the failing view never gets a say.
  */
 const LIST_KINDS = new Set<StackEntry['kind']>(['region', 'online', 'search'])
 
@@ -351,14 +308,10 @@ const fallbackAlign = (kind: StackEntry['kind'] | undefined): FallbackAlign =>
   kind === undefined || LIST_KINDS.has(kind) ? 'start' : 'center'
 
 /**
- * Which noun a dead link should name. `not-found` ("what you were looking for") is
- * the honest generic, but the drawer always knows better than that — the URL says
- * whether the viewer was opening an event or a place, and `<event>/register` is
- * still about the event. Only the routes with no entity fall through to the
- * generic.
- *
- * Each is a row of `ERROR_POLICY`, rather than a message override, so every sentence is
- * reached by one key.
+ * Which noun a dead link should name. `not-found` ("what you were looking for") is the honest
+ * generic, but the URL says whether the viewer was opening an event or a place, and
+ * `<event>/register` is still about the event; only the routes with no entity fall through. Each is
+ * a row of `ERROR_POLICY`, not a message override, so every sentence is reached by one key.
  */
 const notFoundKind = (kind: StackEntry['kind'] | undefined): FallbackKind => {
   switch (kind) {

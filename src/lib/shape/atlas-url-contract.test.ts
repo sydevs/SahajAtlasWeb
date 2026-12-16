@@ -7,29 +7,9 @@ import { ROUTE_PARAM, WORLD_ROUTE, hrefFor, mountDecision, pathHrefFor } from '@
 
 /**
  * The shared canonical-URL contract — SahajCloud composes these URLs, we take them apart again.
- *
- * `atlas-url-contract.json` is byte-identical in SahajCloud (`src/lib/atlas/`), SahajAtlasWeb
- * (`src/lib/shape/`) and SahajAtlasWordpress (`tests/`), and this is our half of it. **Sync it by copying the raw file (`pnpm sync:atlas-contract`), never by
- * re-deriving the rules** — three repos independently deciding how a URL is spelled is exactly the
- * agreement that rots without anyone noticing.
- *
- * **Why this is worth a spec rather than a shared constant.** A canonical URL that does not restore
- * the view it names is the precise failure canonical URLs exist to prevent, and the two halves live
- * in different repos with different test suites. It has already happened once: SahajCloud's first
- * builder emitted `?atlas=events%2F12345` — percent-encoded, no leading slash — which our
- * `safeLoaderPath` refuses outright, so the widget would have discarded the route and silently
- * opened its default view. That was caught by hand during a review. This is the gate that catches
- * the next one.
- *
- * ⚠ **Percent-encoded and raw spellings are one route.** The URLs in the contract carry a native
- * slug percent-encoded (`encodeURI`), while `webPath` carries it raw. A parser decodes each segment
- * before matching, so both cases below expect the raw `webPath` back from the encoded URL.
- *
- * ⚠ **The refusal cases are deliberately not exercised here.** Some cases have `expected: null`,
- * which means "SahajCloud must refuse to emit a URL" — a constraint on the builder, with no URL
- * for a parser to be handed. Asserting anything about them from this side would be testing our
- * own fake. Their COUNT is pinned instead, so the file cannot quietly lose cases and still look
- * fully covered.
+ * `atlas-url-contract.json` is byte-identical here, in SahajCloud (`src/lib/atlas/`) and in
+ * SahajAtlasWordpress (`tests/`). **Sync it by copying the raw file (`pnpm sync:atlas-contract`),
+ * never by re-deriving the rules** — three repos spelling a URL apart is what rots unnoticed.
  */
 
 type Case = {
@@ -41,6 +21,10 @@ type Case = {
 
 const cases = contract.cases as Case[]
 const emitted = cases.filter((c) => c.expected !== null)
+// ⚠ `expected: null` means SahajCloud must REFUSE to emit a URL — a constraint on the builder, with
+// no URL for a parser to be handed, so asserting anything about one from this side would test our
+// own fake. Only their count is pinned, so the file cannot quietly lose cases and still read as
+// fully covered.
 const refused = cases.filter((c) => c.expected === null)
 const EMITTED = emitted.length
 
@@ -99,6 +83,9 @@ describe('the shared atlas-url-contract fixture', () => {
   })
 })
 
+// ⚠ Percent-encoded and raw spellings are one route: the contract's URLs carry a native slug
+// `encodeURI`d while `webPath` carries it raw, and a parser decodes each segment before matching,
+// so every case below expects the raw `webPath` back from the encoded URL.
 describe('parsing a canonical URL back into a route', () => {
   const queryCases = emitted.filter((c) => c.target.routing === 'query')
   const pathCases = emitted.filter((c) => c.target.routing === 'path')
@@ -109,8 +96,9 @@ describe('parsing a canonical URL back into a route', () => {
   })
 
   // Exactly what the widget does on a cold load: `mountDecision` reads the route off the page's own
-  // URL. It runs the parameter through `safePath`, which is where the percent-encoded form died,
-  // and reads the bare page as the home view when the target has one.
+  // URL, through `safePath`. SahajCloud's first builder emitted `?atlas=events%2F12345` —
+  // percent-encoded, no leading slash — which `safePath` refuses outright, so the widget would have
+  // discarded the route and silently opened its default view. This is the gate for the next one.
   it.each(queryCases.map((c) => [c.name, c] as const))(
     'query: %s',
     (_name, { expected, webPath, target }) => {

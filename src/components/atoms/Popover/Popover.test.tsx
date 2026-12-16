@@ -3,11 +3,9 @@ import { describe, it, expect } from 'vitest'
 
 import { Popover } from './Popover'
 
-// Node-only SSR assertions (see `docs/testing.md`). The panel is closed on
-// first render. Floating UI portals and positions it only on the client. So
-// this spec asserts the trigger contract, and that the panel content stays
-// absent until opened. Interactive behaviour, such as open, placement, flip,
-// shift, and dismiss, belongs in Ladle or the browser.
+// Node-only SSR assertions (`docs/testing.md`). Floating UI portals and positions the panel on
+// the client only, so this asserts the trigger contract and that panel content stays absent
+// until opened. Open, placement, flip, shift and dismiss belong in Ladle or the browser.
 
 describe('Popover', () => {
   it('renders the trigger as a focusable button and keeps the panel closed', () => {

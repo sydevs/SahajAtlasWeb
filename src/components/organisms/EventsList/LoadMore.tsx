@@ -42,24 +42,17 @@ export interface LoadMoreProps {
 }
 
 /**
- * This is the foot of the search results list: the reveal control, plus the
- * polite live region that reports the new total.
+ * The foot of the search results list: the reveal control plus the polite live region that
+ * reports the new total.
  *
- * The two live together. The component stays mounted even when `more` is
- * `null`, because the LAST press is the one that unmounts the button. A live
- * region inside the button would disappear in the same commit as the change
- * it exists to announce.
+ * It stays mounted even when `more` is `null`, because the LAST press unmounts the button — a
+ * live region inside it would vanish in the same commit as the change it exists to announce.
  *
- * `more` also carries WHICH reveal is on offer. `'more'` pages through the
- * segment on screen. `'farther'` reaches past the distance boundary, into the
- * events beyond it. That second label is the only distance affordance in the
- * list — there is no "< N km" filter chip — so it has to say plainly what it
- * does. It signposts that nearby events have run out, rather than that the
- * list simply ended.
+ * `more` carries WHICH reveal is on offer. `'farther'` reaches past the distance boundary and is
+ * the list's only distance affordance, so it says plainly that nearby events have run out.
  *
- * This exposes no ref for focus. Focus stays on the button for free while it
- * survives a press, since it is the same DOM node. The parent already knows
- * from `more` when a press unmounted it.
+ * No ref is exposed for focus: the button is the same DOM node across a press, and `more` tells
+ * the parent when a press unmounted it.
  */
 export function LoadMore({
   more,
@@ -73,27 +66,18 @@ export function LoadMore({
   const { t } = useTranslation()
   const buttonRef = useRef<HTMLButtonElement>(null)
 
-  // `onReveal` is a fresh closure every render, since it reads the current
-  // rows. So this holds it in a ref, and keeps the observer's own dependency
-  // list to `auto` alone. Otherwise the effect would destroy and rebuild the
-  // IntersectionObserver on every render. A fresh observer fires its callback
-  // immediately for an already-visible target, turning every re-render into
-  // another reveal. `EventListItem` uses this same mount-once-with-a-live-ref
-  // shape for the pin highlight.
+  // `onReveal` is a fresh closure every render, so a ref holds it and the observer's dependency
+  // list stays `auto` alone. Otherwise a fresh IntersectionObserver each render fires at once for
+  // an already-visible target, turning every re-render into another reveal. `EventListItem` uses
+  // the same mount-once-with-a-live-ref shape for the pin highlight.
   const revealRef = useRef(onReveal)
 
   revealRef.current = onReveal
 
-  // Auto-reveal pages as the reader reaches the foot of the list, so the
-  // ordinary case — scrolling through nearby results — needs no press at all.
-  // The button stays, because it is the observed element. It also remains
-  // the keyboard and screen-reader path, which never depends on a scroll
-  // event firing.
-  //
-  // This is self-limiting. Each reveal inserts a page ABOVE the button,
-  // moving it out of view until the reader reaches it again. It stops at the
-  // segment boundary, because the parent withholds `auto` there. Reaching
-  // the distant events stays an explicit choice.
+  // Auto-reveal as the reader reaches the foot, so scrolling through nearby results needs no
+  // press. The button stays: it is the observed element, and the keyboard and screen-reader path,
+  // which never depends on a scroll event. Self-limiting, since each reveal inserts a page ABOVE
+  // it; the parent withholds `auto` at the segment boundary, so distant events stay a choice.
   useEffect(() => {
     const button = buttonRef.current
 
@@ -115,14 +99,10 @@ export function LoadMore({
     // under every fully-revealed list.
     <div className={clsx('flex flex-col items-center gap-2 px-gutter', more && 'py-4')}>
       {more && (
-        // This stays busy, but never `disabled`, and not through the Button's
-        // own `isLoading`, which also sets `disabled`. A browser unfocuses a
-        // disabled element. So a keyboard user pressing this would be dropped
-        // to <body> for the one commit where the flag is up. Re-enabling does
-        // not bring focus back, so every press would silently cost them their
-        // place. `aria-busy` says the same thing without leaving the tab
-        // order. The parent's `pending` guard already makes a second press a
-        // no-op, so nothing needs disabling to stay correct.
+        // Busy, never `disabled`, and not through the Button's own `isLoading`, which also sets
+        // `disabled`: a browser unfocuses a disabled element, so a keyboard user pressing this
+        // would be dropped to <body> and never brought back. `aria-busy` says the same without
+        // leaving the tab order, and the parent's `pending` guard makes a second press a no-op.
         <Button
           ref={buttonRef}
           aria-busy={loading || undefined}

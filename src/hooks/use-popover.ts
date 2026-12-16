@@ -16,14 +16,10 @@ import {
 
 import { widgetOverlayContainer } from '@/lib/overlay'
 
-// This is the floating-ui setup shared by every popover surface in the app.
-// Those surfaces are the Popover atom's panel and the Share button's fallback networks.
-// Both used to spell out the same `useFloating` plus `offset(8)`, `flip`, `shift`, plus click, dismiss, and role stack.
-// EventActions' copy even carried a comment conceding it was "the same pattern as the Popover atom."
-//
-// This shares the BEHAVIOR, not the markup, so each surface renders its own anchor: Popover wraps a
-// plain trigger in a focusable `role="button"` div, or hands a function trigger the props to put on
-// its own Button, and Share's button is already a real Button.
+// The floating-ui setup shared by the Popover atom's panel and the Share button's fallback
+// networks. It shares the BEHAVIOR, not the markup, so each surface renders its own anchor:
+// Popover wraps a plain trigger in a focusable `role="button"` div, or hands a function trigger
+// the props for its own Button, and Share's button is already a real Button.
 
 export type UsePopoverOptions = {
   /** This is where the panel prefers to open. It still flips or shifts to stay on screen. */
@@ -84,12 +80,11 @@ export function usePopover({
   // ⚠ Escape belongs to the open popover alone (#542). The drawer around it is a Radix layer,
   // which hears the key in the document's capture phase, before Floating UI's own dismiss, and
   // would close the page with it. The window's capture phase runs before both.
-  //
-  // ⚠ That phase is the whole host page's, so the key is only ours where it was pressed inside
-  // the widget — otherwise an Escape in the host's own modal closes this popover and never
-  // reaches them. `composedPath` is what reads it: the embed mounts in a shadow root, which
-  // retargets `event.target` to `<sahaj-atlas>`. Floating UI's own dismiss still closes the
-  // popover for a key pressed outside, from the document, which is where it belongs.
+
+  // ⚠ That phase is the whole host page's, so the key is ours only where it was pressed inside the
+  // widget: otherwise an Escape in the host's own modal would close this popover and never reach
+  // them. The embed mounts in a shadow root, which retargets `event.target` to the element, so
+  // `composedPath` is what reads it; Floating UI's dismiss still handles a key pressed outside.
   useEffect(() => {
     if (!isOpen) return
 
@@ -119,11 +114,10 @@ export function usePopover({
     isOpen,
     setIsOpen,
     refs,
-    // `pointerEvents: 'auto'` keeps the panel clickable when it opens inside a MODAL Radix layer.
-    // The calendar's modal filter drawer sets `pointer-events: none` on the body.
-    // This portaled sibling would otherwise inherit that style and swallow every click.
-    // This is a no-op outside a modal.
-    // So every popover surface, Popover and Share, gets the immunity for free.
+    // `pointerEvents: 'auto'` keeps the panel clickable when it opens inside a MODAL Radix layer:
+    // the calendar's modal filter drawer sets `pointer-events: none` on the body, which this
+    // portaled sibling would otherwise inherit and swallow every click with. A no-op outside a
+    // modal, so Popover and Share both get the immunity for free.
     floatingStyles: { ...floatingStyles, pointerEvents: 'auto' as const },
     context,
     getReferenceProps,

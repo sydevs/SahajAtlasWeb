@@ -3,13 +3,10 @@ import { describe, expect, it } from 'vitest'
 import flattenEntryImports, { flattenedImports, importClosure } from './flatten-entry-imports.mjs'
 
 /**
- * The plugin exists so `embed.js` declares its whole eager graph, the same
- * way Vite's modulepreload list does for `index.html`. Two things can
- * silently go wrong. The graph walk can miss a chunk — that chunk stays a
- * round trip late, with byte-identical output, so `pnpm size` cannot see
- * the regression. The specifier math can break, but only when
- * `entryFileNames` moves the entry out of the output root. This spec pins
- * both cases. See issue #96.
+ * The plugin exists so `embed.js` declares its whole eager graph, the way Vite's modulepreload list
+ * does for `index.html` (issue #96). Two things go silently wrong: the graph walk can miss a chunk,
+ * which stays a round trip late with byte-identical output, so `pnpm size` cannot see it; and the
+ * specifier math can break, but only when `entryFileNames` moves the entry out of the output root.
  */
 const chunk = (imports: string[] = []) => ({ type: 'chunk', imports })
 
