@@ -17,13 +17,7 @@ import type {
   TranslationTree,
 } from '@/types'
 import type { EventFeatureCollection } from '@/types/payload/response-types'
-import type {
-  CalendarSourceEvent,
-  EventFilters,
-  GeoEvent,
-  LegacyRecord,
-  RegionIndex,
-} from '@/lib/shape'
+import type { CalendarSourceEvent, EventFilters, GeoEvent, RegionIndex } from '@/lib/shape'
 import type { Position } from 'geojson'
 
 import { keepPreviousData } from '@tanstack/react-query'
@@ -75,7 +69,6 @@ import {
   GeoFeatureSchema,
   RegionListItemSchema,
   RegionNodeSchema,
-  RegionRefSchema,
   RegionSchema,
   RegionShapeSchema,
   ReportFormSchema,
@@ -778,49 +771,6 @@ const getEvent = async (id: number): Promise<Event> => {
   return shapeEventDoc(doc, regions)
 }
 
-// ── Links to the retired atlas ──────────────────────────────────────────────────
-
-/**
- * `webPath` as each collection's own schema declares it, so the parse is pinned to the table the
- * row came from rather than to whichever one happens to carry the field.
- */
-const LEGACY_PATH_SCHEMA = {
-  events: EventDocSchema.pick({ webPath: true }).array(),
-  regions: RegionRefSchema.pick({ webPath: true }).array(),
-}
-
-/**
- * Where a record of the retired atlas lives now, or `undefined` where nothing published answers to
- * it: a class that has ended, or a venue one class used, which the import folded into it.
- */
-const getLegacyPath = async ({
-  collection,
-  ...fields
-}: LegacyRecord): Promise<string | undefined> => {
-  const context = `legacy ${collection} ${Object.values(fields).join(' ')}`
-  // The fields name one row at most, so the walk is one page.
-  const matches = await readAllPages(context, async (page) => {
-    const { docs, totalPages } = validateSDKResponse(
-      await sdk.find({
-        collection,
-        depth: 0,
-        limit: CLIENT_PAGE_LIMIT,
-        page,
-        sort: walkSort(),
-        where: Object.fromEntries(
-          Object.entries(fields).map(([name, value]) => [name, { equals: value }]),
-        ),
-        select: { webPath: true },
-      }),
-      context,
-    )
-
-    return { rows: LEGACY_PATH_SCHEMA[collection].parse(docs), totalPages }
-  })
-
-  return safePath(matches[0]?.webPath)
-}
-
 // ── Widget bootstrap (client config + atlas-wide defaults) ───────────────────────
 
 const getClient = async () => {
@@ -1043,7 +993,6 @@ export default {
   getRegion,
   getEvent,
   getEventDoc,
-  getLegacyPath,
   getClient,
   getAtlasConfig,
   getReportForm,

@@ -1,4 +1,4 @@
-import type { EventFilters, LegacyRecord } from '@/lib/shape'
+import type { EventFilters } from '@/lib/shape'
 
 import fetch, { ATLAS_CONFIG_STALE_TIME } from './fetch'
 import mutate from './mutate'
@@ -30,13 +30,6 @@ export const clientQuery = (apiKey?: string | null) => ({
 export const eventQuery = (id: number, locale: string) => ({
   queryKey: ['event', id, locale] as const,
   queryFn: () => api.getEvent(id),
-})
-
-// Where a link to the retired atlas points now.
-// `null` is "nothing answers to it", since React Query refuses a query that resolves `undefined`.
-export const legacyPathQuery = (record: LegacyRecord) => ({
-  queryKey: ['legacy-path', record] as const,
-  queryFn: async () => (await api.getLegacyPath(record)) ?? null,
 })
 
 // This is the single-region query contract, in one place.

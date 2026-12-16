@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // A link to the retired atlas, from the host page's URL to the one the widget leaves there. The
-// lookup happens above the router, so nothing below `AtlasBoot` can see it go wrong: read as a
+// lookup happens above the router, so nothing below `LegacyLinks` can see it go wrong: read as a
 // route, the old number opens another class, and every other gate stays green.
 import type { LoaderConfig } from '@/loader/config'
 
@@ -13,6 +13,7 @@ import Widget from '@/Widget'
 import atlasAuth from '@/config/api/auth'
 import embed, { DEFAULT_EMBED_CONFIG } from '@/config/embed'
 import { queryClient } from '@/config/query-client'
+import { legacyRecord } from '@/legacy-links'
 import { paginated, sahajCloud } from '@/mocks/sahajcloud'
 
 vi.mock('@/App', async (importOriginal) => ({
@@ -124,6 +125,18 @@ describe('a link to the retired atlas', () => {
     expect(await open('/classes#!/events/1394')).toBe('/classes')
   })
 
+  // The write is refused in a sandboxed document and throttled in Safari.
+  it('never boots at the old number, even where the URL write is refused', async () => {
+    const write = window.history.replaceState.bind(window.history)
+
+    vi.spyOn(window.history, 'replaceState').mockImplementation((state, title, url) => {
+      if (String(url).includes('#!/br')) throw new DOMException('refused', 'SecurityError')
+      write(state, title, url)
+    })
+
+    expect(await open('/classes#!/events/1394')).toBe(`/classes?atlas=${CLASS_PATH}`)
+  })
+
   it('keeps the route the page already names', async () => {
     expect(await open('/classes?atlas=/nl#!/events/1394')).toBe('/classes?atlas=/nl')
   })
@@ -132,5 +145,39 @@ describe('a link to the retired atlas', () => {
     expect(await open('/classes#!/gb/london')).toBe('/classes?atlas=/gb/london')
     expect(await open('/classes#respond')).toBe('/classes#respond')
     expect(lookups).toEqual([])
+  })
+})
+
+describe('legacyRecord', () => {
+  it.each([
+    ['#!/events/1394', { collection: 'events', legacyId: 1394 }],
+    ['#/!/events/1394', { collection: 'events', legacyId: 1394 }],
+    ['#!/events/1394/', { collection: 'events', legacyId: 1394 }],
+    ['#!/events/1394?utm_source=email', { collection: 'events', legacyId: 1394 }],
+    ['#!/countries/GB', { collection: 'regions', level: 'country', isoCode: 'GB' }],
+    ['#/!/countries/be', { collection: 'regions', level: 'country', isoCode: 'BE' }],
+    ['#!/countries/7', { collection: 'regions', level: 'country', legacyId: 7 }],
+    ['#!/regions/42', { collection: 'regions', level: 'region', legacyId: 42 }],
+    ['#!/areas/2', { collection: 'regions', level: 'city', legacyId: 2 }],
+    ['#!/venues/38', { collection: 'regions', level: 'venue', legacyId: 38 }],
+  ])('reads %j', (hash, record) => {
+    expect(legacyRecord(hash)).toEqual(record)
+  })
+
+  // A number under a place's own slugs is one of today's ids, and the old search already spelled
+  // its parameters the way today's does.
+  it.each([
+    '#!/gb/london/1204',
+    '#!/gb/london',
+    '#!/search?q=Paris&center=2.35,48.85',
+    '#!/constructor/12',
+    '#!/events/areas',
+    '#/events/1394',
+    '#!//evil.example',
+    '#!/',
+    '#respond',
+    '',
+  ])('leaves %j alone', (hash) => {
+    expect(legacyRecord(hash)).toBeUndefined()
   })
 })

@@ -119,8 +119,8 @@ host pages, and it also runs standalone in dev. Because of that:
   its encoding, including the characters it restores so a shared link stays readable. The widget
   has no opinion about the host's `#anchor`, bar its own pre-#154 links, which
   `src/lib/atlas-history.ts` moves into today's URL at boot (`LEGACY_FRAGMENT`).
-  A link to the retired `<syatlas-map>` atlas is looked up in SahajCloud before the router mounts —
-  `legacyTarget` (`src/lib/shape/routing.ts`) and `LegacyLinkBoot` (`src/Widget.tsx`).
+  Links to the retired `<syatlas-map>` atlas are `src/legacy-links.tsx`, whose header says how to
+  drop them.
   **`memory` mode is a degradation**, taken only where the document refuses `replaceState`.
   ⚠ It is NOT the same as a sandboxed iframe: a real `sandbox="allow-scripts"` frame has an
   opaque origin but still permits `replaceState` and `pushState`. A sandbox blocks

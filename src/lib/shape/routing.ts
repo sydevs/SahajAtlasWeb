@@ -12,9 +12,6 @@
 
 // This module is pure. It never touches `window`, so the whole decision is testable in the node
 // lane. `atlas-history.ts` is the part that touches `history`.
-import type { RegionLevel } from '@/types'
-
-import { isoCountryCode } from './country'
 import { WORLD_SEGMENT, safeDecode, safePath } from './path'
 import { encodeParamValue, searchWith, searchWithout } from './query'
 
@@ -89,11 +86,11 @@ export function routeFromParam(search: string | null | undefined): string | unde
 }
 
 /**
- * The route an old `#!/…` link spells, or `undefined` for any other fragment. `legacyTarget` says
- * what it means today.
+ * The route an old `#!/…` link names, or `undefined` for any other fragment.
  *
- * Only the path is decoded, as `routeFromPathname` decodes one: a route holds its query still
- * encoded, and the decode comes before the guard (`safeDecode`).
+ * Today's grammar resolves these unchanged (`resolveStack` skips a legacy `/events/` prefix), so
+ * there is no translation. Only the path is decoded, as `routeFromPathname` decodes one: a route
+ * holds its query still encoded, and the decode comes before the guard (`safeDecode`).
  */
 export function routeFromLegacyFragment(hash: string | null | undefined): string | undefined {
   if (!hash || !LEGACY_FRAGMENT.test(hash)) return undefined
@@ -106,57 +103,6 @@ export function routeFromLegacyFragment(hash: string | null | undefined): string
   // A bare `#!/` was the root the old widget wrote at boot, never a choice of the visitor's, so
   // the embed's default still applies, as it did then.
   return path && route !== '/' ? route : undefined
-}
-
-/**
- * A record as the retired atlas named it: its collection today, then the fields that find it
- * there. Each of its place levels numbered its own rows, so a place's number needs the level.
- */
-export type LegacyRecord =
-  | { collection: 'events'; legacyId: number }
-  | { collection: 'regions'; level: RegionLevel; legacyId: number }
-  | { collection: 'regions'; level: 'country'; isoCode: string }
-
-/** The retired atlas's place prefixes, as the level SahajCloud imported each one to. */
-const LEGACY_PLACES: Partial<Record<string, RegionLevel>> = {
-  countries: 'country',
-  regions: 'region',
-  areas: 'city',
-  venues: 'venue',
-}
-
-const LEGACY_RECORD = /^\/(countries|regions|areas|venues|events)\/(\w+)\/?$/
-
-/**
- * What an old link's fragment names: a `route` today's grammar reads, or a `record` of the retired
- * `<syatlas-map>` atlas, which SahajCloud has to be asked for (`getLegacyPath`).
- *
- * ⚠ The import renumbered every record, so `/events/1394` read as a route opens a different class
- * rather than none. A country's code is not its slug either: a manager may edit the slug.
- */
-export function legacyTarget(
-  hash: string | null | undefined,
-): { route?: string; record?: LegacyRecord } | undefined {
-  const route = routeFromLegacyFragment(hash)
-
-  if (!route) return undefined
-
-  const match = LEGACY_RECORD.exec(splitRoute(route).path)
-
-  if (!match) return { route }
-
-  const [, prefix, name] = match
-  const level = LEGACY_PLACES[prefix]
-  const isoCode = level === 'country' ? isoCountryCode(name) : undefined
-
-  if (isoCode) return { record: { collection: 'regions', level: 'country', isoCode } }
-  if (!/^\d+$/.test(name)) return { route }
-
-  const legacyId = Number(name)
-
-  return {
-    record: level ? { collection: 'regions', level, legacyId } : { collection: 'events', legacyId },
-  }
 }
 
 /**
@@ -176,10 +122,7 @@ export function mountDecision(input: {
   search: string | null | undefined
   /** `window.location.pathname` of the host page. Only read in path mode. */
   pathname?: string
-  /**
-   * `window.location.hash` of the host page. Only an old `#!/…` link is read from it, and never one
-   * that names a record of the retired atlas (`legacyTarget`).
-   */
+  /** `window.location.hash` of the host page. Only an old `#!/…` link is read from it. */
   hash?: string
   /**
    * The script's `base`, verbatim, checked here with {@link pageBase}. `undefined` means the
@@ -205,7 +148,7 @@ export function mountDecision(input: {
   // ⚠ An old `#!/…` link only fills a URL that names no route of its own. Since #154 the
   // widget keeps the host's fragment while it writes the route, so a fragment beside a
   // current route is the older of the two: the visitor opened the old link, then moved on.
-  const legacyRoute = legacyTarget(hash)?.route
+  const legacyRoute = routeFromLegacyFragment(hash)
 
   // A route already in the page's URL always wins. That visitor deep-linked, or
   // followed a shared link. The home view is only ever an answer to "nobody asked for

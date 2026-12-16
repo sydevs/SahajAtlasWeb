@@ -12,7 +12,6 @@ import {
   pageBase,
   pathHrefFor,
   spellingToRoute,
-  legacyTarget,
   routeFromLegacyFragment,
   routeFromParam,
   routeFromPathname,
@@ -205,52 +204,7 @@ describe('routeFromLegacyFragment', () => {
   })
 })
 
-describe('legacyTarget', () => {
-  it.each([
-    ['#!/events/1394', { collection: 'events', legacyId: 1394 }],
-    ['#/!/events/1394', { collection: 'events', legacyId: 1394 }],
-    ['#!/events/1394/', { collection: 'events', legacyId: 1394 }],
-    ['#!/events/1394?utm_source=email', { collection: 'events', legacyId: 1394 }],
-    ['#!/countries/GB', { collection: 'regions', level: 'country', isoCode: 'GB' }],
-    ['#/!/countries/be', { collection: 'regions', level: 'country', isoCode: 'BE' }],
-    ['#!/countries/44', { collection: 'regions', level: 'country', legacyId: 44 }],
-    ['#!/regions/42', { collection: 'regions', level: 'region', legacyId: 42 }],
-    ['#!/areas/2', { collection: 'regions', level: 'city', legacyId: 2 }],
-    ['#!/venues/38', { collection: 'regions', level: 'venue', legacyId: 38 }],
-  ])('reads %j as a record of the retired atlas', (hash, record) => {
-    expect(legacyTarget(hash)).toEqual({ record })
-  })
-
-  // A number under a place's own slugs is one of today's ids, and the old search already spelled
-  // its parameters the way today's does.
-  it.each([
-    '/gb/london/1204',
-    '/gb/london',
-    '/search?q=Paris&center=2.35,48.85',
-    '/constructor/12',
-    '/events/areas',
-  ])('keeps today’s route %j as it is', (route) => {
-    expect(legacyTarget(`#!${route}`)).toEqual({ route })
-  })
-
-  it('is undefined for a fragment that is not an old link', () => {
-    for (const hash of ['', '#respond', '#!/', '#/events/1394', '#!//evil.example', null]) {
-      expect(legacyTarget(hash)).toBeUndefined()
-    }
-  })
-})
-
 describe('mountDecision', () => {
-  // The old number is another class's id today, so the home view is the only safe answer left.
-  it('never boots at a retired atlas’s number', () => {
-    const hash = '#!/events/1394'
-
-    expect(mountDecision({ routing: 'query', search: '', hash, home: '/gb' }).path).toBe('/gb')
-    expect(
-      mountDecision({ routing: 'path', search: '', pathname: '/map', base: '/map', hash }).path,
-    ).toBe('/')
-  })
-
   it('takes the route already in the page’s URL over the home view', () => {
     expect(mountDecision({ routing: 'query', search: '?atlas=/nl', home: '/gb' })).toMatchObject({
       mode: 'query',
