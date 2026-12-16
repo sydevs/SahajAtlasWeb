@@ -36,6 +36,8 @@ export type MapController = {
    * or an online class's city as an online class's marker — and flies to it (#147).
    */
   framePlace: (point: MapPoint) => void
+  /** This moves the place `framePlace` selected, as the visitor drags its pin. The camera stays. */
+  movePlace: (point: MapPoint) => void
   /** This frames the search view. It fits a bbox, moves to a geocoded center, or resets. */
   frameSearch: (opts: {
     bbox?: [number, number, number, number]
@@ -56,6 +58,7 @@ const NOOP: MapController = {
   frameEvent: () => {},
   highlightEvent: () => {},
   framePlace: () => {},
+  movePlace: () => {},
   frameSearch: () => {},
   restore: () => {},
   reset: () => {},

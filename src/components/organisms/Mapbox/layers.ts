@@ -1,13 +1,7 @@
 import type { CircleLayerSpecification, ExpressionSpecification } from 'mapbox-gl'
 import type { LayerProps } from 'react-map-gl/mapbox'
 
-import {
-  AREA_MARKER_IDS,
-  MARKER_IDS,
-  markerColors,
-  PIN_SIZE,
-  SELECTED_AREA_MARKER_IDS,
-} from './markers'
+import { MARKER_HIGHLIGHT, MARKER_IDS, markerColors } from './markers'
 
 import {
   buildScale,
@@ -41,12 +35,12 @@ export type SymbolLayerProps = Extract<LayerProps, { type: 'symbol' }>
  */
 export const LAYER_IDS = {
   cluster: 'clusters',
-  unclusteredPoint: 'unclustered-point',
-  selectedPoint: 'selected-point',
+  pin: 'pin',
+  selectedPin: 'selected-pin',
   selectedArea: 'selected-area',
-  hoveredPoint: 'hovered-point',
+  hoveredPin: 'hovered-pin',
   hoveredArea: 'hovered-area',
-  vagueArea: 'vague-area',
+  approximateArea: 'approximate-area',
   bounds: 'selected-bounds',
   onlineArea: 'online-area',
   selectedRing: 'selected-ring',
@@ -57,8 +51,8 @@ export const LAYER_IDS = {
 // The hover highlights are deliberately absent — they stay purely visual.
 export const INTERACTIVE_LAYER_IDS = [
   LAYER_IDS.cluster,
-  LAYER_IDS.unclusteredPoint,
-  LAYER_IDS.vagueArea,
+  LAYER_IDS.pin,
+  LAYER_IDS.approximateArea,
   LAYER_IDS.onlineArea,
 ]
 
@@ -85,36 +79,34 @@ export const clusterLayer = (palette: PaletteRoles): Props => ({
     'text-size': 12,
   },
   paint: {
-    'text-color': readableOn(markerColors(palette)[MARKER_IDS.cluster].fill),
+    'text-color': readableOn(markerColors(palette).primary.bubble.fill),
   },
 })
 
-// No `icon-size`: the pin art is rasterised at the size it shows (`markers.ts`).
-const pinLayout = {
-  'icon-anchor': 'bottom',
-  'icon-ignore-placement': true,
-  'icon-image': MARKER_IDS.point,
-} as const
-
 const unclustered = ['!', ['has', 'point_count']]
-const isVague = ['==', ['get', 'vague'], true]
+const isApproximate = ['==', ['get', 'approximate'], true]
 // A place's online classes (`onlinePlaces`): never a pin, as they have no venue.
 const isOnlineClass = ['==', ['get', 'online'], true]
 
-export const unclusteredPointLayer: Props = {
-  id: LAYER_IDS.unclusteredPoint,
+export const pinLayer: Props = {
+  id: LAYER_IDS.pin,
   type: 'symbol',
   source: 'events',
-  filter: ['all', unclustered, ['!', isVague], ['!', isOnlineClass]],
-  layout: pinLayout,
+  filter: ['all', unclustered, ['!', isApproximate], ['!', isOnlineClass]],
+  // No `icon-size`: the pin art is rasterised at the size it shows (`markers.ts`).
+  layout: {
+    'icon-anchor': 'bottom',
+    'icon-ignore-placement': true,
+    'icon-image': MARKER_IDS.pin,
+  },
 }
 
 /** How far around its stored point a listing with no real place might be (#15). */
-export const VAGUE_RADIUS_KM = 3
+export const APPROXIMATE_RADIUS_KM = 3
 
 /**
  * A selected listing with no point of its own draws its area as a soft circle of
- * `VAGUE_RADIUS_KM`, to scale (`selectedRingLayer`), and never unselected: one is a marker until
+ * `APPROXIMATE_RADIUS_KM`, to scale (`selectedRingLayer`), and never unselected: one is a marker until
  * the visitor picks it (owner, 2026-12-03). The radius doubles with each zoom, which `exponential`
  * 2 interpolates exactly, and widens by `1 / cos(latitude)` as Mercator does — `cosLat` rides on
  * the selection's feature, since an expression cannot read a point's latitude.
@@ -122,7 +114,7 @@ export const VAGUE_RADIUS_KM = 3
 // The ring's edge is its own colour, partly see-through, so it reads as the area's limit and not
 // as a second outline beside the pins' black or white one.
 const ringPaint = (color: string, opacity: number): CircleLayerSpecification['paint'] => {
-  const atEquator = (zoom: number) => ringRadiusPx(VAGUE_RADIUS_KM, zoom, 0)
+  const atEquator = (zoom: number) => ringRadiusPx(APPROXIMATE_RADIUS_KM, zoom, 0)
 
   return {
     'circle-radius': [
@@ -158,14 +150,14 @@ const areaLayout = {
  * centre and not the venue; what stops that reading as a doorstep is the panel, which shows only
  * the town and offers no directions.
  */
-export const vagueAreaLayer: SymbolLayerProps = {
-  id: LAYER_IDS.vagueArea,
+export const approximateAreaLayer: SymbolLayerProps = {
+  id: LAYER_IDS.approximateArea,
   type: 'symbol',
   source: 'events',
-  filter: ['all', unclustered, isVague],
+  filter: ['all', unclustered, isApproximate],
   layout: {
     ...areaLayout,
-    'icon-image': AREA_MARKER_IDS.inactive,
+    'icon-image': MARKER_IDS.approximateArea,
   },
 }
 
@@ -192,20 +184,20 @@ export const onlineAreaLayer: SymbolLayerProps = {
   filter: ['all', unclustered, isOnlineClass],
   layout: {
     ...areaLayout,
-    'icon-image': AREA_MARKER_IDS.online,
+    'icon-image': MARKER_IDS.onlineArea,
     // The art at 0.8 (`markers.ts`), a pixel clear of the tip.
     'icon-offset': stepAsideFromPin(16),
   },
 }
 
-export const selectedPointLayer: SymbolLayerProps = {
-  id: LAYER_IDS.selectedPoint,
+export const selectedPinLayer: SymbolLayerProps = {
+  id: LAYER_IDS.selectedPin,
   type: 'symbol',
   source: 'selection',
   layout: {
     'icon-anchor': 'bottom',
     'icon-ignore-placement': true,
-    'icon-image': MARKER_IDS.pointSelected,
+    'icon-image': MARKER_IDS.selectedPin,
   },
 }
 
@@ -214,10 +206,10 @@ const selectedAreaImage: ExpressionSpecification = [
   'match',
   ['get', 'kind'],
   'online',
-  SELECTED_AREA_MARKER_IDS.online,
-  'inactive',
-  SELECTED_AREA_MARKER_IDS.inactive,
-  MARKER_IDS.clusterSelected,
+  MARKER_IDS.selectedOnlineArea,
+  'approximate',
+  MARKER_IDS.selectedApproximateArea,
+  MARKER_IDS.selectedCluster,
 ]
 
 export const selectedAreaLayer: SymbolLayerProps = {
@@ -225,7 +217,7 @@ export const selectedAreaLayer: SymbolLayerProps = {
   type: 'symbol',
   source: 'selection',
   layout: {
-    'icon-size': 1.25,
+    'icon-size': MARKER_HIGHLIGHT.bubble.selected.scale,
     'icon-ignore-placement': true,
     'icon-image': selectedAreaImage,
     'icon-offset': stepAsideFromPin(19),
@@ -242,7 +234,7 @@ export const selectedRingLayer = (palette: PaletteRoles): Props => ({
   id: LAYER_IDS.selectedRing,
   type: 'circle',
   source: 'selection-ring',
-  paint: ringPaint(markerColors(palette)[MARKER_IDS.pointSelected].fill, 0.2),
+  paint: ringPaint(markerColors(palette).contrast.pin.fill, 0.2),
 })
 
 // This is the card-hover highlight (issue #44). It reuses the selected
@@ -253,19 +245,18 @@ export const selectedRingLayer = (palette: PaletteRoles): Props => ({
 // It is fed by the `hover` source, not `selection`, and it
 // is never added to `interactiveLayerIds`, so the highlight stays purely
 // visual.
-export const hoveredPointLayer: SymbolLayerProps = {
-  id: LAYER_IDS.hoveredPoint,
+export const hoveredPinLayer: SymbolLayerProps = {
+  id: LAYER_IDS.hoveredPin,
   type: 'symbol',
   source: 'hover',
   layout: {
     'icon-anchor': 'bottom',
-    // The art's full 34px width: the hovered pin pops above the others.
-    'icon-size': 1 / PIN_SIZE,
+    'icon-size': MARKER_HIGHLIGHT.pin.hovered.scale,
     'icon-ignore-placement': true,
-    'icon-image': MARKER_IDS.pointSelected,
+    'icon-image': MARKER_IDS.selectedPin,
   },
   paint: {
-    'icon-opacity': 0.9,
+    'icon-opacity': MARKER_HIGHLIGHT.pin.hovered.opacity,
   },
 }
 
@@ -274,13 +265,13 @@ export const hoveredAreaLayer: SymbolLayerProps = {
   type: 'symbol',
   source: 'hover',
   layout: {
-    'icon-size': 1.4,
+    'icon-size': MARKER_HIGHLIGHT.bubble.hovered.scale,
     'icon-ignore-placement': true,
     'icon-image': selectedAreaImage,
     'icon-offset': stepAsideFromPin(19),
   },
   paint: {
-    'icon-opacity': 0.7,
+    'icon-opacity': MARKER_HIGHLIGHT.bubble.hovered.opacity,
   },
 }
 

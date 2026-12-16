@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "Progres",
-    "last_date": "Ultimul curs"
+    "last_date": "Ultimul curs",
+    "move_pin": "Marcajul locului. Mută-l cu săgețile.",
+    "pin_moved": "Marcaj mutat la %{latitude}, %{longitude}."
   }
 }

@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "پیشرفت",
-    "last_date": "آخرین کلاس"
+    "last_date": "آخرین کلاس",
+    "move_pin": "نشانگر محل. با کلیدهای جهت‌نما آن را جابه‌جا کنید.",
+    "pin_moved": "نشانگر به %{latitude}، %{longitude} منتقل شد."
   }
 }

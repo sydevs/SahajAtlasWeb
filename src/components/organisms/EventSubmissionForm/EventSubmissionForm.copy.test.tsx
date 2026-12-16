@@ -1,9 +1,10 @@
 import type { ListingDraft, ListingStep } from '@/lib/event-submission'
+import type { ReactNode } from 'react'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { EventSubmissionForm } from './EventSubmissionForm'
 
@@ -21,7 +22,13 @@ vi.mock('react-i18next', () => ({
 }))
 vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
 vi.mock('@mapbox/search-js-react', () => ({ Geocoder: () => null }))
-vi.mock('react-map-gl/mapbox', () => ({ useMap: () => ({}) }))
+// The pin's own map, stood in so the step can be rendered with a token: `PinMap`'s behaviour is
+// `PinMap.test.tsx`'s, and what this file asks is whether the step draws one at all.
+vi.mock('react-map-gl/mapbox', () => ({
+  default: ({ children }: { children: ReactNode }) => <div data-pin-map>{children}</div>,
+  Marker: ({ children }: { children: ReactNode }) => <>{children}</>,
+  useMap: () => ({}),
+}))
 
 const ZONE = 'Europe/London'
 const draft: ListingDraft = {
@@ -92,5 +99,29 @@ describe('a correction to a class not held in the sender’s language', () => {
     const where = render('where', 'de')
 
     for (const field of PLACE_FIELDS) expect(where).toContain(`"${field}"`)
+  })
+})
+
+// A tokenless build draws no pin, so the step must not promise one: the help line under the
+// address is the pin's only where the map beneath it is really there. The playground's stories
+// and the accessibility gate both build without a token.
+describe('the help line under a picked address', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('promises the pin only where there is a token to draw it with', () => {
+    vi.stubEnv('VITE_MAPBOX_ACCESSTOKEN', '')
+
+    const tokenless = render('where', null)
+
+    expect(tokenless).toContain('submit.where.address_help')
+    expect(tokenless).not.toContain('submit.where.pin_help')
+    expect(tokenless).not.toContain('data-pin-map')
+
+    vi.stubEnv('VITE_MAPBOX_ACCESSTOKEN', 'pk.test')
+
+    const drawn = render('where', null)
+
+    expect(drawn).toContain('submit.where.pin_help')
+    expect(drawn).toContain('data-pin-map')
   })
 })

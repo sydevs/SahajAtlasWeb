@@ -27,6 +27,7 @@ const controller = (): MapController => ({
   frameEvent: vi.fn(),
   highlightEvent: vi.fn(),
   framePlace: vi.fn(),
+  movePlace: vi.fn(),
   frameSearch: vi.fn(),
   restore: vi.fn(),
   reset: vi.fn(),
@@ -123,6 +124,27 @@ describe('usePickedPlaceOnMap', () => {
     expect(map.restore).toHaveBeenCalledWith(expect.objectContaining({ zoom: 6, latitude: 51.5 }))
     unmount()
     expect(map.restore).toHaveBeenCalledTimes(1)
+  })
+
+  // The visitor's own pin writes these coordinates (#634), and `framePlace` flies to EVENT_ZOOM,
+  // so framing on them would pull this map back and rezoom it on every nudge.
+  it('moves the highlighted pin with the visitor’s own, and does not fly again', () => {
+    const map = controller()
+    const { render, unmount } = mount()
+    const draft = emptyDraft('Europe/London')
+
+    render(map, { ...draft, address: place(51.52, -0.12) })
+    render(map, { ...draft, address: place(51.521, -0.1201) })
+
+    expect(map.framePlace).toHaveBeenCalledTimes(1)
+    expect(map.framePlace).toHaveBeenCalledWith({ latitude: 51.52, longitude: -0.12 })
+    expect(map.movePlace).toHaveBeenCalledExactlyOnceWith({ latitude: 51.521, longitude: -0.1201 })
+
+    // A different address still frames: the pick is what the camera follows.
+    render(map, { ...draft, address: { ...place(48.85, 2.35), label: 'Somewhere else' } })
+    expect(map.framePlace).toHaveBeenLastCalledWith({ latitude: 48.85, longitude: 2.35 })
+
+    unmount()
   })
 
   it('does not fly again when only the controller changes, as a sheet drag makes it', () => {

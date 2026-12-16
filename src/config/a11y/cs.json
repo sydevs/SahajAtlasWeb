@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "Průběh",
-    "last_date": "Poslední lekce"
+    "last_date": "Poslední lekce",
+    "move_pin": "Značka místa. Posuňte ji šipkami.",
+    "pin_moved": "Značka přesunuta na %{latitude}, %{longitude}."
   }
 }

@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "Fortschritt",
-    "last_date": "Letzter Kurs"
+    "last_date": "Letzter Kurs",
+    "move_pin": "Markierung des Veranstaltungsorts. Mit den Pfeiltasten verschieben.",
+    "pin_moved": "Markierung verschoben auf %{latitude}, %{longitude}."
   }
 }

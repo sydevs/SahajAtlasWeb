@@ -4,7 +4,6 @@ import type {
   GeocodingFeature,
   GeocodingFeatureContextComponent,
   GeocodingResponse,
-  SearchBoxSuggestion,
 } from '@mapbox/search-js-core'
 import type { BBox } from 'geojson'
 
@@ -154,13 +153,10 @@ export const geocodeRegionIds = (feature: GeocodingFeature): string[] => {
  * Geocoding v6 knows no landmarks at all — measured 2026-12-02, `types=address` answers `[]` for
  * "Vancouver Central Library" and `types=poi` is refused as an unknown type — so the names a
  * visitor knows a venue by can only come from the Search Box API. A pick re-asks Geocoding for a
- * storable street address, and this feature is dropped (`docs/rules/mapbox.md`) — bar its point,
- * which `buildingPoint` fetches by its id.
+ * storable street address, and this feature is dropped whole (`docs/rules/mapbox.md`).
  */
 export type BuildingFeature = GeocodingFeature & {
   syBuilding: true
-  /** Search Box's own id, which `buildingPoint` retrieves the building's point by. */
-  syRetrieve?: string
   /** Where it stands, for checking a street answer against: never stored. */
   syStreet?: { street: string; town: string }
 }
@@ -200,15 +196,12 @@ const BUILDING_LIMIT = 3
 const BUILDING_BUDGET_MS = 1500
 
 /**
- * The feature the list draws. `full_address` is both what the geocoder writes into the input on a
- * pick and the text the storable lookup is run on. The building's own id rides outside
- * `properties`, so nothing reading a feature's properties can take it for a stored id.
- *
- * The cast is the vendor type's price: `GeocodingFeature` declares a dozen properties the API
- * fills and a suggestion of ours has no honest value for, and only the three below are ever read.
+ * The feature the list draws: `full_address` is what the geocoder writes into the input on a pick
+ * and the text the storable lookup is run on. Nothing else of the Search Box answer survives, its
+ * id included, so nothing downstream can take one for a stored id. The cast is the vendor type's
+ * price — `GeocodingFeature` declares a dozen properties only the three below ever fill.
  */
 const buildingFeature = (suggestion: {
-  mapbox_id?: string
   name: string
   place_formatted: string
   full_address: string
@@ -217,7 +210,6 @@ const buildingFeature = (suggestion: {
 }): BuildingFeature =>
   ({
     syBuilding: true,
-    ...(suggestion.mapbox_id ? { syRetrieve: suggestion.mapbox_id } : {}),
     ...(suggestion.address && suggestion.context?.place?.name
       ? { syStreet: { street: suggestion.address, town: suggestion.context.place.name } }
       : {}),
@@ -284,59 +276,6 @@ const withinBudget = async <T>(work: () => Promise<T>, fallback: T): Promise<T> 
     clearTimeout(timer)
   }
 }
-
-/**
- * Where a picked building actually stands, from Search Box's retrieve, or `null`.
- *
- * Geocoding places a building only as well as its street address does: Croydon Town Hall, which
- * Mapbox gives no house number, landed 75m off on Katharine Street's own point, and the nearest
- * numbered address was 72m off. Search Box has the building itself.
- *
- * ⚠ **Storing this point goes against Mapbox's terms**, which allow storing nothing a Search Box
- * request answered. The owner chose it knowingly (#601) for a pin on the building rather than
- * near it. shortcut: Search Box coordinates are stored for a picked building; replace them with a
- * storable source before Mapbox audits or questions the account — #634 holds the
- * options.
- *
- * In the visitor's session, so the suggest-and-retrieve bills as the one session it is. Never
- * rejects and never outlasts `BUILDING_BUDGET_MS`: without it the pick keeps Geocoding's point.
- */
-export const buildingPoint = async (
-  feature: BuildingFeature,
-  sessionToken: string,
-): Promise<[number, number] | null> => {
-  const accessToken = import.meta.env.VITE_MAPBOX_ACCESSTOKEN
-  const id = feature.syRetrieve
-
-  if (!accessToken || !id) return null
-
-  return withinBudget(async () => {
-    const { SearchBoxCore } = await import('@mapbox/search-js-core')
-    // `retrieve` reads the suggestion's id alone.
-    const { features } = await new SearchBoxCore({ accessToken }).retrieve(
-      { mapbox_id: id } as SearchBoxSuggestion,
-      { sessionToken },
-    )
-    const [longitude, latitude] = features?.[0]?.geometry?.coordinates ?? []
-
-    return Number.isFinite(longitude) && Number.isFinite(latitude)
-      ? ([longitude, latitude] as [number, number])
-      : null
-  }, null)
-}
-
-/** A Geocoding answer moved to `point`, keeping every id and every line of its address. */
-export const atPoint = (
-  feature: GeocodingFeature,
-  [longitude, latitude]: [number, number],
-): GeocodingFeature => ({
-  ...feature,
-  geometry: { ...feature.geometry, coordinates: [longitude, latitude] },
-  properties: {
-    ...feature.properties,
-    coordinates: { ...feature.properties?.coordinates, longitude, latitude },
-  },
-})
 
 /**
  * The storable street address a picked building stands at, or `null` where Geocoding knows none.

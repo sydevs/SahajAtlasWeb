@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "Progresso",
-    "last_date": "Última aula"
+    "last_date": "Última aula",
+    "move_pin": "Marcador do local. Mova-o com as setas.",
+    "pin_moved": "Marcador movido para %{latitude}, %{longitude}."
   }
 }

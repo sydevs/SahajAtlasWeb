@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "Postęp",
-    "last_date": "Ostatnie zajęcia"
+    "last_date": "Ostatnie zajęcia",
+    "move_pin": "Znacznik miejsca. Przesuń go strzałkami.",
+    "pin_moved": "Znacznik przesunięty na %{latitude}, %{longitude}."
   }
 }

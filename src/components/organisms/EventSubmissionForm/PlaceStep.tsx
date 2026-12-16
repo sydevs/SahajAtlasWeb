@@ -20,6 +20,7 @@ import { RadioGroup } from '@/components/atoms/RadioGroup'
 import { EventFacts } from '@/components/molecules/EventFacts'
 import { FormField } from '@/components/molecules/FormField'
 import { MapSearch, type MapSearchProps } from '@/components/organisms/Mapbox/MapSearch'
+import { PinMap } from '@/components/organisms/Mapbox/PinMap'
 import { useBuildingSearch } from '@/hooks/use-building-search'
 import { useEventDisplay } from '@/hooks/use-event-display'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
@@ -56,6 +57,19 @@ export function PlaceStep({
   // An online line names its host city whatever is picked, so it waits for the pick, as an
   // address does.
   const placed = draftPlace(draft)
+  // Where the picked address stands, for the pin — and the one answer to "is a pin shown", which
+  // the help line below reads too. An address with no card to sit under, one Geocoding did not
+  // place, or a build with no Mapbox token for `PinMap` to draw with, keeps the field as it was.
+  const address = draft.address
+  const pinned =
+    import.meta.env.VITE_MAPBOX_ACCESSTOKEN &&
+    address?.label &&
+    address.latitude != null &&
+    address.longitude != null
+      ? { latitude: address.latitude, longitude: address.longitude }
+      : undefined
+  // Once an address is picked the search is gone, and the pin under it is what the line explains.
+  const addressHelp = t(pinned ? 'submit.where.pin_help' : 'submit.where.address_help')
 
   return (
     <div className="flex flex-col gap-5">
@@ -89,22 +103,30 @@ export function PlaceStep({
           <FormField
             as="fieldset"
             error={errors.address && t('submit.errors.address_required')}
-            help={t('submit.where.address_help')}
+            help={addressHelp}
             label={t('submit.where.venue_address_label')}
             name="submit-address"
           >
             {(control) => (
-              <PlaceField
-                key="address"
-                buildings
-                isInvalid={control.isInvalid}
-                label={t('submit.where.address_placeholder')}
-                picked={draft.address?.label}
-                proximity={proximity}
-                types="address"
-                onClear={() => onChange({ address: null })}
-                onSelect={onPick('address')}
-              />
+              <div className="flex flex-col gap-2">
+                <PlaceField
+                  key="address"
+                  buildings
+                  isInvalid={control.isInvalid}
+                  label={t('submit.where.address_placeholder')}
+                  picked={address?.label}
+                  proximity={proximity}
+                  types="address"
+                  onClear={() => onChange({ address: null })}
+                  onSelect={onPick('address')}
+                />
+                {pinned && address && (
+                  <PinMap
+                    point={pinned}
+                    onMove={(point) => onChange({ address: { ...address, ...point } })}
+                  />
+                )}
+              </div>
             )}
           </FormField>
           <DraftField

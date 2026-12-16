@@ -4,8 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
   type GeocodeScope,
-  atPoint,
-  buildingPoint,
   buildingStreetAddress,
   buildingSuggestions,
   isBuildingFeature,
@@ -40,8 +38,10 @@ export function useBuildingSearch({ proximity, onSelect }: BuildingSearchOptions
   // own lookup takes them too, so the address stored is worded and scoped like the row it came
   // from — the field resolves this scope and nothing else can.
   const scope = useRef<GeocodeScope>({})
-  // Search Box bills per session, so one token covers every keystroke from the first search to
-  // the pick that ends it. Minted on that first search, so a visitor who never types opens none.
+  // Search Box bills per session, so one token covers every keystroke this field ever sends.
+  // Minted on the first search, so a visitor who never types opens none. ⚠ Nothing CLOSES a
+  // session here — a retrieve would, and the pick makes none (#634) — so dropping the token after
+  // a pick would only bill a second session for a visitor who changes their mind and searches on.
   const session = useRef<string | undefined>(undefined)
   // Which lookup is the live one. A pick that has been superseded — by a second building, by an
   // ordinary address, or by the field going away — must not answer for the one that replaced it.
@@ -85,21 +85,14 @@ export function useBuildingSearch({ proximity, onSelect }: BuildingSearchOptions
 
     if (!isBuildingFeature(feature)) return onSelect(feature)
 
-    // The pick's retrieve closes the billable session; the next search opens a new one.
-    const token = session.current
-
-    session.current = undefined
     setNoStreetAddress(null)
 
-    // The address is Geocoding's, and the point the building's own (`buildingPoint`).
-    void Promise.all([
-      buildingStreetAddress(feature, scope.current),
-      token ? buildingPoint(feature, token) : null,
-    ]).then(([address, point]) => {
+    // Nothing of the suggestion is carried: the address, its ids and its point are Geocoding's.
+    void buildingStreetAddress(feature, scope.current).then((address) => {
       if (ticket !== pick.current) return
       if (!address) return setNoStreetAddress(feature.properties?.name ?? '')
 
-      onSelect(point ? atPoint(address, point) : address, feature.properties?.name || undefined)
+      onSelect(address, feature.properties?.name || undefined)
     })
   }
 

@@ -80,9 +80,17 @@ test.describe('on a phone', () => {
   })
 })
 
-// `docs/embedding.md` promises a `map=false` host ONE Mapbox request — the add-a-class flow's address
-// search, and only once a visitor types in it. Nothing but a browser holds either half: the
-// geocoder is a custom element the views mount whatever `hasMap` says.
+/**
+ * Every Mapbox origin `docs/embedding.md`'s CSP table allows a map-less embed, so a hostname
+ * outside it is a row no host was ever told to write. ⚠ The second one is the map's telemetry,
+ * which arrives too late for a scenario that stops at the pick — assert it only where one runs on.
+ */
+const MAPLESS_ORIGINS = ['api.mapbox.com', 'events.mapbox.com']
+
+// That table promises a `map=false` host no Mapbox request at all until a visitor opens the
+// add-a-class flow — then the address search, and a map for the venue's pin once an address is
+// picked. Nothing but a browser holds any of it: the geocoder is a custom element the views mount
+// whatever `hasMap` says, and the pin's map is a real one.
 test.describe('on a map-less embed', () => {
   test('asks Mapbox nothing until a visitor types an address', async ({ page }) => {
     const mapbox: string[] = []
@@ -178,11 +186,100 @@ test.describe('on a map-less embed', () => {
 
     expect(sessions.length).toBeGreaterThan(0)
     expect([...new Set(sessions)]).toHaveLength(1)
-    // The pick retrieves the building's own point in that same session (owner decision, #601).
+    // ⚠ Mapbox allows storing nothing a Search Box request answered, so the pick retrieves
+    // nothing and the stored point is Geocoding's until the visitor moves the pin (#634).
+    expect(mapbox.filter((url) => new URL(url).pathname.includes('/retrieve/'))).toEqual([])
+    // What this guards is a THIRD origin arriving unannounced; the pick's own map reaches the
+    // second only later, which the scenario below holds.
     expect(
-      mapbox.filter((url) => new URL(url).pathname.startsWith('/search/searchbox/v1/retrieve/')),
-    ).toHaveLength(1)
-    // The suggestions add no origin a host would have to allow.
-    expect([...new Set(mapbox.map((url) => new URL(url).hostname))]).toEqual(['api.mapbox.com'])
+      [...new Set(mapbox.map((url) => new URL(url).hostname))].filter(
+        (host) => !MAPLESS_ORIGINS.includes(host),
+      ),
+    ).toEqual([])
+  })
+
+  // The pin under the picked address (#634): the point the visitor places is the one stored, and
+  // it is placeable without a pointer. Only a browser holds any of it — a real map, a real drag
+  // target, and the arrow keys reaching the pin rather than scrolling the panel.
+  test('places the pin by keyboard, and submits the point it was moved to', async ({ page }) => {
+    const mapbox: string[] = []
+
+    page.on('request', (request) => {
+      if (new URL(request.url()).hostname.endsWith('.mapbox.com')) mapbox.push(request.url())
+    })
+    await page.goto(hostPage('sidebar-mapless.html', '/add'))
+
+    const atlas = widget(page)
+
+    await atlas.getByPlaceholder(en.submit.where.address_placeholder).fill('Balham Library')
+    await expect(atlas.getByRole('option', { name: /Balham Library/ })).toBeVisible()
+    await atlas.getByPlaceholder(en.submit.where.address_placeholder).press('ArrowDown')
+    await atlas.getByPlaceholder(en.submit.where.address_placeholder).press('Enter')
+
+    const pin = atlas.getByRole('button', { name: a11y.submit.move_pin, exact: true })
+
+    // The map under the picked card, drawn for real: the pin is on a canvas, not a picture of one.
+    await expect(pin).toBeVisible()
+    await expect(atlas.locator('canvas.mapboxgl-canvas')).toBeVisible()
+    await expect(atlas.getByText(en.submit.where.pin_help)).toBeVisible()
+
+    await pin.focus()
+    for (let press = 0; press < 5; press += 1) await pin.press('ArrowUp')
+
+    const spoken = atlas.locator('[role="status"]', { hasText: 'Pin moved' })
+
+    await expect(spoken).toBeVisible()
+
+    const [latitude, longitude] = ((await spoken.textContent()) ?? '')
+      .match(/-?\d+\.\d+/g)!
+      .map(Number)
+
+    // North of where Geocoding placed the address, which is where the pin started.
+    expect(longitude).toBeCloseTo(-0.1521, 4)
+    expect(latitude).toBeGreaterThan(51.4448)
+
+    // The shortest schedule the flow accepts: one class, on a date it cannot read as past.
+    const continueOn = atlas.getByRole('button', { name: en.submit.chrome.continue, exact: true })
+
+    await continueOn.click()
+    await atlas.getByRole('radio', { name: new RegExp(en.submit.when.once) }).click()
+    await atlas
+      .getByLabel(en.submit.when.date, { exact: true })
+      .fill(`${new Date().getUTCFullYear() + 1}-06-15`)
+    await atlas.getByLabel(en.submit.when.start_time, { exact: true }).fill('19:00')
+    await continueOn.click()
+    await continueOn.click()
+    await expect(atlas.getByText(en.submit.review.title, { exact: true })).toBeVisible()
+    await atlas.getByLabel(en.submit.review.sender_email_label).fill('ada@example.org')
+
+    const send = atlas.getByRole('button', { name: en.submit.review.send, exact: true })
+
+    await expect(send).toBeEnabled()
+
+    const sent = page.waitForRequest(
+      (request) => request.method() === 'POST' && request.url().includes('/user-submissions'),
+    )
+
+    await send.click()
+
+    const address = (await sent).postDataJSON().proposed.address
+
+    // The point is the visitor's, to the metre the readback spoke; the address text and every id
+    // are Geocoding's, untouched.
+    expect(address.latitude).toBeCloseTo(latitude, 4)
+    expect(address.longitude).toBeCloseTo(longitude, 4)
+    expect(address).toMatchObject({
+      street: '16 Ramsden Road',
+      city: 'London',
+      postCode: 'SW12 9BS',
+      mapboxId: 'dXJuOm1ieGFkcjo5OTk5',
+    })
+
+    // Drawing this map is what added the second origin to a map-less host's CSP table, so the
+    // telemetry is part of the contract rather than an accident of the library.
+    const hosts = [...new Set(mapbox.map((url) => new URL(url).hostname))]
+
+    expect(hosts.filter((host) => !MAPLESS_ORIGINS.includes(host))).toEqual([])
+    expect(hosts).toContain('events.mapbox.com')
   })
 })
