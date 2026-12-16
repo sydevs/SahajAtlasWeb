@@ -74,13 +74,13 @@ describe('SearchFilters — the questions this scope can answer', () => {
   const withFacets = (filters = DEFAULT_FILTERS) =>
     renderToStaticMarkup(<SearchFilters facets={facets} value={filters} onChange={() => {}} />)
 
-  it('asks no question that cannot narrow the results, but still names the language', () => {
+  it('asks no question that cannot narrow the results, the one language here included', () => {
     const html = withFacets()
 
     expect(html).not.toContain('filters.format.label')
     expect(html).not.toContain('filters.time.label')
     expect(html).toContain('filters.days.label')
-    expect(html).toMatch(/cs<\/span><span[^>]*>3<\/span>/)
+    expect(html).not.toContain('filters.language.label')
   })
 
   it('keeps an answered question, and disables an option that leaves nothing unless chosen', () => {
@@ -98,6 +98,7 @@ describe('SearchFilters — the questions this scope can answer', () => {
   it('keeps a chosen language this place lacks, so it can still be undone', () => {
     const html = withFacets({ ...DEFAULT_FILTERS, languages: ['fr'] })
 
+    expect(html).toContain('filters.language.label')
     expect(html).toMatch(/fr<\/span><span[^>]*>0<\/span>/)
     expect(disabledOption(html, '<span class="truncate">fr')).toBe(false)
   })

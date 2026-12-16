@@ -614,8 +614,8 @@ export function TimeFilter({ value, patch, facets, compact = false }: FilterBloc
 }
 
 /**
- * The languages classes here are held in. Shown wherever they have one, even only one, since it
- * then says which. `menu` is the checkbox list alone, for a menu already named Language;
+ * The languages classes here are held in. Absent where they share one, unless it is answered
+ * (`shownGroups`). `menu` is the checkbox list alone, for a menu already named Class language;
  * `compact` keeps the form's field always a dropdown.
  */
 export function LanguageFilter({

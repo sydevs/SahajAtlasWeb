@@ -39,7 +39,7 @@ const Row = ({ variant, children }: { variant?: string; children: ReactNode }) =
 
 /**
  * FilterMenus — the filters on a computer: Online, pressed to show only online classes, then When
- * and Language, each opening a small menu with the same questions and live counts as the phone's
+ * and Class language, each opening a small menu with the same questions and live counts as the phone's
  * filters. Where is the place search's question, so no button asks it, except to take back a place
  * the results were narrowed to. They read and write the URL, and every tap applies at once. The row
  * is right-aligned, and Clear (an ×, named "Clear filters") leads it once anything is chosen, so
@@ -108,6 +108,16 @@ export const Default: Story = () => {
         <div className="flex flex-col gap-4">
           <Example path="/search" />
           <Example path="/gb" />
+        </div>
+      </StorySection>
+
+      <StorySection
+        description="Where every class is held in one language, Class language is left out. One chosen before arriving keeps it, so it can be undone."
+        title="A country with one language"
+      >
+        <div className="flex flex-col gap-4">
+          <Example path="/search?region=ie" />
+          <Example path="/search?region=ie&langs=fr" />
         </div>
       </StorySection>
 

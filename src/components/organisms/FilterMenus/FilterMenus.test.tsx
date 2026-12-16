@@ -8,11 +8,14 @@ import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 
 // Node-only SSR assertions (see `docs/testing.md`). Every menu is a closed portal here, so only the
 // row and its buttons render, which is what these cases are about. The URL (through the filter
-// editor and the search params), copy and the scope are mocked at the boundary; with no scope,
-// the Language button has nothing to offer.
+// editor and the search params), copy and the scope are mocked at the boundary; the
+// default scope names no language, so the Class language button has nothing to offer.
 
 // One online and one in-person class: a scope the online-or-in-person question can narrow.
-const MIXED = [{ eventType: 'online' }, { eventType: 'offline' }]
+const MIXED = [
+  { eventType: 'online', languages: [] },
+  { eventType: 'offline', languages: [] },
+]
 
 const state = vi.hoisted(() => ({
   filters: {} as EventFilters,
@@ -139,7 +142,7 @@ describe('FilterMenus — Online', () => {
   })
 
   it('is left out where every class here is in person', () => {
-    const shown = buttons(render({}, { scope: [{ eventType: 'offline' }] }))
+    const shown = buttons(render({}, { scope: [{ eventType: 'offline', languages: [] }] }))
 
     expect(shown.map((button) => button.replace(/<[^>]+>/g, ''))).toEqual(['filters.when.label'])
   })
@@ -178,6 +181,24 @@ describe('FilterMenus — Online', () => {
     expect(clear).toContain('aria-label="filters.chrome.clear"')
     expect(online).toContain('aria-pressed="false"')
     expect(filled(online)).toBe(false)
+  })
+})
+
+describe('FilterMenus — Class language', () => {
+  const speaking = (...languages: string[]) => ({
+    scope: languages.map((code) => ({ eventType: 'offline', languages: [code] })),
+  })
+
+  it('shows only where the classes are held in more than one language', () => {
+    expect(render({}, speaking('en', 'fr'))).toContain('filters.language.label')
+    expect(render({}, speaking('en', 'en'))).not.toContain('filters.language.label')
+  })
+
+  it('stays while answered, so a choice made elsewhere can be undone', () => {
+    const shown = buttons(render({ languages: ['fr'] }, speaking('en', 'en')))
+
+    expect(shown.at(-1)).toMatch(/filters\.language\.label: <\/span>fr/)
+    expect(filled(shown.at(-1))).toBe(true)
   })
 })
 

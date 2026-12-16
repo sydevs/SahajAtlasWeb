@@ -91,9 +91,13 @@ describe('shownGroups', () => {
     expect(shownGroups({ ...DEFAULT_FILTERS, cadence: 'WEEKLY' }, scope).cadence).toBe(true)
   })
 
-  it('keeps Language where every class speaks one, so it says which', () => {
+  it('asks Language only where there are several, but keeps one in use', () => {
+    const several = scopeFacets([event({}), event({ languages: ['fr'] })], today)
+
     expect(scope.counts.languages).toEqual([{ code: 'en', count: 2 }])
-    expect(shownGroups(DEFAULT_FILTERS, scope).languages).toBe(true)
+    expect(shownGroups(DEFAULT_FILTERS, scope).languages).toBe(false)
+    expect(shownGroups({ ...DEFAULT_FILTERS, languages: ['fr'] }, scope).languages).toBe(true)
+    expect(shownGroups(DEFAULT_FILTERS, several).languages).toBe(true)
   })
 
   it('asks every question but Language until the counts arrive', () => {
@@ -173,9 +177,11 @@ describe('scopeOffers', () => {
   it('answers as shownGroups does from the counts, without counting', () => {
     const inPersonOnly = feed.filter((event) => event.eventType === 'offline')
     const noLanguage = feed.map((event) => ({ ...event, languages: [] }))
+    const oneLanguage = feed.map((event) => ({ ...event, languages: ['en'] }))
 
-    for (const events of [feed, inPersonOnly, noLanguage]) {
-      for (const filters of [DEFAULT_FILTERS, { ...DEFAULT_FILTERS, format: 'online' as const }]) {
+    for (const events of [feed, inPersonOnly, noLanguage, oneLanguage]) {
+      for (const answer of [{}, { format: 'online' as const }, { languages: ['fr'] }]) {
+        const filters = { ...DEFAULT_FILTERS, ...answer }
         const { format, languages } = shownGroups(filters, scopeFacets(events, today))
 
         expect(scopeOffers(filters, events)).toEqual({ format, languages })

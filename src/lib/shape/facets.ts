@@ -175,25 +175,26 @@ export const scopeFacets = (events: readonly FilterableEvent[], today?: string):
  * Which questions the filter form asks: a group that could narrow this scope, or one already
  * answered, so it can always be undone. With no counts yet, every group but Language shows.
  *
- * Language shows wherever the scope's classes have a language, even only one, because then it
- * says which language the classes are in.
+ * Language shows only where the scope's classes offer a choice of languages. One already chosen
+ * keeps it, as when the visitor moves on to a country with a single language.
  */
 export const shownGroups = (filters: EventFilters, facets: FilterFacets | undefined) => ({
   format: filters.format !== 'any' || (facets?.relevance.format ?? true),
   days: filters.daysOfWeek.length > 0 || (facets?.relevance.days ?? true),
   time: filters.timeOfDay.length > 0 || (facets?.relevance.time ?? true),
   cadence: filters.cadence !== 'any' || (facets?.relevance.cadence ?? true),
-  languages: filters.languages.length > 0 || (facets?.counts.languages.length ?? 0) > 0,
+  languages: filters.languages.length > 0 || (facets?.counts.languages.length ?? 0) > 1,
 })
 
 /**
  * `shownGroups`' Where and Language answers, judged on the scope without counting it, for the
  * closed filter buttons, which need nothing else: whether the scope mixes online and in-person
- * classes, and whether any of its classes has a language. Unlike `shownGroups` before the counts
- * arrive, an empty scope (the feed still loading) offers neither, so the buttons wait for it.
+ * classes, and whether its classes are held in more than one language. Unlike `shownGroups` before
+ * the counts arrive, an empty scope (the feed still loading) offers neither, so the buttons wait.
  */
 export const scopeOffers = (filters: EventFilters, events: readonly FilterableEvent[]) => ({
   format:
     filters.format !== 'any' || (events.some(isOnline) && events.some((event) => !isOnline(event))),
-  languages: filters.languages.length > 0 || events.some((event) => event.languages?.length),
+  languages:
+    filters.languages.length > 0 || new Set(events.flatMap((event) => event.languages)).size > 1,
 })

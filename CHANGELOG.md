@@ -61,6 +61,14 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The Language filter is now named "Class language", and shows only where there is a choice.** ([#705])
+  Where every class the visitor is looking at is held in one language, as across Australia, the
+  button is left out, and so is the question in the Filters panel. A language already chosen keeps
+  it there, so a visitor who picks French and then opens a country with one language can still undo
+  it. Past two languages the button reads "Class languages (3)". Same timing note as [#566], since
+  the copy is served from our CMS rather than compiled in: English takes the new wording as the CMS
+  takes the change, and the other languages follow as each one's translation is updated. No
+  parameter, origin or CSP change.
 - **A `lab()` background on your page now sets the atlas theme.** ([#693]) `theme=auto` reads the
   colour painted behind `<sahaj-atlas>`; a page writing that colour as `lab()` was unreadable and
   fell back to the visitor's operating-system setting. It now picks the nearer theme, as an
@@ -2111,3 +2119,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#692]: https://github.com/sydevs/SahajAtlasWeb/pull/692
 [#693]: https://github.com/sydevs/SahajAtlasWeb/pull/693
 [#695]: https://github.com/sydevs/SahajAtlasWeb/pull/695
+[#705]: https://github.com/sydevs/SahajAtlasWeb/pull/705
