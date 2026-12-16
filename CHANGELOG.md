@@ -61,7 +61,7 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
-- **The Language filter is now named "Class language", and shows only where there is a choice.** ([#705])
+- **The Language filter is now named "Class language", and shows only where there is a choice.** ([#706])
   Where every class the visitor is looking at is held in one language, as across Australia, the
   button is left out, and so is the question in the Filters panel. A language already chosen keeps
   it there, so it can be undone. Past two languages the button reads "Class languages (3)". Same
@@ -2116,4 +2116,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#692]: https://github.com/sydevs/SahajAtlasWeb/pull/692
 [#693]: https://github.com/sydevs/SahajAtlasWeb/pull/693
 [#695]: https://github.com/sydevs/SahajAtlasWeb/pull/695
-[#705]: https://github.com/sydevs/SahajAtlasWeb/pull/705
+[#706]: https://github.com/sydevs/SahajAtlasWeb/pull/706
