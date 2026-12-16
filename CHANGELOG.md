@@ -1170,7 +1170,7 @@ no-referrer`.
 
 ### Fixed
 
-- **Picking a library or a hall by name now fills in its street.** ([#701]) In the add-a-class and
+- **Picking a library or a hall by name now fills in its street.** ([#702]) In the add-a-class and
   correction panel, picking a building Mapbox files under its own name rather than its street —
   "Balham Library", the field's own example, and many libraries and halls like it — said "We
   couldn't find a street address" and picked nothing. Such a building now fills in the street it
@@ -2120,4 +2120,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#692]: https://github.com/sydevs/SahajAtlasWeb/pull/692
 [#693]: https://github.com/sydevs/SahajAtlasWeb/pull/693
 [#695]: https://github.com/sydevs/SahajAtlasWeb/pull/695
-[#701]: https://github.com/sydevs/SahajAtlasWeb/pull/701
+[#702]: https://github.com/sydevs/SahajAtlasWeb/pull/702
