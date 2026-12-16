@@ -175,8 +175,7 @@ export const scopeFacets = (events: readonly FilterableEvent[], today?: string):
  * Which questions the filter form asks: a group that could narrow this scope, or one already
  * answered, so it can always be undone. With no counts yet, every group but Language shows.
  *
- * Language shows only where the scope's classes offer a choice of languages. One already chosen
- * keeps it, as when the visitor moves on to a country with a single language.
+ * Language goes by the number of options instead: it needs more than one, whether or not they narrow.
  */
 export const shownGroups = (filters: EventFilters, facets: FilterFacets | undefined) => ({
   format: filters.format !== 'any' || (facets?.relevance.format ?? true),
@@ -188,9 +187,8 @@ export const shownGroups = (filters: EventFilters, facets: FilterFacets | undefi
 
 /**
  * `shownGroups`' Where and Language answers, judged on the scope without counting it, for the
- * closed filter buttons, which need nothing else: whether the scope mixes online and in-person
- * classes, and whether its classes are held in more than one language. Unlike `shownGroups` before
- * the counts arrive, an empty scope (the feed still loading) offers neither, so the buttons wait.
+ * closed filter buttons, which need nothing else. Unlike `shownGroups` before the counts arrive, an
+ * empty scope (the feed still loading) offers neither, so the buttons wait for it.
  */
 export const scopeOffers = (filters: EventFilters, events: readonly FilterableEvent[]) => ({
   format:
