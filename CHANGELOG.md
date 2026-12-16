@@ -1266,6 +1266,12 @@ no-referrer`.
   (`?atlas=/gb/london`, or the path under `routing=path`), dropping the old fragment. Any other
   fragment is left alone. No parameter, origin or CSP change.
 
+- **Links to the old `<syatlas-map>` atlas open the class or place they named.** Those links carry
+  the old atlas's own numbers — `classes#!/events/1394`, `#!/areas/2`, `#!/countries/GB` — and the
+  widget read a number as one of today's, so most opened "not found" and a few opened a different
+  class. It now looks the old number up and replaces the URL with today's shape. A link whose class
+  has ended opens your page's usual first view. No parameter, origin or CSP change.
+
 - **The calendar's week view no longer jumps as its classes arrive.** ([#579]) Its loading screen
   drew the month view's shape: on a computer a full-width panel that then collapsed to the 352px
   side panel, and on a phone a header 40px short of the one that replaced it for any week carrying

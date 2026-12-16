@@ -784,6 +784,11 @@ search engine can index. Every event and every city is a distinct URL on **your*
   your URL names none of its own, then rewrites the URL into today's shape and drops the old
   fragment — `classes#/!/gb/london` becomes `classes?atlas=/gb/london`, and under `routing=path`
   `map#!/gb/london` becomes `map/gb/london`. Any other fragment is never touched.
+- **So do links to the old `<syatlas-map>` atlas.** Those named a record by its old number, as
+  `#!/events/1394`, `#!/areas/2` or `#!/countries/GB`. The widget looks up where that class or place
+  lives now and rewrites the URL the same way. One whose class has ended, or whose venue is no
+  longer a page of its own, opens your page's usual first view. You have nothing to redirect: a
+  browser never sends the fragment to your server, so only the widget can.
 - **In-widget links are real links.** Middle-click, "copy link address," and open-in-new-tab all
   give somebody a working URL on your site, because every href the widget renders is absolute and
   on your origin.

@@ -38,3 +38,6 @@ export const RegionRefSchema = z.object({
   webUrl: z.string().nullish(),
 } satisfies PartialZodShape<SahajCloudRegion>)
 export type RegionRef = z.infer<typeof RegionRefSchema>
+
+// What a lookup by the retired atlas's number reads, off an event or a region alike.
+export const LegacyMatchSchema = RegionRefSchema.pick({ webPath: true })

@@ -1,6 +1,6 @@
 import type { EmbedFingerprint } from './loader/detect'
 import type { LoaderConfig } from './loader/config'
-import type { MountDecision } from './lib/shape'
+import type { LegacyRecord, MountDecision } from './lib/shape'
 
 import r2wc from '@r2wc/react-to-web-component'
 import { type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
@@ -22,14 +22,21 @@ import { bindThemeRoot, resolveTheme, setThemeHost, themeSetting } from './hooks
 import { ELEMENT_NAME } from './lib/element'
 import { releaseAnnouncement } from './lib/embed-announce'
 import { createOwnershipMachine } from './lib/ownership'
-import { classifyError, reportIntegrationWarning } from './lib/report'
+import { classifyError, reportIntegrationWarning, reportInternalError } from './lib/report'
 import { WIDGET_SCOPE_CLASS } from './lib/scope'
 import { adoptStyles } from './styles/sheet'
 // ⚠ Both by folder path, never a tier barrel: a barrel carries everything it re-exports into
 // this entry's eager graph (`App.tsx` has the measurement).
 import { Spinner } from './components/atoms/Spinner'
 import { ErrorFallback, ResetErrorBoundary } from './components/molecules/Fallbacks'
-import { homeRegionOf, homeRouteFor, mountDecision, mountPrefix } from './lib/shape'
+import {
+  homeRegionOf,
+  homeRouteFor,
+  legacyTarget,
+  mountDecision,
+  mountPrefix,
+  routeFromParam,
+} from './lib/shape'
 
 // **This bundle is no longer what a host loads.** `auto.js` (`src/loader/`) is the one script in
 // the snippet: it parses the configuration off its own URL, creates or adopts the element, waits
@@ -51,13 +58,19 @@ export default function Widget() {
 }
 
 /**
- * Picks the path prefix before the router exists, and nothing else. **A path embed names its own
- * prefix, as `base` on the script** (sydevs/SahajAtlasWeb#667), so it is known before this element
- * exists and the router mounts at once, like query mode's — the host owns the page, so the host
- * knows where its part of the pathname ends. The home region arrives with the record (`adoptHome`).
+ * Settles an old link and the path prefix before the router exists, and nothing else. **A path
+ * embed names its own prefix, as `base` on the script** (sydevs/SahajAtlasWeb#667), so it is known
+ * before this element exists and the router mounts at once, like query mode's — the host owns the
+ * page, so the host knows where its part of the pathname ends. The home region arrives with the
+ * record (`adoptHome`).
  */
 function AtlasBoot() {
   const { config } = embed
+  // The page's fragment, until an old link's record is found: then the same link, spelling today's
+  // route. Empty beside a route in `?atlas=`, which outranks it, so nothing is looked up for one.
+  const [hash, setHash] = useState(() =>
+    routeFromParam(window.location.search) ? '' : window.location.hash,
+  )
 
   // ⚠ **Claimed HERE, not in `Atlas`, because `PathPrefix` below issues a request.** While this
   // lived one component down, the path-prefix read went out unauthenticated, came back 401, threw
@@ -67,17 +80,78 @@ function AtlasBoot() {
     atlasAuth.apiKey = config.key
   }
 
-  if (config.routing !== 'path' || !config.key) return <Atlas />
+  const legacy = legacyTarget(hash)
+
+  if (config.key && legacy && 'record' in legacy) {
+    return <LegacyLinkBoot apiKey={config.key} record={legacy.record} onResolved={setHash} />
+  }
+
+  if (config.routing !== 'path' || !config.key) return <Atlas hash={hash} />
 
   // Presence, not validity. `mountDecision` reads the value itself and names what was wrong with
   // one it refuses, as it does for every other unhonourable path config.
-  if (config.base !== undefined) return <Atlas />
+  if (config.base !== undefined) return <Atlas hash={hash} />
 
   // ⚠ **A path embed with no `base` still waits for the client record**, whose `canonical.embed`
   // named the prefix before `base` existed (#667) — every path embed installed before then, and
   // deprecated. The wait costs nothing in its own use case: a host on path routing serves the
   // subtree, so its server has already rendered the content as children of the element.
-  return <PathBoot apiKey={config.key} />
+  return <PathBoot apiKey={config.key} hash={hash} />
+}
+
+/**
+ * Asks SahajCloud where a link to the retired atlas points now, then hands the same link back with
+ * today's route in it, so everything below reads it as any other `#!/…` link. A record that is
+ * gone, or a read that fails, hands back no link: the home view, never another class's page.
+ */
+function LegacyLinkBoot({
+  apiKey,
+  record,
+  onResolved,
+}: {
+  apiKey: string
+  record: LegacyRecord
+  onResolved: (hash: string) => void
+}) {
+  useWarmLanguage(apiKey)
+
+  useEffect(() => {
+    let live = true
+
+    void api
+      .getLegacyPath(record)
+      .catch((error: unknown) => {
+        reportInternalError(error, 'legacy link')
+
+        return undefined
+      })
+      .then((path) => {
+        if (live) onResolved(path ? `#!${path}` : '')
+      })
+
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `record` is parsed afresh per render, and one link is looked up once
+  }, [onResolved])
+
+  return <BootSurface />
+}
+
+/**
+ * Warms the language reads from a screen that waits above `App` (#198). `App`'s own warm-up effect
+ * does not exist yet there, so the config and the translations would queue behind that wait instead
+ * of beside it — the serialized order PR #168 measured as a visible language flip.
+ */
+function useWarmLanguage(apiKey: string) {
+  useEffect(() => {
+    if (!apiKey) return
+
+    api.warmConfig()
+    // The SAME key `App` warms, or the merge is two requests and one is read by nobody — hence
+    // `bootLocale` and the boot singleton's own `locale`, exactly as `App` resolves it.
+    api.warmTranslations(bootLocale(window.location.search, embed.config.locale))
+  }, [apiKey])
 }
 
 /** What the client record answers a path embed: the mount prefix, and the home region's route. */
@@ -92,23 +166,12 @@ type PathAnswer = { value?: string; region?: string }
 // shortcut: a path embed with no `base` serves one page on one host, and waits a `clients/me`
 // round trip before it routes; delete this, `PathPrefix` and `mountPrefix` once a release of
 // SahajAtlasWordpress and of legacy wemeditate.com are both out, each sending `base`.
-function PathBoot({ apiKey }: { apiKey: string }) {
+function PathBoot({ apiKey, hash }: { apiKey: string; hash: string }) {
   // `undefined` means "not answered yet". `{ value: undefined }` means "answered: no
   // usable prefix", which is a real answer and must not be mistaken for still waiting.
   const [resolved, setResolved] = useState<PathAnswer>()
 
-  // ⚠ **Path mode warms the language reads HERE, not only in `App`** (#198). This component reads
-  // `clients/me` above `App`, so the whole widget waits on that request before `App`'s own warm-up
-  // effect exists, and the config and the translations would queue behind it instead of beside it —
-  // the serialized order PR #168 measured as a visible language flip.
-  useEffect(() => {
-    if (!apiKey) return
-
-    api.warmConfig()
-    // The SAME key `App` warms, or the merge is two requests and one is read by nobody — hence
-    // `bootLocale` and the boot singleton's own `locale`, exactly as `App` resolves it.
-    api.warmTranslations(bootLocale(window.location.search, embed.config.locale))
-  }, [apiKey])
+  useWarmLanguage(apiKey)
 
   useEffect(() => {
     reportIntegrationWarning(
@@ -118,7 +181,9 @@ function PathBoot({ apiKey }: { apiKey: string }) {
     )
   }, [])
 
-  if (resolved) return <Atlas recordRead prefix={resolved.value} region={resolved.region} />
+  if (resolved) {
+    return <Atlas recordRead hash={hash} prefix={resolved.value} region={resolved.region} />
+  }
 
   return (
     /* Its OWN provider, over the same module-singleton client `Providers` uses — the tree's own
@@ -134,7 +199,7 @@ function PathBoot({ apiKey }: { apiKey: string }) {
         context="path prefix"
         fallbackRender={({ error, resetErrorBoundary }) =>
           classifyError(error) === 'config' ? (
-            <Atlas />
+            <Atlas hash={hash} />
           ) : (
             <BootFailure error={error} onRetry={resetErrorBoundary} />
           )
@@ -166,10 +231,10 @@ function BootShell({ children }: { children: ReactNode }) {
 }
 
 /**
- * What a path embed shows while it reads the prefix. ⚠ **Not `null`, and not `BootFallback`
- * either**: the richer panel draws the route's own chrome, and the prefix is what the router is
- * still waiting for. `Spinner` is an atom and calls no `useTranslation`, so unlike a view it
- * cannot suspend inside a Suspense fallback, which would throw.
+ * What an embed shows while it looks up an old link, or a path embed while it reads its prefix.
+ * ⚠ **Not `null`, and not `BootFallback` either**: the richer panel draws the route's own chrome,
+ * and the route is what the wait is for. `Spinner` is an atom and calls no `useTranslation`, so
+ * unlike a view it cannot suspend inside a Suspense fallback, which would throw.
  */
 function BootSurface() {
   return (
@@ -222,10 +287,13 @@ function publishThemeRoot(element: HTMLDivElement | null) {
 }
 
 function Atlas({
+  hash,
   prefix,
   region,
   recordRead = false,
 }: {
+  /** The page's fragment, or an old link in today's spelling (`AtlasBoot`). */
+  hash: string
   prefix?: string
   region?: string
   /** The client record is already in hand, so its home region is final (deprecated path boot). */
@@ -264,7 +332,7 @@ function Atlas({
       pathname: window.location.pathname,
       // The fragment routes nothing now, so a host's `#respond` anchor is none of our business
       // (#92). Only our own old `#!/…` links are read, and the history drops one at boot.
-      hash: window.location.hash,
+      hash,
       base: config.base,
       prefix,
       home,

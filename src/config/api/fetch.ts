@@ -17,7 +17,13 @@ import type {
   TranslationTree,
 } from '@/types'
 import type { EventFeatureCollection } from '@/types/payload/response-types'
-import type { CalendarSourceEvent, EventFilters, GeoEvent, RegionIndex } from '@/lib/shape'
+import type {
+  CalendarSourceEvent,
+  EventFilters,
+  GeoEvent,
+  LegacyRecord,
+  RegionIndex,
+} from '@/lib/shape'
 import type { Position } from 'geojson'
 
 import { keepPreviousData } from '@tanstack/react-query'
@@ -67,6 +73,7 @@ import {
   EventDocSchema,
   EventSlimSchema,
   GeoFeatureSchema,
+  LegacyMatchSchema,
   RegionListItemSchema,
   RegionNodeSchema,
   RegionSchema,
@@ -771,6 +778,38 @@ const getEvent = async (id: number): Promise<Event> => {
   return shapeEventDoc(doc, regions)
 }
 
+// ── Links to the retired atlas ──────────────────────────────────────────────────
+
+/**
+ * Where a record of the retired atlas lives now, or `undefined` where nothing published carries its
+ * number: a class that has ended, or a venue one class used, which the import folded into it.
+ */
+const getLegacyPath = async (record: LegacyRecord): Promise<string | undefined> => {
+  const context = `legacy ${record.collection} ${record.legacyId}`
+  // A place's number is unique within its level alone, so a lookup answers one row or none.
+  const matches = await readAllPages(context, async (page) => {
+    const { docs, totalPages } = validateSDKResponse(
+      await sdk.find({
+        collection: record.collection,
+        depth: 0,
+        limit: CLIENT_PAGE_LIMIT,
+        page,
+        sort: walkSort(),
+        where: {
+          legacyId: { equals: record.legacyId },
+          ...(record.collection === 'regions' && { level: { equals: record.level } }),
+        },
+        select: { webPath: true },
+      }),
+      context,
+    )
+
+    return { rows: LegacyMatchSchema.array().parse(docs), totalPages }
+  })
+
+  return safePath(matches[0]?.webPath)
+}
+
 // ── Widget bootstrap (client config + atlas-wide defaults) ───────────────────────
 
 const getClient = async () => {
@@ -993,6 +1032,7 @@ export default {
   getRegion,
   getEvent,
   getEventDoc,
+  getLegacyPath,
   getClient,
   getAtlasConfig,
   getReportForm,
