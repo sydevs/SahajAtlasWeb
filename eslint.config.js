@@ -51,6 +51,17 @@ const NO_ZOD_STRING_FORMAT = {
     'Zod 4 deprecates a format method on z.string(): write the top-level parser — z.email(), z.url(), z.uuid(), z.iso.date().',
 }
 
+// React 19 passes `ref` as an ordinary prop, so a wrapper only hides the prop from the type a
+// caller reads. A props type built on `ComponentProps` already carries `ref`; a hand-written one
+// declares it.
+// ⚠ On the IDENTIFIER, not the import: the one call outside the atoms was
+// `const { forwardRef } = await import('react')`, which `no-restricted-imports` cannot see, and
+// neither it nor a namespace `React.forwardRef` would have been refused by an import ban.
+const NO_FORWARD_REF = {
+  selector: 'Identifier[name="forwardRef"]',
+  message: 'React 19 passes `ref` as an ordinary prop: take it beside the others (#698).',
+}
+
 const ZOD = [NO_ZOD_REFINE, NO_ZOD_STRING_FORMAT]
 
 // One walk of `src/`, in `src/test-support/source-tree.ts` (#286). Nine specs grew their own
@@ -318,6 +329,7 @@ const OWNER_BLOCKS = [
 // Not for specs: this list overlaps neither spec block below.
 const SHIPPED_SYNTAX = [
   ...ZOD,
+  NO_FORWARD_REF,
   {
     // framer-motion's popLayout pops the outgoing child out of flow with a `<style>` it appends
     // to `document.head`: the host's head, which cannot reach into the shadow root. So in an
@@ -512,7 +524,7 @@ export default [
     // is what would still ban the URL form in one if that block ever went.
     files: ['src/test-support/**/*.{ts,tsx}', 'scripts/**/*.mjs'],
     rules: {
-      'no-restricted-syntax': ['error', NO_URL_FROM_IMPORT_META, ...ZOD],
+      'no-restricted-syntax': ['error', NO_URL_FROM_IMPORT_META, ...ZOD, NO_FORWARD_REF],
     },
   },
   {
@@ -526,6 +538,7 @@ export default [
         'error',
         NO_URL_FROM_IMPORT_META,
         ...ZOD,
+        NO_FORWARD_REF,
         {
           // Shape-specific, not a ban on `import.meta.url` itself: `src/lib/shadow-patches.test.ts`
           // resolves into `node_modules` with `createRequire(import.meta.url)`, which no

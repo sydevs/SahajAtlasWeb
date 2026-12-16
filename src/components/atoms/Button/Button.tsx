@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, type Ref, forwardRef } from 'react'
+import { type ComponentProps, type ReactNode, type Ref } from 'react'
 
 import { tv, type VariantProps } from '@/styles/tv'
 import { Spinner } from '@/components/atoms/Spinner/Spinner'
@@ -220,9 +220,8 @@ export type ButtonProps =
 
 const SPINNER_SIZE = { sm: 'sm', md: 'sm', lg: 'md' } as const
 
-// This uses forwardRef so Radix `asChild` slots (Dialog.Trigger / Dialog.Close)
-// and floating-ui popover triggers can attach their ref to the underlying
-// element.
+// Button takes a ref so Radix `asChild` slots (Dialog.Trigger / Dialog.Close)
+// and floating-ui popover triggers can attach theirs to the underlying element.
 //
 // Every button carries `data-vaul-no-drag`. Buttons can sit on the vaul bottom
 // sheet, which is draggable across its whole surface. Without this attribute,
@@ -230,76 +229,82 @@ const SPINNER_SIZE = { sm: 'sm', md: 'sm', lg: 'md' } as const
 // So controls would fire only sometimes. The attribute does nothing outside
 // vaul. So applying it everywhere costs nothing, and no control has to
 // remember it itself.
-export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonProps>(
-  function Button(
-    { color, variant, size, radius, isIconOnly, isLoading = false, children, className, ...props },
-    ref,
-  ) {
-    const classes = button({ color, variant, size, radius, isIconOnly, className })
-    const content = (
-      <>
-        {isLoading && <Spinner decorative color="current" size={SPINNER_SIZE[size ?? 'md']} />}
-        {children}
-      </>
-    )
+export function Button({
+  color,
+  variant,
+  size,
+  radius,
+  isIconOnly,
+  isLoading = false,
+  children,
+  className,
+  ref,
+  ...props
+}: ButtonProps) {
+  const classes = button({ color, variant, size, radius, isIconOnly, className })
+  const content = (
+    <>
+      {isLoading && <Spinner decorative color="current" size={SPINNER_SIZE[size ?? 'md']} />}
+      {children}
+    </>
+  )
 
-    if ('href' in props && props.href != null) {
-      const { href, target, rel, ...anchorProps } = props as { href: string } & ComponentProps<'a'>
+  if ('href' in props && props.href != null) {
+    const { href, target, rel, ...anchorProps } = props as { href: string } & ComponentProps<'a'>
 
-      // This uses the shared gate (`lib/shape/href.ts`). It shares the same failure
-      // mode as the `Link` atom, not a second one of its own: report the failure,
-      // then degrade to the same content on a non-interactive `<span>` that
-      // carries the control's classes.
-      //
-      // Like `Link`'s span, this span takes NO props. That is a real loss, not a
-      // free one. `target`, `download`, and `rel` mean nothing on a span, but
-      // `aria-label`, `id`, and `onClick` are dropped too. So an `isIconOnly`
-      // Button whose only accessible name came from `aria-label` degrades to
-      // unnamed content. This is accepted, because the path is unreachable by
-      // design. A refusal is a developer error, found in the report, not a state
-      // the app must design around. This note spells that out so nobody reads the
-      // span as free of cost.
-      //
-      // This is specific to this site: the `.ics` download does NOT come through
-      // here. It builds its own `blob:` URL on a detached anchor (see
-      // `downloadIcs` in `AddToCalendar`). So keeping `blob:` out of the allowed
-      // set costs it nothing.
-      if (!isSafeHref(href)) {
-        reportInternalError(atlasError('unknown', `Refusing to link to ${href}`), 'Button')
+    // This uses the shared gate (`lib/shape/href.ts`). It shares the same failure
+    // mode as the `Link` atom, not a second one of its own: report the failure,
+    // then degrade to the same content on a non-interactive `<span>` that
+    // carries the control's classes.
+    //
+    // Like `Link`'s span, this span takes NO props. That is a real loss, not a
+    // free one. `target`, `download`, and `rel` mean nothing on a span, but
+    // `aria-label`, `id`, and `onClick` are dropped too. So an `isIconOnly`
+    // Button whose only accessible name came from `aria-label` degrades to
+    // unnamed content. This is accepted, because the path is unreachable by
+    // design. A refusal is a developer error, found in the report, not a state
+    // the app must design around. This note spells that out so nobody reads the
+    // span as free of cost.
+    //
+    // This is specific to this site: the `.ics` download does NOT come through
+    // here. It builds its own `blob:` URL on a detached anchor (see
+    // `downloadIcs` in `AddToCalendar`). So keeping `blob:` out of the allowed
+    // set costs it nothing.
+    if (!isSafeHref(href)) {
+      reportInternalError(atlasError('unknown', `Refusing to link to ${href}`), 'Button')
 
-        return <span className={classes}>{content}</span>
-      }
-
-      return (
-        <a
-          ref={ref as Ref<HTMLAnchorElement>}
-          data-vaul-no-drag
-          aria-busy={isLoading || undefined}
-          className={classes}
-          href={href}
-          rel={rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined)}
-          target={target}
-          {...anchorProps}
-        >
-          {content}
-        </a>
-      )
+      return <span className={classes}>{content}</span>
     }
 
-    const { disabled, type = 'button', ...buttonProps } = props as ComponentProps<'button'>
-
     return (
-      <button
-        ref={ref as Ref<HTMLButtonElement>}
+      <a
+        ref={ref as Ref<HTMLAnchorElement>}
         data-vaul-no-drag
         aria-busy={isLoading || undefined}
         className={classes}
-        disabled={disabled || isLoading}
-        type={type}
-        {...buttonProps}
+        href={href}
+        rel={rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined)}
+        target={target}
+        {...anchorProps}
       >
         {content}
-      </button>
+      </a>
     )
-  },
-)
+  }
+
+  const { disabled, type = 'button', ...buttonProps } = props as ComponentProps<'button'>
+
+  return (
+    <button
+      ref={ref as Ref<HTMLButtonElement>}
+      data-vaul-no-drag
+      aria-busy={isLoading || undefined}
+      className={classes}
+      disabled={disabled || isLoading}
+      type={type}
+      {...buttonProps}
+    >
+      {content}
+    </button>
+  )
+}

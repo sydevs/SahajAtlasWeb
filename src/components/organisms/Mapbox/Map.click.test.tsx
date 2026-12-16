@@ -72,19 +72,18 @@ const harness = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('react-map-gl/mapbox', async () => {
-  const { forwardRef } = await import('react')
+vi.mock('react-map-gl/mapbox', () => {
   const none = () => null
 
   return {
     // Records the handler the map was last handed, which is the one a click reaches.
-    default: forwardRef(function FakeMap(props: { onClick?: (event: unknown) => void }, _ref) {
+    default: function FakeMap(props: { onClick?: (event: unknown) => void }) {
       harness.renders += 1
       harness.onClick = props.onClick
       harness.props = props
 
       return null
-    }),
+    },
     AttributionControl: none,
     GeolocateControl: none,
     Layer: none,

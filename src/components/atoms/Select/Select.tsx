@@ -1,4 +1,4 @@
-import { type ReactNode, forwardRef } from 'react'
+import { type ReactNode, type Ref } from 'react'
 import * as RadixSelect from '@radix-ui/react-select'
 import { ChevronDown } from 'lucide-react'
 
@@ -104,31 +104,32 @@ export type SelectProps = {
   highlight?: boolean
   children: ReactNode
   className?: string
+  /**
+   * The ref lands on the trigger, the one focusable part: react-hook-form can only move focus to
+   * an invalid field it holds a ref for, and skips one without it silently (#102).
+   */
+  ref?: Ref<HTMLButtonElement>
 }
 
-// The ref lands on the trigger, the one focusable part: react-hook-form can only move focus to
-// an invalid field it holds a ref for, and skips one without it silently (#102).
-export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select(
-  {
-    id,
-    value,
-    defaultValue,
-    onValueChange,
-    onBlur,
-    name,
-    disabled,
-    placeholder,
-    'aria-label': ariaLabel,
-    'aria-describedby': describedBy,
-    'aria-labelledby': labelledBy,
-    'aria-required': ariaRequired,
-    isInvalid,
-    highlight,
-    children,
-    className,
-  },
+export function Select({
+  id,
+  value,
+  defaultValue,
+  onValueChange,
+  onBlur,
+  name,
+  disabled,
+  placeholder,
+  'aria-label': ariaLabel,
+  'aria-describedby': describedBy,
+  'aria-labelledby': labelledBy,
+  'aria-required': ariaRequired,
+  isInvalid,
+  highlight,
+  children,
+  className,
   ref,
-) {
+}: SelectProps) {
   return (
     <RadixSelect.Root
       defaultValue={defaultValue}
@@ -169,7 +170,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
       </RadixSelect.Portal>
     </RadixSelect.Root>
   )
-})
+}
 
 export type SelectItemProps = {
   value: string

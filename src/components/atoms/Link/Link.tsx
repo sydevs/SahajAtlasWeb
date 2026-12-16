@@ -1,4 +1,4 @@
-import { type ComponentProps, type MouseEvent, type ReactNode, forwardRef } from 'react'
+import { type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { Link as RouterLink, useLocation } from 'react-router'
 import { ArrowUpRight } from 'lucide-react'
 
@@ -54,10 +54,13 @@ export type LinkProps = Omit<ComponentProps<'a'>, 'color' | 'href'> &
 // incrementing `state.depth`, so the drawer stack's `dismiss` can go
 // chronologically back. It also remembers the current camera under the
 // outgoing history entry, so that back restores the viewport.
-const InternalLink = forwardRef<
-  HTMLAnchorElement,
-  Omit<ComponentProps<'a'>, 'href'> & { href: string }
->(function InternalLink({ href, onClick, children, ...props }, ref) {
+function InternalLink({
+  href,
+  onClick,
+  children,
+  ref,
+  ...props
+}: Omit<ComponentProps<'a'>, 'href'> & { href: string }) {
   const location = useLocation()
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -76,16 +79,23 @@ const InternalLink = forwardRef<
       {children}
     </RouterLink>
   )
-})
+}
 
-// This uses forwardRef because Link serves as a whole-card hit target
-// (EventListItem, ListItem). It is the only atom rendering an interactive
-// element that a caller could not otherwise reach, for example to scroll a
-// highlighted card into view.
-export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
-  { href, color, isExternal, showAnchorIcon, className, target, rel, children, ...props },
+// Link takes a ref because it serves as a whole-card hit target (EventListItem,
+// ListItem). It is the only atom rendering an interactive element that a caller
+// could not otherwise reach, for example to scroll a highlighted card into view.
+export function Link({
+  href,
+  color,
+  isExternal,
+  showAnchorIcon,
+  className,
+  target,
+  rel,
+  children,
   ref,
-) {
+  ...props
+}: LinkProps) {
   const classes = link({ color, className })
   const icon = showAnchorIcon ? <ArrowUpRight className="inline-block h-[1em] w-[1em]" /> : null
   // One name means "the caller asked for the external treatment". So the
@@ -142,4 +152,4 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
       {icon}
     </InternalLink>
   )
-})
+}

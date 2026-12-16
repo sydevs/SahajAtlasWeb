@@ -126,6 +126,38 @@ describe('an owned package or platform API', () => {
   })
 })
 
+// Owned by nobody, so the ban has to hold in all four scopes that carry a selector list.
+describe('forwardRef', () => {
+  const IMPORTED =
+    "import { forwardRef } from 'react'\n\nexport const Probe = forwardRef(() => null)\n"
+  // The one call outside the atoms took this form, which `no-restricted-imports` cannot see.
+  const DYNAMIC =
+    'export const fake = async () => {\n' +
+    "  const { forwardRef } = await import('react')\n\n  return forwardRef\n}\n"
+  const NAMESPACED =
+    "import * as React from 'react'\n\nexport const P = React.forwardRef(() => null)\n"
+
+  it.each([
+    ['src/components/atoms/Probe/Probe.tsx', IMPORTED],
+    ['src/components/atoms/Probe/Probe.stories.tsx', IMPORTED],
+    ['src/views/Probe.tsx', NAMESPACED],
+    ['src/views/probe.test.tsx', DYNAMIC],
+    ['src/test-support/probe.ts', DYNAMIC],
+    // The selector reports per identifier, so an import and its use each raise one.
+  ])('is refused in %s', async (path, code) => {
+    const messages = (await problems(code, path)).map(({ message }) => message)
+
+    expect(messages.length).toBeGreaterThan(0)
+    expect(messages.filter((message) => message.includes('ordinary prop'))).toEqual(messages)
+  })
+
+  it('leaves every other react import alone', async () => {
+    const code = "import { useState } from 'react'\n\nexport default useState\n"
+
+    expect(await problems(code, 'src/views/Probe.tsx')).toEqual([])
+  })
+})
+
 describe('a media query', () => {
   const WINDOW = "export const dark = () => window.matchMedia('(x)').matches\n"
   const ALIASED = "export const dark = (win: Window) => win.matchMedia('(x)').matches\n"
