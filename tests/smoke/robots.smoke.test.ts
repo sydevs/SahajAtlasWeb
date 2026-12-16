@@ -2,13 +2,10 @@ import { describe, expect, test } from 'vitest'
 
 import { fetchPreviewSettled, skipWithoutPreview } from './_helpers/preview'
 
-// Smoke test: does the deploy actually resist direct indexing? (issue #106)
-//
-// Every part of that answer is a deploy-time fact, and the unit lane cannot reach it.
-// `public/robots.txt` and `public/_headers` are inert files in the repo until the
-// platform reads them out of the build output — Workers static assets on the preview and,
-// since #283, on `sahajatlas.com` too. `_headers` in particular asserts platform behavior,
-// not code this repo wrote.
+// Does the deploy actually resist direct indexing? (issue #106) `public/robots.txt` and
+// `public/_headers` are inert files in the repo until the platform reads them out of the build
+// output — on the preview and, since #283, on `sahajatlas.com` too — so the unit lane cannot
+// reach any part of the answer, and `_headers` in particular asserts platform behaviour.
 
 /**
  * The static tag in index.html. This pattern ignores attribute order on purpose. The
@@ -66,14 +63,10 @@ describe('indexing directives', () => {
   })
 
   test.skipIf(skipWithoutPreview)('adds the header without displacing the CORS rules', async () => {
-    // This is the regression this change could realistically cause. CORS is a rendering
-    // requirement (issue #91: a font always fetches in CORS mode), and the `/*` rule now
-    // carries both it and the noindex header. This test asserts that one rule really serves
-    // both, instead of trusting the comment in `_headers`.
-    //
-    // It pins `embed.js` since #198 removed the `/locales/*` rule this used to read. That is
-    // the better subject anyway: it is the one file every host loads by a hardcoded URL, and
-    // its own rule's `Cache-Control` is what the `/*` rule could displace.
+    // This is the regression the `/*` rule could realistically cause: CORS is a rendering
+    // requirement (issue #91 — a font always fetches in CORS mode), and that one rule now carries
+    // both it and the noindex header, so this asserts it really serves both rather than trusting
+    // the comment in `_headers`. It pins `embed.js` since #198 removed the `/locales/*` rule.
     const res = await fetchPreviewSettled('/embed.js')
 
     // Both headers come from the site-wide rule, which covers an error page and the SPA

@@ -5,12 +5,9 @@ import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 import { expect, test } from './fixtures'
 
 // The phone sheet's stop is a machine (`views/DrawerStack/sheet-machine.ts`) fed by vaul's own
-// snap echo, so only a real vaul in a real browser shows the two agreeing: the header's
-// "Show more" follows the sheet's measured top, and Escape walks the same ladder it reads.
-//
-// That ladder is the map-first page's: the standalone page opened directly, which the review
-// server serves at `/`. In an embed's expanded map, Escape closes the map instead
-// (`navigation.spec.ts`).
+// snap echo, so only a real vaul in a real browser shows the two agreeing: the header's "Show
+// more" follows the sheet's measured top, and Escape walks the same ladder it reads. That ladder
+// is the standalone page's; in an embed's expanded map, Escape closes it (`navigation.spec.ts`).
 const STANDALONE = `/?key=${SAHAJCLOUD_API_KEY}`
 
 test.use({ viewport: { width: 390, height: 844 } })

@@ -5,11 +5,10 @@ import { regionNodes, sahajCloud } from '../../src/mocks/sahajcloud'
 import { LANE_ORIGIN, atlasRoute, expect, hostPage, test, widget } from './fixtures'
 import { LANE_PORT } from './lane.mjs'
 
-// The home view (H): where the page's own address opens, with no write to it. A host whose
-// client record names a home region used to see its page address rewritten on load
-// (`/locatelessons` became `/locatelessons/nl`), so every visit began on a different URL than the
-// host linked to. Now the bare page shows the home region, in both routing modes, and the world
-// list takes `/world`. The fixture client has no home region, so each test gives it one.
+// The home view (H): where the page's own address opens, with no write to it. A host whose client
+// record names a home region used to see its page address rewritten on load (`/locatelessons`
+// became `/locatelessons/nl`), so every visit began on a different URL than the host linked to.
+// The fixture client has no home region, so each test gives it one.
 
 const UK = regionNodes.find((node) => node.slug === 'gb')!
 /** A row only the United Kingdom's own page has, and the world list does not. */
