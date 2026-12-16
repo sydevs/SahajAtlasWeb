@@ -21,12 +21,10 @@ import {
  */
 
 /**
- * Only the shapes of call this module makes. Narrower than i18next's `TFunction` on purpose, so
- * the `t` from either `useTranslation()` or `useLocale()` fits without a cast.
- *
- * ⚠ Separate signatures, not one with `options?`. Under `strictInterpolationChecks`, on by
- * default since i18next 27, `TFunction` takes a key with options or a key alone, and an optional
- * parameter matches neither.
+ * Only the shapes of call this module makes, narrower than i18next's `TFunction` on purpose, so the
+ * `t` from either `useTranslation()` or `useLocale()` fits without a cast.
+ * ⚠ Separate signatures, not one with `options?`: under `strictInterpolationChecks`, on by default
+ * since i18next 27, `TFunction` takes a key with options or a key alone, and neither matches one.
  */
 type NavTranslate = {
   (key: TranslationKey): string

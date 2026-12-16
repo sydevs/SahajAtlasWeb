@@ -2,18 +2,16 @@ import { type ReactNode } from 'react'
 import { m, useIsPresent } from 'framer-motion'
 import clsx from 'clsx'
 
-// One view's layer in the sheet's cross-fade. The outgoing and incoming views overlap for
-// the fade in the one grid cell DrawerStack makes. They stay in flow, so the floating panel takes
-// its height from them.
+// One view's layer in the sheet's cross-fade: outgoing and incoming overlap in the one grid cell
+// DrawerStack makes, in flow, so the floating panel takes its height from them.
 //
-// ⚠ **Not `AnimatePresence mode="popLayout"`.** That pops the outgoing view out of flow with
-// a `<style>` element framer-motion appends to `document.head` — the HOST's head, which
-// cannot reach into the widget's shadow root (#236). So in every embed both views stayed in
-// the flex column for the whole fade, each taking half the panel: the new view flickered in
-// halfway down, then jumped to the top. A shared grid cell needs no stylesheet at all.
+// ⚠ **Not `AnimatePresence mode="popLayout"`.** That pops the outgoing view out of flow with a
+// `<style>` element framer-motion appends to `document.head` — the HOST's head, which cannot reach
+// into the widget's shadow root (#236). In every embed both views then stayed in the flex column
+// for the whole fade, each taking half the panel. A shared grid cell needs no stylesheet at all.
 //
-// The outgoing layer stops taking pointer events and leaves the accessibility tree the
-// moment it starts to exit, so a click mid-fade lands on the view it can see arriving.
+// The outgoing layer stops taking pointer events and leaves the accessibility tree the moment it
+// starts to exit, so a click mid-fade lands on the view it can see arriving.
 export function ViewLayer({ children }: { children: ReactNode }) {
   const isPresent = useIsPresent()
 

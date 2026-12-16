@@ -55,11 +55,10 @@ export function RegistrationView({
   // here gets the same link-out CTA (or closed state) as the event panel.
   const external = event.registrationMode === 'external'
 
-  // Selectable starting dates roll past finished occurrences exactly like the
-  // resolver's `next` (data cached pre-session would otherwise preselect a
-  // session that already ended), falling back to the resolved next occurrence
-  // when the precomputed list is empty. Courses bind to the FULL run — locked
-  // to the first session.
+  // Selectable starting dates roll past finished occurrences exactly like the resolver's `next`
+  // (data cached pre-session would otherwise preselect a session that already ended), falling back
+  // to the resolved next occurrence when the precomputed list is empty. Courses bind to the FULL
+  // run — locked to the first session.
   const nextMillis = display.next?.toMillis() ?? Number.POSITIVE_INFINITY
   let futureDates = (event.schedule?.upcomingDates ?? []).filter(
     (date) => date.getTime() >= nextMillis,
@@ -69,19 +68,10 @@ export function RegistrationView({
 
   const selectableDates = display.kind === 'course' ? futureDates.slice(0, 1) : futureDates
 
-  // Calendar-export inputs for the confirmation screen (issue #105). This is built HERE
-  // because this view holds the FULL event doc. `getEventDoc` selects the whole `schedule`
-  // group, so it carries the exclusions, untilDate, monthDay, and weekdayOfMonth that the
-  // trimmed feed deliberately omits. A feed event would silently export a series missing its
-  // cancelled sessions and its end date.
-  //
-  // The page's where line is the class page's full address, so the calendar entry names the place
-  // the way the panel does, in a form a maps app resolves — but only for a PHYSICAL event.
-  // Online, that line reads "hosted from <somewhere>", which is where the class originates,
-  // not anywhere the viewer goes. As a calendar LOCATION it would send them to a city they
-  // have no business in. The event's own page carries the join link in its description
-  // instead — Atlas never holds that link itself, because the CMS delivers it after
-  // registration.
+  // Calendar-export inputs for the confirmation screen (issue #105), built HERE because this view
+  // holds the FULL event doc: `getEventDoc` selects the whole `schedule` group, so it carries the
+  // exclusions, untilDate, monthDay and weekdayOfMonth the trimmed feed omits. A feed event would
+  // silently export a series missing its cancelled sessions and its end date.
   const formShowing = open && !external && !submitted
 
   const calendarExport = event.schedule
@@ -92,13 +82,15 @@ export function RegistrationView({
         // finished — the same guard the date picker above needed, and the one thing
         // `lib/ics.ts` cannot re-derive on its own.
         schedule: { ...event.schedule, upcomingDates: futureDates },
+        // The page's where line, and only for a PHYSICAL event: online, that line reads "hosted
+        // from <somewhere>", where the class originates rather than anywhere the viewer goes, and
+        // as a calendar LOCATION it would send them to a city they have no business in. The join
+        // link rides in the event page's description, since the CMS delivers it after registration.
         location: isOnline(event) ? undefined : surfaces.page.where,
-        // The SAME resolution the share block uses, so the two cannot disagree about what
-        // this event's link is. `webUrl` is `SafeUrlSchema` (`.nullish().catch(null)`), so
-        // passing it raw would leave the exported event with no link back for exactly the
-        // events whose CMS url is missing or non-http, while the share block still had one.
-        // `lib/ics.ts` takes `url` as nullish and simply omits the `URL:` line, which is the
-        // right outcome when there is no honest link to put in the calendar entry.
+        // The SAME resolution the share block uses, so the two cannot disagree about this event's
+        // link. `webUrl` is `SafeUrlSchema` (`.nullish().catch(null)`), so passing it raw would
+        // leave the export with no link back for exactly the events whose CMS url is missing or
+        // non-http. `lib/ics.ts` takes `url` as nullish and omits the `URL:` line instead.
         url: eventUrl,
         // The address SahajCloud minted for this class, never one composed here:
         // it carries a signed token (`lib/ics.ts`). Null for a class whose feed
@@ -153,17 +145,10 @@ export function RegistrationView({
             <EventRegisterBar basePath={eventPath} event={event} strings={strings} />
           </div>
         ) : (
-          // Full, ended, or registration closed. The class is real, it just cannot be
-          // joined from here. That is the same shape as every other screen with nothing to
-          // act on, so it renders through the shared panel, instead of as two bare
-          // paragraphs: the reason in the neutral register, then ONE next step.
-          //
-          // Which step matters is the point. A person can still let someone into a full class
-          // where no button of ours can, so the organiser's number leads whenever the event
-          // carries one. `visibleActions` swaps in the recovery ladder — "see events in
-          // <region>" — only when there is nobody to call. The old `contactHelper` line said
-          // "contact the host to join" in words. The CTA says the same thing as something to
-          // press, so rendering both would say it twice.
+          // Full, ended, or registration closed: the class is real, it just cannot be joined from
+          // here — the same shape as every other screen with nothing to act on, so it renders
+          // through the shared panel, the reason in the neutral register then ONE next step. A
+          // person can still let someone into a full class, so the organiser's number leads.
           <FallbackPanel
             align="start"
             contact={

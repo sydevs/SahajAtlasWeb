@@ -28,20 +28,14 @@ import { ErrorPanel } from '@/views/fallbacks'
 import { SkeletonBody } from '@/components/organisms/Skeleton/Skeleton'
 import { useInlineAbove, useInlineAside } from '@/hooks/use-inline-aside'
 
-// EventDetails pulls in DOMPurify and the action-row wiring. This keeps it out of the main
-// chunk, as pages/event.tsx used to, by lazy-loading it here.
-//
-// This mints a new lazy component per attempt, not once at module scope. React caches a lazy
-// component's REJECTED payload forever. After a failed chunk load, re-rendering the same
-// `lazy` re-throws the stored rejection instantly, so the boundary's "Try again" would be the
-// visibly-does-nothing button this work exists to remove (issue #89).
-//
-// This clears React's cache, not the browser's. The HTML module map also records a FAILED
-// module fetch per URL, and browsers refuse a later `import()` of the same specifier from that
-// record, without going to the network. So for a chunk that 404'd or was blocked by the host's
-// CSP, the retry can still resolve to nothing. It does recover the case a remount can — a
-// transient render throw inside the panel — which is why it is worth having. Making the
-// network case recover too needs a cache-busting specifier.
+// Keeps DOMPurify (`organisms/EventDetails/sanitize.ts`) and the action-row wiring out of the main
+// chunk, and mints a NEW lazy per attempt: React caches a lazy component's REJECTED payload
+// forever, so a module-scope one would leave the boundary's "Try again" re-throwing the stored
+// rejection instantly — the visibly-does-nothing button issue #89 removed.
+
+// It clears React's cache, not the browser's module map, which records a FAILED fetch per URL: a
+// chunk that 404'd or was blocked by the host's CSP never recovers, only a transient render throw
+// inside the panel does. Making the network case recover needs a cache-busting specifier.
 const loadEventDetails = () =>
   lazy(() =>
     import('@/components/organisms/EventDetails').then((m) => ({ default: m.EventDetails })),
@@ -73,19 +67,13 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
 
   useFrameEventOnTop(event)
 
-  // The snap-ladder bottom sheet is the one surface where in-flow content can scroll the CTA
-  // away. Pin Register there. Keep it inline everywhere else. Never pin an empty bar —
-  // inactive events render no register slot at all.
-  //
-  // This reads the WIDGET's width, not the screen's (issue #107), so it can never disagree
-  // with the drawer it is pinned inside. "Is this a bottom sheet" is the actual question, and
-  // DrawerStack answers it from the same measurement.
-  //
-  // **Agreement by construction — not a behaviour change.** This line computes exactly what it
-  // did before #107, and keeps doing so while `hasMap` gates it. Map-less, the bar never
-  // renders at all. In map mode there is no container, so the measured signal returns the
-  // viewport's answer. The hook is here so a future map-less sticky bar starts out reading the
-  // right thing, not because a narrow embed gains one today.
+  // The snap-ladder bottom sheet is the one surface where in-flow content can scroll the CTA away,
+  // so Register pins there and stays inline everywhere else — and never pins an empty bar, since an
+  // inactive event renders no register slot. The width read is the WIDGET's (issue #107), not the
+  // screen's, so it can never disagree with the drawer it is pinned inside.
+
+  // `hasMap` gates it, so the bar never renders map-less, where the measured signal would fall
+  // through to the viewport anyway (issue #107).
   const strings = useEventDisplay(event)
   // Inline beside a map, Register and the actions sit under the map instead (EventDetails). A
   // narrow inline page pins Register like the phone sheet, to the screen's bottom (`DrawerFooter`).
@@ -93,12 +81,10 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
   const above = useInlineAbove() !== null
   const stickyRegister = !aside && hasMap && !isWide && hasRegisterSlot(event, strings.display)
   const onwardHref = parentOf(event.path)
-  // A published class takes corrections from anyone who knows it (#147). It renders under a
-  // preview too: a document session inerts every link it draws (`LivePreviewController`), and a
-  // translations session wants this one live, so the translator can reach the screen its string
-  // is on. Out here rather than in the lazy panel, so it renders whether or not the panel's chunk
-  // loads. A row under the poster code's, the same height, so the two read as one list. Beside
-  // the inline map it sits in the aside under Register instead (`EventShareAndReport`).
+  // A published class takes corrections from anyone who knows it (#147). It renders under a preview
+  // too: a document session inerts every link it draws, while a translations session wants this one
+  // live, so the translator can reach the screen its string is on. Out here, not in the lazy panel,
+  // so it renders whether or not that chunk loads; beside the inline map it moves to the aside.
   const reportRow = aside ? null : (
     <div className="mx-gutter mb-10 flex min-h-14 items-center border-t border-divider">
       <ReportDetailsLink basePath={basePath} />
@@ -113,17 +99,15 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
       {/* Inline, the page heading names the class, so its way back sits above that heading and
           the panel draws no header of its own. */}
       {above ? <NavRow /> : <EventHeader nav={<NavRow />} title={event.title} />}
-      {/* The body slot's own spacer clears the pinned bar's CONTENT, at the footer's
-          published height. Clearing the SCROLL is this body's, and only this body's: focus
-          would otherwise park a field behind the bar (#326). The sheet's own padding already
-          ends the body where the visible sheet ends, so the footer's height is all it needs. Of
-          the other drawer bodies, only the sign-up form's has a bar to clear. */}
+      {/* The body slot's own spacer clears the pinned bar's CONTENT, at the footer's published
+          height. Clearing the SCROLL is this body's, and only this body's: focus would otherwise
+          park a field behind the bar (#326). The sheet's own padding already ends the body where
+          the visible sheet ends, so the footer's height is all it needs. */}
       <DrawerBody fitSheet className={stickyRegister ? STICKY_FOOTER_CLEARANCE : undefined}>
-        {/* The details are a lazy chunk, so they can fail on their own — a dropped connection
-            mid-session, or a host CSP blocking the chunk — after the event itself resolved.
-            Keeping that local means the title, Back, and the sticky Register CTA
-            all survive. The event stays bookable even when its description is not there
-            (issue #89). */}
+        {/* The details are a lazy chunk, so they can fail on their own — a dropped connection, or
+            a host CSP blocking it — after the event itself resolved. Keeping that local means the
+            title, Back and the sticky Register CTA survive: the event stays bookable even when its
+            description is not there (issue #89). */}
         <ResetErrorBoundary
           FallbackComponent={ErrorPanel}
           onReset={() => setEventDetails(loadEventDetails())}
@@ -137,17 +121,10 @@ export function EventView({ id, basePath }: { id: number; basePath: string }) {
               registerInline={!stickyRegister}
               strings={strings}
             >
-              {/* This is passed as the panel's slot, so it lands immediately above Register,
-                  which lives inside EventDetails when it is inline. The acknowledgement belongs
-                  beside the action it wants the reader to take, and the panel is the only thing
-                  that knows where that action sits.
-
-                  The onward rung is the event's own region — "other classes near them" — built
-                  from `event.path`, not `event.region.webPath`. That field is a CMS-supplied
-                  route, and would need `safePath` before it could reach an href. `parentOf`
-                  derives the same place from a route this view already resolved from. This
-                  step is OPTIONAL. A path with no parent yields nothing, and the acknowledgement
-                  then stands on its own, rather than rendering a link to nowhere. */}
+              {/* Passed as the panel's slot, so it lands immediately above Register, which lives
+                  inside EventDetails when inline — the acknowledgement belongs beside the action
+                  it wants taken. Its onward rung is built from `event.path`, never the CMS-supplied
+                  `event.region.webPath`, which would need `safePath` first; no parent, no link. */}
               {feedback === 'confirmed' && (
                 <Alert
                   closeLabel={t('common.chrome.close')}

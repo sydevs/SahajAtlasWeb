@@ -63,11 +63,10 @@ import {
 // every transition.
 export type DrawerControl = {
   /**
-   * Where `dismiss()` lands, as a route with its query, for Back to name. Unset at the root, and
-   * on the view the host opened the widget on unless in-widget history leads back (`backStep`),
-   * where there is nowhere to go and `navigate(-1)` would take the HOST page back, so the
-   * error/loading chrome offers no dead control (issue #89). Unset under the filter overlay too,
-   * whose X is the way out until it closes.
+   * Where `dismiss()` lands, as a route with its query, for Back to name. Unset at the root, and on
+   * the view the host opened the widget on unless in-widget history leads back (`backStep`): there
+   * `navigate(-1)` would take the HOST page back, so the chrome offers no dead control (issue #89).
+   * Unset under the filter overlay too, whose X is the way out until it closes.
    */
   backTo?: string
   /** An overlay over a view still on screen: its header closes with an X instead of Back. */
@@ -276,13 +275,10 @@ export function FilterButton({
   )
 }
 
-// The geocoder search field used by CountriesView/SearchView headers. Selecting a
-// place navigates to /search with the geocoded bbox and centre (the SearchView
-// ranks events by distance from there). This carries the geocode-to-search
-// behaviour that used to live in the removed SearchBar.
-// What is typed stays in the field: the URL changes only when a place is picked, never per
-// keystroke. Half-typed text in `?q` renamed everything that reads it, so every result card said
-// "5.1 km from Prag" over London's classes.
+// The geocoder search field in the CountriesView/SearchView headers. Selecting a place navigates
+// to /search with the geocoded bbox and centre, which SearchView ranks events by distance from.
+// What is typed stays in the field: the URL changes only when a place is picked. Half-typed text
+// in `?q` renamed everything that reads it — "5.1 km from Prag" over London's classes.
 /**
  * Where the place search stands, for the location line under it: the first screen (`'home'`),
  * or a place page's region.
@@ -301,12 +297,10 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
   const urlQuery = searchParams.get('q') ?? ''
   const [text, setText] = useState(urlQuery)
 
-  // This follows a new `?q`. The field seeds from the URL once, in the state initializer above.
-  // But a pick writes a new place name, the geolocate control names the place it found AFTER
-  // navigating, and `placeSearchPath` clears `?q` on every re-search. None of them remounts this
-  // component when the view on top is unchanged, so without this effect the field would keep
-  // showing a place the results are no longer about. Typing never writes `?q`, so the two can't
-  // fight: half-typed text stays until the URL names a place.
+  // This follows a new `?q`. The field seeds from the URL once, in the state initializer above, but
+  // a pick writes a new place name, the geolocate control names the place it found AFTER navigating,
+  // and `placeSearchPath` clears `?q` on every re-search — none of which remounts this component, so
+  // the field would keep showing a place the results are no longer about. Typing never writes `?q`.
   useEffect(() => {
     setText(urlQuery)
   }, [urlQuery])
@@ -390,8 +384,7 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
   // A `search` landmark, named from the widget's own translations. The widget as a whole is one
   // `region` on the host's page (`Widget.tsx`), and each drawer is a named dialog, so this is what
   // lets a screen-reader viewer tell the place search from the results under it and from the
-  // Filters dialog beside it (#432). The name is the field's, not the view's: `SearchView` is
-  // itself a dialog called Search.
+  // Filters dialog beside it (#432). The name is the field's, not the view's, which is Search.
   return (
     <div className="min-w-0 flex-1">
       <div aria-label={t('search.chrome.title')} role="search">
@@ -441,24 +434,19 @@ export function useFrameOnTop(frame: (ctx: FrameContext) => void, deps: Dependen
   const ownView = useRef(activeView)
 
   useEffect(() => {
-    // An EXITING view does not own the camera. DrawerStack keeps it mounted for
-    // its 150ms exit, and router context still reaches it, so a view whose deps
-    // come from the URL re-renders under the NEXT route and re-runs this effect
-    // for a level it no longer shows. That is how tapping a pin from a search
-    // used to reset the camera to the world a beat before the event framed. A
-    // visitor read that as a zoom-out followed by a long fly back in. See
-    // `topViewKey` for why this is not a `location.pathname` comparison, and why
-    // it must not be "did the location change" (a re-search moves `?center` and
-    // legitimately re-frames the SAME view).
+    // An EXITING view does not own the camera. DrawerStack keeps it mounted for its 150ms exit and
+    // router context still reaches it, so a view whose deps come from the URL re-renders under the
+    // NEXT route and re-runs this effect for a level it no longer shows — which is how tapping a
+    // pin from a search used to reset the camera to the world before the event framed.
+
+    // Not a `location.pathname` comparison, and not "did the location change": a re-search moves
+    // `?center` and legitimately re-frames the SAME view (`topViewKey`).
     if (activeView !== ownView.current) return
 
-    // On a POP back to a remembered entry, this restores the camera the user
-    // left, rather than re-deriving the framing — so closing an event returns to
-    // the prior viewport/zoom (browser back/forward get this for free).
-    // Otherwise (a PUSH, or a fresh deep link with no snapshot) it frames
-    // normally, telling the view whether it is the session entry point. `deps`
-    // is the caller's own list. `location`, navigationType, hasMap, and restore
-    // stay stable for a mounted view.
+    // On a POP back to a remembered entry, this restores the camera the visitor left rather than
+    // re-deriving the framing, so closing an event returns to the prior viewport. Otherwise — a
+    // PUSH, or a fresh deep link with no snapshot — it frames normally, telling the view whether it
+    // is the session entry point. `deps` is the caller's own list; everything else stays stable.
     const snapshot =
       navigationType === 'POP' ? useCameraHistory.getState().read(location.key) : undefined
 
@@ -469,19 +457,16 @@ export function useFrameOnTop(frame: (ctx: FrameContext) => void, deps: Dependen
 }
 
 /**
- * The region a view should frame: the nearest one at or above `regionSlug` that
- * `frameRegion` can actually move the camera to. Undefined for no slug, for `map=false`,
- * or while the reads are in flight.
+ * The region a view should frame: the nearest one at or above `regionSlug` that `frameRegion` can
+ * actually move the camera to. Undefined for no slug, `map=false`, or reads in flight.
  *
- * ⚠ The climb is not defensive. A region's `bounds` are the bounds of the LOCATED events
- * under it (`boundsUnder` drops placeless points), so a city whose only classes are online
- * has none, and `frameRegion` moves nothing for it — which is the very city an online
- * class most often sits in. `center` is derived from `bounds`, so one test covers a venue
- * too.
+ * ⚠ The climb is not defensive. A region's `bounds` are the bounds of the LOCATED events under it
+ * (`boundsUnder` drops placeless points), so a city whose only classes are online has none, and
+ * `frameRegion` moves nothing for it — the very city an online class most often sits in. `center`
+ * is derived from `bounds`, so one test covers a venue too.
  *
- * It resolves a region and frames nothing. Each caller keeps its own `useFrameOnTop`, because
- * that hook also owns the POP restore: a second instance in one view would restore twice, and
- * `frameRegion` clears the emphasized point the other instance had just set.
+ * It resolves a region and frames nothing: each caller keeps its own `useFrameOnTop`, because that
+ * hook also owns the POP restore, and a second instance in one view would restore twice.
  */
 export function useFrameableRegion(regionSlug: string | undefined): Region | undefined {
   const { hasMap } = useMapController()
@@ -551,19 +536,16 @@ export function useEventFromPath(eventPath: string) {
 }
 
 /**
- * The "no events" state for the region/online drawers when their list comes back
- * empty: a region whose events have all ended, or an online roll-up reached by a
- * hand-typed URL.
+ * The "no events" state for the region/online drawers when their list comes back empty: a region
+ * whose events have all ended, or an online roll-up reached by a hand-typed URL.
  *
- * This is the SAME component a dead link renders, on the `empty` row of the same
- * table (issue #89), so it gets the same way out: the nearest ancestor that does
- * list classes, then a field to name somewhere else. The ladder reads the URL's
- * ancestry, so a 0-event Antwerpen offers Belgium, rather than offering itself
- * back.
+ * This is the SAME component a dead link renders, on the `empty` row of the same table (issue #89),
+ * so it gets the same way out: the nearest ancestor that does list classes, then a field to name
+ * somewhere else. The ladder reads the URL's ancestry, so a 0-event Antwerpen offers Belgium
+ * rather than offering itself back.
  *
- * Search keeps its own filter-aware empty states, which have better reasons
- * available (DynamicEventsList's EmptyResults) — but renders them through this
- * same panel.
+ * Search keeps its own filter-aware empty states (DynamicEventsList's EmptyResults), rendered
+ * through this same panel.
  */
 export function EmptyEventList() {
   // Renders in the fallback chrome too, so it must not suspend (see `HEADER_CONTROL`).

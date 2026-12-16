@@ -57,16 +57,13 @@ const withNightClass = () => {
 /**
  * FilterView — the filter form drawer, which applies every tap at once. With nothing picked its
  * button reads Close; with an answer, "Show N classes" beside Clear filters; when nothing matches it
- * says so and offers the one removal that brings the most classes back, or makes Clear filters the way
- * out when no single removal helps. Over search results narrowed to a place, the form leads with a
- * Place question, one pressed toggle that a press or its Clear takes back. The language options
- * and counts resolve from the cached feed the harness seeds.
+ * says so and offers the one removal that brings the most classes back, or makes Clear filters the
+ * way out. Over results narrowed to a place, the form leads with a Place question.
  *
  * **No error case, deliberately.** Every read here is non-suspense — `useQuery` for the feed,
- * `useRegionMatcher` over the cached region tree — so this view cannot reach an error boundary
- * at all. A failed feed just leaves the button without its count. It is the one view with no
- * story in `Views › Error States`. If a suspense read is ever added here, this story must then
- * gain a case (issue #89).
+ * `useRegionMatcher` over the cached region tree — so this view cannot reach an error boundary at
+ * all, and a failed feed just leaves the button without its count. It is the one view with no story
+ * in `Views › Error States`. Add a suspense read here and this story must gain a case (issue #89).
  */
 export const Default: Story<{ example: Example }> = ({ example }) => {
   // Stable per case, so `SeedSearchParams` seeds once rather than on every render.

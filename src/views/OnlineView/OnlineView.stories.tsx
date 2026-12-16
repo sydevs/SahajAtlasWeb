@@ -30,14 +30,13 @@ type ExampleKey = keyof typeof EXAMPLES
  * OnlineView — a region's online classes as a flat list, with no places. Reached from the
  * "Online classes" card. Every event is online, so cards show the screen icon.
  *
- * `Empty` sits on the State control, rather than existing as an example of its own. It is the
- * roll-up with nothing in it — a state any of these examples can be in. It renders the same
+ * `Empty` sits on the State control, rather than existing as an example of its own: it is the
+ * roll-up with nothing in it, a state any of these examples can be in, and it renders the same
  * `FallbackPanel` the not-found case does, one policy row apart (issue #89).
  *
  * The roll-up resolves its PARENT region, so a bad parent slug fails here exactly as RegionView
- * does. It inherits RegionView's wording, "that place", instead of growing an online-specific
- * sentence of its own. This view renders at `<region>/online`, so the ladder drops the failing
- * `online` segment and offers the parent region by name.
+ * does, and inherits its wording, "that place". This view renders at `<region>/online`, so the
+ * ladder drops the failing `online` segment and offers the parent region by name.
  */
 export const Default: Story<{ example: ExampleKey; state: StoryFallbackArg }> = ({
   example,

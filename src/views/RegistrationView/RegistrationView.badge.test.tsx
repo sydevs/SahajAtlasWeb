@@ -5,14 +5,10 @@ import { RegistrationView } from './RegistrationView'
 
 import { mockEvent } from '@/mocks/events'
 
-// Node-only SSR assertions (see `docs/testing.md`). The registration route is
-// deep-linkable, so a registrant can reach the form without ever passing the event
-// panel that carries the same caveat. That is the property under test, and the event
-// panel's own spec cannot see it.
-//
-// The surrounding chrome is stubbed with MARKERS, not nulls: the caveat's position
-// below the form is half of what is asserted, and a null stub leaves nothing to order
-// against.
+// Node-only SSR assertions (`docs/testing.md`). The registration route is deep-linkable, so a
+// registrant can reach the form without ever passing the event panel that carries the same caveat
+// — the property under test, which the event panel's own spec cannot see. The chrome is stubbed
+// with MARKERS, not nulls: the caveat's position below the form is half of what is asserted.
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))

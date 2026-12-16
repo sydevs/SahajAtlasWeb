@@ -47,22 +47,15 @@ type ExampleKey = keyof typeof EXAMPLES
 const EVENT_PARENT = mockEvent.path.slice(0, mockEvent.path.lastIndexOf('/'))
 
 /**
- * RegistrationView — the registration drawer screen. It shows the event summary card over the
- * form, or the link-out CTA for an externally-registered event, plus the post-submit
- * confirmation.
+ * RegistrationView — the registration drawer screen: the event summary card over the form, or the
+ * link-out CTA for an externally-registered event, plus the post-submit confirmation.
  *
- * **Not found · event** is the dead link this route can produce: a registration path over an
- * event the CMS no longer serves. It is the load-bearing recovery case. `parentOf` would
- * otherwise answer with the event path that just 404'd, making the recovery from a dead link
- * the same dead link. So the ladder drops the failing entry and walks on to offer **Cambridge**
- * instead.
- *
- * There is deliberately no second dead-link option. This route dies two ways: that 404, and
- * `useEventFromPath` throwing on a hand-typed `/register` whose parent is a region, not an
- * event. Both reach the boundary as the same kind, at the same path, and render the same
- * screen. An earlier story had both cases, and a reviewer flipping between them saw nothing
- * change. What actually differs is which branch of `classifyError` runs — this project's own
- * tag, or an HTTP status — and `report.test.ts` covers both directly.
+ * **Not found · event** is the dead link this route can produce — a registration path over an event
+ * the CMS no longer serves — and the load-bearing recovery case. `parentOf` would answer with the
+ * event path that just 404'd, making the recovery from a dead link the same dead link, so the
+ * ladder drops the failing entry and offers **Cambridge** instead. There is deliberately no second
+ * dead-link option: a hand-typed `/register` whose parent is a region reaches the same boundary at
+ * the same path and renders the same screen, and `report.test.ts` covers both branches directly.
  */
 export const Default: Story<{ example: ExampleKey; state: StoryFallbackArg }> = ({
   example,

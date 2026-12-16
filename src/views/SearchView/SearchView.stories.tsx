@@ -36,23 +36,19 @@ type Example = {
 // state becomes the country-website offer rather than "No events found."
 const ICELAND = 'q=Iceland&center=-21.9,64.1&cc=IS'
 
-// Three applied filters, so the toolbar carries a "(3)" badge and the pills row
-// renders. Like the CalendarView story, the events are pre-seeded regardless of the
-// filters — these are for the pill UI, not to cut the list — so the seeded set is the
-// in-person variants inside the distance boundary: a filtered-looking list with no
-// pill competing for attention.
+// Three applied filters, so the toolbar carries a "(3)" badge and the pills row renders. Like the
+// CalendarView story, the events are pre-seeded regardless of the filters — these are for the pill
+// UI, not to cut the list — so the seeded set is the in-person variants inside the distance
+// boundary: a filtered-looking list with no pill competing for attention.
 const FILTERED = 'format=offline&days=1,3&langs=en&center=0,0'
 
-// A searched place, so the list segments at the distance boundary — the reveal cases
-// below are about that boundary, and without a `?center` there is nothing to be distant
-// from (the whole set is one segment). `?cc` is the searched COUNTRY, which the boundary
-// also reads: an event across a border is held to half the distance.
-//
-// Each carries a DISTINCT centre, not just a distinct `?q`. The reveal is session state
-// keyed by `revealKey`, which is built from the events query key — so two cases sharing
-// a centre share a key, and paging deep in one would open the next already paged. The
-// store is module-global and outlives the harness's per-case query client, so nothing
-// else separates them.
+// A searched place, so the list segments at the distance boundary — the reveal cases below are
+// about that boundary, and without a `?center` the whole set is one segment. `?cc` is the searched
+// COUNTRY, which the boundary also reads: an event across a border is held to half the distance.
+
+// Each carries a DISTINCT centre, not just a distinct `?q`: the reveal is session state keyed by
+// `revealKey`, built from the events query key, and the store is module-global, outliving the
+// harness's per-case query client — so two cases sharing a centre would open already paged.
 const SEARCHED = 'q=Cambridge&center=0.12,52.21&cc=GB'
 const SEARCHED_SPARSE = 'q=Dover&center=1.31,51.13&cc=GB'
 const SEARCHED_BORDER = 'q=Folkestone&center=1.18,51.08&cc=GB'
@@ -126,31 +122,15 @@ const eventsKey = (search: string, locale: string) => {
 }
 
 /**
- * SearchView — the distance-ranked results screen. It shows the geocoder header over the
- * event list, with the Filters and Sort toolbar in its own fixed band between the two — a
- * `DrawerToolbar`, outside the scroll container. The list pages as you scroll, so a toolbar
- * inside the body would scroll away exactly when a long list made it useful.
+ * SearchView — the distance-ranked results screen: the geocoder header over the event list, the Filters
+ * and Sort toolbar in a band between them (a `DrawerToolbar`, outside the scroll container), since a
+ * toolbar inside the paging body would scroll away exactly when a long list made it useful.
  *
- * "Paged" covers the reveal control and the auto-paging that fires as you reach it.
- * "Distant events" covers the boundary where that stops and a deliberate press takes over.
- * "Across a border" covers the same boundary, tightened to half the distance for another
- * country. "Empty" is the no-results state. "Country website" is the offer that replaces it
- * when the searched country lists no programs at all. "Filtered" shows the toolbar badge and
- * active-filter chips over a list. "Filters hide classes" ends the list on "1 more class in this
- * area. Clear filters". "Nothing matches" is a list the filters emptied: the line, then the one
- * removal that brings classes back and Clear filters, as links.
- *
- * Cases that need a URL seed it onto the decorator's OWN router, via `SeedSearchParams` —
- * react-router throws on a nested `<Router>`. That lands one render in, so each case
- * seeds both the default key the first render reads and the key its own params resolve to,
- * and neither render ever reaches the absent backend.
- *
- * The State control carries no not-found flavour. A search has no slug to get wrong. What it
- * reaches is a failed fetch, and `Offline` is the one to look at, since the results list is
- * the screen a viewer lands on straight from a dropped connection. It shows Try again only,
- * with no onward rung, because that search fails identically, and no report CTA, because
- * connectivity is not this project's to fix, and the report POST needs the network that just
- * went. The geocoder header and the toolbar survive it, because the boundary sits below them.
+ * "Paged" is the reveal control and the auto-paging that fires as you reach it; "Distant events" the
+ * boundary where that stops and a deliberate press takes over; "Across a border" the same boundary at
+ * half the distance; "Empty" the no-results state; "Country website" the offer replacing it where the
+ * searched country lists no programs; "Filtered" the toolbar badge and chips; "Nothing matches" a list
+ * the filters emptied. The State control has no not-found flavour, so `Offline` is the one to look at.
  */
 export const Default: Story<{ example: ExampleKey; state: StoryFallbackArg }> = ({
   example,
@@ -161,11 +141,9 @@ export const Default: Story<{ example: ExampleKey; state: StoryFallbackArg }> = 
   // strips the results and leaves the query (and therefore the header, the pills and the
   // distance boundary) exactly as that example had them.
   const events = state === EMPTY ? [] : (EXAMPLES[example] ?? EXAMPLES.Results).events
-  // Stable per case. SeedSearchParams keys its effect on this, so a fresh object every
-  // render would re-seed the URL in a loop. This memoizes on the CASE, not on its query
-  // string. Two cases sharing a query would otherwise share one object and one seed, so
-  // switching between them would not re-seed, and whatever the first case left in the URL —
-  // a cleared filter, a changed sort — would carry into the second.
+  // Stable, and memoized on the CASE rather than on its query string: two cases sharing a query
+  // would share one object and one seed, so switching between them would not re-seed, and whatever
+  // the first left in the URL would carry into the second.
   const params = useMemo(
     () => new URLSearchParams((EXAMPLES[example] ?? EXAMPLES.Results).search),
     [example],

@@ -6,11 +6,10 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { SearchField } from './shared'
 
-// Node-only SSR assertions (see `docs/testing.md`). The geocoder is a custom element that cannot
-// mount here, so a stub stands in for it and keeps the `onRetrieve` the field handed it — calling
-// that is what a pick does. The match itself is `searchedRegionRoute`, spec'd over a real region
-// tree in `config/api/fetch.test.ts`; what this file drives is where the field sends the visitor
-// once it has an answer.
+// Node-only SSR assertions (`docs/testing.md`). The geocoder is a custom element that cannot mount
+// here, so a stub stands in and keeps the `onRetrieve` the field handed it — calling that is what a
+// pick does. The match itself is `searchedRegionRoute`, spec'd over a real region tree in
+// `config/api/fetch.test.ts`; this file drives where the field sends the visitor given an answer.
 const geocoder = vi.hoisted(() => ({
   picks: [] as ((value: GeocodingFeature) => void)[],
   match: undefined as { id: string; route: string } | undefined,
