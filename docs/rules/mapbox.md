@@ -461,8 +461,8 @@ So the two APIs have fixed, separate jobs, and `lib/geocode.ts` is where both li
 - **Search Box suggests, and nothing it answers is kept.** `buildingSuggestions` carries only the
   name and place the list draws, plus the address text the pick looks up and the two names
   `syStreet` checks an answer against — never the building's `mapbox_id` or its coordinates. It
-  bills per SESSION, so one token covers every keystroke
-  the field sends. ⚠ **Nothing closes that session**, since a retrieve is what would and the pick
+  bills per SESSION, so one token covers every keystroke the field sends.
+  ⚠ **Nothing closes that session**, since a retrieve is what would and the pick
   makes none — so the token is held for the field's life rather than dropped on a pick, which
   would bill a second session for a visitor who changes their mind. ⚠ **The name is
   the one exception, by the owner's decision (#601):** a pick fills an empty venue name field with
@@ -476,22 +476,19 @@ So the two APIs have fixed, separate jobs, and `lib/geocode.ts` is where both li
   forward lookup on the building's own `full_address`, and only its result reaches `featureToPlace`
   and SahajCloud. No street address, no pick.
   ⚠ **A building Mapbox places on a street with no house number gets the street instead** (owner
-  decision, #601). That lookup asks for `<the street>, <place_formatted>` rather than for
-  `full_address`, because the address line often does not name the street at all — see below. The
-  stored point is then the street's, tens of metres off and further on a long street.
-  `featureToPlace` reads a street's name as the street line, or the class would show its town
-  alone.
+  decision, #601), asked for as `<the street>, <place_formatted>`. The stored point is then the
+  street's, tens of metres off and further on a long street. `featureToPlace` reads a street's name
+  as the street line, or the class would show its town alone.
+  ⚠ **`suggestion.address` is the building's own name for some buildings** — "Balham Library Hall"
+  for a library on Ramsden Road, "Battersea Library" for one on Lavender Hill (measured
+  2026-12-15, #696). So the street comes from `context.street.name`, and `address` is only the
+  fallback for a suggestion carrying no street context at all.
   ⚠ **Both answers are held against the street the suggestion says the building stands on**, which
   rides on the feature as `syStreet` and is never stored: the same town, and the street named by
   the same first word (`sameStreet`). Each half is measured — the second street answer for one hall
   was a street in another town, and the address answer for a library whose address line read "Unit
-  46" was a close in another borough with the same town name (#696).
-  ⚠ **`suggestion.address` is the building's own name for some buildings** — "Balham Library Hall"
-  for a library on Ramsden Road, "Battersea Library" for one on Lavender Hill (measured
-  2026-12-15). So the street comes from `context.street.name`, and `address` is only the fallback
-  for a suggestion carrying no street context. While `address` was read first, every such building
-  told the visitor it had no street address: its own `full_address` found nothing as an address,
-  and the street check then looked for a street called "balham".
+  46" was a close in another borough with the same town name. Each lookup asks for five candidates
+  and takes the first that holds, since Mapbox bills the request rather than the answers.
 
 ⚠ **They share one field and one suggestion list**, through the geocoder element's own
 `componentOptions.customSearch`, which merges supplemental features into its listbox — so the

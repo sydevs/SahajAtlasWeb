@@ -166,8 +166,9 @@ test.describe('on a map-less embed', () => {
     )
 
     // The typed search is permanent already, so the pick's own lookups are the ones asking for
-    // the building's own address text rather than for what the visitor typed. There are two:
-    // Mapbox knows this library's address line as its name, so only the street answers (#696).
+    // the building's own address text rather than for what the visitor typed. Two here, because
+    // Mapbox knows this library's address line as its name, so only the street answers (#696) —
+    // the count is what the pick does today, not a contract a cheaper path would break.
     const picked = mapbox
       .map((url) => new URL(url))
       .filter(

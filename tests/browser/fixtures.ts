@@ -128,17 +128,14 @@ const GEOCODE_ADDRESS = {
  * One Search Box POI suggestion, for the buildings the venue field offers beside the addresses.
  * Shaped as the `suggest` response `SearchBoxCore` parses — `name` and `place_formatted` are what
  * the geocoder's list draws, `full_address` is what the first storable lookup below is run on.
- *
- * ⚠ **`address` names the building, not its street, and that is what Mapbox answers** for this
- * library (measured 2026-12-15, #696): so `full_address` names no street either, and the street is
- * `context.street` alone. A fixture giving it "16 Ramsden Road" let the pick resolve in one
- * lookup, which no visitor's ever did.
  */
 const SEARCHBOX_BUILDING = {
   suggestions: [
     {
       name: 'Balham Library',
       place_formatted: 'London SW12 9BS, United Kingdom',
+      // ⚠ Measured 2026-12-15 (#696): Mapbox answers this library's `address` with its own name,
+      // so `full_address` names no street either and `context.street` is the only street there is.
       full_address: 'Balham Library Hall, London SW12 9BS, United Kingdom',
       address: 'Balham Library Hall',
       mapbox_id: 'dXJuOm1ieHBvaTpiYWxoYW0tbGlicmFyeQ',
@@ -180,9 +177,6 @@ const GEOCODE_STREET = {
     },
   ],
 }
-
-/** Geocoding knowing nothing, as it answers the address lookup for the building above. */
-const GEOCODE_NOTHING = { type: 'FeatureCollection', features: [] }
 
 const MAP_STYLE = {
   version: 8,
@@ -257,11 +251,12 @@ const answerMapbox: Answer = (url) => {
   // so answers nothing, then by the street Mapbox says it stands on. `types` tells the second
   // from the typed address search, since both carry the street's name in the query.
   if (url.pathname.startsWith('/search/geocode/v6/')) {
-    const query = url.searchParams.get('q') ?? ''
-
     if (url.searchParams.get('types') === 'street') return json(GEOCODE_STREET)
+    if (url.searchParams.get('q')?.includes('Balham Library Hall')) {
+      return json({ type: 'FeatureCollection', features: [] })
+    }
 
-    return json(query.includes('Balham Library Hall') ? GEOCODE_NOTHING : GEOCODE_ADDRESS)
+    return json(GEOCODE_ADDRESS)
   }
 
   return undefined

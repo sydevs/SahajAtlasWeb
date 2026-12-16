@@ -269,12 +269,10 @@ const withinBudget = async <T>(work: () => Promise<T>, fallback: T): Promise<T> 
  * answer the building's town, and the flow would store a town as an address.
  *
  * Then the street itself, for a building Mapbox places on a street with no house number —
- * "Croydon Town Hall" is "Katharine St, Croydon" (owner decision, #601). Its point is the street's,
- * not the building's.
+ * "Croydon Town Hall" is "Katharine St, Croydon" (owner decision, #601), whose point is the
+ * street's, not the building's.
  *
- * ⚠ **Both answers are held against the street the suggestion stands on**, so neither can be a
- * near-match elsewhere: Geocoding answered "Unit 46, London" with a close in another borough, and
- * the second street answer for that hall was "Croydon Road, Wallington".
+ * ⚠ **Both answers are held against the street the suggestion stands on** (#696).
  */
 export const buildingStreetAddress = async (
   feature: BuildingFeature,
@@ -285,32 +283,32 @@ export const buildingStreetAddress = async (
 
   if (!query) return null
 
-  const lookup = (text: string, types: FeatureTypes[]) => (core: GeocodingCore) =>
+  const lookup = (text: string, type: FeatureTypes) => (core: GeocodingCore) =>
     core.forward(text, {
       language: locale,
-      limit: types.includes('street') ? STREET_CANDIDATES : 1,
+      limit: CANDIDATES,
       permanent: true,
-      types: new Set<FeatureTypes>(types),
+      types: new Set<FeatureTypes>([type]),
       ...(country ? { country } : {}),
     })
 
   const onIt = standing
     ? (candidate: GeocodingFeature) => sameStreet(candidate, standing)
     : undefined
-  const address = await firstFeature(lookup(query, ['address']), onIt)
+  const address = await firstFeature(lookup(query, 'address'), onIt)
 
   if (address || !standing) return address
 
   // The street's own name, since `full_address` carries the building's instead. The rest of that
   // line is `place_formatted`, which already ends in the town, the postcode and the country.
-  return firstFeature(
-    lookup(`${standing.street}, ${feature.properties?.place_formatted}`, ['street']),
-    (candidate) => sameStreet(candidate, standing),
-  )
+  const line = [standing.street, feature.properties?.place_formatted].filter(Boolean).join(', ')
+
+  return firstFeature(lookup(line, 'street'), onIt)
 }
 
-// Enough to reach the right street when a near-miss in another town ranks above it.
-const STREET_CANDIDATES = 5
+// Enough to reach the right answer when a near-miss elsewhere ranks above it. Mapbox bills a
+// forward lookup per request, so asking for five costs what asking for one does.
+const CANDIDATES = 5
 
 const folded = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase()
 
@@ -326,7 +324,10 @@ export const sameStreet = (
   const word = folded(street)
     .split(/[^\p{L}\p{N}]+/u)
     .find((part) => part.length > 2 && !/^\d/.test(part))
-  const place = candidate.properties?.context?.place?.name
+  // Read as `featureToPlace` reads a town: outside a town Geocoding names the locality and no
+  // place, and refusing those would tell the visitor their building has no street address.
+  const context = candidate.properties?.context
+  const place = context?.place?.name ?? context?.locality?.name
 
   return (
     !!word &&
