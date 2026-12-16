@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Menu } from './Menu'
 
 import { setThemeRoot } from '@/hooks/use-theme'
+import { readSourceWithoutComments, sourceFiles } from '@/test-support/source-tree'
 
 /**
  * The menu parts, mounted open. **jsdom, because an open Radix portal is the only place these
@@ -100,5 +101,21 @@ describe('modal', () => {
 
   it('traps the page only when a caller asks for it', () => {
     expect(opened(true)).toBe('none')
+  })
+})
+
+describe('the parts the compound publishes', () => {
+  it('publishes only the parts a menu renders', () => {
+    // A part nothing composes drifts away from the rows beside it with every gate green — a radio
+    // row and a separator did, rendered by this spec and the story alone. `sourceFiles()` leaves
+    // both out, so a part with no app call site fails here, as an unused glyph does in
+    // `Icons.usage.test.tsx`.
+    const parts = Object.keys(Menu)
+    const callers = sourceFiles()
+      .map((relative) => readSourceWithoutComments(relative))
+      .join('\n')
+
+    expect(parts).not.toEqual([])
+    for (const part of parts) expect(callers, part).toContain(`<Menu.${part}`)
   })
 })
