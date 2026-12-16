@@ -1174,6 +1174,15 @@ no-referrer`.
 
 ### Fixed
 
+- **Picking a library or a hall by name now fills in its street.** ([#702]) In the add-a-class and
+  correction panel, picking a building Mapbox files under its own name rather than its street —
+  "Balham Library", the field's own example, and many libraries and halls like it — said "We
+  couldn't find a street address" and picked nothing. Such a building now fills in the street it
+  stands on, which the visitor can then place the pin on. A building whose address was found on
+  another street, in another part of town, is no longer offered as the venue. Nothing about this is
+  observable in the snippet, the parameters or the CSP: the same Mapbox origin answers the same two
+  services.
+
 - **Text boxes grow as a visitor types, and Grammarly leaves them alone.** ([#661]) The
   registration form's question box, the report form and the add-a-class notes now grow with their
   text, up to 240px, before they scroll, where the browser supports it (Chrome, Edge, recent
@@ -2115,4 +2124,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#692]: https://github.com/sydevs/SahajAtlasWeb/pull/692
 [#693]: https://github.com/sydevs/SahajAtlasWeb/pull/693
 [#695]: https://github.com/sydevs/SahajAtlasWeb/pull/695
+[#702]: https://github.com/sydevs/SahajAtlasWeb/pull/702
 [#705]: https://github.com/sydevs/SahajAtlasWeb/pull/705

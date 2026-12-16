@@ -16,7 +16,7 @@ import {
  */
 
 // Every scan reads comment-stripped source, so these assertions are about CODE. Without it the
-// list is wrong in the most confusing way: `atoms/Dropdown` renders Floating UI and merely NAMES
+// list is wrong in the most confusing way: `atoms/Popover` renders Floating UI and merely NAMES
 // `@radix-ui/react-dropdown-menu` in a docblock recommending it for menus — which the first
 // version of this spec read as a fifth popper. Same fix, same reason, as `responsive.test.ts`.
 
@@ -85,8 +85,8 @@ describe('Radix poppers are bounded by the frame', () => {
   })
 
   it('names every component that imports one', () => {
-    // Two atoms, and nothing else. A menu composes Radix's RadioGroup through the parts
-    // `atoms/Menu` publishes, so reaching the package directly is now the anomaly this catches.
+    // Two atoms, and nothing else. A menu composes Radix through the parts `atoms/Menu`
+    // publishes, so reaching the package directly is the anomaly this catches.
     const importers = SOURCE_FILES.filter((relative) => POPPER_PACKAGES.test(read(relative)))
 
     expect(importers.sort()).toEqual(Object.keys(BOUNDED).sort())
@@ -112,7 +112,7 @@ describe('Radix poppers are bounded by the frame', () => {
     // `clippingAncestors` is Floating UI's own default, so these need no boundary — and passing
     // one would be a second, weaker definition of the same thing. `readRaw` on purpose: this
     // asserts an ABSENCE, so a mention in a comment is worth catching too.
-    expect(readRaw('components/atoms/Dropdown/Dropdown.tsx')).not.toContain('frameCollision')
+    expect(readRaw('components/atoms/Popover/Popover.tsx')).not.toContain('frameCollision')
     expect(readRaw('hooks/use-popover.ts')).not.toContain('frameCollision')
   })
 })
@@ -129,10 +129,6 @@ const SKIN_RUNS = [
   // with the same border, and the Select atom also highlights, on `primary-4`.
   'rounded-2xl border border-divider bg-background p-1',
   'data-[highlighted]:bg-primary-3',
-  'my-1 h-px bg-divider',
-  // No run for the radio checkmark's slot: `flex w-4 shrink-0 justify-center` is a generic
-  // centred-icon idiom, not a skin. `MenuRadioItem` renders the only one, which is what retired
-  // the two pinned `ItemCheck` copies — `Menu.test.tsx` counts the slots it draws.
 ]
 
 describe('the dropdown menus share one skin', () => {

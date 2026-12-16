@@ -157,7 +157,7 @@ test.describe('on a map-less embed', () => {
     await expect(
       atlas
         .getByRole('group', { name: en.submit.where.venue_address_label })
-        .getByText('16 Ramsden Road, London SW12 9BS, United Kingdom'),
+        .getByText('Ramsden Road, London SW12, United Kingdom'),
     ).toBeVisible()
     // The name the visitor picked it by fills "Name of the building", which they can still edit
     // (owner decision, #601).
@@ -165,8 +165,10 @@ test.describe('on a map-less embed', () => {
       'Balham Library',
     )
 
-    // The typed search is permanent already, so the pick's own lookup is the one asking for the
-    // building's address text rather than what the visitor typed.
+    // The typed search is permanent already, so the pick's own lookups are the ones asking for
+    // the building's own address text rather than for what the visitor typed. Two here, because
+    // Mapbox knows this library's address line as its name, so only the street answers (#696) —
+    // the count is what the pick does today, not a contract a cheaper path would break.
     const picked = mapbox
       .map((url) => new URL(url))
       .filter(
@@ -175,9 +177,10 @@ test.describe('on a map-less embed', () => {
           url.searchParams.get('q')?.includes('SW12 9BS'),
       )
 
-    expect(picked, 'the pick was looked up once').toHaveLength(1)
-    expect(picked[0].searchParams.get('permanent')).toBe('true')
-    expect(picked[0].searchParams.get('types')).toBe('address')
+    expect(picked.map((url) => url.searchParams.get('types'))).toEqual(['address', 'street'])
+    expect(picked.map((url) => url.searchParams.get('permanent'))).toEqual(['true', 'true'])
+    // The street is asked for by its own name, which `full_address` does not carry.
+    expect(picked[1].searchParams.get('q')).toBe('Ramsden Rd, London SW12 9BS, United Kingdom')
 
     // One session token covers the whole focus-to-pick, which is how Search Box is billed.
     const sessions = mapbox
@@ -269,10 +272,10 @@ test.describe('on a map-less embed', () => {
     expect(address.latitude).toBeCloseTo(latitude, 4)
     expect(address.longitude).toBeCloseTo(longitude, 4)
     expect(address).toMatchObject({
-      street: '16 Ramsden Road',
+      street: 'Ramsden Road',
       city: 'London',
-      postCode: 'SW12 9BS',
-      mapboxId: 'dXJuOm1ieGFkcjo5OTk5',
+      postCode: 'SW12',
+      mapboxId: 'dXJuOm1ieHN0cjo5OTk5',
     })
 
     // Drawing this map is what added the second origin to a map-less host's CSP table, so the

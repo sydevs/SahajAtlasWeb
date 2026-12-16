@@ -10,6 +10,7 @@ import {
   type UseFormRegisterReturn,
   type UseFormTrigger,
   Controller,
+  useController,
   useForm,
 } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -673,6 +674,21 @@ function RegistrationFields({
     [upcomingDates, recurrenceType, timeZone, formatLocale],
   )
 
+  // ⚠ `shouldFocusError` walks the order `register` was CALLED in, not the DOM, and a
+  // `Controller` registers from inside its own render — after this body. So the date, which the
+  // form draws first, takes `useController` here instead, and the two below are hoisted because
+  // the address's handlers wrap RHF's.
+  const { field: startingAt } = useController({
+    control,
+    // The form value is the ISO string. `RegistrationSchema`'s `z.coerce.date()` turns it into a
+    // Date on submit, so this casts across that string-to-Date coercion seam.
+    defaultValue: upcomingDates[0]?.toISOString() as unknown as Date,
+    name: 'startingAt',
+    rules: { required: true },
+  })
+
+  const name = register('name', { required: true })
+
   // The form validates on submit, so an empty box waits for Register. A mistyped address is
   // flagged as soon as the visitor leaves it, and once flagged, each edit re-checks it — before
   // a submit, react-hook-form re-validates on nothing. Leaving the box never re-checks a
@@ -683,42 +699,31 @@ function RegistrationFields({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* The form value is the ISO string. RegistrationSchema's z.coerce.date()
-          turns it into a Date on submit, so the select stores the ISO string,
-          and this casts across that string-to-Date coercion seam. */}
-      <Controller
-        control={control}
-        defaultValue={upcomingDates[0]?.toISOString() as unknown as Date}
-        name="startingAt"
-        render={({ field }) => (
-          <FormField
-            error={errors.startingAt && t('registration.errors.first_class')}
-            htmlFor={field.name}
-            label={t('registration.form.first_class')}
+      <FormField
+        error={errors.startingAt && t('registration.errors.first_class')}
+        htmlFor={startingAt.name}
+        label={t('registration.form.first_class')}
+      >
+        {/* `startingAt.ref` is what makes a failed submit MOVE (issue #102): react-hook-form
+            focuses the first invalid field, but only one it holds a ref for. A dropdown,
+            so choosing a date never pushes the fields below it down. */}
+        {(wiring) => (
+          <Select
+            {...wiring}
+            ref={startingAt.ref}
+            name={startingAt.name}
+            value={(startingAt.value as unknown as string | undefined) ?? ''}
+            onBlur={startingAt.onBlur}
+            onValueChange={startingAt.onChange}
           >
-            {/* `field.ref` is what makes a failed submit MOVE (issue #102): react-hook-form
-                focuses the first invalid field, but only one it holds a ref for. A dropdown,
-                so choosing a date never pushes the fields below it down. */}
-            {(wiring) => (
-              <Select
-                {...wiring}
-                ref={field.ref}
-                name={field.name}
-                value={(field.value as unknown as string | undefined) ?? ''}
-                onBlur={field.onBlur}
-                onValueChange={field.onChange}
-              >
-                {startingDates.map(({ value, label }) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </Select>
-            )}
-          </FormField>
+            {startingDates.map(({ value, label }) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </Select>
         )}
-        rules={{ required: true }}
-      />
+      </FormField>
 
       <LabeledInput
         autoComplete="name"
@@ -729,7 +734,7 @@ function RegistrationFields({
         )}
         label={t('registration.form.name')}
         maxLength={USER_SUBMISSION_VALUE_MAX}
-        registration={register('name', { required: true })}
+        registration={name}
         type="text"
       />
 

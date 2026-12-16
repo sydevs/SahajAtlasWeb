@@ -12,7 +12,7 @@ import {
 
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { reveal } from '@/components/atoms/Drawer/reveal'
-import { Dropdown } from '@/components/atoms/Dropdown'
+import { Popover } from '@/components/atoms/Popover'
 import { FieldTrigger } from '@/components/atoms/Select'
 import { CheckboxGroup } from '@/components/molecules/CheckboxGroup'
 import { FormField } from '@/components/molecules/FormField'
@@ -106,7 +106,7 @@ export function DetailsStep({
         label={t('submit.details.languages_label')}
         name="submit-languages"
       >
-        <Dropdown
+        <Popover
           fullWidth
           aria-label={t('submit.details.languages_label')}
           role="dialog"
@@ -125,7 +125,7 @@ export function DetailsStep({
               onChange={(languages) => onChange({ languages })}
             />
           </div>
-        </Dropdown>
+        </Popover>
       </FormField>
 
       <DraftField

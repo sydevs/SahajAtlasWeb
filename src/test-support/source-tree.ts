@@ -57,7 +57,7 @@ export const memo = <T>(compute: (path: string) => T): ((path: string) => T) => 
  * Comments removed, so a scan asserts about CODE rather than prose.
  *
  * Without this, documenting a rule breaks it. "Resize past the 768px crossing" in a story's
- * docblock read as a second hardcoded crossing, and `atoms/Dropdown` merely NAMING a Radix
+ * docblock read as a second hardcoded crossing, and `atoms/Popover` merely NAMING a Radix
  * package in a docblock read as a fifth popper. The `[^:]` guard is what keeps a `https://`
  * literal out of the line-comment pattern.
  */

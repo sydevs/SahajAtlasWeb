@@ -1,6 +1,5 @@
 import { type ReactNode, createContext, useContext } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { Check } from 'lucide-react'
 
 import { type VariantProps, tv } from '@/styles/tv'
 import { frameCollision, overlayContainer } from '@/lib/overlay'
@@ -19,7 +18,6 @@ export const menuChrome = tv({
     row: 'flex cursor-pointer rounded-lg py-2 text-sm outline-none select-none data-[highlighted]:bg-primary-3',
     /** A caption over the rows, such as the person a Contact menu reaches. */
     label: 'px-2 pt-1 pb-1.5 text-xs text-gray-11',
-    separator: 'my-1 h-px bg-divider',
   },
   variants: {
     rows: {
@@ -97,54 +95,24 @@ function MenuItem({ className, ...props }: DropdownMenu.DropdownMenuItemProps) {
   return <DropdownMenu.Item className={row({ className })} {...props} />
 }
 
-/**
- * A radio row. The checkmark sits in a fixed-width slot, so labels line up whether or not the row
- * is the current choice.
- */
-function MenuRadioItem({ className, children, ...props }: DropdownMenu.DropdownMenuRadioItemProps) {
-  const { row } = useMenuChrome()
-
-  return (
-    <DropdownMenu.RadioItem className={row({ className })} {...props}>
-      <span className="flex w-4 shrink-0 justify-center">
-        <DropdownMenu.ItemIndicator>
-          <Check className="text-primary" size={16} />
-        </DropdownMenu.ItemIndicator>
-      </span>
-      {children}
-    </DropdownMenu.RadioItem>
-  )
-}
-
 function MenuLabel({ className, ...props }: DropdownMenu.DropdownMenuLabelProps) {
   const { label } = useMenuChrome()
 
   return <DropdownMenu.Label className={label({ className })} {...props} />
 }
 
-/** A rule between sections. It belongs to the section above it: a trailing one reads as a
- *  section that lost its contents. */
-function MenuSeparator() {
-  const { separator } = useMenuChrome()
-
-  return <DropdownMenu.Separator className={separator()} />
-}
-
 /**
  * The menu, as one compound: `Menu` plus every part it is built from.
  *
- * `Trigger` and `RadioGroup` are Radix's own, published here rather than wrapped — each
- * is pure behaviour with no skin to carry, and a wrapper that only renamed its props would be
- * the pass-through `DESIGN_SYSTEM.md` refuses. Publishing them is what lets a menu compose Radix
- * freely while importing one name: a call site that reaches for the package directly is reaching
- * past the surface and the rows this atom exists to own.
+ * `Trigger` is Radix's own, published here rather than wrapped: it is pure behaviour with no skin
+ * to carry, and a wrapper that only renamed its props would be the pass-through
+ * `DESIGN_SYSTEM.md` refuses. Publishing it is what lets a menu compose Radix freely while
+ * importing one name — a call site that reaches for the package directly is reaching past the
+ * surface and the rows this atom exists to own.
  */
 export const Menu = Object.assign(MenuRoot, {
   Trigger: DropdownMenu.Trigger,
   Content: MenuContent,
   Item: MenuItem,
-  RadioGroup: DropdownMenu.RadioGroup,
-  RadioItem: MenuRadioItem,
   Label: MenuLabel,
-  Separator: MenuSeparator,
 })

@@ -16,9 +16,9 @@ import {
 
 import { widgetOverlayContainer } from '@/lib/overlay'
 
-// The floating-ui setup shared by the Dropdown atom's panel and the Share button's fallback
+// The floating-ui setup shared by the Popover atom's panel and the Share button's fallback
 // networks. It shares the BEHAVIOR, not the markup, so each surface renders its own anchor:
-// Dropdown wraps a plain trigger in a focusable `role="button"` div, or hands a function trigger
+// Popover wraps a plain trigger in a focusable `role="button"` div, or hands a function trigger
 // the props for its own Button, and Share's button is already a real Button.
 
 export type UsePopoverOptions = {
@@ -117,7 +117,7 @@ export function usePopover({
     // `pointerEvents: 'auto'` keeps the panel clickable when it opens inside a MODAL Radix layer:
     // the calendar's modal filter drawer sets `pointer-events: none` on the body, which this
     // portaled sibling would otherwise inherit and swallow every click with. A no-op outside a
-    // modal, so Dropdown and Share both get the immunity for free.
+    // modal, so Popover and Share both get the immunity for free.
     floatingStyles: { ...floatingStyles, pointerEvents: 'auto' as const },
     context,
     getReferenceProps,
