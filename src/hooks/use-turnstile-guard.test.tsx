@@ -10,11 +10,9 @@ import { useTurnstileGuard } from './use-turnstile-guard'
 /**
  * The eager Turnstile check warns the host's developer and leaves the interface running.
  *
- * **This uses jsdom, because the property under test is a re-render that SSR cannot express.**
- * The verdict arrives from a promise AFTER the first paint. That is the whole design, since nothing blocks on it.
- * `renderToStaticMarkup` runs no effects and never re-renders.
- * So it would assert the healthy first frame and call it a pass, no matter what the probe returned.
- * A spec written that way covers the initial render, not the guard.
+ * **This uses jsdom, because the property under test is a re-render SSR cannot express.** The
+ * verdict arrives from a promise AFTER the first paint, and `renderToStaticMarkup` runs no effects,
+ * so it would assert the healthy first frame and call it a pass whatever the probe returned.
  */
 
 const { probeTurnstile } = vi.hoisted(() => ({ probeTurnstile: vi.fn() }))

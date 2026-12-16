@@ -6,12 +6,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { usePostEventFeedback } from './use-post-event-feedback'
 
 /**
- * This tests the WIRING, which no pure spec can reach.
- *
- * `feedback-param.test.ts` covers every decision this hook makes.
- * What it cannot cover is that the hook reads the host's real `window.location`, hands the answer back on the FIRST render, and then actually writes the stripped URL through `history.replaceState`.
- * That is an agreement with two DOM APIs, the jsdom exception in `.claude/rules/tests.md`.
- * #132's lesson applies directly: a helper's assertions passing is not evidence its caller ever calls it.
+ * This tests the WIRING, which no pure spec can reach: `feedback-param.test.ts` covers every
+ * decision the hook makes, but not that it reads the host's real `window.location`, answers on the
+ * FIRST render, and writes the stripped URL through `history.replaceState`. Two DOM agreements —
+ * the jsdom exception in `docs/testing.md` — and #132's lesson: passing assertions prove no caller.
  */
 
 // This stays same-origin, because jsdom refuses a cross-origin `replaceState`.

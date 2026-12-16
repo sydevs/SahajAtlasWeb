@@ -32,11 +32,10 @@ export const themeSetting = (value?: string | null): ThemeSetting => {
   return asked === ThemeProps.light || asked === ThemeProps.dark ? asked : ThemeProps.auto
 }
 
-// The theme root's class is the single source of truth.
-// Tailwind, through `darkMode: 'class'`, the semantic tokens, and the Mapbox basemap, through `MAP_STYLES[theme]`, all key off it.
-// In the standalone app, the root is the host page's `<html>` element.
-// Embedded, the widget scopes it to its own wrapper, through `setThemeRoot`.
-// So the widget never mutates the host page's `<html>` element. Its brand variables and theme class stay inside the widget.
+// The theme root's class is the single source of truth: Tailwind (`darkMode: 'class'`), the
+// semantic tokens, and the Mapbox basemap (`MAP_STYLES[theme]`) all key off it. Standalone, that
+// root is the host page's `<html>`; embedded, the widget scopes it to its own wrapper through
+// `setThemeRoot`, so its brand variables and theme class never reach the host's `<html>`.
 let themeRoot: HTMLElement | null = null
 
 // This is the element the theme machinery reads and writes.
@@ -100,13 +99,10 @@ export const applyTheme = (theme: Theme) => {
   if (root.classList.contains(theme) && !root.classList.contains(other)) return
   root.classList.remove(ThemeProps.light, ThemeProps.dark)
   root.classList.add(theme)
-  // NB: this deliberately does NOT write the style scope class. See issue #91.
-  // That class belongs on the same element as the theme class, so writing it here looks right.
-  // But `getThemeRoot()` falls back to `document.documentElement`, and the widget releases the module-level root on unmount.
-  // With two embeds on a page, the survivor's next theme write would then stamp `sy-atlas` onto the HOST page's `<html>` element.
-  // That would apply the entire widget stylesheet, Preflight, `.container`, and everything else, to the host's own site.
-  // So each owner applies the class to an element it actually owns instead.
-  // Those owners are the wrapper in `Widget.tsx`, `<html>` in `index.html`, and the Ladle decorator.
+  // NB: this deliberately does NOT write the style scope class (#91). That class belongs on the
+  // same element, but `getThemeRoot()` falls back to `document.documentElement` and the widget
+  // releases the module-level root on unmount, so with two embeds the survivor's next write would
+  // stamp `sy-atlas`, and the whole stylesheet, onto the HOST's `<html>`. Each owner applies it.
 }
 
 // ── Auto resolution + watching ───────────────────────────────────────────────────

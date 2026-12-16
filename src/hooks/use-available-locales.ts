@@ -17,20 +17,15 @@ const localesFrom = (config: AtlasConfig | undefined): string[] => {
  * This is the set of languages the widget offers, as an operator chose it.
  *
  * `sy-atlas-config.availableLocales` is not a wish list: SahajCloud refuses to save a locale there
- * until that locale's translations are PUBLISHED (sydevs/SahajCloud#705). So a detected language
- * it holds is one the widget can render, and `preferredLocale` narrows against it verbatim.
+ * until that locale's translations are PUBLISHED (sydevs/SahajCloud#705), so a language it holds
+ * is one the widget can render, and `preferredLocale` narrows against it verbatim.
  *
- * ⚠ **Anything unusable becomes `['en']`, never a guess.** A failed read, an empty array, a record
- * saved before the field existed — each one means the same thing here: we cannot prove any other
- * language is published. Switching to one anyway would fetch a bundle that answers in English
- * under a foreign `<html lang>`, which is worse than English declared as English. And the failure is not
- * isolated: a CMS that cannot answer this cannot have answered `clients/me` either, so by the time
- * this matters the viewer is already looking at the error fallback.
- *
- * This is a plain `useQuery`, not a suspense read. Choosing a language must never hold up the
- * interface, and a widget that boots in English and switches a beat later still works perfectly.
+ * ⚠ **Anything unusable becomes `['en']`, never a guess.** A failed read, an empty array or a
+ * record saved before the field existed all mean the same thing: no other language is provably
+ * published, and switching to one anyway would answer in English under a foreign `<html lang>`.
  */
 export function useAvailableLocales(): string[] {
+  // Plain `useQuery`, not a suspense read: choosing a language must never hold up the interface.
   const { data } = useQuery(atlasConfigQuery())
 
   return localesFrom(data)

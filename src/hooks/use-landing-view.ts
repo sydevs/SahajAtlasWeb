@@ -20,18 +20,15 @@ export const useLandingView = () => useContext(LandingViewContext)
  * The landing view: the first route if the host chose it, followed through the replaces that
  * settle it (the region the record names, a lone class's redirect) until the visitor first moves.
  * Called once per interface, which provides it (`LandingViewContext`).
- *
- * The host chose the first route where it is the home view H, which the bare page names
- * (`homeRouteFor`: the script's `home`, else the client's home region), or where it
- * is the root while no home view is known, which only the router's adoption of the home
- * region moves on from. Any other is a visitor's: a shared `?atlas=` link, the world list beside
- * a home view (`/world`), or an address in path mode or on the standalone page. An old link
- * that spells H out reads as the bare page, so it is the host's view as well.
  */
 export function useTrackLandingView(): string | null {
   const { pathname } = useLocation()
   const navigationType = useNavigationType()
   const { route: homeRoute } = useHomeRoute()
+  // The host chose the first route where it is the home view H, which the bare page names
+  // (`homeRouteFor`: the script's `home`, else the client's home region), or where it is the root
+  // while no home view is known. Any other is a visitor's — `/world`, a shared `?atlas=` link, an
+  // address in path mode — bar an old link that spells H out, which reads as the bare page.
   const [landing, setLanding] = useState(() => {
     const hostRoute = homeRoute?.split(/[?#]/)[0]
 

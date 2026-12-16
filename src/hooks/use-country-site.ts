@@ -13,23 +13,15 @@ import { countryHasPrograms, hasActiveFilters } from '@/lib/shape'
 export type CountrySite = { countryCode: string; href: string }
 
 /**
- * This returns the national website to offer for the searched country, or `undefined`.
- * It is the whole trigger for the country-website empty state, issue #82, composed in one place so the empty state itself stays presentational.
- * This mirrors `useRegionMatcher`, which composes the same `['regions']` read with a pure `@/lib/shape` predicate.
+ * This returns the national website to offer for the searched country, or `undefined`. It is the
+ * whole trigger for the country-website empty state (#82), composed in one place so the empty
+ * state itself stays presentational, and mirrors `useRegionMatcher`: the same `['regions']` read
+ * with a pure `@/lib/shape` predicate.
  *
- * This resolves only when all of these hold:
- *
- *  1. The search carries a country, `?cc`, written by the geocoder field or an accepted IP suggestion. So this is inert on every surface but `/search`.
- *  2. That country is one of the 95 with a site.
- *  3. It lists ZERO programs in the full feed. It is genuinely absent, not filtered out.
- *  4. NO filter is active. An empty list under active filters is explained by the filters, and that state owns the "clear all" escape hatch.
- *     So the offer waits until the filters clear, instead of replacing that escape hatch.
- *     This also keeps a REGION filter from producing a nonsense offer. That filter re-points the query at another place entirely, so `?cc` no longer describes what came back empty.
- *
- * Both cache-once reads warm at bootstrap, through `api.warmCaches`, and they already have ungated observers on this screen, `ActiveFilterChips` and `GeolocationSuggestion`.
- * So this adds no request.
- * They must be LOADED before this answers.
- * A cache miss must never read as a confirmed-empty country, which would offer a foreign website to someone whose country does have classes.
+ * Both cache-once reads warm at bootstrap through `api.warmCaches` and already have ungated
+ * observers on this screen, so this adds no request — but they must be LOADED before it answers.
+ * A cache miss read as a confirmed-empty country would offer a foreign website to someone whose
+ * country does have classes.
  */
 export const useCountrySite = (): CountrySite | undefined => {
   const filters = useEventFilters()
@@ -43,7 +35,12 @@ export const useCountrySite = (): CountrySite | undefined => {
   // This renders under a URL that changes with every filter and sort edit, so an unmemoized
   // scan would rebuild the whole index each time.
   return useMemo(() => {
+    // `?cc` is written by the geocoder field or an accepted IP suggestion, so this is inert on
+    // every surface but `/search`.
     if (!countryCode || !href || !regions || !geojson) return undefined
+    // An empty list under active filters is explained by the filters, and that state owns the
+    // "clear all" escape hatch, so the offer waits until they clear. A REGION filter also
+    // re-points the query at another place, leaving `?cc` describing nothing that came back empty.
     if (hasActiveFilters(filters)) return undefined
 
     return countryHasPrograms(regions, geojson.features, countryCode)
