@@ -1,1 +1,1 @@
-export { Popover } from './Popover'
+export { Popover, popoverPanel } from './Popover'

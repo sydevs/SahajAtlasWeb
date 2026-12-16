@@ -9,6 +9,7 @@ import { PlatformButton, ShareTargets } from './platform-buttons'
 import { DISC, ROW_TARGET_CLASS } from './target'
 
 import { Button, type ButtonProps } from '@/components/atoms/Button'
+import { popoverPanel } from '@/components/atoms/Popover'
 import { useCopy } from '@/hooks/use-copy'
 import { usePopover } from '@/hooks/use-popover'
 import { useWebShare } from '@/hooks/use-web-share'
@@ -96,7 +97,7 @@ function useShareMenu({ label, url, country }: ShareContentProps) {
       <FloatingFocusManager context={context} modal={false} returnFocus={true}>
         <div
           ref={refs.setFloating}
-          className="z-50 max-w-[calc(100vw-16px)] rounded-lg border border-gray-6 bg-background p-3 shadow-xl"
+          className={popoverPanel({ surface: 'background', padded: true, fitViewport: true })}
           style={floatingStyles}
           {...getFloatingProps({ 'aria-label': t('share.native') })}
         >

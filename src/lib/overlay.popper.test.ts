@@ -117,20 +117,30 @@ describe('Radix poppers are bounded by the frame', () => {
   })
 })
 
-/**
- * `MENUS` render the `Menu` atom, and spell none of the skin themselves (#367).
- *
- * An unintended class is still a valid class, so nothing else in the repo goes red while two menus
- * drift apart. Asserted here rather than in `atoms/Menu` because this file holds the closed list
- * every menu belongs to — `menuChrome`'s own docblock carries why there is one recipe.
- */
-const SKIN_RUNS = [
-  // Each run is distinctive as a run, not by its first class: the Modal also rounds to `2xl`
-  // with the same border, and the Select atom also highlights, on `primary-4`.
-  'rounded-2xl border border-divider bg-background p-1',
-  'data-[highlighted]:bg-primary-3',
-]
+/** The Floating UI panel that reads the `Popover` atom's recipe rather than rendering the atom. */
+const SHARE_PANEL = 'components/molecules/ShareContent/ShareContent.tsx'
 
+/**
+ * Every floating surface's skin, and the one file allowed to spell it.
+ *
+ * An unintended class is still a valid class, so nothing else in the repo goes red while two
+ * copies of one skin drift apart (#367). It sits beside the frame-bounding list above because
+ * this file is where the repo's closed lists over floating surfaces live, on one walk of `src/`.
+ */
+const SKIN_RUNS: Record<string, string> = {
+  // Each run is distinctive as a run, not by its first class: the Modal also rounds to `2xl`
+  // with the same border, the Select atom also highlights, on `primary-4`, and `rounded-lg border
+  // border-gray-6` on its own is the Select's listbox and a Ladle notice as well.
+  'rounded-2xl border border-divider bg-background p-1': 'components/atoms/Menu/Menu.tsx',
+  'data-[highlighted]:bg-primary-3': 'components/atoms/Menu/Menu.tsx',
+  'z-50 rounded-lg border border-gray-6 shadow-xl': 'components/atoms/Popover/Popover.tsx',
+}
+
+/**
+ * `MENUS` render the `Menu` atom, and spell none of the skin themselves (#367). Asserted here
+ * rather than in `atoms/Menu` because this file holds the closed list every menu belongs to —
+ * `menuChrome`'s own docblock carries why there is one recipe.
+ */
 describe('the dropdown menus share one skin', () => {
   it("reads it from the Menu atom's parts at each of them", () => {
     // Call-shaped: the parts replace the recipe call each menu used to make, and `menuChrome`
@@ -147,19 +157,30 @@ describe('the dropdown menus share one skin', () => {
     ])
   })
 
-  it('leaves no menu spelling a skin class of its own', () => {
+  it('leaves no menu setting a surface width of its own', () => {
     // The surface width is a variant of the recipe, so a menu setting its own has started a
     // second copy. `min-w-0` is exempt: that is the flex-shrink idiom a dozen components use to
     // let `truncate` engage, not a width.
     for (const relative of Object.keys(MENUS)) {
       expect(read(relative)).not.toMatch(/\bmin-w-(?!0\b)(\d|\[)/)
     }
+  })
+})
 
-    for (const run of SKIN_RUNS) {
+describe('each floating surface spells its skin in one file', () => {
+  it('finds every run at its owner and nowhere else', () => {
+    for (const [run, owner] of Object.entries(SKIN_RUNS)) {
       expect(
         SOURCE_FILES.filter((relative) => read(relative).includes(run)),
         run,
-      ).toEqual(['components/atoms/Menu/Menu.tsx'])
+      ).toEqual([owner])
     }
+  })
+
+  it("has the Share button's panel reading the Popover atom's recipe", () => {
+    // The second Floating UI panel renders its own portal and focus manager — `use-popover`'s
+    // docblock says why — so the recipe is the only part of the atom it can share.
+    expect(SOURCE_FILES).toContain(SHARE_PANEL)
+    expect(read(SHARE_PANEL)).toContain('popoverPanel(')
   })
 })

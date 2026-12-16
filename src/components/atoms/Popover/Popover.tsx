@@ -69,11 +69,29 @@ const popoverTrigger = tv({
   defaultVariants: { fullWidth: false },
 })
 
-const popoverPanel = tv({
-  base: 'z-50 rounded-lg border border-gray-6 bg-gray-2 shadow-xl',
+/**
+ * The skin the app's two Floating UI panels share: this atom's, and the Share button's fallback
+ * networks (`molecules/ShareContent`), which renders its own portal and focus manager.
+ *
+ * Each spelled the whole run itself, so an accidental difference read exactly like an intended one
+ * — the defect `menuChrome` was built against for the dropdown menus (#367). Each difference is a
+ * variant instead. The menus' own run rounds to `2xl` on a different border, which
+ * `DESIGN_SYSTEM.md` holds as the step for a panel rather than a popover, so the two are not one.
+ */
+export const popoverPanel = tv({
+  base: 'z-50 rounded-lg border border-gray-6 shadow-xl',
   variants: {
+    /** Both ship today and nothing settles which is right, so each panel names its own. */
+    surface: { subtle: 'bg-gray-2', background: 'bg-background' },
     // The capped panel lays its one child out as a column, so the child can scroll in what is left.
     fitHeight: { true: 'flex flex-col', false: '' },
+    /** For a panel that holds its content directly; this atom's callers pad their own child. */
+    padded: { true: 'p-3' },
+    /**
+     * ⚠ `100vw` over-promises inside a frame, which clips the panel to itself rather than to the
+     * window (`Modal.tsx`). A new panel takes `usePopover`'s size middleware instead.
+     */
+    fitViewport: { true: 'max-w-[calc(100vw-16px)]' },
     // `full` matches the trigger width via the floating-ui size middleware, so it
     // imposes no min-width of its own.
     width: {
@@ -83,6 +101,7 @@ const popoverPanel = tv({
       full: '',
     },
   },
+  defaultVariants: { surface: 'subtle' },
 })
 
 /** Map the friendly `side` and `align` props to a Floating UI placement. */
