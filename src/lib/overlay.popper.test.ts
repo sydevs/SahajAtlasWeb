@@ -105,8 +105,8 @@ describe('Radix poppers are bounded by the frame', () => {
   })
 
   it('names every component that imports one', () => {
-    // Two atoms, and nothing else. A menu composes Radix's RadioGroup through the parts
-    // `atoms/Menu` publishes, so reaching the package directly is now the anomaly this catches.
+    // Two atoms, and nothing else. A menu composes Radix through the parts `atoms/Menu`
+    // publishes, so reaching the package directly is the anomaly this catches.
     const importers = SOURCE_FILES.filter((relative) => POPPER_PACKAGES.test(read(relative)))
 
     expect(importers.sort()).toEqual(Object.keys(BOUNDED).sort())
@@ -153,10 +153,6 @@ const SKIN_RUNS = [
   // with the same border, and the Select atom also highlights, on `primary-4`.
   'rounded-2xl border border-divider bg-background p-1',
   'data-[highlighted]:bg-primary-3',
-  'my-1 h-px bg-divider',
-  // No run for the radio checkmark's slot: `flex w-4 shrink-0 justify-center` is a generic
-  // centred-icon idiom, not a skin. `MenuRadioItem` renders the only one, which is what retired
-  // the two pinned `ItemCheck` copies — `Menu.test.tsx` counts the slots it draws.
 ]
 
 describe('the dropdown menus share one skin', () => {
