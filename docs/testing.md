@@ -780,6 +780,24 @@ extracting the pure part first, as `reset-boundary`'s companion `listResetKey`
 (`src/lib/shape/path.ts`) does. Extracting first is still right; it just is not enough on its own
 when the pure part encodes a foreign contract.
 
+### A spec that fails on your laptop alone may be your Node
+
+`.node-version` pins what CI runs. A newer Node carries a newer ICU, which formats some dates
+differently: on Node 26 the `regionalLocale` spec in `src/lib/time.test.ts` fails one assertion
+(`Fri 13 Nov` for `Fri, 13 Nov`) whatever the branch does. Run it under the pinned release before you
+read it as a regression, and never change the spec to match your own:
+`pnpm dlx node@$(cat .node-version) node_modules/vitest/vitest.mjs run src/lib/time.test.ts`.
+An install that stops at `ERR_PNPM_UNSUPPORTED_ENGINE` is `engine-strict` refusing your Node: upgrade it.
+
+### Checking the widget on a live host site
+
+- **Wix serves its desktop layout to a desktop browser made narrow.** Open a mobile context
+  (`isMobile`, `hasTouch`, an iPhone user agent) to see the page a phone gets. The
+  `pnpm review:embed` pages have no viewport meta, so give those a plain 390px viewport instead.
+- **Wix hides an `<h1>` with `visibility: hidden`**, and paints a section's background in a sibling
+  element, not an ancestor.
+- **`wemeditate.com/map` routes by path**, so a deep link there is `/map/ca/ontario/…`, not `?atlas=`.
+
 ## Conventions
 
 - **Co-locate** specs next to the code they cover: `Foo.tsx` → `Foo.test.tsx`, `store.ts` →
