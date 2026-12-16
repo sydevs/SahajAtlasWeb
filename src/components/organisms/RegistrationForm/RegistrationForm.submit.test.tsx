@@ -61,6 +61,7 @@ afterEach(() => {
 
 async function mountForm(
   client = new QueryClient({ defaultOptions: { mutations: { retry: 0 } } }),
+  upcomingDates = [new Date('2026-12-01T18:00:00Z')],
 ) {
   const root = createRoot(container)
 
@@ -72,7 +73,7 @@ async function mountForm(
           eventTitle="Evening meditation"
           isOnline={false}
           questions={['questions']}
-          upcomingDates={[new Date('2026-12-01T18:00:00Z')]}
+          upcomingDates={upcomingDates}
         />
       </QueryClientProvider>,
     )
@@ -125,6 +126,20 @@ describe('an empty submit', () => {
 
     expect(container.querySelectorAll('[aria-invalid="true"]')).toHaveLength(2)
     expect(document.activeElement).toBe(container.querySelector('#name'))
+
+    await act(async () => root.unmount())
+  })
+
+  it('reaches the date too, which the form draws above every field below it', async () => {
+    // `RegistrationView` hands down no date when the feed holds none and the resolver answers no
+    // next occurrence. The date is then empty, required, and drawn first — and its `Controller`
+    // registers after the form body, so it is the field a registration order can only reach by
+    // claiming its slot there.
+    const root = await mountForm(undefined, [])
+
+    await submit()
+
+    expect(document.activeElement).toBe(container.querySelector('#startingAt'))
 
     await act(async () => root.unmount())
   })
