@@ -4,26 +4,16 @@ import { X } from 'lucide-react'
 import { tv, type VariantProps } from '@/styles/tv'
 import { IconSvgProps } from '@/types'
 
-// A compact, uppercase label. It is the design system's reference
-// tailwind-variants component (see DESIGN_SYSTEM.md), built directly on
-// the Radix-semantic 12-step tokens. `flat` is a soft, bold tint. `subtle`
-// is that same tint at a lighter content weight. `ghost` is text-only,
-// matching Button's `ghost`. `radius` picks the controls' 8px (`sm`) or pill (`full`)
-// corners. Pass `onClose` to render a trailing remove button, as the
-// active-filter chips do.
+// A compact label, and the design system's reference `tailwind-variants` component
+// (DESIGN_SYSTEM.md), built directly on the Radix-semantic 12-step tokens.
 const chip = tv({
   slots: {
     base: 'inline-flex max-w-full items-center gap-1',
     content: 'min-w-0 truncate leading-none',
-    // The close button carries the app's standard focus ring, not only the
-    // opacity lift it used to have on its own (issue #102). Opacity is also
-    // what HOVER does. So on a chip the pointer happens to rest on, a
-    // keyboard user got no signal that focus had landed there. The ring is
-    // the same `focus-ring` outline every other control draws.
-    // `touch-target` gives the 12px × an invisible 44px tap area on touch screens, at the same
-    // drawn size.
-    // Dimmed only as far as 3:1 on the chip's own tint allows: a tinted chip's glyph measures
-    // 3.2:1 at 80% in light mode, and 2.3:1 at 60% (#432).
+    // The close button draws the app's own `focus-ring`, not only the opacity lift it once
+    // had (issue #102): opacity is also what HOVER does, so on a chip the pointer happened to
+    // rest on, a keyboard user got no signal. `touch-target` gives the 12px glyph an invisible
+    // 44px tap area. Dimmed only as far as 3:1 allows: 3.2:1 at 80% light, 2.3:1 at 60% (#432).
     close:
       'touch-target relative shrink-0 rounded-full opacity-80 focus-ring transition-opacity hover:opacity-100 focus-visible:opacity-100',
   },
@@ -85,11 +75,9 @@ const chip = tv({
 })
 
 /**
- * The close button and its accessible label travel together. An icon-only
- * button with no label is invisible to a screen reader, and `jsx-a11y`
- * cannot catch it, since the `aria-label` attribute is present, just
- * `undefined`. Modelling the pair as a union makes the compiler enforce
- * what a doc-comment can only assert.
+ * The close button and its accessible label travel together. An icon-only button with no
+ * label is invisible to a screen reader, and `jsx-a11y` cannot catch it — the `aria-label`
+ * attribute is present, just `undefined`. A union makes the compiler enforce the pair.
  */
 type ChipCloseProps =
   { onClose: () => void; closeLabel: string } | { onClose?: never; closeLabel?: never }

@@ -6,8 +6,7 @@ export interface StoryWrapperProps {
 }
 
 /**
- * Standard wrapper for all story components. Provides consistent spacing and
- * layout structure. Ported from WeMeditateWeb for parity — see STORYBOOK.md.
+ * Standard wrapper for all story components. Ported from WeMeditateWeb for parity (STORYBOOK.md).
  *
  * @example
  * ```tsx

@@ -7,13 +7,8 @@ import { rememberCamera } from '@/config/store'
 import { atlasError, reportInternalError } from '@/lib/report'
 import { atlasPushState, hasAllowedScheme, isSafeHref } from '@/lib/shape'
 
-// The app's link atom. Internal targets route through react-router's
-// <Link>, client-side. External targets, and any target="_blank",
-// render a plain <a> with a safe rel.
-//
-// Each `color` sets a plain colour utility. They were once `!`-modified, to
-// beat a global `a { color: inherit !important }` reset. That rule leaked
-// into host pages and has been removed, so the overrides went with it.
+// The app's link atom: internal targets route through react-router's <Link>, client-side, and
+// external targets — and any `target="_blank"` — render a plain <a> with a safe rel.
 const link = tv({
   // `touch-target` is what gives a line of link text a 44px tap area on a touch screen,
   // without changing where it sits in the line (#432).
@@ -48,12 +43,10 @@ export type LinkProps = Omit<ComponentProps<'a'>, 'color' | 'href'> &
     children?: ReactNode
   }
 
-// The internal, client-routed branch. It sits in its own component, so its
-// router hooks run only when the target is internal. An external Link, a
-// plain <a>, needs no Router context. Every internal push stamps an
-// incrementing `state.depth`, so the drawer stack's `dismiss` can go
-// chronologically back. It also remembers the current camera under the
-// outgoing history entry, so that back restores the viewport.
+// The internal, client-routed branch, in its own component so its router hooks run only when the
+// target is internal — an external Link is a plain <a> and needs no Router context. Every push
+// stamps an incrementing `state.depth`, so the drawer stack's `dismiss` can go chronologically
+// back, and remembers the current camera under the outgoing entry so back restores the viewport.
 const InternalLink = forwardRef<
   HTMLAnchorElement,
   Omit<ComponentProps<'a'>, 'href'> & { href: string }
@@ -93,25 +86,14 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
   // spellings.
   const wantsNewTab = isExternal || target === '_blank'
 
-  // The shared gate is `isSafeHref` (`lib/shape/href.ts`), where the
-  // reasoning lives. It matters especially here because BOTH branches below
-  // put the string on a plain anchor. The internal branch hands an absolute
-  // `to` to react-router, which renders it verbatim. So a `javascript:`
-  // string arriving there would execute in the HOST page's realm. Degrading
-  // to text fails visibly instead of dangerously.
-  //
-  // **The href alone decides this, before any flag is consulted.**
-  // `isExternal` and `target="_blank"` describe how a link should RENDER,
-  // not whether its string is safe to put in an href. They once sat in the
-  // same expression as the scheme test and short-circuited it. So a
-  // `javascript:` href passed alongside either flag classified as "external"
-  // and skipped the guard entirely.
+  // The shared gate, `isSafeHref` (`lib/shape/href.ts`), matters especially here because BOTH
+  // branches below put the string on a plain anchor — react-router renders an absolute `to`
+  // verbatim, so a `javascript:` string would execute in the HOST page's realm. **The href alone
+  // decides it, before any flag**: in one expression with the scheme test, either flag skipped it.
   if (!isSafeHref(href)) {
-    // This uses `atlasError`, not a bare `Error`. An unclassified failure
-    // gets guessed at, and `classifyError` ends on `navigator.onLine`. So an
-    // offline viewer's refusal was classified `offline`, which
-    // `REPORTED_KINDS` withholds from the reporter. This refusal has nothing
-    // to do with connectivity, and it is exactly the report this code wants.
+    // `atlasError`, not a bare `Error`: `classifyError` guesses at an unclassified failure and
+    // ends on `navigator.onLine`, so an offline viewer's refusal classified as `offline`, which
+    // `REPORTED_KINDS` withholds from the reporter. It has nothing to do with connectivity.
     reportInternalError(atlasError('unknown', `Refusing to link to ${href}`), 'Link')
 
     return <span className={classes}>{children}</span>

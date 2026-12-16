@@ -6,13 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Drawer, DrawerContent, type DrawerProps } from './Drawer'
 
 /**
- * The floating panel's height ease, which no CSS transition can carry: the height stays
- * `auto` while only the content changes.
- *
- * jsdom, because the subject is an agreement with two DOM APIs — `ResizeObserver` and
- * `Element.animate` — and jsdom has neither, so both are faked here and driven by hand. The
- * fake observer is keyed by the element it was given, so a second observer elsewhere in the
- * tree (`DrawerFooter` carries one) can never answer for the panel's.
+ * The floating panel's height ease, which no CSS transition can carry: the height stays `auto`
+ * while only the content changes. jsdom, because the subject is an agreement with
+ * `ResizeObserver` and `Element.animate`, neither of which jsdom has, so both are faked and
+ * driven by hand — keyed by element, so `DrawerFooter`'s own cannot answer for the panel's.
  */
 
 const motion = vi.hoisted(() => ({ reduce: false }))

@@ -12,11 +12,9 @@ afterEach(() => {
 })
 
 describe('Button', () => {
-  // Icon-only buttons sit in flex header rows next to long, shrinkable titles,
-  // such as the EventView close button. The default flex-shrink squashed the
-  // fixed square into a rectangle. The glyph stayed in place, but the hover
-  // surface no longer matched it. The atom must pin both the squared width and
-  // shrink-0.
+  // Icon-only buttons sit in flex header rows beside long shrinkable titles (EventView's
+  // close). The default flex-shrink squashed the fixed square into a rectangle, leaving the
+  // hover surface off the glyph, so the atom pins the squared width and `shrink-0` both.
   it('keeps icon-only buttons a fixed square under flex compression', () => {
     const html = renderToStaticMarkup(
       <Button isIconOnly aria-label="Close" size="sm" variant="ghost">
@@ -35,14 +33,10 @@ describe('Button', () => {
   })
 })
 
-// The atom's href form is one of the app's JSX anchors. Until #114 it was
-// ungated. The `Link` atom's guard sits in a component this arm never reaches.
-//
-// The predicate's own case table lives in `src/lib/shape/href.test.ts`. This spec
-// deliberately does NOT repeat it. Re-listing the cases per component is how the
-// four copies would drift, and stopping that drift is this ticket's whole point.
-// This spec proves only the WIRING: that the arm asks the predicate at all, how
-// it degrades, and that the hrefs this atom really carries survive the gate.
+// The atom's href form is one of the app's JSX anchors, ungated until #114: `Link`'s guard
+// sits in a component this arm never reaches. The case table is `src/lib/shape/href.test.ts`
+// and is deliberately not repeated per component — that is how the four copies drift. This
+// spec proves only the WIRING: that the arm asks, how it degrades, which hrefs it carries.
 describe('Button — href gate', () => {
   it('refuses an unsafe href — no anchor, and the string never reaches the markup', () => {
     const spy = silenceReport()

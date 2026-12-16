@@ -4,17 +4,13 @@ import { type ReactNode, forwardRef } from 'react'
 
 import { tv } from '@/styles/tv'
 
-// A vertical radio list, rendered as selectable cards. It is controlled
-// through `value` and `onChange` (pair it with react-hook-form's
-// Controller). It uses a native `<input type="radio">`,
-// not a Radix primitive, so every option is visible at a glance, since the
-// common case is picking the first. Domain formatting, such as dates and
-// counts, stays in the caller: `label` accepts any node.
-//
-// An option with a `hint` under its label and an `icon` is a choice card, for a question
-// answered with one tap (in person or online). The icon's circle stands in for the radio mark,
-// which is visually hidden but still the native input, so arrow keys and focus behave as a radio
-// group's do; the card draws the focus ring.
+// A vertical radio list, rendered as selectable cards, controlled through `value` and `onChange`
+// (pair it with react-hook-form's `Controller`). A native `<input type="radio">` rather than a
+// Radix primitive, so every option is visible at a glance — the common case is picking the first.
+// Domain formatting such as dates and counts stays in the caller: `label` accepts any node.
+// An option with a `hint` and an `icon` is a choice card, for a question answered with one tap.
+// The icon's circle stands in for the radio mark, which is visually hidden but still the native
+// input, so arrow keys and focus behave as a radio group's do; the card draws the focus ring.
 export type RadioOption = {
   value: string
   label: ReactNode
@@ -28,15 +24,10 @@ export type RadioOption = {
 // replaces it, merged rather than appended so the two displays cannot fight.
 const radioGroup = tv({ base: 'flex flex-col gap-2' })
 
-// The selected option fills with the primary solid, reading like a selected
-// ToggleGroup item, instead of a faint tint. This makes the choice
-// unmistakable. `highlight` primary-tints the UNSELECTED cards. This changes
-// colour only, with no wrapper and no size change, so an active field
-// stands out without shifting the layout.
-// The mark is a slot of the same recipe because it follows the card: the
-// browser paints the native mark in `accent-color`, so an accent matching
-// the card's own fill leaves a ring with nothing in it, and the option
-// reads as unchosen (#323).
+// The selected option fills with the primary solid rather than a faint tint; `highlight` tints
+// the UNSELECTED cards, colour only, with no layout shift. The mark is a slot of the same recipe
+// because it follows the card: the browser paints the native mark in `accent-color`, so an
+// accent matching the card's own fill leaves an empty ring and the option reads as unchosen (#323).
 
 const radioOption = tv({
   slots: {
@@ -74,11 +65,8 @@ const radioOption = tv({
       },
     },
     highlight: { true: {} },
-    // This recolours to danger. The unselected cards get a danger border.
-    // The SELECTED card swaps its primary fill for the danger solid. This
-    // changes colour only, with no layout shift. The group also sets
-    // `aria-invalid`. It is listed after `highlight`, so an error wins the
-    // colours.
+    // Recolours to danger, colour only, with no layout shift; the group also sets `aria-invalid`.
+    // Listed after `highlight`, so an error wins the colours.
     isInvalid: { true: {} },
   },
   compoundVariants: [
@@ -124,19 +112,14 @@ export type RadioGroupProps = {
 }
 
 /**
- * The ref lands on the FIRST radio, so react-hook-form's `shouldFocusError`
- * can reach this group when a submit fails (issue #102).
+ * The ref lands on the FIRST radio, so react-hook-form's `shouldFocusError` can reach this group
+ * when a submit fails (issue #102). A `Controller`-driven group that swallows the ref stays
+ * invisible to that mechanism: RHF stores whatever `field.ref` was given, finds `undefined`, and
+ * skips the field in silence, so a submit with nothing chosen moves focus nowhere and says
+ * nothing. `Input`, `Textarea`, `Button` and `Link` all forward theirs for the same reason.
  *
- * A `Controller`-driven group that swallows the ref stays invisible to that
- * mechanism. RHF stores whatever `field.ref` was given, finds `undefined`,
- * and skips the field in silence. So a submit with nothing chosen moves
- * focus nowhere and says nothing, which reads as a broken submit button.
- * `Input`, `Textarea`, `Button`, and `Link` all forward theirs for the same
- * reason.
- *
- * This uses the first radio, not the checked one: a radio group is a single
- * tab stop, so entering it at the top is where a keyboard user expects to
- * arrive.
+ * The FIRST radio, not the checked one: a radio group is a single tab stop, so entering it at the
+ * top is where a keyboard user expects to arrive.
  */
 export const RadioGroup = forwardRef<HTMLInputElement, RadioGroupProps>(function RadioGroup(
   {

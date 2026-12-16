@@ -3,23 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { readSource, sourceFiles } from '@/test-support/source-tree'
 
 /**
- * The Icons story's gallery shows the app's USAGE, not a catalogue.
- *
- * Lucide ships about 2,000 glyphs, and this app renders two dozen. A gallery
- * that drifts from the call sites becomes a second, worse copy of
- * lucide.dev. It would go stale the moment upstream ships anything, and it
- * would invite picking from our page instead of theirs. So the story lists
- * exactly what the app imports, and links out for the rest.
- *
- * That rule is a maintenance promise. This spec is what makes it mechanical,
- * not remembered, the same reasoning as `href.test.ts`'s anchor inventory. A
- * newly-used glyph fails the lane until it is listed. One that loses its
- * last call site cannot linger either.
- *
- * ⚠ This deliberately excludes stories and tests. `Chip.stories.tsx` alone
- * imports `Video` and `Calendar`. A story needing a glyph is not the app
- * using one. If it counted, the gallery would re-grow exactly the rows this
- * test exists to keep out.
+ * The Icons story's gallery shows the app's USAGE, not a catalogue: Lucide ships ~2,000 glyphs and
+ * this app renders two dozen, so the story lists what the app imports and links out for the rest.
+ * ⚠ Stories and tests are deliberately excluded — counting `Chip.stories.tsx`'s `Video` and
+ * `Calendar` would re-grow exactly the rows this spec exists to keep out.
  */
 
 const STORY = 'components/atoms/Icons/Icons.stories.tsx'
