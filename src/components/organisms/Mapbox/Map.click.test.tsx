@@ -177,9 +177,7 @@ describe('Mapbox — the cluster click', () => {
 
 describe('Mapbox — the still map', () => {
   const pinClick = {
-    features: [
-      { layer: { id: LAYER_IDS.unclusteredPoint }, properties: { id: 7, webPath: '/gb/7' } },
-    ],
+    features: [{ layer: { id: LAYER_IDS.pin }, properties: { id: 7, webPath: '/gb/7' } }],
   } as unknown as MapMouseEvent
 
   // The inline map expands on a tap wherever it lands, a pin included, and takes no gesture.

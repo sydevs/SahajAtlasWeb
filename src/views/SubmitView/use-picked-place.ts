@@ -20,6 +20,11 @@ export function usePickedPlaceOnMap(draft: ListingDraft | null) {
   const before = useRef<CameraSnapshot | null>(null)
   const place = draft && draftPlace(draft)
   const online = draft?.eventType === 'online'
+  // ⚠ **The camera follows the PICK, never the point.** The visitor's own pin writes the picked
+  // address's coordinates (#634), and `framePlace` flies to `EVENT_ZOOM`, so framing each move
+  // would take back any pan or zoom they had made here. A move carries the highlighted pin alone.
+  const picked = place ? `${online}|${place.mapboxId ?? place.label}` : null
+  const framed = useRef<string | null>(null)
   const { latitude, longitude } = place ?? {}
 
   live.current = controller
@@ -28,14 +33,20 @@ export function usePickedPlaceOnMap(draft: ListingDraft | null) {
     if (latitude == null || longitude == null) {
       if (before.current) live.current.restore(before.current)
       before.current = null
+      framed.current = null
 
       return
     }
+    const point = online
+      ? { latitude, longitude, kind: 'online' as const }
+      : { latitude, longitude }
+
+    if (framed.current === picked) return live.current.movePlace(point)
+
     before.current ??= currentCamera()
-    live.current.framePlace(
-      online ? { latitude, longitude, kind: 'online' } : { latitude, longitude },
-    )
-  }, [latitude, longitude, online])
+    framed.current = picked
+    live.current.framePlace(point)
+  }, [picked, online, latitude, longitude])
 
   useEffect(
     () => () => {

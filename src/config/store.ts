@@ -31,7 +31,7 @@ export type MapPoint = {
    * Selected or hovered it is its area marker with that kind's glyph, and selected, its ring.
    * Absent for a class with a venue, which is its pin.
    */
-  kind?: 'online' | 'inactive'
+  kind?: 'online' | 'approximate'
   /** The point is an in-person class's too, so the marker steps aside from that pin (`layers.ts`). */
   onVenue?: boolean
 }

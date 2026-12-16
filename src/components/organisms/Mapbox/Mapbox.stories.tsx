@@ -4,7 +4,7 @@ import type { SearchArea } from '@/types'
 import { useState } from 'react'
 import { MapProvider } from 'react-map-gl/mapbox'
 
-import { StoryWrapper, StorySection } from '../../ladle'
+import { NeedsToken, StorySection, StoryWrapper } from '../../ladle'
 
 import { Mapbox } from './Map'
 import { MapSearch } from './MapSearch'
@@ -20,12 +20,6 @@ export default { title: 'Organisms' } satisfies StoryDefault
 // is intentionally light: it renders the real thing when a token is present,
 // otherwise a "needs token" notice.
 const hasToken = Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
-
-const NeedsToken = ({ what }: { what: string }) => (
-  <div className="max-w-md rounded-lg border border-gray-6 p-4 text-sm text-gray-11">
-    Set <code>VITE_MAPBOX_ACCESSTOKEN</code> in <code>.env.local</code> to preview the {what}.
-  </div>
-)
 
 // Toscana's stored box, which reaches past the region to villages near Bologna.
 const TOSCANA: SearchArea = { name: 'Toscana', bounds: [9.686, 42.237, 12.372, 44.473] }

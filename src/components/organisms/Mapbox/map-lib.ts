@@ -1,5 +1,16 @@
 type MapLib = typeof import('mapbox-gl')
 
+/**
+ * The two Studio styles every map in the app draws, by theme. Here rather than beside one map, so
+ * the venue pin's small map and the atlas's own draw the same basemap — and so a map piece can
+ * read them without importing the whole atlas map. `markers.ts` measures its outlines against
+ * these two styles' own land and water.
+ */
+export const MAP_STYLES = {
+  light: 'mapbox://styles/sydevadmin/ck7g6nag70rn11io09f45odkq',
+  dark: 'mapbox://styles/sydevadmin/cl4nw934f001j14l8jnof3a7w',
+}
+
 let mapLib: Promise<MapLib> | undefined
 
 /**

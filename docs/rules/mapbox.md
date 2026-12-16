@@ -26,6 +26,24 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   `<ReactMapGL>` by identity. `layers.test.ts` pins every id as the string it
   has always been.
 
+## What the marks are called
+
+One name each, in code, stories and prose; the Map Marker story draws them all.
+
+| Name            | Is                                                         | Drawn for                                            |
+| --------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
+| **marker**      | any of the below                                           |                                                      |
+| **pin**         | the teardrop, its tip on the point                         | one class at its venue                               |
+| **cluster**     | the counted bubble                                         | several classes too close to tell apart              |
+| **area marker** | the smaller bubble with a glyph: `online` or `approximate` | a listing with no point of its own (`MapPoint.kind`) |
+| **ring**        | the soft circle to scale                                   | a selected area marker's extent                      |
+| **movable pin** | the selected pin, larger, with the move arrows             | `PinMap` alone                                       |
+
+State goes before the name — `selectedPin`, `hoveredArea` — in `MARKER_IDS`, `LAYER_IDS` and the
+layers alike. Hovered is the selected art, scaled, so it has no image of its own. ⚠ `approximate`
+is the map's word for what `hasApproximatePlace` answers, **not** `inactive`: that is a listing's
+status, and only one of the two ways a class comes to have no real place.
+
 ## The app owns its marker images (`markers.ts`)
 
 - Pins and cluster bubbles come from `Mapbox/markers.ts`, not the Studio styles' sprites. The
@@ -33,7 +51,13 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   ships its images as SVG and registers them itself, so both themes match and a Studio edit
   cannot silently drop a marker. A new marker needs an id in `MARKER_IDS` (all `sy-`-prefixed so
   they cannot collide with a style sprite), its colours in `markerColors`, and a row in
-  `markerImages` — never a bare sprite name.
+  `MARKER_SPECS` — never a bare sprite name.
+- **`markerImage` is the one place a marker is drawn**: a shape (`pin`, `bubble`), the Lucide
+  icon it carries, a brand colour (`primary`, or `contrast` for a highlight) and a size. These say
+  how a marker looks; `MARKER_SPECS` says which look means what. The atlas map registers its
+  answers as images, since a clustered Mapbox layer draws nothing else; `MapMarker` shows the same
+  ones as an element, for `PinMap` and the stories. Never put a `MapMarker` per class on the atlas map: each is a DOM node
+  Mapbox moves on every frame, and none of them clusters.
 - Registration hangs off Mapbox's **`styleimagemissing`** event (`registerMarkerImages`, one
   `useEffect` in `Map.tsx`). That event re-fires after every style load, so the one subscription
   covers both the initial load and the light/dark switch — nothing in the map branches on theme.
@@ -75,7 +99,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   carries. Drop a failed decode from the cache instead of remembering it, so a page that later
   relaxes its CSP recovers on the next style load rather than staying pinless for its lifetime.
 - Keep `interactiveLayerIds` on `<ReactMapGL>` in sync with every layer that responds to clicks
-  or hover. Map styles live in `Map.tsx`'s `MAP_STYLES`, switched through `useTheme()`.
+  or hover. Map styles live in `map-lib.ts`'s `MAP_STYLES`, switched through `useTheme()`, so every map in the app draws the same basemap.
 - **Label language follows the locale through `syncMapLanguage`** (`map-language.ts`). react-map-gl
   reads the `language` prop once, at construction, so the effect calls mapbox-gl's own
   `setLanguage` on every switch; the geocoder needs nothing, since its options are rebuilt per
@@ -98,14 +122,14 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   street names no place — `hasVagueAddress` reads a placeholder, the town's own name, or a "city
   centre" word (#15). Those show only the town, offer no directions, and frame their ring.
 - **The client treats the two alike, everywhere** (owner, 2026-12-03): a resting class and one
-  whose street names no place are one kind (`MapPoint.kind: 'inactive'`), with one look.
-- **On the map it is the area marker, at every zoom, never the ordinary pin** (`vagueAreaLayer`):
-  the cluster bubble, smaller, carrying a white glyph instead of a count (`AREA_MARKER_IDS`,
+  whose street names no place are one kind (`MapPoint.kind: 'approximate'`), with one look.
+- **On the map it is the area marker, at every zoom, never the ordinary pin** (`approximateAreaLayer`):
+  the cluster bubble, smaller, carrying a white glyph instead of a count (`MARKER_IDS`,
   `markers.ts`). The glyph is always white; `darkenForWhite` deepens a fill too light to carry it
   at 3:1 — a guard only, since every bubble fill the ladder makes reaches that today
   (`markers.test.ts`). It marks the town's centre rather than the venue; what stops that reading
   as a doorstep is the panel, which shows only the town and offers no directions.
-- **The ring is the selection's alone** (`selectedRingLayer`): a soft `VAGUE_RADIUS_KM` circle,
+- **The ring is the selection's alone** (`selectedRingLayer`): a soft `APPROXIMATE_RADIUS_KM` circle,
   to scale, under the selected area marker, at every zoom. Nothing unselected draws one, and
   selecting fits that ring rather than flying to a zoom.
   ⚠ **The ring reads a `selection-ring` source of its own, not the clustering one**, so it shows
@@ -134,7 +158,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   not wired on touch. It shows the class name above the timing, and
   `pinPopoverPlacement` keeps it inside the visible map, side panel included.
 - The popover's helpers are module-private in `Map.tsx`, since the popover is map-bound: it
-  renders a react-map-gl `<Popup>`. `Map.tsx` tracks the hovered `unclustered-point` id in local `useState` — set and
+  renders a react-map-gl `<Popup>`. `Map.tsx` tracks the hovered `pin` id in local `useState` — set and
   read only inside the map, so it stays out of `useViewState` — and re-joins it to the full
   event from the `['geojson', locale]` cache, since the trimmed vector source carries only the
   id and the path.
@@ -152,10 +176,15 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   from it; selecting one re-renders every source and layer each time the camera stops.
   `Map.click.test.tsx` holds that, and that a cluster click eases through the current `moveMap`
   — `useMapbox` hands out a new one whenever the padding changes.
-- **Views never touch the map directly.** Camera framing always goes through the `MapController`
-  seam (`use-map-controller.tsx`), called unconditionally. The real provider drives `useMapbox()`
-  plus the `useViewState` selection and boundary; the **no-op** provider (when `map=false`) does
-  nothing — so one place knows whether a map exists, and no view branches on it.
+- **Views never touch the atlas map directly.** Camera framing always goes through the
+  `MapController` seam (`use-map-controller.tsx`), called unconditionally. The real provider drives
+  `useMapbox()` plus the `useViewState` selection and boundary; the **no-op** provider (when
+  `map=false`) does nothing — so one place knows whether a map exists, and no view branches on it.
+  ⚠ **A map mounted outside that provider owns its own camera**, since the seam has no instance to
+  hand it and a `map=false` embed's seam does nothing at all. `PinMap` is the one such map: it
+  issues `panBy` itself, and only to follow a pin nudged to the edge of its own box. Its pin's
+  moves reach the atlas map through `movePlace`, which carries the highlighted pin and never the
+  camera.
 - **The framing call owns the emphasized pin — there is no `clearSelection`.** Every
   camera-moving member also says what to highlight when it lands, and the outlined place
   (`focus`) follows the same rule. An effect cleanup used to clear it instead, 150ms **after**
@@ -171,10 +200,10 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   zoom only for an on-screen pin already at detail zoom; an area fit caps at `AREA_MAX_ZOOM` with
   edge padding, so a place whose classes meet a few streets apart still shows the whole place,
   and Back from a class visibly zooms out. A venue frames at `VENUE_MAX_ZOOM`.
-- Drive the camera only through `useMapbox().flyTo/fitBounds/moveMap(...)` — never
-  `map.flyTo`/`easeTo` directly from a component. `flyTo` and `fitBounds` both carry the tuned
-  arc; `moveMap` is the plain `easeTo`, kept only for the instant world reset and cluster
-  expansion. Map padding comes from the known drawer width per breakpoint, set by
+- Drive the atlas map's camera only through `useMapbox().flyTo/fitBounds/moveMap(...)` — never
+  `map.flyTo`/`easeTo` directly from a component, and never from a map outside the provider, which
+  reaches none of this. `flyTo` and `fitBounds` both carry the tuned arc; `moveMap` is the plain
+  `easeTo`, kept only for the instant world reset and cluster expansion. Map padding comes from the known drawer width per breakpoint, set by
   `MapController` — never a DOM measurement of the panel. The bottom sheet's height is the one
   exception, and it arrives rather than being read: `DrawerStack` publishes its active snap
   through `useSheetCover`, down to a strip of `MIN_MAP_STRIP_PX` (`config/responsive.ts`), and a
@@ -432,13 +461,16 @@ So the two APIs have fixed, separate jobs, and `lib/geocode.ts` is where both li
 - **Search Box suggests, and nothing it answers is kept.** `buildingSuggestions` carries only the
   name and place the list draws, plus the address text the pick looks up — never the building's
   `mapbox_id`, context or coordinates. It bills per SESSION, so one token covers every keystroke
-  from a focus to the pick that ends it. ⚠ **The name is the one exception, by the owner's
-  decision (#601):** a pick fills an empty venue name field with it, as text the visitor sees and
-  can edit before sending. ⚠ **So is the building's point, and that one breaks Mapbox's terms**
-  (owner decision, #601, taken knowingly): a pick retrieves it by the suggestion's id and stands
-  the Geocoding address there (`buildingPoint`, `use-building-search.ts`), because Geocoding
-  placed a measured hall 72-75m off whichever way it was asked. #634 holds the search for a
-  storable source; until it lands, every picked building is stored at Search Box's point.
+  the field sends. ⚠ **Nothing closes that session**, since a retrieve is what would and the pick
+  makes none — so the token is held for the field's life rather than dropped on a pick, which
+  would bill a second session for a visitor who changes their mind. ⚠ **The name is
+  the one exception, by the owner's decision (#601):** a pick fills an empty venue name field with
+  it, as text the visitor sees and can edit before sending.
+  ⚠ **A retrieve is the thing not to reach for here.** Geocoding places a measured hall 72-75m
+  off whichever way it is asked, and Search Box has the building itself — so storing the retrieved
+  point was taken knowingly against Mapbox's terms (#601) and then removed (#634). What replaced
+  it is the visitor: the picked address opens with `PinMap` under it, and the point they drag or
+  nudge the pin to is what SahajCloud stores. A point a visitor sets is ours.
 - **Geocoding answers the pick, permanently.** `buildingStreetAddress` is a `permanent=true`
   forward lookup on the building's own `full_address`, and only its result reaches `featureToPlace`
   and SahajCloud. No street address, no pick.

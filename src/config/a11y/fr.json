@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "Progression",
-    "last_date": "Dernier cours"
+    "last_date": "Dernier cours",
+    "move_pin": "Repère du lieu. Déplacez-le avec les flèches.",
+    "pin_moved": "Repère déplacé sur %{latitude}, %{longitude}."
   }
 }

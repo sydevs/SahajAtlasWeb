@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "Folyamat",
-    "last_date": "Utolsó foglalkozás"
+    "last_date": "Utolsó foglalkozás",
+    "move_pin": "A helyszín jelölője. Mozgassa a nyílbillentyűkkel.",
+    "pin_moved": "A jelölő ide került: %{latitude}, %{longitude}."
   }
 }

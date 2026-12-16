@@ -10,7 +10,7 @@ import { MapControllerContext } from './use-map-controller'
 import { useMapbox, usePaddingState } from '@/hooks/use-mapbox'
 import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { type MapPoint, useSheetCover, useViewState } from '@/config/store'
-import { VAGUE_RADIUS_KM } from '@/components/organisms/Mapbox/layers'
+import { APPROXIMATE_RADIUS_KM } from '@/components/organisms/Mapbox/layers'
 import { approxBounds } from '@/lib/geo'
 import { MIN_MAP_STRIP_PX, SHEET_OPEN_PX, WidgetWidthContext, useIsWide } from '@/config/responsive'
 import { eventFrameZoom, hasMapPoint, worldViewCamera } from '@/lib/camera'
@@ -88,7 +88,7 @@ const eventPoint = (
 
   // A class resting and one whose street names no place are one kind on the map (owner, 2026-12-03).
   return hasApproximatePlace(event)
-    ? { latitude, longitude, kind: 'inactive' }
+    ? { latitude, longitude, kind: 'approximate' }
     : { latitude, longitude }
 }
 
@@ -161,7 +161,7 @@ export function MapboxControllerProvider({
   // The selected ring (`selectedRingLayer`) with room around it, so its edge never meets the map's.
   const frameRing = useCallback(
     (point: MapPoint) =>
-      fitBounds(approxBounds([point.longitude, point.latitude], VAGUE_RADIUS_KM) as Bounds, {
+      fitBounds(approxBounds([point.longitude, point.latitude], APPROXIMATE_RADIUS_KM) as Bounds, {
         maxZoom: EVENT_ZOOM,
         padding: RING_FIT_PADDING,
       }),
@@ -229,6 +229,9 @@ export function MapboxControllerProvider({
         // A place with no venue frames its area, as a class with no real place does.
         if (point.kind) frameRing(point)
         else flyTo([point.longitude, point.latitude], EVENT_ZOOM)
+      },
+      movePlace(point) {
+        setSelection(point)
       },
       frameSearch({ bbox, center }) {
         // **The framing call owns the emphasized point, not a view's unmount.**

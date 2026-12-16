@@ -3,8 +3,6 @@ import type { GeocodingFeature } from '@mapbox/search-js-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  atPoint,
-  buildingPoint,
   buildingStreetAddress,
   buildingSuggestions,
   isBuildingFeature,
@@ -81,12 +79,13 @@ describe('buildingSuggestions', () => {
     expect(isBuildingFeature(feature)).toBe(true)
   })
 
-  // The id rides outside `properties`, only for `buildingPoint`, so nothing reading a feature's
-  // properties — `featureToPlace` included — can take it for a stored id.
-  it('carries no Search Box id or context in the suggestion’s properties', async () => {
+  // Mapbox's terms allow storing nothing a Search Box request answered, and `featureToPlace`
+  // reads a feature's properties, so the suggestion's own id must not reach them — nor any other
+  // part of the feature (#634).
+  it('carries no Search Box id or context anywhere on the suggestion', async () => {
     const [feature] = await buildingSuggestions('library', { sessionToken: 's' })
 
-    expect(JSON.stringify(feature.properties)).not.toContain(library.mapbox_id)
+    expect(JSON.stringify(feature)).not.toContain(library.mapbox_id)
     expect(feature.properties).not.toHaveProperty('context')
     expect(feature.properties.mapbox_id).toBeUndefined()
   })
@@ -199,64 +198,6 @@ describe('buildingStreetAddress', () => {
 
       expect(await pickHall()).toBeNull()
     })
-  })
-})
-
-describe('buildingPoint', () => {
-  const building = async () => (await buildingSuggestions('library', { sessionToken: 's' }))[0]
-
-  // Retrieve ends the visitor's Search Box session, which is how the pair bills as one.
-  it('retrieves the building by its own id, in the visitor’s session', async () => {
-    api.retrieve.mockResolvedValue({
-      features: [{ geometry: { coordinates: [-123.1155, 49.2797] } }],
-    })
-
-    expect(await buildingPoint(await building(), 'session-1')).toEqual([-123.1155, 49.2797])
-    expect(api.retrieve).toHaveBeenCalledWith(
-      expect.objectContaining({ mapbox_id: library.mapbox_id }),
-      expect.objectContaining({ sessionToken: 'session-1' }),
-    )
-  })
-
-  // The pick waits for this, and keeps Geocoding's point without it.
-  it('answers nothing rather than failing or holding the pick up', async () => {
-    api.retrieve.mockRejectedValue(new Error('500'))
-    expect(await buildingPoint(await building(), 's')).toBeNull()
-
-    api.retrieve.mockResolvedValue({ features: [] })
-    expect(await buildingPoint(await building(), 's')).toBeNull()
-
-    vi.useFakeTimers()
-    api.retrieve.mockReturnValue(new Promise(() => {}))
-
-    const answered = buildingPoint(await building(), 's')
-
-    await vi.advanceTimersByTimeAsync(5000)
-    expect(await answered).toBeNull()
-    vi.useRealTimers()
-  })
-})
-
-describe('atPoint', () => {
-  it('moves an answer to the point and keeps its ids and address', () => {
-    const address = {
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates: [1, 2] },
-      properties: {
-        mapbox_id: 'addr',
-        name: '16 Ramsden Road',
-        coordinates: { longitude: 1, latitude: 2, accuracy: 'rooftop' },
-      },
-    } as unknown as GeocodingFeature
-    const moved = atPoint(address, [3, 4])
-
-    expect(moved.geometry.coordinates).toEqual([3, 4])
-    expect(moved.properties).toMatchObject({
-      mapbox_id: 'addr',
-      name: '16 Ramsden Road',
-      coordinates: { longitude: 3, latitude: 4 },
-    })
-    expect(address.geometry.coordinates).toEqual([1, 2])
   })
 })
 

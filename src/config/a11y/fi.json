@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "Edistyminen",
-    "last_date": "Viimeinen tilaisuus"
+    "last_date": "Viimeinen tilaisuus",
+    "move_pin": "Paikan merkki. Siirrä sitä nuolinäppäimillä.",
+    "pin_moved": "Merkki siirretty kohtaan %{latitude}, %{longitude}."
   }
 }

@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "ಪ್ರಗತಿ",
-    "last_date": "ಕೊನೆಯ ತರಗತಿ"
+    "last_date": "ಕೊನೆಯ ತರಗತಿ",
+    "move_pin": "ಸ್ಥಳದ ಪಿನ್. ಬಾಣದ ಕೀಲಿಗಳಿಂದ ಅದನ್ನು ಸರಿಸಿ.",
+    "pin_moved": "ಪಿನ್ %{latitude}, %{longitude} ಗೆ ಸರಿಸಲಾಗಿದೆ."
   }
 }

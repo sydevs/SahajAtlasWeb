@@ -921,6 +921,16 @@ no-referrer`.
 
 ### Added
 
+- **A visitor can place the venue's pin themselves.** ([#692]) In the add-a-class and correction
+  panel, a picked address now shows a small map under it with a pin on the venue, which can be
+  dragged — or moved with the arrow keys, and spoken to a screen reader — onto the building when
+  the street address sits tens of metres from the door. The point the visitor leaves it at is what
+  is sent, and the highlighted pin on the full map follows it; the address text and its ids are
+  unchanged. ⚠ **This is the one map a `map=false` embed
+  draws**, on a visitor's action alone, so a host serving `map=false` with a strict policy needs
+  the map's own CSP directives for that panel — the `map` row of
+  [Parameters](#parameters) lists them.
+
 - **A mobile app can open the full map itself, and the widget answers to it.** ([#679]) An app's
   WebView opening `sahajatlas.com/search` with `center`, `bbox`, `q`, `cc`, `key` and `theme` gets
   the map-first view, framed on that place, and those parameters are now a documented, stable
@@ -2098,5 +2108,6 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#666]: https://github.com/sydevs/SahajAtlasWeb/pull/666
 [#669]: https://github.com/sydevs/SahajAtlasWeb/pull/669
 [#679]: https://github.com/sydevs/SahajAtlasWeb/pull/679
+[#692]: https://github.com/sydevs/SahajAtlasWeb/pull/692
 [#693]: https://github.com/sydevs/SahajAtlasWeb/pull/693
 [#695]: https://github.com/sydevs/SahajAtlasWeb/pull/695

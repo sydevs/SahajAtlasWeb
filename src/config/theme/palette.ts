@@ -165,7 +165,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
  * There is deliberately no basemap check. The marks take the light-mode palette in
  * both modes and each carries a ring of its own colour, so what sets a mark off from
  * the map is that ring and its shadow rather than a measured contrast
- * (`Mapbox/markers.ts`). Only the vague ring and dot still carry a fixed per-basemap
+ * (`Mapbox/markers.ts`). Only the pins still carry a fixed per-basemap
  * outline.
  */
 type PaletteCheck =

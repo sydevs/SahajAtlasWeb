@@ -20,19 +20,18 @@ import {
 // `selected` that is really the ROUND cluster art. It had no teardrop
 // `point` and no `cluster-selected` at all. So in dark mode a single,
 // unclustered event rendered as nothing, and the selected and hovered area
-// highlight was missing too. Owning the four marker images here fixes that
+// highlight was missing too. Owning the marker images here fixes that
 // at the source, and keeps the two themes identical — the map's own
 // iconography stops depending on whichever sprite a Studio style happens
 // to carry.
 //
 // Names are `sy-`-prefixed, so they can never collide with a style sprite.
 
-// A pin, and the vague-place ring and dot (`layers.ts`), carry a fixed edge for
-// the style they are drawn on, so the brand colour is never measured against the
+// A pin carries a fixed edge for the style it is drawn on, so the brand colour is never measured against the
 // basemap. A bubble carries its own translucent ring instead (below).
 //
 // Measured once from each Studio style's own JSON — the two ids are in
-// `Map.tsx`'s `MAP_STYLES`. Light `ck7g6nag70rn11io09f45odkq`: land `#f3ead8`,
+// `map-lib.ts`'s `MAP_STYLES`. Light `ck7g6nag70rn11io09f45odkq`: land `#f3ead8`,
 // water `#78bced`. Dark `cl4nw934f001j14l8jnof3a7w`: land `#5a8bbf`, water
 // `#33567a`.
 //
@@ -102,107 +101,141 @@ const svg = (width: number, height: number, body: string, ratio: number, size = 
 const PIN_WIDTH = 34
 
 /** How large a pin shows, relative to its art: `PIN_WIDTH × PIN_SIZE` CSS px wide. */
-export const PIN_SIZE = 0.85
+const PIN_SIZE = 0.85
 
-const pin = (fill: string, outline: string, ratio: number): MarkerImage =>
-  svg(
-    PIN_WIDTH,
-    38,
-    `<defs>
+// This is the bubble: a solid disc inside a wider translucent ring.
+// The ring is the whole edge: no outline, which clashed with it.
+// The disc is opaque, so a pale feature underneath cannot thin what it carries.
+const BUBBLE_WIDTH = 38
+
+// A bubble with an icon is smaller than a cluster's, so it never reads as one. A selected area
+// marker draws at full size, and its layer scales it up further (`MARKER_HIGHLIGHT`).
+const ICON_BUBBLE_SIZE = 0.8
+// A glyph is always white, a graphic needing WCAG's 3:1, so a fill too light for it is darkened
+// to carry it. ⚠ The ladder's bubble fills all reach 3:1 today (`markers.test.ts` holds that for
+// pale brands too), so there this guards a palette change rather than changing any fill now.
+const GLYPH_CONTRAST = 3
+
+// Lucide's own paths (ISC) under Lucide's own names, stroked as the interface draws them. ⚠ As
+// text, since Mapbox takes an image and never a React icon. `MARKER_SPECS` says what each means.
+const MARKER_ICONS = {
+  monitor:
+    '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  move: '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>',
+} as const
+
+type MarkerIcon = keyof typeof MARKER_ICONS
+
+/** The brand colour a marker takes. The map draws a highlighted one in `contrast`. */
+type MarkerColor = 'primary' | 'contrast'
+
+export type MarkerSpec = {
+  /** `pin` has its tip on the point; `bubble` is centred on it. */
+  shape: 'pin' | 'bubble'
+  /** Absent, a pin carries its dot, and a bubble nothing: its count is text, not art. */
+  icon?: MarkerIcon
+  color?: MarkerColor
+  /** How large it shows relative to its art. Each shape has its own default. */
+  size?: number
+}
+
+/**
+ * How a highlight is drawn over the selected art: `layers.ts` on the map, `MapMarker` off it. The
+ * hovered pin takes its art's full width, so it pops above the others.
+ */
+export const MARKER_HIGHLIGHT = {
+  pin: { selected: { scale: 1, opacity: 1 }, hovered: { scale: 1 / PIN_SIZE, opacity: 0.9 } },
+  bubble: { selected: { scale: 1.25, opacity: 1 }, hovered: { scale: 1.4, opacity: 0.7 } },
+} as const
+
+const glyph = (icon: MarkerIcon, place: string) =>
+  `<g transform="${place}" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${MARKER_ICONS[icon]}</g>`
+
+/**
+ * One marker's art, and the only place any is drawn: `markerImages` registers these with the map,
+ * which can draw nothing but an image, and `MapMarker` shows the same ones in an `<img>`.
+ */
+export function markerImage(
+  { shape, icon, color = 'primary', size }: MarkerSpec,
+  colors: MarkerColors,
+  mode: ThemeMode,
+  ratio: number,
+): MarkerImage {
+  const legible = (fill: string) => (icon ? darkenForWhite(fill, GLYPH_CONTRAST) : fill)
+
+  if (shape === 'pin') {
+    const { fill } = colors[color].pin
+
+    return svg(
+      PIN_WIDTH,
+      38,
+      `<defs>
     <filter id="shadow" x="-40%" y="-40%" width="200%" height="200%">
       <feDropShadow dx="1.2" dy="0.8" stdDeviation="0.9" flood-color="#4A5350" flood-opacity="0.45"/>
     </filter>
   </defs>
-  <path d="M4.71 26.42a15 15 0 1 1 21.58 0L15.5 37.6Z" fill="${fill}" filter="url(#shadow)" stroke="${outline}" stroke-width="${OUTLINE_WIDTH}" stroke-linejoin="round"/>
-  <circle cx="15.5" cy="16" r="4.5" fill="#FFFFFF"/>`,
-    ratio,
-    PIN_SIZE,
-  )
+  <path d="M4.71 26.42a15 15 0 1 1 21.58 0L15.5 37.6Z" fill="${legible(fill)}" filter="url(#shadow)" stroke="${MARKER_OUTLINE[mode]}" stroke-width="${OUTLINE_WIDTH}" stroke-linejoin="round"/>
+  ${icon ? glyph(icon, 'translate(5.9 6.4) scale(0.8)') : '<circle cx="15.5" cy="16" r="4.5" fill="#FFFFFF"/>'}`,
+      ratio,
+      size ?? PIN_SIZE,
+    )
+  }
 
-// This is the cluster bubble: a solid disc inside a wider translucent ring.
-// The count label is a `text-field` on the layer, so the art carries no
-// text.
-// The translucent ring is the whole edge: no outline, which clashed with it.
-// The disc is opaque, so a pale feature underneath cannot thin its count.
-const cluster = (fill: string, ring: string, ratio: number): MarkerImage =>
-  svg(
-    38,
-    38,
+  const { fill, ring } = colors[color].bubble
+
+  return svg(
+    BUBBLE_WIDTH,
+    BUBBLE_WIDTH,
     `<circle cx="19" cy="19" r="19" fill="${ring}" fill-opacity="${RING_OPACITY}"/>
-  <circle cx="19" cy="19" r="13.8" fill="${fill}"/>`,
+  <circle cx="19" cy="19" r="13.8" fill="${legible(fill)}"/>${icon ? `\n  ${glyph(icon, 'translate(10 10) scale(0.75)')}` : ''}`,
     ratio,
+    size ?? (icon ? ICON_BUBBLE_SIZE : 1),
   )
+}
 
-// The area marker: a listing with no point of its own — a place's online classes, or one with no
-// real place — as the cluster bubble, smaller and carrying a glyph rather than a count,
-// so it never reads as a cluster. Lucide's own paths (ISC), stroked as the interface draws them.
-const AREA_SIZE = 0.8
-// The glyph is always white, a graphic needing WCAG's 3:1, so a fill too light for it is darkened
-// to carry it. ⚠ The ladder's bubble fills all reach 3:1 today (`markers.test.ts` holds that for
-// pale brands too), so this guards a palette change rather than changing any fill now.
-const GLYPH_CONTRAST = 3
-
-const AREA_GLYPHS = {
-  // Lucide `monitor`: a class you join from a screen.
-  online:
-    '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
-  // Lucide `moon`: a class with no real place — resting, meeting only on request, or at a street
-  // that names no place, which the map treats alike.
-  inactive: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
-} as const
-
-// A selected area marker draws at full size: its layer scales it up as the selected bubble's does.
-const area = (
-  fill: string,
-  ring: string,
-  glyph: string,
-  ratio: number,
-  size = AREA_SIZE,
-): MarkerImage =>
-  svg(
-    38,
-    38,
-    `<circle cx="19" cy="19" r="19" fill="${ring}" fill-opacity="${RING_OPACITY}"/>
-  <circle cx="19" cy="19" r="13.8" fill="${darkenForWhite(fill, GLYPH_CONTRAST)}"/>
-  <g transform="translate(10 10) scale(0.75)" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>`,
-    ratio,
-    size,
-  )
-
-/** What a listing with no point of its own is, which its area marker's glyph says. */
-export type AreaKind = keyof typeof AREA_GLYPHS
-
-/** The area markers' image ids, by what the listing is (`layers.ts`). */
-export const AREA_MARKER_IDS = {
-  online: 'sy-area-online',
-  inactive: 'sy-area-inactive',
-} as const satisfies Record<AreaKind, string>
-
-/** The same, selected and hovered: the selected bubble's colours, the glyph kept. */
-export const SELECTED_AREA_MARKER_IDS = {
-  online: 'sy-area-online-selected',
-  inactive: 'sy-area-inactive-selected',
-} as const satisfies Record<AreaKind, string>
-
-/** Marker image ids — referenced by `icon-image` in `layers.ts`. */
+/**
+ * Every marker image the map registers, referenced by `icon-image` in `layers.ts`. Three shapes —
+ * a **pin** (one class at its venue), a **cluster** (several classes, counted) and an **area
+ * marker** (a listing with no point of its own, by `MapPoint.kind`) — and `selected` before the name
+ * for the highlight, as the layers and `LAYER_IDS` name them. `docs/rules/mapbox.md` has the words.
+ */
 export const MARKER_IDS = {
-  point: 'sy-point',
-  pointSelected: 'sy-point-selected',
+  pin: 'sy-pin',
+  selectedPin: 'sy-selected-pin',
   cluster: 'sy-cluster',
-  clusterSelected: 'sy-cluster-selected',
+  selectedCluster: 'sy-selected-cluster',
+  onlineArea: 'sy-online-area',
+  selectedOnlineArea: 'sy-selected-online-area',
+  approximateArea: 'sy-approximate-area',
+  selectedApproximateArea: 'sy-selected-approximate-area',
 } as const
+
+const MARKER_SPECS: Record<(typeof MARKER_IDS)[keyof typeof MARKER_IDS], MarkerSpec> = {
+  [MARKER_IDS.pin]: { shape: 'pin' },
+  [MARKER_IDS.selectedPin]: { shape: 'pin', color: 'contrast' },
+  [MARKER_IDS.cluster]: { shape: 'bubble' },
+  [MARKER_IDS.selectedCluster]: { shape: 'bubble', color: 'contrast' },
+  // A class you join from a screen.
+  [MARKER_IDS.onlineArea]: { shape: 'bubble', icon: 'monitor' },
+  [MARKER_IDS.selectedOnlineArea]: { shape: 'bubble', icon: 'monitor', color: 'contrast', size: 1 },
+  // A class with no real place — resting, meeting only on request, or at a street that names no
+  // place, which the map treats alike.
+  [MARKER_IDS.approximateArea]: { shape: 'bubble', icon: 'moon' },
+  [MARKER_IDS.selectedApproximateArea]: {
+    shape: 'bubble',
+    icon: 'moon',
+    color: 'contrast',
+    size: 1,
+  },
+}
 
 /** A pin's fill. Its edge is the basemap's (`MARKER_OUTLINE`), not a brand colour. */
 type PinColors = { fill: string }
 /** A bubble's two colors: the disc, and the translucent ring around it. */
 type BubbleColors = { fill: string; ring: string }
 
-export type MarkerColors = Readonly<{
-  [MARKER_IDS.point]: PinColors
-  [MARKER_IDS.pointSelected]: PinColors
-  [MARKER_IDS.cluster]: BubbleColors
-  [MARKER_IDS.clusterSelected]: BubbleColors
-}>
+export type MarkerColors = Readonly<Record<MarkerColor, { pin: PinColors; bubble: BubbleColors }>>
 
 // Through `buildPalette`, not `buildScale`, so the selected pair carries
 // `selected-distinct` — the check that keeps it from matching every pin around it.
@@ -212,7 +245,7 @@ export type MarkerColors = Readonly<{
 // count: white at 4.7:1 on the default green, where the solid would give 3.5:1.
 function deriveMarkerColors(primarySeed: string, contrastSeed: string): MarkerColors {
   const built = buildPalette({ primary: primarySeed, contrast: contrastSeed }, MARKER_MODE)
-  const pair = (role: 'primary' | 'contrast'): [PinColors, BubbleColors] => {
+  const pair = (role: MarkerColor) => {
     // Both seeds are usable (`seedOrDefault`), so `buildPalette` built both roles.
     const { scale } = built[role]!
     const fill = scaleHex(scale, SOLID_STEP)
@@ -220,17 +253,10 @@ function deriveMarkerColors(primarySeed: string, contrastSeed: string): MarkerCo
     // it stays pale. The cap keeps a light fill's ring a colour rather than white.
     const ring = shiftHex(fill, { lightness: 34, saturation: -11, maxLightness: 82 })
 
-    return [{ fill }, { fill: scaleHex(scale, HOVER_STEP), ring }]
+    return { pin: { fill }, bubble: { fill: scaleHex(scale, HOVER_STEP), ring } }
   }
-  const [point, bubble] = pair('primary')
-  const [pointSelected, bubbleSelected] = pair('contrast')
 
-  return {
-    [MARKER_IDS.point]: point,
-    [MARKER_IDS.pointSelected]: pointSelected,
-    [MARKER_IDS.cluster]: bubble,
-    [MARKER_IDS.clusterSelected]: bubbleSelected,
-  }
+  return { primary: pair('primary'), contrast: pair('contrast') }
 }
 
 /** What an embed with no tenant seed renders: `DEFAULT_SEEDS`, by a tenant's own rules. */
@@ -240,7 +266,7 @@ export const DEFAULT_MARKER_COLORS: MarkerColors = deriveMarkerColors(
 )
 
 /**
- * The four images' colors for a resolved palette, the same in both modes
+ * The marker images' colors for a resolved palette, the same in both modes
  * (`MARKER_MODE`).
  *
  * Pure, and the only thing in this module that is: `markers.ts` must stay
@@ -264,7 +290,7 @@ export function markerColors(palette: PaletteRoles): MarkerColors {
 }
 
 /**
- * The four marker images in the given colors, with the pins edged for `mode`'s
+ * Every marker image in the given colors, with the pins edged for `mode`'s
  * basemap, rasterised at `ratio` device pixels per CSS pixel.
  *
  * This is a Map, not an object literal. The `styleimagemissing` event carries
@@ -277,32 +303,9 @@ export function markerImages(
   mode: ThemeMode,
   ratio: number,
 ): Map<string, MarkerImage> {
-  const { point, cluster: bubble, clusterSelected, pointSelected } = MARKER_IDS
-  const edge = MARKER_OUTLINE[mode]
-
-  return new Map<string, MarkerImage>([
-    [point, pin(colors[point].fill, edge, ratio)],
-    [pointSelected, pin(colors[pointSelected].fill, edge, ratio)],
-    [bubble, cluster(colors[bubble].fill, colors[bubble].ring, ratio)],
-    [clusterSelected, cluster(colors[clusterSelected].fill, colors[clusterSelected].ring, ratio)],
-    // The bubble's own colours: a listing with no point is a lighter mark of the same kind.
-    ...(Object.keys(AREA_GLYPHS) as AreaKind[]).flatMap((kind) => [
-      [
-        AREA_MARKER_IDS[kind],
-        area(colors[bubble].fill, colors[bubble].ring, AREA_GLYPHS[kind], ratio),
-      ] as const,
-      [
-        SELECTED_AREA_MARKER_IDS[kind],
-        area(
-          colors[clusterSelected].fill,
-          colors[clusterSelected].ring,
-          AREA_GLYPHS[kind],
-          ratio,
-          1,
-        ),
-      ] as const,
-    ]),
-  ])
+  return new Map(
+    Object.entries(MARKER_SPECS).map(([id, spec]) => [id, markerImage(spec, colors, mode, ratio)]),
+  )
 }
 
 // Every cache below is keyed by this, not by the image id alone: a palette
@@ -342,7 +345,7 @@ const decoding = new Map<string, Promise<HTMLImageElement>>()
 // These are images whose decode failed, so this stops retrying until the next
 // style load. A failed decode is removed from `decoding` — a rejected
 // promise left in place would poison the image for the life of the page. Since
-// the widget owns ALL four images, a host whose CSP omits `img-src data:`
+// the widget owns every marker image, a host whose CSP omits `img-src data:`
 // would then lose every pin permanently. But retrying on that fact alone
 // would loop: `styleimagemissing` re-fires per missing id PER TILE BATCH, so
 // a blocked `data:` URI would rebuild four `Image`s and log four errors
@@ -350,15 +353,22 @@ const decoding = new Map<string, Promise<HTMLImageElement>>()
 // instead.
 const failed = new Set<string>()
 
+/**
+ * One marker's art as an inline `data:` URI, which is why a host's `img-src` needs `data:`
+ * (`docs/embedding.md`). No network, in a `<img>` of our own as much as in the map's atlas.
+ */
+export const markerDataUri = ({ svg }: MarkerImage): string =>
+  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+
 /** Rasterise one marker SVG via an inline data URI (no network). */
-function decodeMarker(key: string, { svg, width, height }: MarkerImage) {
+function decodeMarker(key: string, marker: MarkerImage) {
   const pending = decoding.get(key)
 
   if (pending) return pending
 
-  const image = new Image(width, height)
+  const image = new Image(marker.width, marker.height)
 
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+  image.src = markerDataUri(marker)
 
   const decode = image.decode().then(() => {
     decoded.set(key, image)

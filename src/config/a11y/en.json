@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "Progress",
-    "last_date": "Last class"
+    "last_date": "Last class",
+    "move_pin": "Venue pin. Move it with the arrow keys.",
+    "pin_moved": "Pin moved to %{latitude}, %{longitude}."
   }
 }

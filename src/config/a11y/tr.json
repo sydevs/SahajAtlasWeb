@@ -32,6 +32,8 @@
   },
   "submit": {
     "progress_label": "İlerleme",
-    "last_date": "Son ders"
+    "last_date": "Son ders",
+    "move_pin": "Mekân işareti. Ok tuşlarıyla taşıyın.",
+    "pin_moved": "İşaret %{latitude}, %{longitude} konumuna taşındı."
   }
 }
