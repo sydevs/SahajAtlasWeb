@@ -35,7 +35,8 @@ export const fieldChrome = tv({
 // height its viewport scrolls inside.
 const LISTBOX = popoverPanel({
   surface: 'background',
-  className: 'flex max-h-72 w-[var(--radix-select-trigger-width)] flex-col overflow-hidden',
+  fitHeight: true,
+  className: 'max-h-72 w-[var(--radix-select-trigger-width)] overflow-hidden',
 })
 
 /**
