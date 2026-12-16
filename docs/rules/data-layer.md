@@ -455,6 +455,11 @@ the shared client.
   `useFeed` (`src/hooks/use-feed.ts`)**, which holds that pairing once; only the two
   imperative readers take the factory, since `getQueryData` observes nothing. The contract's
   `keepPreviousData` is what keeps the map drawn across the switch — `fetch.ts` says why.
+  ⚠ **The region tree is the same shape, through `useRegions` (`src/hooks/use-regions.ts`)**, and
+  for one field: `name` and `subtitle` carry no locale, but `webUrl` follows the request's own
+  `?locale=` onto that language's page (sydevs/SahajCloud#1391). A reference embedded in another
+  cache therefore carries no `webUrl` at all (`RegionRefSchema`), so the one place a locale-free
+  cache could smuggle one back is closed.
 
 Pressure knobs, tuned for an embed on pages we do not own, at whatever traffic
 those pages carry:

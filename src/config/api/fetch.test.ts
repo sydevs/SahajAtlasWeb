@@ -41,7 +41,11 @@ vi.mock('@payloadcms/sdk', () => ({
     request = sdk.request
   },
 }))
-vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'fr' } }))
+// Mutable, so a test can change the language the way `applyLocale` does and show what the
+// caches keyed on it do next. `beforeEach` puts it back.
+const i18nMock = vi.hoisted(() => ({ resolvedLanguage: 'fr' }))
+
+vi.mock('@/config/i18n', () => ({ default: i18nMock }))
 
 // This is a stubbed SDK Response. `sdk.request` resolves to a Response, and `requestJson` reads `.json()`.
 const jsonResponse = (data: unknown) => ({ json: async () => data })
@@ -63,6 +67,7 @@ beforeEach(() => {
   // `loadRegions` and `loadGeojson` cache through the shared QueryClient.
   // This clears that cache, so each test re-reads the mocked data instead of a previous test's cached data.
   queryClient.clear()
+  i18nMock.resolvedLanguage = 'fr'
 })
 
 describe('applyRequestContext (auth + locale + preview on every request)', () => {
@@ -396,7 +401,7 @@ describe('the wholesale loaders and the screens that observe the same caches', (
       type: 'FeatureCollection',
       features: [],
     })
-    expect(queryClient.getQueryData(regionsQuery().queryKey)).toEqual([])
+    expect(queryClient.getQueryData(regionsQuery('fr').queryKey)).toEqual([])
 
     const observer = new QueryObserver(queryClient, geojsonQuery('fr'))
     const unsubscribe = observer.subscribe(() => {})
@@ -429,7 +434,7 @@ describe('the wholesale loaders and the screens that observe the same caches', (
     }
 
     expect(geojsonQuery('fr')).not.toHaveProperty('retry')
-    expect(regionsQuery()).not.toHaveProperty('retry')
+    expect(regionsQuery('fr')).not.toHaveProperty('retry')
   })
 })
 
@@ -540,6 +545,37 @@ describe('getRegion (region-tree derivation)', () => {
 
     expect(near?.ancestry?.map((node) => node.name)).toEqual(['Antwerpen', 'Belgium'])
     expect(near?.ancestry).toBe(calendar?.ancestry)
+  })
+
+  // ⚠ A region's `webUrl` follows the `?locale=` on the request that read it
+  // (sydevs/SahajCloud#1391), so the tree is cached per language. Cached under a locale-free key,
+  // whichever language loaded first named the canonical for every other one (#694).
+  it('names a place in the language its tree was read in, not the one read first', async () => {
+    // The stand-in for the server's own rule: it answers the locale the request carried, which
+    // `applyRequestContext` takes from the resolved language.
+    sdk.find.mockImplementation(() =>
+      Promise.resolve({
+        docs: tree.map((node) =>
+          node.id === 28
+            ? { ...node, webUrl: `https://atlas.example/${i18nMock.resolvedLanguage}/belgium` }
+            : node,
+        ),
+        totalPages: 1,
+      }),
+    )
+    sdk.request.mockResolvedValue(
+      jsonResponse({ type: 'FeatureCollection', features: countryFeed, totalPages: 1 }),
+    )
+    sdk.findByID.mockImplementation(({ id }: { id: number }) => Promise.resolve({ id }))
+
+    const french = await api.getRegion('belgium')
+
+    i18nMock.resolvedLanguage = 'de'
+
+    const german = await api.getRegion('belgium')
+
+    expect(french.webUrl).toBe('https://atlas.example/fr/belgium')
+    expect(german.webUrl).toBe('https://atlas.example/de/belgium')
   })
 
   it('cards every child with a located event and rolls up online', async () => {
@@ -917,7 +953,7 @@ describe('getRegion (region-tree derivation)', () => {
     const match = async (candidates: string[], filters?: EventFilters) => {
       mockBackend(countryFeed, located)
       const [regions, geojson] = await Promise.all([
-        queryClient.fetchQuery(regionsQuery()),
+        queryClient.fetchQuery(regionsQuery('fr')),
         queryClient.fetchQuery(geojsonQuery('fr')),
       ])
 
@@ -958,6 +994,29 @@ describe('getRegion (region-tree derivation)', () => {
 
     it('searches instead while either cache is cold', () => {
       expect(searchedRegionRoute(undefined, undefined, ['id-antwerp'])).toBeUndefined()
+    })
+  })
+})
+
+describe('getClient (the widget bootstrap record)', () => {
+  // ⚠ The record is cached per API key for the whole session (`clientQuery`), so nothing it
+  // carries may depend on the request's locale. A region's `webUrl` does
+  // (sydevs/SahajCloud#1391), and the home region's canonical comes off the locale-keyed tree
+  // instead (#694).
+  it('populates the home region without its webUrl', async () => {
+    sdk.request.mockResolvedValue(jsonResponse({ user: { id: 1, title: 'We Meditate' } }))
+
+    await api.getClient()
+
+    const [options] = sdk.request.mock.calls[0] as [
+      { args: { populate: { regions: Record<string, unknown> } } },
+    ]
+
+    expect(options.args.populate.regions).toEqual({
+      slug: true,
+      name: true,
+      level: true,
+      webPath: true,
     })
   })
 })
@@ -1015,7 +1074,7 @@ describe('getEvent', () => {
 
   it('names the regions above the class from the region tree, nearest first', async () => {
     sdk.findByID.mockResolvedValue(rawEvent)
-    queryClient.setQueryData(regionsQuery().queryKey, [
+    queryClient.setQueryData(regionsQuery('fr').queryKey, [
       node(1, 'country', null, 'Russia'),
       node(4, 'region', 1, 'Voronezh Oblast'),
       node(5, 'city', 4, 'Voronezh'),

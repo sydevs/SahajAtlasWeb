@@ -99,7 +99,7 @@ const sentHeaders = () => new Headers(fetchMock.mock.calls[0][1].headers)
 beforeEach(() => {
   queryClient = new QueryClient()
   queryClient.setQueryData(regionQuery(mockLeafRegion.slug, 'fr').queryKey, mockLeafRegion)
-  queryClient.setQueryData(regionsQuery().queryKey, mockRegionNodes)
+  queryClient.setQueryData(regionsQuery('fr').queryKey, mockRegionNodes)
 
   fetchMock.mockReset()
   fetchMock.mockResolvedValue(

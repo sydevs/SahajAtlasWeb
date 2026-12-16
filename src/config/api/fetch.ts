@@ -143,11 +143,12 @@ const FEED_SELECT = {
   webPath: true,
 } as const satisfies FeedSelect
 
-// ── Wholesale region tree (agnostic, cache-once) ────────────────────────────────
+// ── Wholesale region tree (one per locale, cache-once) ──────────────────────────
 
 // Every region at every level in one request: the client derives ancestry, child lists, counts
-// and the 0-event gate from this dict. Region names do not depend on locale, so one cached copy
-// serves every language.
+// and the 0-event gate from this dict. `name` and `subtitle` carry no locale, but `webUrl`
+// follows the request's own `?locale=` onto that language's page (sydevs/SahajCloud#1391), so a
+// cached copy belongs to the language that filled it.
 const REGIONS_SELECT = {
   slug: true,
   isoCode: true,
@@ -190,11 +191,13 @@ const getRegions = (): Promise<RegionNode[]> =>
 /**
  * This is the wholesale region tree's query contract: its key, fetcher, and windows together.
  * The loader below shares it with every screen that reads the tree.
- * Region names carry no locale, so the tree stays locale-agnostic, and this key carries no locale.
+ * The locale is part of the key because every node's `webUrl` names the page in the language the
+ * request asked for, so one copy per language is what keeps a cached one honest. Every screen that
+ * OBSERVES the tree reads `useRegions` (`hooks/use-regions.ts`), which holds that pairing once.
  * It is declared here and re-exported from `config/api/index.ts`, because that module imports this one.
  */
-export const regionsQuery = () => ({
-  queryKey: ['regions'] as const,
+export const regionsQuery = (locale: string) => ({
+  queryKey: ['regions', locale] as const,
   queryFn: getRegions,
   staleTime: REGIONS_STALE_TIME,
   // Pinned because the 5-minute default is SHORTER than the stale window above: the tree would be
@@ -209,7 +212,7 @@ export const regionsQuery = () => ({
 // four feed requests where `MAX_QUERY_RETRIES` promised two.
 const loadRegions = (): Promise<RegionNode[]> =>
   queryClient.ensureQueryData({
-    ...regionsQuery(),
+    ...regionsQuery(activeLocale()),
     retry: false,
     revalidateIfStale: true,
   })
@@ -794,7 +797,10 @@ const getClient = async () => {
         // `routing=path` mode reads its prefix from `canonical.embed`. See `mountPrefix`.
         canonical: true,
       },
-      populate: { regions: { slug: true, name: true, level: true, webPath: true, webUrl: true } },
+      // No `webUrl`: it follows the request's `?locale=`, and this record is cached per API key
+      // for the session. The home region's canonical comes off the locale-keyed tree instead
+      // (`CountriesView`).
+      populate: { regions: { slug: true, name: true, level: true, webPath: true } },
     },
   })
 
@@ -961,11 +967,11 @@ const warmCaches = (locale: string): void => {
   // Best-effort and idempotent: React Query merges in-flight fetches for one key, and a swallowed
   // failure resurfaces at the real read's ErrorBoundary rather than as an unhandled rejection.
   void queryClient.prefetchQuery(geojsonQuery(locale)).catch(() => {})
-  void loadRegions().catch(() => {})
+  void queryClient.prefetchQuery(regionsQuery(locale)).catch(() => {})
   // The unfiltered root list derives from those two with no request of its own. Cold, the root
   // drawer suspends as the app's boundary reveals, and React 19 holds each fallback for at least
-  // 300 ms, so a boot would pay that hold twice. It reads the ACTIVE language's feed, so starting
-  // it while i18next still says English would fetch a second, English feed for a French boot.
+  // 300 ms, so a boot would pay that hold twice. It reads the ACTIVE language's feed and tree, so
+  // starting it while i18next still says English would fetch a second, English pair for a French boot.
   if (locale === activeLocale()) void queryClient.prefetchQuery(countriesQuery()).catch(() => {})
 }
 

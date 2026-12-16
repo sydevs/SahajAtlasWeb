@@ -17,6 +17,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({
+    locale: 'en',
     countryName: (code: string) => new Intl.DisplayNames('en', { type: 'region' }).of(code),
   }),
 }))
@@ -41,7 +42,7 @@ const render = (read: () => unknown, route = '/') => {
   const client = new QueryClient()
   let answer: unknown
 
-  client.setQueryData(['regions'], REGIONS)
+  client.setQueryData(['regions', 'en'], REGIONS)
 
   function Probe() {
     answer = read()

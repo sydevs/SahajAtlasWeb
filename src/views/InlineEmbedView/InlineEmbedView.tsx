@@ -16,7 +16,7 @@ import { Expand } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
-import { eventQuery, regionsQuery } from '@/config/api'
+import { eventQuery } from '@/config/api'
 import embed from '@/config/embed'
 import { useWidgetMode } from '@/config/mode'
 import { useHasRealPointer } from '@/config/responsive'
@@ -24,6 +24,7 @@ import { useReportModal } from '@/config/store'
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
 import { usePaddingState } from '@/hooks/use-mapbox'
 import { useLocale } from '@/hooks/use-locale'
+import { useRegions } from '@/hooks/use-regions'
 import { LandingViewContext, useLandingView, useTrackLandingView } from '@/hooks/use-landing-view'
 import { usePlaceName } from '@/hooks/use-place-name'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
@@ -88,7 +89,7 @@ import { useHostRamps, useHostSurface } from '@/views/InlineEmbedView/host-surfa
 export function PlaceHeading() {
   const { t, countryName, locale } = useLocale()
   const { pathname, search } = useLocation()
-  const { data: tree } = useQuery(regionsQuery())
+  const { data: tree } = useRegions()
   const stack = resolveStack(pathname)
   const top = stack.at(-1)
   const classId = stack.filter((entry) => entry.kind === 'event').at(-1)

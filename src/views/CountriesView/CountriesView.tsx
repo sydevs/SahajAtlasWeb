@@ -15,6 +15,7 @@ import { useEventFilters, useFilterSearch } from '@/hooks/use-filters'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
+import { useRegions } from '@/hooks/use-regions'
 import { useWidgetMode } from '@/config/mode'
 import { useApproxLocation } from '@/config/store'
 import { filtersKey, filtersToParams, hasActiveFilters, placeName } from '@/lib/shape'
@@ -68,6 +69,9 @@ export function CountriesView() {
     return [...countries].sort((a, b) => own(b) - own(a) || b.eventCount - a.eventCount)
   }, [countries, ownCountry])
   const { data: client } = useSuspenseQuery(clientQuery(atlasAuth.apiKey))
+  // Not cache-only: `countriesQuery` carries no locale, so after a boot narrows the language it
+  // is the one read that still fills the tree this view names its canonical from.
+  const { data: regions } = useRegions()
 
   // The "Online classes" entry links to the online-filtered search. Its count comes from the data
   // layer, under the same predicate the country counts and the cards use: counting the feed here
@@ -88,8 +92,10 @@ export function CountriesView() {
   // other caller.
   useFrameOnTop(() => reset(), [reset])
 
-  const homeUrl = client.region && typeof client.region === 'object' ? client.region.webUrl : null
-  const canonicalUrl = validateWebUrl(homeUrl)
+  // The home region's own page, read off the tree rather than the client record: a `webUrl` names
+  // the page in the language it was read in, and the record is cached per API key for the session.
+  const homeId = typeof client.region === 'object' ? client.region?.id : client.region
+  const canonicalUrl = validateWebUrl(regions?.find((node) => node.id === homeId)?.webUrl)
 
   return (
     <>

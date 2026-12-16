@@ -38,8 +38,9 @@ export type RegionShape = z.infer<typeof RegionShapeSchema>
 // One node of the wholesale region tree from `GET /api/regions` (depth 0, every
 // level, read once). `parent` is the parent region's id — null for a country root —
 // and the widget walks these links client-side for ancestry + child lists, which
-// replaces the per-navigation region reads. `webPath`/`webUrl` are the
-// server-computed canonical route.
+// replaces the per-navigation region reads. `webPath` is the server-computed
+// canonical route, and `webUrl` its absolute form in the language the tree was
+// read in (`regionsQuery`, sydevs/SahajCloud#1391).
 export const RegionNodeSchema = z.object({
   id: z.number(),
   slug: z.string(),
@@ -100,7 +101,8 @@ export const RegionSchema = z.object({
   searchArea: SearchAreaSchema.nullish(),
   path: z.string(),
   parentPath: z.string().nullish(),
-  // Absolute canonical URL (server webUrl) for the page's <link rel="canonical">.
+  // The owner's page for this place, in the language the tree was read in, for the page's
+  // <link rel="canonical"> and og:url. A visitor reading in another language gets another URL.
   webUrl: z.string().nullish(),
   subregions: z.array(RegionListItemSchema),
   /**
