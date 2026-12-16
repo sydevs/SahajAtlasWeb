@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Menu } from './Menu'
 
 import { setThemeRoot } from '@/hooks/use-theme'
+import { readSourceWithoutComments, sourceFiles } from '@/test-support/source-tree'
 
 /**
  * The menu parts, mounted open. **jsdom, because an open Radix portal is the only place these
@@ -67,7 +68,6 @@ describe('a menu opened from the parts', () => {
         <Menu.Trigger>Open</Menu.Trigger>
         <Menu.Content>
           <Menu.Label>Priya</Menu.Label>
-          <Menu.Separator />
           <Menu.Item>Download .ics</Menu.Item>
         </Menu.Content>
       </Menu>,
@@ -75,35 +75,7 @@ describe('a menu opened from the parts', () => {
 
     expect(surface(root)?.className).toContain('min-w-56')
     expect(rows(root)[0]?.className).toContain('flex-col items-start px-3')
-    expect(root.querySelector('[role="separator"]')?.className).toContain('h-px bg-divider')
     expect(root.textContent).toContain('Priya')
-  })
-
-  it('renders one checkmark slot per radio row, and forwards the row its own props', () => {
-    const root = open(
-      <Menu defaultOpen>
-        <Menu.Trigger>Open</Menu.Trigger>
-        <Menu.Content>
-          <Menu.RadioGroup value="nl">
-            <Menu.RadioItem lang="nl" value="nl">
-              Nederlands
-            </Menu.RadioItem>
-            <Menu.RadioItem lang="fr" value="fr">
-              français
-            </Menu.RadioItem>
-          </Menu.RadioGroup>
-        </Menu.Content>
-      </Menu>,
-    )
-    const radios = [...root.querySelectorAll<HTMLElement>('[role="menuitemradio"]')]
-
-    expect(radios).toHaveLength(2)
-    expect(root.querySelectorAll('.w-4.shrink-0')).toHaveLength(2)
-    // The indicator renders for the checked row alone, which is what the fixed-width slot is for.
-    expect(radios[0]?.getAttribute('aria-checked')).toBe('true')
-    expect(radios[0]?.querySelector('svg')).toBeTruthy()
-    expect(radios[1]?.querySelector('svg')).toBeNull()
-    expect(radios.map((row) => row.lang)).toEqual(['nl', 'fr'])
   })
 })
 
@@ -129,5 +101,21 @@ describe('modal', () => {
 
   it('traps the page only when a caller asks for it', () => {
     expect(opened(true)).toBe('none')
+  })
+})
+
+describe('the parts the compound publishes', () => {
+  it('publishes only the parts a menu renders', () => {
+    // A part nothing composes drifts away from the rows beside it with every gate green — a radio
+    // row and a separator did, rendered by this spec and the story alone. `sourceFiles()` leaves
+    // both out, so a part with no app call site fails here, as an unused glyph does in
+    // `Icons.usage.test.tsx`.
+    const parts = Object.keys(Menu)
+    const callers = sourceFiles()
+      .map((relative) => readSourceWithoutComments(relative))
+      .join('\n')
+
+    expect(parts).not.toEqual([])
+    for (const part of parts) expect(callers, part).toContain(`<Menu.${part}`)
   })
 })

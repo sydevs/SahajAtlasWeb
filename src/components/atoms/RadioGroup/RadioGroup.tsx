@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 
-import { type ReactNode, forwardRef } from 'react'
+import { type ReactNode, type Ref } from 'react'
 
 import { tv } from '@/styles/tv'
 
@@ -109,35 +109,29 @@ export type RadioGroupProps = {
   /** Primary-tint the group to flag it as an active field. This mirrors the other atoms. */
   highlight?: boolean
   className?: string
+  /**
+   * The ref lands on the FIRST radio, not the checked one: react-hook-form can only move focus to
+   * an invalid field it holds a ref for, and skips one without it silently (#102). A radio group
+   * is a single tab stop, so entering it at the top is where a keyboard user expects to arrive.
+   */
+  ref?: Ref<HTMLInputElement>
 }
 
-/**
- * The ref lands on the FIRST radio, so react-hook-form's `shouldFocusError` can reach this group
- * when a submit fails (issue #102). A `Controller`-driven group that swallows the ref stays
- * invisible to that mechanism: RHF stores whatever `field.ref` was given, finds `undefined`, and
- * skips the field in silence, so a submit with nothing chosen moves focus nowhere and says
- * nothing. `Input`, `Textarea`, `Button` and `Link` all forward theirs for the same reason.
- *
- * The FIRST radio, not the checked one: a radio group is a single tab stop, so entering it at the
- * top is where a keyboard user expects to arrive.
- */
-export const RadioGroup = forwardRef<HTMLInputElement, RadioGroupProps>(function RadioGroup(
-  {
-    name,
-    options,
-    value,
-    onChange,
-    onBlur,
-    'aria-label': ariaLabel,
-    'aria-labelledby': labelledBy,
-    'aria-describedby': describedBy,
-    'aria-required': ariaRequired,
-    isInvalid,
-    highlight,
-    className,
-  },
+export function RadioGroup({
+  name,
+  options,
+  value,
+  onChange,
+  onBlur,
+  'aria-label': ariaLabel,
+  'aria-labelledby': labelledBy,
+  'aria-describedby': describedBy,
+  'aria-required': ariaRequired,
+  isInvalid,
+  highlight,
+  className,
   ref,
-) {
+}: RadioGroupProps) {
   return (
     <div
       aria-describedby={describedBy}
@@ -183,4 +177,4 @@ export const RadioGroup = forwardRef<HTMLInputElement, RadioGroupProps>(function
       })}
     </div>
   )
-})
+}

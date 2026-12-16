@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactNode, type Ref, forwardRef } from 'react'
+import { type ComponentProps, type ReactNode } from 'react'
 
 import { tv, type VariantProps } from '@/styles/tv'
 import { Spinner } from '@/components/atoms/Spinner/Spinner'
@@ -215,69 +215,73 @@ export type ButtonProps =
 
 const SPINNER_SIZE = { sm: 'sm', md: 'sm', lg: 'md' } as const
 
-// `forwardRef` so Radix `asChild` slots (Dialog.Trigger / Dialog.Close) and floating-ui
-// popover triggers can attach their ref to the underlying element. Both arms carry
-// `data-vaul-no-drag`: vaul reads a tap with any movement as a drag and swallows the click.
-export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonProps>(
-  function Button(
-    { color, variant, size, radius, isIconOnly, isLoading = false, children, className, ...props },
-    ref,
-  ) {
-    const classes = button({ color, variant, size, radius, isIconOnly, className })
-    const content = (
-      <>
-        {isLoading && <Spinner decorative color="current" size={SPINNER_SIZE[size ?? 'md']} />}
-        {children}
-      </>
-    )
+// Button takes a ref so Radix `asChild` slots (Dialog.Trigger / Dialog.Close) and floating-ui
+// popover triggers can attach theirs to the underlying element — it rides in each arm's own props,
+// so no cast picks between the two elements. Both arms carry `data-vaul-no-drag`: vaul reads a tap
+// with any movement as a drag and swallows the click.
+export function Button({
+  color,
+  variant,
+  size,
+  radius,
+  isIconOnly,
+  isLoading = false,
+  children,
+  className,
+  ...props
+}: ButtonProps) {
+  const classes = button({ color, variant, size, radius, isIconOnly, className })
+  const content = (
+    <>
+      {isLoading && <Spinner decorative color="current" size={SPINNER_SIZE[size ?? 'md']} />}
+      {children}
+    </>
+  )
 
-    if ('href' in props && props.href != null) {
-      const { href, target, rel, ...anchorProps } = props as { href: string } & ComponentProps<'a'>
+  if ('href' in props && props.href != null) {
+    const { href, target, rel, ...anchorProps } = props as { href: string } & ComponentProps<'a'>
 
-      // The shared gate, `lib/shape/href.ts`, with the `Link` atom's failure mode rather than
-      // a second one of its own. The `.ics` download never comes through here — `downloadIcs`
-      // (`AddToCalendar`) builds its own `blob:` URL on a detached anchor — so keeping `blob:`
-      // out of the allowed set costs it nothing.
-      if (!isSafeHref(href)) {
-        reportInternalError(atlasError('unknown', `Refusing to link to ${href}`), 'Button')
+    // The shared gate, `lib/shape/href.ts`, with the `Link` atom's failure mode rather than
+    // a second one of its own. The `.ics` download never comes through here — `downloadIcs`
+    // (`AddToCalendar`) builds its own `blob:` URL on a detached anchor — so keeping `blob:`
+    // out of the allowed set costs it nothing.
+    if (!isSafeHref(href)) {
+      reportInternalError(atlasError('unknown', `Refusing to link to ${href}`), 'Button')
 
-        // Like `Link`'s span, this one takes NO props: `aria-label`, `id` and `onClick` go the
-        // way of `target` and `rel`, so an `isIconOnly` Button degrades to unnamed content.
-        // Accepted because a refusal is a developer error, found in the report, not a state
-        // the app must design around.
-        return <span className={classes}>{content}</span>
-      }
-
-      return (
-        <a
-          ref={ref as Ref<HTMLAnchorElement>}
-          data-vaul-no-drag
-          aria-busy={isLoading || undefined}
-          className={classes}
-          href={href}
-          rel={rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined)}
-          target={target}
-          {...anchorProps}
-        >
-          {content}
-        </a>
-      )
+      // Like `Link`'s span, this one takes NO props: `aria-label`, `id` and `onClick` go the
+      // way of `target` and `rel`, so an `isIconOnly` Button degrades to unnamed content.
+      // Accepted because a refusal is a developer error, found in the report, not a state
+      // the app must design around.
+      return <span className={classes}>{content}</span>
     }
 
-    const { disabled, type = 'button', ...buttonProps } = props as ComponentProps<'button'>
-
     return (
-      <button
-        ref={ref as Ref<HTMLButtonElement>}
+      <a
         data-vaul-no-drag
         aria-busy={isLoading || undefined}
         className={classes}
-        disabled={disabled || isLoading}
-        type={type}
-        {...buttonProps}
+        href={href}
+        rel={rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined)}
+        target={target}
+        {...anchorProps}
       >
         {content}
-      </button>
+      </a>
     )
-  },
-)
+  }
+
+  const { disabled, type = 'button', ...buttonProps } = props as ComponentProps<'button'>
+
+  return (
+    <button
+      data-vaul-no-drag
+      aria-busy={isLoading || undefined}
+      className={classes}
+      disabled={disabled || isLoading}
+      type={type}
+      {...buttonProps}
+    >
+      {content}
+    </button>
+  )
+}

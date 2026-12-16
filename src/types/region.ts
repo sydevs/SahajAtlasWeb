@@ -27,7 +27,7 @@ const RingSchema = z.array(PositionSchema)
 
 /**
  * A country's or state's outline as SahajCloud stores it: a bare GeoJSON geometry, WGS84. The map
- * outlines a state by it, fades what lies outside, and frames either level by its parts.
+ * outlines a state by it and fades what lies outside, and frames a country by its parts.
  */
 export const RegionShapeSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('Polygon'), coordinates: z.array(RingSchema) }),
@@ -93,7 +93,7 @@ export const RegionSchema = z.object({
   countryCode: z.string().nullish(),
   eventCount: z.number(),
   bounds: BoundsSchema.nullable(),
-  /** A country's or state's own outline, where SahajCloud has one (`regionShapeQuery`). */
+  /** The outline the camera fits: a country's, or a state's with no located class (`getRegion`). */
   shape: RegionShapeSchema.nullish(),
   center: PositionSchema.nullable(),
   /** What this page's place search narrows to: its own box, a venue's city's. `searchAreaOf`. */

@@ -1547,11 +1547,11 @@ tens of metres from the door. Nothing is sent until the visitor opens the panel 
 That field also offers **buildings by name** — "Vancouver Central Library" — beside the street
 addresses, since Mapbox's address data holds no landmarks. Those suggestions come from a second
 Mapbox search service on the same host, so no host policy changes; picking one looks the
-building's street address up again, and that address is what is submitted. The building's name
-also fills in the venue's name field where the visitor left it empty, and is sent with the class
-like anything they type there, which they can edit. Picking a building also asks that service for
-the building's own position, which is sent with the class as its map point. Nothing else from the
-building search is kept, sent to us, or stored in the browser.
+building's address up again with the address service, and that answer is what is submitted — the
+street it stands on, where Mapbox knows no numbered address for it. The building's name also fills
+in the venue's name field where the visitor left it empty, and is sent with the class like
+anything they type there, which they can edit. The class's map point is the pin, as for any
+address. Nothing else from the building search is kept, sent to us, or stored in the browser.
 
 Two things a visitor can send us on purpose, both on submit and never in the background: a
 **class registration** (their name, email and any organiser questions) and a **report about an

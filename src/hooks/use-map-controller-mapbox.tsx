@@ -16,7 +16,7 @@ import { MIN_MAP_STRIP_PX, SHEET_OPEN_PX, WidgetWidthContext, useIsWide } from '
 import { eventFrameZoom, hasMapPoint, worldViewCamera } from '@/lib/camera'
 import { hasApproximatePlace, isOnline } from '@/lib/shape'
 import { frameElement } from '@/lib/overlay'
-import { focusOf, shapeFrame } from '@/lib/region-shape'
+import { focusOf, regionFrame } from '@/lib/region-shape'
 
 // **`DRAWER_W_PX` is one half of a pair. See the other half before you change it.** The drawer's
 // actual width is the `384px` fallback in `w-[var(--sy-drawer-w,384px)]`
@@ -151,8 +151,7 @@ export function MapboxControllerProvider({
         setSelection(null)
         // The outline too: only the place's own page draws it, never a class framed by its place.
         setFocus(opts?.focus === false ? null : focusOf(region))
-        // A place with a shape fits its land, not just its classes.
-        const bounds = region.shape ? shapeFrame(region.shape, region.bounds) : region.bounds
+        const bounds = regionFrame(region)
 
         // A venue is a point, not an area.
         // So this frames it by flying to its derived center, instead of fitting its zero-area bbox.

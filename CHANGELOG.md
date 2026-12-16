@@ -66,6 +66,10 @@ cover everything a host would notice since the widget was first deployed.
   button is left out, and so is the question in the Filters panel. A language already chosen keeps
   it there, so it can be undone. Past two languages the button reads "Class languages (3)". Same
   timing note as [#566]. No parameter, origin or CSP change.
+- **A state's page opens on its classes rather than the whole state.** ([#705]) The map fits the
+  classes in the state with some room round them, so one whose classes sit in one corner opens
+  closer, and its outline can run off the map. A city's page leaves slightly more room than it did,
+  and a country still opens whole.
 - **A `lab()` background on your page now sets the atlas theme.** ([#693]) `theme=auto` reads the
   colour painted behind `<sahaj-atlas>`; a page writing that colour as `lab()` was unreadable and
   fell back to the visitor's operating-system setting. It now picks the nearer theme, as an
@@ -964,7 +968,7 @@ no-referrer`.
   land rather than only its classes. A country's line is the border the map already draws for the
   visitor; a state's comes from SahajCloud, and a state it holds no outline for shows none. A city,
   a venue or a class shows no outline. The country outline is a Mapbox tileset read from
-  `api.mapbox.com`, which the CSP already allows.
+  `api.mapbox.com`, which the CSP already allows. ⚠ [#705] fits a state's page to its classes again.
 
 - **A venue can be found by the building’s name.** ([#601]) "Address of the venue", in the
   add-a-class and correction panel, offered street addresses only, so typing a place a visitor
@@ -1174,6 +1178,15 @@ no-referrer`.
   opens — so there was no way to discover this from the widget. See [Permissions Policy].
 
 ### Fixed
+
+- **Picking a library or a hall by name now fills in its street.** ([#702]) In the add-a-class and
+  correction panel, picking a building Mapbox files under its own name rather than its street —
+  "Balham Library", the field's own example, and many libraries and halls like it — said "We
+  couldn't find a street address" and picked nothing. Such a building now fills in the street it
+  stands on, which the visitor can then place the pin on. A building whose address was found on
+  another street, in another part of town, is no longer offered as the venue. Nothing about this is
+  observable in the snippet, the parameters or the CSP: the same Mapbox origin answers the same two
+  services.
 
 - **Text boxes grow as a visitor types, and Grammarly leaves them alone.** ([#661]) The
   registration form's question box, the report form and the add-a-class notes now grow with their
@@ -2116,4 +2129,6 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#692]: https://github.com/sydevs/SahajAtlasWeb/pull/692
 [#693]: https://github.com/sydevs/SahajAtlasWeb/pull/693
 [#695]: https://github.com/sydevs/SahajAtlasWeb/pull/695
+[#702]: https://github.com/sydevs/SahajAtlasWeb/pull/702
+[#705]: https://github.com/sydevs/SahajAtlasWeb/pull/705
 [#706]: https://github.com/sydevs/SahajAtlasWeb/pull/706

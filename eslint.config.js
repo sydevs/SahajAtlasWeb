@@ -43,7 +43,17 @@ const NO_ZOD_STRING_FORMAT = {
     'Zod 4 deprecates a format method on z.string(): write the top-level parser — z.email(), z.url(), z.uuid(), z.iso.date().',
 }
 
-const ZOD = [NO_ZOD_REFINE, NO_ZOD_STRING_FORMAT]
+// ⚠ On the IDENTIFIER, not the import: a namespace `React.forwardRef`, or a destructured
+// `await import('react')`, escapes an import ban.
+const NO_FORWARD_REF = {
+  selector: 'Identifier[name="forwardRef"]',
+  message: 'React 19 passes `ref` as an ordinary prop: take it beside the others (#698).',
+}
+
+// The selectors that hold in every scope, set as the baseline in the global block below. Flat
+// config REPLACES a rule's options per block, so each narrower selector list spreads this rather
+// than listing the three — otherwise that block inherits some of them and silently misses the rest.
+const EVERY_SCOPE = [NO_ZOD_REFINE, NO_ZOD_STRING_FORMAT, NO_FORWARD_REF]
 
 // One walk of `src/`, in `src/test-support/source-tree.ts` (#286). Nine specs grew their own
 // because prose was the only gate. `importNames` is what leaves the single-file readers
@@ -147,13 +157,13 @@ const OWNED = [
     rule: 'imports',
     entry: {
       group: ['@floating-ui/react'],
-      message: 'A floating panel is usePopover or the Dropdown atom (docs/stack.md).',
+      message: 'A floating panel is usePopover or the Popover atom (docs/stack.md).',
     },
     owners: [
       'src/hooks/use-popover.ts',
       // usePopover shares the behaviour, not the markup, so each surface renders its own
       // portal and focus manager. Both already take their geometry from the hook.
-      'src/components/atoms/Dropdown/Dropdown.tsx',
+      'src/components/atoms/Popover/Popover.tsx',
       'src/components/molecules/ShareContent/ShareContent.tsx',
     ],
   },
@@ -307,7 +317,7 @@ const OWNER_BLOCKS = [
 
 // Not for specs: this list overlaps neither spec block below.
 const SHIPPED_SYNTAX = [
-  ...ZOD,
+  ...EVERY_SCOPE,
   {
     // framer-motion's popLayout pops the outgoing child out of flow with a `<style>` it appends
     // to `document.head`: the host's head, which cannot reach into the shadow root. So in an
@@ -386,6 +396,10 @@ export default [
       'unused-imports': unusedImports,
     },
     rules: {
+      // ⚠ The baseline, so a scope list cannot go stale: every narrower block setting this rule
+      // re-spreads EVERY_SCOPE, and what no block below matches — `.ladle/`, `tests/`, the root
+      // configs — is reached here.
+      'no-restricted-syntax': ['error', ...EVERY_SCOPE],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       'react/prop-types': 'off',
       'react/jsx-uses-react': 'off',
@@ -497,7 +511,7 @@ export default [
     // config hands a file matching the block below its options whole, so the two never stack.
     files: ['src/test-support/**/*.{ts,tsx}', 'scripts/**/*.mjs'],
     rules: {
-      'no-restricted-syntax': ['error', NO_URL_FROM_IMPORT_META, ...ZOD],
+      'no-restricted-syntax': ['error', NO_URL_FROM_IMPORT_META, ...EVERY_SCOPE],
     },
   },
   {
@@ -510,7 +524,7 @@ export default [
       'no-restricted-syntax': [
         'error',
         NO_URL_FROM_IMPORT_META,
-        ...ZOD,
+        ...EVERY_SCOPE,
         {
           // Shape-specific, not a ban on `import.meta.url` itself: `src/lib/shadow-patches.test.ts`
           // resolves into `node_modules` with `createRequire(import.meta.url)`, which no

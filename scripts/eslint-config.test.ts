@@ -118,10 +118,40 @@ describe('an owned package or platform API', () => {
   })
 
   it('lets a file inside an owning directory own a second package', async () => {
-    const path = 'src/components/atoms/Dropdown/Dropdown.tsx'
+    const path = 'src/components/atoms/Popover/Popover.tsx'
 
     expect(await reports('no-restricted-imports', RADIX, path)).toEqual([])
     expect(await reports('no-restricted-imports', FLOATING, path)).toEqual([])
+  })
+})
+
+// Owned by nobody, so the ban is in `EVERY_SCOPE`: one case per scope that carries a selector
+// list, plus the global baseline, with a spelling each.
+describe('forwardRef', () => {
+  const IMPORTED =
+    "import { forwardRef } from 'react'\n\nexport const Probe = forwardRef(() => null)\n"
+  const DYNAMIC =
+    'export const fake = async () => {\n' +
+    "  const { forwardRef } = await import('react')\n\n  return forwardRef\n}\n"
+  const NAMESPACED =
+    "import * as React from 'react'\n\nexport const P = React.forwardRef(() => null)\n"
+
+  it.each([
+    ['src/components/atoms/Probe/Probe.tsx', IMPORTED],
+    ['src/views/Probe.tsx', NAMESPACED],
+    ['src/views/probe.test.tsx', DYNAMIC],
+    ['src/test-support/probe.ts', IMPORTED],
+    // The React outside `src/`, which no block below the global one matches:
+    // `.ladle/react-map-gl.tsx` shims a component whose real version is a `forwardRef`, and a
+    // root config is where the next one would be reached for.
+    ['.ladle/probe.tsx', IMPORTED],
+    ['tests/browser/probe.ts', NAMESPACED],
+    ['probe.config.ts', DYNAMIC],
+  ])('is refused in %s', async (path, code) => {
+    // One report per identifier, so an import and its use each raise one.
+    const messages = (await problems(code, path)).map(({ message }) => message)
+
+    expect([...new Set(messages)]).toEqual([expect.stringContaining('ordinary prop')])
   })
 })
 

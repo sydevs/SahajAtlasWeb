@@ -1,4 +1,4 @@
-import { type ReactNode, forwardRef } from 'react'
+import { type ReactNode, type Ref } from 'react'
 import * as RadixSelect from '@radix-ui/react-select'
 import { ChevronDown } from 'lucide-react'
 
@@ -31,7 +31,7 @@ export const fieldChrome = tv({
 
 /**
  * The inside both field triggers render — separate because the trigger ELEMENTS are not ours to
- * share: Radix owns the `Select`'s, the `Dropdown` atom the filters'. `min-w-0` on a wrapper is
+ * share: Radix owns the `Select`'s, the `Popover` atom the filters'. `min-w-0` on a wrapper is
  * what lets `truncate` engage (a flex item refuses to shrink below its text), since
  * `RadixSelect.Value` drops a `className`; no `RadixSelect.Icon`, so the chevron is a flex child.
  */
@@ -55,9 +55,9 @@ export type FieldTriggerProps = {
 
 /**
  * A field-shaped trigger for a control that is not a `Select` — the filters' language dropdown,
- * which hands its trigger to the `Dropdown` atom and so owns no Radix trigger of its own.
+ * which hands its trigger to the `Popover` atom and so owns no Radix trigger of its own.
  *
- * It renders the span the `Dropdown` atom expects. A Radix `Select` keeps its own trigger element
+ * It renders the span the `Popover` atom expects. A Radix `Select` keeps its own trigger element
  * and shares only the inside, since Radix needs the trigger to be its own node.
  */
 export function FieldTrigger({ children, highlight, isInvalid }: FieldTriggerProps) {
@@ -93,31 +93,32 @@ export type SelectProps = {
   highlight?: boolean
   children: ReactNode
   className?: string
+  /**
+   * The ref lands on the trigger, the one focusable part: react-hook-form can only move focus to
+   * an invalid field it holds a ref for, and skips one without it silently (#102).
+   */
+  ref?: Ref<HTMLButtonElement>
 }
 
-// The ref lands on the trigger, the one focusable part: react-hook-form can only move focus to
-// an invalid field it holds a ref for, and skips one without it silently (#102).
-export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select(
-  {
-    id,
-    value,
-    defaultValue,
-    onValueChange,
-    onBlur,
-    name,
-    disabled,
-    placeholder,
-    'aria-label': ariaLabel,
-    'aria-describedby': describedBy,
-    'aria-labelledby': labelledBy,
-    'aria-required': ariaRequired,
-    isInvalid,
-    highlight,
-    children,
-    className,
-  },
+export function Select({
+  id,
+  value,
+  defaultValue,
+  onValueChange,
+  onBlur,
+  name,
+  disabled,
+  placeholder,
+  'aria-label': ariaLabel,
+  'aria-describedby': describedBy,
+  'aria-labelledby': labelledBy,
+  'aria-required': ariaRequired,
+  isInvalid,
+  highlight,
+  children,
+  className,
   ref,
-) {
+}: SelectProps) {
   return (
     <RadixSelect.Root
       defaultValue={defaultValue}
@@ -158,7 +159,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
       </RadixSelect.Portal>
     </RadixSelect.Root>
   )
-})
+}
 
 export type SelectItemProps = {
   value: string
