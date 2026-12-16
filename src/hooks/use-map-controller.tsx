@@ -18,8 +18,9 @@ import { type ReactNode, createContext, useContext } from 'react'
 export type MapController = {
   hasMap: boolean
   /**
-   * This frames a region. A venue moves to its point. Everything else fits its bounds, or its
-   * shape where it has one, and a country or state is outlined unless `focus` is false.
+   * This frames a region. A venue moves to its point. A country fits its shape, and everything
+   * else its classes with room round them (`regionFrame`). A country or state is outlined unless
+   * `focus` is false.
    */
   frameRegion: (region: Region, opts?: { focus?: boolean }) => void
   /**

@@ -40,6 +40,34 @@ export function shapeFrame(shape: RegionShape, classes: Bounds | null): Bounds {
     : boxes.reduce(biggest)
 }
 
+/**
+ * The room left round a place's classes, as a share of their spread, so the map's size cannot
+ * change what it shows. Karnataka set it (owner, 2026-12-16): its classes reach nearly every
+ * border, and showing the whole state takes just under this on the southern side.
+ */
+const CLASS_MARGIN = 0.12
+
+const withMargin = ([west, south, east, north]: Bounds): Bounds => {
+  const x = (east - west) * CLASS_MARGIN
+  const y = (north - south) * CLASS_MARGIN
+
+  return [west - x, south - y, east + x, north + y]
+}
+
+/**
+ * What a place's page fits: a country its shape, since its classes can all be in one state, and
+ * any other place its classes. Each falls back to the other.
+ */
+export const regionFrame = ({
+  level,
+  bounds,
+  shape,
+}: Pick<Region, 'level' | 'bounds' | 'shape'>): Bounds | null => {
+  if (shape && (level === 'country' || !bounds)) return shapeFrame(shape, bounds)
+
+  return bounds && withMargin(bounds)
+}
+
 const WORLD: Position[] = [
   [-180, -85],
   [180, -85],

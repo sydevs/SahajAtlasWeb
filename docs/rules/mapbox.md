@@ -421,6 +421,8 @@ venue or a class.
 - **A state is drawn from its SahajCloud shape** (`Region.shape`, which SahajCloud computes on
   read from Natural Earth by the place's ISO code), read apart from the tree by `getRegion`, one
   place at a time. `lib/region-shape.ts` owns the wash and what either level's page fits.
+- **A country's page fits its shape, a state's its classes** (`regionFrame`), so a state's outline
+  can run off the map.
 - ⚠ **The focus layers are always mounted, before the ring and the markers**, and hidden when
   nothing is focused, for the reason the ring's source is (above).
 
