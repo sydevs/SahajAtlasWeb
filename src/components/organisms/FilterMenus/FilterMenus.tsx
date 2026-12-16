@@ -439,11 +439,10 @@ export function FilterMenus({
 }
 
 /**
- * The row where it fits its box on one line, and the one Filters button where it would not, so
- * the toolbar never wraps. What fits is a question of the row's own width, which its answers
- * change ("Tue, Wed · Evening"), so no container breakpoint can ask it: a hidden copy of the row,
- * at its natural width, is measured against the box, and says when there is room again once the
- * button has taken the row's place. Measured in a layout effect, so no frame shows the wrong one.
+ * The row where it fits its box on one line, and the one Filters button where it would not, so the
+ * toolbar never wraps. What fits is the row's own width, which its answers change ("Tue, Wed ·
+ * Evening"), so no container breakpoint can ask it: a hidden copy at its natural width is measured
+ * against the box, in a layout effect, so no frame shows the wrong one.
  */
 function FitOrCollapse({
   row,
@@ -474,10 +473,9 @@ function FitOrCollapse({
 
   return (
     // ⚠ Inline-size containment, so the box's width is only what its parent leaves it: sized by
-    // its content, the one-line row would be the toolbar's narrowest width, and the page would
-    // widen to hold it. Not `contain: layout`, which would re-parent the fixed layer. Over a map
-    // strip as wide as the page, on a phone, it starts at its left edge, where the list below
-    // starts; beside a list, it ends over the map's right.
+    // its content, the one-line row would be the toolbar's narrowest width and the page would widen
+    // to hold it. Not `contain: layout`, which would re-parent the fixed layer. It starts at the
+    // left edge over a full-width map strip, where the list below starts; beside a list, at right.
     <div
       ref={setBox}
       className="relative flex min-w-0 flex-1 justify-start [contain:inline-size] @min-sy-cols:justify-end"

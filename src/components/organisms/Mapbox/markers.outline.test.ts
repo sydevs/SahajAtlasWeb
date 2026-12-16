@@ -15,13 +15,11 @@ import { readRepoSource } from '@/test-support/repo-source'
 extend([a11yPlugin])
 
 /**
- * The map edge is the one thing no brand colour decides, so it is the one thing a
- * style swap can break silently: a new basemap renders perfectly and the pins
- * dissolve into it. The committed land and water values are what this holds the
- * outlines against, and the style ids are what ties them to a real basemap.
+ * The map edge is the one thing no brand colour decides, so it is the one thing a style swap can
+ * break silently: a new basemap renders perfectly and the pins dissolve into it.
  *
- * ⚠ A failure here means the committed surfaces no longer describe the styles
- * `Map.tsx` loads. Re-measure both from the style JSON — do not lower the bar.
+ * ⚠ A failure here means the committed surfaces no longer describe the styles `Map.tsx` loads.
+ * Re-measure both from the style JSON — do not lower the bar.
  */
 describe('the fixed marker outline', () => {
   it.each(['light', 'dark'] as const)('separates from %s land and water', (mode) => {

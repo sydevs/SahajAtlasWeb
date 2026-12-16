@@ -11,17 +11,10 @@ import { mockEventSlim, mockEventSlimList } from '@/mocks/events'
 export default { title: 'Organisms' } satisfies StoryDefault
 
 /**
- * EventsList is the presentational list of events: events pass in via props.
- * Its sibling DynamicEventsList fetches by coordinates over the network, so
- * this file does not story that part. These stories stay offline.
- *
- * The search results list ends in LoadMore, its reveal control plus the polite
- * live region that reports the new total, so the paging sections show the two
- * together, as DynamicEventsList composes them. DynamicEventsList decides WHICH
- * reveal is on offer (`revealRows`); LoadMore only renders it. `auto` is off in every case, because armed, the observer
- * would fire the moment the control scrolled into view and the story would
- * re-reveal itself. The button looks identical either way. The live region is
- * `sr-only` in all four states.
+ * EventsList is presentational; its sibling DynamicEventsList fetches by coordinates over the
+ * network, so these stories stay offline. The paging sections show LoadMore with it, as
+ * DynamicEventsList composes them — that sibling decides WHICH reveal is on offer (`revealRows`).
+ * `auto` is off everywhere: armed, the observer would fire as the control scrolled into view.
  */
 // The first rows of a long list, over the foot DynamicEventsList puts under it.
 function PagedList({ children }: { children: ReactNode }) {

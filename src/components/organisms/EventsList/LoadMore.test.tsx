@@ -44,11 +44,9 @@ describe('LoadMore', () => {
   })
 
   it('marks itself busy while a reveal renders, but never disabled', () => {
-    // `disabled` would unfocus the button for the commit where the flag is up,
-    // dropping a keyboard user to <body>. Re-enabling does not bring focus
-    // back, so every press would silently cost them their place. The parent's
-    // `pending` guard is what makes a second press a no-op. Nothing needs
-    // disabling to stay correct.
+    // `disabled` would unfocus the button for the commit where the flag is up, dropping a
+    // keyboard user to <body> with no way back; the parent's `pending` guard is what makes a
+    // second press a no-op.
     const html = render({ loading: true })
 
     expect(html).toContain('aria-busy="true"')

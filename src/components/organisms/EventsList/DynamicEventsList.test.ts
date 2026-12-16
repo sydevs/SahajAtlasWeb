@@ -2,18 +2,16 @@ import { describe, expect, it } from 'vitest'
 
 import { readRepoSource } from '@/test-support/repo-source'
 
-// ⚠ This reads the SOURCE because the defect is in the wiring, which no pure spec can see
-// (`docs/testing.md`): `useLocale()` offers a resolved tag and a base subtag, both `string`, so
-// `sortEvents` cannot tell them apart. `href.test.ts` pins its own call sites the same way. What
-// the two values MEAN to the ordering is pinned in `sort.test.ts` instead.
-//
-// Comments are stripped first, so documenting the rule cannot satisfy it — the trap
-// `config/responsive.test.ts` hit. Whitespace and a trailing comma go too, so Prettier stays
-// free to wrap the call as the argument list grows or shrinks.
+// ⚠ Reads the SOURCE: the defect is in the wiring, which no pure spec sees (`docs/testing.md`).
+// `useLocale()` offers a resolved tag and a base subtag, both `string`, so `sortEvents` cannot
+// tell them apart; what the two values MEAN to the ordering is pinned in `sort.test.ts` instead.
+// Comments go first, so documenting the rule cannot satisfy it (`config/responsive.test.ts`).
 const source = readRepoSource('src/components/organisms/EventsList/DynamicEventsList.tsx')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/(^|[^:])\/\/.*$/gm, '$1')
   .replace(/\s+/g, '')
+  // Prettier adds a trailing comma once a call wraps, so the argument list may grow or shrink
+  // without breaking the assertions below.
   .replace(/,\)/g, ')')
 
 describe('DynamicEventsList', () => {

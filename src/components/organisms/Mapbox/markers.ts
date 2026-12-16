@@ -13,32 +13,21 @@ import {
   type ThemeMode,
 } from '@/config/theme/palette'
 
-// These are app-owned marker images, registered on the map at runtime.
-//
-// The pins used to come from each Mapbox Studio style's sprite, and the two
-// styles had drifted. The dark style only ever got `cluster` and a
-// `selected` that is really the ROUND cluster art. It had no teardrop
-// `point` and no `cluster-selected` at all. So in dark mode a single,
-// unclustered event rendered as nothing, and the selected and hovered area
-// highlight was missing too. Owning the marker images here fixes that
-// at the source, and keeps the two themes identical — the map's own
-// iconography stops depending on whichever sprite a Studio style happens
-// to carry.
-//
-// Names are `sy-`-prefixed, so they can never collide with a style sprite.
+// App-owned marker images, registered on the map at runtime, so the map's iconography stops
+// depending on whichever sprite a Studio style happens to carry: the dark style carried no teardrop
+// `point` and no `cluster-selected`, so in dark mode a single unclustered event rendered as
+// nothing. Names are `sy-`-prefixed, so they can never collide with a style sprite.
 
-// A pin carries a fixed edge for the style it is drawn on, so the brand colour is never measured against the
-// basemap. A bubble carries its own translucent ring instead (below).
+// A pin carries a fixed edge for the style it is drawn on, so the brand colour is never measured
+// against the basemap. A bubble carries its own translucent ring instead (below).
 //
-// Measured once from each Studio style's own JSON — the two ids are in
-// `map-lib.ts`'s `MAP_STYLES`. Light `ck7g6nag70rn11io09f45odkq`: land `#f3ead8`,
-// water `#78bced`. Dark `cl4nw934f001j14l8jnof3a7w`: land `#5a8bbf`, water
-// `#33567a`.
+// Measured once from each Studio style's own JSON — the two ids are in `map-lib.ts`'s
+// `MAP_STYLES`. Light `ck7g6nag70rn11io09f45odkq`: land `#f3ead8`, water `#78bced`. Dark
+// `cl4nw934f001j14l8jnof3a7w`: land `#5a8bbf`, water `#33567a`.
 //
-// ⚠ **Dark edge on the light map, pale edge on the dark one — the opposite of
-// intuition.** The dark style is mid-toned and its land is LIGHTER than its
-// water, so black reaches only 2.74:1 on that water while white reaches 1.20:1
-// on the light style's land. Do not swap them to match the names.
+// ⚠ **Dark edge on the light map, pale edge on the dark one — the opposite of intuition.** The
+// dark style is mid-toned and its land is LIGHTER than its water, so black reaches only 2.74:1 on
+// that water while white reaches 1.20:1 on the light style's land. Do not swap them to match.
 export const MARKER_OUTLINE: Record<ThemeMode, string> = {
   light: '#000000',
   dark: '#ffffff',
@@ -89,14 +78,10 @@ const svg = (width: number, height: number, body: string, ratio: number, size = 
   }
 }
 
-// This is the teardrop pin: a 15px-radius head centered at (15.5, 16), with
-// tangent sides converging on the tip at (15.5, 37.6), a white center dot,
-// and the soft drop shadow the Studio sprite included. The tip sits on the
-// image's bottom edge, which is what `icon-anchor: 'bottom'` pins to the
-// coordinate. So the viewport cannot grow downward. The shadow's offset and
-// blur are sized to land inside 34×38, rather than being squared off by the
-// edge. The last of it falls under the tip, where the pin meets the map
-// anyway.
+// The teardrop pin: a 15px-radius head centered at (15.5, 16), tangent sides converging on the tip
+// at (15.5, 37.6), a white center dot and the Studio sprite's soft drop shadow. The tip sits on the
+// image's bottom edge, which `icon-anchor: 'bottom'` pins to the coordinate, so the viewport cannot
+// grow downward. The shadow's offset and blur land inside 34×38 rather than squared off by it.
 /** The teardrop pin's art width, in its own units. */
 const PIN_WIDTH = 34
 
@@ -237,11 +222,9 @@ type BubbleColors = { fill: string; ring: string }
 
 export type MarkerColors = Readonly<Record<MarkerColor, { pin: PinColors; bubble: BubbleColors }>>
 
-// Through `buildPalette`, not `buildScale`, so the selected pair carries
-// `selected-distinct` — the check that keeps it from matching every pin around it.
-//
-// The pin is the ramp's solid. The cluster disc is its hovered solid, one tone
-// deeper, so a circle reads as a heavier mark than a single class and carries its
+// Through `buildPalette`, not `buildScale`, so the selected pair carries `selected-distinct` — the
+// check that keeps it from matching every pin around it. The pin is the ramp's solid; the cluster
+// disc is its hovered solid, one tone deeper, so a circle reads as the heavier mark and carries its
 // count: white at 4.7:1 on the default green, where the solid would give 3.5:1.
 function deriveMarkerColors(primarySeed: string, contrastSeed: string): MarkerColors {
   const built = buildPalette({ primary: primarySeed, contrast: contrastSeed }, MARKER_MODE)
@@ -308,49 +291,34 @@ export function markerImages(
   )
 }
 
-// Every cache below is keyed by this, not by the image id alone: a palette
-// change and a light/dark flip both produce different art for the same id. The
-// SVG string IS the art, so this cannot miss a difference and needs no separate
-// list of the colors that went into it.
-//
-// The pins' edge is per basemap, so at most one entry per image per mode survives
-// an ordinary visit — eight per embed — and none of them needs eviction.
-//
-// shortcut: an embed's first switch into a mode decodes that mode's pins, so they
-// land a tick after the new style's first frame rather than on it. Measure before
-// warming the other mode at mount, which costs every visitor the decodes.
-//
-// shortcut: a `clients` preview session repaints per colour-picker message, and
-// each new palette retains four more bitmaps for the life of that tab — about
-// 86 KB a palette, in one manager's own admin iframe. Evict least-recently-used
-// once a session is measured holding more than a few megabytes, or once anything
-// but a preview changes the palette continuously.
+// Every cache below is keyed by this, not by the image id alone: a palette change and a light/dark
+// flip both produce different art for the same id, and the SVG string IS the art, so this cannot
+// miss a difference. The pins' edge is per basemap, so at most one entry per image per mode
+// survives an ordinary visit — eight per embed — and none of them needs eviction.
 const artKey = (id: string, { svg }: MarkerImage) => `${id}|${svg}`
 
-// Each id is decoded once and kept. `addImage` extracts the pixels, so one
-// decoded element can be re-added as often as needed. This matters, because
-// a style switch (light to dark, or back) drops every runtime image and
-// re-fires `styleimagemissing`. With the cache warm, the images return
-// SYNCHRONOUSLY inside the event, so the new style's first frame already
-// has its pins — a microtask would already be too late. This is
-// module-level, not per map, so a remount is warm too. Nothing touches
-// `Image` until `registerMarkerImages` runs, which keeps this import safe
-// in the node lane.
+// Each id is decoded once and kept — `addImage` extracts the pixels, so one element can be re-added
+// freely. A style switch drops every runtime image and re-fires `styleimagemissing`; with the cache
+// warm the images return SYNCHRONOUSLY inside that event, where a microtask is already too late.
+// `Image` stays untouched until `registerMarkerImages` runs, keeping this import node-lane safe.
+
+// shortcut: an embed's first switch into a mode decodes that mode's pins, so they land a tick after
+// the new style's first frame rather than on it. Measure before warming the other mode at mount,
+// which costs every visitor the decodes.
+
+// shortcut: a `clients` preview session repaints per colour-picker message, and each new palette
+// retains four more bitmaps for the life of that tab — about 86 KB a palette, in one manager's own
+// admin iframe. Evict least-recently-used once a session is measured holding more than a few
+// megabytes, or once anything but a preview changes the palette continuously.
 const decoded = new Map<string, HTMLImageElement>()
-// This tracks in-flight decodes, so the cold start pays for each image
-// ONCE. Mapbox re-fires `styleimagemissing` per missing id per tile batch.
-// None of those repeats see a `decoded` entry until the first decode
-// resolves. Without this map, each repeat would start its own decode.
+// In-flight decodes, so the cold start pays for each image ONCE: Mapbox re-fires
+// `styleimagemissing` per missing id per tile batch, and none of those repeats sees a `decoded`
+// entry until the first decode resolves.
 const decoding = new Map<string, Promise<HTMLImageElement>>()
-// These are images whose decode failed, so this stops retrying until the next
-// style load. A failed decode is removed from `decoding` — a rejected
-// promise left in place would poison the image for the life of the page. Since
-// the widget owns every marker image, a host whose CSP omits `img-src data:`
-// would then lose every pin permanently. But retrying on that fact alone
-// would loop: `styleimagemissing` re-fires per missing id PER TILE BATCH, so
-// a blocked `data:` URI would rebuild four `Image`s and log four errors
-// every batch, forever. This allows one attempt per id per style load
-// instead.
+// Images whose decode failed, so this stops retrying until the next style load. A failed decode
+// leaves `decoding`, since a rejected promise left there would poison the image for the life of the
+// page — a host whose CSP omits `img-src data:` would lose every pin permanently. Retrying on that
+// alone would loop, though: per missing id PER TILE BATCH, four `Image`s and four errors a batch.
 const failed = new Set<string>()
 
 /**
@@ -386,17 +354,14 @@ function decodeMarker(key: string, marker: MarkerImage) {
 }
 
 /**
- * Register the marker images with a map, and keep them registered.
+ * Register the marker images with a map, and keep them registered. Returns an unsubscribe.
  *
- * `styleimagemissing` is Mapbox's own hook for supplying an icon a style
- * lacks. It re-fires after every style load, which covers the initial load and
- * the style a light/dark switch swaps in. The pins' edge follows `mode`, so
- * `Map.tsx` re-subscribes on a switch as it does on a palette change. This
- * function returns an unsubscribe.
+ * `styleimagemissing` is Mapbox's own hook for supplying an icon a style lacks. It re-fires after
+ * every style load, the initial one and the style a light/dark switch swaps in included. The pins'
+ * edge follows `mode`, so `Map.tsx` re-subscribes on a switch as it does on a palette change.
  *
- * `colors` repaints a live map in place. Call this again with a new set — the
- * effect in `Map.tsx` does, since the set is one of its dependencies — and
- * each image whose colors changed is removed and added again.
+ * `colors` repaints a live map in place: call this again with a new set, as the effect in `Map.tsx`
+ * does, and each image whose colors changed is removed and added again.
  */
 export function registerMarkerImages(
   map: MapRef,
@@ -408,18 +373,15 @@ export function registerMarkerImages(
   // theme change. Listen for the ratio's own media query if that is ever seen.
   const ratio = window.devicePixelRatio || 1
   const images = markerImages(colors, mode, ratio)
-  // What this subscription has already put on the map. Mapbox re-fires
-  // `styleimagemissing` per missing id PER TILE BATCH, and without this each
-  // repeat would replace the image again. It needs no color of its own: the
-  // colors are fixed for the life of one subscription, and a style load dropping
-  // the image underneath is what `map.hasImage` beside it answers.
+  // What this subscription has already put on the map. Mapbox re-fires `styleimagemissing` per
+  // missing id PER TILE BATCH, and without this each repeat would replace the image again. It
+  // needs no color of its own: they are fixed for one subscription's life, and a style load
+  // dropping the image underneath is what `map.hasImage` beside it answers.
   const registered = new Map<string, string>()
-  // The unsubscribe sets this. A decode that resolves after the map is gone
-  // must not touch it. `hasImage` short-circuits on a removed map's missing
-  // style, so the `addImage` behind it would have Mapbox lazily build a
-  // fresh Style and a worker dispatcher for a dead map. This is benign
-  // today only because `Map.tsx` passes `reuseMaps` — react-map-gl recycles
-  // instead of removing. This module should not depend on that guarantee.
+  // The unsubscribe sets this: a decode resolving after the map is gone must not touch it.
+  // `hasImage` short-circuits on a removed map's missing style, so the `addImage` behind it would
+  // have Mapbox lazily build a fresh Style and worker dispatcher for a dead map. Benign today only
+  // because `Map.tsx` passes `reuseMaps`, and this module should not depend on that guarantee.
   let cancelled = false
 
   // A missing marker is cosmetic. This must never crash the map's tree, and
@@ -427,13 +389,10 @@ export function registerMarkerImages(
   const onError = (id: string) => (error: unknown) =>
     console.error(`Failed to add map marker "${id}"`, error)
 
-  // An id the style already carries is removed first: a second `addImage` on a
-  // live id makes Mapbox fire an `error` event.
-  // ⚠ Not `updateImage`. It leaves the icon-atlas patch for a later frame, and a
-  // frame that re-evaluates the style first discards it. A palette change starts
-  // the cluster count's paint transition, which is exactly that, so the pins kept
-  // their old colors (seen in a browser, mapbox-gl 3.34.1). `removeImage` makes
-  // Mapbox re-lay out the symbol tiles instead, once per palette change.
+  // An id the style already carries is removed first: a second `addImage` on a live id makes Mapbox
+  // fire an `error` event. ⚠ Not `updateImage`: it leaves the icon-atlas patch for a later frame,
+  // and a frame that re-evaluates the style first discards it — a palette change starts the cluster
+  // count's paint transition, which is exactly that, so the pins kept their old colors (3.34.1).
   const place = (id: string, key: string, image: HTMLImageElement) => {
     // Both call sites below can run synchronously, so this guards rather than
     // leaving it to the decode path's `.catch`.
@@ -465,13 +424,10 @@ export function registerMarkerImages(
     if (cached) return place(id, key, cached)
 
     decodeMarker(key, marker)
-      // Two things can have happened while the SVG decoded, and each needs its
-      // own answer. The style, the palette or the mode changing re-runs the
-      // effect, which unsubscribes this closure first — `cancelled` keeps a
-      // stale decode from painting over the colors that replaced it. And
-      // Mapbox re-fires `styleimagemissing` PER TILE BATCH, so several repeats
-      // queue on this one promise; without re-asking `current`, each would be
-      // another texture upload of art already on the map.
+      // Two things can have happened while the SVG decoded. A style, palette or mode change
+      // re-runs the effect and unsubscribes this closure first, so `cancelled` keeps a stale
+      // decode from painting over the colors that replaced it. And several `styleimagemissing`
+      // repeats queue on this one promise, so without re-asking `current` each uploads again.
       .then((image) => {
         if (!cancelled && !current(id, key)) place(id, key, image)
       })
@@ -485,16 +441,10 @@ export function registerMarkerImages(
 
   map.on('styleimagemissing', onMissing)
   map.on('style.load', onStyleLoad)
-  // This starts the decodes now, rather than waiting for the first tile
-  // batch to ask. react-map-gl provides the map right after constructing
-  // it — BEFORE the style has loaded — so this eager pass usually only
-  // warms the cache. `styleimagemissing` is what actually lands the images.
-  // This is harmless either way: `add` no-ops on an image the style already
-  // has in these colors.
-  //
-  // It is also what repaints a live map. A palette change re-runs the effect
-  // rather than reloading the style, so nothing re-fires
-  // `styleimagemissing` — this pass is the only thing that asks again.
+  // Starts the decodes now rather than waiting for the first tile batch to ask: react-map-gl hands
+  // the map over BEFORE the style has loaded, so this eager pass usually only warms the cache and
+  // `styleimagemissing` lands the images. It is also what repaints a live map — a palette change
+  // re-runs the effect rather than reloading the style, so nothing else asks again.
   images.forEach((_marker, id) => add(id))
 
   return () => {

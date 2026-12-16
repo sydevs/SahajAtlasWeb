@@ -1,18 +1,14 @@
 // @vitest-environment jsdom
 //
-// This is the second spec in the unit lane to boot a DOM. It opts in
-// per-file, so the rest stays node-only (see `docs/testing.md`). It earns
-// that the same way `reset-boundary` does. What it covers is a re-render
-// that SSR markup cannot express — the screen you land on AFTER an async
-// submit resolves or rejects.
+// jsdom per file, so the rest of the lane stays node-only (`docs/testing.md`): what this covers is
+// a re-render SSR markup cannot express — the screen you land on AFTER an async submit resolves or
+// rejects.
 //
-// This is the one assertion issue #103 is actually about. The old form
-// called `window.alert(JSON.stringify(payload))` and then
-// `setSubmitted(true)`, so every report showed the thank-you screen, and
-// none of them reached a server. Its sibling spec can only drive the story
-// prop (`initialSubmitted`), which short-circuits the derivation. So with that
-// spec alone, restoring the bug keeps the lane green. Here the ONLY way to the
-// thank-you screen is a resolved POST.
+// This is the one assertion issue #103 is actually about. The old form called `window.alert(…)` and
+// then `setSubmitted(true)`, so every report showed the thank-you screen and none reached a server.
+// Its sibling spec can only drive the story prop (`initialSubmitted`), which short-circuits the
+// derivation, so with that spec alone restoring the bug keeps the lane green. Here the ONLY way to
+// the thank-you screen is a resolved POST.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
