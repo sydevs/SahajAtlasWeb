@@ -6,6 +6,7 @@ import {
   homeRegionOf,
   homeRouteFor,
   hrefFor,
+  liftAppSearch,
   mountDecision,
   mountPrefix,
   pageBase,
@@ -722,5 +723,44 @@ describe('spellingToRoute', () => {
     expect(spellingToRoute('/', '/nl')).toMatchObject({ route: '/nl' })
     expect(spellingToRoute('/?days=2', '/nl')).toMatchObject({ route: '/nl?days=2' })
     expect(spellingToRoute('/world?days=2', '/nl')).toMatchObject({ route: '/?days=2' })
+  })
+})
+
+describe('liftAppSearch', () => {
+  const PAGE = 'https://sahajatlas.com/search'
+  const routeOf = (href: string | undefined) =>
+    href === undefined ? undefined : new URL(href).searchParams.get(ROUTE_PARAM)
+
+  it("moves an app's plain search into ?atlas=, leaving the page's own parameters", () => {
+    const lifted = liftAppSearch(
+      `${PAGE}?center=-0.1276,51.5072&bbox=-0.51,51.28,0.33,51.69&q=London&cc=GB&key=k&theme=light`,
+    )
+    const url = new URL(lifted!)
+
+    expect(url.pathname).toBe('/search')
+    expect(new URLSearchParams(routeOf(lifted)!)).toEqual(
+      new URLSearchParams('center=-0.1276,51.5072&bbox=-0.51,51.28,0.33,51.69&q=London&cc=GB'),
+    )
+    expect(url.searchParams.get('key')).toBe('k')
+    expect(url.searchParams.get('theme')).toBe('light')
+    for (const name of ['center', 'bbox', 'q', 'cc']) expect(url.searchParams.has(name)).toBe(false)
+  })
+
+  it('lifts a center alone, spelled as the router spells it', () => {
+    expect(routeOf(liftAppSearch(`${PAGE}?center=10,20&theme=light`))).toBe('center=10,20')
+  })
+
+  it('leaves a link that already carries ?atlas= alone', () => {
+    expect(liftAppSearch(`${PAGE}?atlas=q%3DParis&q=London`)).toBeUndefined()
+  })
+
+  it('leaves every other page alone', () => {
+    expect(liftAppSearch('https://sahajatlas.com/gb/london?q=London')).toBeUndefined()
+    expect(liftAppSearch('https://sahajatlas.com/?center=1,2')).toBeUndefined()
+  })
+
+  it('answers undefined when there is nothing to move', () => {
+    expect(liftAppSearch(`${PAGE}?key=k&theme=light`)).toBeUndefined()
+    expect(liftAppSearch('not a url')).toBeUndefined()
   })
 })

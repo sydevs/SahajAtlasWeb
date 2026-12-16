@@ -99,3 +99,30 @@ test('Escape back from a country leaves the first screen open', async ({ page })
   await page.waitForTimeout(1_000)
   await expect(sheet).not.toHaveAttribute('data-sy-peek', '')
 })
+
+// An Android app shrinks its whole WebView as the keyboard slides in, one resize per frame, so the
+// layout viewport shrinks with the visual one, as it does here. Vaul's keyboard handling expects
+// the visual one alone to shrink, and walked the sheet further up at each step, until the field
+// being typed into was off the top.
+test('in an Android app, the keyboard leaves the search field on screen', async ({ page }) => {
+  await page.addInitScript(() => {
+    Reflect.set(window, 'SahajAtlasHost', { postMessage: () => undefined })
+  })
+  await page.goto(STANDALONE)
+
+  const sheet = page.getByRole('dialog')
+  const search = sheet.getByRole('combobox')
+
+  await search.click()
+
+  for (const height of [760, 700, 640, 580, 520]) {
+    await page.setViewportSize({ width: 390, height })
+    // Vaul answers each resize from the sheet's position at that moment, so one at a time.
+    await expect.poll(() => sheet.evaluate(() => innerHeight)).toBe(height)
+  }
+
+  // ⚠ The sheet eases to its stop, and a field on its way off screen still reads as shown, so the
+  // wait is part of the assertion.
+  await page.waitForTimeout(1_000)
+  await expect(search).toBeInViewport({ ratio: 1 })
+})
