@@ -365,7 +365,7 @@ these two earn it because neither failure is reachable from our own code: the re
 inside the libraries, and every call site we own already passes the right arguments.
 Where our own code can reach the failure it fixes it itself, as `Mapbox/geocoder-dom.ts` does.
 
-- **`@radix-ui/react-focus-scope@1.3.1`** asks `container.contains(event.target)` for a
+- **`@radix-ui/react-focus-scope@1.3.4`** asks `container.contains(event.target)` for a
   `document`-level `focusin`/`focusout`. Inside a shadow root that target retargets to the
   container's own _ancestor_, so the test is always false. Three consequences, not one: a
   **modal** dialog does not trap, the `Tab` edges never cycle, and the **mount auto-focus**
@@ -373,13 +373,21 @@ Where our own code can reach the failure it fixes it itself, as `Mapbox/geocoder
   the target from `composedPath()[0]`, resolves every `activeElement` read through the boundary,
   and exempts a `relatedTarget` that is the container's own shadow host — a `focusout` between
   two of our own controls retargets too, and would otherwise read as an escape.
-- **`aria-hidden@1.2.6`** (what Radix calls for `hideOthers`) does **not** walk `host.children`,
-  as an earlier version of this file claimed: it rewrites the target to the host, keeps it, and
-  stops there. The conclusion was right and the mechanism was not, which matters because a later
-  author reasons from the mechanism. The patch keeps the real target, crosses the boundary
-  through `ShadowRoot.host`, and descends into a kept shadow root — which also puts the widget's
-  own live regions in the sweep's reach, so the library's issue-10 exemption is collected from
-  the target's root as well.
+- **`@radix-ui/utils@0.0.5`** (what Radix calls for `hideOthers`) does **not** walk
+  `host.children`, as an earlier version of this file claimed: it rewrites the target to the
+  host, keeps it, and stops there. The conclusion was right and the mechanism was not, which
+  matters because a later author reasons from the mechanism. The patch keeps the real target,
+  crosses the boundary through `ShadowRoot.host`, and descends into a kept shadow root — which
+  also puts the widget's own live regions in the sweep's reach, so the library's issue-10
+  exemption is collected from the target's root as well.
+  ⚠ **A patch follows the CODE, not the package name.** This one was keyed to `aria-hidden`
+  until Radix vendored the fork, and nothing failed meanwhile: the patch kept applying to a
+  package the runtime graph no longer loaded. `shadow-patches.test.ts` holds that history, and
+  the fifth defect this patch leaves unfixed because nothing calls it yet.
+  ⚠ **Unlike focus-scope, `@radix-ui/utils` carries no `pnpm.overrides` pin**, deliberately: an
+  override would force a consumer that pinned a newer fork onto our patched 0.0.5 without the
+  patch having been re-cut against it. A second copy instead reds
+  `shadow-patches.test.ts`'s consumer pin and reaches a person.
 
 `src/lib/shadow-patches.test.ts` drives both through a real root in jsdom. ⚠ **The
 `focusout` half has no behavioural spec and the file says why**: its symptom needs the
@@ -414,7 +422,7 @@ means re-basing the patch, the `patchedDependencies` key and the override in one
 `pnpm install` already fails hard (`ERR_PNPM_PATCH_FAILED`, `ERR_PNPM_PATCH_NOT_APPLIED`)
 when a patch does not apply or its keyed version is no longer installed, so no extra guard
 exists for that. The one silent case, a second unpatched copy, is covered for focus-scope,
-aria-hidden and search-js-web by the spec above. Every row is pinned in `src/lib/shadow-patches.test.ts` — a
+`@radix-ui/utils` and search-js-web by the spec above. Every row is pinned in `src/lib/shadow-patches.test.ts` — a
 behavioural spec wherever jsdom can show the defect, plus a drift pin on the built files — and
 that spec fails if `pnpm.patchedDependencies` gains a patch it does not pin. Check this table
 whenever a patched package has a release.
@@ -422,8 +430,8 @@ whenever a patched package has a release.
 | Patch                               | Fixes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Upstream                                                                                                                                                                                                                                                   | Remove when                                                                  |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `vaul@1.1.2`                        | Stops vaul injecting its unscoped `<style>` (global `@keyframes`) into the host's `<head>`; forwards `modal` to Radix so `modal={false}` is really non-modal (#30, #91). ⚠ The `modal` hunk is in `dist/index.mjs` alone — the build every consumer loads; the `require` build has only the CSS hunk                                                                                                                                                                                                                                 | [vaul#497](https://github.com/emilkowalski/vaul/issues/497), [vaul#192](https://github.com/emilkowalski/vaul/issues/192). **Unmaintained**: the upstream README says so. Re-check with `npm view vaul version time.modified` and the note atop that README | A vaul release forwards `modal` and stops injecting CSS, or we move off vaul |
-| `@radix-ui/react-focus-scope@1.3.1` | `focusin`/`focusout`/`activeElement` retarget to the shadow host, so the modal trap, Tab cycle and mount auto-focus break (#236)                                                                                                                                                                                                                                                                                                                                                                                                     | [primitives#3353](https://github.com/radix-ui/primitives/issues/3353) (open)                                                                                                                                                                               | FocusScope resolves `composedPath()` and the deep active element itself      |
-| `aria-hidden@1.2.6`                 | `hideOthers` cannot cross a shadow boundary, so a modal never hides the background (#236)                                                                                                                                                                                                                                                                                                                                                                                                                                            | [aria-hidden#14](https://github.com/theKashey/aria-hidden/issues/14) is the related closed report; 1.2.6 is the newest release                                                                                                                             | A release that climbs `ShadowRoot.host` and descends into kept roots         |
+| `@radix-ui/react-focus-scope@1.3.4` | `focusin`/`focusout`/`activeElement` retarget to the shadow host, so the modal trap, Tab cycle and mount auto-focus break (#236)                                                                                                                                                                                                                                                                                                                                                                                                     | [primitives#3353](https://github.com/radix-ui/primitives/issues/3353) (open)                                                                                                                                                                               | FocusScope resolves `composedPath()` and the deep active element itself      |
+| `@radix-ui/utils@0.0.5`             | `hideOthers` cannot cross a shadow boundary, so a modal never hides the background (#236). ⚠ Radix's own fork of `aria-hidden`, which dialog 1.3.4 and select 2.4.4 moved to — the patch followed it there                                                                                                                                                                                                                                                                                                                           | [aria-hidden#14](https://github.com/theKashey/aria-hidden/issues/14) is the related closed report against the library the fork came from                                                                                                                   | A release that climbs `ShadowRoot.host` and descends into kept roots         |
 | `@mapbox/search-js-web@1.6.0`       | `MapboxEventManager.remove()` re-armed its own telemetry timer, so every place-search field the widget unmounted left one running for as long as the host kept the page open (#487). ⚠ The hunk is in `dist/index-esm.js` alone, and nothing of ours declares the package. **shortcut:** an element React builds in a pass that never commits runs no `disconnectedCallback`, so its timer outlives the page — measured at one, not growing; if that count is ever seen growing, arm the timer on push instead of in the constructor | None: Mapbox's search-js repository is not public. 1.6.0 is the newest release — re-check with `npm view @mapbox/search-js-web version time.modified`                                                                                                      | `remove()` clears its own timer, or the timer becomes reachable              |
 
 **`pnpm.overrides` also holds `undici`, which pins no patch.** It is a security floor for

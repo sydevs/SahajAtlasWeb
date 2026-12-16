@@ -1,5 +1,5 @@
 diff --git a/dist/index.js b/dist/index.js
-index b0720f20151604c8c207f40cbe73128001bac032..8d8e07f63788f6882984541454662780d2517c65 100644
+index e37efb7203489833e67760a0f2f34e6d84e0192b..7daa980974606bdd98bad0899f34433bb88d090f 100644
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -49,6 +49,28 @@ var import_jsx_runtime = require("react/jsx-runtime");
@@ -31,30 +31,34 @@ index b0720f20151604c8c207f40cbe73128001bac032..8d8e07f63788f6882984541454662780
  var FocusScope = /* @__PURE__ */ React.forwardRef(
    /* @__PURE__ */ __name(function FocusScope2(props, forwardedRef) {
      const {
-@@ -89,7 +111,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
-       if (trapped) {
-         let handleFocusIn2 = function(event) {
-           if (focusScope.paused || !container) return;
--          const target = event.target;
-+          const target = getEventTarget(event);
-           if (isTargetInScope(target)) {
-             lastFocusedElementRef.current = target;
-           } else {
-@@ -99,11 +121,12 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
-           if (focusScope.paused || !container) return;
-           const relatedTarget = event.relatedTarget;
-           if (relatedTarget === null) return;
-+          if (relatedTarget === getShadowHost(container)) return;
-           if (!isTargetInScope(relatedTarget)) {
-             focus(lastFocusedElementRef.current, { select: true });
-           }
-         }, handleMutations2 = function(mutations) {
--          const focusedElement = document.activeElement;
-+          const focusedElement = getActiveElement();
-           if (focusedElement !== document.body) return;
-           for (const mutation of mutations) {
-             if (mutation.removedNodes.length > 0) focus(container);
-@@ -127,7 +150,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
+@@ -101,7 +123,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
+         if (focusScope.paused || !container) {
+           return;
+         }
+-        const target = event.target;
++        const target = getEventTarget(event);
+         if (isTargetInScope(target)) {
+           lastFocusedElementRef.current = target;
+         } else {
+@@ -117,13 +139,16 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
+         if (relatedTarget === null) {
+           return;
+         }
++        if (relatedTarget === getShadowHost(container)) {
++          return;
++        }
+         if (!isTargetInScope(relatedTarget)) {
+           focus(lastFocusedElementRef.current, { select: true });
+         }
+       }
+       __name(handleFocusOut, "handleFocusOut");
+       function handleMutations(mutations) {
+-        const focusedElement = document.activeElement;
++        const focusedElement = getActiveElement();
+         if (focusedElement !== document.body) {
+           return;
+         }
+@@ -153,7 +178,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
      React.useEffect(() => {
        if (container) {
          focusScopesStack.add(focusScope);
@@ -63,7 +67,7 @@ index b0720f20151604c8c207f40cbe73128001bac032..8d8e07f63788f6882984541454662780
          const hasFocusedCandidate = container.contains(previouslyFocusedElement);
          if (!hasFocusedCandidate) {
            const mountEvent = new CustomEvent(AUTOFOCUS_ON_MOUNT, EVENT_OPTIONS);
-@@ -135,7 +158,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
+@@ -161,7 +186,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
            container.dispatchEvent(mountEvent);
            if (!mountEvent.defaultPrevented) {
              focusFirst(removeLinks(getTabbableCandidates(container)), { select: true });
@@ -72,16 +76,16 @@ index b0720f20151604c8c207f40cbe73128001bac032..8d8e07f63788f6882984541454662780
                focus(container);
              }
            }
-@@ -162,7 +185,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
-         if (!loop && !trapped) return;
-         if (focusScope.paused) return;
+@@ -191,7 +216,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
+           return;
+         }
          const isTabKey = event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey;
 -        const focusedElement = document.activeElement;
 +        const focusedElement = getActiveElement();
          if (isTabKey && focusedElement) {
            const container2 = event.currentTarget;
            const [first, last] = getTabbableEdges(container2);
-@@ -215,10 +238,10 @@ function useFocusScopeBranch(node) {
+@@ -244,10 +269,10 @@ function useFocusScopeBranch(node) {
  }
  __name(useFocusScopeBranch, "useFocusScopeBranch");
  function focusFirst(candidates, { select = false } = {}) {
@@ -94,7 +98,7 @@ index b0720f20151604c8c207f40cbe73128001bac032..8d8e07f63788f6882984541454662780
    }
  }
  __name(focusFirst, "focusFirst");
-@@ -274,7 +297,7 @@ __name(isSelectableInput, "isSelectableInput");
+@@ -303,7 +328,7 @@ __name(isSelectableInput, "isSelectableInput");
  function focus(element, { select = false } = {}) {
    if (element && element.focus) {
      const ownerDocument = element.ownerDocument ?? document;
@@ -104,7 +108,7 @@ index b0720f20151604c8c207f40cbe73128001bac032..8d8e07f63788f6882984541454662780
      if (element !== previouslyFocusedElement && isSelectableInput(element) && select)
        element.select();
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 692ec7d0d36895f87ec69c0811efc562b2e5ca82..43ede78d27029beeb61ba6b91887bd1d79546814 100644
+index 9d84f29048267406a10dc66492d796ed5e825c63..6b7810bf8228f7466a1454bd1fb85c3fe98e4eb8 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
 @@ -11,6 +11,28 @@ import { jsx } from "react/jsx-runtime";
@@ -136,30 +140,34 @@ index 692ec7d0d36895f87ec69c0811efc562b2e5ca82..43ede78d27029beeb61ba6b91887bd1d
  var FocusScope = /* @__PURE__ */ React.forwardRef(
    /* @__PURE__ */ __name(function FocusScope2(props, forwardedRef) {
      const {
-@@ -51,7 +73,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
-       if (trapped) {
-         let handleFocusIn2 = function(event) {
-           if (focusScope.paused || !container) return;
--          const target = event.target;
-+          const target = getEventTarget(event);
-           if (isTargetInScope(target)) {
-             lastFocusedElementRef.current = target;
-           } else {
-@@ -61,11 +83,12 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
-           if (focusScope.paused || !container) return;
-           const relatedTarget = event.relatedTarget;
-           if (relatedTarget === null) return;
-+          if (relatedTarget === getShadowHost(container)) return;
-           if (!isTargetInScope(relatedTarget)) {
-             focus(lastFocusedElementRef.current, { select: true });
-           }
-         }, handleMutations2 = function(mutations) {
--          const focusedElement = document.activeElement;
-+          const focusedElement = getActiveElement();
-           if (focusedElement !== document.body) return;
-           for (const mutation of mutations) {
-             if (mutation.removedNodes.length > 0) focus(container);
-@@ -89,7 +112,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
+@@ -63,7 +85,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
+         if (focusScope.paused || !container) {
+           return;
+         }
+-        const target = event.target;
++        const target = getEventTarget(event);
+         if (isTargetInScope(target)) {
+           lastFocusedElementRef.current = target;
+         } else {
+@@ -79,13 +101,16 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
+         if (relatedTarget === null) {
+           return;
+         }
++        if (relatedTarget === getShadowHost(container)) {
++          return;
++        }
+         if (!isTargetInScope(relatedTarget)) {
+           focus(lastFocusedElementRef.current, { select: true });
+         }
+       }
+       __name(handleFocusOut, "handleFocusOut");
+       function handleMutations(mutations) {
+-        const focusedElement = document.activeElement;
++        const focusedElement = getActiveElement();
+         if (focusedElement !== document.body) {
+           return;
+         }
+@@ -115,7 +140,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
      React.useEffect(() => {
        if (container) {
          focusScopesStack.add(focusScope);
@@ -168,7 +176,7 @@ index 692ec7d0d36895f87ec69c0811efc562b2e5ca82..43ede78d27029beeb61ba6b91887bd1d
          const hasFocusedCandidate = container.contains(previouslyFocusedElement);
          if (!hasFocusedCandidate) {
            const mountEvent = new CustomEvent(AUTOFOCUS_ON_MOUNT, EVENT_OPTIONS);
-@@ -97,7 +120,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
+@@ -123,7 +148,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
            container.dispatchEvent(mountEvent);
            if (!mountEvent.defaultPrevented) {
              focusFirst(removeLinks(getTabbableCandidates(container)), { select: true });
@@ -177,16 +185,16 @@ index 692ec7d0d36895f87ec69c0811efc562b2e5ca82..43ede78d27029beeb61ba6b91887bd1d
                focus(container);
              }
            }
-@@ -124,7 +147,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
-         if (!loop && !trapped) return;
-         if (focusScope.paused) return;
+@@ -153,7 +178,7 @@ var FocusScope = /* @__PURE__ */ React.forwardRef(
+           return;
+         }
          const isTabKey = event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey;
 -        const focusedElement = document.activeElement;
 +        const focusedElement = getActiveElement();
          if (isTabKey && focusedElement) {
            const container2 = event.currentTarget;
            const [first, last] = getTabbableEdges(container2);
-@@ -177,10 +200,10 @@ function useFocusScopeBranch(node) {
+@@ -206,10 +231,10 @@ function useFocusScopeBranch(node) {
  }
  __name(useFocusScopeBranch, "useFocusScopeBranch");
  function focusFirst(candidates, { select = false } = {}) {
@@ -199,7 +207,7 @@ index 692ec7d0d36895f87ec69c0811efc562b2e5ca82..43ede78d27029beeb61ba6b91887bd1d
    }
  }
  __name(focusFirst, "focusFirst");
-@@ -236,7 +259,7 @@ __name(isSelectableInput, "isSelectableInput");
+@@ -265,7 +290,7 @@ __name(isSelectableInput, "isSelectableInput");
  function focus(element, { select = false } = {}) {
    if (element && element.focus) {
      const ownerDocument = element.ownerDocument ?? document;

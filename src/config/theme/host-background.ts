@@ -4,6 +4,7 @@
 // ⚠ Every host-DOM read here is guarded, as every host-DOM read is.
 
 import { colord, extend } from 'colord'
+import labPlugin from 'colord/plugins/lab'
 import oklchPlugin from 'colord/plugins/oklch'
 
 import { nearestTheme, type ThemeMode } from './palette'
@@ -12,8 +13,9 @@ import { DARK_SCHEME_QUERY, watchMedia } from '@/config/responsive'
 
 // `oklch()` is the form a host's computed background is most likely to be, since Tailwind 4 writes
 // every colour as one. `palette.ts` extends the same colord for the brand ladder; each call site
-// registers what it reads.
-extend([oklchPlugin])
+// registers what it reads — ⚠ including `lab`, which `palette.ts` also extends, so that what
+// `readColor` answers for is a property of this module rather than of the import graph.
+extend([oklchPlugin, labPlugin])
 
 /** sRGB channels (0–255) and an alpha (0–1). */
 export type Rgba = [number, number, number, number]
@@ -68,8 +70,10 @@ function layersUnder(element: Element): Element[] | null {
 
 /**
  * A computed colour as sRGB channels and an alpha: the `rgb()` forms a browser computes almost
- * every colour to, and `oklch()`. `null` for anything else (`color()`, `lab()`), so an unreadable
- * colour leaves the theme unknown and the visitor's system setting decides.
+ * every colour to, plus `oklch()` and `lab()`. `null` for anything else (`color()`), so an
+ * unreadable colour leaves the theme unknown and the visitor's system setting decides.
+ * ⚠ There is no format allowlist here — the set is whatever colord parses with the plugins
+ * extended above, which is why adding one widens what a host background can be read from.
  * ⚠ Never a guess: painting the value onto a canvas instead reads an ignored `fillStyle` back as
  * black, and black resolves to dark on a light page.
  */

@@ -1,0 +1,110 @@
+diff --git a/dist/aria-hidden.js b/dist/aria-hidden.js
+index 93d811c0d32a60ecb2547c89a8788be135069aa0..7be491d35fed4679c6672cdb987e66da3b152f10 100644
+--- a/dist/aria-hidden.js
++++ b/dist/aria-hidden.js
+@@ -66,7 +66,10 @@ function correctTargets(parent, targets) {
+     } else {
+       const correctedTarget = unwrapHost(target);
+       if (correctedTarget && parent.contains(correctedTarget)) {
+-        correctedTargets.add(correctedTarget);
++        // sydevs patch (SahajAtlasWeb#236): keep the target, not its shadow host. Keeping
++        // the host leaves every sibling inside the shadow root visible to a screen reader
++        // while a modal is open, which is the whole defect this sweep exists to prevent.
++        correctedTargets.add(target);
+       } else {
+         if (import_is_development.IS_DEVELOPMENT) {
+           console.error(
+@@ -93,6 +96,16 @@ function applyAttributeToOthers(originalTargets, parentNode, markerName, control
+   for (const target of parentNode.querySelectorAll(EXCLUDED_SELECTOR)) {
+     keptTargets.add(target);
+   }
++  // sydevs patch (SahajAtlasWeb#236): `parentNode` is the host document, whose
++  // `querySelectorAll` never descends into the widget's shadow root — so the live regions
++  // the widget announces through are hidden from screen readers for as long as a modal is
++  // open. The same exemption, collected from the target's own root.
++  const sydevsTargetRoot = targets.values().next().value?.getRootNode?.();
++  if (sydevsTargetRoot && sydevsTargetRoot !== parentNode.ownerDocument && sydevsTargetRoot.querySelectorAll) {
++    for (const target of sydevsTargetRoot.querySelectorAll(EXCLUDED_SELECTOR)) {
++      keptTargets.add(target);
++    }
++  }
+   let elementsToKeep = /* @__PURE__ */ new Set();
+   let elementsToStop = /* @__PURE__ */ new Set();
+   let isReleased = false;
+@@ -248,7 +261,9 @@ function applyAttributeToOthers(originalTargets, parentNode, markerName, control
+       return;
+     }
+     elementsToKeep.add(el);
+-    keep(el.parentNode);
++    // sydevs patch (SahajAtlasWeb#236): a shadow root has no `parentNode`, so the walk out
++    // of the widget stops there and every ancestor on the host page is left unhidden.
++    keep(el.parentNode || el.host);
+   }
+   __name(keep, "keep");
+   function deep(parent) {
+@@ -261,7 +276,9 @@ function applyAttributeToOthers(originalTargets, parentNode, markerName, control
+         continue;
+       }
+       if (elementsToKeep.has(node)) {
+-        deep(node);
++        // sydevs patch (SahajAtlasWeb#236): `children` stops at a shadow boundary, so the
++        // descent has to be re-entered on the root the walk above kept.
++        deep(node); if (node.shadowRoot && elementsToKeep.has(node.shadowRoot)) deep(node.shadowRoot);
+       } else {
+         try {
+           hideNode(node);
+diff --git a/dist/aria-hidden.mjs b/dist/aria-hidden.mjs
+index 302b7e30d0b383c84ca669cb65d88ce63466cf51..710f5f6ac9277ce4294d8527b3708b4222066414 100644
+--- a/dist/aria-hidden.mjs
++++ b/dist/aria-hidden.mjs
+@@ -41,7 +41,10 @@ function correctTargets(parent, targets) {
+     } else {
+       const correctedTarget = unwrapHost(target);
+       if (correctedTarget && parent.contains(correctedTarget)) {
+-        correctedTargets.add(correctedTarget);
++        // sydevs patch (SahajAtlasWeb#236): keep the target, not its shadow host. Keeping
++        // the host leaves every sibling inside the shadow root visible to a screen reader
++        // while a modal is open, which is the whole defect this sweep exists to prevent.
++        correctedTargets.add(target);
+       } else {
+         if (IS_DEVELOPMENT) {
+           console.error(
+@@ -68,6 +71,16 @@ function applyAttributeToOthers(originalTargets, parentNode, markerName, control
+   for (const target of parentNode.querySelectorAll(EXCLUDED_SELECTOR)) {
+     keptTargets.add(target);
+   }
++  // sydevs patch (SahajAtlasWeb#236): `parentNode` is the host document, whose
++  // `querySelectorAll` never descends into the widget's shadow root — so the live regions
++  // the widget announces through are hidden from screen readers for as long as a modal is
++  // open. The same exemption, collected from the target's own root.
++  const sydevsTargetRoot = targets.values().next().value?.getRootNode?.();
++  if (sydevsTargetRoot && sydevsTargetRoot !== parentNode.ownerDocument && sydevsTargetRoot.querySelectorAll) {
++    for (const target of sydevsTargetRoot.querySelectorAll(EXCLUDED_SELECTOR)) {
++      keptTargets.add(target);
++    }
++  }
+   let elementsToKeep = /* @__PURE__ */ new Set();
+   let elementsToStop = /* @__PURE__ */ new Set();
+   let isReleased = false;
+@@ -223,7 +236,9 @@ function applyAttributeToOthers(originalTargets, parentNode, markerName, control
+       return;
+     }
+     elementsToKeep.add(el);
+-    keep(el.parentNode);
++    // sydevs patch (SahajAtlasWeb#236): a shadow root has no `parentNode`, so the walk out
++    // of the widget stops there and every ancestor on the host page is left unhidden.
++    keep(el.parentNode || el.host);
+   }
+   __name(keep, "keep");
+   function deep(parent) {
+@@ -236,7 +251,9 @@ function applyAttributeToOthers(originalTargets, parentNode, markerName, control
+         continue;
+       }
+       if (elementsToKeep.has(node)) {
+-        deep(node);
++        // sydevs patch (SahajAtlasWeb#236): `children` stops at a shadow boundary, so the
++        // descent has to be re-entered on the root the walk above kept.
++        deep(node); if (node.shadowRoot && elementsToKeep.has(node.shadowRoot)) deep(node.shadowRoot);
+       } else {
+         try {
+           hideNode(node);

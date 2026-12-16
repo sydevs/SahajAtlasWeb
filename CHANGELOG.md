@@ -61,6 +61,11 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A `lab()` background on your page now sets the atlas theme.** ([#693]) `theme=auto` reads the
+  colour painted behind `<sahaj-atlas>`; a page writing that colour as `lab()` was unreadable and
+  fell back to the visitor's operating-system setting. It now picks the nearer theme, as an
+  `rgb()` or `oklch()` page already did. No change where the background is an image, a gradient,
+  or any other form.
 - **The inline atlas leaves more room between its list and its map.** ([#695]) Side by side they
   sit 24px apart (was 12px), and 48px apart once the widget is 1024px wide. They sit side by side
   from 728px of widget width (was 720px), so neither column narrows below 352px. Where your page
@@ -2104,4 +2109,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#669]: https://github.com/sydevs/SahajAtlasWeb/pull/669
 [#679]: https://github.com/sydevs/SahajAtlasWeb/pull/679
 [#692]: https://github.com/sydevs/SahajAtlasWeb/pull/692
+[#693]: https://github.com/sydevs/SahajAtlasWeb/pull/693
 [#695]: https://github.com/sydevs/SahajAtlasWeb/pull/695
