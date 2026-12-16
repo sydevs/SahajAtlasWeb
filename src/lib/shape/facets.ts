@@ -23,6 +23,9 @@ import { isOnline } from './event'
 
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const
 
+const languageCodes = (events: readonly FilterableEvent[]) =>
+  new Set(events.flatMap((event) => event.languages))
+
 export type FacetCounts = {
   /** Classes that match every current filter. */
   total: number
@@ -52,7 +55,7 @@ export const facetCounts = (
     )
   }
 
-  const codes = new Set(events.flatMap((event) => event.languages))
+  const codes = languageCodes(events)
   const anyTime = ignoringRegion({ ...filters, timeOfDay: [] })
 
   return {
@@ -175,25 +178,23 @@ export const scopeFacets = (events: readonly FilterableEvent[], today?: string):
  * Which questions the filter form asks: a group that could narrow this scope, or one already
  * answered, so it can always be undone. With no counts yet, every group but Language shows.
  *
- * Language shows wherever the scope's classes have a language, even only one, because then it
- * says which language the classes are in.
+ * Language goes by the number of options instead: it needs more than one, whether or not they narrow.
  */
 export const shownGroups = (filters: EventFilters, facets: FilterFacets | undefined) => ({
   format: filters.format !== 'any' || (facets?.relevance.format ?? true),
   days: filters.daysOfWeek.length > 0 || (facets?.relevance.days ?? true),
   time: filters.timeOfDay.length > 0 || (facets?.relevance.time ?? true),
   cadence: filters.cadence !== 'any' || (facets?.relevance.cadence ?? true),
-  languages: filters.languages.length > 0 || (facets?.counts.languages.length ?? 0) > 0,
+  languages: filters.languages.length > 0 || (facets?.counts.languages.length ?? 0) > 1,
 })
 
 /**
  * `shownGroups`' Where and Language answers, judged on the scope without counting it, for the
- * closed filter buttons, which need nothing else: whether the scope mixes online and in-person
- * classes, and whether any of its classes has a language. Unlike `shownGroups` before the counts
- * arrive, an empty scope (the feed still loading) offers neither, so the buttons wait for it.
+ * closed filter buttons, which need nothing else. Unlike `shownGroups` before the counts arrive, an
+ * empty scope (the feed still loading) offers neither, so the buttons wait for it.
  */
 export const scopeOffers = (filters: EventFilters, events: readonly FilterableEvent[]) => ({
   format:
     filters.format !== 'any' || (events.some(isOnline) && events.some((event) => !isOnline(event))),
-  languages: filters.languages.length > 0 || events.some((event) => event.languages?.length),
+  languages: filters.languages.length > 0 || languageCodes(events).size > 1,
 })

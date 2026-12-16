@@ -61,6 +61,11 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The Language filter is now named "Class language", and shows only where there is a choice.** ([#706])
+  Where every class the visitor is looking at is held in one language, as across Australia, the
+  button is left out, and so is the question in the Filters panel. A language already chosen keeps
+  it there, so it can be undone. Past two languages the button reads "Class languages (3)". Same
+  timing note as [#566]. No parameter, origin or CSP change.
 - **A state's page opens on its classes rather than the whole state.** ([#705]) The map fits the
   classes in the state with some room round them, so one whose classes sit in one corner opens
   closer, and its outline can run off the map. A city's page leaves slightly more room than it did,
@@ -2132,4 +2137,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#695]: https://github.com/sydevs/SahajAtlasWeb/pull/695
 [#702]: https://github.com/sydevs/SahajAtlasWeb/pull/702
 [#705]: https://github.com/sydevs/SahajAtlasWeb/pull/705
+[#706]: https://github.com/sydevs/SahajAtlasWeb/pull/706
 [#707]: https://github.com/sydevs/SahajAtlasWeb/pull/707

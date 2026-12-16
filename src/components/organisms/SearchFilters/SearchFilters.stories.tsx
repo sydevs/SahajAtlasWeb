@@ -47,7 +47,7 @@ export const Default: Story = () => {
   return (
     <StoryWrapper>
       <StorySection
-        description="Before the feed loads: every question but Language, with no numbers. Frequency and Dates sit under More filters."
+        description="Before the feed loads: every question but Class language, with no numbers. Frequency and Dates sit under More filters."
         title="Without counts"
       >
         <div className="max-w-sm">
