@@ -781,6 +781,15 @@ const getEvent = async (id: number): Promise<Event> => {
 // ── Links to the retired atlas ──────────────────────────────────────────────────
 
 /**
+ * `webPath` as each collection's own schema declares it, so the parse is pinned to the table the
+ * row came from rather than to whichever one happens to carry the field.
+ */
+const LEGACY_PATH_SCHEMA = {
+  events: EventDocSchema.pick({ webPath: true }).array(),
+  regions: RegionRefSchema.pick({ webPath: true }).array(),
+}
+
+/**
  * Where a record of the retired atlas lives now, or `undefined` where nothing published answers to
  * it: a class that has ended, or a venue one class used, which the import folded into it.
  */
@@ -806,7 +815,7 @@ const getLegacyPath = async ({
       context,
     )
 
-    return { rows: RegionRefSchema.pick({ webPath: true }).array().parse(docs), totalPages }
+    return { rows: LEGACY_PATH_SCHEMA[collection].parse(docs), totalPages }
   })
 
   return safePath(matches[0]?.webPath)
