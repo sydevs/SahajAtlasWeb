@@ -9,7 +9,7 @@ import { PlatformButton, ShareTargets } from './platform-buttons'
 import { DISC, ROW_TARGET_CLASS } from './target'
 
 import { Button, type ButtonProps } from '@/components/atoms/Button'
-import { popoverPanel } from '@/components/atoms/Popover'
+import { popoverPanel } from '@/components/atoms/Popover/panel'
 import { useCopy } from '@/hooks/use-copy'
 import { usePopover } from '@/hooks/use-popover'
 import { useWebShare } from '@/hooks/use-web-share'
@@ -49,6 +49,9 @@ function CopyLinkButton({ url }: { url: string }) {
     </div>
   )
 }
+
+// The panel's own background, inset and width cap, against the Popover atom's defaults.
+const SHARE_PANEL = popoverPanel({ surface: 'background', padded: true, fitViewport: true })
 
 export type ShareButtonProps = ShareContentProps &
   Pick<ButtonProps, 'className' | 'color' | 'size' | 'variant'> & {
@@ -97,7 +100,7 @@ function useShareMenu({ label, url, country }: ShareContentProps) {
       <FloatingFocusManager context={context} modal={false} returnFocus={true}>
         <div
           ref={refs.setFloating}
-          className={popoverPanel({ surface: 'background', padded: true, fitViewport: true })}
+          className={SHARE_PANEL}
           style={floatingStyles}
           {...getFloatingProps({ 'aria-label': t('share.native') })}
         >

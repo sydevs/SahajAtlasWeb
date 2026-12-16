@@ -117,24 +117,25 @@ describe('Radix poppers are bounded by the frame', () => {
   })
 })
 
-/** The Floating UI panel that reads the `Popover` atom's recipe rather than rendering the atom. */
-const SHARE_PANEL = 'components/molecules/ShareContent/ShareContent.tsx'
-
 /**
- * Every floating surface's skin, and the one file allowed to spell it.
- *
- * An unintended class is still a valid class, so nothing else in the repo goes red while two
- * copies of one skin drift apart (#367). It sits beside the frame-bounding list above because
- * this file is where the repo's closed lists over floating surfaces live, on one walk of `src/`.
+ * Every floating surface's skin, and the one file allowed to spell it. An unintended class is
+ * still a valid class, so nothing else in the repo goes red while two copies of one skin drift
+ * apart (#367). `atoms/Popover/panel.test.ts` holds the other half — what each surface renders.
  */
 const SKIN_RUNS: Record<string, string> = {
   // Each run is distinctive as a run, not by its first class: the Modal also rounds to `2xl`
-  // with the same border, the Select atom also highlights, on `primary-4`, and `rounded-lg border
-  // border-gray-6` on its own is the Select's listbox and a Ladle notice as well.
+  // with the same border, the Select atom also highlights, on `primary-4`, and `rounded-lg
+  // border border-gray-6` on its own is also a Ladle notice.
   'rounded-2xl border border-divider bg-background p-1': 'components/atoms/Menu/Menu.tsx',
   'data-[highlighted]:bg-primary-3': 'components/atoms/Menu/Menu.tsx',
-  'z-50 rounded-lg border border-gray-6 shadow-xl': 'components/atoms/Popover/Popover.tsx',
+  'z-50 rounded-lg border border-gray-6 shadow-xl': 'components/atoms/Popover/panel.ts',
 }
+
+/** The surfaces that read `popoverPanel` instead of rendering the `Popover` atom. */
+const PANEL_READERS = [
+  'components/atoms/Select/Select.tsx',
+  'components/molecules/ShareContent/ShareContent.tsx',
+]
 
 /**
  * `MENUS` render the `Menu` atom, and spell none of the skin themselves (#367). Asserted here
@@ -177,10 +178,12 @@ describe('each floating surface spells its skin in one file', () => {
     }
   })
 
-  it("has the Share button's panel reading the Popover atom's recipe", () => {
-    // The second Floating UI panel renders its own portal and focus manager — `use-popover`'s
-    // docblock says why — so the recipe is the only part of the atom it can share.
-    expect(SOURCE_FILES).toContain(SHARE_PANEL)
-    expect(read(SHARE_PANEL)).toContain('popoverPanel(')
+  it('has each surface outside the atom reading the recipe', () => {
+    // Each renders its own portal: Radix owns the Select's, and the Share panel opens only once
+    // `share()` resolves, so neither can render the atom. The skin is what they can share.
+    for (const relative of PANEL_READERS) {
+      expect(SOURCE_FILES, relative).toContain(relative)
+      expect(read(relative), relative).toContain('popoverPanel(')
+    }
   })
 })
