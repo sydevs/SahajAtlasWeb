@@ -28,8 +28,8 @@ export function RegionFocusLayers({ worldview }: { worldview: string }) {
   const palette = useBrandPalette()
   const { theme } = useTheme()
   const id = focus?.level === 'region' ? focus.id : null
-  // The page that framed this state has already read its shape, so this is a cache hit; a `null`
-  // id keys an entry of its own, which nothing fetches.
+  // The page that framed this state has already started the read, so this joins it; a `null` id
+  // keys an entry of its own, which nothing fetches.
   const { data } = useQuery({ ...regionShapeQuery(id as number), enabled: id !== null })
   const shape = data ?? null
   const countryCode = focus?.level === 'country' ? focus.countryCode : null

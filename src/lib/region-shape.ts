@@ -90,11 +90,15 @@ export const outsideOf = (shape: RegionShape) =>
     },
   } satisfies Feature<Polygon>) as Feature<Polygon>
 
-/** What a page framing this place outlines: a country, or a state with a shape; else nothing. */
+/**
+ * What a page framing this place outlines: a country or a state, else nothing. A state is named
+ * with or without a shape, since its page does not wait for one (`getRegion`) and the map draws
+ * nothing for a state with none.
+ */
 export const focusOf = (region: Region): MapFocus | null => {
   if (region.level === 'country' && region.countryCode)
     return { level: 'country', countryCode: region.countryCode.toUpperCase() }
-  if (region.level === 'region' && region.shape) return { level: 'region', id: region.id }
+  if (region.level === 'region') return { level: 'region', id: region.id }
 
   return null
 }
