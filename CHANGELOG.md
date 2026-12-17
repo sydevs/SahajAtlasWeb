@@ -1184,6 +1184,13 @@ no-referrer`.
   the atlas in an element the browser can focus, as Wix does (`<main tabindex="-1">`). Nothing to
   change on your side.
 
+- **Those menus now open at all on an iPhone, whatever your page listens for.** ([#712]) Safari on
+  iOS sends a touch's pointer events into the widget only where the page already listens for one,
+  so on a page with no touch or pointer handler of its own — wemeditate.com and sahajayoga.nl both
+  qualified — tapping Directions did nothing. The widget now adds that one listener itself, and
+  removes it with the element; see [what the widget does to your
+  page](docs/embedding.md#what-the-widget-does-to-your-page). Nothing to change on your side.
+
 - **Picking a library or a hall by name now fills in its street.** ([#702]) In the add-a-class and
   correction panel, picking a building Mapbox files under its own name rather than its street —
   "Balham Library", the field's own example, and many libraries and halls like it — said "We

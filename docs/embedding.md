@@ -1315,7 +1315,7 @@ elements. On top of that, every selector is still confined to the widget's own s
 fails the build if a rule escapes. Your headings, links, lists, forms, `.container`, a `.dark`
 theme class, and your own Swiper or Mapbox instances are all left alone.
 
-Nine honest exceptions, none of them styling your content:
+Ten honest exceptions, none of them styling your content:
 
 - **One `<script>` is appended to your `<head>`, and it stays there.** `auto.js` is a bridge: it
   adds `<script type="module" src="…/loader.js?…">` to start the loader. That tag carries your own
@@ -1372,6 +1372,12 @@ Nine honest exceptions, none of them styling your content:
   behind it closing too, and it stops the key there. It claims nothing else, and only a key
   pressed inside the widget's own subtree: an Escape in your own modal, menu or `<dialog>`
   reaches you untouched, whatever the widget has open at the time.
+
+- **One empty `pointerdown` listener sits on your `document`** while the widget is on the page, and
+  is removed with the element. Safari on iOS sends a touch's pointer events into the widget only
+  where the document already listens for one, so without it nothing inside the widget opens on an
+  iPhone. It does nothing, reads nothing, cancels nothing and claims no event — your own pointer,
+  touch and click handlers all run exactly as they did.
 
 **The reverse direction is a boundary, not a defence.** The widget renders inside a **shadow
 root**, so a selector in your stylesheet cannot match an element inside it — at any specificity,
