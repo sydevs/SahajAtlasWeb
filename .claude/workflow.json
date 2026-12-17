@@ -29,6 +29,11 @@
     "healthPath": "/",
     "isolateDatabase": false
   },
+  "componentLibrary": {
+    "command": "pnpm ladle --port {port}",
+    "basePort": 61100,
+    "healthPath": "/"
+  },
   "generatedFiles": [
     {
       "pattern": "^dist/",

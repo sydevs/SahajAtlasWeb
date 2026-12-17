@@ -185,9 +185,9 @@ when they are silent (#279).
 - Branch from `main`: `<type>/<short-slug>` (e.g. `feat/venue-clustering`).
 - Use conventional commits: `<type>(<scope>): <subject>`. Find the scopes in use with
   `git log --oneline -50`.
-- Use the `workflow` plugin's skills: `/workflow:file-ticket`,
-  `/workflow:implement-ticket`, `/workflow:finalize-pr`, `/workflow:implement-roadmap`,
-  `/workflow:dev-server`.
+- Use the `workflow` plugin's skills: `/workflow:start-change`, `/workflow:start-feature`,
+  `/workflow:continue-pr`, `/workflow:finalize-pr`, `/workflow:file-ticket`. `/workflow-help` lists
+  them all.
 - Never force-push `main`. Never skip hooks (`--no-verify`). Never commit `.env.local` or
   any `sk.`/API secret.
 
@@ -207,12 +207,11 @@ stacked on `feat/calendar-view`). Two consequences:
 **To rebase one** — the overlap check, the `--onto` rebase, and the cherry-pick fallback
 when the rebase needs approval you don't have yet — follow `docs/stacked-prs.md`.
 
-### PR workflow (3 phases)
+### PR workflow
 
-PRs move through Implement → Adjust → Finalize. The `workflow` plugin's
-`implement-ticket` and `finalize-pr` skills (`sydevs/claude-workflow`) define these
-phases in full, including why they batch CI runs instead of pushing on every change.
-Both are enabled in `.claude/settings.json`.
+The `workflow` plugin (`sydevs/claude-workflow`) owns the phases a PR moves through, and why
+they batch CI runs instead of pushing on every change. Its skills state that model. This file
+keeps no copy of it. The plugin is enabled in `.claude/settings.json`.
 
 This repo's own variation lives in `.claude/workflow.json`: the lean gate, the contract
 step, the security-review trigger paths, and the autonomy allowlist.
