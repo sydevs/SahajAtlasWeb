@@ -783,11 +783,12 @@ when the pure part encodes a foreign contract.
 ### A spec that fails on your laptop alone may be your Node
 
 `.node-version` pins what CI runs. A newer Node carries a newer ICU, which formats some dates
-differently: on Node 26 the `regionalLocale` spec in `src/lib/time.test.ts` fails one assertion
-(`Fri 13 Nov` for `Fri, 13 Nov`) whatever the branch does. Run it under the pinned release before you
-read it as a regression, and never change the spec to match your own:
+differently: on Node 26 the `regionalLocale` spec in `src/lib/time.test.ts` fails its `en-AU`
+assertion (`Fri 13 Nov` for `Fri, 13 Nov`) whatever the branch does. Run it under the pinned release
+before you read it as a regression, and never change the spec to match your own:
 `pnpm dlx node@$(cat .node-version) node_modules/vitest/vitest.mjs run src/lib/time.test.ts`.
-An install that stops at `ERR_PNPM_UNSUPPORTED_ENGINE` is `engine-strict` refusing your Node: upgrade it.
+An install that stops at `ERR_PNPM_UNSUPPORTED_ENGINE` is `engine-strict` refusing a Node outside
+`engines.node` in `package.json`.
 
 ### Checking the widget on a live host site
 
