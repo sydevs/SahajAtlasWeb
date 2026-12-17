@@ -104,14 +104,12 @@ describe('modal', () => {
   })
 })
 
-// Safari on iOS 27 sends a touch's `mousedown` even after the trigger cancels its `pointerdown`. Its
-// default action focuses the nearest focusable ancestor, such as Wix's `<main tabindex="-1">`, and
-// Radix closes a menu when focus lands outside it. jsdom runs no such default action, so `touch`
-// stands in for the browser's.
+// jsdom runs no default action for a `mousedown`, so `touch` plays the browser's part: it focuses
+// `page`, as Safari on iOS 27 does, unless the trigger cancelled the event.
 describe('a touch on the trigger', () => {
   const touch = (trigger: HTMLElement, page: HTMLElement) => {
     const press = (type: string) =>
-      trigger.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }))
+      trigger.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }))
 
     act(() => void press('pointerdown'))
     act(() => {

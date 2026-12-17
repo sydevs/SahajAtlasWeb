@@ -1181,8 +1181,8 @@ no-referrer`.
 
 - **The Directions, Contact and Add to calendar menus stay open when tapped on an iPhone.** ([#711])
   In Safari on iOS 27, tapping one opened its menu and closed it again at once, on a page that wraps
-  the atlas in an element the browser can focus, as Wix does (`<main tabindex="-1">`). The menu now
-  stays until the visitor picks something or taps elsewhere. Nothing to change on your side.
+  the atlas in an element the browser can focus, as Wix does (`<main tabindex="-1">`). Nothing to
+  change on your side.
 
 - **Picking a library or a hall by name now fills in its street.** ([#702]) In the add-a-class and
   correction panel, picking a building Mapbox files under its own name rather than its street —

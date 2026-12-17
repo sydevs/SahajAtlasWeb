@@ -377,8 +377,8 @@ layer (single-use compositions live in their one parent. A pure predicate like
 `isSoon` lives in `src/lib/`).
 
 Otherwise, **use the Radix primitive directly** in the component that needs it. Where the
-wrapping atom already exists, hang the part off it, as `Menu.Trigger` does, so a caller composes
-it freely without a second import.
+wrapping atom already exists, publish the primitive's part off it, so a caller composes it freely
+without a second import.
 Don't create a pass-through wrapper that only renames props.
 It's maintenance with no payoff.
 

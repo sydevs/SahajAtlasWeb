@@ -58,17 +58,16 @@ function MenuRoot({ rows = 'inline', modal = false, children, ...root }: MenuPro
 }
 
 /**
- * Radix's trigger, where the press that opens the menu leaves focus in it. ⚠ Radix cancels that
+ * Radix's trigger, where the press that opens the menu leaves focus in it. ⚠ Radix cancels its
  * `pointerdown`, but Safari on iOS 27 still sends the touch's `mousedown`, which focused the host's
  * nearest focusable wrapper — Wix's `<main tabindex="-1">` — so Radix closed the menu at once. Only
- * while open: the closing press keeps its default.
+ * while open: cancelling the closing press too leaves focus on `<body>`.
  */
-function MenuTrigger({ onMouseDown, ...props }: DropdownMenu.DropdownMenuTriggerProps) {
+function MenuTrigger(props: Omit<DropdownMenu.DropdownMenuTriggerProps, 'onMouseDown'>) {
   return (
     <DropdownMenu.Trigger
       {...props}
       onMouseDown={(event) => {
-        onMouseDown?.(event)
         if (event.currentTarget.dataset.state === 'open') event.preventDefault()
       }}
     />
