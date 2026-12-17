@@ -193,8 +193,7 @@ const getRegions = (locale: string): Promise<RegionNode[]> =>
  * The loader below shares it with every screen that reads the tree.
  * `name` and `subtitle` carry no locale, but every node's `webUrl` names the owner's page in the
  * language the request asked for (sydevs/SahajCloud#1391), so the key carries the locale and the
- * fetcher names it. Every screen that OBSERVES the tree reads `useRegions`
- * (`hooks/use-regions.ts`), which holds that pairing once.
+ * fetcher names it.
  * It is declared here and re-exported from `config/api/index.ts`, because that module imports this one.
  */
 export const regionsQuery = (locale: string) => ({
