@@ -1,5 +1,3 @@
-import { activeLocale } from './client'
-
 import api, { clientQuery } from './index'
 
 import livePreview from '@/config/live-preview/protocol'
@@ -36,9 +34,7 @@ export async function announceApp(apiKey: string | null | undefined): Promise<vo
       urlWritable: true,
       paramPersisted: true,
       canonicalViable: false,
-      locale: activeLocale(),
-      base: null,
-      home: null,
+      // No locale: all of an app's phones share one record, so theirs would rewrite it each launch.
       channel: hasNativeHost(),
     })
   } catch (error) {

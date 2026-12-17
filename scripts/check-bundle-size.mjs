@@ -165,7 +165,6 @@ export const BUDGET_KIB = {
 // with no token to trigger it (`docs/rules/deployment.md`). It scales with chunk count rather than
 // bytes, so it is per-graph. Measured with the plugin at 11.27.0, built plain and then under
 // `ci.yml`'s dry run: standalone 355.332→357.608, loader 3.159→3.622, embed 355.845→358.130.
-// Standalone again at 16 chunks, on the app report's import of `use-native-host`: 359.9→362.3.
 //
 // ⚠ Measure a new graph before giving it an entry, and re-measure all three when a chunk count
 // moves — the gate fails until you do. `standalone` read 1.1 at ca3f207, 1.2 at 8 chunks, 1.6 at

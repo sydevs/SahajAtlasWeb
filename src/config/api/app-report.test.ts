@@ -4,6 +4,7 @@ import { announceApp } from './app-report'
 
 import livePreview from '@/config/live-preview/protocol'
 import { queryClient } from '@/config/query-client'
+import { readSource, sourceFiles } from '@/test-support/source-tree'
 
 // The SDK is the boundary, as in `embed-announce.test.ts`: the real read and the real send run.
 const request = vi.hoisted(() => vi.fn())
@@ -63,11 +64,11 @@ describe('announceApp', () => {
           origin: 'https://sahajatlas.com',
           pathname: '/',
           mode: 'inline',
-          locale: 'fr',
           channel,
         }),
       },
     ])
+    expect(reports()[0].json).not.toHaveProperty('locale')
   })
 
   it('sends nothing for a website’s key', async () => {
@@ -108,5 +109,16 @@ describe('announceApp', () => {
     await expect(announceApp('app-key')).resolves.toBeUndefined()
     expect(reports()).toEqual([])
     expect(warn).not.toHaveBeenCalled()
+  })
+})
+
+// Pinned like `announceEmbed`'s (`announce-site.test.ts`): the call is what makes an app's map report.
+describe('the announceApp call site', () => {
+  it('is main.tsx, once, and nowhere else', () => {
+    const calls = sourceFiles({ includeStories: true })
+      .filter((path) => path !== 'config/api/app-report.ts')
+      .flatMap((path) => (readSource(path).match(/\bannounceApp\s*\(/g) ?? []).map(() => path))
+
+    expect(calls).toEqual(['main.tsx'])
   })
 })

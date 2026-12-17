@@ -381,9 +381,11 @@ const sendReport = async (payload: ReportPayload): Promise<UserSubmissionRespons
  */
 type EmbedReportBody = EmbedFingerprint &
   MountParts &
-  Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>> &
-  // Only an app's map says.
-  Pick<ClientEmbedMetadata[string], 'channel'>
+  (
+    | Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>>
+    // An app's map (`announceApp`).
+    | Required<Pick<ClientEmbedMetadata[string], 'channel'>>
+  )
 
 // `ok` is the whole receipt this schema checks. The endpoint also returns `mounts` and
 // `updated: false` for a suppressed, unchanged report; neither is pinned, because pinning a field

@@ -378,12 +378,11 @@ senderEmail }` plus `name`, `locale` and the question answers as pairs. The
   - Declare its request type, `EmbedReportBody`, here rather than in the loader. A
     payload is the observation joined to the thing it describes, and that join
     belongs at the transport, not scattered across two overlapping domain types.
-- **`announceApp`** (`app-report.ts`) → `reportEmbed` about our own page, plus `channel`
-  (SahajCloud#1435) — a mobile app opened the map with its key. Only `main.tsx` calls it, so no
-  embed carries it. ⚠ Keep that import static: a lazy one splits the chunks both eager graphs
-  share, and cost every embed 1.5 KiB.
-  ⚠ To try it locally, SahajCloud's `SAHAJATLAS_URL` must name the dev server's host, or the
-  app's key is refused.
+  - **An app's map sends it too**, from `announceApp` (`app-report.ts`, SahajCloud#1435), which
+    `main.tsx` alone calls: our own page, plus `channel`, and no locale.
+    ⚠ Keep that import static: a lazy one splits the chunks both eager graphs share, and costs
+    every embed 1.5 KiB.
+    ⚠ Locally, SahajCloud's `SAHAJATLAS_URL` must name this dev server, or the app's key is refused.
 
 ⚠ In all three mutations, run the response's `.parse()` **outside** the request's
 `try`. A parse failure caught inside the `try` reaches `asRefusal`, which re-casts
