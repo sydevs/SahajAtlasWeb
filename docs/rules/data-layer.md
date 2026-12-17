@@ -126,8 +126,10 @@ replaced got wrong.
   reference to that module's function, and the type the field is declared with is erased.
   `Widget.standalone.test.ts` scans the widget entry's graph for the literal, and pins the
   session's writer list, which is what stops widget-graph code filling the field itself.
-- Never re-attach auth or locale per call — `applyRequestContext` already does it,
-  and the apiKey is **late-bound** in the fetch wrapper, not baked into `baseInit`.
+- Never re-attach auth per call — `applyRequestContext` already does it, and the apiKey
+  is **late-bound** in the fetch wrapper, not baked into `baseInit`. ⚠ **The locale is the
+  exception, and a deliberate one**: a fetcher called by a locale-keyed contract names its own,
+  and the interceptor fills in only the requests that name none.
 - Use `sdk.find` / `sdk.findByID` for collection reads (typed). Nested `select`,
   `populate`, and `where` serialize via `qs-esm`.
 - Use the **`requestJson`** helper over `sdk.request` for custom, non-CRUD
@@ -398,9 +400,15 @@ the shared client.
 
 - Fetch via `useQuery` / `useSuspenseQuery`. Never call the SDK fetcher directly
   in an effect.
-- Include locale in the query key wherever the endpoint keys off it —
-  `applyRequestContext` sends the resolved locale, so a language switch only
-  refetches when the key (or the resolved language) actually varies.
+- Include locale in the query key wherever the endpoint keys off it, so a language
+  switch refetches.
+- ⚠ **A locale-keyed contract HANDS its fetcher that locale; it never leaves it to
+  `applyRequestContext`.** The interceptor sends the language i18next has resolved by the time the
+  request leaves, which is not necessarily the one the key was built from — `AppShell`'s boot
+  switches language once by design — so an entry could answer under one language with a read made
+  in another (#694). Where a key names no locale the active language is what the fetcher may read,
+  and `countriesQuery` and the online count are the two: both derive from the wholesale caches and
+  neither carries a `webUrl`.
 
 ## Caching, revalidation, and prefetch (`src/config/query-client.ts`, #97)
 
