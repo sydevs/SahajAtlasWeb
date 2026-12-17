@@ -15,6 +15,7 @@ import {
 } from '@/components/molecules'
 import { FilterNotice } from '@/components/organisms'
 import { regionQuery } from '@/config/api'
+import { documentPreviewActive } from '@/config/live-preview/protocol'
 import { useEventFilters, useFilterSearch } from '@/hooks/use-filters'
 import { Link } from '@/components/atoms/Link'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
@@ -75,8 +76,9 @@ export function RegionView({ slug }: { slug: string }) {
   // answers the post-event email, whose acknowledgement is this page's. Reached by climbing out of
   // that class it climbs on, as Back already said; reached by a step back, it shows its page.
   const top = resolveStack(location.pathname).at(-1)
-  const lone =
-    feedback || top?.kind !== 'region' || top.slug !== slug ? undefined : region.singleEventPath
+  // A document preview's route lock would send the page straight back, and the two would loop.
+  const stays = feedback || documentPreviewActive() || top?.kind !== 'region' || top.slug !== slug
+  const lone = stays ? undefined : region.singleEventPath
   const exit = lone ? loneClassExit(location, lone) : undefined
   const redirect =
     !lone || exit === 'back'

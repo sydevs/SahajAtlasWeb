@@ -2,10 +2,11 @@ import type { ReactNode } from 'react'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { RegionView } from './RegionView'
 
+import livePreview, { LIVE_PREVIEW_INACTIVE } from '@/config/live-preview/protocol'
 import { mockParentRegion } from '@/mocks/regions'
 
 // Emptied, so the page also renders its empty state, which must not draw a second field.
@@ -130,5 +131,38 @@ describe('RegionView — framing a region the camera cannot fit', () => {
     // Not a skipped call: `frameRegion` is also what drops the boundary and the pin the previous
     // view left on the map, and a region with no bounds reaches exactly that branch.
     expect(frameRegion).toHaveBeenCalledWith(shown)
+  })
+})
+
+describe('RegionView — a place with one class', () => {
+  const render = () => {
+    shown = { ...region, singleEventPath: `${region.path}/507` }
+
+    return renderToStaticMarkup(
+      <MemoryRouter initialEntries={[region.path]}>
+        <RegionView slug={region.slug} />
+      </MemoryRouter>,
+    )
+  }
+
+  afterEach(() => {
+    Object.assign(livePreview, LIVE_PREVIEW_INACTIVE)
+  })
+
+  it('leaves for the class, so it draws nothing of its own', () => {
+    expect(render()).toBe('')
+  })
+
+  it('stays on its own page while a document is previewed', () => {
+    livePreview.active = true
+
+    expect(render()).toContain('<header>')
+  })
+
+  it('still leaves in a translations session, which locks no route', () => {
+    livePreview.active = true
+    livePreview.scope = 'sy-atlas-translations'
+
+    expect(render()).toBe('')
   })
 })
