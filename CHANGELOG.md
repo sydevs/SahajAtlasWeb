@@ -1179,7 +1179,7 @@ no-referrer`.
 
 ### Fixed
 
-- **The Directions, Contact and Add to calendar menus stay open when tapped on an iPhone.** ([#711])
+- **The Directions, Contact and Add to calendar menus stay open when tapped on an iPhone.** ([#712])
   In Safari on iOS 27, tapping one opened its menu and closed it again at once, on a page that wraps
   the atlas in an element the browser can focus, as Wix does (`<main tabindex="-1">`). Nothing to
   change on your side.
@@ -2144,4 +2144,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#705]: https://github.com/sydevs/SahajAtlasWeb/pull/705
 [#706]: https://github.com/sydevs/SahajAtlasWeb/pull/706
 [#707]: https://github.com/sydevs/SahajAtlasWeb/pull/707
-[#711]: https://github.com/sydevs/SahajAtlasWeb/pull/711
+[#712]: https://github.com/sydevs/SahajAtlasWeb/pull/712
