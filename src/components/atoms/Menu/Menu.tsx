@@ -57,6 +57,24 @@ function MenuRoot({ rows = 'inline', modal = false, children, ...root }: MenuPro
   )
 }
 
+/**
+ * Radix's trigger, where the press that opens the menu leaves focus in it. ⚠ Radix cancels that
+ * `pointerdown`, but Safari on iOS 27 still sends the touch's `mousedown`, which focused the host's
+ * nearest focusable wrapper — Wix's `<main tabindex="-1">` — so Radix closed the menu at once. Only
+ * while open: the closing press keeps its default.
+ */
+function MenuTrigger({ onMouseDown, ...props }: DropdownMenu.DropdownMenuTriggerProps) {
+  return (
+    <DropdownMenu.Trigger
+      {...props}
+      onMouseDown={(event) => {
+        onMouseDown?.(event)
+        if (event.currentTarget.dataset.state === 'open') event.preventDefault()
+      }}
+    />
+  )
+}
+
 type MenuContentProps = {
   /** Which edge of the trigger the surface lines up with. */
   align?: DropdownMenu.DropdownMenuContentProps['align']
@@ -102,16 +120,13 @@ function MenuLabel({ className, ...props }: DropdownMenu.DropdownMenuLabelProps)
 }
 
 /**
- * The menu, as one compound: `Menu` plus every part it is built from.
- *
- * `Trigger` is Radix's own, published here rather than wrapped: it is pure behaviour with no skin
- * to carry, and a wrapper that only renamed its props would be the pass-through
- * `DESIGN_SYSTEM.md` refuses. Publishing it is what lets a menu compose Radix freely while
- * importing one name — a call site that reaches for the package directly is reaching past the
- * surface and the rows this atom exists to own.
+ * The menu, as one compound: `Menu` plus every part it is built from. Publishing them all is what
+ * lets a menu compose Radix freely while importing one name — a call site that reaches for the
+ * package directly is reaching past the surface, the rows and the trigger's focus rule this atom
+ * exists to own.
  */
 export const Menu = Object.assign(MenuRoot, {
-  Trigger: DropdownMenu.Trigger,
+  Trigger: MenuTrigger,
   Content: MenuContent,
   Item: MenuItem,
   Label: MenuLabel,

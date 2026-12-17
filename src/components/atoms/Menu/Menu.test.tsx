@@ -104,6 +104,45 @@ describe('modal', () => {
   })
 })
 
+// Safari on iOS 27 sends a touch's `mousedown` even after the trigger cancels its `pointerdown`. Its
+// default action focuses the nearest focusable ancestor, such as Wix's `<main tabindex="-1">`, and
+// Radix closes a menu when focus lands outside it. jsdom runs no such default action, so `touch`
+// stands in for the browser's.
+describe('a touch on the trigger', () => {
+  const touch = (trigger: HTMLElement, page: HTMLElement) => {
+    const press = (type: string) =>
+      trigger.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }))
+
+    act(() => void press('pointerdown'))
+    act(() => {
+      if (press('mousedown')) page.focus()
+    })
+  }
+
+  it('leaves the menu open once the finger lifts, and closes it on the next touch', () => {
+    const root = open(
+      <main tabIndex={-1}>
+        <Menu>
+          <Menu.Trigger>Open</Menu.Trigger>
+          <Menu.Content>
+            <Menu.Item>Closest</Menu.Item>
+          </Menu.Content>
+        </Menu>
+      </main>,
+    )
+    const page = root.querySelector('main')!
+    const trigger = root.querySelector('button')!
+
+    touch(trigger, page)
+    expect(surface(root)).not.toBeNull()
+
+    // The closing press keeps its default, so focus goes where the browser puts it.
+    touch(trigger, page)
+    expect(surface(root)).toBeNull()
+    expect(document.activeElement).toBe(page)
+  })
+})
+
 describe('the parts the compound publishes', () => {
   it('publishes only the parts a menu renders', () => {
     // A part nothing composes drifts away from the rows beside it with every gate green — a radio
