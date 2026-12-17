@@ -20,6 +20,9 @@ function channel(): Channel | undefined {
   return typeof host?.postMessage === 'function' ? (host as Channel) : undefined
 }
 
+/** Whether the page carries the channel. ⚠ Only our own page may ask: see `useInNativeHost`. */
+export const hasNativeHost = (): boolean => channel() !== undefined
+
 /**
  * True inside a native app's WebView, which opens the atlas as its own page.
  *
@@ -27,7 +30,7 @@ function channel(): Channel | undefined {
  * name is the host's, and posting to it would hand a host script every Share and file.
  */
 export function useInNativeHost(): boolean {
-  return useWidgetMode().standalone && channel() !== undefined
+  return useWidgetMode().standalone && hasNativeHost()
 }
 
 /**

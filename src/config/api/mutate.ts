@@ -381,7 +381,10 @@ const sendReport = async (payload: ReportPayload): Promise<UserSubmissionRespons
  */
 type EmbedReportBody = EmbedFingerprint &
   MountParts &
-  Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>>
+  Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>> & {
+    /** Whether the app around the map has the `SahajAtlasHost` channel. Only an app's map says. */
+    channel?: boolean
+  }
 
 // `ok` is the whole receipt this schema checks. The endpoint also returns `mounts` and
 // `updated: false` for a suppressed, unchanged report; neither is pinned, because pinning a field

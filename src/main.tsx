@@ -6,6 +6,7 @@ import { ready } from '@payloadcms/live-preview'
 import { RoutingContext } from './config/routing'
 import App from './App.tsx'
 import AtlasRouter from './router'
+import { announceApp } from './config/api/app-report'
 import atlasAuth from './config/api/auth'
 import livePreview from './config/live-preview/protocol'
 import { activateLivePreview, captureLivePreview } from './config/live-preview/boot'
@@ -121,6 +122,7 @@ function mount() {
   }
 
   render()
+  void announceApp(atlasAuth.apiKey)
   startClientsPreview(render)
   startTranslations?.()
 }

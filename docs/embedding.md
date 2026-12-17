@@ -762,6 +762,17 @@ tells the widget it is inside an app, and changes three things:
 `title` may be missing. Ignore a `type` you do not know: new message types may be added, and a
 shipped one never changes shape.
 
+### What the page reports back
+
+**With an app's own key, the page tells SahajCloud that the app opened the map**, once per load, as
+`POST /api/clients/report`. It is the report every embed sends, about `sahajatlas.com` itself, and
+says one thing more: whether the `SahajAtlasHost` channel was there. That is how the Atlas admin
+knows your app's map works, and how we notice if it stops. The request carries nothing about the
+visitor or the place they searched. A refusal is a console message, and the map works as before.
+
+Only a key created for a mobile app reports. SahajCloud refuses that key on any website but
+`sahajatlas.com`, so an app and a website each need a key of their own.
+
 ## The URL
 
 **The widget's route lives in a query parameter on your own page's URL:**
@@ -1576,6 +1587,7 @@ nothing about the visitor: no identifier, no location, and none of your query st
 WordPress `?p=<number>`. Like any request, it still carries the visitor's IP and `User-Agent` as
 headers, which no client-side code can suppress — unlike the crash reports above, which put the
 user agent in the payload deliberately.
+A mobile app's map sends [the same report about our own page](#what-the-page-reports-back).
 
 ## Updates and caching
 

@@ -165,13 +165,14 @@ export const BUDGET_KIB = {
 // with no token to trigger it (`docs/rules/deployment.md`). It scales with chunk count rather than
 // bytes, so it is per-graph. Measured with the plugin at 11.27.0, built plain and then under
 // `ci.yml`'s dry run: standalone 355.332→357.608, loader 3.159→3.622, embed 355.845→358.130.
+// Standalone again at 16 chunks, on the app report's import of `use-native-host`: 359.9→362.3.
 //
 // ⚠ Measure a new graph before giving it an entry, and re-measure all three when a chunk count
 // moves — the gate fails until you do. `standalone` read 1.1 at ca3f207, 1.2 at 8 chunks, 1.6 at
-// 11, 2.1 at 14 and 2.3 at today's 15, about 0.15 a chunk, so a figure left at a lower count
-// understates the shipped payload: the #413 direction, and it moves the derived figures above too.
+// 11, 2.1 at 14, 2.3 at 15 and 2.4 at today's 16, about 0.15 a chunk, so a figure left at a lower
+// count understates the shipped payload: the #413 direction, and it moves the derived figures above too.
 export const SENTRY_GAP_KIB = {
-  standalone: { kib: 2.3, chunks: 15 },
+  standalone: { kib: 2.4, chunks: 16 },
   loader: { kib: 0.5, chunks: 3 },
   embed: { kib: 2.3, chunks: 15 },
 }

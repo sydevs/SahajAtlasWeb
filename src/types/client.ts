@@ -17,6 +17,9 @@ import { RegionRefSchema } from './region-ref'
 // field — `sahajayoga.at` is recorded as `script` while serving an iframe. Hence `loader/detect.ts`.
 export const ClientSchema = z.object({
   id: z.number(),
+  // `website` or `app`. An app's map reports itself (`announceApp`). A plain string, so a kind this
+  // build has never heard of does not fail the read the whole widget waits on.
+  type: z.string().nullish(),
   // The public name of the service, which `EventMetadata` names as the JSON-LD organizer.
   // SahajCloud leaves it empty to mean "use the site's domain", so empty is an answer and the
   // organizer is omitted. `label` is the internal name and is deliberately not read.

@@ -784,6 +784,7 @@ const getClient = async () => {
     args: {
       depth: 1,
       select: {
+        type: true,
         title: true,
         color1: true,
         color2: true,
