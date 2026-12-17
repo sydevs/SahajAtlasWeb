@@ -128,7 +128,8 @@ function pages(src) {
 
     // A site builder's page, the shape of Wix's: a fixed header, an h1 hidden from everyone, the
     // page's background painted in a layer BESIDE the widget's ancestors, no padding at the sides,
-    // a focusable section around it, a `pointerdown` listener on the window and a 320px viewport.
+    // a focusable section around it, a `pointerdown` listener on the window, and a viewport tag —
+    // without one iOS lays the page out at 980px, so no check here would read a phone's width.
     'page-builder.html': page(
       'Site-builder page',
       `<header style="position:fixed;inset:0 0 auto;height:64px;z-index:100;background:#fff;box-shadow:0 1px 4px #0003;display:flex;align-items:center;padding:0 24px;font-weight:600">A site builder's fixed header</header>
@@ -141,7 +142,7 @@ function pages(src) {
     </div>${loader('key=KEY&map=true')}`,
       'the heading shows, clear of the header and the sides, framed on the striped background. On an iPhone, a tapped Directions menu stays open.',
       true,
-      `<meta name="viewport" content="width=320">
+      `<meta name="viewport" content="width=device-width, initial-scale=1">
     <script>addEventListener('pointerdown', () => {})</script>`,
     ),
 
