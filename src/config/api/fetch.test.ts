@@ -553,11 +553,8 @@ describe('getRegion (region-tree derivation)', () => {
     expect(near?.ancestry).toBe(calendar?.ancestry)
   })
 
-  // ⚠ A region's `webUrl` follows the `?locale=` on the request that read it
-  // (sydevs/SahajCloud#1391), so the tree is cached per language. Cached under a locale-free key,
-  // whichever language loaded first named the canonical for every other one (#694).
-  // The backend here answers the locale the REQUEST carried, so a key filled from another
-  // language's response fails rather than passing on the key alone.
+  // ⚠ The backend here answers the locale the REQUEST carried, so a tree filled from another
+  // language's response fails rather than passing on the key alone (#694).
   const localizedTree = () => {
     sdk.find.mockImplementation(({ locale }: { locale: string }) =>
       Promise.resolve({

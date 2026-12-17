@@ -192,16 +192,11 @@ const getRegions = (locale: string): Promise<RegionNode[]> =>
 /**
  * This is the wholesale region tree's query contract: its key, fetcher, and windows together.
  * The loader below shares it with every screen that reads the tree.
- *
  * `name` and `subtitle` carry no locale, but every node's `webUrl` names the owner's page in the
  * language the request asked for (sydevs/SahajCloud#1391), so the key carries the locale and the
  * fetcher names it. Every screen that OBSERVES the tree reads `useRegions`
  * (`hooks/use-regions.ts`), which holds that pairing once.
  * It is declared here and re-exported from `config/api/index.ts`, because that module imports this one.
- *
- * ⚠ `keepPreviousData` holds the tree across a language switch, which `AppShell`'s own boot
- * performs: without it every name, breadcrumb and ancestry blanks for a whole walk, and
- * `useRegionMatcher` answers `undefined`, which `matchesFilters` reads as no region restriction.
  */
 export const regionsQuery = (locale: string) => ({
   queryKey: ['regions', locale] as const,
@@ -212,6 +207,9 @@ export const regionsQuery = (locale: string) => ({
   // whole of `/regions`. ⚠ The pin belongs in the contract, never in a reader — React Query keeps
   // the longest `gcTime` any writer of a key has stated.
   gcTime: WHOLESALE_GC_TIME,
+  // ⚠ Holds the tree across the language switch `AppShell`'s own boot performs: without it every
+  // name, breadcrumb and ancestry blanks for a whole walk, and `useRegionMatcher` answers
+  // `undefined`, which `matchesFilters` reads as no region restriction.
   placeholderData: keepPreviousData,
 })
 
