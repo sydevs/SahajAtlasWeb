@@ -29,7 +29,7 @@ export const clientQuery = (apiKey?: string | null) => ({
 // Locale is part of the key, since the detail is localized.
 export const eventQuery = (id: number, locale: string) => ({
   queryKey: ['event', id, locale] as const,
-  queryFn: () => api.getEvent(id),
+  queryFn: () => api.getEvent(id, locale),
 })
 
 // This is the single-region query contract, in one place.
@@ -37,15 +37,17 @@ export const eventQuery = (id: number, locale: string) => ({
 // So the key and fetcher can never drift.
 // Locale is part of the key for what the page derives, not for the place's own words: a region's
 // `name` and `subtitle` carry no locale, while its `webUrl` and every class it lists do.
-// ⚠ A writer under a divergent key is SILENT: `setQueryData` creates the entry it was handed and no reader ever asks for it.
-// That is how live preview shipped writing `['region', slug]` while the drawer read `['region', slug, locale]`, and no live edit rendered.
-// Filters join the key only when active, so the plain key every writer above relies on stays as it is.
 export const regionQuery = (slug: string, locale: string, filters?: EventFilters) => ({
+  // ⚠ A writer under a divergent key is SILENT: `setQueryData` creates the entry it was handed and no reader ever asks for it.
+  // That is how live preview shipped writing `['region', slug]` while the drawer read `['region', slug, locale]`, and no live edit rendered.
+  // Filters join the key only when active, so the plain key every writer above relies on stays as it is.
   queryKey:
     filters && hasActiveFilters(filters)
       ? (['region', slug, locale, filtersKey(filters)] as const)
       : (['region', slug, locale] as const),
-  queryFn: () => api.getRegion(slug, filters),
+  // ⚠ Handed the locale, never left to read the active one: a key naming a language its read did
+  // not ask for is #694 one layer out from the tree's own key.
+  queryFn: () => api.getRegion(slug, locale, filters),
 })
 
 // This is the distance-ranked events query contract, in one place.
@@ -68,7 +70,7 @@ export const eventsQuery = (
     filtersKey(filters),
     locale,
   ] as const,
-  queryFn: () => api.getEvents(latitude, longitude, filters),
+  queryFn: () => api.getEvents(latitude, longitude, filters, locale),
   // This query makes no request: it re-derives the list from the cached feed — the full-feed
   // predicate, a zod parse per surviving event, and a distance sort. At React Query's default
   // `staleTime: 0` every drawer remount redid all of that against bytes that could not have

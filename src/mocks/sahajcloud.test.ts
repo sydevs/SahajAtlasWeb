@@ -19,6 +19,9 @@ import { DECLARED_ENGLISH as translations } from '@/config/translations'
 // browser this lane does not have.
 vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
 
+/** What a locale-keyed fetcher is handed here, matching the stub above. */
+const LOCALE = 'en'
+
 /** Every request the fetchers made, so a fixture answered by the router is provably the one read. */
 const requests: string[] = []
 
@@ -91,7 +94,7 @@ describe('SahajCloud fixtures, read through the fetchers', () => {
     const feed = await api.getGeojson('en')
 
     for (const { properties } of feed.features) {
-      expect((await api.getEvent(properties.id)).webPath).toBe(properties.webPath)
+      expect((await api.getEvent(properties.id, LOCALE)).webPath).toBe(properties.webPath)
     }
   })
 
@@ -99,9 +102,9 @@ describe('SahajCloud fixtures, read through the fetchers', () => {
   // fixture edit that orphans a region or moves the class breaks it HERE, in seconds.
   it('nests the event the lane opens under a country, a region and a city', async () => {
     const [country] = await api.getCountries()
-    const region = await api.getRegion(country.slug)
-    const area = await api.getRegion(region.subregions[0].slug)
-    const city = await api.getRegion(area.subregions[0].slug)
+    const region = await api.getRegion(country.slug, LOCALE)
+    const area = await api.getRegion(region.subregions[0].slug, LOCALE)
+    const city = await api.getRegion(area.subregions[0].slug, LOCALE)
 
     expect([country, region.subregions[0], area.subregions[0]].map((node) => node.path)).toEqual([
       '/gb',
@@ -171,8 +174,8 @@ describe('the demo atlas, read through the fetchers', () => {
   })
 
   it('gives the United Kingdom a long list of regions, and Cambridge a long list of classes', async () => {
-    expect((await api.getRegion('gb')).subregions.length).toBeGreaterThanOrEqual(10)
-    expect((await api.getRegion('cambridge')).events.length).toBeGreaterThanOrEqual(12)
+    expect((await api.getRegion('gb', LOCALE)).subregions.length).toBeGreaterThanOrEqual(10)
+    expect((await api.getRegion('cambridge', LOCALE)).events.length).toBeGreaterThanOrEqual(12)
   })
 
   it('keeps every slug unique, since a region is looked up by its slug', () => {
@@ -185,7 +188,7 @@ describe('the demo atlas, read through the fetchers', () => {
     const feed = await api.getGeojson('en')
 
     for (const { properties } of feed.features) {
-      const event = await api.getEvent(properties.id)
+      const event = await api.getEvent(properties.id, LOCALE)
 
       expect(event.webPath).toBe(properties.webPath)
       expect(event.images.map(({ url }) => url)).toEqual(mockEventImages.map(({ url }) => url))

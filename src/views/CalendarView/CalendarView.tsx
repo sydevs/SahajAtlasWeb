@@ -329,7 +329,7 @@ function CalendarBody({
   const anyDateKey = filtersKey(anyDate)
   const { data: source } = useSuspenseQuery({
     queryKey: ['calendar', anyDateKey, locale],
-    queryFn: () => api.getCalendarEvents(anyDate),
+    queryFn: () => api.getCalendarEvents(anyDate, locale),
   })
 
   // Keyed on the filters' string form, so a page of the Week does not expand the whole feed again.
