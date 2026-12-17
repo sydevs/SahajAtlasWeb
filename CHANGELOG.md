@@ -1179,6 +1179,11 @@ no-referrer`.
 
 ### Fixed
 
+- **The Directions, Contact and Add to calendar menus stay open when tapped on an iPhone.** ([#711])
+  In Safari on iOS 27, tapping one opened its menu and closed it again at once, on a page that wraps
+  the atlas in an element the browser can focus, as Wix does (`<main tabindex="-1">`). The menu now
+  stays until the visitor picks something or taps elsewhere. Nothing to change on your side.
+
 - **Picking a library or a hall by name now fills in its street.** ([#702]) In the add-a-class and
   correction panel, picking a building Mapbox files under its own name rather than its street —
   "Balham Library", the field's own example, and many libraries and halls like it — said "We
@@ -2139,3 +2144,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#705]: https://github.com/sydevs/SahajAtlasWeb/pull/705
 [#706]: https://github.com/sydevs/SahajAtlasWeb/pull/706
 [#707]: https://github.com/sydevs/SahajAtlasWeb/pull/707
+[#711]: https://github.com/sydevs/SahajAtlasWeb/pull/711
