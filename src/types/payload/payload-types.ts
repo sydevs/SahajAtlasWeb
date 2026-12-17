@@ -734,16 +734,6 @@ export type ClientLanguagePageChoices = {
    */
   [k: string]: string;
 } | null;
-export type ClientAppReport = {
-  /**
-   * When the map was last opened with this key.
-   */
-  lastSeen: string;
-  /**
-   * When it was last opened with the `SahajAtlasHost` channel present.
-   */
-  channelSeen?: string;
-} | null;
 export type DigestWatermarks = {
   [k: string]: {
     /**
@@ -2518,11 +2508,11 @@ export interface SubmissionScreeningResult {
 export interface Client {
   id: number;
   /**
-   * This can’t be changed later. A website and an app each need a record and an API key of their own.
+   * This can’t be changed later. A website and an app need separate records.
    */
   type: 'website' | 'app';
   /**
-   * How this website or app is known inside SahajCloud. Never shown to the public.
+   * Only shown inside SahajCloud.
    */
   label: string;
   /**
@@ -2530,7 +2520,7 @@ export interface Client {
    */
   enabled?: boolean | null;
   /**
-   * What it is for, and anything another admin should know.
+   * Anything another admin should know.
    */
   notes?: string | null;
   /**
@@ -2538,12 +2528,12 @@ export interface Client {
    */
   roles?: ('wemeditate-web-client' | 'wemeditate-app-client' | 'sahaj-atlas-client')[] | null;
   /**
-   * Managers who look after this website or app. Type an email address to invite someone who has no account yet.
+   * Who looks after this website or app. Type an email address to invite someone new.
    */
   managers: (number | Manager)[];
   region?: (number | null) | Region;
   /**
-   * This sets the Reply-To on registration emails, so replies reach you instead of us.
+   * Replies to registration emails go here.
    */
   supportEmail?: string | null;
   /**
@@ -2574,11 +2564,11 @@ export interface Client {
     doiFlowId?: string | null;
   };
   /**
-   * The name people see in the emails they get after registering. If empty, a website uses its domain and an app uses “We Meditate”.
+   * The name in registration emails. If empty, a website uses its domain and an app uses “We Meditate”.
    */
   title?: string | null;
   /**
-   * Logo shown in registrant emails.
+   * Shown in registration emails.
    */
   logo?: (number | null) | Image;
   color1?: string | null;
@@ -2619,7 +2609,20 @@ export interface Client {
     domain?: string | null;
     page?: string | null;
     languagePages?: ClientLanguagePageChoices;
-    track?: ('custom' | 'wp-selfhosted' | 'wp-com' | 'wix' | 'squarespace' | 'iframe') | null;
+    track?:
+      | (
+          | 'custom'
+          | 'wp-selfhosted'
+          | 'wp-com'
+          | 'wix'
+          | 'squarespace'
+          | 'iframe'
+          | 'react-native'
+          | 'swift'
+          | 'kotlin'
+          | 'other-app'
+        )
+      | null;
     embedHeight?: ('fixed' | 'screen' | 'window') | null;
   };
   language?:
@@ -2818,7 +2821,6 @@ export interface Client {
     embed?: string | null;
   };
   embedMetadata?: ClientEmbedMetadata;
-  appReport?: ClientAppReport;
   /**
    * Public identifier. Auto-generated, or the Atlas public key for an imported one.
    */
@@ -2914,6 +2916,7 @@ export interface ClientEmbedMetadata {
     locale?: string;
     base?: string | null;
     home?: string | null;
+    channel?: boolean;
     lastSeen: string;
   };
 }
@@ -5139,7 +5142,6 @@ export interface ClientsSelect<T extends boolean = true> {
         embed?: T;
       };
   embedMetadata?: T;
-  appReport?: T;
   clientId?: T;
   legacyId?: T;
   legacyData?: T;
