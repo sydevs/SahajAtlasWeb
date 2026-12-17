@@ -22,6 +22,7 @@ import { bindThemeRoot, resolveTheme, setThemeHost, themeSetting } from './hooks
 import { ELEMENT_NAME } from './lib/element'
 import { releaseAnnouncement } from './lib/embed-announce'
 import { createOwnershipMachine } from './lib/ownership'
+import { armPointerDispatch } from './lib/pointer-dispatch'
 import { classifyError, reportIntegrationWarning } from './lib/report'
 import { WIDGET_SCOPE_CLASS } from './lib/scope'
 import { adoptStyles } from './styles/sheet'
@@ -441,6 +442,8 @@ class SahajAtlasElement extends AtlasElementBase {
   /** Whether this element's shadow root already holds our sheet. A reconnect must not re-adopt. */
   private adopted = false
 
+  private stopPointerDispatch: (() => void) | null = null
+
   constructor() {
     super()
     // The reset stays although this element observes no attributes: what guarantees the ordering is
@@ -459,6 +462,8 @@ class SahajAtlasElement extends AtlasElementBase {
     // Refused: another element stands as owner, and the machine has said so.
     if (currentOwner() !== this) return
 
+    this.stopPointerDispatch ??= armPointerDispatch()
+
     // **Before `super`, which is what mounts React.** The stylesheet no longer lives in the host's
     // `<head>`, because a document sheet cannot reach into a shadow root (`styles/sheet.ts`), so
     // adopting it IS the styling and a frame of unstyled widget is the cost of doing it late. Only
@@ -474,6 +479,9 @@ class SahajAtlasElement extends AtlasElementBase {
   }
 
   disconnectedCallback() {
+    this.stopPointerDispatch?.()
+    this.stopPointerDispatch = null
+
     ownership.send({ type: 'disconnect', element: this })
 
     super.disconnectedCallback()

@@ -104,6 +104,43 @@ describe('modal', () => {
   })
 })
 
+// jsdom runs no default action for a `mousedown`, so `touch` plays the browser's part: it focuses
+// `page`, as Safari on iOS 27 does, unless the trigger cancelled the event.
+describe('a touch on the trigger', () => {
+  const touch = (trigger: HTMLElement, page: HTMLElement) => {
+    const press = (type: string) =>
+      trigger.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }))
+
+    act(() => void press('pointerdown'))
+    act(() => {
+      if (press('mousedown')) page.focus()
+    })
+  }
+
+  it('leaves the menu open once the finger lifts, and closes it on the next touch', () => {
+    const root = open(
+      <main tabIndex={-1}>
+        <Menu>
+          <Menu.Trigger>Open</Menu.Trigger>
+          <Menu.Content>
+            <Menu.Item>Closest</Menu.Item>
+          </Menu.Content>
+        </Menu>
+      </main>,
+    )
+    const page = root.querySelector('main')!
+    const trigger = root.querySelector('button')!
+
+    touch(trigger, page)
+    expect(surface(root)).not.toBeNull()
+
+    // The closing press keeps its default, so focus goes where the browser puts it.
+    touch(trigger, page)
+    expect(surface(root)).toBeNull()
+    expect(document.activeElement).toBe(page)
+  })
+})
+
 describe('the parts the compound publishes', () => {
   it('publishes only the parts a menu renders', () => {
     // A part nothing composes drifts away from the rows beside it with every gate green — a radio
