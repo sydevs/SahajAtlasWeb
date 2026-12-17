@@ -787,8 +787,8 @@ differently: on Node 26 the `regionalLocale` spec in `src/lib/time.test.ts` fail
 assertion (`Fri 13 Nov` for `Fri, 13 Nov`) whatever the branch does. Run it under the pinned release
 before you read it as a regression, and never change the spec to match your own:
 `pnpm dlx node@$(cat .node-version) node_modules/vitest/vitest.mjs run src/lib/time.test.ts`.
-An install that stops at `ERR_PNPM_UNSUPPORTED_ENGINE` is `engine-strict` refusing a Node outside
-`engines.node` in `package.json`.
+An install that then stops at `ERR_PNPM_UNSUPPORTED_ENGINE` is `engine-strict` refusing that Node
+(`AGENTS.md` § Overall instructions).
 
 ### Checking the widget on a live host site
 
