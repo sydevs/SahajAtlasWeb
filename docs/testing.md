@@ -654,6 +654,18 @@ http://localhost:61000` points it at the dev server anyway, for the local fix lo
 ⚠ **The gate's own arithmetic is in the unit lane** (`scripts/check-a11y.test.ts`). Only the
 browser half needs a browser.
 
+## Checking the widget on a live host site
+
+Driving a real host page by hand, never a lane: the browser lane answers every request from a
+fixture.
+
+- **Wix serves its desktop layout to a desktop browser made narrow.** Open a mobile context
+  (`isMobile`, `hasTouch`, an iPhone user agent) to see the page a phone gets. The
+  `pnpm review:embed` pages have no viewport meta, so give those a plain 390px viewport instead.
+- **Wix hides an `<h1>` with `visibility: hidden`**, and paints a section's background in a sibling
+  element, not an ancestor.
+- **`wemeditate.com/map` routes by path**, so a deep link there is `/map/ca/ontario/…`, not `?atlas=`.
+
 ## Decision: node-only (no jsdom / Testing Library)
 
 This mirrors WeMeditateWeb. The unit lane runs in the `node` environment by default, with **no
@@ -789,15 +801,6 @@ before you read it as a regression, and never change the spec to match your own:
 `pnpm dlx node@$(cat .node-version) node_modules/vitest/vitest.mjs run src/lib/time.test.ts`.
 An install that then stops at `ERR_PNPM_UNSUPPORTED_ENGINE` is `engine-strict` refusing that Node
 (`AGENTS.md` § Overall instructions).
-
-### Checking the widget on a live host site
-
-- **Wix serves its desktop layout to a desktop browser made narrow.** Open a mobile context
-  (`isMobile`, `hasTouch`, an iPhone user agent) to see the page a phone gets. The
-  `pnpm review:embed` pages have no viewport meta, so give those a plain 390px viewport instead.
-- **Wix hides an `<h1>` with `visibility: hidden`**, and paints a section's background in a sibling
-  element, not an ancestor.
-- **`wemeditate.com/map` routes by path**, so a deep link there is `/map/ca/ontario/…`, not `?atlas=`.
 
 ## Conventions
 
