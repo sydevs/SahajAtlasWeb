@@ -146,9 +146,7 @@ const FEED_SELECT = {
 // ── Wholesale region tree (one per locale, cache-once) ──────────────────────────
 
 // Every region at every level in one request: the client derives ancestry, child lists, counts
-// and the 0-event gate from this dict. `name` and `subtitle` carry no locale, but `webUrl`
-// follows the request's own `?locale=` onto that language's page (sydevs/SahajCloud#1391), so a
-// cached copy belongs to the language that filled it.
+// and the 0-event gate from this dict.
 const REGIONS_SELECT = {
   slug: true,
   isoCode: true,
@@ -170,7 +168,9 @@ const REGIONS_SELECT = {
 // `ensureQueryData({ revalidateIfStale: true })`: a warm cache returns at once and revalidates
 // behind the navigation, where a plain `fetchQuery` would block on the stale refetch.
 
-const getRegions = (): Promise<RegionNode[]> =>
+// The locale is named on the request, not left to `applyRequestContext`, so a warm-up for the
+// boot locale fetches the `webUrl`s its key promises even before i18next has moved to it.
+const getRegions = (locale: string): Promise<RegionNode[]> =>
   readAllPages('regions', async (page) => {
     const { docs, totalPages } = validateSDKResponse(
       await sdk.find({
@@ -178,6 +178,7 @@ const getRegions = (): Promise<RegionNode[]> =>
         depth: 0,
         limit: CLIENT_PAGE_LIMIT,
         page,
+        locale: locale as Parameters<typeof sdk.find>[0]['locale'],
         // `name` is what the tree displays by. `walkSort` adds what makes the order total.
         sort: walkSort('name'),
         select: REGIONS_SELECT,
@@ -191,20 +192,27 @@ const getRegions = (): Promise<RegionNode[]> =>
 /**
  * This is the wholesale region tree's query contract: its key, fetcher, and windows together.
  * The loader below shares it with every screen that reads the tree.
- * The locale is part of the key because every node's `webUrl` names the page in the language the
- * request asked for, so one copy per language is what keeps a cached one honest. Every screen that
- * OBSERVES the tree reads `useRegions` (`hooks/use-regions.ts`), which holds that pairing once.
+ *
+ * `name` and `subtitle` carry no locale, but every node's `webUrl` names the owner's page in the
+ * language the request asked for (sydevs/SahajCloud#1391), so the key carries the locale and the
+ * fetcher names it. Every screen that OBSERVES the tree reads `useRegions`
+ * (`hooks/use-regions.ts`), which holds that pairing once.
  * It is declared here and re-exported from `config/api/index.ts`, because that module imports this one.
+ *
+ * ⚠ `keepPreviousData` holds the tree across a language switch, which `AppShell`'s own boot
+ * performs: without it every name, breadcrumb and ancestry blanks for a whole walk, and
+ * `useRegionMatcher` answers `undefined`, which `matchesFilters` reads as no region restriction.
  */
 export const regionsQuery = (locale: string) => ({
   queryKey: ['regions', locale] as const,
-  queryFn: getRegions,
+  queryFn: () => getRegions(locale),
   staleTime: REGIONS_STALE_TIME,
   // Pinned because the 5-minute default is SHORTER than the stale window above: the tree would be
   // evicted while still nominally fresh, and every navigation after an idle gap would re-read the
   // whole of `/regions`. ⚠ The pin belongs in the contract, never in a reader — React Query keeps
   // the longest `gcTime` any writer of a key has stated.
   gcTime: WHOLESALE_GC_TIME,
+  placeholderData: keepPreviousData,
 })
 
 // `retry: false` is deliberate and stays out of the contract: this loader is awaited from inside a

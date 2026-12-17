@@ -49,7 +49,7 @@ vi.mock('@/config/api', () => ({
   eventQuery: () => ({ queryKey: ['event'] }),
   geojsonQuery: () => ({ queryKey: ['geojson'] }),
   regionQuery: () => ({ queryKey: ['region'] }),
-  regionsQuery: () => ({ queryKey: ['regions'] }),
+  regionsQuery: (locale: string) => ({ queryKey: ['regions', locale] }),
 }))
 
 const optionsOf = (element: ReactNode, route = '/') => {

@@ -31,8 +31,7 @@ export type RegionLevel = z.infer<typeof RegionLevelSchema>
 //
 // ⚠ **No `webUrl`, and no populate may ask for one.** It follows the request's `?locale=`
 // (sydevs/SahajCloud#1391), and a reference rides on whatever cache embedded it — the client
-// record is keyed per API key alone. A place's absolute URL comes off `RegionNode`, whose cache
-// carries the locale that filled it.
+// record is keyed per API key alone.
 export const RegionRefSchema = z.object({
   id: z.number(),
   slug: z.string(),

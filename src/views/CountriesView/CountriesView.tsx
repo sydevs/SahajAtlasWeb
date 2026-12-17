@@ -69,8 +69,8 @@ export function CountriesView() {
     return [...countries].sort((a, b) => own(b) - own(a) || b.eventCount - a.eventCount)
   }, [countries, ownCountry])
   const { data: client } = useSuspenseQuery(clientQuery(atlasAuth.apiKey))
-  // Not cache-only: `countriesQuery` carries no locale, so after a boot narrows the language it
-  // is the one read that still fills the tree this view names its canonical from.
+  // Enabled, unlike every other cache-only reader: `countriesQuery` carries no locale, so this is
+  // the one read that fills the tree for the language a boot narrowed to.
   const { data: regions } = useRegions()
 
   // The "Online classes" entry links to the online-filtered search. Its count comes from the data
@@ -92,10 +92,14 @@ export function CountriesView() {
   // other caller.
   useFrameOnTop(() => reset(), [reset])
 
-  // The home region's own page, read off the tree rather than the client record: a `webUrl` names
-  // the page in the language it was read in, and the record is cached per API key for the session.
-  const homeId = typeof client.region === 'object' ? client.region?.id : client.region
-  const canonicalUrl = validateWebUrl(regions?.find((node) => node.id === homeId)?.webUrl)
+  // The home region's own page comes off the tree, not the client record: a `webUrl` names the
+  // page in the language it was read in, and the record is keyed per API key for the session.
+  const homeId = typeof client.region === 'number' ? client.region : client.region?.id
+  const homeUrl = useMemo(
+    () => (homeId == null ? undefined : regions?.find((node) => node.id === homeId)?.webUrl),
+    [homeId, regions],
+  )
+  const canonicalUrl = validateWebUrl(homeUrl)
 
   return (
     <>

@@ -5,15 +5,13 @@ import { useLocale } from '@/hooks/use-locale'
 
 /** What a tree reader may add to the contract. Everything else is the contract's (`fetch.ts`). */
 type RegionsReadOptions = {
-  /** `false` reads the cache only: the chrome, the climb, the geocoder's region match. */
+  /** `false` reads the cache only. */
   enabled?: boolean
 }
 
 /**
- * Every screen that OBSERVES the region tree reads it here, so the locale in its key has one
- * source. A reader pairing the contract with a locale of its own is how the divergent key
- * `docs/rules/data-layer.md` warns about would get built: a cache-only read under it misses in
- * silence, with every check still green.
+ * The region tree's half of the pairing `useFeed` (`use-feed.ts`) documents: every screen that
+ * OBSERVES the tree reads it here, so the locale in its key has one source.
  *
  * The imperative readers keep the factory, since `getQueryData` observes nothing: `DrawerStack`,
  * `BackButton`, the place search's pick and the live-preview writes.

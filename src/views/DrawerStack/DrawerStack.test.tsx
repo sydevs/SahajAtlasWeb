@@ -124,7 +124,7 @@ describe('Back', () => {
     expect(control.backTo).toBe('/united-kingdom/greater-london')
 
     await act(async () => {
-      client.setQueryData(['regions', 'en'], mockRegionNodes)
+      client.setQueryData(regionsQuery('en').queryKey, mockRegionNodes)
     })
     expect(control.backTo).toBe('/gb/greater-london')
 
@@ -182,7 +182,7 @@ describe('the browsed country', () => {
     expect(useBrowsedCountry.getState().code).toBeUndefined()
 
     await act(async () => {
-      client.setQueryData(['regions', 'en'], mockRegionNodes)
+      client.setQueryData(regionsQuery('en').queryKey, mockRegionNodes)
     })
     expect(useBrowsedCountry.getState().code).toBe('GB')
 
@@ -195,7 +195,7 @@ describe('the browsed country', () => {
 
   it("reads the country's own code, never its slug", async () => {
     client.setQueryData(
-      ['regions', 'en'],
+      regionsQuery('en').queryKey,
       mockRegionNodes.map((node) => (node.slug === 'de' ? { ...node, slug: 'deutschland' } : node)),
     )
     await mount('/deutschland', ['/deutschland'])

@@ -1,3 +1,5 @@
+import type { RegionNode } from '@/types'
+
 import { QueryObserver } from '@tanstack/react-query'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
@@ -347,11 +349,15 @@ describe('the three wholesale reads walk every page', () => {
       Promise.resolve({ docs: [regionDoc(options.page)], totalPages: 3 }),
     )
 
-    const regions = await api.getRegions()
+    const regions = await api.getRegions('fr')
 
     expect(regions.map((region) => region.id)).toEqual([1, 2, 3])
     expect(sdk.find.mock.calls.map(([options]) => options.page)).toEqual([1, 2, 3])
-    expect(sdk.find.mock.calls[0][0]).toMatchObject({ limit: 2000, sort: ['name', 'id'] })
+    expect(sdk.find.mock.calls[0][0]).toMatchObject({
+      limit: 2000,
+      sort: ['name', 'id'],
+      locale: 'fr',
+    })
     expect(sdk.find.mock.calls[0][0].pagination).toBeUndefined()
   })
 
@@ -550,15 +556,13 @@ describe('getRegion (region-tree derivation)', () => {
   // ⚠ A region's `webUrl` follows the `?locale=` on the request that read it
   // (sydevs/SahajCloud#1391), so the tree is cached per language. Cached under a locale-free key,
   // whichever language loaded first named the canonical for every other one (#694).
-  it('names a place in the language its tree was read in, not the one read first', async () => {
-    // The stand-in for the server's own rule: it answers the locale the request carried, which
-    // `applyRequestContext` takes from the resolved language.
-    sdk.find.mockImplementation(() =>
+  // The backend here answers the locale the REQUEST carried, so a key filled from another
+  // language's response fails rather than passing on the key alone.
+  const localizedTree = () => {
+    sdk.find.mockImplementation(({ locale }: { locale: string }) =>
       Promise.resolve({
         docs: tree.map((node) =>
-          node.id === 28
-            ? { ...node, webUrl: `https://atlas.example/${i18nMock.resolvedLanguage}/belgium` }
-            : node,
+          node.id === 28 ? { ...node, webUrl: `https://atlas.example/${locale}/belgium` } : node,
         ),
         totalPages: 1,
       }),
@@ -567,6 +571,10 @@ describe('getRegion (region-tree derivation)', () => {
       jsonResponse({ type: 'FeatureCollection', features: countryFeed, totalPages: 1 }),
     )
     sdk.findByID.mockImplementation(({ id }: { id: number }) => Promise.resolve({ id }))
+  }
+
+  it('names a place in the language its tree was read in, not the one read first', async () => {
+    localizedTree()
 
     const french = await api.getRegion('belgium')
 
@@ -576,6 +584,22 @@ describe('getRegion (region-tree derivation)', () => {
 
     expect(french.webUrl).toBe('https://atlas.example/fr/belgium')
     expect(german.webUrl).toBe('https://atlas.example/de/belgium')
+  })
+
+  // The boot warms the locale `applyLocale` will resolve to, which is deliberately NOT the
+  // resolved language yet (`bootLocale`). A fetcher leaving its locale to `applyRequestContext`
+  // fills that key with the language i18next still says, which is #694 one layer in.
+  it('warms the boot locale with the tree that locale answers, not the resolved one', async () => {
+    localizedTree()
+
+    api.warmCaches('de')
+    await queryClient.getQueryCache().find({ queryKey: regionsQuery('de').queryKey })?.promise
+
+    const belgium = queryClient
+      .getQueryData<RegionNode[]>(regionsQuery('de').queryKey)
+      ?.find((node) => node.id === 28)
+
+    expect(belgium?.webUrl).toBe('https://atlas.example/de/belgium')
   })
 
   it('cards every child with a located event and rolls up online', async () => {

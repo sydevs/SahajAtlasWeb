@@ -78,7 +78,7 @@ describe('SahajCloud fixtures, read through the fetchers', () => {
   })
 
   it('serves the region tree and the feed, a title on every class', async () => {
-    const regions = await api.getRegions()
+    const regions = await api.getRegions('en')
     const feed = await api.getGeojson('en')
 
     expect(regions).toHaveLength((sahajCloud.regions as { docs: unknown[] }).docs.length)

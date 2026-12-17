@@ -101,8 +101,8 @@ export const RegionSchema = z.object({
   searchArea: SearchAreaSchema.nullish(),
   path: z.string(),
   parentPath: z.string().nullish(),
-  // The owner's page for this place, in the language the tree was read in, for the page's
-  // <link rel="canonical"> and og:url. A visitor reading in another language gets another URL.
+  // The owner's page for this place, in the language the tree was read in (`regionsQuery`), for
+  // the page's <link rel="canonical"> and og:url.
   webUrl: z.string().nullish(),
   subregions: z.array(RegionListItemSchema),
   /**
