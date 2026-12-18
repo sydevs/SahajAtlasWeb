@@ -50,7 +50,7 @@ import {
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
 import { headingPlace } from '@/views/InlineEmbedView/heading-place'
 import { onlineTitle } from '@/views/nav-names'
-import { hasSearchChrome } from '@/views/fallbacks'
+import { hasSearchChrome } from '@/views/nav-names'
 import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
 import {
   InlineAboveProvider,
@@ -430,9 +430,7 @@ export function InlineColumns({
   // The square also leaves room for the heading row, so the whole of it — "Expand map" included —
   // is on screen where the widget starts at the top of the page. Stacked, nothing reads it.
   const headingHeight = useElementHeight(hasMap && sideBySide ? headingRow : null)
-  // In one column, a view with a place search leads with it, then the toolbar and the map strip,
-  // then the list: what is above the list in the view comes ahead of the map. The route decides,
-  // not the field, so the view's loading chrome lays out as the view will.
+  // The route decides, not the field, so the view's loading chrome lays out as the view will.
   const searchFirst = hasSearchChrome(topEntry)
   // One column only, on a list: "Show map" while the map strip has scrolled out of view above it
   // and until the list's foot comes on screen (`useMapScrolledAway`). The grid stands for the
@@ -459,10 +457,10 @@ export function InlineColumns({
       className={clsx(
         // The heading runs across the top, and the content and the toolbar start level under it.
         // ⚠ The rows' gap is the sticky search's own strip (`sticky-search`), which covers it and
-        // nothing more: a taller strip painted over the heading's descenders. Stacked, it is the
-        // one vertical spacing, tighter on a phone's narrow screen.
+        // nothing more: a taller strip painted over the heading's descenders.
         // Its top stops below the host's header when "Show map" scrolls the page back to it.
         'grid scroll-mt-[var(--sy-inline-top,0px)] gap-y-(--sy-gap) [--sy-gap:16px]',
+        // Stacked, it is the one vertical spacing, tighter on a phone's narrow screen.
         '@max-sy-cols:[--sy-gap:10px]',
         // ⚠ `--container-sy-cols` is two 352px columns and this gap: change them together.
         '@min-sy-cols:gap-x-6 @min-sy-wide-cols:gap-x-12',
@@ -497,10 +495,7 @@ export function InlineColumns({
     >
       <div
         ref={setHeadingRow}
-        className={clsx(
-          'col-span-full min-w-0 scroll-mt-[var(--sy-stick-top,0px)]',
-          searchFirst && '@max-sy-cols:order-first',
-        )}
+        className="col-span-full min-w-0 scroll-mt-[var(--sy-stick-top,0px)] @max-sy-cols:order-first"
       >
         <div ref={setAbove} className="px-gutter empty:hidden" />
         {heading}
@@ -587,7 +582,12 @@ export function InlineColumns({
             </InlineToolsProvider>
           </InlineAsideProvider>
         </InlineAboveProvider>
-        <div ref={setColumnEnd} aria-hidden data-sy-list-end />
+        <div
+          ref={setColumnEnd}
+          aria-hidden
+          // A flex item under `search-first`, so it takes back the gap before it.
+          className={searchFirst ? '@max-sy-cols:-mt-(--sy-gap)' : undefined}
+        />
         {mapAway && (
           <ShowMapButton
             sticky
