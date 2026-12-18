@@ -674,14 +674,15 @@ export function DrawerStack({
   // Inline: the top view in the page's own flow. No cross-fade — two layers would have to
   // overlap, and in flow they would stack instead. Both boxes grow to the content column's full
   // height, beside a taller map too, so a sticky band (`sticky-search`) rides the whole column
-  // rather than only its own content's height.
+  // rather than only its own content's height. In one column under a place search both give way
+  // (`data-sy-view-box`, `InlineColumns`), so the bands can share the map strip's flex column.
   if (inline) {
     return (
       <WidgetWidthContext.Provider value={isWide}>
         <DrawerControlContext.Provider value={control}>
-          <div ref={setContainer} className="flex flex-1 flex-col">
+          <div ref={setContainer} data-sy-view-box className="flex flex-1 flex-col">
             <DrawerSlotsProvider mode="inline">
-              <div key={top?.path ?? '/'} className="flex flex-1 flex-col">
+              <div key={top?.path ?? '/'} data-sy-view-box className="flex flex-1 flex-col">
                 {topView}
               </div>
             </DrawerSlotsProvider>

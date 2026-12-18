@@ -61,6 +61,12 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A narrow inline atlas leads with its place search.** ([#PR]) Under 728px of widget width, a
+  page with a place search shows the search first, then the Calendar and Filters buttons, then
+  the map strip, then the classes (was the map strip, the buttons, then the search). On every
+  narrow page the buttons sit above the map. The search field's hint text now shrinks, down to
+  12px, where it would not fit the field, so a narrow phone shows it whole
+  (Kannada's was cut short); typed text keeps its size. No parameter, origin or CSP change.
 - **The Language filter is now named "Class language", and shows only where there is a choice.** ([#706])
   Where every class the visitor is looking at is held in one language, as across Australia, the
   button is left out, and so is the question in the Filters panel. A language already chosen keeps

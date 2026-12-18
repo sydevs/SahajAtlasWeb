@@ -565,10 +565,42 @@ html.sy-atlas {
     scroll-margin-top: var(--sy-stick-top, 16px);
   }
   & .sy-results-band:has([role='search'], [data-sy-sticky]) {
-    @apply sticky top-[var(--sy-stick-top,16px)] z-[2] bg-(--sy-surface,var(--color-background)) before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-(--sy-surface,var(--color-background));
+    @apply sticky top-[var(--sy-stick-top,16px)] z-[2] bg-(--sy-surface,var(--color-background)) before:absolute before:inset-x-0 before:bottom-full before:h-(--sy-gap,16px) before:bg-(--sy-surface,var(--color-background));
   }
   & [data-band='header']:has(> :not(:empty, [data-sy-place])) + [data-sy-field] {
     @apply top-[var(--sy-inline-top,0px)] pt-4 before:hidden;
+  }
+}
+
+/* One column under a place search (`InlineColumns`): the view's boxes give way, so its bands share
+   the grid's flex column with the map strip, those above the list leading it, spaced by its gap
+   (`--sy-gap`) alone. Empty bands go; the search's strips cover that gap above and below it, a
+   field under a header too, and the list's foot marker takes its gap back. */
+@utility search-first {
+  /* The column's own `contents` is `@max-sy-cols:contents` beside this, which outranks its `flex`. */
+  @variant @max-sy-cols {
+    & [data-sy-view-box] {
+      display: contents;
+    }
+    & :has(~ [data-band='body']) {
+      order: -1;
+      padding-block: 0;
+    }
+    & [data-band]:not(:has(:not(:empty))) {
+      display: none;
+    }
+    & .sy-results-band:has([role='search']) {
+      @apply after:absolute after:inset-x-0 after:top-full after:h-(--sy-gap,16px) after:bg-(--sy-surface,var(--color-background));
+    }
+    & [data-band='header']:has(> :not(:empty, [data-sy-place])) + [data-sy-field].sy-results-band {
+      @apply top-[var(--sy-stick-top,16px)] pt-0 before:block;
+    }
+    & > [data-sy-list-end] {
+      margin-top: calc(var(--sy-gap, 16px) * -1);
+    }
+    & > [data-sy-list-end] ~ * {
+      margin-top: 0;
+    }
   }
 }
 

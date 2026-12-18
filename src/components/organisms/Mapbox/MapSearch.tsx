@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { repairGeocoderDom } from './geocoder-dom'
 import { headRow, showRows } from './geocoder-list'
 import { controlTheme, inlineControlTheme } from './themes'
+import { usePlaceholderFit } from './placeholder-fit'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
 import { clientQuery, regionsQuery } from '@/config/api'
@@ -224,6 +225,7 @@ export function MapSearch({
   // Focus or typing brings it back while the text still finds nothing.
   const [dismissed, setDismissed] = React.useState(false)
   const field = React.useRef<HTMLDivElement>(null)
+  const placeholderSize = usePlaceholderFit(field, fieldLabel)
   // Focus anywhere in the field, its offer included, so Tab can reach the offer. Escape puts the
   // offer away until the next focus: it covers what sits under the field.
   const [focused, setFocused] = React.useState(false)
@@ -466,8 +468,13 @@ export function MapSearch({
       // library seeds its class names with.
       // ⚠ Literal px, never a spacing step: the geocoder declares its own `--spacing` (0.75em),
       // which every step inside it multiplies, so `min-h-11` drew a 132px field on touch.
-      className="relative [&_[class$='--ClearBtn']]:touch-target [&_[class$='--ClearBtn']]:relative [&_[class$='--ClearBtn']]:focus-ring [&_input]:field-size [&_input]:pointer-coarse:min-h-[44px] [&_input:placeholder-shown]:!pe-[12px]"
+      className="relative [&_[class$='--ClearBtn']]:touch-target [&_[class$='--ClearBtn']]:relative [&_[class$='--ClearBtn']]:focus-ring [&_input]:field-size [&_input]:pointer-coarse:min-h-[44px] [&_input::placeholder]:text-[length:var(--sy-placeholder-size,inherit)] [&_input:placeholder-shown]:!pe-[12px]"
       data-sy-search-open={!!answer || undefined}
+      style={
+        placeholderSize === undefined
+          ? undefined
+          : ({ '--sy-placeholder-size': `${placeholderSize}px` } as React.CSSProperties)
+      }
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
         setDismissed(true)

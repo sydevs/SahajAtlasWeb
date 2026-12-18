@@ -61,6 +61,10 @@ const leadsWithGeocoder = (
  */
 const hasFieldBand = (entry: StackEntry | undefined) => entry?.kind === 'region'
 
+/** Whether this route's chrome holds a place search: leading it, or under the place's title. */
+export const hasSearchChrome = (entry: StackEntry | undefined) =>
+  leadsWithGeocoder(entry) || hasFieldBand(entry)
+
 // What a DRAWER adds around the shared fallback body: the chrome that survives when a view cannot
 // render, and the routing knowledge only a drawer has — the drawer controls and the search field
 // are its siblings in `views/shared.tsx`. THE FALLBACK MUST NEVER THROW, because it runs where a
@@ -358,7 +362,7 @@ export function ErrorPanel({ error, resetErrorBoundary }: FallbackProps) {
       // its title, while a dead link asks for one — so without this check the screen would
       // draw two: the chrome's and the body's. These are the predicates the chrome uses, so
       // they cannot disagree about which routes those are.
-      hasSearchChrome={leadsWithGeocoder(entry) || hasFieldBand(entry)}
+      hasSearchChrome={hasSearchChrome(entry)}
       kind={kind === 'not-found' ? notFoundKind(entry?.kind) : kind}
       // The thrown developer string is not the headline. It is untranslated text written for
       // a developer, rendered to a viewer inside someone else's page. It survives as report
