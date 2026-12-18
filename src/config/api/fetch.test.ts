@@ -576,6 +576,22 @@ describe('getRegion (region-tree derivation)', () => {
     expect(region.onlineEvents.every((event) => event.eventType === 'online')).toBe(true)
   })
 
+  // One in-person class beside an online one is two to choose from: the row counts both and opens
+  // the place's list, not the in-person class.
+  it('counts an online class beside a place’s one in-person class', async () => {
+    mockBackend([
+      ...countryFeed,
+      feature({ id: 6, regionId: 470, slug: 'brussels', eventType: 'online' }),
+    ])
+
+    const brussels = (await api.getRegion('belgium')).subregions.find(
+      (child) => child.slug === 'brussels',
+    )
+
+    expect(brussels?.eventCount).toBe(2)
+    expect(brussels?.singleEventPath).toBeUndefined()
+  })
+
   // A place holding one class and nothing else opens that class, so its page carries the class's
   // own address — derived beside the rows' own, off one reading of the list.
   it('names the one class a place holds, and keeps the page under a filter', async () => {
