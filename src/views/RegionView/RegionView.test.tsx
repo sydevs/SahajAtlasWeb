@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { Region } from '@/types'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
@@ -10,7 +11,7 @@ import livePreview, { LIVE_PREVIEW_INACTIVE } from '@/config/live-preview/protoc
 import { mockParentRegion } from '@/mocks/regions'
 
 // Emptied, so the page also renders its empty state, which must not draw a second field.
-const region = { ...mockParentRegion, subregions: [], events: [], onlineEvents: [] }
+const region: Region = { ...mockParentRegion, subregions: [], events: [], onlineEvents: [] }
 let shown: typeof region = region
 let framed: typeof region | undefined
 const frameRegion = vi.fn()
@@ -48,7 +49,12 @@ vi.mock('@/components/atoms/Drawer', () => ({
 vi.mock('@/components/molecules', () => ({
   ActiveFilterChips: () => null,
   List: ({ children }: { children: ReactNode }) => <ul>{children}</ul>,
-  ListItem: ({ label }: { label: string }) => <li>{label}</li>,
+  ListItem: ({ label, description }: { label: string; description?: string }) => (
+    <li>
+      {label}
+      {description && <small>{description}</small>}
+    </li>
+  ),
   FallbackPanel: ({ hasSearchChrome }: { hasSearchChrome?: boolean }) => (
     <i>{hasSearchChrome ? 'panel' : 'panel-with-search-field'}</i>
   ),
@@ -131,6 +137,27 @@ describe('RegionView — framing a region the camera cannot fit', () => {
     // Not a skipped call: `frameRegion` is also what drops the boundary and the pin the previous
     // view left on the map, and a region with no bounds reaches exactly that branch.
     expect(frameRegion).toHaveBeenCalledWith(shown)
+  })
+})
+
+describe('RegionView — a place row', () => {
+  it('carries its subtitle under its name, and a row without one carries nothing', () => {
+    shown = {
+      ...region,
+      subregions: [
+        { id: 1506, slug: 'peel-region', level: 'city', name: 'Peel Region', subtitle: 'Mississauga, Brampton', eventCount: 3, path: '/ca/ontario/peel-region' }, // prettier-ignore
+        { id: 1507, slug: 'toronto', level: 'city', name: 'Toronto', subtitle: null, eventCount: 3, path: '/ca/ontario/toronto' }, // prettier-ignore
+      ],
+    }
+
+    const markup = renderToStaticMarkup(
+      <MemoryRouter>
+        <RegionView slug={region.slug} />
+      </MemoryRouter>,
+    )
+
+    expect(markup).toContain('<li>Peel Region<small>Mississauga, Brampton</small></li>')
+    expect(markup).toContain('<li>Toronto</li>')
   })
 })
 
