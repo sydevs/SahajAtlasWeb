@@ -212,12 +212,13 @@ export function RegionView({ slug }: { slug: string }) {
             )}
             {/* Sub-regions (venues/centres, child areas) then this region's own located events, in
                 one list. Region ids and event ids come from independent sequences, so namespace the
-                keys. A place row is its name and count only: its SahajCloud subtitle (Eastbourne's
-                "Learn to Meditate") advertised a course to someone only choosing part of a country. */}
+                keys. A place row carries its SahajCloud subtitle: an alternate name or the towns it
+                covers ("Peel Region" → "Mississauga, Brampton"), which its name alone does not say. */}
             {region.subregions.map((child) => (
               <ListItem
                 key={`region-${child.id}`}
                 count={child.eventCount}
+                description={child.subtitle ?? undefined}
                 href={`${child.singleEventPath ?? child.path}${filterSearch}`}
                 label={child.name}
               />

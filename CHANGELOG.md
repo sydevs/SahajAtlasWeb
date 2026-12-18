@@ -61,6 +61,10 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A place's row in a list shows its subtitle again.** A line under the name gives the place's other
+  name or the towns it covers, as SahajCloud records it: Ontario lists "Peel Region" over
+  "Mississauga, Brampton". A place with no subtitle shows just its name, as before. No parameter,
+  origin or CSP change.
 - **The Language filter is now named "Class language", and shows only where there is a choice.** ([#706])
   Where every class the visitor is looking at is held in one language, as across Australia, the
   button is left out, and so is the question in the Filters panel. A language already chosen keeps
