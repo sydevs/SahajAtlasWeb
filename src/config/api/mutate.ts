@@ -376,8 +376,9 @@ const sendReport = async (payload: ReportPayload): Promise<UserSubmissionRespons
 /**
  * The `POST /api/clients/report` body: the loader's observation flattened onto the mount it
  * describes (#153). Deliberately a transport type — a field added to `EmbedFingerprint` is no
- * longer sent by itself. `locale`, `base` and `home` (sydevs/SahajAtlasWeb#667) are typed off the
- * record SahajCloud stores them on, so a renamed key upstream fails here after the next resync.
+ * longer sent by itself. A website's embed adds `locale`, `base` and `home`
+ * (sydevs/SahajAtlasWeb#667), an app's map `channel` and none of those, all typed off the record
+ * SahajCloud stores them on, so a renamed key upstream fails here after the next resync.
  */
 type EmbedReportBody = EmbedFingerprint &
   MountParts &
@@ -385,7 +386,6 @@ type EmbedReportBody = EmbedFingerprint &
     | (Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>> & {
         channel?: never
       })
-    // An app's map (`announceEmbed`'s `app`).
     | (Required<Pick<ClientEmbedMetadata[string], 'channel'>> & {
         locale?: never
         base?: never

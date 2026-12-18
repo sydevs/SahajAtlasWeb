@@ -10,7 +10,7 @@ import {
 } from './embed-announce'
 import { READY_ATTR } from './readiness'
 
-import livePreview from '@/config/live-preview/protocol'
+import livePreview, { LIVE_PREVIEW_INACTIVE } from '@/config/live-preview/protocol'
 import { fingerprint } from '@/loader/detect'
 
 // The same boundary mock as `config/api/mutate.test.ts`: the SDK is stubbed so the real
@@ -69,9 +69,9 @@ function stubDocument() {
  * mount is no longer handed in, it is read from here at the moment of sending — so a case can
  * change the page between calls and see the difference.
  */
-function stubLocation(href: string) {
+function stubLocation(href: string, window: Record<string, unknown> = {}) {
   vi.stubGlobal('location', new URL(href))
-  vi.stubGlobal('window', { location: new URL(href) })
+  vi.stubGlobal('window', { location: new URL(href), ...window })
 }
 
 beforeEach(() => {
@@ -445,16 +445,16 @@ describe('announceEmbed for a mobile app', () => {
   function stubAppPage({ framed = false, channel = false } = {}) {
     const self = {}
 
-    vi.stubGlobal('window', {
-      location: new URL('https://sahajatlas.com/gb/london'),
+    stubLocation('https://sahajatlas.com/gb/london', {
       self,
       top: framed ? {} : self,
       SahajAtlasHost: channel ? { postMessage: () => undefined } : undefined,
     })
   }
 
+  // As the standalone entry hands its router to `App`.
   const announceApp = () =>
-    announceEmbed({ routing: 'query', observed: null, locale: 'fr', app: true })
+    announceEmbed({ routing: 'path', prefix: '', observed: null, locale: 'fr', app: true })
 
   beforeEach(() => {
     stubAppPage()
@@ -462,7 +462,7 @@ describe('announceEmbed for a mobile app', () => {
   })
 
   afterEach(() => {
-    livePreview.active = false
+    Object.assign(livePreview, LIVE_PREVIEW_INACTIVE)
   })
 
   it.each([true, false])('reports our own page, with the channel as %s', async (channel) => {

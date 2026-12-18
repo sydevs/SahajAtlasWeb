@@ -17,6 +17,7 @@ import { homeRegionOf, homeRouteFor, pageLocaleOverride } from '@/lib/shape'
 import { atlasError, reportInternalError } from '@/lib/report'
 import { clearReadiness } from '@/lib/readiness'
 import { announceEmbed } from '@/lib/embed-announce'
+import { APP_CLIENT_TYPE } from '@/types/client'
 import embed from '@/config/embed'
 import { useHomeRoute } from '@/config/routing'
 // ⚠ By folder path, NOT the `@/components/molecules` barrel, for the reason below: through the
@@ -124,10 +125,8 @@ type AppProps = {
   // embedded widget passes false in memory mode, taken where the document refuses `replaceState`.
   // Defaults true — see config/mode.ts.
   linkable?: boolean
-  // The URL shape the router actually uses, from `mountDecision` — what the readiness marker
-  // attests (#153), as opposed to the `routing` parameter a host asked for. Only the embedded
-  // entry has a real answer. The standalone build publishes no marker at all (nothing observed
-  // it), so its default is never read.
+  // The URL shape the router actually uses, from `mountDecision` or the standalone entry — what the
+  // readiness marker attests (#153), as opposed to the `routing` parameter a host asked for.
   routing?: RoutingMode
   /** The path prefix, in `path` routing — what the embed report files as the mount. */
   prefix?: string
@@ -286,9 +285,9 @@ function AppShell({
         prefix,
         locale,
         home: embed.config.home,
-        app: standalone && client?.type === 'app',
+        app: client?.type === APP_CLIENT_TYPE,
       })
-  }, [clientLoaded, routing, prefix, locale, standalone, client?.type])
+  }, [clientLoaded, routing, prefix, locale, client?.type])
 
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
   // the page it is embedded in, and `<html lang>` says that per page. The chain is `?locale=`, this

@@ -70,12 +70,12 @@ const IDLE_DEADLINE_MS = 500
  * What an app's map reports in place of a loader's probe: the page and its router are ours, opened
  * as the top-level document (`docs/embedding.md` § "In a mobile app"), so there is nothing to probe.
  */
-const APP_PAGE: EmbedFingerprint = {
+const APP_PAGE: Omit<EmbedFingerprint, 'routing'> = {
   mode: 'inline',
-  routing: 'path',
   topLevel: true,
   urlWritable: true,
   paramPersisted: true,
+  // Never a canonical page: SahajCloud makes no app's map the official site for a class.
   canonicalViable: false,
 }
 
@@ -137,12 +137,12 @@ export async function announceEmbed(args: {
   /** The script's `home` (or its `atlas` alias), as the loader read it. */
   home?: string
   /**
-   * Our own page opened with a mobile app's key (sydevs/SahajCloud#1435). It reports with no
-   * loader, unless framed or in a live preview, where someone is looking at it rather than the app.
+   * The key is a mobile app's (sydevs/SahajCloud#1435). Only our own page, which no loader observed,
+   * reports for it, and not from a frame or a live preview, where someone is looking at the page.
    */
   app?: boolean
 }): Promise<void> {
-  const { routing, observed, prefix, locale } = args
+  const { routing, observed, locale } = args
 
   // No loader means nothing was probed: the standalone dev entry and every Ladle story mount the
   // widget directly. A marker asserting an embed nobody measured is exactly the theatre it exists
@@ -150,8 +150,8 @@ export async function announceEmbed(args: {
   if (!observed) {
     if (!args.app || framed() || livePreview.active) return
 
-    return file(currentMount(''), (mount) =>
-      api.reportEmbed({ ...APP_PAGE, ...mount, channel: hasNativeHost() }),
+    return file(args, (mount) =>
+      api.reportEmbed({ ...APP_PAGE, routing, ...mount, channel: hasNativeHost() }),
     )
   }
 
@@ -169,24 +169,25 @@ export async function announceEmbed(args: {
     ...identity,
   })
 
-  // **The URL is read here, not carried**: the probes are the loader's and cannot be redone, but
-  // the URL can be read now, and now is when it is true. The flattening IS the wire shape, named by `EmbedReportBody` rather than left to be whatever
+  // The flattening IS the wire shape, named by `EmbedReportBody` rather than left to be whatever
   // a domain type happens to hold — see that type for what the implicit version cost.
-  return file(currentMount(routing === 'path' ? prefix : undefined), (mount) =>
-    api.reportEmbed({ ...observed, ...mount, locale, ...identity }),
-  )
+  return file(args, (mount) => api.reportEmbed({ ...observed, ...mount, locale, ...identity }))
 }
 
-/**
- * File the report once per page, at an idle moment. `undefined` is a page with no mount the endpoint
- * would store — a `blob:` document, an over-long path — which costs the report and NOT the marker,
- * since a widget on an unreportable URL is still a widget that booted.
- */
+/** File the report once per page, at an idle moment. */
 async function file(
-  mount: MountParts | undefined,
+  { routing, prefix }: { routing: RoutingMode; prefix?: string },
   report: (mount: MountParts) => Promise<unknown>,
 ): Promise<void> {
-  if (reported || !mount) return
+  if (reported) return
+
+  // **Read here, not carried**: the probes are the loader's and cannot be redone, but the URL can
+  // be read now, and now is when it is true. `undefined` is a page with no mount the endpoint would
+  // store — a `blob:` document, an over-long path — which costs the report and NOT the marker,
+  // since a widget on an unreportable URL is still a widget that booted.
+  const mount = currentMount(routing === 'path' ? prefix : undefined)
+
+  if (!mount) return
 
   reported = true
 

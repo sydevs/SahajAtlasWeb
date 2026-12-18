@@ -17,8 +17,8 @@ import { RegionRefSchema } from './region-ref'
 // field — `sahajayoga.at` is recorded as `script` while serving an iframe. Hence `loader/detect.ts`.
 export const ClientSchema = z.object({
   id: z.number(),
-  // `website` or `app`. An app's map reports itself (`announceEmbed`). A plain string, so a kind this
-  // build has never heard of does not fail the read the whole widget waits on.
+  // `website` or `app`. A plain string, so a kind this build has never heard of does not fail the
+  // read the whole widget waits on; `APP_CLIENT_TYPE` pins the one value it is compared against.
   type: z.string().nullish(),
   // The public name of the service, which `EventMetadata` names as the JSON-LD organizer.
   // SahajCloud leaves it empty to mean "use the site's domain", so empty is an answer and the
@@ -43,3 +43,7 @@ export const ClientSchema = z.object({
     .nullish(),
 } satisfies PartialZodShape<SahajCloudClient>)
 export type Client = z.infer<typeof ClientSchema>
+
+// A rename upstream fails `pnpm types:cms` here rather than silently ending every app's report,
+// which no spec could catch: each one supplies the literal itself (`UNVERIFIED_STAGE` does the same).
+export const APP_CLIENT_TYPE = 'app' satisfies SahajCloudClient['type']
