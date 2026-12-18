@@ -1183,6 +1183,12 @@ no-referrer`.
 
 ### Fixed
 
+- **A place's number on a country or state page counts its online classes.** ([#719]) A city's row
+  counted only its in-person classes, while the city's own page also lists its online ones, so
+  Rome's row read 7 and opened on 10 classes. The row now counts every class the place's page
+  lists, as a country's row on the home list already did. A place whose classes are all online
+  still gets no row of its own; its classes stay under the page's "Online classes" row.
+
 - **The Directions, Contact and Add to calendar menus stay open when tapped on an iPhone.** ([#712])
   In Safari on iOS 27, tapping one opened its menu and closed it again at once, on a page that wraps
   the atlas in an element the browser can focus, as Wix does (`<main tabindex="-1">`). Nothing to
@@ -2156,3 +2162,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#706]: https://github.com/sydevs/SahajAtlasWeb/pull/706
 [#707]: https://github.com/sydevs/SahajAtlasWeb/pull/707
 [#712]: https://github.com/sydevs/SahajAtlasWeb/pull/712
+[#719]: https://github.com/sydevs/SahajAtlasWeb/pull/719
