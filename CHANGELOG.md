@@ -61,7 +61,7 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
-- **A narrow inline atlas leads with its place search.** ([#PR]) Under 728px of widget width, a
+- **A narrow inline atlas leads with its place search.** ([#725]) Under 728px of widget width, a
   page with a place search shows the search first, then the Calendar and Filters buttons, then
   the map strip, then the classes (was the map strip, the buttons, then the search). On every
   narrow page the buttons sit above the map. The search field's hint text now shrinks, down to
@@ -2177,3 +2177,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#719]: https://github.com/sydevs/SahajAtlasWeb/pull/719
 [#721]: https://github.com/sydevs/SahajAtlasWeb/pull/721
 [#724]: https://github.com/sydevs/SahajAtlasWeb/pull/724
+[#725]: https://github.com/sydevs/SahajAtlasWeb/pull/725
