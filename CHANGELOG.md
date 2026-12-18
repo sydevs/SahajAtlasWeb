@@ -67,6 +67,10 @@ cover everything a host would notice since the widget was first deployed.
   narrow page the buttons sit above the map. The search field's hint text now shrinks, down to
   12px, where it would not fit the field, so a narrow phone shows it whole
   (Kannada's was cut short); typed text keeps its size. No parameter, origin or CSP change.
+- **A place's row in a list shows its subtitle again.** ([#721]) A line under the name gives the
+  place's other name or the towns it covers, as SahajCloud records it: Ontario lists "Peel Region"
+  over "Mississauga, Brampton". A place with no subtitle shows just its name, as before. No
+  parameter, origin or CSP change.
 - **The Language filter is now named "Class language", and shows only where there is a choice.** ([#706])
   Where every class the visitor is looking at is held in one language, as across Australia, the
   button is left out, and so is the question in the Filters panel. A language already chosen keeps
@@ -1185,6 +1189,12 @@ no-referrer`.
 
 ### Fixed
 
+- **A place's number on a country or state page counts its online classes.** ([#719]) A city's row
+  counted only its in-person classes, while the city's own page also lists its online ones, so
+  Rome's row read 7 and opened on 10 classes. The row now counts every class the place's page
+  lists, as a country's row on the home list already did. A place whose classes are all online
+  still gets no row of its own; its classes stay under the page's "Online classes" row.
+
 - **The Directions, Contact and Add to calendar menus stay open when tapped on an iPhone.** ([#712])
   In Safari on iOS 27, tapping one opened its menu and closed it again at once, on a page that wraps
   the atlas in an element the browser can focus, as Wix does (`<main tabindex="-1">`). Nothing to
@@ -2158,3 +2168,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#706]: https://github.com/sydevs/SahajAtlasWeb/pull/706
 [#707]: https://github.com/sydevs/SahajAtlasWeb/pull/707
 [#712]: https://github.com/sydevs/SahajAtlasWeb/pull/712
+[#719]: https://github.com/sydevs/SahajAtlasWeb/pull/719
+[#721]: https://github.com/sydevs/SahajAtlasWeb/pull/721
