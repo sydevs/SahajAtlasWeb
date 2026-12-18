@@ -501,7 +501,7 @@ export function InlineColumns({
             // capped to what fits below the header beside them, so all of it stays in view; the
             // track already is, but for a cap under its 352px floor. With the filters on it, the
             // map keeps its column's width instead and only its height is capped: a narrower
-            // square would open a gap beside the list. Stacked, the grid's gap spaces them too.
+            // square would open a gap beside the list.
             className={clsx(
               'flex flex-col gap-(--sy-gap) @min-sy-cols:sticky @min-sy-cols:top-[var(--sy-stick-top,16px)] @min-sy-cols:ms-auto @min-sy-cols:block @min-sy-cols:max-w-[var(--sy-map-cap,75vh)]',
               sidePanel && '@min-sy-panel:max-w-none',
