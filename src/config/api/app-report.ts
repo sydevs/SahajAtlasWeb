@@ -2,7 +2,8 @@ import api, { clientQuery } from './index'
 
 import livePreview from '@/config/live-preview/protocol'
 import { queryClient } from '@/config/query-client'
-import { hasNativeHost } from '@/hooks/use-native-host'
+import { currentMount } from '@/lib/mount'
+import { hasNativeHost } from '@/lib/native-host'
 import { framed } from '@/lib/overlay'
 import { errorMessage, reportIntegrationWarning } from '@/lib/report'
 
@@ -20,13 +21,14 @@ export async function announceApp(apiKey: string | null | undefined): Promise<vo
   // The read `AppShell` makes, shared through the cache. A failed one is the interface's to show.
   const client = await queryClient.ensureQueryData(clientQuery(apiKey)).catch(() => undefined)
 
-  if (client?.type !== 'app') return
+  // One page, whichever place the app opened it on.
+  const mount = currentMount('')
+
+  if (client?.type !== 'app' || !mount) return
 
   try {
     await api.reportEmbed({
-      // One page, whichever place the app opened it on.
-      origin: window.location.origin,
-      pathname: '/',
+      ...mount,
       // Nothing to probe: the page and its router are ours.
       mode: 'inline',
       routing: 'path',

@@ -1,7 +1,8 @@
 import { useCallback } from 'react'
 
-import { postToNativeHost, useInNativeHost } from './use-native-host'
+import { useInNativeHost } from './use-native-host'
 
+import { postToNativeHost } from '@/lib/native-host'
 import { saveBlob } from '@/lib/download'
 
 function base64(blob: Blob): Promise<string> {
