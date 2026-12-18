@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 
+// Past any page: each observer's root runs on this far beyond one edge of the screen.
+const FAR = '100000px'
+
 /**
  * Whether the inline map has scrolled up out of view while the list's foot (`end`) is still below
  * the screen: what "Show map" waits for. The host's header covers the top `headerTop` px, so a map
@@ -21,21 +24,29 @@ export function useMapScrolledAway(
 
       return
     }
-    // A report says a box left the screen, not which way, so each one reads where both boxes are:
-    // a map below the screen has not been reached yet, and the list grows as it loads.
-    const update = () =>
-      setAway(
-        map.getBoundingClientRect().bottom <= headerTop &&
-          end.getBoundingClientRect().top >= window.innerHeight,
+    // Each box is held against one line, its root running on past the other edge, so it reports
+    // the moment it crosses that line, from either side: a map below the screen has not gone, and
+    // a scroll that jumps the whole strip at once still crosses the line.
+    const state = { gone: false, below: false }
+    const watch = (target: Element, rootMargin: string, read: (shown: boolean) => void) => {
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          read(entry.isIntersecting)
+          setAway(state.gone && state.below)
+        },
+        { root: target.ownerDocument, rootMargin },
       )
-    const observer = new IntersectionObserver(update, {
-      rootMargin: `-${Math.round(headerTop)}px 0px 0px 0px`,
-    })
 
-    observer.observe(map)
-    observer.observe(end)
+      observer.observe(target)
 
-    return () => observer.disconnect()
+      return observer
+    }
+    const observers = [
+      watch(map, `-${Math.round(headerTop)}px 0px ${FAR} 0px`, (shown) => (state.gone = !shown)),
+      watch(end, `${FAR} 0px 0px 0px`, (shown) => (state.below = !shown)),
+    ]
+
+    return () => observers.forEach((observer) => observer.disconnect())
   }, [map, end, headerTop, enabled])
 
   return away
