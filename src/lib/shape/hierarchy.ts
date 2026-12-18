@@ -194,7 +194,7 @@ export type RegionPartition<T> = {
   byChild: Map<number, T[]>
   /** Located events attached to the region itself, below no child. */
   direct: T[]
-  /** Every online event under the region, for the roll-up (belongs to no child). */
+  /** Every online event under the region, for the roll-up. Never in `byChild`: one earns no card. */
   online: T[]
 }
 
