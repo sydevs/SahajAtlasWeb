@@ -484,6 +484,14 @@ html.sy-atlas {
   @apply bg-background/90 backdrop-blur-lg backdrop-saturate-150;
 }
 
+/* The layer every dialog and menu portaled to the theme root draws on. Inline, that root sits in
+   the HOST's stacking context, so a lower layer loses to the host's header and cookie notice. One
+   value for all of them, so a menu opened inside a dialog stacks above it by document order.
+   Below the int32 maximum, so a host layer can still win. */
+@utility z-above-host {
+  z-index: 2147483000;
+}
+
 @utility bg-panel-thin {
   @apply bg-panel bg-background/70;
 }

@@ -1183,6 +1183,12 @@ no-referrer`.
 
 ### Fixed
 
+- **The Filters dialog, and every other menu and dialog, open above your header and cookie
+  notice.** ([#724]) They used `z-index: 50`, so on a phone a header or cookie notice with a higher
+  one covered the dialog's close button and its footer. They now share the expanded map's layer,
+  `z-index: 2147483000`, and on a screen under 640px wide a dialog fills it and scrolls inside. See
+  [the expanded map](docs/embedding.md#the-expanded-map) for keeping something of yours above them.
+
 - **A place's number on a country or state page counts its online classes.** ([#719]) A city's row
   counted only its in-person classes, while the city's own page also lists its online ones, so
   Rome's row read 7 and opened on 10 classes. The row now counts every class the place's page
@@ -2164,3 +2170,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#712]: https://github.com/sydevs/SahajAtlasWeb/pull/712
 [#719]: https://github.com/sydevs/SahajAtlasWeb/pull/719
 [#721]: https://github.com/sydevs/SahajAtlasWeb/pull/721
+[#724]: https://github.com/sydevs/SahajAtlasWeb/pull/724

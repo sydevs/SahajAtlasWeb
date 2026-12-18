@@ -136,13 +136,12 @@ export function PlaceHeading() {
 
 // ===== THE DIALOG IT OPENS ===== //
 
-// ⚠ **The dialog stacks in the HOST's stacking context**, so it must outrank its chrome. It
-// starts below the host's header rather than over it, which is what keeps that header in view.
-// Below the int32 maximum, so a host layer can still win.
-const aboveHost = 'z-[2147483000]'
+// ⚠ **The dialog stacks in the HOST's stacking context** (`z-above-host`, `globals.css`). It starts
+// below the host's header rather than over it, which is what keeps that header in view.
 // `contain: layout` makes the dialog the containing block for the interface's fixed layer.
 // ⚠ Clip, never hidden — `components/AGENTS.md` carries why (#326).
-const contentClass = `fixed inset-x-0 bottom-0 ${aboveHost} overflow-clip bg-background text-foreground outline-none [contain:layout]`
+const contentClass =
+  'fixed inset-x-0 bottom-0 z-above-host overflow-clip bg-background text-foreground outline-none [contain:layout]'
 
 /**
  * The map-first interface, over the host's page below its header.
@@ -197,7 +196,7 @@ function ExpandedDialog({
       {/* NOT `overlayContainer()`: that resolves to this dialog once it is open, and a portal
           cannot render into its own subtree. */}
       <Primitive.Portal container={widgetOverlayContainer()}>
-        <Primitive.Overlay className={`fixed inset-x-0 bottom-0 ${aboveHost}`} style={{ top }} />
+        <Primitive.Overlay className="fixed inset-x-0 bottom-0 z-above-host" style={{ top }} />
         {/* Radix warns unless the missing description is opted out of by name. */}
         <Primitive.Content
           asChild

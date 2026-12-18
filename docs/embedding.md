@@ -594,8 +594,10 @@ the atlas starts on the page — and the widget does not read it.)
 
 While the map is open it is a **modal dialog**: your page's scroll is locked, and the rest of your
 page is marked `aria-hidden`, both undone on close. Its layer uses `z-index: 2147483000`, starting
-below your header rather than over it. To keep something of yours above it, give it a higher
-`z-index` — see the ⚠ below for the ancestors that cap it.
+below your header rather than over it. Every menu and dialog the widget opens uses the same layer,
+over your header and any cookie notice; on a screen under 640px wide a dialog fills it. To keep
+something of yours above them, give it a higher `z-index` — see the ⚠ below for the ancestors that
+cap it.
 
 **A framed embed cannot grow where it is**, so there "Expand map" opens a page that fits, in a new
 tab (see [Embedding in an iframe](#embedding-in-an-iframe)).
