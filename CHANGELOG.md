@@ -1179,6 +1179,12 @@ no-referrer`.
 
 ### Fixed
 
+- **The Filters dialog, and every other menu and dialog, open above your header and cookie
+  notice.** ([#720]) They used `z-index: 50`, so on a phone a header or cookie notice with a higher
+  one covered the dialog's close button and its footer. They now share the expanded map's layer,
+  `z-index: 2147483000`, and on a screen under 640px wide a dialog fills it and scrolls inside. See
+  [the expanded map](docs/embedding.md#the-expanded-map) for keeping something of yours above them.
+
 - **The Directions, Contact and Add to calendar menus stay open when tapped on an iPhone.** ([#712])
   In Safari on iOS 27, tapping one opened its menu and closed it again at once, on a page that wraps
   the atlas in an element the browser can focus, as Wix does (`<main tabindex="-1">`). Nothing to
@@ -2152,3 +2158,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#706]: https://github.com/sydevs/SahajAtlasWeb/pull/706
 [#707]: https://github.com/sydevs/SahajAtlasWeb/pull/707
 [#712]: https://github.com/sydevs/SahajAtlasWeb/pull/712
+[#720]: https://github.com/sydevs/SahajAtlasWeb/pull/720
