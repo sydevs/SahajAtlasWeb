@@ -19,8 +19,8 @@ export type GeoEvent = {
   /**
    * Whether the event is online (`eventType: 'online'`), classified upstream from
    * the event type — never from geometry, so a coordinate-less *offline* event
-   * still counts as located. Online events belong to no place: they never affect
-   * child cards, counts, or promotion, and surface only via the region roll-up.
+   * still counts as located. An online event never earns a place its card or its
+   * promotion: it surfaces in the region roll-up, and in the count of a card that has one.
    */
   online: boolean
 }
