@@ -61,10 +61,10 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
-- **A place's row in a list shows its subtitle again.** A line under the name gives the place's other
-  name or the towns it covers, as SahajCloud records it: Ontario lists "Peel Region" over
-  "Mississauga, Brampton". A place with no subtitle shows just its name, as before. No parameter,
-  origin or CSP change.
+- **A place's row in a list shows its subtitle again.** ([#721]) A line under the name gives the
+  place's other name or the towns it covers, as SahajCloud records it: Ontario lists "Peel Region"
+  over "Mississauga, Brampton". A place with no subtitle shows just its name, as before. No
+  parameter, origin or CSP change.
 - **The Language filter is now named "Class language", and shows only where there is a choice.** ([#706])
   Where every class the visitor is looking at is held in one language, as across Australia, the
   button is left out, and so is the question in the Filters panel. A language already chosen keeps
@@ -2163,3 +2163,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#707]: https://github.com/sydevs/SahajAtlasWeb/pull/707
 [#712]: https://github.com/sydevs/SahajAtlasWeb/pull/712
 [#719]: https://github.com/sydevs/SahajAtlasWeb/pull/719
+[#721]: https://github.com/sydevs/SahajAtlasWeb/pull/721
