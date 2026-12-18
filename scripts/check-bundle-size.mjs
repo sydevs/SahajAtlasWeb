@@ -47,6 +47,11 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
+//   364      359.5/360.7  #718  embed only. A mobile app's map reports through `announceEmbed`
+//                           itself, with `app` set, rather than a sender only the standalone
+//                           entry loads: one call site and one send path, chosen over 0.03 KiB
+//                           (owner decision, 2026-12-18). Shipped 361.8/363.0 under Node 22.23.5,
+//                           so embed keeps 1.0 KiB spare
 //   363      358.8/359.3  #682  the runtime half of the routine dependency batch — @sentry/browser
 //                           11.15.0 to 11.27.0, mapbox-gl, react-router and the @turf/* set among
 //                           some thirty packages, plus colord's lab plugin registered where it is
@@ -158,7 +163,7 @@ import { annotate, report } from './_ci-output.mjs'
 // adds a dependency can still win space.
 export const BUDGET_KIB = {
   loader: 3.7,
-  embed: 363,
+  embed: 364,
 }
 
 // What `@sentry/vite-plugin`'s per-chunk debug-ID snippet adds to each graph, in KiB, for a build
@@ -168,10 +173,10 @@ export const BUDGET_KIB = {
 //
 // ⚠ Measure a new graph before giving it an entry, and re-measure all three when a chunk count
 // moves — the gate fails until you do. `standalone` read 1.1 at ca3f207, 1.2 at 8 chunks, 1.6 at
-// 11, 2.1 at 14, 2.3 at 15 and 2.4 at today's 16, about 0.15 a chunk, so a figure left at a lower
-// count understates the shipped payload: the #413 direction, and it moves the derived figures above too.
+// 11, 2.1 at 14 and 2.3 at today's 15, about 0.15 a chunk, so a figure left at a lower count
+// understates the shipped payload: the #413 direction, and it moves the derived figures above too.
 export const SENTRY_GAP_KIB = {
-  standalone: { kib: 2.4, chunks: 16 },
+  standalone: { kib: 2.3, chunks: 15 },
   loader: { kib: 0.5, chunks: 3 },
   embed: { kib: 2.3, chunks: 15 },
 }

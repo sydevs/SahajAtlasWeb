@@ -286,8 +286,9 @@ function AppShell({
         prefix,
         locale,
         home: embed.config.home,
+        app: standalone && client?.type === 'app',
       })
-  }, [clientLoaded, routing, prefix, locale])
+  }, [clientLoaded, routing, prefix, locale, standalone, client?.type])
 
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
   // the page it is embedded in, and `<html lang>` says that per page. The chain is `?locale=`, this

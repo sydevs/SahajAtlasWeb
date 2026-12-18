@@ -15,11 +15,14 @@ import type { EmbedFingerprint } from '@/loader/detect'
 import type { MountParts } from './mount'
 
 import { currentMount } from './mount'
+import { hasNativeHost } from './native-host'
+import { framed } from './overlay'
 import { homeRouteFor } from './shape/routing'
 import { clearReadiness, publishReadiness } from './readiness'
 import { errorMessage, reportIntegrationWarning } from './report'
 
 import api from '@/config/api'
+import livePreview from '@/config/live-preview/protocol'
 
 /**
  * Whether this page load has already filed its report. **`releaseAnnouncement` does NOT reset it
@@ -62,6 +65,19 @@ export function pageIdentity({
  * out authenticated.
  */
 const IDLE_DEADLINE_MS = 500
+
+/**
+ * What an app's map reports in place of a loader's probe: the page and its router are ours, opened
+ * as the top-level document (`docs/embedding.md` § "In a mobile app"), so there is nothing to probe.
+ */
+const APP_PAGE: EmbedFingerprint = {
+  mode: 'inline',
+  routing: 'path',
+  topLevel: true,
+  urlWritable: true,
+  paramPersisted: true,
+  canonicalViable: false,
+}
 
 /**
  * The report waiting for its idle moment. Release nulls `atlasAuth.apiKey`, so a send that outlived
@@ -120,13 +136,24 @@ export async function announceEmbed(args: {
   locale: string
   /** The script's `home` (or its `atlas` alias), as the loader read it. */
   home?: string
+  /**
+   * Our own page opened with a mobile app's key (sydevs/SahajCloud#1435). It reports with no
+   * loader, unless framed or in a live preview, where someone is looking at it rather than the app.
+   */
+  app?: boolean
 }): Promise<void> {
   const { routing, observed, prefix, locale } = args
 
   // No loader means nothing was probed: the standalone dev entry and every Ladle story mount the
   // widget directly. A marker asserting an embed nobody measured is exactly the theatre it exists
-  // to prevent, so those surfaces publish none — and have nothing to report either.
-  if (!observed) return
+  // to prevent, so those surfaces publish none — and only an app's map reports.
+  if (!observed) {
+    if (!args.app || framed() || livePreview.active) return
+
+    return file(currentMount(''), (mount) =>
+      api.reportEmbed({ ...APP_PAGE, ...mount, channel: hasNativeHost() }),
+    )
+  }
 
   // Published on EVERY mount, unlike the report below. It is one idempotent `setAttribute`, and an
   // element that was re-added after a teardown — or after an error boundary cleared the marker and
@@ -145,7 +172,7 @@ export async function announceEmbed(args: {
   // **The URL is read here, not carried**: the probes are the loader's and cannot be redone, but
   // the URL can be read now, and now is when it is true. The flattening IS the wire shape, named by `EmbedReportBody` rather than left to be whatever
   // a domain type happens to hold — see that type for what the implicit version cost.
-  return fileReport(currentMount(routing === 'path' ? prefix : undefined), (mount) =>
+  return file(currentMount(routing === 'path' ? prefix : undefined), (mount) =>
     api.reportEmbed({ ...observed, ...mount, locale, ...identity }),
   )
 }
@@ -155,7 +182,7 @@ export async function announceEmbed(args: {
  * would store — a `blob:` document, an over-long path — which costs the report and NOT the marker,
  * since a widget on an unreportable URL is still a widget that booted.
  */
-export async function fileReport(
+async function file(
   mount: MountParts | undefined,
   report: (mount: MountParts) => Promise<unknown>,
 ): Promise<void> {

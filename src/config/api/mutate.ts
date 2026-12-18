@@ -385,7 +385,7 @@ type EmbedReportBody = EmbedFingerprint &
     | (Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>> & {
         channel?: never
       })
-    // An app's map (`announceApp`).
+    // An app's map (`announceEmbed`'s `app`).
     | (Required<Pick<ClientEmbedMetadata[string], 'channel'>> & {
         locale?: never
         base?: never

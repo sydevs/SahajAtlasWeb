@@ -4,7 +4,6 @@ import ReactDOM from 'react-dom/client'
 import { ready } from '@payloadcms/live-preview'
 
 import { RoutingContext } from './config/routing'
-import { announceApp } from './lib/app-announce'
 import App from './App.tsx'
 import AtlasRouter from './router'
 import atlasAuth from './config/api/auth'
@@ -122,7 +121,6 @@ function mount() {
   }
 
   render()
-  void announceApp(atlasAuth.apiKey)
   startClientsPreview(render)
   startTranslations?.()
 }
