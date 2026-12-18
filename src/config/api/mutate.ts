@@ -382,9 +382,15 @@ const sendReport = async (payload: ReportPayload): Promise<UserSubmissionRespons
 type EmbedReportBody = EmbedFingerprint &
   MountParts &
   (
-    | Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>>
+    | (Required<Pick<ClientEmbedMetadata[string], 'locale' | 'base' | 'home'>> & {
+        channel?: never
+      })
     // An app's map (`announceApp`).
-    | Required<Pick<ClientEmbedMetadata[string], 'channel'>>
+    | (Required<Pick<ClientEmbedMetadata[string], 'channel'>> & {
+        locale?: never
+        base?: never
+        home?: never
+      })
   )
 
 // `ok` is the whole receipt this schema checks. The endpoint also returns `mounts` and

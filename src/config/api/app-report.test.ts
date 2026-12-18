@@ -31,7 +31,11 @@ const stubPage = ({ framed = false, channel = false } = {}) => {
   const self = {}
 
   vi.stubGlobal('window', {
-    location: { origin: 'https://sahajatlas.com', pathname: '/gb/london' },
+    location: {
+      href: 'https://sahajatlas.com/gb/london',
+      origin: 'https://sahajatlas.com',
+      pathname: '/gb/london',
+    },
     self,
     top: framed ? {} : self,
     SahajAtlasHost: channel ? { postMessage: () => undefined } : undefined,

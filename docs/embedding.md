@@ -1587,6 +1587,7 @@ nothing about the visitor: no identifier, no location, and none of your query st
 WordPress `?p=<number>`. Like any request, it still carries the visitor's IP and `User-Agent` as
 headers, which no client-side code can suppress — unlike the crash reports above, which put the
 user agent in the payload deliberately.
+
 A mobile app's map sends [the same report about our own page](#what-the-page-reports-back).
 
 ## Updates and caching
