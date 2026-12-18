@@ -1,8 +1,6 @@
 import { useCallback } from 'react'
 
-import { useInNativeHost } from './use-native-host'
-
-import { postToNativeHost } from '@/lib/native-host'
+import { postToNativeHost, useInNativeHost } from './use-native-host'
 
 // This is the payload the native share sheet accepts.
 // It is the subset of the DOM `ShareData` type this app populates: an event title and its canonical URL.

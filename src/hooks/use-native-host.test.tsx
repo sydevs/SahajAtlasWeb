@@ -1,9 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { useInNativeHost } from './use-native-host'
+import { postToNativeHost, useInNativeHost } from './use-native-host'
 
-import { postToNativeHost } from '@/lib/native-host'
 import { DEFAULT_WIDGET_MODE, WidgetModeContext } from '@/config/mode'
 
 afterEach(() => vi.unstubAllGlobals())

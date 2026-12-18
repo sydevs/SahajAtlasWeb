@@ -18,6 +18,7 @@ import { atlasError, reportInternalError } from '@/lib/report'
 import { clearReadiness } from '@/lib/readiness'
 import { announceEmbed } from '@/lib/embed-announce'
 import { APP_CLIENT_TYPE } from '@/types/client'
+import { hasNativeHost } from '@/hooks/use-native-host'
 import embed from '@/config/embed'
 import { useHomeRoute } from '@/config/routing'
 // ⚠ By folder path, NOT the `@/components/molecules` barrel, for the reason below: through the
@@ -285,9 +286,11 @@ function AppShell({
         prefix,
         locale,
         home: embed.config.home,
-        app: client?.type === APP_CLIENT_TYPE,
+        // Our own page only: in an embed, a global of the channel's name is the host's.
+        app:
+          standalone && client?.type === APP_CLIENT_TYPE ? { channel: hasNativeHost() } : undefined,
       })
-  }, [clientLoaded, routing, prefix, locale, client?.type])
+  }, [clientLoaded, routing, prefix, locale, standalone, client?.type])
 
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
   // the page it is embedded in, and `<html lang>` says that per page. The chain is `?locale=`, this

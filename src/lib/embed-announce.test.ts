@@ -10,7 +10,6 @@ import {
 } from './embed-announce'
 import { READY_ATTR } from './readiness'
 
-import livePreview, { LIVE_PREVIEW_INACTIVE } from '@/config/live-preview/protocol'
 import { fingerprint } from '@/loader/detect'
 
 // The same boundary mock as `config/api/mutate.test.ts`: the SDK is stubbed so the real
@@ -69,9 +68,9 @@ function stubDocument() {
  * mount is no longer handed in, it is read from here at the moment of sending — so a case can
  * change the page between calls and see the difference.
  */
-function stubLocation(href: string, window: Record<string, unknown> = {}) {
+function stubLocation(href: string) {
   vi.stubGlobal('location', new URL(href))
-  vi.stubGlobal('window', { location: new URL(href), ...window })
+  vi.stubGlobal('window', { location: new URL(href) })
 }
 
 beforeEach(() => {
@@ -441,35 +440,25 @@ describe('announceEmbed', () => {
 })
 
 describe('announceEmbed for a mobile app', () => {
-  /** Our own page as an app's WebView opens it: its own `top`, unless framed. */
-  function stubAppPage({ framed = false, channel = false } = {}) {
-    const self = {}
-
-    stubLocation('https://sahajatlas.com/gb/london', {
-      self,
-      top: framed ? {} : self,
-      SahajAtlasHost: channel ? { postMessage: () => undefined } : undefined,
-    })
-  }
-
   // As the standalone entry hands its router to `App`.
-  const announceApp = () =>
-    announceEmbed({ routing: 'path', prefix: '', observed: null, locale: 'fr', app: true })
+  const announceApp = (channel = false) =>
+    announceEmbed({
+      routing: 'path',
+      prefix: '',
+      observed: null,
+      locale: 'fr',
+      app: { channel },
+    })
 
   beforeEach(() => {
-    stubAppPage()
+    stubLocation('https://sahajatlas.com/gb/london')
     sdk.request.mockResolvedValue(jsonResponse({ ok: true }))
-  })
-
-  afterEach(() => {
-    Object.assign(livePreview, LIVE_PREVIEW_INACTIVE)
   })
 
   it.each([true, false])('reports our own page, with the channel as %s', async (channel) => {
     const attributes = stubDocument()
 
-    stubAppPage({ channel })
-    await announceApp()
+    await announceApp(channel)
 
     expect(sdk.request).toHaveBeenCalledOnce()
     const { json } = sdk.request.mock.calls[0][0]
@@ -484,17 +473,6 @@ describe('announceEmbed for a mobile app', () => {
     expect(json).not.toHaveProperty('locale')
     // Nothing verifies an app's page, so it attests nothing either.
     expect(attributes.size).toBe(0)
-  })
-
-  it('sends nothing from a frame, or in a live preview', async () => {
-    stubAppPage({ framed: true })
-    await announceApp()
-
-    stubAppPage()
-    livePreview.active = true
-    await announceApp()
-
-    expect(sdk.request).not.toHaveBeenCalled()
   })
 
   it('turns a refused report into a console warning, never a rejection', async () => {

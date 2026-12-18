@@ -15,14 +15,11 @@ import type { EmbedFingerprint } from '@/loader/detect'
 import type { MountParts } from './mount'
 
 import { currentMount } from './mount'
-import { hasNativeHost } from './native-host'
-import { framed } from './overlay'
 import { homeRouteFor } from './shape/routing'
 import { clearReadiness, publishReadiness } from './readiness'
 import { errorMessage, reportIntegrationWarning } from './report'
 
 import api from '@/config/api'
-import livePreview from '@/config/live-preview/protocol'
 
 /**
  * Whether this page load has already filed its report. **`releaseAnnouncement` does NOT reset it
@@ -65,19 +62,6 @@ export function pageIdentity({
  * out authenticated.
  */
 const IDLE_DEADLINE_MS = 500
-
-/**
- * What an app's map reports in place of a loader's probe: the page and its router are ours, opened
- * as the top-level document (`docs/embedding.md` § "In a mobile app"), so there is nothing to probe.
- */
-const APP_PAGE: Omit<EmbedFingerprint, 'routing'> = {
-  mode: 'inline',
-  topLevel: true,
-  urlWritable: true,
-  paramPersisted: true,
-  // Never a canonical page: SahajCloud makes no app's map the official site for a class.
-  canonicalViable: false,
-}
 
 /**
  * The report waiting for its idle moment. Release nulls `atlasAuth.apiKey`, so a send that outlived
@@ -137,10 +121,10 @@ export async function announceEmbed(args: {
   /** The script's `home` (or its `atlas` alias), as the loader read it. */
   home?: string
   /**
-   * The key is a mobile app's (sydevs/SahajCloud#1435). Only our own page, which no loader observed,
-   * reports for it, and not from a frame or a live preview, where someone is looking at the page.
+   * Set on our own page when the key is a mobile app's (sydevs/SahajCloud#1435), with whether the
+   * app's `SahajAtlasHost` channel is there. No loader observed that page, so it files this alone.
    */
-  app?: boolean
+  app?: { channel: boolean }
 }): Promise<void> {
   const { routing, observed, locale } = args
 
@@ -148,10 +132,23 @@ export async function announceEmbed(args: {
   // widget directly. A marker asserting an embed nobody measured is exactly the theatre it exists
   // to prevent, so those surfaces publish none — and only an app's map reports.
   if (!observed) {
-    if (!args.app || framed() || livePreview.active) return
+    const { app } = args
+
+    if (!app) return
 
     return file(args, (mount) =>
-      api.reportEmbed({ ...APP_PAGE, routing, ...mount, channel: hasNativeHost() }),
+      api.reportEmbed({
+        ...mount,
+        routing,
+        // The page and its router are ours, opened as the top-level document, so nothing is probed.
+        mode: 'inline',
+        topLevel: true,
+        urlWritable: true,
+        paramPersisted: true,
+        // Never a canonical page: SahajCloud makes no app's map the official site for a class.
+        canonicalViable: false,
+        channel: app.channel,
+      }),
     )
   }
 
