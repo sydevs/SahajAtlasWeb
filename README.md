@@ -108,11 +108,13 @@ None of these has a script-URL opt-out (#149) — each is built so it does not
 need one. A compliance requirement we have not anticipated becomes a setting
 on the client record, not a parameter a page editor can flip.
 
-Two things a visitor can send us on purpose, only on submit: a **class
-registration** (name, email, organiser questions) and a **report about an
+Three things a visitor can send us on purpose, only on submit: a **class
+registration** (name, email, organiser questions), a **report about an
 issue** (a message, and the visitor's page with its query string and
-fragment stripped). Both go over HTTPS to SahajCloud. Neither is stored in
-the browser.
+fragment stripped), and a **new class or a correction** (the class's
+details, the sender's email, a note and the page; deleted 30 days after it
+was sent, once a manager has decided it). All three go over HTTPS to
+SahajCloud. None is stored in the browser.
 
 ## Stack
 
