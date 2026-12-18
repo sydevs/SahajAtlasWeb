@@ -2,6 +2,7 @@ import type { EmbedFingerprint } from '@/loader/detect'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { announceApp } from './app-announce'
 import {
   announceEmbed,
   pageIdentity,
@@ -10,6 +11,8 @@ import {
 } from './embed-announce'
 import { READY_ATTR } from './readiness'
 
+import livePreview from '@/config/live-preview/protocol'
+import { queryClient } from '@/config/query-client'
 import { fingerprint } from '@/loader/detect'
 
 // The same boundary mock as `config/api/mutate.test.ts`: the SDK is stubbed so the real
@@ -436,5 +439,101 @@ describe('announceEmbed', () => {
       announceEmbed({ routing: 'query', observed, locale: 'nl' }),
     ).resolves.toBeUndefined()
     expect(sdk.request).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('announceApp', () => {
+  /** Our own page as an app's WebView opens it: its own `top`, unless framed. */
+  function stubAppPage({ framed = false, channel = false } = {}) {
+    const self = {}
+
+    vi.stubGlobal('window', {
+      location: new URL('https://sahajatlas.com/gb/london'),
+      self,
+      top: framed ? {} : self,
+      SahajAtlasHost: channel ? { postMessage: () => undefined } : undefined,
+    })
+  }
+
+  /** Answers the client read with a record of `type`, and the report with `report`. */
+  const serve = (type: string, report: () => unknown = () => jsonResponse({ ok: true })) =>
+    sdk.request.mockImplementation(async ({ path }: { path: string }) =>
+      path === '/clients/me' ? jsonResponse({ user: { id: 7, type } }) : report(),
+    )
+
+  const reports = () =>
+    sdk.request.mock.calls.map(([call]) => call).filter((call) => call.method === 'POST')
+
+  beforeEach(() => {
+    stubAppPage()
+    serve('app')
+  })
+
+  afterEach(() => {
+    livePreview.active = false
+    queryClient.clear()
+  })
+
+  it.each([true, false])('reports our own page, with the channel as %s', async (channel) => {
+    const attributes = stubDocument()
+
+    stubAppPage({ channel })
+    await announceApp('app-key')
+
+    expect(reports()).toEqual([
+      {
+        method: 'POST',
+        path: '/clients/report',
+        json: expect.objectContaining({
+          origin: 'https://sahajatlas.com',
+          pathname: '/',
+          mode: 'inline',
+          channel,
+        }),
+      },
+    ])
+    expect(reports()[0].json).not.toHaveProperty('locale')
+    // Nothing verifies an app's page, so it attests nothing either.
+    expect(attributes.size).toBe(0)
+  })
+
+  it('sends nothing for a website’s key', async () => {
+    serve('website')
+    await announceApp('site-key')
+
+    expect(sdk.request).toHaveBeenCalledOnce()
+    expect(reports()).toEqual([])
+  })
+
+  it('sends nothing from a frame, or in a live preview', async () => {
+    stubAppPage({ framed: true })
+    await announceApp('app-key')
+
+    stubAppPage()
+    livePreview.active = true
+    await announceApp('app-key')
+
+    expect(sdk.request).not.toHaveBeenCalled()
+  })
+
+  it('turns a refused report into a console warning, never a rejection', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    serve('app', () => {
+      throw new FakeSDKError([{ message: 'This origin is not allowed for this API client.' }], 403)
+    })
+
+    await expect(announceApp('app-key')).resolves.toBeUndefined()
+    expect(warn).toHaveBeenCalledOnce()
+  })
+
+  it('leaves a failed client read to the interface', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    sdk.request.mockResolvedValue(jsonResponse({ user: null }))
+
+    await expect(announceApp('app-key')).resolves.toBeUndefined()
+    expect(reports()).toEqual([])
+    expect(warn).not.toHaveBeenCalled()
   })
 })

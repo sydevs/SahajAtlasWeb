@@ -190,7 +190,6 @@ describe('this repository', () => {
     'src/Widget.standalone.test.ts',
     'src/components/atoms/Icons/Icons.usage.test.tsx',
     'src/components/atoms/Menu/Menu.test.tsx',
-    'src/config/api/app-report.test.ts',
     'src/config/api/reads.inventory.test.ts',
     'src/config/responsive.test.ts',
     'src/config/translations.test.ts',

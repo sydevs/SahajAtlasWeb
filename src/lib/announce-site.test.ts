@@ -42,3 +42,14 @@ describe('the announce call site', () => {
     expect(app.match(/clearReadiness/g) ?? []).toHaveLength(3)
   })
 })
+
+// The app's report is kept out of every embed's bundle by having one caller, the standalone entry.
+describe('the announceApp call site', () => {
+  it('is main.tsx, once, and nowhere else', () => {
+    const calls = sourceFiles({ includeStories: true })
+      .filter((path) => path !== 'lib/app-announce.ts')
+      .flatMap((path) => (readSource(path).match(/\bannounceApp\s*\(/g) ?? []).map(() => path))
+
+    expect(calls).toEqual(['main.tsx'])
+  })
+})

@@ -12,6 +12,7 @@
  */
 import type { RoutingMode } from '@/loader/config'
 import type { EmbedFingerprint } from '@/loader/detect'
+import type { MountParts } from './mount'
 
 import { currentMount } from './mount'
 import { homeRouteFor } from './shape/routing'
@@ -141,15 +142,24 @@ export async function announceEmbed(args: {
     ...identity,
   })
 
-  if (reported) return
+  // **The URL is read here, not carried**: the probes are the loader's and cannot be redone, but
+  // the URL can be read now, and now is when it is true. The flattening IS the wire shape, named by `EmbedReportBody` rather than left to be whatever
+  // a domain type happens to hold — see that type for what the implicit version cost.
+  return fileReport(currentMount(routing === 'path' ? prefix : undefined), (mount) =>
+    api.reportEmbed({ ...observed, ...mount, locale, ...identity }),
+  )
+}
 
-  // **Read here, not carried**: the probes are the loader's and cannot be redone, but the URL can be
-  // read now, and now is when it is true. `undefined` means this page has no mount the endpoint
-  // would store — a `blob:` document, an over-long path — which costs the report and NOT the marker
-  // above, since a widget on an unreportable URL is still a widget that booted.
-  const mount = currentMount(routing === 'path' ? prefix : undefined)
-
-  if (!mount) return
+/**
+ * File the report once per page, at an idle moment. `undefined` is a page with no mount the endpoint
+ * would store — a `blob:` document, an over-long path — which costs the report and NOT the marker,
+ * since a widget on an unreportable URL is still a widget that booted.
+ */
+export async function fileReport(
+  mount: MountParts | undefined,
+  report: (mount: MountParts) => Promise<unknown>,
+): Promise<void> {
+  if (reported || !mount) return
 
   reported = true
 
@@ -166,14 +176,11 @@ export async function announceEmbed(args: {
     if (send.signal.aborted) return
 
     waiting = null
-    // The flattening IS the wire shape, named by `EmbedReportBody` rather than left to be whatever
-    // a domain type happens to hold — see that type for what the implicit version cost.
-    await api.reportEmbed({ ...observed, ...mount, locale, ...identity })
+    await report(mount)
   } catch (error) {
     reportIntegrationWarning(
       `could not record this embed with SahajCloud — ${errorMessage(error) ?? 'the request failed'}` +
-        ` (mount: ${mount.origin}${mount.pathname}). The widget itself is unaffected; this` +
-        ' record only feeds the canonical-URL picker in the Atlas admin.',
+        ` (mount: ${mount.origin}${mount.pathname}). The widget itself is unaffected.`,
     )
   }
 }

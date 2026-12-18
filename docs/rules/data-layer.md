@@ -378,10 +378,9 @@ senderEmail }` plus `name`, `locale` and the question answers as pairs. The
   - Declare its request type, `EmbedReportBody`, here rather than in the loader. A
     payload is the observation joined to the thing it describes, and that join
     belongs at the transport, not scattered across two overlapping domain types.
-  - **An app's map sends it too**, from `announceApp` (`app-report.ts`, SahajCloud#1435), which
-    `main.tsx` alone calls: our own page, plus `channel`, and no locale.
-    ⚠ Keep that import static: a lazy one splits the chunks both eager graphs share, and costs
-    every embed 1.5 KiB.
+  - **An app's map sends it too**, from `announceApp` (`app-announce.ts`, SahajCloud#1435),
+    through `announceEmbed`'s once-per-page `fileReport`: our own page, plus `channel`, and no locale or marker.
+    `main.tsx` alone calls it, and its own module keeps it out of every embed's bundle.
     ⚠ Locally, SahajCloud's `SAHAJATLAS_URL` must name this dev server, or the app's key is refused.
 
 ⚠ In all three mutations, run the response's `.parse()` **outside** the request's
