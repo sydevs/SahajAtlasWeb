@@ -474,13 +474,14 @@ export function InlineColumns({
         // items (`search-first`), and a sticky grid item would stick only within its own row.
         searchFirst && '@max-sy-cols:flex @max-sy-cols:flex-col',
       )}
-      // Where the host's header ends, and 16px under it, where everything that sticks stops. The
+      // Where the host's header ends, and a gap under it, where everything that sticks stops: the
+      // strip above a stuck band is that gap, so it covers the rows passing over its top. The
       // square's cap keeps 16px clear above and below it, the rows' 16px gap under the heading and a
       // framed box's padding; its floor keeps a map on a window too short for all of that.
       style={
         {
           '--sy-inline-top': `${top}px`,
-          '--sy-stick-top': `${top + 16}px`,
+          '--sy-stick-top': `calc(${top}px + var(--sy-gap))`,
           '--sy-map-cap': `max(240px, min(75vh, 100vh - ${top + 48 + toolbarHeight + headingHeight}px - var(--sy-box-pad, 0px)))`,
           '--sy-aside-h': `${asideHeight}px`,
         } as CSSProperties
