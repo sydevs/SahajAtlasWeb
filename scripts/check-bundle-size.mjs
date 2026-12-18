@@ -47,7 +47,7 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
-//   364      359.5/360.7  #723  embed only. Dialogs and menus drawn on `z-above-host`, and the
+//   364      359.5/360.7  #724  embed only. Dialogs and menus drawn on `z-above-host`, and the
 //                           Modal filling a phone's screen, are 0.2 KiB of generated CSS and
 //                           class strings, on a graph main left 0.1 spare, as #568 and #435
 //                           were. Shipped 361.8/363.0 under Node 22.23.5: embed keeps 1.0 KiB
