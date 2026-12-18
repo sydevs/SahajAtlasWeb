@@ -1,11 +1,10 @@
 import { useLocation } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
-import { regionsQuery } from '@/config/api'
 import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
+import { useRegions } from '@/hooks/use-regions'
 import {
   addClassPath,
   baseStackEntry,
@@ -33,7 +32,7 @@ export function useAddClassLink(place?: { slug: string; path: string }): {
 } {
   const { t } = useTranslation()
   const { countryName } = useLocale()
-  const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
+  const { data: regions } = useRegions({ enabled: false })
   const node = place && regions?.find((region) => region.slug === place.slug)
   // The tree is read for a venue's parent; the name itself is the one rule's.
   const named =

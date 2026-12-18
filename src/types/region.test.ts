@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { RegionListItemSchema, RegionNodeSchema, RegionSchema } from './region'
+import { RegionListItemSchema, RegionNodeSchema, RegionRefSchema, RegionSchema } from './region'
 
 import { mockEventSlim, mockEventSlimList, mockEventSlimOnline } from '@/mocks/events'
 
@@ -57,6 +57,26 @@ const venue = {
   events: mockEventSlimList,
   onlineEvents: [],
 }
+
+describe('RegionRefSchema', () => {
+  // ⚠ A reference rides on whatever cache embedded it — the client record is keyed per API key
+  // alone — and a `webUrl` follows the request's own `?locale=` (sydevs/SahajCloud#1391). So the
+  // reference carries none, whatever a response sends, and a place's absolute URL comes off the
+  // locale-keyed tree (#694).
+  it('drops a webUrl a response sends anyway', () => {
+    const parsed = RegionRefSchema.parse({
+      id: 473,
+      slug: 'antwerpen',
+      name: 'Antwerpen',
+      level: 'city',
+      webPath: '/belgium/antwerpen',
+      webUrl: 'https://atlas.example/belgium/antwerpen',
+    })
+
+    expect(parsed.webPath).toBe('/belgium/antwerpen')
+    expect(parsed).not.toHaveProperty('webUrl')
+  })
+})
 
 describe('RegionNodeSchema', () => {
   it('parses a wholesale region node with its parent link + webPath', () => {

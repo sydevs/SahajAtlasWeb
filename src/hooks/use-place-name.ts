@@ -1,9 +1,8 @@
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 
 import { useLocale } from './use-locale'
+import { useRegions } from './use-regions'
 
-import { regionsQuery } from '@/config/api'
 import { slugPlaceName } from '@/lib/shape'
 
 /**
@@ -16,7 +15,7 @@ import { slugPlaceName } from '@/lib/shape'
  */
 export function usePlaceName(slug: string | null | undefined): string | undefined {
   const { countryName } = useLocale()
-  const { data: regions } = useQuery(regionsQuery())
+  const { data: regions } = useRegions()
 
   return useMemo(() => {
     if (!slug) return undefined

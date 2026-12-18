@@ -5,16 +5,17 @@ import type { Event } from '@/types'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useLivePreview } from '@payloadcms/live-preview-react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 
 import { SERVER_ORIGIN, jsonResponse, namesPreviewedDoc } from './populate'
 import { useLivePreviewRouteLock } from './route-lock'
 
 import { Spinner } from '@/components/atoms/Spinner'
-import { eventQuery, regionsQuery } from '@/config/api'
+import { eventQuery } from '@/config/api'
 import { shapeEventDoc } from '@/config/api/fetch'
 import { LIVE_PREVIEW_COLLECTION } from '@/config/live-preview/protocol'
 import { useLocale } from '@/hooks/use-locale'
+import { useRegions } from '@/hooks/use-regions'
 import {
   PREVIEW_EVENT_ID,
   PreviewEventSchema,
@@ -125,7 +126,7 @@ export function SubmissionLivePreview({ submissionId }: { submissionId: string }
   // `region` is the one relationship the message still carries as a bare id. The tree is
   // already cached on any session that rendered the atlas; this read is what makes a cold one
   // correct.
-  const { data: regions } = useQuery(regionsQuery())
+  const { data: regions } = useRegions()
 
   const event = useMemo(() => {
     if (!preview) return null

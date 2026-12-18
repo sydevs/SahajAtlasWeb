@@ -49,7 +49,7 @@ vi.mock('@/config/api', () => ({
   clientQuery: () => ({ queryKey: ['client'] }),
   eventQuery: () => ({ queryKey: ['event'] }),
   regionQuery: () => ({ queryKey: ['region'] }),
-  regionsQuery: () => ({ queryKey: ['regions'] }),
+  regionsQuery: (locale: string) => ({ queryKey: ['regions', locale] }),
   geojsonQuery: () => ({ queryKey: ['geojson'] }),
   searchedRegionRoute: () => undefined,
 }))
