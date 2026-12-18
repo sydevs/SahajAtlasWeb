@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { Region } from '@/types'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
@@ -10,7 +11,7 @@ import livePreview, { LIVE_PREVIEW_INACTIVE } from '@/config/live-preview/protoc
 import { mockParentRegion } from '@/mocks/regions'
 
 // Emptied, so the page also renders its empty state, which must not draw a second field.
-const region = { ...mockParentRegion, subregions: [], events: [], onlineEvents: [] }
+const region: Region = { ...mockParentRegion, subregions: [], events: [], onlineEvents: [] }
 let shown: typeof region = region
 let framed: typeof region | undefined
 const frameRegion = vi.fn()
