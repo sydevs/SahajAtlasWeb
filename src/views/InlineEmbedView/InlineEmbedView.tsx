@@ -136,9 +136,8 @@ export function PlaceHeading() {
 
 // ===== THE DIALOG IT OPENS ===== //
 
-// ⚠ **The dialog stacks in the HOST's stacking context**, so it takes the overlays' layer above
-// the host's chrome (`z-above-host`, `globals.css`). It starts below the host's header rather than
-// over it, which is what keeps that header in view.
+// ⚠ **The dialog stacks in the HOST's stacking context** (`z-above-host`, `globals.css`). It starts
+// below the host's header rather than over it, which is what keeps that header in view.
 // `contain: layout` makes the dialog the containing block for the interface's fixed layer.
 // ⚠ Clip, never hidden — `components/AGENTS.md` carries why (#326).
 const contentClass =

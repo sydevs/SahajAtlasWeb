@@ -272,9 +272,8 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   flips, which the embed's `auto` theme reads by too, so the two cannot drift.
 - **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
   z-index inside it paints over the host's sticky header. Keep in-flow z-indexes to the few levels
-  they need; overlays portal to the theme root, outside that box, and take `z-above-host`
-  (`globals.css`), which outranks a host's header and cookie notice. One value for every overlay,
-  so a menu opened inside a dialog stacks above it by document order.
+  they need; dialogs and menus portal to the theme root, outside that box, and take `z-above-host`
+  (`globals.css`).
 - **`filters=panel` puts every filter question open on the inline map's right**
   (`FilterSidePanel`), mounted only once the toolbar's row has gone, so its live counts are never
   taken off screen. It adds its width to the camera's right padding so Mapbox's own corners stay
@@ -314,8 +313,8 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
 the element the containing block for every fixed descendant, so the canvas and the
 drawers are identical to the map-first page — containment is NOT a
 `fixed`-to-`absolute` swap. It also makes the frame a **stacking context**, which
-answers "what is our z-index relative to the host's": the widget's `z-30`…`z-50` stop
-competing with the host's CSS. `lib/overlay.ts` holds the one reference
+answers "what is our z-index relative to the host's": nothing inside the frame competes with
+the host's CSS, `z-above-host` included. `lib/overlay.ts` holds the one reference
 (`setFrame` / `frameElement`) — there is only ever one.
 
 ⚠ **For layout, that one property does all of it. WebKit's compositor needs a second one,
