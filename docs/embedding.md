@@ -1566,12 +1566,12 @@ address. Nothing else from the building search is kept, sent to us, or stored in
 
 Three things a visitor can send us on purpose, all on submit and never in the background: a **class
 registration** (their name, email and any organiser questions), a **report about an issue** (their
-message, and the page they were on with its query string and fragment stripped), and a **new class
-or a correction to one** (the class's details, which a manager may publish, plus the sender's
-email, their note and the page, stripped the same way). A class submission waits for a manager to
-accept or decline it, and is deleted 30 days after it was sent once they have; one the spam filter
-refused is deleted after 90 days. All three go over HTTPS to SahajCloud. None is stored in the
-browser.
+message), and a **new class or a correction to one** (the class's details, which a manager may
+publish, plus the sender's email and their note). A report and a class submission also carry the
+page the visitor was on, with its query string and fragment stripped, the atlas view and its
+language, and the browser's user agent. A class submission is kept until a manager accepts or
+declines it, and deleted once it is decided and 30 days old; one the spam filter refused is deleted
+after 90 days. All three go over HTTPS to SahajCloud. None is stored in the browser.
 
 One thing the widget itself sends in the background, about your page rather than your visitor:
 the **embed report** described under [what the loader reports back](#what-the-loader-reports-back)

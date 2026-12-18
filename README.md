@@ -112,9 +112,11 @@ Three things a visitor can send us on purpose, only on submit: a **class
 registration** (name, email, organiser questions), a **report about an
 issue** (a message, and the visitor's page with its query string and
 fragment stripped), and a **new class or a correction** (the class's
-details, the sender's email, a note and the page; deleted 30 days after it
-was sent, once a manager has decided it). All three go over HTTPS to
-SahajCloud. None is stored in the browser.
+details, the sender's email, a note and the page). All three go over HTTPS
+to SahajCloud. None is stored in the browser.
+[`docs/embedding.md`](docs/embedding.md#privacy-storage-and-third-party-requests)
+lists everything each one carries, and how long a class submission is
+kept.
 
 ## Stack
 
