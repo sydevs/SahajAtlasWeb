@@ -432,18 +432,11 @@ export function InlineColumns({
   const headingHeight = useElementHeight(hasMap && sideBySide ? headingRow : null)
   // The route decides, not the field, so the view's loading chrome lays out as the view will.
   const searchFirst = hasSearchChrome(topEntry)
-  // One column only, on a list: "Show map" while the map strip has scrolled out of view above it
-  // and until the list's foot comes on screen (`useMapScrolledAway`). The grid stands for the
-  // list: the column it sits in has no box of its own under `searchFirst`.
+  // One column only, on a list: "Show map" while the map strip has scrolled out of view above the
+  // list and until the list's foot comes on screen (`useMapScrolledAway`).
   const [mapBox, setMapBox] = useState<HTMLDivElement | null>(null)
   const [columnEnd, setColumnEnd] = useState<HTMLDivElement | null>(null)
-  const mapAway = useMapScrolledAway(
-    mapBox,
-    grid,
-    columnEnd,
-    top,
-    hasMap && filtering && !sideBySide,
-  )
+  const mapAway = useMapScrolledAway(mapBox, columnEnd, top, hasMap && filtering && !sideBySide)
   const expandMap = useExpandMap()
   // The toolbar's row is laid out: a view it filters, and no side panel wide enough to take its
   // place (`@min-sy-panel:hidden` below). Where it is not, a view's Calendar or List stays in its
