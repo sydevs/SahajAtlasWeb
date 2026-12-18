@@ -50,8 +50,8 @@ import { annotate, report } from './_ci-output.mjs'
 //   364      359.5/360.7  #718  embed only. A mobile app's map reports through `announceEmbed`
 //                           itself, with `app` set, rather than a sender only the standalone
 //                           entry loads: one call site and one send path, chosen over 0.03 KiB
-//                           (owner decision, 2026-12-18). Shipped 361.8/363.0 under Node 22.23.5,
-//                           so embed keeps 1.0 KiB spare
+//                           (owner decision, 2026-12-18). Shipped 361.9/363.1 under Node 22.23.5,
+//                           so embed keeps 0.9 KiB spare
 //   363      358.8/359.3  #682  the runtime half of the routine dependency batch — @sentry/browser
 //                           11.15.0 to 11.27.0, mapbox-gl, react-router and the @turf/* set among
 //                           some thirty packages, plus colord's lab plugin registered where it is
