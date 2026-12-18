@@ -548,22 +548,17 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
     children.map((child) => child.id),
   )
 
-  // Any child with 1 or more located events renders a card.
-  // Its badge shows the located count.
-  // An online-only or empty child gets no card. Its online events still roll up below.
+  // A child with a located event renders a card, its count every class its own page lists, online
+  // ones included. An online-only or empty child gets no card: its online events still roll up below.
   const subregions: RegionListItem[] = []
 
   for (const child of children) {
     const located = byChild.get(child.id) ?? []
-    // Only a child holding one located class can hold one class in all, so only then are the
-    // online classes under it looked for.
-    const under =
-      located.length === 1
-        ? [...located, ...online.filter((event) => event.ancestorIds.includes(child.id))]
-        : located
 
-    if (located.length > 0)
-      subregions.push(toListItem(child, located.length, singleEventPath(under, child)))
+    if (located.length === 0) continue
+    const under = [...located, ...online.filter((event) => event.ancestorIds.includes(child.id))]
+
+    subregions.push(toListItem(child, under.length, singleEventPath(under, child)))
   }
   subregions.sort(byEventCountDesc)
 
