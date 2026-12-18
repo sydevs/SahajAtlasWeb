@@ -1179,6 +1179,24 @@ no-referrer`.
 
 ### Fixed
 
+- **A place's number on a country or state page counts its online classes.** ([#719]) A city's row
+  counted only its in-person classes, while the city's own page also lists its online ones, so
+  Rome's row read 7 and opened on 10 classes. The row now counts every class the place's page
+  lists, as a country's row on the home list already did. A place whose classes are all online
+  still gets no row of its own; its classes stay under the page's "Online classes" row.
+
+- **The Directions, Contact and Add to calendar menus stay open when tapped on an iPhone.** ([#712])
+  In Safari on iOS 27, tapping one opened its menu and closed it again at once, on a page that wraps
+  the atlas in an element the browser can focus, as Wix does (`<main tabindex="-1">`). Nothing to
+  change on your side.
+
+- **Those menus now open at all on an iPhone, whatever your page listens for.** ([#712]) Safari on
+  iOS sends a touch's pointer events into the widget only where the page already listens for one,
+  so on a page with no touch or pointer handler of its own — wemeditate.com and sahajayoga.nl both
+  qualified — tapping Directions did nothing. The widget now adds that one listener itself, and
+  removes it with the element; see [what the widget does to your
+  page](docs/embedding.md#what-the-widget-does-to-your-page). Nothing to change on your side.
+
 - **Picking a library or a hall by name now fills in its street.** ([#702]) In the add-a-class and
   correction panel, picking a building Mapbox files under its own name rather than its street —
   "Balham Library", the field's own example, and many libraries and halls like it — said "We
@@ -2139,3 +2157,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#705]: https://github.com/sydevs/SahajAtlasWeb/pull/705
 [#706]: https://github.com/sydevs/SahajAtlasWeb/pull/706
 [#707]: https://github.com/sydevs/SahajAtlasWeb/pull/707
+[#712]: https://github.com/sydevs/SahajAtlasWeb/pull/712
+[#719]: https://github.com/sydevs/SahajAtlasWeb/pull/719

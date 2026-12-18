@@ -483,8 +483,8 @@ describe('getRegion (region-tree derivation)', () => {
     },
   })
 
-  // Belgium (id 28) with three city children: Antwerpen (473) cards on 2 located events, Brussels
-  // (470) on 1; Ghent (475) has an online event only, so it gets no card.
+  // Belgium (id 28) with three city children: Antwerpen (473) holds 2 located events and 1 online,
+  // Brussels (470) 1 located; Ghent (475) has an online event only, so it gets no card.
   // The wholesale regions read returns the whole tree with each node's parent link, and ancestry is
   // walked from those links, not from the feed.
   const tree = [
@@ -606,7 +606,7 @@ describe('getRegion (region-tree derivation)', () => {
     expect(belgium?.webUrl).toBe('https://atlas.example/de/belgium')
   })
 
-  it('cards every child with a located event and rolls up online', async () => {
+  it('cards every child with a located event, counting its online ones, and rolls up online', async () => {
     mockBackend()
 
     const region = await api.getRegion('belgium', LOCALE)
@@ -621,10 +621,10 @@ describe('getRegion (region-tree derivation)', () => {
     // `eventCount` stays total, online events included, so an online-only subtree still renders.
     expect(region.eventCount).toBe(5)
 
-    // Antwerpen, 2 located events, and Brussels, 1 located event, each card with a located-only badge.
-    // The busiest region cards first. Ghent, online-only, gets no card.
+    // Each card counts every class its own page lists, online ones included: Antwerpen's 2 located
+    // and 1 online, Brussels' 1. The busiest region cards first. Ghent, online-only, gets no card.
     expect(region.subregions.map((child) => [child.slug, child.eventCount])).toEqual([
-      ['antwerpen', 2],
+      ['antwerpen', 3],
       ['brussels', 1],
     ])
     expect(region.subregions[0].path).toBe('/belgium/antwerpen')
@@ -638,6 +638,22 @@ describe('getRegion (region-tree derivation)', () => {
     // Both online events, from Ghent and Antwerpen, roll up, ordered by soonest next occurrence.
     expect(region.onlineEvents.map((event) => event.id)).toEqual([5, 4])
     expect(region.onlineEvents.every((event) => event.eventType === 'online')).toBe(true)
+  })
+
+  // One in-person class beside an online one is two to choose from: the row counts both and opens
+  // the place's list, not the in-person class.
+  it('counts an online class beside a place’s one in-person class', async () => {
+    mockBackend([
+      ...countryFeed,
+      feature({ id: 6, regionId: 470, slug: 'brussels', eventType: 'online' }),
+    ])
+
+    const brussels = (await api.getRegion('belgium', LOCALE)).subregions.find(
+      (child) => child.slug === 'brussels',
+    )
+
+    expect(brussels?.eventCount).toBe(2)
+    expect(brussels?.singleEventPath).toBeUndefined()
   })
 
   // A place holding one class and nothing else opens that class, so its page carries the class's
