@@ -26,9 +26,13 @@ const alert = tv({
     // Top-align a two-line alert. Centre a single line of text vertically.
     align: { start: { base: 'items-start' }, center: { base: 'items-center' } },
     // `sm` is a slimmer banner (tighter padding + gap) for compact inline prompts. Its X keeps its
-    // drawn 32px on a touch screen too (Button's `touch-target` still taps at 44px) and overhangs
-    // the padding, so a one-line banner is as tall as its text.
-    size: { md: '', sm: { base: 'gap-2 p-2', close: '-my-1 pointer-coarse:size-8' } },
+    // drawn 32px and overhangs the padding, so a one-line banner is as tall as its text — on a fine
+    // pointer. A `touch-target` area reaching past the banner's top edge is covered by whatever
+    // sits above it (the location line's sticky band, z-2), so on touch the row keeps that 32px.
+    size: {
+      md: '',
+      sm: { base: 'gap-2 p-2', close: '-my-1 pointer-coarse:my-0 pointer-coarse:size-8' },
+    },
     /**
      * Where the content sits, which also picks the layout: `left` is the banner row,
      * `center` stacks. `left` emits `text-start` rather than nothing, so an alert inside a
