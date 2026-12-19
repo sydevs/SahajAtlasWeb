@@ -12,7 +12,13 @@ import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { type MapPoint, useSheetCover, useViewState } from '@/config/store'
 import { APPROXIMATE_RADIUS_KM } from '@/components/organisms/Mapbox/layers'
 import { approxBounds } from '@/lib/geo'
-import { MIN_MAP_STRIP_PX, SHEET_OPEN_PX, WidgetWidthContext, useIsWide } from '@/config/responsive'
+import {
+  SHEET_OPEN_PX,
+  WidgetWidthContext,
+  sheetBoxHeight,
+  sheetCap,
+  useIsWide,
+} from '@/config/responsive'
 import { eventFrameZoom, hasMapPoint, worldViewCamera } from '@/lib/camera'
 import { hasApproximatePlace, isOnline } from '@/lib/shape'
 import { frameElement } from '@/lib/overlay'
@@ -112,8 +118,7 @@ export function MapboxControllerProvider({
   useEffect(() => {
     if (inline) return
 
-    const boxHeight = frameElement()?.clientHeight ?? window.innerHeight
-    const sheet = Math.max(0, Math.min(sheetCover ?? SHEET_OPEN_PX, boxHeight - MIN_MAP_STRIP_PX))
+    const sheet = Math.min(sheetCover ?? SHEET_OPEN_PX, sheetCap(sheetBoxHeight(frameElement())))
 
     setPadding({
       left: MAP_MARGIN + (isWide ? DRAWER_W_PX : 0),

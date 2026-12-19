@@ -121,15 +121,14 @@ describe('the container-vs-viewport decision table', () => {
  * reads were invisible to a `window.`-anchored scan. A CLOSED list, for the same reason the hooks.
  */
 const RAW_VIEWPORT_READERS: Record<string, string> = {
-  // The height of the box the sheet covers, when no frame owns it, to cap the camera padding.
   // The width of the box a control's label opens in, when no frame owns it, to pick its side.
   'components/atoms/HoverLabel/HoverLabel.tsx': 'grows a label rightward when the left has no room',
-  // The height of the window a frameless phone sheet sits in, shared by the sheet and the boot panel.
-  'config/responsive.ts': "caps the sheet's stops by the window (`useSheetBoxHeight`)",
+  // The height of the window a frameless phone sheet sits in, shared by the sheet, the boot panel
+  // and the camera that pads around it.
+  'config/responsive.ts': "caps the sheet's stops by the window (`sheetBoxHeight`)",
   // A translations preview only, which is always the whole page.
   'config/live-preview/translation-preview.ts':
     'scrolls an outlined key into view when it is off screen',
-  'hooks/use-map-controller-mapbox.tsx': 'caps camera padding for a short viewport',
   'views/InlineEmbedView/host-page.ts':
     "finds the host's header across the top of the window, and measures a frame's own height",
   // The screen the page scrolls past, against the list left under the map.
