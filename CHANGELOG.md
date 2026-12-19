@@ -61,6 +61,12 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The phone layout is more compact.** The map strip above an inline list is shorter on a small
+  phone, a little over a quarter of the screen's height instead of a third, between 160px and
+  320px. The floating "Show map" button over the expanded map's list shows only when the list is
+  raised all the way. The "Classes near" suggestion under the search box is no taller than its one
+  line of text. No parameter, origin or CSP change.
+
 - **A place's row in a list shows its subtitle again.** ([#721]) A line under the name gives the
   place's other name or the towns it covers, as SahajCloud records it: Ontario lists "Peel Region"
   over "Mississauga, Brampton". A place with no subtitle shows just its name, as before. No
