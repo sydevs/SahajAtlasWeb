@@ -378,6 +378,8 @@ senderEmail }` plus `name`, `locale` and the question answers as pairs. The
   - Declare its request type, `EmbedReportBody`, here rather than in the loader. A
     payload is the observation joined to the thing it describes, and that join
     belongs at the transport, not scattered across two overlapping domain types.
+  - ⚠ An app's map (SahajCloud#1435) reports through this too: locally, SahajCloud's
+    `SAHAJATLAS_URL` must name this dev server, or the app's key is refused.
 
 ⚠ In all three mutations, run the response's `.parse()` **outside** the request's
 `try`. A parse failure caught inside the `try` reaches `asRefusal`, which re-casts

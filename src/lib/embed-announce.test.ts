@@ -438,3 +438,62 @@ describe('announceEmbed', () => {
     expect(sdk.request).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('announceEmbed for a mobile app', () => {
+  // As the standalone entry hands its router to `App`.
+  const announceApp = (channel = false) =>
+    announceEmbed({
+      routing: 'path',
+      prefix: '',
+      observed: null,
+      locale: 'fr',
+      app: { channel },
+    })
+
+  beforeEach(() => {
+    stubLocation('https://sahajatlas.com/gb/london')
+    sdk.request.mockResolvedValue(jsonResponse({ ok: true }))
+  })
+
+  it.each([true, false])('reports our own page, with the channel as %s', async (channel) => {
+    const attributes = stubDocument()
+
+    await announceApp(channel)
+
+    expect(sdk.request).toHaveBeenCalledOnce()
+    const { json } = sdk.request.mock.calls[0][0]
+
+    expect(json).toMatchObject({
+      origin: 'https://sahajatlas.com',
+      pathname: '/',
+      mode: 'inline',
+      topLevel: true,
+      routing: 'path',
+      channel,
+    })
+    expect(json).not.toHaveProperty('locale')
+    // Nothing verifies an app's page, so it attests nothing either.
+    expect(attributes.size).toBe(0)
+  })
+
+  // Anybody can frame `sahajatlas.com/?key=<an app key>`, and `main.tsx` ships a framed standalone
+  // page itself, so the report may not assert the top-level document it usually sits in.
+  it('reports a framed page as a framed one', async () => {
+    const location = new URL('https://sahajatlas.com/gb/london')
+
+    vi.stubGlobal('window', { location, self: {}, top: {} })
+
+    await announceApp()
+
+    expect(sdk.request.mock.calls[0][0].json).toMatchObject({ mode: 'iframe', topLevel: false })
+  })
+
+  it('turns a refused report into a console warning, never a rejection', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    sdk.request.mockRejectedValue(new FakeSDKError([{ message: 'Not allowed.' }], 403))
+
+    await expect(announceApp()).resolves.toBeUndefined()
+    expect(warn).toHaveBeenCalledOnce()
+  })
+})

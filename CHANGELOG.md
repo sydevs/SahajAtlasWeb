@@ -953,6 +953,11 @@ no-referrer`.
   Download) as another. With the channel, the panel also expects an Android app to shrink the WebView
   for the keyboard, and no longer moves itself off the top of the screen when it does. Nothing changes on a website.
   See [In a mobile app](docs/embedding.md#in-a-mobile-app).
+- **An app's map reports that it was opened.** ([#718]) With a key created for a mobile app, the page sends
+  `POST /api/clients/report` once per load, as a website's embed does, and adds whether the
+  `SahajAtlasHost` channel is there, so the Atlas admin can show that the app's map works. Websites
+  send nothing new. See
+  [What the page reports back](docs/embedding.md#what-the-page-reports-back).
 - **`base`, the path of the page a `routing=path` embed is on.** ([#666]) `routing=path&base=/classes`
   makes `/classes/gb/london` the route `/gb/london`. Each page names its own, so a page under a
   language folder (`base=/fr/classes`), a staging copy, or a second page works with no change to
@@ -2168,6 +2173,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#706]: https://github.com/sydevs/SahajAtlasWeb/pull/706
 [#707]: https://github.com/sydevs/SahajAtlasWeb/pull/707
 [#712]: https://github.com/sydevs/SahajAtlasWeb/pull/712
+[#718]: https://github.com/sydevs/SahajAtlasWeb/pull/718
 [#719]: https://github.com/sydevs/SahajAtlasWeb/pull/719
 [#721]: https://github.com/sydevs/SahajAtlasWeb/pull/721
 [#724]: https://github.com/sydevs/SahajAtlasWeb/pull/724

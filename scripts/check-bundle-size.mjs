@@ -47,6 +47,11 @@ import { annotate, report } from './_ci-output.mjs'
 // Every step to today's three figures, newest first, as standalone/embed and as
 // loader. `git log -p` on this constant holds each one in full, dated.
 //
+//   364      359.7/361.0  #718  embed only. A mobile app's map reports through `announceEmbed`
+//                           itself, with `app` set, rather than a sender only the standalone
+//                           entry loads: one call site and one send path, chosen over 0.03 KiB
+//                           (owner decision, 2026-12-18). Shipped 362.0/363.3 under Node 22.23.5,
+//                           on the 364 #724 had just taken to 0.1 spare, so embed keeps 0.7
 //   364      359.5/360.7  #724  embed only. Dialogs and menus drawn on `z-above-host`, and the
 //                           Modal filling a phone's screen, are 0.2 KiB of generated CSS and
 //                           class strings, on a graph main left 0.1 spare, as #568 and #435

@@ -14,6 +14,7 @@ import type { RoutingMode } from '@/loader/config'
 import type { EmbedFingerprint } from '@/loader/detect'
 
 import { currentMount } from './mount'
+import { framed } from './overlay'
 import { homeRouteFor } from './shape/routing'
 import { clearReadiness, publishReadiness } from './readiness'
 import { errorMessage, reportIntegrationWarning } from './report'
@@ -119,34 +120,59 @@ export async function announceEmbed(args: {
   locale: string
   /** The script's `home` (or its `atlas` alias), as the loader read it. */
   home?: string
+  /**
+   * Set on our own page when the key is a mobile app's (sydevs/SahajCloud#1435), with whether the
+   * app's `SahajAtlasHost` channel is there. No loader observed that page, so it files this alone.
+   */
+  app?: { channel: boolean }
 }): Promise<void> {
-  const { routing, observed, prefix, locale } = args
-
-  // No loader means nothing was probed: the standalone dev entry and every Ladle story mount the
-  // widget directly. A marker asserting an embed nobody measured is exactly the theatre it exists
-  // to prevent, so those surfaces publish none — and have nothing to report either.
-  if (!observed) return
+  const { routing, prefix, observed, locale, app } = args
+  const identity = pageIdentity(args)
 
   // Published on EVERY mount, unlike the report below. It is one idempotent `setAttribute`, and an
   // element that was re-added after a teardown — or after an error boundary cleared the marker and
   // then recovered — is a working embed again and has to say so, or a verification that would have
   // passed reports a page with no attestation on it.
-  const identity = pageIdentity(args)
+  if (observed)
+    publishReadiness({
+      routing,
+      topLevel: observed.topLevel,
+      urlWritable: observed.urlWritable,
+      locale,
+      ...identity,
+    })
 
-  publishReadiness({
-    routing,
-    topLevel: observed.topLevel,
-    urlWritable: observed.urlWritable,
-    locale,
-    ...identity,
-  })
+  // Measured, not asserted: any page can frame `sahajatlas.com/?key=<an app key>`, and `main.tsx`
+  // branches its own render on the same answer. The other two signals stay asserted — their probes
+  // are the loader's, across a seam no value crosses, and `path` routing never reads the second.
+  const appTopLevel = !!app && !framed()
+  const appMode: EmbedFingerprint['mode'] = appTopLevel ? 'inline' : 'iframe'
 
-  if (reported) return
+  // The flattening IS the wire shape, named by `EmbedReportBody` rather than left to be whatever a
+  // domain type happens to hold — see that type for what the implicit version cost. With no loader
+  // nothing was probed: the standalone dev entry and every Ladle story mount the widget directly,
+  // and an app's map is the one surface that reports without one — about our own page.
+  const body = observed
+    ? { ...observed, locale, ...identity }
+    : app && {
+        routing,
+        mode: appMode,
+        topLevel: appTopLevel,
+        urlWritable: true,
+        paramPersisted: true,
+        // Never a canonical page: SahajCloud makes no app's map the official site for a class.
+        canonicalViable: false,
+        channel: app.channel,
+      }
 
-  // **Read here, not carried**: the probes are the loader's and cannot be redone, but the URL can be
-  // read now, and now is when it is true. `undefined` means this page has no mount the endpoint
-  // would store — a `blob:` document, an over-long path — which costs the report and NOT the marker
-  // above, since a widget on an unreportable URL is still a widget that booted.
+  // A marker asserting an embed nobody measured is exactly the theatre it exists to prevent, so a
+  // surface with nothing to report publishes none either, and the flag is spent once per page.
+  if (!body || reported) return
+
+  // **Read here, not carried**: the probes are the loader's and cannot be redone, but the URL can
+  // be read now, and now is when it is true. `undefined` is a page with no mount the endpoint would
+  // store — a `blob:` document, an over-long path — which costs the report and NOT the marker,
+  // since a widget on an unreportable URL is still a widget that booted.
   const mount = currentMount(routing === 'path' ? prefix : undefined)
 
   if (!mount) return
@@ -166,14 +192,11 @@ export async function announceEmbed(args: {
     if (send.signal.aborted) return
 
     waiting = null
-    // The flattening IS the wire shape, named by `EmbedReportBody` rather than left to be whatever
-    // a domain type happens to hold — see that type for what the implicit version cost.
-    await api.reportEmbed({ ...observed, ...mount, locale, ...identity })
+    await api.reportEmbed({ ...body, ...mount })
   } catch (error) {
     reportIntegrationWarning(
       `could not record this embed with SahajCloud — ${errorMessage(error) ?? 'the request failed'}` +
-        ` (mount: ${mount.origin}${mount.pathname}). The widget itself is unaffected; this` +
-        ' record only feeds the canonical-URL picker in the Atlas admin.',
+        ` (mount: ${mount.origin}${mount.pathname}). The widget itself is unaffected.`,
     )
   }
 }
