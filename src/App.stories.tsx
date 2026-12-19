@@ -66,7 +66,7 @@ export const Default: Story<{
 
   // What the loader would read off `filters=` and `intro=` on the script URL. Boot state, so the
   // App remounts.
-  embed.config = { ...embed.config, filters, intro }
+  embed.config = { ...embed.config, filters, intro: intro ? 'true' : undefined }
 
   return (
     <HostPage background={background}>

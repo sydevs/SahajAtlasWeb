@@ -17,7 +17,7 @@ import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
 import { eventQuery, regionsQuery } from '@/config/api'
-import embed from '@/config/embed'
+import embed, { introShown } from '@/config/embed'
 import { useWidgetMode } from '@/config/mode'
 import { useHasRealPointer } from '@/config/responsive'
 import { useReportModal } from '@/config/store'
@@ -138,7 +138,7 @@ export function PlaceHeading() {
 function IntroLine() {
   const { t } = useLocale()
 
-  return <p className="mt-1 text-base text-gray-11">{t('countries.intro')}</p>
+  return <p className="mt-1 px-gutter text-base text-gray-11">{t('countries.intro')}</p>
 }
 
 // ===== THE DIALOG IT OPENS ===== //
@@ -495,6 +495,7 @@ export function InlineColumns({
       >
         <div ref={setAbove} className="px-gutter empty:hidden" />
         {heading}
+        {introShown(embed.config.intro) && <IntroLine />}
       </div>
       {hasMap && (
         <div className="px-gutter @min-sy-cols:col-start-2 @min-sy-cols:row-start-2 @min-sy-cols:ps-0">
@@ -774,7 +775,6 @@ function InlineLayout() {
                     // `tabIndex={-1}`: the expanded map's fallback focus target on close.
                     <div ref={heading} className="px-gutter outline-none" tabIndex={-1}>
                       <PlaceHeading />
-                      {embed.config.intro && <IntroLine />}
                     </div>
                   }
                   // The expanded dialog runs its own map, and two maps would fight over the one
