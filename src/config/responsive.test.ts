@@ -5,6 +5,7 @@ import {
   SHEET_OPEN_PX,
   SHEET_PEEK_PX,
   mediaMatches,
+  sheetBoxHeight,
   sheetCap,
   watchMedia,
   WIDE_MIN_PX,
@@ -208,5 +209,23 @@ describe('sheetCap', () => {
 
   it('never caps under the peek', () => {
     expect(sheetCap(200)).toBe(SHEET_PEEK_PX)
+  })
+})
+
+// vaul snaps against `getBoundingClientRect().height`, and the sheet's own top is read from a rect
+// too (`DrawerStack`), so a box read any other way can put a capped stop inside `sheetTall`'s bound
+// and bring "Show map" back to the middle stop — the case this cap exists to remove.
+describe('sheetBoxHeight', () => {
+  // `clientHeight` is the padding box, ROUNDED, which is how the box used to be read.
+  const frameOf = (rect: number, clientHeight = Math.round(rect)) =>
+    ({ clientHeight, getBoundingClientRect: () => ({ height: rect }) }) as HTMLElement
+
+  it('reads the frame by its rect, not by its padding box', () => {
+    expect(sheetBoxHeight(frameOf(820, 844))).toBe(820)
+  })
+
+  // A fractional box: a host `transform: scale()`, or a browser's own device-pixel rounding.
+  it.each([843.6, 844.4, 496.5])('leaves the map strip clear of a %ipx box', (rect) => {
+    expect(rect - sheetCap(sheetBoxHeight(frameOf(rect)))).toBeGreaterThanOrEqual(MIN_MAP_STRIP_PX)
   })
 })

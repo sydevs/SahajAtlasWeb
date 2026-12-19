@@ -133,19 +133,28 @@ export const MIN_MAP_STRIP_PX = 160
 export const sheetCap = (boxHeight: number): number =>
   Math.max(SHEET_PEEK_PX, boxHeight - MIN_MAP_STRIP_PX)
 
-const clientHeightOf = (element: HTMLElement) => element.clientHeight
-
 /**
- * The height of the box the phone sheet is measured against, as vaul measures it: its frame, or
- * the window where it has none. `null` until the frame is laid out.
+ * The height of the box the phone sheet is measured against, as vaul measures it: the frame's own
+ * rect, or the window where it has none. Read by the camera too, so its padding and the sheet's
+ * stops cannot disagree about the box.
+ *
+ * ⚠ The rect, not `clientHeight`, which drops the border, rounds, and misses a host
+ * `transform: scale()`. FLOORED, so a capped stop always leaves `MIN_MAP_STRIP_PX` above it: half
+ * a pixel the other way flips `sheetTall` (`DrawerStack.tsx`) on at the middle stop.
  */
+export const sheetBoxHeight = (frame: HTMLElement | null): number =>
+  frame ? Math.floor(frame.getBoundingClientRect().height) : (globalThis.window?.innerHeight ?? 0)
+
+const boxHeightOf = (element: HTMLElement) => sheetBoxHeight(element)
+
+/** `sheetBoxHeight`, kept current: `null` until the frame, or the window, is laid out. */
 export function useSheetBoxHeight(frame: HTMLElement | null): number | null {
-  const framed = useMeasured(frame, clientHeightOf, 0)
-  const [windowHeight, setWindowHeight] = useState(() => globalThis.window?.innerHeight ?? 0)
+  const framed = useMeasured(frame, boxHeightOf, 0)
+  const [windowHeight, setWindowHeight] = useState(() => sheetBoxHeight(null))
 
   useEffect(() => {
     if (frame) return
-    const read = () => setWindowHeight(window.innerHeight)
+    const read = () => setWindowHeight(sheetBoxHeight(null))
 
     read()
     window.addEventListener('resize', read)
