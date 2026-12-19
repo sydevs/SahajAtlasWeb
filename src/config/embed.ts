@@ -25,6 +25,7 @@ export const DEFAULT_EMBED_CONFIG: LoaderConfig = {
   alias: false,
   routeFromPage: false,
   filters: 'buttons',
+  intro: false,
 }
 
 type EmbedBoot = {

@@ -14,7 +14,7 @@ const at = (query: string, pageSearch = '') =>
 describe('parseConfig', () => {
   it('reads every documented parameter off the script URL', () => {
     const config = at(
-      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&base=/fr/map&home=/gb/london&filters=panel',
+      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&base=/fr/map&home=/gb/london&filters=panel&intro=true',
     )
 
     expect(config).toEqual({
@@ -28,6 +28,7 @@ describe('parseConfig', () => {
       alias: false,
       routeFromPage: false,
       filters: 'panel',
+      intro: true,
     })
   })
 
@@ -39,6 +40,7 @@ describe('parseConfig', () => {
       routing: 'query',
       routeFromPage: false,
       filters: 'buttons',
+      intro: false,
     })
     expect(config.locale).toBeUndefined()
     expect(config.theme).toBeUndefined()
@@ -78,6 +80,7 @@ describe('parseConfig', () => {
       alias: false,
       routeFromPage: false,
       filters: 'buttons',
+      intro: false,
     })
   })
 
@@ -90,6 +93,18 @@ describe('parseConfig', () => {
     'keeps the filter buttons for filters=%s',
     (value) => {
       expect(at(`?filters=${value}`).filters).toBe('buttons')
+    },
+  )
+
+  it.each(['true', '1'])('shows the intro line for intro=%s', (value) => {
+    expect(at(`?intro=${value}`).intro).toBe(true)
+  })
+
+  // Off unless asked for, so a misspelt value leaves a host's page as it was.
+  it.each(['', 'false', '0', 'yes', 'on', 'TRUE'])(
+    'leaves the intro line off for intro=%s',
+    (value) => {
+      expect(at(`?intro=${value}`).intro).toBe(false)
     },
   )
 

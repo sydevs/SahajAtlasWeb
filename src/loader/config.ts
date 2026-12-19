@@ -69,6 +69,11 @@ export type LoaderConfig = {
    * whose visitors know a filter sidebar can ask for one on the page that shows them.
    */
   filters: FilterLayout
+  /**
+   * `intro=true`: a line under the page heading saying how to use the atlas. Off unless asked
+   * for, the reverse of `map`: a host that never wrote it already has its own words above it.
+   */
+  intro: boolean
 }
 
 /**
@@ -86,6 +91,9 @@ const enabled = (value: string | null): boolean => value !== 'false' && value !=
  * tree has loaded. The host owns the page, so the host says it, as `base` (sydevs/SahajAtlasWeb#667).
  */
 const routingMode = (value: string | null): RoutingMode => (value === 'path' ? 'path' : 'query')
+
+/** The reverse of `enabled`, for a setting that is off unless a host writes `true` or `1`. */
+const asked = (value: string | null): boolean => value === 'true' || value === '1'
 
 /** A panel only when asked for by name, like `routing=path`; anything else keeps the buttons. */
 const filterLayout = (value: string | null): FilterLayout => (value === 'panel' ? value : 'buttons')
@@ -163,5 +171,6 @@ export function parseConfig(
     alias: !!alias,
     routeFromPage: fromPage,
     filters: filterLayout(params.get('filters')),
+    intro: asked(params.get('intro')),
   }
 }

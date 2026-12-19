@@ -134,6 +134,13 @@ export function PlaceHeading() {
   return <Heading className="min-w-0 text-2xl font-semibold">{title}</Heading>
 }
 
+/** The script's `intro=true`: how to use the atlas, as the page heading's subtitle. */
+function IntroLine() {
+  const { t } = useLocale()
+
+  return <p className="mt-1 text-base text-gray-11">{t('countries.intro')}</p>
+}
+
 // ===== THE DIALOG IT OPENS ===== //
 
 // ⚠ **The dialog stacks in the HOST's stacking context** (`z-above-host`, `globals.css`). It starts
@@ -767,6 +774,7 @@ function InlineLayout() {
                     // `tabIndex={-1}`: the expanded map's fallback focus target on close.
                     <div ref={heading} className="px-gutter outline-none" tabIndex={-1}>
                       <PlaceHeading />
+                      {embed.config.intro && <IntroLine />}
                     </div>
                   }
                   // The expanded dialog runs its own map, and two maps would fight over the one

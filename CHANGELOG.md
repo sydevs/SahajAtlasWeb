@@ -934,6 +934,11 @@ no-referrer`.
 
 ### Added
 
+- **`intro=true` shows a line saying how to use the atlas, under its page heading.** "Search by
+  location or use filters to find a meditation centre near you.", in the atlas's language, on
+  every view of an inline embed. Off unless you ask for it, so an embed that has its own words
+  above the widget is unchanged. Only `true` and `1` switch it on. No origin or CSP change.
+
 - **A visitor can place the venue's pin themselves.** ([#692]) In the add-a-class and correction
   panel, a picked address now shows a small map under it with a pin on the venue, which can be
   dragged — or moved with the arrow keys, and spoken to a screen reader — onto the building when
