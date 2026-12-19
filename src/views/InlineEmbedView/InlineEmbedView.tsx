@@ -49,8 +49,7 @@ import {
 } from '@/views/FullInterface'
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
 import { headingPlace } from '@/views/InlineEmbedView/heading-place'
-import { onlineTitle } from '@/views/nav-names'
-import { hasSearchChrome } from '@/views/nav-names'
+import { hasSearchChrome, onlineTitle } from '@/views/nav-names'
 import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
 import {
   InlineAboveProvider,
