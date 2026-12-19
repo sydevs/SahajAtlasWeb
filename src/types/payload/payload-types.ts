@@ -1614,7 +1614,7 @@ export interface Region {
   mapboxId: string;
   name?: string | null;
   /**
-   * Text that appears below the region name in listings
+   * An alternate name for this region, or the towns in this area, e.g. "Bangalore" or "Mississauga, Brampton".
    */
   subtitle?: string | null;
   latitude?: number | null;
@@ -2079,6 +2079,10 @@ export interface Event {
    */
   confidenceScore?: number | null;
   qualityReport?: EventQualityReport;
+  /**
+   * Whether people can see this class, and if not, why.
+   */
+  publicStatus: 'public' | 'draft' | 'expired' | 'denied' | 'finished' | 'trashed';
   /**
    * Who submitted this listing (record-keeping only).
    */
@@ -5427,6 +5431,7 @@ export interface EventsSelect<T extends boolean = true> {
       };
   confidenceScore?: T;
   qualityReport?: T;
+  publicStatus?: T;
   submitter?: T;
   nextCheckAt?: T;
   registrationsFull?: T;

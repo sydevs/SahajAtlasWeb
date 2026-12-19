@@ -11,13 +11,13 @@ import { overlayContainer } from '@/lib/overlay'
 // Esc and scroll lock, and this atom owns the Tailwind skin, which reuses the Drawer atom's tokens
 // so the two surfaces read as one system. It portals through `overlayContainer()`, as the Menu and
 // Select atoms do, so an embedded modal inherits the brand variables and the light/dark class.
-const overlay = 'fixed inset-0 z-50 bg-black/50'
+const overlay = 'fixed inset-0 z-above-host bg-black/50'
 // ⚠ Both axes measure the box this modal is CLIPPED to, never the viewport: inside a frame (#161,
 // #169) `contain: layout` makes that frame the containing block, so `--sy-frame-h` is `100dvh`
 // outside one and `100%` inside, and the width is a plain `100%`, which a fixed element resolves
 // against its containing block anyway. ⚠ It read `100vw`: a frame's size is not ours to promise.
 const content =
-  'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(var(--sy-frame-h,100dvh)-32px)] w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-divider bg-background text-foreground shadow-2xl outline-none'
+  'fixed left-1/2 top-1/2 z-above-host flex max-h-[calc(var(--sy-frame-h,100dvh)-32px)] w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-divider bg-background text-foreground shadow-2xl outline-none max-sm:inset-0 max-sm:max-h-none max-sm:w-auto max-sm:max-w-none max-sm:translate-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[env(safe-area-inset-bottom)]'
 const header = 'flex shrink-0 items-start gap-2 px-4 pb-2 pt-4'
 
 export type ModalProps = {

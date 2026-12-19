@@ -100,13 +100,13 @@ export function ImageGallery({ images }: ImageGalleryProps) {
 
       <Dialog.Root open={openIndex !== null} onOpenChange={(open) => !open && setOpenIndex(null)}>
         <Dialog.Portal container={overlayContainer()}>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/90" />
+          <Dialog.Overlay className="fixed inset-0 z-above-host bg-black/90" />
           <Dialog.Content
             ref={restore.adoptContent}
             aria-describedby={undefined}
             // `touch-pinch-zoom` leaves pinch to the browser and keeps a sideways drag ours, so a
             // swipe reaches the pointer handlers rather than being cancelled for a pan.
-            className="fixed inset-0 z-50 flex touch-pinch-zoom flex-col text-white outline-none select-none"
+            className="fixed inset-0 z-above-host flex touch-pinch-zoom flex-col text-white outline-none select-none"
             onCloseAutoFocus={restore.restoreFocus}
             onKeyDown={onKeyDown}
             onOpenAutoFocus={focusDialog}

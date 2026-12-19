@@ -93,6 +93,7 @@ export function widgetOverlayContainer(): HTMLElement | undefined {
   return root === document.documentElement ? document.body : root
 }
 
+/** A dialog or menu portaled here draws on `z-above-host` (`globals.css`), above the drawers. */
 export function overlayContainer(): HTMLElement | undefined {
   return frameElement() ?? widgetOverlayContainer()
 }

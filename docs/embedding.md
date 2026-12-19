@@ -594,8 +594,10 @@ the atlas starts on the page — and the widget does not read it.)
 
 While the map is open it is a **modal dialog**: your page's scroll is locked, and the rest of your
 page is marked `aria-hidden`, both undone on close. Its layer uses `z-index: 2147483000`, starting
-below your header rather than over it. To keep something of yours above it, give it a higher
-`z-index` — see the ⚠ below for the ancestors that cap it.
+below your header rather than over it. Every menu and dialog the widget opens uses the same layer,
+over your header and any cookie notice; on a screen under 640px wide a dialog fills it. To keep
+something of yours above them, give it a higher `z-index` — see the ⚠ below for the ancestors that
+cap it.
 
 **A framed embed cannot grow where it is**, so there "Expand map" opens a page that fits, in a new
 tab (see [Embedding in an iframe](#embedding-in-an-iframe)).
@@ -1575,10 +1577,14 @@ in the venue's name field where the visitor left it empty, and is sent with the 
 anything they type there, which they can edit. The class's map point is the pin, as for any
 address. Nothing else from the building search is kept, sent to us, or stored in the browser.
 
-Two things a visitor can send us on purpose, both on submit and never in the background: a
-**class registration** (their name, email and any organiser questions) and a **report about an
-issue** (their message, and the page they were on with its query string and fragment stripped).
-Both go over HTTPS to SahajCloud. Neither is stored in the browser.
+Three things a visitor can send us on purpose, all on submit and never in the background: a **class
+registration** (their name, email and any organiser questions), a **report about an issue** (their
+message), and a **new class or a correction to one** (the class's details, which a manager may
+publish, plus the sender's email and their note). A report and a class submission also carry the
+page the visitor was on, with its query string and fragment stripped, the atlas view and its
+language, and the browser's user agent. A class submission is kept until a manager accepts or
+declines it, and deleted once it is decided and 30 days old; one the spam filter refused is deleted
+after 90 days. All three go over HTTPS to SahajCloud. None is stored in the browser.
 
 One thing the widget itself sends in the background, about your page rather than your visitor:
 the **embed report** described under [what the loader reports back](#what-the-loader-reports-back)
