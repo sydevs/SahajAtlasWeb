@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { mediaMatches, watchMedia, WIDE_MIN_PX } from './responsive'
+import {
+  MIN_MAP_STRIP_PX,
+  SHEET_OPEN_PX,
+  SHEET_PEEK_PX,
+  mediaMatches,
+  sheetCap,
+  watchMedia,
+  WIDE_MIN_PX,
+} from './responsive'
 
 import { readSourceWithoutComments as read, sourceFiles } from '@/test-support/source-tree'
 
@@ -116,7 +124,7 @@ const RAW_VIEWPORT_READERS: Record<string, string> = {
   // The width of the box a control's label opens in, when no frame owns it, to pick its side.
   'components/atoms/HoverLabel/HoverLabel.tsx': 'grows a label rightward when the left has no room',
   // The height of the window a frameless phone sheet sits in, shared by the sheet and the boot panel.
-  'config/responsive.ts': "caps a short window's sheet stops (`shortSheetCap`)",
+  'config/responsive.ts': "caps the sheet's stops by the window (`useSheetBoxHeight`)",
   // A translations preview only, which is always the whole page.
   'config/live-preview/translation-preview.ts':
     'scrolls an outlined key into view when it is off screen',
@@ -126,8 +134,7 @@ const RAW_VIEWPORT_READERS: Record<string, string> = {
   // The screen the page scrolls past, against the list left under the map.
   'views/InlineEmbedView/map-away.ts':
     'keeps "Show map" off a list that ends a screen past its map',
-  // The height of the box the sheet slides in, when no frame owns it: to tell the peek, and to
-  // keep a short window's stops clear of the top.
+  // The height of the box the sheet slides in, when no frame owns it: to tell the peek.
   'views/DrawerStack/DrawerStack.tsx': 'marks the sheet at its peek',
 }
 
@@ -186,5 +193,20 @@ describe('the non-React media reader', () => {
 
   it('reads a query off the real window, and false with none', () => {
     expect(mediaMatches('(min-width: 1px)')).toBe(false)
+  })
+})
+
+describe('sheetCap', () => {
+  it('leaves a tall phone its open stop', () => {
+    expect(sheetCap(788)).toBeGreaterThan(SHEET_OPEN_PX)
+  })
+
+  // A phone on its side, or a small one under its toolbars: the map's controls still show.
+  it.each([497, 375])('keeps %ipx of box clear of the stops below near full', (box) => {
+    expect(box - sheetCap(box)).toBe(MIN_MAP_STRIP_PX)
+  })
+
+  it('never caps under the peek', () => {
+    expect(sheetCap(200)).toBe(SHEET_PEEK_PX)
   })
 })

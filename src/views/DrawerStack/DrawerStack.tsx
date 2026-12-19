@@ -31,11 +31,10 @@ import {
   MIN_MAP_STRIP_PX,
   SHEET_OPEN_PX,
   SHEET_PEEK_PX,
-  WIDE_SNAP,
   WidgetWidthContext,
   capStop,
-  shortSheetCap,
-  useIsShortViewport,
+  sheetCap,
+  useSheetBoxHeight,
   useIsWide,
 } from '@/config/responsive'
 import { useBrowsedCountry, useMapCorner, useSheetCover } from '@/config/store'
@@ -201,8 +200,6 @@ export function DrawerStack({
   const [atPeek, setAtPeek] = useState(false)
   // Whether the sheet leaves less than `MIN_MAP_STRIP_PX` of map above it, from the same loop.
   const [sheetTall, setSheetTall] = useState(false)
-  // Whether the sheet stands at its highest stop, near full, from the same loop.
-  const [atTop, setAtTop] = useState(false)
   const sheetOriginRef = useRef<HTMLDivElement>(null)
   // The lazy components ARE the retry state — the boundary's reset swaps in fresh ones.
   // Same shape, and the same reasoning, as EventView's `EventDetails`.
@@ -303,11 +300,11 @@ export function DrawerStack({
   const { points: snapPoints } = ladder
   const openSnap = followsContent ? FIT_SNAP : opening === 'home' ? HOME_SNAP : OPEN_SNAP
   const vaulSnap = resolveStop(ladder, snap)
-  // A short window caps the pixel stops (`shortSheetCap`) only on the way to vaul, so
-  // `snap` keeps naming the logical stop and everything that compares it stays as it is. The
-  // near-full stop is a fraction, and still covers the map on purpose.
-  const shortViewport = useIsShortViewport()
-  const snapCap = shortViewport && canCollapse && !frameElement() ? shortSheetCap() : null
+  // The box caps the pixel stops (`sheetCap`) only on the way to vaul, so `snap` keeps naming the
+  // logical stop and everything that compares it stays as it is. The near-full stop is a
+  // fraction, and still covers the map on purpose.
+  const boxHeight = useSheetBoxHeight(frameElement())
+  const snapCap = canCollapse && boxHeight !== null ? sheetCap(boxHeight) : null
   // Memoised like the ladder it is built from: vaul re-measures every stop when this changes.
   const shownSnapPoints = useMemo(() => capPoints(snapPoints, snapCap), [snapPoints, snapCap])
   const shownSnap = capStop(vaulSnap, snapCap)
@@ -334,10 +331,9 @@ export function DrawerStack({
   // over the page, also dim what is left of the map above them.
   const dimmed = canCollapse && sheetTall && top?.kind === 'filters'
   const cornerHidden = canCollapse && sheetTall
-  // On a list raised all the way, "Show map" lowers it to its peek; below that, the map above it
-  // is the way back. Not on a class, its sign-up, the filters or the add-a-class flow, whose own
-  // footers hold the bottom of the screen.
-  const showMap = canCollapse && atTop && !NO_BUTTONS.has(top?.kind ?? '')
+  // On a list the sheet covers, "Show map" lowers it to its peek. Not on a class, its sign-up,
+  // the filters or the add-a-class flow, whose own footers hold the bottom of the screen.
+  const showMap = cornerHidden && !NO_BUTTONS.has(top?.kind ?? '')
   const setCornerHidden = useMapCorner((s) => s.setHidden)
 
   // ⚠ Before the focus hand-off below: effects run in order, and the corner shows the moment the
@@ -439,7 +435,6 @@ export function DrawerStack({
           sheet.toggleAttribute('data-sy-peek', atPeekNow)
           setAtPeek(atPeekNow)
           setSheetTall(top < MIN_MAP_STRIP_PX)
-          setAtTop(top <= box * (1 - WIDE_SNAP) + 8)
         }
       }
 
