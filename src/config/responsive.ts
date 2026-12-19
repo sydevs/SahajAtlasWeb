@@ -141,7 +141,7 @@ const clientHeightOf = (element: HTMLElement) => element.clientHeight
  */
 export function useSheetBoxHeight(frame: HTMLElement | null): number | null {
   const framed = useMeasured(frame, clientHeightOf, 0)
-  const [windowHeight, setWindowHeight] = useState(() => window.innerHeight)
+  const [windowHeight, setWindowHeight] = useState(() => globalThis.window?.innerHeight ?? 0)
 
   useEffect(() => {
     if (frame) return
