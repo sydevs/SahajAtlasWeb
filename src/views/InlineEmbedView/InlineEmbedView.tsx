@@ -134,7 +134,7 @@ export function PlaceHeading() {
   return <Heading className="min-w-0 text-2xl font-semibold">{title}</Heading>
 }
 
-/** The script's `intro=true`: how to use the atlas, as the page heading's subtitle. */
+/** The script's `intro=true`: how to use the atlas, under our page heading or the host's own. */
 function IntroLine() {
   const { t } = useLocale()
 
