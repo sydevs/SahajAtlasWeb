@@ -467,12 +467,25 @@ describe('announceEmbed for a mobile app', () => {
       origin: 'https://sahajatlas.com',
       pathname: '/',
       mode: 'inline',
+      topLevel: true,
       routing: 'path',
       channel,
     })
     expect(json).not.toHaveProperty('locale')
     // Nothing verifies an app's page, so it attests nothing either.
     expect(attributes.size).toBe(0)
+  })
+
+  // Anybody can frame `sahajatlas.com/?key=<an app key>`, and `main.tsx` ships a framed standalone
+  // page itself, so the report may not assert the top-level document it usually sits in.
+  it('reports a framed page as a framed one', async () => {
+    const location = new URL('https://sahajatlas.com/gb/london')
+
+    vi.stubGlobal('window', { location, self: {}, top: {} })
+
+    await announceApp()
+
+    expect(sdk.request.mock.calls[0][0].json).toMatchObject({ mode: 'iframe', topLevel: false })
   })
 
   it('turns a refused report into a console warning, never a rejection', async () => {

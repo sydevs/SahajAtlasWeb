@@ -15,6 +15,7 @@ import type { EmbedFingerprint } from '@/loader/detect'
 import type { MountParts } from './mount'
 
 import { currentMount } from './mount'
+import { framed } from './overlay'
 import { homeRouteFor } from './shape/routing'
 import { clearReadiness, publishReadiness } from './readiness'
 import { errorMessage, reportIntegrationWarning } from './report'
@@ -136,13 +137,17 @@ export async function announceEmbed(args: {
 
     if (!app) return
 
+    // Measured, not asserted: any page can frame `sahajatlas.com/?key=<an app key>`, and `main.tsx`
+    // branches its own render on the same answer. The other two stay asserted — their probes are
+    // the loader's, across a seam no value crosses, and `path` routing never reads `paramPersisted`.
+    const topLevel = !framed()
+
     return file(args, (mount) =>
       api.reportEmbed({
         ...mount,
         routing,
-        // The page and its router are ours, opened as the top-level document, so nothing is probed.
-        mode: 'inline',
-        topLevel: true,
+        mode: topLevel ? 'inline' : 'iframe',
+        topLevel,
         urlWritable: true,
         paramPersisted: true,
         // Never a canonical page: SahajCloud makes no app's map the official site for a class.
