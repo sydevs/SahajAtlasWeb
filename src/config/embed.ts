@@ -27,9 +27,6 @@ export const DEFAULT_EMBED_CONFIG: LoaderConfig = {
   filters: 'buttons',
 }
 
-/** The script's `intro`: on only where a host wrote `true` or `1`, the reverse of `map`. */
-export const introShown = (value: string | undefined): boolean => value === 'true' || value === '1'
-
 type EmbedBoot = {
   config: LoaderConfig
   /**

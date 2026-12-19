@@ -71,8 +71,9 @@ export type LoaderConfig = {
   filters: FilterLayout
   /**
    * The script's `intro`, verbatim: the widget reads `true` or `1` as a line under the page heading
-   * saying how to use the atlas (`introShown`), so the rule lives outside the bytes every host page
-   * loads. Off otherwise: a host that never wrote it already has its own words above the widget.
+   * saying how to use the atlas (`introShown`, `src/config/attributes.ts`), so the rule lives
+   * outside the bytes every host page loads. Off otherwise: a host that never wrote it already has
+   * its own words above the widget.
    */
   intro?: string
 }
