@@ -55,7 +55,8 @@ export const Default: Story<{
   map: boolean
   background: HostBackground
   filters: FilterLayout
-}> = ({ map, background, filters }) => {
+  intro: boolean
+}> = ({ map, background, filters, intro }) => {
   // Map-less without a token, as the view stories are: a canvas with no tiles previews nothing.
   const hasMap = map && Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
   // App's own `BrandTheme` shadows the decorator's palette, so the preset goes in as SahajCloud's
@@ -63,8 +64,9 @@ export const Default: Story<{
   // shows through.
   const brand = { primary: null, secondary: null, contrast: null, ...useBrandPalette() }
 
-  // What the loader would read off `filters=` on the script URL. Boot state, so the App remounts.
-  embed.config = { ...embed.config, filters }
+  // What the loader would read off `filters=` and `intro=` on the script URL. Boot state, so the
+  // App remounts.
+  embed.config = { ...embed.config, filters, intro: intro ? 'true' : undefined }
 
   return (
     <HostPage background={background}>
@@ -73,7 +75,7 @@ export const Default: Story<{
           on HOST_PAGE would, through the real query-mode builder. */}
       <RoutingContext.Provider value={hrefOnHostPage}>
         <App
-          key={`${hasMap}-${filters}`}
+          key={`${hasMap}-${filters}-${intro}`}
           inline
           apiKey={SAHAJCLOUD_API_KEY}
           brand={brand}
@@ -85,7 +87,7 @@ export const Default: Story<{
 }
 
 Default.storyName = 'Full Widget'
-Default.args = { map: true, background: 'Warm grey', filters: 'buttons' }
+Default.args = { map: true, background: 'Warm grey', filters: 'buttons', intro: false }
 Default.argTypes = {
   filters: {
     name: 'Filters',
@@ -95,6 +97,12 @@ Default.argTypes = {
     description: 'panel is a filters=panel embed: every question open on the map, from 960px wide',
   },
 
+  intro: {
+    name: 'Intro line',
+    control: { type: 'boolean' },
+    defaultValue: false,
+    description: 'On is an intro=true embed: a line under the page heading saying how to use it',
+  },
   map: {
     name: 'Map',
     control: { type: 'boolean' },

@@ -21,13 +21,15 @@ function channel(): Channel | undefined {
 }
 
 /**
- * True inside a native app's WebView, which opens the atlas as its own page.
- *
- * ⚠ A script embed shares the host page's `window`, so anywhere but our own page a global of that
- * name is the host's, and posting to it would hand a host script every Share and file.
+ * Whether the page carries the channel. ⚠ A script embed shares the host page's `window`, so
+ * anywhere but our own page a global of that name is the host's, and posting to it would hand a
+ * host script every Share and file.
  */
+export const hasNativeHost = (): boolean => channel() !== undefined
+
+/** True inside a native app's WebView, which opens the atlas as its own page. */
 export function useInNativeHost(): boolean {
-  return useWidgetMode().standalone && channel() !== undefined
+  return useWidgetMode().standalone && hasNativeHost()
 }
 
 /**

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { mediaMatches, watchMedia, WIDE_MIN_PX } from './responsive'
+import {
+  MIN_MAP_STRIP_PX,
+  SHEET_OPEN_PX,
+  SHEET_PEEK_PX,
+  mediaMatches,
+  sheetBoxHeight,
+  sheetCap,
+  watchMedia,
+  WIDE_MIN_PX,
+} from './responsive'
 
 import { readSourceWithoutComments as read, sourceFiles } from '@/test-support/source-tree'
 
@@ -112,19 +121,17 @@ describe('the container-vs-viewport decision table', () => {
  * reads were invisible to a `window.`-anchored scan. A CLOSED list, for the same reason the hooks.
  */
 const RAW_VIEWPORT_READERS: Record<string, string> = {
-  // The height of the box the sheet covers, when no frame owns it, to cap the camera padding.
   // The width of the box a control's label opens in, when no frame owns it, to pick its side.
   'components/atoms/HoverLabel/HoverLabel.tsx': 'grows a label rightward when the left has no room',
-  // The height of the window a frameless phone sheet sits in, shared by the sheet and the boot panel.
-  'config/responsive.ts': "caps a short window's sheet stops (`shortSheetCap`)",
+  // The height of the window a frameless phone sheet sits in, shared by the sheet, the boot panel
+  // and the camera that pads around it.
+  'config/responsive.ts': "caps the sheet's stops by the window (`sheetBoxHeight`)",
   // A translations preview only, which is always the whole page.
   'config/live-preview/translation-preview.ts':
     'scrolls an outlined key into view when it is off screen',
-  'hooks/use-map-controller-mapbox.tsx': 'caps camera padding for a short viewport',
   'views/InlineEmbedView/host-page.ts':
     "finds the host's header across the top of the window, and measures a frame's own height",
-  // The height of the box the sheet slides in, when no frame owns it: to tell the peek, and to
-  // keep a short window's stops clear of the top.
+  // The height of the box the sheet slides in, when no frame owns it: to tell the peek.
   'views/DrawerStack/DrawerStack.tsx': 'marks the sheet at its peek',
 }
 
@@ -183,5 +190,38 @@ describe('the non-React media reader', () => {
 
   it('reads a query off the real window, and false with none', () => {
     expect(mediaMatches('(min-width: 1px)')).toBe(false)
+  })
+})
+
+describe('sheetCap', () => {
+  it('leaves a tall phone its open stop', () => {
+    expect(sheetCap(788)).toBeGreaterThan(SHEET_OPEN_PX)
+  })
+
+  // A phone on its side, or a small one under its toolbars: the map's controls still show.
+  it.each([497, 375])('keeps %ipx of box clear of the stops below near full', (box) => {
+    expect(box - sheetCap(box)).toBe(MIN_MAP_STRIP_PX)
+  })
+
+  it('never caps under the peek', () => {
+    expect(sheetCap(200)).toBe(SHEET_PEEK_PX)
+  })
+})
+
+// vaul snaps against `getBoundingClientRect().height`, and the sheet's own top is read from a rect
+// too (`DrawerStack`), so a box read any other way can put a capped stop inside `sheetTall`'s bound
+// and bring "Show map" back to the middle stop — the case this cap exists to remove.
+describe('sheetBoxHeight', () => {
+  // `clientHeight` is the padding box, ROUNDED, which is how the box used to be read.
+  const frameOf = (rect: number, clientHeight = Math.round(rect)) =>
+    ({ clientHeight, getBoundingClientRect: () => ({ height: rect }) }) as HTMLElement
+
+  it('reads the frame by its rect, not by its padding box', () => {
+    expect(sheetBoxHeight(frameOf(820, 844))).toBe(820)
+  })
+
+  // A fractional box: a host `transform: scale()`, or a browser's own device-pixel rounding.
+  it.each([843.6, 844.4, 496.5])('leaves the map strip clear of a %ipx box', (rect) => {
+    expect(rect - sheetCap(sheetBoxHeight(frameOf(rect)))).toBeGreaterThanOrEqual(MIN_MAP_STRIP_PX)
   })
 })

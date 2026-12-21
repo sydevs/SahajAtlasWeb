@@ -61,6 +61,13 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The phone layout is more compact.** ([#727]) The map strip above an inline list is shorter on a
+  small phone, a little over a quarter of the screen's height instead of a third, between 160px and
+  320px. On the expanded map, the list's lower stops always leave at least 160px of map, on a short
+  screen or a phone on its side too, so the map's own controls, "Close map" among them, stay in view
+  there, and the floating "Show map" button shows only once the list is raised all the way. The
+  "Classes near" suggestion under the search box is no taller than its one line of text. No
+  parameter, origin or CSP change.
 - **A narrow inline atlas leads with its place search.** ([#725]) Under 728px of widget width, a
   page with a place search shows the search first, then the Calendar and Filters buttons, then
   the map strip, then the classes (was the map strip, the buttons, then the search). On every
@@ -940,6 +947,12 @@ no-referrer`.
 
 ### Added
 
+- **`intro=true` shows a line saying how to use the atlas, under its page heading.** ([#727])
+  "Search by location or use filters to find a meditation centre near you.", in the atlas's
+  language, on every view of an inline embed. Off unless you ask for it, so an embed that has its
+  own words above the widget is unchanged. Only `true` and `1` switch it on. No origin or CSP
+  change.
+
 - **A visitor can place the venue's pin themselves.** ([#692]) In the add-a-class and correction
   panel, a picked address now shows a small map under it with a pin on the venue, which can be
   dragged — or moved with the arrow keys, and spoken to a screen reader — onto the building when
@@ -959,6 +972,11 @@ no-referrer`.
   Download) as another. With the channel, the panel also expects an Android app to shrink the WebView
   for the keyboard, and no longer moves itself off the top of the screen when it does. Nothing changes on a website.
   See [In a mobile app](docs/embedding.md#in-a-mobile-app).
+- **An app's map reports that it was opened.** ([#718]) With a key created for a mobile app, the page sends
+  `POST /api/clients/report` once per load, as a website's embed does, and adds whether the
+  `SahajAtlasHost` channel is there, so the Atlas admin can show that the app's map works. Websites
+  send nothing new. See
+  [What the page reports back](docs/embedding.md#what-the-page-reports-back).
 - **`base`, the path of the page a `routing=path` embed is on.** ([#666]) `routing=path&base=/classes`
   makes `/classes/gb/london` the route `/gb/london`. Each page names its own, so a page under a
   language folder (`base=/fr/classes`), a staging copy, or a second page works with no change to
@@ -2174,7 +2192,9 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#706]: https://github.com/sydevs/SahajAtlasWeb/pull/706
 [#707]: https://github.com/sydevs/SahajAtlasWeb/pull/707
 [#712]: https://github.com/sydevs/SahajAtlasWeb/pull/712
+[#718]: https://github.com/sydevs/SahajAtlasWeb/pull/718
 [#719]: https://github.com/sydevs/SahajAtlasWeb/pull/719
 [#721]: https://github.com/sydevs/SahajAtlasWeb/pull/721
 [#724]: https://github.com/sydevs/SahajAtlasWeb/pull/724
 [#725]: https://github.com/sydevs/SahajAtlasWeb/pull/725
+[#727]: https://github.com/sydevs/SahajAtlasWeb/pull/727

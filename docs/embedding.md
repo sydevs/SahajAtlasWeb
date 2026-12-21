@@ -190,7 +190,7 @@ Nothing below is needed to get a working embed. Reach for it when you want more:
 
 ## Parameters
 
-Nine parameters exist on the script URL, all optional except `key`. Percent-encode reserved
+Ten parameters exist on the script URL, all optional except `key`. Percent-encode reserved
 characters as usual (`home=%2Fgb%2Flondon` and `home=/gb/london` are equivalent).
 
 | Parameter | Default                       | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -204,6 +204,7 @@ characters as usual (`home=%2Fgb%2Flondon` and `home=/gb/london` are equivalent)
 | `home`    | —                             | The embed's **home view**: the route your page's own address shows, e.g. `/gb/london`. Must be site-relative. Fixed for the embed: it never depends on the page the visitor is on. `atlas` is its deprecated alias (below).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `atlas`   | —                             | **Deprecated: use `home`.** The old name of `home`, still read, with one console warning. When both are present, `home` wins.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `filters` | `buttons`                     | `filters=panel` shows every filter question at once, open on the right of the map, where your visitors may expect a filter sidebar. It needs a widget 960px wide or more; narrower, the Online, When and Class language buttons stand in. Any other value keeps the buttons.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `intro`   | `false`                       | `intro=true` shows one line under the atlas's page heading: "Search by location or use filters to find a meditation centre near you.", in the atlas's language. Off unless asked for, the reverse of `map`: only `true` and `1` switch it on.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 **`gestures` is no longer read.** The inline map is a still picture that a tap opens, so there
 is no gesture left to share with your page; a leftover `gestures=cooperative` is ignored.
@@ -763,6 +764,17 @@ tells the widget it is inside an app, and changes three things:
 
 `title` may be missing. Ignore a `type` you do not know: new message types may be added, and a
 shipped one never changes shape.
+
+### What the page reports back
+
+**With an app's own key, the page tells SahajCloud that the app opened the map**, once per load, as
+`POST /api/clients/report`. It is the report every embed sends, about `sahajatlas.com` itself, and
+says one thing more: whether the `SahajAtlasHost` channel was there. That is how the Atlas admin
+knows your app's map works, and how we notice if it stops. The request carries nothing about the
+visitor or the place they searched. A refusal is a console message, and the map works as before.
+
+Only a key created for a mobile app reports. SahajCloud refuses that key on any website but
+`sahajatlas.com`, so an app and a website each need a key of their own.
 
 ## The URL
 
@@ -1582,6 +1594,8 @@ nothing about the visitor: no identifier, no location, and none of your query st
 WordPress `?p=<number>`. Like any request, it still carries the visitor's IP and `User-Agent` as
 headers, which no client-side code can suppress — unlike the crash reports above, which put the
 user agent in the payload deliberately.
+
+A mobile app's map sends [the same report about our own page](#what-the-page-reports-back).
 
 ## Updates and caching
 
