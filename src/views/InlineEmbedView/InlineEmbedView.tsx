@@ -18,6 +18,7 @@ import clsx from 'clsx'
 import { Button } from '@/components/atoms/Button'
 import { eventQuery, regionsQuery } from '@/config/api'
 import embed from '@/config/embed'
+import { introShown } from '@/config/attributes'
 import { useWidgetMode } from '@/config/mode'
 import { useHasRealPointer } from '@/config/responsive'
 import { useReportModal } from '@/config/store'
@@ -132,6 +133,13 @@ export function PlaceHeading() {
   }
 
   return <Heading className="min-w-0 text-2xl font-semibold">{title}</Heading>
+}
+
+/** The script's `intro=true`: how to use the atlas, under our page heading or the host's own. */
+function IntroLine() {
+  const { t } = useLocale()
+
+  return <p className="mt-1 px-gutter text-base text-gray-11">{t('countries.intro')}</p>
 }
 
 // ===== THE DIALOG IT OPENS ===== //
@@ -488,6 +496,7 @@ export function InlineColumns({
       >
         <div ref={setAbove} className="px-gutter empty:hidden" />
         {heading}
+        {introShown(embed.config.intro) && <IntroLine />}
       </div>
       {hasMap && (
         <div className="px-gutter @min-sy-cols:col-start-2 @min-sy-cols:row-start-2 @min-sy-cols:ps-0">
@@ -535,7 +544,7 @@ export function InlineColumns({
                 // ⚠ `w-full`: with an auto width, the box carries the height cap over to the width
                 // and shrinks back into a smaller square, leaving its track half empty. So the aside
                 // takes the square's height alone, and what is left of it is a wider rectangle.
-                'relative h-[clamp(180px,33vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto @min-sy-cols:max-h-[max(240px,calc(var(--sy-map-cap,75vh)_-_var(--sy-aside-h,0px)))] @min-sy-cols:w-full',
+                'relative h-[clamp(160px,28vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto @min-sy-cols:max-h-[max(240px,calc(var(--sy-map-cap,75vh)_-_var(--sy-aside-h,0px)))] @min-sy-cols:w-full',
                 // Mapbox's right-hand corners, the credits and the wordmark, move in beside it.
                 sidePanel &&
                   // ⚠ `w-full`: with an auto width, the square carries the height cap over to the

@@ -69,6 +69,13 @@ export type LoaderConfig = {
    * whose visitors know a filter sidebar can ask for one on the page that shows them.
    */
   filters: FilterLayout
+  /**
+   * The script's `intro`, verbatim: the widget reads `true` or `1` as a line under the page heading
+   * saying how to use the atlas (`introShown`, `src/config/attributes.ts`), so the rule lives
+   * outside the bytes every host page loads. Off otherwise: a host that never wrote it already has
+   * its own words above the widget.
+   */
+  intro?: string
 }
 
 /**
@@ -163,5 +170,6 @@ export function parseConfig(
     alias: !!alias,
     routeFromPage: fromPage,
     filters: filterLayout(params.get('filters')),
+    intro: text(params.get('intro')),
   }
 }

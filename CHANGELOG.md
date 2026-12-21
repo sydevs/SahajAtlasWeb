@@ -61,6 +61,14 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **The phone layout is more compact.** ([#727]) The map strip above an inline list is shorter on a
+  small phone, a little over a quarter of the screen's height instead of a third, between 160px and
+  320px. On the expanded map, the list's lower stops always leave at least 160px of map, on a short
+  screen or a phone on its side too, so the map's own controls, "Close map" among them, stay in view
+  there, and the floating "Show map" button shows only once the list is raised all the way. The
+  "Classes near" suggestion under the search box is no taller than its one line of text. No
+  parameter, origin or CSP change.
+
 - **A place's row in a list shows its subtitle again.** ([#721]) A line under the name gives the
   place's other name or the towns it covers, as SahajCloud records it: Ontario lists "Peel Region"
   over "Mississauga, Brampton". A place with no subtitle shows just its name, as before. No
@@ -933,6 +941,12 @@ no-referrer`.
   and links in the message body. Both are translated in all ten languages.
 
 ### Added
+
+- **`intro=true` shows a line saying how to use the atlas, under its page heading.** ([#727])
+  "Search by location or use filters to find a meditation centre near you.", in the atlas's
+  language, on every view of an inline embed. Off unless you ask for it, so an embed that has its
+  own words above the widget is unchanged. Only `true` and `1` switch it on. No origin or CSP
+  change.
 
 - **A visitor can place the venue's pin themselves.** ([#692]) In the add-a-class and correction
   panel, a picked address now shows a small map under it with a pin on the venue, which can be
@@ -2177,3 +2191,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#719]: https://github.com/sydevs/SahajAtlasWeb/pull/719
 [#721]: https://github.com/sydevs/SahajAtlasWeb/pull/721
 [#724]: https://github.com/sydevs/SahajAtlasWeb/pull/724
+[#727]: https://github.com/sydevs/SahajAtlasWeb/pull/727

@@ -33,8 +33,8 @@ import {
   SHEET_PEEK_PX,
   WidgetWidthContext,
   capStop,
-  shortSheetCap,
-  useIsShortViewport,
+  sheetCap,
+  useSheetBoxHeight,
   useIsWide,
 } from '@/config/responsive'
 import { useBrowsedCountry, useMapCorner, useSheetCover } from '@/config/store'
@@ -300,11 +300,11 @@ export function DrawerStack({
   const { points: snapPoints } = ladder
   const openSnap = followsContent ? FIT_SNAP : opening === 'home' ? HOME_SNAP : OPEN_SNAP
   const vaulSnap = resolveStop(ladder, snap)
-  // A short window caps the pixel stops (`shortSheetCap`) only on the way to vaul, so
-  // `snap` keeps naming the logical stop and everything that compares it stays as it is. The
-  // near-full stop is a fraction, and still covers the map on purpose.
-  const shortViewport = useIsShortViewport()
-  const snapCap = shortViewport && canCollapse && !frameElement() ? shortSheetCap() : null
+  // The box caps the pixel stops (`sheetCap`) only on the way to vaul, so `snap` keeps naming the
+  // logical stop and everything that compares it stays as it is. The near-full stop is a
+  // fraction, and still covers the map on purpose.
+  const boxHeight = useSheetBoxHeight(frameElement())
+  const snapCap = canCollapse && boxHeight !== null ? sheetCap(boxHeight) : null
   // Memoised like the ladder it is built from: vaul re-measures every stop when this changes.
   const shownSnapPoints = useMemo(() => capPoints(snapPoints, snapCap), [snapPoints, snapCap])
   const shownSnap = capStop(vaulSnap, snapCap)
