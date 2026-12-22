@@ -68,7 +68,12 @@ cover everything a host would notice since the widget was first deployed.
   there, and the floating "Show map" button shows only once the list is raised all the way. The
   "Classes near" suggestion under the search box is no taller than its one line of text. No
   parameter, origin or CSP change.
-
+- **A narrow inline atlas leads with its place search.** ([#725]) Under 728px of widget width, a
+  page with a place search shows the search first, then the Calendar and Filters buttons, then
+  the map strip, then the classes (was the map strip, the buttons, then the search). On every
+  narrow page the buttons sit above the map. The search field's hint text now shrinks, down to
+  12px, where it would not fit the field, so a narrow phone shows it whole
+  (Kannada's was cut short); typed text keeps its size. No parameter, origin or CSP change.
 - **A place's row in a list shows its subtitle again.** ([#721]) A line under the name gives the
   place's other name or the towns it covers, as SahajCloud records it: Ontario lists "Peel Region"
   over "Mississauga, Brampton". A place with no subtitle shows just its name, as before. No
@@ -2191,4 +2196,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#719]: https://github.com/sydevs/SahajAtlasWeb/pull/719
 [#721]: https://github.com/sydevs/SahajAtlasWeb/pull/721
 [#724]: https://github.com/sydevs/SahajAtlasWeb/pull/724
+[#725]: https://github.com/sydevs/SahajAtlasWeb/pull/725
 [#727]: https://github.com/sydevs/SahajAtlasWeb/pull/727

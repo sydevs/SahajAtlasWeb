@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { repairGeocoderDom } from './geocoder-dom'
 import { headRow, showRows } from './geocoder-list'
 import { controlTheme, inlineControlTheme } from './themes'
+import { fitPlaceholder } from './placeholder-fit'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
 import { clientQuery, regionsQuery } from '@/config/api'
@@ -280,10 +281,24 @@ export function MapSearch({
 
     if (!node) return undefined
 
-    return repairGeocoderDom(node)
+    // The input arrives when the geocoder's element connects, so its placeholder is fitted then.
+    return repairGeocoderDom(node, () => fitPlaceholder(node))
   }, [])
 
   React.useEffect(() => () => clearTimeout(widening.current), [])
+
+  // The placeholder is fitted again when its words change and when its face arrives, which
+  // measures differently from the fallback drawn before it.
+  React.useEffect(() => {
+    const node = field.current
+    const fonts = node?.ownerDocument.fonts
+    const fit = () => node && fitPlaceholder(node)
+
+    fit()
+    fonts?.addEventListener('loadingdone', fit)
+
+    return () => fonts?.removeEventListener('loadingdone', fit)
+  }, [fieldLabel])
 
   // A native listener: the key lands on the geocoder's own input, and a handler on this wrapper
   // would make it a static element with a key interaction.
@@ -335,6 +350,7 @@ export function MapSearch({
       }
       // The list sits 1px inside the field's border on each side.
       node.style.setProperty('--sy-results-w', `${width - 2}px`)
+      fitPlaceholder(node)
     }
     const observer = new ResizeObserver(size)
 
@@ -466,7 +482,7 @@ export function MapSearch({
       // library seeds its class names with.
       // ⚠ Literal px, never a spacing step: the geocoder declares its own `--spacing` (0.75em),
       // which every step inside it multiplies, so `min-h-11` drew a 132px field on touch.
-      className="relative [&_[class$='--ClearBtn']]:touch-target [&_[class$='--ClearBtn']]:relative [&_[class$='--ClearBtn']]:focus-ring [&_input]:field-size [&_input]:pointer-coarse:min-h-[44px] [&_input:placeholder-shown]:!pe-[12px]"
+      className="relative [&_[class$='--ClearBtn']]:touch-target [&_[class$='--ClearBtn']]:relative [&_[class$='--ClearBtn']]:focus-ring [&_input]:field-size [&_input]:pointer-coarse:min-h-[44px] [&_input::placeholder]:text-[length:var(--sy-placeholder-size,inherit)] [&_input:placeholder-shown]:!pe-[12px]"
       data-sy-search-open={!!answer || undefined}
       onBlur={(event) => {
         if (event.currentTarget.contains(event.relatedTarget as Node | null)) return

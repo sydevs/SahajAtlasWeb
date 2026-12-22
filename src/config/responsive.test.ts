@@ -131,9 +131,6 @@ const RAW_VIEWPORT_READERS: Record<string, string> = {
     'scrolls an outlined key into view when it is off screen',
   'views/InlineEmbedView/host-page.ts':
     "finds the host's header across the top of the window, and measures a frame's own height",
-  // The screen the page scrolls past, against the list left under the map.
-  'views/InlineEmbedView/map-away.ts':
-    'keeps "Show map" off a list that ends a screen past its map',
   // The height of the box the sheet slides in, when no frame owns it: to tell the peek.
   'views/DrawerStack/DrawerStack.tsx': 'marks the sheet at its peek',
 }
