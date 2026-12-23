@@ -145,28 +145,26 @@ export function CountriesView() {
           <FilterNotice kind="no-match" />
         ) : (
           <ListClamp>
-            <List>
-              {sortedCountries.map((country) => (
-                <ListItem
-                  key={country.id}
-                  count={country.eventCount}
-                  href={`${country.singleEventPath ?? country.path}${filterSearch}`}
-                  icon={
-                    country.countryCode ? (
-                      <CircleFlag
-                        cdnUrl={FLAG_CDN_URL}
-                        className="h-full w-full rounded-full border border-divider bg-divider"
-                        countryCode={country.countryCode.toLocaleLowerCase()}
-                        // Matches the country-site recovery rung (molecules/Fallbacks): our own
-                        // origin serves the SVG, but it still gets no host-page referrer.
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : undefined
-                  }
-                  label={placeName(country, countryName) ?? country.name}
-                />
-              ))}
-            </List>
+            {sortedCountries.map((country) => (
+              <ListItem
+                key={country.id}
+                count={country.eventCount}
+                href={`${country.singleEventPath ?? country.path}${filterSearch}`}
+                icon={
+                  country.countryCode ? (
+                    <CircleFlag
+                      cdnUrl={FLAG_CDN_URL}
+                      className="h-full w-full rounded-full border border-divider bg-divider"
+                      countryCode={country.countryCode.toLocaleLowerCase()}
+                      // Matches the country-site recovery rung (molecules/Fallbacks): our own
+                      // origin serves the SVG, but it still gets no host-page referrer.
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : undefined
+                }
+                label={placeName(country, countryName) ?? country.name}
+              />
+            ))}
           </ListClamp>
         )}
         {/* The world list names no place, so the flow opens with none (#147). */}

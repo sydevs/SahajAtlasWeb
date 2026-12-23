@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DrawerBody } from '@/components/atoms/Drawer'
-import { ActiveFilterChips, EventListItem, List } from '@/components/molecules'
+import { ActiveFilterChips, EventListItem } from '@/components/molecules'
 import { FilterNotice } from '@/components/organisms'
 import { regionQuery } from '@/config/api'
 import { useEventFilters } from '@/hooks/use-filters'
@@ -74,11 +74,9 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
           <EmptyEventList />
         ) : (
           <ListClamp>
-            <List>
-              {events.map((event) => (
-                <EventListItem key={event.id} event={event} listedUnder={region.id} />
-              ))}
-            </List>
+            {events.map((event) => (
+              <EventListItem key={event.id} event={event} listedUnder={region.id} />
+            ))}
           </ListClamp>
         )}
       </DrawerBody>

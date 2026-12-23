@@ -1,73 +1,80 @@
-import { type FocusEvent, type ReactNode, createContext, useContext, useState } from 'react'
-import { flushSync } from 'react-dom'
+import {
+  type FocusEvent,
+  type MouseEvent,
+  type ReactNode,
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
+import { List } from '@/components/molecules'
+import { useInlineAside } from '@/hooks/use-inline-aside'
 import { useElementHeight } from '@/hooks/use-measured'
+import { useFocusOnHide } from '@/views/ShowMapButton'
 
-// Rows that would hide under this much are shown instead: a button for one row is a tap for nothing.
-const SLACK_PX = 96
+const ListsCapContext = createContext({ capped: false, openAll: () => {} })
 
 /**
- * Whether the visitor has opened the lists, and how they do. Held by `InlineLayout`, which outlives
- * every view, so one "Show more" opens every list for the rest of the visit.
+ * Whether the inline embed's lists start short (`collapse=true`, outside a host's own scrolling
+ * box) until the visitor opens them. Held above the views, so one "Show more" opens every list
+ * for the rest of the visit.
  */
-export const ListsOpenContext = createContext<{ open: boolean; openAll: () => void }>({
-  open: false,
-  openAll: () => {},
-})
+export function ListsCapProvider({ capped, children }: { capped: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const openAll = useCallback(() => setOpen(true), [])
+  const value = useMemo(() => ({ capped: capped && !open, openAll }), [capped, open, openAll])
+
+  return <ListsCapContext.Provider value={value}>{children}</ListsCapContext.Provider>
+}
 
 /**
- * A long list in the inline embed, cut to `--sy-list-cap` under a fade with "Show more", so the
- * atlas starts short enough to scroll past to the host's page. `InlineLayout` sets the cap where
- * the script asks for it (`collapse=true`); where it is unset (a drawer, a host's own scrolling
- * box, the default) the list renders whole. One press, or Tab reaching a hidden row, opens them all.
+ * A `List` that, while the lists start short, is cut to half the screen under a fade with "Show
+ * more", or to 80% beside the map, so the atlas starts short enough to scroll past to the host's
+ * page. Tab reaching a row under the cut opens the lists too.
  */
 export function ListClamp({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
-  const { open, openAll } = useContext(ListsOpenContext)
-  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const { capped, openAll } = useContext(ListsCapContext)
+  const cap = useInlineAside() === null ? '50svh' : '80svh'
   const [probe, setProbe] = useState<HTMLDivElement | null>(null)
   const [content, setContent] = useState<HTMLDivElement | null>(null)
-  // The cap is CSS (it follows the layout's container query), so a probe that tall reads it.
-  const cap = useElementHeight(probe)
-  const height = useElementHeight(content)
-  const clamped = !open && cap > 0 && height > cap + SLACK_PX
+  // The first row the cut hides: the press takes the button away, so focus moves on to it.
+  const next = useRef<HTMLElement | undefined>(undefined)
+  const capHeight = useElementHeight(probe)
+  const height = useElementHeight(capped ? content : null)
+  // Rows that would hide under 96px are shown instead: a button for one row is a tap for nothing.
+  const clamped = capped && capHeight > 0 && height > capHeight + 96
+  const arm = useFocusOnHide(clamped, () => next.current)
 
-  // Keyboard focus never lands out of sight under the cut.
-  const onFocus = (event: FocusEvent<HTMLDivElement>) => {
-    if (!clamped || !box) return
-    if (event.target.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom) {
-      openAll()
-    }
-  }
-
-  // The button goes with the press, so focus moves on to the first row it was hiding.
-  const reveal = () => {
-    const fold = box?.getBoundingClientRect().bottom ?? Infinity
-    const next = [...(content?.querySelectorAll<HTMLElement>('a[href], button') ?? [])].find(
-      (row) => row.getBoundingClientRect().bottom > fold,
-    )
-
-    flushSync(openAll)
-    next?.focus()
-  }
+  // The probe starts where the box does and is as tall as the cut, so its bottom is the cut's.
+  const hidden = (element: Element) =>
+    element.getBoundingClientRect().bottom > (probe?.getBoundingClientRect().bottom ?? Infinity)
 
   return (
     <>
       <div
-        ref={setBox}
         data-sy-list-clamp
-        className={clsx('relative', clamped && 'max-h-(--sy-list-cap) overflow-clip')}
-        onFocus={onFocus}
+        className={clsx('relative', clamped && 'overflow-clip')}
+        style={clamped ? { maxHeight: cap } : undefined}
+        onFocus={(event: FocusEvent) => {
+          if (clamped && hidden(event.target)) openAll()
+        }}
       >
-        <div
-          ref={setProbe}
-          aria-hidden
-          className="pointer-events-none invisible absolute inset-x-0 top-0 h-[var(--sy-list-cap,0px)]"
-        />
-        <div ref={setContent}>{children}</div>
+        {/* The cap in pixels, clipped to nothing so a list shorter than it adds no room below. */}
+        {capped && (
+          <div className="invisible absolute h-0 overflow-clip">
+            <div ref={setProbe} data-sy-list-cap style={{ height: cap }} />
+          </div>
+        )}
+        <div ref={setContent}>
+          <List>{children}</List>
+        </div>
         {clamped && (
           <div
             aria-hidden
@@ -77,7 +84,18 @@ export function ListClamp({ children }: { children: ReactNode }) {
       </div>
       {clamped && (
         <div className="flex justify-center px-gutter pt-2 pb-4">
-          <Button color="neutral" size="sm" variant="flat" onClick={reveal}>
+          <Button
+            color="neutral"
+            size="sm"
+            variant="flat"
+            onClick={(event: MouseEvent<HTMLElement>) => {
+              const rows = content?.querySelectorAll<HTMLElement>('a[href], button') ?? []
+
+              next.current = [...rows].find(hidden)
+              arm(event.currentTarget)
+              openAll()
+            }}
+          >
             {t('common.chrome.show_more')}
           </Button>
         </div>

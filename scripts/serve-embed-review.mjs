@@ -108,15 +108,6 @@ function pages(src) {
       true,
     ),
 
-    // The same page with `collapse=true`: a long list starts at half the screen in one column and
-    // 80% beside the map, and one "Show more" opens every list for the rest of the visit.
-    'short-lists.html': page(
-      'Full-page embed, collapse=true',
-      `<sahaj-atlas></sahaj-atlas>${loader('key=KEY&map=true&collapse=true')}`,
-      'a long list ends in Show more; once pressed, no other list is cut.',
-      true,
-    ),
-
     // A site's own sticky header and heading, then the atlas, which the host sized at 640px the
     // way #169 told every host to. Check four things: the widget grows past that height to its
     // content, its heading steps down to an h2 under the page's own h1, the map sticks below the
