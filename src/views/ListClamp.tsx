@@ -42,36 +42,32 @@ export function ListClamp({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   const { capped, openAll } = useContext(ListsCapContext)
   const cap = useInlineAside() === null ? '50svh' : '80svh'
-  const [probe, setProbe] = useState<HTMLDivElement | null>(null)
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
   const [content, setContent] = useState<HTMLDivElement | null>(null)
   // The first row the cut hides: the press takes the button away, so focus moves on to it.
   const next = useRef<HTMLElement | undefined>(undefined)
-  const capHeight = useElementHeight(probe)
+  const boxHeight = useElementHeight(capped ? box : null)
   const height = useElementHeight(capped ? content : null)
   // Rows that would hide under 96px are shown instead: a button for one row is a tap for nothing.
-  const clamped = capped && capHeight > 0 && height > capHeight + 96
+  // The box carries that slack as its own max-height until the content passes it, so the box IS
+  // the threshold and shrinks to the cut once it is passed.
+  const clamped = capped && boxHeight > 0 && height > boxHeight
   const arm = useFocusOnHide(clamped, () => next.current)
 
-  // The probe starts where the box does and is as tall as the cut, so its bottom is the cut's.
   const hidden = (element: Element) =>
-    element.getBoundingClientRect().bottom > (probe?.getBoundingClientRect().bottom ?? Infinity)
+    element.getBoundingClientRect().bottom > (box?.getBoundingClientRect().bottom ?? Infinity)
 
   return (
     <>
       <div
+        ref={setBox}
         data-sy-list-clamp
         className={clsx('relative', clamped && 'overflow-clip')}
-        style={clamped ? { maxHeight: cap } : undefined}
+        style={capped ? { maxHeight: clamped ? cap : `calc(${cap} + 96px)` } : undefined}
         onFocus={(event: FocusEvent) => {
           if (clamped && hidden(event.target)) openAll()
         }}
       >
-        {/* The cap in pixels, clipped to nothing so a list shorter than it adds no room below. */}
-        {capped && (
-          <div className="invisible absolute h-0 overflow-clip">
-            <div ref={setProbe} data-sy-list-cap style={{ height: cap }} />
-          </div>
-        )}
         <div ref={setContent}>
           <List>{children}</List>
         </div>

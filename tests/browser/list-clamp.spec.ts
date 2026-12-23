@@ -7,8 +7,9 @@ import { copy, expect, hostPage, test, widget, withScriptParams } from './fixtur
 // `collapse=true` cuts a long inline list with "Show more" (`ListClamp`). The fixtures' lists are
 // short, so the screens here are too.
 
+// The box's own max-height is the cut, once the list is long enough to be cut, and the cut plus
+// 96px of slack until then — so it reads the cut on a short list too.
 const clamp = (page: Page) => widget(page).locator('[data-sy-list-clamp]')
-const probe = (page: Page) => clamp(page).locator('[data-sy-list-cap]')
 const showMore = (page: Page) =>
   widget(page).getByRole('button', { name: en.common.chrome.show_more, exact: true })
 
@@ -27,7 +28,7 @@ test.describe('in one column', () => {
 
   test('cuts nothing unless the script asks', async ({ page }) => {
     await open(page, '/gb/online', '')
-    await expect(probe(page)).toHaveCount(0)
+    await expect(clamp(page)).toHaveCSS('max-height', 'none')
     await expect(showMore(page)).toHaveCount(0)
   })
 
@@ -54,7 +55,7 @@ test.describe('in one column', () => {
       .getByRole('link', { name: new RegExp(`^${en.countries.online_title}`) })
       .click()
     await expect(clamp(page)).toBeVisible()
-    await expect(probe(page)).toHaveCount(0)
+    await expect(clamp(page)).toHaveCSS('max-height', 'none')
     await expect(showMore(page)).toHaveCount(0)
     // A new visit starts short again.
     await page.reload()
@@ -73,12 +74,14 @@ test.describe('in one column', () => {
 
   test('shows a list a little over the cap whole, and adds no room below it', async ({ page }) => {
     await open(page, '/gb')
-    expect(await heightOf(probe(page))).toBe(100)
+    // 50% of 200, plus the slack: the list sits inside it, so it is never cut.
+    await expect(clamp(page)).toHaveCSS('max-height', '196px')
     const box = await heightOf(clamp(page))
 
     expect(box).toBeGreaterThan(100)
+    expect(box).toBeLessThan(196)
     await expect(showMore(page)).toHaveCount(0)
-    // The probe is taller than the box, and must not reach past it.
+    // The box stops at the list, so the slack it allows for adds no room under it.
     const overflow = await clamp(page).evaluate(
       (element) => element.scrollHeight - element.clientHeight,
     )
@@ -92,11 +95,13 @@ test.describe('on a wide widget', () => {
 
   test('cuts at 80% of the screen beside the map', async ({ page }) => {
     await open(page, '/gb')
-    expect(await heightOf(probe(page))).toBe(400)
+    // 80% of 500, plus the slack.
+    await expect(clamp(page)).toHaveCSS('max-height', '496px')
   })
 
   test('cuts at half the screen with no map beside the list', async ({ page }) => {
     await open(page, '/gb', 'collapse=true&map=false')
-    expect(await heightOf(probe(page))).toBe(250)
+    // 50% of 500, plus the slack: a wide map-less embed counts as one column.
+    await expect(clamp(page)).toHaveCSS('max-height', '346px')
   })
 })
