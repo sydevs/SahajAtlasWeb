@@ -20,13 +20,12 @@ describe('the add-a-class entry', () => {
     expect(view).toContain('<ListItem{...addClass}')
   })
 
-  // The matching classes name the place page listing them, and the search's results name none.
+  // The matching classes name the place page listing them, and the search's results name none:
+  // the hook reads the route, so neither site spells that out (`use-add-class-link.test.tsx`).
   it('ends the matching classes with the row for the place listing them, if any', () => {
     const list = wiring('src/components/organisms/EventsList/DynamicEventsList.tsx')
 
-    expect(list).toContain(
-      'constaddClass=useAddClassLink(placeInStack(resolveStack(useLocation().pathname)))',
-    )
+    expect(list).toContain('constaddClass=useAddClassLink()')
     expect(list).toContain('<ListItem{...addClass}')
   })
 

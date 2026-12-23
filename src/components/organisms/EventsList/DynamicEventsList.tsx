@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useLocation, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 
@@ -16,10 +16,8 @@ import {
   DEFAULT_REVEAL,
   hasActiveFilters,
   hiddenInPerson,
-  placeInStack,
   placeName,
   indexRegions,
-  resolveStack,
   revealKey,
   revealRows,
   searchedPlaceName,
@@ -54,7 +52,7 @@ export function DynamicEventsList({
   // part of the query key, so applying a new set refetches.
   const filters = useEventFilters()
   // The place page listing these, if any, whose add-a-class row opens over it.
-  const addClass = useAddClassLink(placeInStack(resolveStack(useLocation().pathname)))
+  const addClass = useAddClassLink()
   const { locale, languageCode } = useLocale()
 
   // The shared `eventsQuery` factory, so the SearchView story seeds the exact key this reads
