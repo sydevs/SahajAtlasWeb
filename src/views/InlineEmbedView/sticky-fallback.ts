@@ -139,7 +139,7 @@ function pathFor(element: HTMLElement, win: Window, shift: number): StickyPath |
  * Keeps the sticky parts under `root` stuck where the host's page traps sticky (`stickyTrapped`),
  * and does nothing anywhere else. ⚠ Each path runs on the window's scroll timeline, which moves it
  * in the same frame as the scroll: set from a scroll listener the parts land a frame late and
- * stutter, so only a browser with no `ScrollTimeline` gets one. `translate`, so no
+ * stutter, so only a browser that cannot range a scroll animation gets one. `translate`, so no
  * class's `transform` is lost.
  * shortcut: the window is taken as the scroller; read the scroller's own box if a host whose
  * scrolling box is not the window ever traps sticky.
@@ -153,7 +153,9 @@ export function useStickyFallback(root: HTMLElement | null) {
     if (!root || !doc || !win || !scroller || typeof ResizeObserver === 'undefined') return
 
     const timeline =
-      'ScrollTimeline' in win ? new win.ScrollTimeline({ source: scroller, axis: 'block' }) : null
+      'ScrollTimeline' in win && 'rangeStart' in win.Animation.prototype
+        ? new win.ScrollTimeline({ source: scroller, axis: 'block' })
+        : null
     const parts = new Map<HTMLElement, { path: StickyPath; animation: Animation | null }>()
     let frame = 0
 

@@ -279,8 +279,8 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   style or scroll lock set on `<html>` or `<body>`, which can trap sticky without resizing
   anything. ⚠ The move runs on the window's scroll timeline, ranged in pixels of scroll: set from
   a scroll listener it lands a frame late and the parts stutter, and spread over the timeline's
-  whole range it slips whenever the page grows. A browser with no `ScrollTimeline` still gets the
-  listener. `overflow-trap.html` in `pnpm review:embed` is that host.
+  whole range it slips whenever the page grows. A browser that cannot range a scroll animation
+  still gets the listener. `overflow-trap.html` in `pnpm review:embed` is that host.
 - **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
   z-index inside it paints over the host's sticky header. Keep in-flow z-indexes to the few levels
   they need; dialogs and menus portal to the theme root, outside that box, and take `z-above-host`
