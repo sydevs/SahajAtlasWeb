@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useLocation } from 'react-router'
 
 import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
-import { DEFAULT_FILTERS, ignoringRegion, pageRegion } from '@/lib/shape'
+import { pageRegion } from '@/lib/shape'
 
 /**
  * The one reader and writer of the filters a visitor edits: the drawer over a page
@@ -14,7 +14,7 @@ import { DEFAULT_FILTERS, ignoringRegion, pageRegion } from '@/lib/shape'
 export function useFilterEditor() {
   const location = useLocation()
   const applied = useEventFilters()
-  const { setFilters } = useSetFilters()
+  const { setFilters, clearFilters } = useSetFilters()
   const originRegion = pageRegion(location.pathname)
   const filters = useMemo(
     () => ({ ...applied, region: applied.region ?? originRegion }),
@@ -24,9 +24,7 @@ export function useFilterEditor() {
   return {
     filters,
     write: setFilters,
-    /** The answers the visitor chose, which the filters count, label and clear: never the place. */
-    answers: ignoringRegion(filters),
     /** Clear resets the answers and keeps the place, since the visitor is still looking there. */
-    clear: () => setFilters({ ...DEFAULT_FILTERS, region: filters.region }),
+    clear: clearFilters,
   }
 }

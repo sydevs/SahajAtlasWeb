@@ -28,7 +28,7 @@ export function FilterView() {
   const [searchParams] = useSearchParams()
   const { locale } = useLocale()
   const control = useDrawerControl()
-  const { filters, write, clear, answers } = useFilterEditor()
+  const { filters, write, clear } = useFilterEditor()
   const originRegion = pageRegion(location.pathname)
   const facets = useFilterCounts(filters)
 
@@ -66,7 +66,6 @@ export function FilterView() {
         <SearchFilters facets={facets} value={filters} onChange={write} />
       </DrawerBody>
       <FilterFoot
-        answers={answers}
         facets={facets}
         footer={(rows) => (
           <DrawerFooter className="border-t border-divider px-gutter py-3" sticky={sticky}>

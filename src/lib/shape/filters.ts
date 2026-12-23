@@ -330,17 +330,18 @@ export function matchesFilters(
   return true
 }
 
-/** The same filters without the place a list is scoped to. */
-export const ignoringRegion = (filters: EventFilters): EventFilters => ({
-  ...filters,
-  region: null,
-})
-
 /**
  * Whether the visitor has answered any filter question. The place is never one: a place page's
  * place is the page, and the calendar's is its title.
  */
 export const hasActiveFilters = (filters: EventFilters): boolean => activeFilterCount(filters) > 0
+
+/**
+ * Whether the filters cut the feed at all: an answer, or the place a list is scoped to. A guard,
+ * so an uncut feed keeps its identity, which the map's source depends on.
+ */
+export const narrowsFeed = (filters: EventFilters): boolean =>
+  hasActiveFilters(filters) || filters.region !== null
 
 /** How many filter questions are answered — shown as the trigger's badge count. */
 export const activeFilterCount = (filters: EventFilters): number => {
@@ -489,8 +490,8 @@ export const hasActivePlaceSearch = (params: URLSearchParams): boolean =>
 
 /**
  * Whether a list's query is the online classes in their own right — narrowed to online, with no
- * place searched — rather than a place's classes that happen to be online. The row that opens it,
- * the heading over it and the Back label to it each ask this, so none can drift from the others.
+ * place searched — rather than a place's classes that happen to be online. Which lists can be
+ * that is `isOnlineList`'s question.
  */
 export const isOnlineResults = (params: URLSearchParams): boolean =>
   params.get('format') === 'online' && !hasActivePlaceSearch(params)

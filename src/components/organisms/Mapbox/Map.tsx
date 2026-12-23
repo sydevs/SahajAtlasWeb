@@ -49,7 +49,7 @@ import { useRegionMatcher } from '@/hooks/use-region-matcher'
 import { useHasRealPointer } from '@/config/responsive'
 import { useBrandPalette } from '@/config/theme/brand-palette'
 import { worldMinZoom } from '@/lib/camera'
-import { hasActiveFilters, matchesFilters, safePath, todayISO } from '@/lib/shape'
+import { matchesFilters, narrowsFeed, safePath, todayISO } from '@/lib/shape'
 import { useLocale } from '@/hooks/use-locale'
 import { useTheme } from '@/hooks/use-theme'
 import { useMapbox } from '@/hooks/use-mapbox'
@@ -373,7 +373,7 @@ export function Mapbox({
 
     const today = todayISO()
 
-    return hasActiveFilters(filters) || filters.region
+    return narrowsFeed(filters)
       ? data.features.filter((f) => matchesFilters(f.properties, filters, today, matchesRegion))
       : data.features
   }, [data, filters, matchesRegion])

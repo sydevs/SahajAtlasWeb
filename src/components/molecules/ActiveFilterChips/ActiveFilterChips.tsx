@@ -17,9 +17,10 @@ import { isDateRestricted, isTimeRestricted } from '@/lib/shape'
  * nothing beside the filter buttons, which already name every answer.
  *
  * Every chip here is one of the USER's own filters. The place a list is scoped to is never one: a
- * place page is the place, and the calendar names its place in its title. The results list's automatic distance cut is
- * a segment boundary the list pages across, signposted by its own control at the foot of the list
- * (`revealRows` in `@/lib/shape/reveal`) — as a chip it read as a filter someone had chosen.
+ * place page is the place, and the calendar names its place in its title. The results list's
+ * automatic distance cut is a segment boundary the list pages across, signposted by its own
+ * control at the foot of the list (`revealRows` in `@/lib/shape/reveal`) — as a chip it read as a
+ * filter someone had chosen.
  */
 export function ActiveFilterChips() {
   const menusShown = useFilterButtonsShown()

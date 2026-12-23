@@ -100,6 +100,13 @@ export function pageHeader(
   }
 }
 
+/**
+ * Whether a route is the online classes in their own right: the world list (or older results)
+ * narrowed to online. The heading over it and the Back label to it both ask this.
+ */
+export const isOnlineList = (entry: StackEntry | undefined, params: URLSearchParams): boolean =>
+  leadsWithGeocoder(entry) && isOnlineResults(params)
+
 /** An online page's heading, naming its place where it has one. The inline heading says it too. */
 export const onlineTitle = (t: NavTranslate, place?: string) =>
   place ? t('countries.online_place_title', { place }) : t('countries.online_page_title')
@@ -131,10 +138,9 @@ export function backLabel(route: string, naming: NavNaming): string {
   const entry = resolveStack(pathname).at(-1)
   const { t } = naming
   const params = new URLSearchParams(query)
-  // The first screen's "Online classes" row narrows the world list, or older results, to online.
-  const online = (!entry || entry.kind === 'search') && isOnlineResults(params)
 
-  if (online) return t('common.chrome.back_to', { title: t('countries.online_title') })
+  if (isOnlineList(entry, params))
+    return t('common.chrome.back_to', { title: t('countries.online_title') })
 
   if (!entry)
     return t(

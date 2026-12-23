@@ -22,16 +22,16 @@ import {
  * Live counts for the filter form, cut to the scope the visitor is in: a searched place's nearby
  * area plus online classes, by the results list's own rule (`isNearby`), else the selected region,
  * else the whole feed. `undefined` until the feed has loaded, when the form shows every group but
- * Language without numbers, and for `null` filters, which take no count.
+ * Language without numbers.
  */
-export function useFilterCounts(filters: EventFilters | null): FilterFacets | undefined {
+export function useFilterCounts(filters: EventFilters): FilterFacets | undefined {
   const scope = useFilterScope(filters)
 
   // Judged with nothing picked, so answering one question never removes another from the form.
   const unfiltered = useMemo(() => (scope ? scopeFacets(scope) : undefined), [scope])
 
   return useMemo(() => {
-    if (!scope || !unfiltered || !filters) return undefined
+    if (!scope || !unfiltered) return undefined
     // The place is the scope itself, never an answer, so unanswered filters count as the scope does.
     if (!hasActiveFilters(filters)) return unfiltered
 

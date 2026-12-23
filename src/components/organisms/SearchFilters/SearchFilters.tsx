@@ -20,7 +20,8 @@ export type SearchFiltersProps = {
  * The whole event-filters form, in the order a visitor decides: online or in person, day, time of
  * day, language, then Frequency and Dates under "More filters". Where is never asked: the page is
  * the place, and the place search moves to another. It composes the same blocks the filter buttons
- * on a computer split between their menus (`filter-blocks.tsx`), so the two always ask alike. Fully controlled: it edits `value` and reports every change.
+ * on a computer split between their menus (`filter-blocks.tsx`), so the two always ask alike.
+ * Fully controlled: it edits `value` and reports every change.
  *
  * A question that cannot change the results in this scope is not asked, unless it is already
  * answered (`shownGroups`).

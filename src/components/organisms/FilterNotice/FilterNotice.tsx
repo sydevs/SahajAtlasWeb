@@ -1,10 +1,11 @@
+import type { EventFilters } from '@/lib/shape'
+
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/atoms/Button'
 import { useFilterCounts } from '@/hooks/use-filter-counts'
 import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useFilterRecovery } from '@/hooks/use-filter-recovery'
-import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 
 export type FilterNoticeProps = {
   /** The answers the list shows; the URL's by default. */
@@ -36,24 +37,16 @@ export function FilterNotice(props: FilterNoticeProps) {
   const applied = useEventFilters()
   const filters = props.filters ?? applied
 
-  return props.kind === 'no-match' ? (
-    <NoMatch filters={filters} />
-  ) : (
-    <Hidden count={props.count} filters={filters} />
-  )
+  return props.kind === 'no-match' ? <NoMatch filters={filters} /> : <Hidden count={props.count} />
 }
 
 /** Clear filters, as a link. */
-function ClearLink({ filters }: { filters: EventFilters }) {
+function ClearLink() {
   const { t } = useTranslation()
-  const { setFilters } = useSetFilters()
+  const { clearFilters } = useSetFilters()
 
   return (
-    <Button
-      color="primary"
-      variant="link"
-      onClick={() => setFilters({ ...DEFAULT_FILTERS, region: filters.region })}
-    >
+    <Button color="primary" variant="link" onClick={clearFilters}>
       {t('filters.chrome.clear')}
     </Button>
   )
@@ -73,17 +66,17 @@ function NoMatch({ filters }: { filters: EventFilters }) {
           {removal.label}
         </Button>
       )}
-      <ClearLink filters={filters} />
+      <ClearLink />
     </div>
   )
 }
 
-function Hidden({ count, filters }: { count: number; filters: EventFilters }) {
+function Hidden({ count }: { count: number }) {
   const { t } = useTranslation()
 
   return (
     <p className="px-gutter py-4 text-sm text-gray-11">
-      {t('filters.chrome.more_area', { count })} <ClearLink filters={filters} />
+      {t('filters.chrome.more_area', { count })} <ClearLink />
     </p>
   )
 }

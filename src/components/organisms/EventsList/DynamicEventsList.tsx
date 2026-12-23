@@ -92,13 +92,12 @@ export function DynamicEventsList({
   // count stays at one page.
   const revealed = shown > DEFAULT_REVEAL || showAll
 
-  const scope = useFilterScope(filters)
   // The in-person classes around the searched place that the filters hide, by the same nearby
-  // rule as the list. Without a searched place there is no area to speak of.
+  // rule as the list. Without a searched place there is no area to speak of, so nothing to scan.
+  const scope = useFilterScope(hasSearchCenter ? filters : null)
   const hidden = useMemo(
-    () =>
-      hasSearchCenter && scope && hasActiveFilters(filters) ? hiddenInPerson(scope, filters) : 0,
-    [hasSearchCenter, scope, filters],
+    () => (scope && hasActiveFilters(filters) ? hiddenInPerson(scope, filters) : 0),
+    [scope, filters],
   )
 
   // The region the filter narrows to: each row leaves out it and the regions above it, as that

@@ -9,11 +9,9 @@ import { useEventFilters } from '@/hooks/use-filters'
 import { useMapController } from '@/hooks/use-map-controller'
 import {
   filteredCalendarPath,
-  filtersFromParams,
-  filtersToParams,
-  ignoringRegion,
   parseBounds,
   parseCenter,
+  preserveSearchState,
   withQuery,
 } from '@/lib/shape'
 import { MatchingClasses } from '@/views/MatchingClasses'
@@ -47,9 +45,7 @@ function PlacePage({ slug }: { slug: string }) {
   const location = useLocation()
   const { data: regions, isPending } = useQuery(regionsQuery())
   const node = regions?.find((region) => region.slug === slug)
-  const rest = filtersToParams(
-    ignoringRegion(filtersFromParams(new URLSearchParams(location.search))),
-  )
+  const rest = preserveSearchState(new URLSearchParams(location.search))
 
   if (isPending) return null
 

@@ -46,7 +46,7 @@ import {
   childRoute,
   childrenOf,
   DEFAULT_FILTERS,
-  hasActiveFilters,
+  narrowsFeed,
   indexRegions,
   placeAncestry,
   isOnline,
@@ -352,6 +352,23 @@ const indexedFeed = (regions: RegionNode[], geojson: Geojson) => {
   return feedMemo
 }
 
+// The features a list shows: the same check the map applies to its pins, so a filtered URL can't
+// show pins and a list that disagree. Framing keeps using the full set.
+const visibleFeatures = (
+  events: IndexedFeature[],
+  regions: RegionNode[],
+  filters?: EventFilters,
+): IndexedFeature[] => {
+  if (!filters || !narrowsFeed(filters)) return events
+
+  const matchesRegion = buildRegionMatcher(regions, filters.region)
+  const today = todayISO()
+
+  return events.filter((event) =>
+    matchesFilters(event.feature.properties, filters, today, matchesRegion),
+  )
+}
+
 // A missing title falls back to an empty string, so a data gap cannot fail the parse, and the
 // route falls back to a flat `/id` only where the feed's canonical `webPath` is absent.
 // The ancestry is joined after the parse, so every row shares the feed memo's arrays rather than a
@@ -443,23 +460,6 @@ export const searchedRegionRoute = (
   return undefined
 }
 
-// The features that pass the filters and their place: the same check the map applies to its pins,
-// so a filtered list can't disagree with them. Framing keeps using the full set.
-const visibleFeatures = (
-  events: IndexedFeature[],
-  regions: RegionNode[],
-  filters?: EventFilters,
-): IndexedFeature[] => {
-  if (!filters || (!hasActiveFilters(filters) && !filters.region)) return events
-
-  const matchesRegion = buildRegionMatcher(regions, filters.region)
-  const today = todayISO()
-
-  return events.filter((event) =>
-    matchesFilters(event.feature.properties, filters, today, matchesRegion),
-  )
-}
-
 // This builds the home and search country list.
 // It lists level=country regions with counts and ISO codes.
 // It derives both from the cached region tree and feed, with no dedicated `/regions` read.
@@ -494,7 +494,8 @@ const getCountries = async (): Promise<RegionListItem[]> => {
  * This is the country list's query contract: its key and fetcher together.
  * `CountriesView`'s suspending read and the boot warm-up both build it here, since a warm-up
  * under a divergent key would silently never hit. It counts every class: a filtered world list
- * lists the matching classes instead. It is declared here and re-exported from `config/api/index.ts`, because that module imports this one.
+ * lists the matching classes instead. It is declared here and re-exported from
+ * `config/api/index.ts`, because that module imports this one.
  */
 export const countriesQuery = () => ({
   queryKey: ['countries'] as const,
@@ -616,8 +617,7 @@ const getRegion = async (slug: string): Promise<Region> => {
 // ── Filtered feed (shared by the events list + the calendar) ─────────────────────
 
 // This returns the feed's indexed features that pass the applied filters, through the SAME
-// `visibleFeatures` cut the map and the counts share.
-// This keeps `getEvents` and `getCalendarEvents` on exactly one predicate.
+// `visibleFeatures` cut, which keeps `getEvents` and `getCalendarEvents` on exactly one predicate.
 const filteredFeed = async (filters: EventFilters): Promise<IndexedFeature[]> => {
   const [geojson, regions] = await Promise.all([loadGeojson(), loadRegions()])
 

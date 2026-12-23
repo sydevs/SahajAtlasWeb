@@ -58,7 +58,7 @@ const withNightClass = () => {
  * FilterView — the filter form drawer, which applies every tap at once. With nothing picked its
  * button reads Close; with an answer, "Show N classes" beside Clear filters; when nothing matches it
  * says so and offers the one removal that brings the most classes back, or makes Clear filters the
- * way out. Over results narrowed to a place, the form leads with a Place question.
+ * way out. Over a place page, it counts that place's classes and never asks about the place.
  *
  * **No error case, deliberately.** Every read here is non-suspense — `useQuery` for the feed,
  * `useRegionMatcher` over the cached region tree — so this view cannot reach an error boundary at

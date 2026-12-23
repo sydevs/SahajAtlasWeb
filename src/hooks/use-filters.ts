@@ -26,20 +26,20 @@ import {
  */
 export const useEventFilters = (): EventFilters => {
   const [searchParams] = useSearchParams()
-  const { pathname } = useLocation()
+  // Keyed on the place, not the path, so opening a page's filter drawer keeps the map's source.
+  const place = pageRegion(useLocation().pathname)
 
   return useMemo(() => {
     const filters = filtersFromParams(searchParams)
-    const place = pageRegion(pathname)
 
     return place && hasActiveFilters(filters) ? { ...filters, region: place } : filters
-  }, [searchParams, pathname])
+  }, [searchParams, place])
 }
 
 /**
  * These are filter setters. They rewrite the current URL's filter params, while preserving the rest, `q`, `bbox`, and `center`.
  * Every filter surface writes through these. `setFilters` commits a whole set.
- * A place page's own place is implied by its path, so the URL never repeats it.
+ * They write answers only: the place stays whatever the URL says, which a place page leaves to its path.
  * This uses `replace`, so tweaking a filter does not stack a history entry.
  *
  * The results list's reveal resets with any of these, with no reset call here.
@@ -48,9 +48,6 @@ export const useEventFilters = (): EventFilters => {
 export const useSetFilters = () => {
   const [, setSearchParams] = useSearchParams()
   const location = useLocation()
-  const place = pageRegion(location.pathname)
-  const own = (filters: EventFilters) =>
-    filters.region === place ? { ...filters, region: null } : filters
 
   // This reads the CURRENT filters from `prev` inside the updater, not a render-time snapshot.
   // So a concurrent change cannot get clobbered.
@@ -58,7 +55,14 @@ export const useSetFilters = () => {
     // This carries `state` explicitly.
     // A `replace` without it would strip the entry's `atlasDepth` and break the drawer's history-aware dismissal.
     setSearchParams(
-      (prev) => filtersToParams(own(change(filtersFromParams(prev))), new URLSearchParams(prev)),
+      (prev) => {
+        const current = filtersFromParams(prev)
+
+        return filtersToParams(
+          { ...change(current), region: current.region },
+          new URLSearchParams(prev),
+        )
+      },
       { replace: true, state: location.state },
     )
 

@@ -48,7 +48,6 @@ describe('useFilterEditor', () => {
   it('reads a place page as its own scope, without the URL naming it', () => {
     expect(editorAt('/gb/filters').editor.filters.region).toBe('gb')
     expect(editorAt('/gb').editor.filters.region).toBe('gb')
-    expect(editorAt('/gb').editor.answers.region).toBeNull()
   })
 
   it('narrows the page it is on, never repeating its place in the URL', () => {

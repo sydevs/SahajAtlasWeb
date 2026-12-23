@@ -107,9 +107,12 @@ export function RegionView({ slug }: { slug: string }) {
   // Warm the first few events actually rendered as cards, on idle, so opening one is a cache
   // hit even on touch — there is no hover to trigger the per-card prefetch. Online events
   // behind the "Online classes" roll-up card are not tappable from here, so this excludes
-  // them. Only the inline online list, shown when there is no roll-up card, gets warmed.
+  // them. Only the inline online list, shown when there is no roll-up card, gets warmed. A
+  // filtered page lists other rows, so it warms none.
   usePrefetchEvents(
-    [...region.events, ...(showOnlineCard ? [] : region.onlineEvents)].map((event) => event.id),
+    answered
+      ? []
+      : [...region.events, ...(showOnlineCard ? [] : region.onlineEvents)].map((event) => event.id),
   )
   // Whether this view actually shows event cards (vs. only child-region cards).
   const hasEventList =

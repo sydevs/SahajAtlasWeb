@@ -64,7 +64,7 @@ export type FilterMenusProps = {
 const switchMark = switchSurface({ color: 'current', size: 'xs' })
 
 /**
- * The switch at the end of the Online toggle, so each reads as on or off at a glance. A
+ * The switch at the end of the Online toggle, so it reads as on or off at a glance. A
  * picture only: the button is the toggle, and says so with `aria-pressed`.
  */
 function SwitchMark({ on }: { on: boolean }) {
@@ -174,9 +174,9 @@ function FilterMenu({
  */
 function FilterPanelButton() {
   const { t } = useLocale()
-  const { answers } = useFilterEditor()
+  const { filters } = useFilterEditor()
   const [open, setOpen] = useState(false)
-  const { count, label } = useFiltersLabel(answers)
+  const { count, label } = useFiltersLabel(filters)
 
   return (
     <>
@@ -200,7 +200,7 @@ function FilterPanelButton() {
  * narrows is already beside it. `compact` is the side panel's narrower form (`SearchFilters`).
  */
 function FilterPanel({ onDone, compact }: { onDone?: () => void; compact?: boolean }) {
-  const { filters: value, write: onChange, clear: onClear, answers } = useFilterEditor()
+  const { filters: value, write: onChange, clear: onClear } = useFilterEditor()
   const facets = useFilterCounts(value)
 
   return (
@@ -210,7 +210,6 @@ function FilterPanel({ onDone, compact }: { onDone?: () => void; compact?: boole
         <SearchFilters compact={compact} facets={facets} value={value} onChange={onChange} />
       </ModalBody>
       <FilterFoot
-        answers={answers}
         facets={facets}
         footer={(rows) => <ModalFooter className="flex-wrap items-center">{rows}</ModalFooter>}
         value={value}
@@ -285,8 +284,8 @@ export function FilterSideButton({
   onShow: () => void
   ref?: Ref<HTMLButtonElement>
 }) {
-  const { answers } = useFilterEditor()
-  const { count, label } = useFiltersLabel(answers)
+  const { filters } = useFilterEditor()
+  const { count, label } = useFiltersLabel(filters)
 
   return (
     <Button
@@ -307,8 +306,8 @@ export function FilterSideButton({
  * The filters on a computer: Online, a toggle with a switch at its end that shows only online
  * classes, then When and Class language, each a button whose menu asks the phone's own questions
  * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs: the page
- * is the place. They read and write the URL (`useFilterEditor`), and every tap applies at once. A button with an
- * answer is filled and names it ("Tue · Evening").
+ * is the place. They read and write the URL (`useFilterEditor`), and every tap applies at once. A
+ * button with an answer is filled and names it ("Tue · Evening").
  */
 export function FilterMenus({
   variant = 'inline',
@@ -316,7 +315,7 @@ export function FilterMenus({
   collapse = false,
 }: FilterMenusProps) {
   const { t } = useLocale()
-  const { filters: value, write: onChange, clear: onClear, answers } = useFilterEditor()
+  const { filters: value, write: onChange, clear: onClear } = useFilterEditor()
   const scope = useFilterScope(value)
   const labels = useFilterLabels(value)
   const menu = { value, onChange }
@@ -340,7 +339,7 @@ export function FilterMenus({
   // out from under the pointer. So it leads a row that ends on the right, and ends one that starts
   // on the left (a fitted row where the embed stacks). On the map the row is centred, so Clear
   // hangs off its start, outside it. Its funnel keeps it from reading as a close button.
-  const clear = hasActiveFilters(answers) && (
+  const clear = hasActiveFilters(value) && (
     <span
       className={clsx(
         'flex',

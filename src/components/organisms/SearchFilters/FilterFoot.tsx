@@ -22,7 +22,6 @@ export function FilterFoot({
   footer,
   onClear,
   onDone,
-  answers,
 }: {
   facets: FilterFacets | undefined
   /** The surface's own footer, around the rows: a drawer's sticky bar, or the modal's. */
@@ -30,8 +29,6 @@ export function FilterFoot({
   value: EventFilters
   onChange: (next: EventFilters) => void
   onClear: () => void
-  /** The answers Clear counts and takes (`useFilterEditor`): a place page's place is none. */
-  answers: EventFilters
   /**
    * Where the foot leads once the answers are chosen. Takes whether anything is answered, since
    * the drawer shows the classes it narrowed and otherwise just closes. Absent beside the list the
@@ -41,7 +38,7 @@ export function FilterFoot({
 }) {
   const { t } = useTranslation()
   const count = facets?.counts.total
-  const answered = hasActiveFilters(answers)
+  const answered = hasActiveFilters(value)
   const removal = useFilterRecovery(value, count === 0 ? facets?.recovery : undefined, onChange)
   // Nothing matches, and removing any one answer still finds nothing: Clear is the way out.
   const clearLeads = count === 0 && !removal

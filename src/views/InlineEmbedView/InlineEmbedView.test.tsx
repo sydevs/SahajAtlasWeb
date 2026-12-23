@@ -128,7 +128,7 @@ describe('the page heading', () => {
     expect(heading()?.textContent).toBe('Upcoming free meditation classes in London')
   })
 
-  // A place page's filters open the results scoped to it, which the path no longer names.
+  // A place page's filters narrow the page itself, so it is still headed by the place.
   it('names a filtered place page as the place', async () => {
     await render(<PlaceHeading />, '/gb/london?time=evening')
 
