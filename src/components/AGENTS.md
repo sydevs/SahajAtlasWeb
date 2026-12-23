@@ -271,16 +271,9 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   `watchHostBackground` re-reads both when the host restyles an ancestor or the OS colour scheme
   flips, which the embed's `auto` theme reads by too, so the two cannot drift.
 - **A host page can trap `position: sticky`, so the inline column holds its sticky parts itself
-  there** (`useStickyFallback`, `InlineEmbedView/sticky-fallback.ts`). `overflow` set on both
-  `<html>` and `<body>`, as wemeditate.com sets `overflow-x: hidden`, makes `<body>` a scroll
-  container that never scrolls, so nothing inside it sticks, "Show map" included. Where a part's
-  nearest scroll container cannot scroll, the part is moved with `translate` to where sticking
-  would put it; anywhere else the hook does nothing. It re-measures on a resize and on a class,
-  style or scroll lock set on `<html>` or `<body>`, which can trap sticky without resizing
-  anything. ⚠ The move runs on the window's scroll timeline, ranged in pixels of scroll: set from
-  a scroll listener it lands a frame late and the parts stutter, and spread over the timeline's
-  whole range it slips whenever the page grows. A browser that cannot range a scroll animation
-  still gets the listener. `overflow-trap.html` in `pnpm review:embed` is that host.
+  there** (`useStickyFallback`, `InlineEmbedView/sticky-fallback.ts`), and does nothing anywhere
+  else. ⚠ The move runs on the window's scroll timeline: set from a scroll listener the parts land
+  a frame late and stutter. `overflow-trap.html` in `pnpm review:embed` is that host.
 - **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
   z-index inside it paints over the host's sticky header. Keep in-flow z-indexes to the few levels
   they need; dialogs and menus portal to the theme root, outside that box, and take `z-above-host`
