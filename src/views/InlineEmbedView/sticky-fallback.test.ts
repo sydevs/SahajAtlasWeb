@@ -1,13 +1,6 @@
-// @vitest-environment jsdom
-// jsdom for `stickyTrapped`: it reads computed overflow up through a real shadow boundary.
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import {
-  shiftAt,
-  stickyAnimation,
-  stickyPath,
-  stickyTrapped,
-} from '@/views/InlineEmbedView/sticky-fallback'
+import { shiftAt, stickyAnimation, stickyPath } from '@/views/InlineEmbedView/sticky-fallback'
 
 const box = (top: number, bottom: number) => ({ top, bottom, marginTop: 0, marginBottom: 0 })
 
@@ -73,53 +66,5 @@ describe('stickyAnimation', () => {
       rangeStart: '-640px',
       rangeEnd: '960px',
     })
-  })
-})
-
-describe('stickyTrapped', () => {
-  afterEach(() => {
-    document.documentElement.removeAttribute('style')
-    document.body.removeAttribute('style')
-    document.body.innerHTML = ''
-  })
-
-  const widget = () => {
-    const host = document.createElement('sahaj-atlas')
-    const inner = document.createElement('div')
-
-    document.body.append(host)
-    host.attachShadow({ mode: 'open' }).append(inner)
-
-    return { host, inner }
-  }
-
-  it('is trapped where <html> and <body> both set overflow, as wemeditate.com does', () => {
-    document.documentElement.style.overflowX = 'hidden'
-    document.body.style.overflowX = 'hidden'
-
-    expect(stickyTrapped(widget().inner)).toBe(true)
-  })
-
-  it('is not trapped where only <body> sets it: the window takes that over', () => {
-    document.body.style.overflowX = 'hidden'
-
-    expect(stickyTrapped(widget().inner)).toBe(false)
-  })
-
-  it('is not trapped where nothing sets overflow', () => {
-    expect(stickyTrapped(widget().inner)).toBe(false)
-  })
-
-  it('is not trapped inside a box that does scroll', () => {
-    const { host, inner } = widget()
-    const scroller = document.createElement('div')
-
-    scroller.style.overflowY = 'auto'
-    Object.defineProperty(scroller, 'scrollHeight', { value: 900 })
-    Object.defineProperty(scroller, 'clientHeight', { value: 400 })
-    document.body.append(scroller)
-    scroller.append(host)
-
-    expect(stickyTrapped(inner)).toBe(false)
   })
 })

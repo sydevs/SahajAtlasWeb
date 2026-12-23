@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer/drawer-style'
-import { ancestors } from '@/config/theme/host-background'
+import { stickyTrapped } from '@/views/InlineEmbedView/host-page'
 
 /**
  * Sticky parts of the inline column that still stick on a host page that traps `position: sticky`.
@@ -65,36 +65,6 @@ export function stickyAnimation({ anchor, lo, hi }: StickyPath) {
 // animation for that costs style work on every lay.
 const samePath = (a: StickyPath, b: StickyPath) =>
   (['anchor', 'lo', 'hi'] as const).every((key) => Math.abs(a[key] - b[key]) < 0.5)
-
-const clips = (style: CSSStyleDeclaration) =>
-  [style.overflowX, style.overflowY].some((value) => /^(hidden|auto|scroll)$/.test(value))
-
-/**
- * Whether the scroll container nearest `from` is one that cannot scroll, so a sticky element in it
- * never moves however the page does. `<body>` is no container while `<html>` leaves its overflow
- * visible: the window takes it over. ⚠ Guarded: the host's page owns these boxes.
- */
-export function stickyTrapped(from: Element): boolean {
-  try {
-    const doc = from.ownerDocument
-    const win = doc.defaultView
-
-    if (!win) return false
-    for (const node of ancestors(from)) {
-      if (node === doc.documentElement) break
-      if (
-        clips(win.getComputedStyle(node)) &&
-        (node !== doc.body || clips(win.getComputedStyle(doc.documentElement)))
-      ) {
-        return node.scrollHeight <= node.clientHeight + 1
-      }
-    }
-  } catch {
-    // A host that broke a read leaves native sticky to it.
-  }
-
-  return false
-}
 
 const num = (value: string) => parseFloat(value) || 0
 const inset = (value: string) => (value === 'auto' ? null : num(value))
