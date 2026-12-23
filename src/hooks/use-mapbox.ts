@@ -44,6 +44,18 @@ const arriving = (): boolean => {
   return !settled
 }
 
+/**
+ * The map's own box, which every padded camera decision is measured inside. A map that is not
+ * there has no box, so a caller holding one may ask without a guard of its own.
+ */
+export const mapSize = (
+  map: { getContainer(): HTMLElement } | null | undefined,
+): { width: number; height: number } => {
+  const { clientWidth: width = 0, clientHeight: height = 0 } = map?.getContainer() ?? {}
+
+  return { width, height }
+}
+
 export function useMapbox() {
   const { mapbox } = useMap()
   const padding = usePaddingState((s) => s.padding)
@@ -77,7 +89,7 @@ export function useMapbox() {
       (bounds: LngLatBoundsLike, opts?: FitOptions) => {
         if (!mapbox) return
 
-        const base = fitBoundsOptions(padding, opts)
+        const base = fitBoundsOptions(padding, mapSize(mapbox), opts)
 
         const destination = mapbox.cameraForBounds(bounds, base)
 
@@ -109,13 +121,8 @@ export function useMapbox() {
         if (!mapbox) return false
 
         const { x, y } = mapbox.project([longitude, latitude])
-        const container = mapbox.getContainer()
 
-        return isWithinPaddedViewport(
-          { x, y },
-          { width: container.clientWidth, height: container.clientHeight },
-          padding,
-        )
+        return isWithinPaddedViewport({ x, y }, mapSize(mapbox), padding)
       },
       [mapbox, padding],
     ),
