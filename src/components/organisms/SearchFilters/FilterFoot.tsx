@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/atoms/Button'
 import { useFilterRecovery } from '@/hooks/use-filter-recovery'
-import { type EventFilters, type FilterFacets, hasActiveFilters } from '@/lib/shape'
+import {
+  type EventFilters,
+  type FilterFacets,
+  activeFilterCount,
+  hasActiveFilters,
+} from '@/lib/shape'
 
 /**
  * The foot under every filter form — the drawer's, the Filters modal's and the side panel's: the
@@ -40,6 +45,8 @@ export function FilterFoot({
   const count = facets?.counts.total
   const answered = hasActiveFilters(value)
   const removal = useFilterRecovery(value, count === 0 ? facets?.recovery : undefined, onChange)
+  // A removal that takes the only answer is Clear by another name: it alone says what it brings back.
+  const clears = answered && !(removal && activeFilterCount(value) === 1)
   // Nothing matches, and removing any one answer still finds nothing: Clear is the way out.
   const clearLeads = count === 0 && !removal
   // A removal or Clear is the way out of nothing matching; otherwise Done leads on.
@@ -54,7 +61,7 @@ export function FilterFoot({
           {t('filters.chrome.no_match')}
         </p>
       )}
-      {answered && (
+      {clears && (
         <Button
           className={clearLeads ? 'flex-1' : undefined}
           color={clearLeads ? 'primary' : 'neutral'}

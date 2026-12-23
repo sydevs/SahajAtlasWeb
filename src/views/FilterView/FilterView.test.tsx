@@ -108,6 +108,19 @@ describe('FilterView — the bottom button', () => {
     expect(markup).not.toContain('filters.chrome.show_classes')
   })
 
+  it('offers only the removal where it takes the only answer', () => {
+    facets.current = {
+      counts: counts(0),
+      relevance,
+      recovery: { group: 'days', count: 37, patch: { daysOfWeek: [] } },
+    }
+
+    const markup = view('/gb/filters?days=7')
+
+    expect(markup).toContain('filters.chrome.widen(37)')
+    expect(markup).not.toContain('filters.chrome.clear')
+  })
+
   it('makes Clear all the way out when no single removal helps', () => {
     facets.current = { counts: counts(0), relevance, recovery: null }
 

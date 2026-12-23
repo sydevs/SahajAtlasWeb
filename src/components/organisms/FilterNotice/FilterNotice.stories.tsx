@@ -13,13 +13,10 @@ export default { title: 'Organisms' } satisfies StoryDefault
 // Each case's answers go in the URL, the filters' own source of truth, so the counts behind the
 // recovery offer are the story feed's real ones. One case at a time: there is one query to seed.
 const EXAMPLES = {
-  'Nothing matches': { timeOfDay: ['night'], languages: ['hi'] },
-  'Nothing matches, no single way out': {
-    format: 'online',
-    daysOfWeek: [1],
-    timeOfDay: ['afternoon'],
-    languages: ['it'],
-  },
+  'Nothing matches': { format: 'online', languages: ['ja'] },
+  'Nothing matches, one answer': { languages: ['ko'] },
+  // The story feed holds no Korean class and no one-off class, so each removal still leaves nothing.
+  'Nothing matches, no single way out': { languages: ['ko'], cadence: 'once' },
   'Filters hide classes': { daysOfWeek: [2] },
 } as const satisfies Record<string, Partial<typeof DEFAULT_FILTERS>>
 
@@ -28,6 +25,8 @@ type Example = keyof typeof EXAMPLES
 const DESCRIPTIONS: Record<Example, string> = {
   'Nothing matches':
     'Nothing matches, and removing one answer brings classes back: that removal leads.',
+  'Nothing matches, one answer':
+    'Removing the only answer is what Clear filters would do, so the removal stands alone.',
   'Nothing matches, no single way out':
     'No single removal brings any back, so Clear filters is the way out.',
   'Filters hide classes':
