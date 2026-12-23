@@ -206,10 +206,14 @@ status, and only one of the two ways a class comes to have no real place.
   `map.flyTo`/`easeTo` directly from a component, and never from a map outside the provider, which
   reaches none of this. `flyTo` and `fitBounds` both carry the tuned arc; `moveMap` is the plain
   `easeTo`, kept only for the instant world reset and cluster expansion. Map padding comes from the known drawer width per breakpoint, set by
-  `MapController` — never a DOM measurement of the panel. The bottom sheet's height is the one
-  exception, and it arrives rather than being read: `DrawerStack` publishes its active snap
-  through `useSheetCover`, down to a strip of `MIN_MAP_STRIP_PX` (`config/responsive.ts`), and a
-  sheet leaving less than that strip hides the map's corner.
+  `MapController` — never a DOM measurement of the panel. Two things are measured instead, and
+  neither is the panel. The bottom sheet's height ARRIVES rather than being read: `DrawerStack`
+  publishes its active snap through `useSheetCover`, down to a strip of `MIN_MAP_STRIP_PX`
+  (`config/responsive.ts`), and a sheet leaving less than that strip hides the map's corner.
+  ⚠ **And a fit's extra inset is a share of the MAP's own box**, read off the container at call
+  time (`fitBoundsOptions`, `mapSize`): a fixed 48px each side left a 161px-tall inline map 25px
+  for its place, so a state's page framed its country (#729). The constants passed in are
+  ceilings on that share, not the inset.
 - **The FIRST camera command of a session arrives instead of flying, and the canvas is held
   until it does.** `<ReactMapGL>` is uncontrolled with no `initialViewState`, so the map boots at
   zoom 0 while a deep-linked region or event is still loading, and a fly from there would arc

@@ -1207,6 +1207,14 @@ no-referrer`.
 
 ### Fixed
 
+- **A place's page frames that place on a small map.** ([#729]) Fitting a state, a city or a
+  search's results added a fixed 48px inside the map's own 20px margin, so a short map kept only a
+  sliver for the place and showed most of the country around it: on a 350×583 phone, where the
+  inline map is 161px tall, a page for Karnataka framed India. The border now shrinks with the map,
+  but always leaves room at the top for a pin on the place's edge, and on the expanded map for the
+  filter buttons. On a computer, places are framed a little more tightly too. Nothing to change on
+  your side.
+
 - **The Filters dialog, and every other menu and dialog, open above your header and cookie
   notice.** ([#724]) They used `z-index: 50`, so on a phone a header or cookie notice with a higher
   one covered the dialog's close button and its footer. They now share the expanded map's layer,
@@ -2198,3 +2206,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#724]: https://github.com/sydevs/SahajAtlasWeb/pull/724
 [#725]: https://github.com/sydevs/SahajAtlasWeb/pull/725
 [#727]: https://github.com/sydevs/SahajAtlasWeb/pull/727
+[#729]: https://github.com/sydevs/SahajAtlasWeb/pull/729
