@@ -8,7 +8,7 @@ import { bboxPolygon } from '@turf/bbox-polygon'
 
 import { MapControllerContext } from './use-map-controller'
 
-import { useMapbox, usePaddingState } from '@/hooks/use-mapbox'
+import { mapSize, useMapbox, usePaddingState } from '@/hooks/use-mapbox'
 import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { type MapPoint, useSheetCover, useViewState } from '@/config/store'
 import { APPROXIMATE_RADIUS_KM } from '@/components/organisms/Mapbox/layers'
@@ -255,16 +255,8 @@ export function MapboxControllerProvider({
         // `worldViewCamera` picks a zoom and centre that fill it around our lopsided padding, the
         // padding `moveMap` moves with.
         // Latitude 20 leans north, where most classes are.
-        const container = mapbox?.getContainer()
-
-        if (!container) return
-        moveMap(
-          worldViewCamera(
-            { width: container.clientWidth, height: container.clientHeight },
-            padding,
-            [0, 20],
-          ),
-        )
+        if (!mapbox) return
+        moveMap(worldViewCamera(mapSize(mapbox), padding, [0, 20]))
       },
     }),
     [

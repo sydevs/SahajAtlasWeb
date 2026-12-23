@@ -36,19 +36,24 @@ const EASE_MS = 500 / 1.5
  * below do not re-render every consumer on the map's hot path, which also spends the flag at CALL
  * time. Each operation bails on `!mapbox` first, so `useFrameOnTop`'s early run cannot spend it.
  */
-/** The map's own box, which the padding is measured inside. */
-const sizeOf = (mapbox: NonNullable<ReturnType<typeof useMap>['mapbox']>) => {
-  const { clientWidth: width, clientHeight: height } = mapbox.getContainer()
-
-  return { width, height }
-}
-
 const arriving = (): boolean => {
   const { settled, markSettled } = useCameraSettled.getState()
 
   markSettled()
 
   return !settled
+}
+
+/**
+ * The map's own box, which every padded camera decision is measured inside. A map that is not
+ * there has no box, so a caller holding one may ask without a guard of its own.
+ */
+export const mapSize = (
+  map: { getContainer(): HTMLElement } | null | undefined,
+): { width: number; height: number } => {
+  const { clientWidth: width = 0, clientHeight: height = 0 } = map?.getContainer() ?? {}
+
+  return { width, height }
 }
 
 export function useMapbox() {
@@ -84,7 +89,7 @@ export function useMapbox() {
       (bounds: LngLatBoundsLike, opts?: FitOptions) => {
         if (!mapbox) return
 
-        const base = fitBoundsOptions(padding, sizeOf(mapbox), opts)
+        const base = fitBoundsOptions(padding, mapSize(mapbox), opts)
 
         const destination = mapbox.cameraForBounds(bounds, base)
 
@@ -117,7 +122,7 @@ export function useMapbox() {
 
         const { x, y } = mapbox.project([longitude, latitude])
 
-        return isWithinPaddedViewport({ x, y }, sizeOf(mapbox), padding)
+        return isWithinPaddedViewport({ x, y }, mapSize(mapbox), padding)
       },
       [mapbox, padding],
     ),
