@@ -564,9 +564,12 @@ parent — and scrolls within it, so nothing is cut off and nothing spills over 
 measured, and records that size on [the readiness marker](#the-readiness-marker), so the Atlas
 admin can tell you too. Give the element more room and the classes come back, with no reload.
 
-⚠ **An ancestor with `overflow` set takes the map's stickiness away**, even where the page itself
-scrolls: a sticky element sticks within its nearest scrolling ancestor. The map then scrolls away
-with the list.
+⚠ **An ancestor that scrolls on its own takes the map's stickiness away** from your page's scroll:
+a sticky element sticks within its nearest scrolling ancestor, so the map scrolls away with the
+list. An ancestor whose `overflow` clips without ever scrolling, such as `overflow-x: hidden` on
+both `<html>` and `<body>`, no longer does: the widget holds its sticky parts itself there. To hold
+a wide element in without that fallback at all, clip with `overflow-x: clip`, which makes no scroll
+container, so `position: sticky` keeps working by itself.
 
 ### The expanded map
 

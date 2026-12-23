@@ -270,6 +270,10 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   on it so fills still stand off it while text stays our own black or white; and
   `watchHostBackground` re-reads both when the host restyles an ancestor or the OS colour scheme
   flips, which the embed's `auto` theme reads by too, so the two cannot drift.
+- **A host page can trap `position: sticky`, so the inline column holds its sticky parts itself
+  there** (`useStickyFallback`, `InlineEmbedView/sticky-fallback.ts`), and does nothing anywhere
+  else. ⚠ The move runs on the window's scroll timeline: set from a scroll listener the parts land
+  a frame late and stutter. `overflow-trap.html` in `pnpm review:embed` is that host.
 - **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
   z-index inside it paints over the host's sticky header. Keep in-flow z-indexes to the few levels
   they need; dialogs and menus portal to the theme root, outside that box, and take `z-above-host`
@@ -407,9 +411,12 @@ Where our own code can reach the failure it fixes it itself, as `Mapbox/geocoder
 `Tab` cycle, and the `focusout` exemption.
 
 **What needed no patch, so nobody re-derives it:** the dismissable layer decides "inside" from a
-React `onPointerDownCapture` on its own content, so click-outside and Escape are unaffected;
-`react-remove-scroll` is shadow-aware by design, so scrolling inside a modal drawer works
-untouched; and close-focus is ref-based in dialog, dropdown and popover.
+React `onPointerDownCapture` on its own content, so click-outside and Escape are unaffected; and
+close-focus is ref-based in dialog, dropdown and popover. `react-remove-scroll`, Radix's modal
+scroll lock, is shadow-aware for the element it wraps, and no further: a dialog's content beside
+its overlay is a shard, asked about the shadow host every event retargets to, so each wheel and
+touch over it is cancelled. ⚠ So every modal dialog's `Content` sits inside its `Overlay`
+(`Modal`, `ImageGallery`, the expanded map); `tests/browser/scroll-lock.spec.ts` holds two.
 
 **No library replaces either patch, so nobody repeats the search.** `focus-trap` is
 shadow-correct in exactly the two ways the patch is, but cannot be reached from here:

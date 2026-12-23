@@ -131,6 +131,9 @@ const RAW_VIEWPORT_READERS: Record<string, string> = {
     'scrolls an outlined key into view when it is off screen',
   'views/InlineEmbedView/host-page.ts':
     "finds the host's header across the top of the window, and measures a frame's own height",
+  // Sticky elements stick to the window's edges, so standing in for them reads the window.
+  'views/InlineEmbedView/sticky-fallback.ts':
+    "holds the inline sticky parts where the host's page traps sticky",
   // The height of the box the sheet slides in, when no frame owns it: to tell the peek.
   'views/DrawerStack/DrawerStack.tsx': 'marks the sheet at its peek',
 }
