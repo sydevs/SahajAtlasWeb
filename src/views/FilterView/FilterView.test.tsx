@@ -71,8 +71,9 @@ describe('FilterView — the place it is scoped to', () => {
     expect(view('/gb/london/filters')).toContain('region:london')
   })
 
-  it('keeps a region the URL already names', () => {
-    expect(view('/gb/london/filters?region=gb')).toContain('region:gb')
+  it('keeps the place the page names, whatever the query says', () => {
+    expect(view('/gb/london/filters?region=gb')).toContain('region:london')
+    expect(view('/calendar/filters?region=gb')).toContain('region:gb')
   })
 
   it('is unscoped over the country list', () => {

@@ -50,6 +50,13 @@ describe('useFilterEditor', () => {
     expect(editorAt('/gb').editor.filters.region).toBe('gb')
   })
 
+  it("reads a place only where the page names one: its path, or the calendar's query", () => {
+    expect(editorAt('/?region=gb&time=evening').editor.filters.region).toBeNull()
+    expect(editorAt('/gb/london?region=fr&time=evening').editor.filters.region).toBe('london')
+    expect(editorAt('/calendar?region=gb').editor.filters.region).toBe('gb')
+    expect(editorAt('/calendar/filters?region=gb').editor.filters.region).toBe('gb')
+  })
+
   it('narrows the page it is on, never repeating its place in the URL', () => {
     const seen = editorAt('/gb/london')
 

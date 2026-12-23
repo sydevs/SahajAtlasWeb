@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
+import { DEFAULT_FILTERS } from './filters'
 import { placePathsOf } from './path'
 import {
   atlasDepth,
@@ -7,6 +8,7 @@ import {
   atlasPushState,
   backStep,
   climbDestination,
+  listScope,
   loneClassExit,
   pageRegion,
   passablePlaces,
@@ -316,6 +318,24 @@ describe('pageRegion', () => {
     expect(pageRegion('/search/filters')).toBeNull()
     expect(pageRegion('/calendar/filters')).toBeNull()
     expect(pageRegion('/gb/london/507/filters')).toBeNull()
+  })
+})
+
+describe('listScope', () => {
+  const answered = { ...DEFAULT_FILTERS, timeOfDay: ['evening' as const] }
+
+  it('narrows a place page to its place once a filter is answered', () => {
+    expect(listScope('/gb/london', answered)).toBe('london')
+    expect(listScope('/gb/london/filters', answered)).toBe('london')
+    expect(listScope('/gb/london', DEFAULT_FILTERS)).toBeNull()
+  })
+
+  it("takes the calendar's place from its query, and no other page's", () => {
+    expect(listScope('/calendar', { ...DEFAULT_FILTERS, region: 'gb' })).toBe('gb')
+    expect(listScope('/calendar/filters', { ...DEFAULT_FILTERS, region: 'gb' })).toBe('gb')
+    expect(listScope('/', { ...answered, region: 'gb' })).toBeNull()
+    expect(listScope('/search', { ...answered, region: 'gb' })).toBeNull()
+    expect(listScope('/gb/london', { ...answered, region: 'fr' })).toBe('london')
   })
 })
 

@@ -3,13 +3,7 @@ import type { DateRange, EventCadence, EventFilters, EventFormat, TimePeriod } f
 import { useMemo } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 
-import {
-  DEFAULT_FILTERS,
-  filtersFromParams,
-  filtersToParams,
-  hasActiveFilters,
-  pageRegion,
-} from '@/lib/shape'
+import { DEFAULT_FILTERS, filtersFromParams, filtersToParams, listScope } from '@/lib/shape'
 
 // The applied event filters live in the URL query, the single source of truth.
 // So a filtered view is linkable and shareable, and the map and list always agree on it.
@@ -21,19 +15,19 @@ import {
  * That is off the map's true hot path.
  * Pan and zoom write the camera to zustand, never to the URL, so those never churn this.
  *
- * A place page's answers narrow that place, which its path names and its query does not, so the
- * list, the map's pins and the counts all read the place in. Unanswered, the page is its own list.
+ * Their place is the page's (`listScope`), so the list, the map's pins and the counts all read
+ * the same one. Unanswered, a place page is its own list.
  */
 export const useEventFilters = (): EventFilters => {
   const [searchParams] = useSearchParams()
+  const parsed = useMemo(() => filtersFromParams(searchParams), [searchParams])
+  const region = listScope(useLocation().pathname, parsed)
+
   // Keyed on the place, not the path, so opening a page's filter drawer keeps the map's source.
-  const place = pageRegion(useLocation().pathname)
-
-  return useMemo(() => {
-    const filters = filtersFromParams(searchParams)
-
-    return place && hasActiveFilters(filters) ? { ...filters, region: place } : filters
-  }, [searchParams, place])
+  return useMemo(
+    () => (region === parsed.region ? parsed : { ...parsed, region }),
+    [parsed, region],
+  )
 }
 
 /**

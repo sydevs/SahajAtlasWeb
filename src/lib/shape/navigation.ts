@@ -4,6 +4,7 @@
  * in-widget history and climbs only for a fresh deep link, never popping the host page's own
  * history. Pure, with no react-router import, so the decision tests in isolation.
  */
+import { type EventFilters, hasActiveFilters } from './filters'
 import { ancestorIds, indexRegions } from './hierarchy'
 import {
   type PlacePathOf,
@@ -237,4 +238,17 @@ export const pageRegion = (pathname: string): string | null => {
   const entry = listEntry(pathname)
 
   return entry?.kind === 'region' ? entry.slug : null
+}
+
+/**
+ * The place a page's list is narrowed to. A place page's answers narrow that place, and the
+ * calendar names its place in its query (`?region=`); any other page lists no place, whatever its
+ * query says, so a stray `?region=` cannot cut the map's pins under an uncut list.
+ */
+export const listScope = (pathname: string, filters: EventFilters): string | null => {
+  const entry = listEntry(pathname)
+
+  if (entry?.kind === 'calendar') return filters.region
+
+  return entry?.kind === 'region' && hasActiveFilters(filters) ? entry.slug : null
 }
