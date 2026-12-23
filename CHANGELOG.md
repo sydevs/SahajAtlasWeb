@@ -947,7 +947,7 @@ no-referrer`.
 
 ### Added
 
-- **`collapse=true` starts a long list short, with "Show more".** Inline, a long list of places
+- **`collapse=true` starts a long list short, with "Show more".** ([#730]) Inline, a long list of places
   or classes is cut to half the screen's height where the map sits above it, and 80% where the
   map sits beside it, under a fade and a "Show more" button. So a visitor can scroll past the
   atlas to the rest of your page without scrolling the whole list. One press opens every list for
@@ -2205,3 +2205,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#724]: https://github.com/sydevs/SahajAtlasWeb/pull/724
 [#725]: https://github.com/sydevs/SahajAtlasWeb/pull/725
 [#727]: https://github.com/sydevs/SahajAtlasWeb/pull/727
+[#730]: https://github.com/sydevs/SahajAtlasWeb/pull/730
