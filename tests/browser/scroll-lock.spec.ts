@@ -5,8 +5,9 @@ import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 import { expect, hostPage, test, widget } from './fixtures'
 
 // A modal dialog locks the host page's scrolling and leaves its own content scrolling: Radix's
-// `react-remove-scroll`, which inside the shadow root cancelled every wheel and touchmove over the
-// dialog too until `patches/react-remove-scroll@2.7.2.patch`. Watched failing without it.
+// `react-remove-scroll` checks the event's target against the dialog, and inside the shadow root
+// that target is the `<sahaj-atlas>` host, so content beside the overlay had every wheel and
+// touchmove cancelled. Nesting `Content` inside `Overlay` is the fix. Watched failing without it.
 
 test.use({ viewport: { width: 390, height: 400 } })
 
