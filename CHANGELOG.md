@@ -1248,8 +1248,9 @@ no-referrer`.
   dialog at that wrapper's level, so a phone's Filters dialog opened under the site's header. They
   now draw in the browser's top layer, so no `z-index` of yours covers them, and an ancestor with
   `transform`, `filter` or `contain` no longer confines the expanded map: a `<dialog>` or popover
-  of yours opened after the widget loads still covers them. Chrome and Edge before 114, and Safari before 17, keep `z-index: 2147483000`.
-  This replaces the way to keep something of yours above them that [#724] described.
+  of yours opened after the widget loads still covers them. Chrome and Edge before 114, and Safari
+  before 17, keep `z-index: 2147483000`. This replaces the way to keep something of yours above
+  them that [#724] described.
 
 - **The Filters dialog, and every other menu and dialog, open above your header and cookie
   notice.** ([#724]) They used `z-index: 50`, so on a phone a header or cookie notice with a higher
@@ -2241,9 +2242,9 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#719]: https://github.com/sydevs/SahajAtlasWeb/pull/719
 [#721]: https://github.com/sydevs/SahajAtlasWeb/pull/721
 [#724]: https://github.com/sydevs/SahajAtlasWeb/pull/724
-[#734]: https://github.com/sydevs/SahajAtlasWeb/pull/734
 [#725]: https://github.com/sydevs/SahajAtlasWeb/pull/725
 [#727]: https://github.com/sydevs/SahajAtlasWeb/pull/727
 [#729]: https://github.com/sydevs/SahajAtlasWeb/pull/729
 [#730]: https://github.com/sydevs/SahajAtlasWeb/pull/730
 [#732]: https://github.com/sydevs/SahajAtlasWeb/pull/732
+[#734]: https://github.com/sydevs/SahajAtlasWeb/pull/734
