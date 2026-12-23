@@ -61,7 +61,7 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
-- **A filter narrows the page you are on, and never takes the place away.** ([#PLACE]) Choosing a
+- **A filter narrows the page you are on, and never takes the place away.** ([#731]) Choosing a
   filter on a place page keeps you there — `/gb/london?time=evening` — and lists the matching
   classes in that place, nearest its centre, under the same heading and Back; Clear brings back its
   places. The world list does the same, nearest the visitor. The place toggle beside the filter
@@ -2184,7 +2184,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#628]: https://github.com/sydevs/SahajAtlasWeb/pull/628
 [#602]: https://github.com/sydevs/SahajAtlasWeb/pull/602
 [#645]: https://github.com/sydevs/SahajAtlasWeb/pull/645
-[#PLACE]: https://github.com/sydevs/SahajAtlasWeb/pull/PLACE
+[#731]: https://github.com/sydevs/SahajAtlasWeb/pull/731
 [#651]: https://github.com/sydevs/SahajAtlasWeb/issues/651
 [#660]: https://github.com/sydevs/SahajAtlasWeb/pull/660
 [#661]: https://github.com/sydevs/SahajAtlasWeb/pull/661
