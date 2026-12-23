@@ -201,8 +201,11 @@ function ExpandedDialog({
       {/* NOT `overlayContainer()`: that resolves to this dialog once it is open, and a portal
           cannot render into its own subtree. */}
       <Primitive.Portal container={widgetOverlayContainer()}>
-        {/* Content inside the overlay, which holds the scroll lock (the `Modal` atom says why). */}
-        <Primitive.Overlay className="fixed inset-x-0 bottom-0" style={{ top }}>
+        {/* Content inside the overlay, which holds the scroll lock (the `Modal` atom says why).
+            ⚠ `z-50` like every other surface in the layer, not `auto`: a drawer still portaled
+            there on `z-40` would otherwise paint over this dialog, and a `Modal` on `z-50`
+            opened before it would too. Tied, document order decides, as it did on a z-index. */}
+        <Primitive.Overlay className="fixed inset-x-0 bottom-0 z-50" style={{ top }}>
           {/* Radix warns unless the missing description is opted out of by name. */}
           <Primitive.Content
             asChild
