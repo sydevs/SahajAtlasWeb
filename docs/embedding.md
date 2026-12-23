@@ -812,6 +812,11 @@ search engine can index. Every event and every city is a distinct URL on **your*
   exactly as before, and the widget rewrites it to `/calendar/week` in your page's URL the first
   time the visitor navigates inside it. Update yours when convenient. Which week is still a
   parameter (`?week=2026-12-29`); the segment names the view, not the date.
+- **A filter narrows the page it is on, so a place's filtered classes are that place's own URL.**
+  `/gb/london?time=evening`, not a results page. The older `/search?region=london&time=evening`
+  spelling still works: it opens London's page carrying the same answers, or the world list where
+  that place is gone, and the widget rewrites your page's URL to the place's own in place of its
+  entry. `/search` itself is unchanged — it is a searched point (`?center=lng,lat`).
 - **Place slugs keep their native letters, and arrive percent-encoded.** A place's slug is
   lowercase letters in any script, so a Bulgarian city is `/bg/софия` and a German university is
   `/de/trier/universität-trier/1998`. Your server sees the percent-encoded form
