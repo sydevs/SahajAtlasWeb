@@ -22,6 +22,7 @@ import { bindThemeRoot, resolveTheme, setThemeHost, themeSetting } from './hooks
 import { ELEMENT_NAME } from './lib/element'
 import { releaseAnnouncement } from './lib/embed-announce'
 import { createOwnershipMachine } from './lib/ownership'
+import { publishLayer } from './lib/overlay'
 import { armPointerDispatch } from './lib/pointer-dispatch'
 import { classifyError, reportIntegrationWarning } from './lib/report'
 import { WIDGET_SCOPE_CLASS } from './lib/scope'
@@ -189,7 +190,7 @@ function BootSurface() {
  * What it shows when the record cannot be read for any reason but a refused key: the same screen,
  * in the visitor's own language, that query mode reaches for the same failure. ⚠ **`canReport` is
  * false as a surface limit, not as policy** — `ReportIssueModal`'s host mounts inside `App` and
- * portals into the theme root, and neither exists yet here, so the action would open nothing.
+ * portals inside the theme root, and neither exists yet here, so the action would open nothing.
  */
 function BootFailure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
@@ -315,6 +316,7 @@ function Atlas({
   // outside the scoped stylesheet.
   const { node: themeRoot, adopt: adoptThemeRoot } =
     usePublishedNode<HTMLDivElement>(publishThemeRoot)
+  const { node: layer, adopt: adoptLayer } = usePublishedNode<HTMLDivElement>(publishLayer)
   const { locale: activeLocale, t } = useLocale()
 
   // The URL shape the router ACTUALLY uses, handed down for the readiness marker to attest (#153) —
@@ -349,7 +351,10 @@ function Atlas({
       style={{ display: 'contents' }}
       translate="no"
     >
-      {themeRoot && (
+      {/* The overlay layer every dialog and menu portals into. `absolute`, so an anchored panel
+          scrolls with the page while a fixed dialog still takes the viewport. */}
+      <div ref={adoptLayer} className="overlay-layer *:pointer-events-auto" popover="manual" />
+      {themeRoot && layer && (
         <App
           inline
           apiKey={config.key ?? ''}

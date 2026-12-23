@@ -621,22 +621,21 @@ covers the whole screen. (The WordPress plugin's `--sahaj-atlas-top` is a differ
 the atlas starts on the page — and the widget does not read it.)
 
 While the map is open it is a **modal dialog**: your page's scroll is locked, and the rest of your
-page is marked `aria-hidden`, both undone on close. Its layer uses `z-index: 2147483000`, starting
-below your header rather than over it. Every menu and dialog the widget opens uses the same layer,
-over your header and any cookie notice; on a screen under 640px wide a dialog fills it. To keep
-something of yours above them, give it a higher `z-index` — see the ⚠ below for the ancestors that
-cap it.
+page is marked `aria-hidden`, both undone on close. It starts below your header rather than over
+it. It, and every menu and dialog the widget opens, draws in the browser's **top layer**, above
+everything else on your page whatever its `z-index` and whatever the embed's ancestors are; on a
+screen under 640px wide a dialog fills it. Only a top-layer element of your own opened after the widget loads
+— a `<dialog>` opened with `showModal()`, or a popover — draws above them. (A browser without the
+Popover API — Chrome and Edge before 114, Safari before 17 — draws them at `z-index: 2147483000` instead.)
 
 **A framed embed cannot grow where it is**, so there "Expand map" opens a page that fits, in a new
 tab (see [Embedding in an iframe](#embedding-in-an-iframe)).
 
-⚠ **Do not put the embed inside an element with `transform`, `filter` or `contain`.** Those make
-that element the containing block for fixed-position content, confining the expanded map to it
-instead of the page. Not a trap if it happens (clicking outside and Escape both still close it),
-but it will look wrong. (`container-type` is fine — it does not have this effect, however often it
-is said to.) Those properties, and any ancestor that forms a stacking context — a positioned
-element with a `z-index`, `opacity` below 1, or `isolation: isolate` — also cap the dialog's
-`z-index` at that ancestor's level, so a header outside it can still cover it.
+⚠ **In a browser without the Popover API, do not put the embed inside an element with
+`transform`, `filter` or `contain`.** There those make that element the containing block for
+fixed-position content, confining the expanded map to it instead of the page. Not a trap if it
+happens (clicking outside and Escape both still close it), but it will look wrong. Every other
+browser draws the map in the top layer, which no ancestor confines.
 
 ⚠ **An embed that starts hidden loads when it is shown.** Inside a closed tab, an accordion, or
 anything else with `display: none` when the page loads, the element has no size yet, so the widget

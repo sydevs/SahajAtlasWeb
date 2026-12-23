@@ -2,10 +2,10 @@ import { useCallback, useState } from 'react'
 
 /**
  * This publishes this component's element to a module singleton that render bodies read, and tells
- * the caller when it may render its children. Two singletons need exactly this: the widget's FRAME
- * (`setFrame`), the box the fixed layer resolves against, taken by `InlineEmbedView`'s expanded
- * dialog (#161, #169), and the THEME ROOT (`setThemeRoot`), where every portal lands when no frame
- * is live. Never hand-copy it — copies have drifted twice, and `Widget.theme-root.test.tsx` pins it.
+ * the caller when it may render its children. Three singletons need exactly this: the widget's
+ * FRAME (`setFrame`), the box the fixed layer resolves against, taken by `InlineEmbedView`'s
+ * expanded dialog (#161, #169), the THEME ROOT (`setThemeRoot`), and the overlay LAYER
+ * (`publishLayer`) inside it, where every portal lands when no frame is live. Never hand-copy it — copies have drifted twice, and `Widget.theme-root.test.tsx` pins it.
  *
  * ⚠ **The node is STATE, not a ref, it is published from the callback ref, and the children wait
  * for it.** A callback ref publishes during the layout phase and the re-render flushes before
