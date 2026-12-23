@@ -18,13 +18,15 @@ export type FitOptions = {
 }
 
 // A share of the room the base padding leaves on an axis, not fixed px: 48px each side left a 161px
-// inline map 25px for its place.
+// inline map 25px for its place. `opts.padding` is then a ceiling, binding only where there is
+// room for it (#729).
 const FIT_INSET_SHARE = 0.02
 
 /**
  * Merges the ambient drawer padding with an extra inset for a fitBounds call.
  * This keeps the drawer's known footprint out of the camera, and leaves
- * breathing room around edge events, without DOM-measuring the panel.
+ * breathing room around edge events. The panel is still never measured; the
+ * inset is a share of the map's own box, which the caller reads at call time.
  */
 export const fitBoundsOptions = (
   base: PaddingOptions,

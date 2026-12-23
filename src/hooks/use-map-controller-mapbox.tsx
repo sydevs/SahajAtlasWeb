@@ -42,16 +42,20 @@ const MAP_MARGIN = 20
 
 // An event frames at `EVENT_ZOOM`, a venue no closer than `VENUE_MAX_ZOOM`, 2 levels wider, so
 // clicking an event from its region is always a zoom-in, never a jarring zoom-out. A city, region
-// or country fits no closer than `AREA_MAX_ZOOM`, and `REGION_FIT_PADDING` keeps edge events off
-// the map border.
+// or country fits no closer than `AREA_MAX_ZOOM`.
 const EVENT_ZOOM = 15
 const VENUE_MAX_ZOOM = 13
 const AREA_MAX_ZOOM = 11.5
+// The MOST room a fit leaves past its edge events, and past a selected ring's edge, over the
+// panel's own padding. `fitBoundsOptions` spends a share of the map instead wherever that is less,
+// so 48 binds only above 2400px of free axis and 16 above 800px — the ring's on any desktop map
+// wider than about 1224px, the region's on an ultrawide or a 4K.
 const REGION_FIT_PADDING = 48
-// Room past a selected ring's edge, on top of the panel's own padding.
 const RING_FIT_PADDING = 16
-// The least room a fit leaves at the top above the 20px margin, however small the map: a pin
-// stands about 32px above its point, and the drawer map's filter buttons float over its top edge.
+// The least room a fit leaves at the top above the 20px margin, however small the map. A pin is
+// drawn 32px tall from its point (`markers.ts`: 38px of art at `PIN_SIZE`), so 16 over the margin
+// keeps one whole; the drawer map's 32 clears the filter buttons floating over its top edge.
+// `pin-popover.ts`'s `ABOVE_PIN_PX` is a card's clearance over the unscaled art, not this.
 const INLINE_FIT_TOP = 16
 const DRAWER_FIT_TOP = 32
 
