@@ -18,7 +18,7 @@ import clsx from 'clsx'
 import { Button } from '@/components/atoms/Button'
 import { eventQuery, regionsQuery } from '@/config/api'
 import embed from '@/config/embed'
-import { introShown } from '@/config/attributes'
+import { optedIn } from '@/config/attributes'
 import { useWidgetMode } from '@/config/mode'
 import { useHasRealPointer } from '@/config/responsive'
 import { useReportModal } from '@/config/store'
@@ -32,6 +32,7 @@ import { useElementHeight, useMeasured } from '@/hooks/use-measured'
 import { useEventFilters } from '@/hooks/use-filters'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
 import { ShowMapButton } from '@/views/ShowMapButton'
+import { ListsOpenContext } from '@/views/ListClamp'
 import { useMapScrolledAway } from '@/views/InlineEmbedView/map-away'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
@@ -499,7 +500,7 @@ export function InlineColumns({
       >
         <div ref={setAbove} className="px-gutter empty:hidden" />
         {heading}
-        {introShown(embed.config.intro) && <IntroLine />}
+        {optedIn(embed.config.intro) && <IntroLine />}
       </div>
       {hasMap && (
         <div className="px-gutter @min-sy-cols:col-start-2 @min-sy-cols:row-start-2 @min-sy-cols:ps-0">
@@ -726,6 +727,9 @@ function InlineLayout() {
   // and the visitor keeps their place in it.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measured once, at each opening
   const pinnedHeight = useMemo(() => (expanded ? content?.offsetHeight : undefined), [expanded])
+  const [listsOpen, setListsOpen] = useState(false)
+  const lists = useMemo(() => ({ open: listsOpen, openAll: () => setListsOpen(true) }), [listsOpen])
+  const capLists = optedIn(embed.config.collapse) && !boxed && !listsOpen
 
   // Told to the verifier, and to whoever reads the host's console: they can give it the room.
   useEffect(() => {
@@ -776,7 +780,17 @@ function InlineLayout() {
           ) : (
             // `flow-root`: the backdrop's negative margin stays inside, rather than collapsing
             // through and shrinking the content `useGrowHost` measures against the element.
-            <div ref={setContent} className="flow-root" style={{ minHeight: pinnedHeight }}>
+            // The cap a long list is cut to where the script asks (`ListClamp`): half the screen in
+            // one column, under the map strip, and 80% beside the map. None in a box of the host's,
+            // which scrolls itself, nor once the visitor has opened the lists.
+            <div
+              ref={setContent}
+              className={clsx(
+                'flow-root',
+                capLists && '[--sy-list-cap:50svh] @min-sy-cols:[--sy-list-cap:80svh]',
+              )}
+              style={{ minHeight: pinnedHeight }}
+            >
               {!expanded && <HeaderBackdrop top={top} />}
               <MapProviders inline>
                 <InlineColumns
@@ -796,7 +810,9 @@ function InlineLayout() {
                       live regions would speak from behind the modal. Its state is kept for the way
                       back. */}
                   <Activity mode={expanded ? 'hidden' : 'visible'}>
-                    <DrawerStack inline />
+                    <ListsOpenContext.Provider value={lists}>
+                      <DrawerStack inline />
+                    </ListsOpenContext.Provider>
                   </Activity>
                 </InlineColumns>
               </MapProviders>

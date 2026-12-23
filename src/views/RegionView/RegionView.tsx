@@ -44,6 +44,7 @@ import {
   useFrameOnTop,
   useFrameableRegion,
 } from '@/views/shared'
+import { ListClamp } from '@/views/ListClamp'
 
 // A region at any level, at route `<region-path>`. It shows child-region cards, then this region's
 // own located events, in ONE mixed list: a city can hold venue and centre sub-regions as well as
@@ -199,40 +200,42 @@ export function RegionView({ slug }: { slug: string }) {
             <FallbackPanel hasSearchChrome align="start" kind="empty" />
           )
         ) : (
-          <List>
-            {/* On a region with sub-regions, the online roll-up opens in its own drawer
+          <ListClamp>
+            <List>
+              {/* On a region with sub-regions, the online roll-up opens in its own drawer
                 via this card, keeping the placeless classes out of the mixed list below.
                 No icon: no other row here has one, so every label starts on one edge. */}
-            {showOnlineCard && (
-              <ListItem
-                count={region.onlineEvents.length}
-                href={`${childRoute(region.path, 'online')}${filterSearch}`}
-                label={t('countries.online_title')}
-              />
-            )}
-            {/* Sub-regions (venues/centres, child areas) then this region's own located events, in
+              {showOnlineCard && (
+                <ListItem
+                  count={region.onlineEvents.length}
+                  href={`${childRoute(region.path, 'online')}${filterSearch}`}
+                  label={t('countries.online_title')}
+                />
+              )}
+              {/* Sub-regions (venues/centres, child areas) then this region's own located events, in
                 one list. Region ids and event ids come from independent sequences, so namespace the
                 keys. A place row carries its SahajCloud subtitle: an alternate name or the towns it
                 covers ("Peel Region" → "Mississauga, Brampton"), which its name alone does not say. */}
-            {region.subregions.map((child) => (
-              <ListItem
-                key={`region-${child.id}`}
-                count={child.eventCount}
-                description={child.subtitle ?? undefined}
-                href={`${child.singleEventPath ?? child.path}${filterSearch}`}
-                label={child.name}
-              />
-            ))}
-            {region.events.map((event) => (
-              <EventListItem key={`event-${event.id}`} event={event} listedUnder={region.id} />
-            ))}
-            {/* A region without an online roll-up card lists its online events inline,
-                after the located ones. */}
-            {!showOnlineCard &&
-              region.onlineEvents.map((event) => (
-                <EventListItem key={`online-${event.id}`} event={event} listedUnder={region.id} />
+              {region.subregions.map((child) => (
+                <ListItem
+                  key={`region-${child.id}`}
+                  count={child.eventCount}
+                  description={child.subtitle ?? undefined}
+                  href={`${child.singleEventPath ?? child.path}${filterSearch}`}
+                  label={child.name}
+                />
               ))}
-          </List>
+              {region.events.map((event) => (
+                <EventListItem key={`event-${event.id}`} event={event} listedUnder={region.id} />
+              ))}
+              {/* A region without an online roll-up card lists its online events inline,
+                after the located ones. */}
+              {!showOnlineCard &&
+                region.onlineEvents.map((event) => (
+                  <EventListItem key={`online-${event.id}`} event={event} listedUnder={region.id} />
+                ))}
+            </List>
+          </ListClamp>
         )}
         {/* A place opens the flow over itself, so its address search starts near it (#147). */}
         <div data-sy-add-class>

@@ -13,6 +13,7 @@ import { childRoute, filteredCalendarPath, hasActiveFilters } from '@/lib/shape'
 import { NavHeader } from '@/views/nav'
 import { pageHeader } from '@/views/nav-names'
 import { CalendarButton, EmptyEventList, useFrameOnTop, useFrameableRegion } from '@/views/shared'
+import { ListClamp } from '@/views/ListClamp'
 
 // The online-classes drawer, at route `<region-path>/online`. It lists the placeless online
 // events rolled up under a region, on their own, so the region page's list stays a clean set
@@ -72,11 +73,13 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
         ) : events.length === 0 ? (
           <EmptyEventList />
         ) : (
-          <List>
-            {events.map((event) => (
-              <EventListItem key={event.id} event={event} listedUnder={region.id} />
-            ))}
-          </List>
+          <ListClamp>
+            <List>
+              {events.map((event) => (
+                <EventListItem key={event.id} event={event} listedUnder={region.id} />
+              ))}
+            </List>
+          </ListClamp>
         )}
       </DrawerBody>
     </>

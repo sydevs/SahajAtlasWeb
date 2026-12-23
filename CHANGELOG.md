@@ -947,6 +947,13 @@ no-referrer`.
 
 ### Added
 
+- **`collapse=true` starts a long list short, with "Show more".** Inline, a long list of places
+  or classes is cut to half the screen's height where the map sits above it, and 80% where the
+  map sits beside it, under a fade and a "Show more" button. So a visitor can scroll past the
+  atlas to the rest of your page without scrolling the whole list. One press opens every list for
+  the rest of the visit. A list only a little longer than the cut shows whole, as does every list
+  in an element you hold at a height of your own; search results keep their own "Show more". Off
+  unless you ask for it: only `true` and `1` switch it on. No origin or CSP change.
 - **`intro=true` shows a line saying how to use the atlas, under its page heading.** ([#727])
   "Search by location or use filters to find a meditation centre near you.", in the atlas's
   language, on every view of an inline embed. Off unless you ask for it, so an embed that has its
