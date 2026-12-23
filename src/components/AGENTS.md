@@ -289,11 +289,9 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   page in, and the column has none, so it takes the page's place with Back to it. The inline map
   carries no **Add a class** button (owner decision) — its way in is the list's row, and the
   expanded map's own control.
-- **`collapse=true` starts a long list cut, with "Show more"** (`ListClamp`, on the world, place
-  and online lists): `InlineLayout` sets the cap, `--sy-list-cap`, half the screen in one column
-  and 80% beside the map, so a visitor can scroll past the atlas to the host's page. Not where
-  `boxed`, whose box scrolls by itself. One press opens every list for the visit, so the state
-  lives in `InlineLayout`, which outlives the views. Search results keep their own `LoadMore`.
+- **`collapse=true` cuts a long list with "Show more"** (`ListClamp`): the open flag sits above
+  `DrawerStack`, which remounts each view, so one press holds for the visit. Search results keep
+  their own `LoadMore`.
 - **Layout is measured on the widget, in CSS** — `@container` with `@min-sy-cols:`, never a
   viewport variant (#107).
 - **The host's page is `host-page.ts`'s business, and every read there is guarded** — hosts patch
