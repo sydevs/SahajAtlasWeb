@@ -52,7 +52,7 @@ import { worldMinZoom } from '@/lib/camera'
 import { matchesFilters, narrowsFeed, safePath, todayISO } from '@/lib/shape'
 import { useLocale } from '@/hooks/use-locale'
 import { useTheme } from '@/hooks/use-theme'
-import { useMapbox } from '@/hooks/use-mapbox'
+import { mapSize, useMapbox } from '@/hooks/use-mapbox'
 import { useMeasured } from '@/hooks/use-measured'
 import { pointCoordinates } from '@/lib/geo'
 import { LOCATE_POSITION_OPTIONS } from '@/lib/geolocation'
@@ -409,10 +409,9 @@ export function Mapbox({
     if (!feature || !coordinates) return undefined
 
     const [longitude, latitude] = coordinates
-    const container = mapbox?.getContainer()
     const placement = pinPopoverPlacement(
       mapbox?.project([longitude, latitude]) ?? { x: 0, y: 0 },
-      { width: container?.clientWidth ?? 0, height: container?.clientHeight ?? 0 },
+      mapSize(mapbox),
       {
         top: 0,
         right: 0,

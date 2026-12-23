@@ -1,3 +1,4 @@
+import type { LngLatBoundsLike } from 'mapbox-gl'
 import type { Bounds, EventSlim } from '@/types'
 import type { OnlinePlace } from '@/lib/shape'
 import type { MapController } from './use-map-controller'
@@ -7,7 +8,7 @@ import { bboxPolygon } from '@turf/bbox-polygon'
 
 import { MapControllerContext } from './use-map-controller'
 
-import { useMapbox, usePaddingState } from '@/hooks/use-mapbox'
+import { mapSize, useMapbox, usePaddingState } from '@/hooks/use-mapbox'
 import { useOnlinePlaces } from '@/hooks/use-online-places'
 import { type MapPoint, useSheetCover, useViewState } from '@/config/store'
 import { APPROXIMATE_RADIUS_KM } from '@/components/organisms/Mapbox/layers'
@@ -19,7 +20,7 @@ import {
   sheetCap,
   useIsWide,
 } from '@/config/responsive'
-import { eventFrameZoom, hasMapPoint, worldViewCamera } from '@/lib/camera'
+import { type FitOptions, eventFrameZoom, hasMapPoint, worldViewCamera } from '@/lib/camera'
 import { hasApproximatePlace, isOnline } from '@/lib/shape'
 import { frameElement } from '@/lib/overlay'
 import { focusOf, regionFrame } from '@/lib/region-shape'
@@ -41,14 +42,22 @@ const MAP_MARGIN = 20
 
 // An event frames at `EVENT_ZOOM`, a venue no closer than `VENUE_MAX_ZOOM`, 2 levels wider, so
 // clicking an event from its region is always a zoom-in, never a jarring zoom-out. A city, region
-// or country fits no closer than `AREA_MAX_ZOOM`, and `REGION_FIT_PADDING` keeps edge events off
-// the map border.
+// or country fits no closer than `AREA_MAX_ZOOM`.
 const EVENT_ZOOM = 15
 const VENUE_MAX_ZOOM = 13
 const AREA_MAX_ZOOM = 11.5
+// The MOST room a fit leaves past its edge events, and past a selected ring's edge, over the
+// panel's own padding. `fitBoundsOptions` spends a share of the map instead wherever that is less,
+// so 48 binds only above 2400px of free axis and 16 above 800px — the ring's on any desktop map
+// wider than about 1224px, the region's on an ultrawide or a 4K.
 const REGION_FIT_PADDING = 48
-// Room past a selected ring's edge, on top of the panel's own padding.
 const RING_FIT_PADDING = 16
+// The least room a fit leaves at the top above the 20px margin, however small the map. A pin is
+// drawn 32px tall from its point (`markers.ts`: 38px of art at `PIN_SIZE`), so 16 over the margin
+// keeps one whole; the drawer map's 32 clears the filter buttons floating over its top edge.
+// `pin-popover.ts`'s `ABOVE_PIN_PX` is a card's clearance over the unscaled art, not this.
+const INLINE_FIT_TOP = 16
+const DRAWER_FIT_TOP = 32
 
 type PointedEvent = Pick<EventSlim, 'id' | 'address' | 'eventType' | 'inactive' | 'schedule'>
 
@@ -96,7 +105,7 @@ export function MapboxControllerProvider({
   children: ReactNode
   inline?: boolean
 }) {
-  const { mapbox, padding, moveMap, fitBounds, isPointVisible, flyTo } = useMapbox()
+  const { mapbox, padding, moveMap, fitBounds: fitPadded, isPointVisible, flyTo } = useMapbox()
   const setPadding = usePaddingState((s) => s.setPadding)
   const setSelection = useViewState((s) => s.setSelection)
   const setHover = useViewState((s) => s.setHover)
@@ -136,6 +145,12 @@ export function MapboxControllerProvider({
 
     return () => setPadding(usePaddingState.getInitialState().padding)
   }, [inline, setPadding])
+
+  const fitBounds = useCallback(
+    (bounds: LngLatBoundsLike, opts: FitOptions) =>
+      fitPadded(bounds, { ...opts, minTop: inline ? INLINE_FIT_TOP : DRAWER_FIT_TOP }),
+    [fitPadded, inline],
+  )
 
   // The selected ring (`selectedRingLayer`) with room around it, so its edge never meets the map's.
   const frameRing = useCallback(
@@ -244,16 +259,8 @@ export function MapboxControllerProvider({
         // `worldViewCamera` picks a zoom and centre that fill it around our lopsided padding, the
         // padding `moveMap` moves with.
         // Latitude 20 leans north, where most classes are.
-        const container = mapbox?.getContainer()
-
-        if (!container) return
-        moveMap(
-          worldViewCamera(
-            { width: container.clientWidth, height: container.clientHeight },
-            padding,
-            [0, 20],
-          ),
-        )
+        if (!mapbox) return
+        moveMap(worldViewCamera(mapSize(mapbox), padding, [0, 20]))
       },
     }),
     [

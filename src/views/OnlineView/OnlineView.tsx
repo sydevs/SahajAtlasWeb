@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DrawerBody } from '@/components/atoms/Drawer'
-import { ActiveFilterChips, EventListItem, List } from '@/components/molecules'
+import { ActiveFilterChips, EventListItem } from '@/components/molecules'
 import { FilterNotice } from '@/components/organisms'
 import { regionQuery } from '@/config/api'
 import { useEventFilters } from '@/hooks/use-filters'
@@ -19,6 +19,7 @@ import {
 import { NavHeader } from '@/views/nav'
 import { pageHeader } from '@/views/nav-names'
 import { CalendarButton, EmptyEventList, useFrameOnTop, useFrameableRegion } from '@/views/shared'
+import { ListClamp } from '@/views/ListClamp'
 
 // The online-classes drawer, at route `<region-path>/online`. It lists the placeless online
 // events rolled up under a region, on their own, so the region page's list stays a clean set
@@ -82,11 +83,11 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
         ) : events.length === 0 ? (
           <EmptyEventList />
         ) : (
-          <List>
+          <ListClamp>
             {events.map((event) => (
               <EventListItem key={event.id} event={event} listedUnder={region.id} />
             ))}
-          </List>
+          </ListClamp>
         )}
       </DrawerBody>
     </>

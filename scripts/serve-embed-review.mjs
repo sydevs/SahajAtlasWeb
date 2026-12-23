@@ -108,6 +108,16 @@ function pages(src) {
       true,
     ),
 
+    // wemeditate.com's stylesheet: `overflow-x: hidden` on both <html> and <body> makes <body> a
+    // scroll container that never scrolls, so no `position: sticky` inside it ever sticks.
+    'overflow-trap.html': page(
+      'Host that traps sticky',
+      `<style>html, body { overflow-x: hidden; }</style>
+    <sahaj-atlas></sahaj-atlas>${loader('key=KEY&map=true')}`,
+      'at ~390px, scroll the list: the place search stays at the top and "Show map" floats at the bottom.',
+      true,
+    ),
+
     // A site's own sticky header and heading, then the atlas, which the host sized at 640px the
     // way #169 told every host to. Check four things: the widget grows past that height to its
     // content, its heading steps down to an h2 under the page's own h1, the map sticks below the

@@ -18,7 +18,7 @@ import clsx from 'clsx'
 import { Button } from '@/components/atoms/Button'
 import { eventQuery, regionsQuery } from '@/config/api'
 import embed from '@/config/embed'
-import { introShown } from '@/config/attributes'
+import { optedIn } from '@/config/attributes'
 import { useWidgetMode } from '@/config/mode'
 import { useHasRealPointer } from '@/config/responsive'
 import { useReportModal } from '@/config/store'
@@ -32,7 +32,9 @@ import { useElementHeight, useMeasured } from '@/hooks/use-measured'
 import { useEventFilters } from '@/hooks/use-filters'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
 import { ShowMapButton } from '@/views/ShowMapButton'
+import { ListsCapProvider } from '@/views/ListClamp'
 import { useMapScrolledAway } from '@/views/InlineEmbedView/map-away'
+import { useStickyFallback } from '@/views/InlineEmbedView/sticky-fallback'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
 import { publishFit } from '@/lib/readiness'
@@ -199,47 +201,49 @@ function ExpandedDialog({
       {/* NOT `overlayContainer()`: that resolves to this dialog once it is open, and a portal
           cannot render into its own subtree. */}
       <Primitive.Portal container={widgetOverlayContainer()}>
-        <Primitive.Overlay className="fixed inset-x-0 bottom-0 z-above-host" style={{ top }} />
-        {/* Radix warns unless the missing description is opted out of by name. */}
-        <Primitive.Content
-          asChild
-          aria-describedby={undefined}
-          onCloseAutoFocus={(event) => {
-            restoreFocus(event)
-            if (event.defaultPrevented) return
-            const fallback = fallbackFocus()
+        {/* Content inside the overlay, which holds the scroll lock (the `Modal` atom says why). */}
+        <Primitive.Overlay className="fixed inset-x-0 bottom-0 z-above-host" style={{ top }}>
+          {/* Radix warns unless the missing description is opted out of by name. */}
+          <Primitive.Content
+            asChild
+            aria-describedby={undefined}
+            onCloseAutoFocus={(event) => {
+              restoreFocus(event)
+              if (event.defaultPrevented) return
+              const fallback = fallbackFocus()
 
-            if (!fallback) return
-            event.preventDefault()
-            fallback.focus({ preventScroll: true })
-          }}
-          // Focuses the container, not the first control inside it. Radix's default sends
-          // focus to the first tabbable, announced with no word about what just opened.
-          onOpenAutoFocus={(event) => {
-            event.preventDefault()
-            contentRef.current?.focus()
-          }}
-        >
-          {/* Entry only. Animating the way out needs `forceMount`, which would keep the
+              if (!fallback) return
+              event.preventDefault()
+              fallback.focus({ preventScroll: true })
+            }}
+            // Focuses the container, not the first control inside it. Radix's default sends
+            // focus to the first tabbable, announced with no word about what just opened.
+            onOpenAutoFocus={(event) => {
+              event.preventDefault()
+              contentRef.current?.focus()
+            }}
+          >
+            {/* Entry only. Animating the way out needs `forceMount`, which would keep the
               second map mounted while closed. Framer, rather than CSS, so `MotionConfig`
               covers it (`src/components/AGENTS.md`). */}
-          <m.div
-            ref={adopt}
-            animate={{ opacity: 1 }}
-            className={contentClass}
-            data-sy-frame=""
-            initial={{ opacity: 0 }}
-            style={{ top }}
-            transition={{ duration: 0.15 }}
-          >
-            {/* Not the widget's own name: the panel inside carries that one, and two nested
+            <m.div
+              ref={adopt}
+              animate={{ opacity: 1 }}
+              className={contentClass}
+              data-sy-frame=""
+              initial={{ opacity: 0 }}
+              style={{ top }}
+              transition={{ duration: 0.15 }}
+            >
+              {/* Not the widget's own name: the panel inside carries that one, and two nested
                 dialogs with one name cannot be told apart (#533). */}
-            <Primitive.Title className="sr-only">{t('common.a11y.expanded_map')}</Primitive.Title>
-            {/* Held back until the ref above has published this node, so the first drawer
+              <Primitive.Title className="sr-only">{t('common.a11y.expanded_map')}</Primitive.Title>
+              {/* Held back until the ref above has published this node, so the first drawer
                 portals inside the dialog rather than beside it. */}
-            {node && children}
-          </m.div>
-        </Primitive.Content>
+              {node && children}
+            </m.div>
+          </Primitive.Content>
+        </Primitive.Overlay>
       </Primitive.Portal>
     </Primitive.Root>
   )
@@ -494,7 +498,7 @@ export function InlineColumns({
       >
         <div ref={setAbove} className="px-gutter empty:hidden" />
         {heading}
-        {introShown(embed.config.intro) && <IntroLine />}
+        {optedIn(embed.config.intro) && <IntroLine />}
       </div>
       {hasMap && (
         <div className="px-gutter @min-sy-cols:col-start-2 @min-sy-cols:row-start-2 @min-sy-cols:ps-0">
@@ -705,6 +709,8 @@ function InlineLayout() {
   const [box, setBox] = useState<HTMLDivElement | null>(null)
   const [content, setContent] = useState<HTMLDivElement | null>(null)
   const boxed = useGrowHost(host, content)
+
+  useStickyFallback(content)
   // Without a host element (the standalone page framed, a component library's story), the header
   // is looked for outside the widget's own box. Boxed, nothing sticks below it.
   const stickTop = useHeaderOffset(host ?? box, 'stuck', !boxed)
@@ -791,7 +797,10 @@ function InlineLayout() {
                       live regions would speak from behind the modal. Its state is kept for the way
                       back. */}
                   <Activity mode={expanded ? 'hidden' : 'visible'}>
-                    <DrawerStack inline />
+                    {/* A host's box that scrolls itself keeps its lists whole. */}
+                    <ListsCapProvider capped={optedIn(embed.config.collapse) && !boxed}>
+                      <DrawerStack inline />
+                    </ListsCapProvider>
                   </Activity>
                 </InlineColumns>
               </MapProviders>

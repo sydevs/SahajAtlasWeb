@@ -1,7 +1,6 @@
 /**
  * How the widget reads a boolean setting, wherever it comes from. Its own module because it is not
- * about privacy and never was: `map` and `intro` are the callers left, and both are layout choices
- * (#149).
+ * about privacy and never was: every caller left is a layout choice (#149).
  *
  * **A setting that changes the host's page is opt-in; one the host relies on is opt-out.** So the
  * two readers are not each other's negation, and `docs/embedding.md` states each for hosts.
@@ -20,7 +19,7 @@ export const attributeEnabled = (value?: string | null): boolean =>
 
 /**
  * **Only the exact strings `true` and `1` switch something on**, the reverse of `attributeEnabled`
- * and for the same reason read the other way: a line the widget adds to the host's page is theirs
- * to ask for, so a misspelt value leaves their page as it was.
+ * and for the same reason read the other way: what the widget changes on the host's page is theirs
+ * to ask for, so a misspelt value leaves it as it was.
  */
-export const introShown = (value?: string | null): boolean => value === 'true' || value === '1'
+export const optedIn = (value?: string | null): boolean => value === 'true' || value === '1'

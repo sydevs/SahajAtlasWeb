@@ -71,11 +71,13 @@ export type LoaderConfig = {
   filters: FilterLayout
   /**
    * The script's `intro`, verbatim: the widget reads `true` or `1` as a line under the page heading
-   * saying how to use the atlas (`introShown`, `src/config/attributes.ts`), so the rule lives
+   * saying how to use the atlas (`optedIn`, `src/config/attributes.ts`), so the rule lives
    * outside the bytes every host page loads. Off otherwise: a host that never wrote it already has
    * its own words above the widget.
    */
   intro?: string
+  /** The script's `collapse`, verbatim, read the same way: long inline lists start short. */
+  collapse?: string
 }
 
 /**
@@ -171,5 +173,6 @@ export function parseConfig(
     routeFromPage: fromPage,
     filters: filterLayout(params.get('filters')),
     intro: text(params.get('intro')),
+    collapse: text(params.get('collapse')),
   }
 }

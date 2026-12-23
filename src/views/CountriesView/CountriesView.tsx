@@ -37,6 +37,7 @@ import {
   useRootHeader,
   useFrameOnTop,
 } from '@/views/shared'
+import { ListClamp } from '@/views/ListClamp'
 
 /** The world list narrowed to online classes, which the "Online classes" row opens. */
 const ONLINE_CLASSES = `/?${filtersToParams({ ...DEFAULT_FILTERS, format: 'online' })}`
@@ -150,7 +151,7 @@ export function CountriesView() {
                 {t('countries.browse_heading')}
               </h2>
             )}
-            <List>
+            <ListClamp>
               {sortedCountries.map((country) => (
                 <ListItem
                   key={country.id}
@@ -171,7 +172,7 @@ export function CountriesView() {
                   label={placeName(country, countryName) ?? country.name}
                 />
               ))}
-            </List>
+            </ListClamp>
             {/* The world list names no place, so the flow opens with none (#147). The matching
                 classes carry their own row. */}
             <div data-sy-add-class>

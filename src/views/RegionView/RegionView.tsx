@@ -38,6 +38,7 @@ import {
   useFrameOnTop,
   useFrameableRegion,
 } from '@/views/shared'
+import { ListClamp } from '@/views/ListClamp'
 
 // A region at any level, at route `<region-path>`. It shows child-region cards, then this region's
 // own located events, in ONE mixed list: a city can hold venue and centre sub-regions as well as
@@ -193,7 +194,7 @@ export function RegionView({ slug }: { slug: string }) {
         ) : isEmpty ? (
           <FallbackPanel hasSearchChrome align="start" kind="empty" />
         ) : (
-          <List>
+          <ListClamp>
             {/* On a region with sub-regions, the online roll-up opens in its own drawer
                 via this card, keeping the placeless classes out of the mixed list below.
                 No icon: no other row here has one, so every label starts on one edge. */}
@@ -226,7 +227,7 @@ export function RegionView({ slug }: { slug: string }) {
               region.onlineEvents.map((event) => (
                 <EventListItem key={`online-${event.id}`} event={event} listedUnder={region.id} />
               ))}
-          </List>
+          </ListClamp>
         )}
         {/* A place opens the flow over itself, so its address search starts near it (#147). The
             matching classes carry their own row. */}

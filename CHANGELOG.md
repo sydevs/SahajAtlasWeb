@@ -954,6 +954,14 @@ no-referrer`.
 
 ### Added
 
+- **`collapse=true` starts a long list short, with "Show more".** ([#730]) Inline, a long list of places
+  or classes is cut to half the screen's height where the map sits above it, and 80% where the
+  map sits beside it, under a fade and a "Show more" button. So a visitor can scroll past the
+  atlas to the rest of your page without scrolling the whole list. One press opens every list for
+  the rest of the visit. A list only a little longer than the cut shows whole, as does every list
+  in an element you hold at a height of your own. Search results are the exception: that list
+  reveals its next page as you scroll to its foot, so `collapse` does not bound it. Off
+  unless you ask for it: only `true` and `1` switch it on. No origin or CSP change.
 - **`intro=true` shows a line saying how to use the atlas, under its page heading.** ([#727])
   "Search by location or use filters to find a meditation centre near you.", in the atlas's
   language, on every view of an inline embed. Off unless you ask for it, so an embed that has its
@@ -1213,6 +1221,26 @@ no-referrer`.
   opens — so there was no way to discover this from the widget. See [Permissions Policy].
 
 ### Fixed
+
+- **"Show map", the place search and Register stay on screen on pages that set `overflow` on both
+  `<html>` and `<body>`.** ([#732]) A stylesheet like that, such as
+  `html, body { overflow-x: hidden }`, stops `position: sticky` from working anywhere inside the
+  page. So "Show map" sat at the end of the list, below the screen. The place search, a class's Register button and the map beside a
+  list also scrolled away instead of staying in view. On such a page the widget now holds them in
+  place itself. Nothing changes on a page whose sticky elements already work.
+
+- **The expanded map's list and the widget's dialogs scroll again.** ([#732]) With the map
+  expanded, scrolling over the list beside it did nothing, by mouse wheel or by touch. The same
+  went for a dialog's content, such as Filters on a phone. They now scroll, and your page behind
+  them still stays put.
+
+- **A place's page frames that place on a small map.** ([#729]) Fitting a state, a city or a
+  search's results added a fixed 48px inside the map's own 20px margin, so a short map kept only a
+  sliver for the place and showed most of the country around it: on a 350×583 phone, where the
+  inline map is 161px tall, a page for Karnataka framed India. The border now shrinks with the map,
+  but always leaves room at the top for a pin on the place's edge, and on the expanded map for the
+  filter buttons. On a computer, places are framed a little more tightly too. Nothing to change on
+  your side.
 
 - **The Filters dialog, and every other menu and dialog, open above your header and cookie
   notice.** ([#724]) They used `z-index: 50`, so on a phone a header or cookie notice with a higher
@@ -2206,3 +2234,6 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#724]: https://github.com/sydevs/SahajAtlasWeb/pull/724
 [#725]: https://github.com/sydevs/SahajAtlasWeb/pull/725
 [#727]: https://github.com/sydevs/SahajAtlasWeb/pull/727
+[#729]: https://github.com/sydevs/SahajAtlasWeb/pull/729
+[#730]: https://github.com/sydevs/SahajAtlasWeb/pull/730
+[#732]: https://github.com/sydevs/SahajAtlasWeb/pull/732
