@@ -43,7 +43,7 @@ describe('EventFacts — the room line (#316)', () => {
   it('leads the panel with the room, the whole address faded under it', () => {
     const html = renderToStaticMarkup(<Facts event={withRoom} />)
 
-    expect(html).toContain(`<div>${ROOM}</div></div><div class="text-gray-11"><button`)
+    expect(html).toContain(`<div>${ROOM}</div></div><div class="text-gray-11 font-normal"><button`)
     expect(html).toContain('<span>5 Market St, Cambridge CB2 3QJ<svg')
   })
 
@@ -88,7 +88,7 @@ describe('EventFacts — the building', () => {
     const html = renderToStaticMarkup(<Facts event={withVenue} />)
 
     expect(html).toContain(
-      `<div>${VENUE}</div><div>${ROOM}</div></div><div class="text-gray-11"><button`,
+      `<div>${VENUE}</div><div>${ROOM}</div></div><div class="text-gray-11 font-normal"><button`,
     )
   })
 
@@ -96,7 +96,7 @@ describe('EventFacts — the building', () => {
     const event = { ...mockEvent, address: { ...mockEvent.address, venueName: VENUE } }
     const html = renderToStaticMarkup(<Facts event={event} />)
 
-    expect(html).toContain(`<div>${VENUE}</div></div><div class="text-gray-11"><button`)
+    expect(html).toContain(`<div>${VENUE}</div></div><div class="text-gray-11 font-normal"><button`)
     expect([...html.matchAll(/items-(start|center)/g)].at(-1)?.[0]).toBe('items-start')
   })
 
@@ -215,7 +215,7 @@ describe('EventFacts — the address', () => {
     // lines, so a name holding "St, Cambridge" still contains what the button shows.
     expect(html).toContain(
       '<span class="block">5 Market St<span class="sr-only">,</span> </span>' +
-        '<span class="block text-gray-11">Cambridge CB2 3QJ<svg',
+        '<span class="block text-gray-11 font-normal">Cambridge CB2 3QJ<svg',
     )
     // A tap with a little movement would otherwise start a sheet drag and lose the click.
     expect(html).toMatch(
