@@ -100,6 +100,13 @@ export function pageHeader(
   }
 }
 
+/**
+ * Whether a route is the online classes in their own right: the world list (or older results)
+ * narrowed to online. The heading over it and the Back label to it both ask this.
+ */
+export const isOnlineList = (entry: StackEntry | undefined, params: URLSearchParams): boolean =>
+  leadsWithGeocoder(entry) && isOnlineResults(params)
+
 /** An online page's heading, naming its place where it has one. The inline heading says it too. */
 export const onlineTitle = (t: NavTranslate, place?: string) =>
   place ? t('countries.online_place_title', { place }) : t('countries.online_page_title')
@@ -130,6 +137,10 @@ export function backLabel(route: string, naming: NavNaming): string {
   const [pathname, query = ''] = route.split('?')
   const entry = resolveStack(pathname).at(-1)
   const { t } = naming
+  const params = new URLSearchParams(query)
+
+  if (isOnlineList(entry, params))
+    return t('common.chrome.back_to', { title: t('countries.online_title') })
 
   if (!entry)
     return t(
@@ -137,13 +148,9 @@ export function backLabel(route: string, naming: NavNaming): string {
     )
 
   if (entry.kind === 'search') {
-    const params = new URLSearchParams(query)
     const place = searchedPlaceName(params.get('q'))
 
     if (place) return t('search.results.back_to', { place })
-    // The first screen's "Online classes" row opens the results narrowed to online.
-    if (isOnlineResults(params))
-      return t('common.chrome.back_to', { title: t('countries.online_title') })
   }
 
   // Only Register goes back to a class, which is still on screen behind it.
@@ -153,3 +160,27 @@ export function backLabel(route: string, naming: NavNaming): string {
 
   return title ? t('common.chrome.back_to', { title }) : t('common.chrome.back')
 }
+
+/**
+ * Whether this route's chrome leads with the geocoder, rather than a title — the root and the
+ * search view, which get the header their own view would render. Both the chrome, to render the
+ * field, and the body, to suppress its own, read this, so the screen cannot draw two: it is
+ * `docs/rules/i18n-and-state.md`'s "`visibleActions` narrows by surface" invariant in code.
+ */
+export const leadsWithGeocoder = (
+  entry: StackEntry | undefined,
+  // This is a type predicate, not a plain boolean. The chrome early-returns on it, and the
+  // code after that return reads `entry.slug`/`entry.id`. So it must narrow away `undefined`
+  // and the search variant, exactly as the inline check it replaced did.
+): entry is undefined | Extract<StackEntry, { kind: 'search' }> => !entry || entry.kind === 'search'
+
+/**
+ * Whether this route's view puts a search field under its title — a place page. The chrome
+ * mirrors that band, so nothing moves when the view arrives, and the body reads the same
+ * answer so it never draws a second field under it.
+ */
+export const hasFieldBand = (entry: StackEntry | undefined) => entry?.kind === 'region'
+
+/** Whether this route's chrome holds a place search: leading it, or under the place's title. */
+export const hasSearchChrome = (entry: StackEntry | undefined) =>
+  leadsWithGeocoder(entry) || hasFieldBand(entry)

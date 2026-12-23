@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { attributeEnabled } from './attributes'
+import { attributeEnabled, optedIn } from './attributes'
 
 // This is the one reader for `map`, the last boolean setting left after the privacy opt-outs were removed. See #149.
 // Its whole job is this: a value nobody wrote, or wrote affirmatively, can never silently disable a flow the host relies on.
@@ -21,4 +21,16 @@ describe('attributeEnabled', () => {
       expect(attributeEnabled(value)).toBe(true)
     },
   )
+})
+
+// `intro` and `collapse` change the host's own page, so they are read the other way round: off
+// unless a host asked by name, and a misspelt value leaves their page as it was.
+describe('optedIn', () => {
+  it.each(['true', '1'])('switches on for %s', (value) => {
+    expect(optedIn(value)).toBe(true)
+  })
+
+  it.each([undefined, null, '', 'false', '0', 'yes', 'on', 'TRUE'])('stays off for %j', (value) => {
+    expect(optedIn(value)).toBe(false)
+  })
 })

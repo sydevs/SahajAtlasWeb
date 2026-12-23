@@ -203,7 +203,7 @@ shipping a narrow embed that quietly behaves like a desktop.
 | Map camera padding (`use-map-controller`)                                       | container (the frame)                                                 | Padding must agree with whatever picked the panel it pads around. `null` frame falls through to the viewport.                                                                                                                                                                                                                                                                                                                                                 |
 | Anchored-panel geometry — float, rounding, the content-height cap (Drawer atom) | viewport (accepted residue)                                           | #169 broke "viewport equals container". What survives is cosmetic, plus a panel as tall as its view.                                                                                                                                                                                                                                                                                                                                                          |
 | Month's layout, and the drawer's width for it (`MonthView`, `DrawerStack`)      | container (via `useIsWideWidget`)                                     | A fit question like the drawer's: a 7-column grid of named boxes needs the wide panel. A viewport read would draw boxes in a narrow embed.                                                                                                                                                                                                                                                                                                                    |
-| Modal box sizing                                                                | container (the frame)                                                 | Portals through `overlayContainer()`, so a frame contains and clips it on both axes.                                                                                                                                                                                                                                                                                                                                                                          |
+| Modal box sizing                                                                | container (the frame), and the viewport's width under `sm`            | Portals through `overlayContainer()`, so a frame contains and clips it on both axes. Under `sm` it fills that box: a `max-sm:` width is the box's own, since the frame spans the window's width.                                                                                                                                                                                                                                                              |
 | `EventHeader`'s top padding                                                     | viewport (accepted residue)                                           | The only variant that fires wrongly in a narrow map-less embed. Cosmetic — fix it if you are already there.                                                                                                                                                                                                                                                                                                                                                   |
 | Form-field font size — the 16px floor (the `field-size` utility)                | **input, then viewport** — one `@utility`, not one of the three hooks | iOS Safari zooms the host's page in on a focused field under 16px, and the trigger is the engine, not the box: a landscape iPhone is wider than any `md:` breakpoint, so the floor needs a wide screen **and** a fine pointer. A narrow desktop iframe therefore renders 16px fields, which is accepted. `src/styles/mobile-zoom.test.ts` holds the floor, refuses a bare `md:`, and refuses a caller `text-*`, which a custom utility cannot outrank (#322). |
 | Inline columns vs. a map strip above the list (`InlineEmbedView`)               | container, in CSS (`@container`, `@min-sy-cols:`)                     | The same fit question, asked of the widget's own width, with no JS. The crossing is its own token, not `WIDE_MIN_PX`.                                                                                                                                                                                                                                                                                                                                         |
@@ -270,9 +270,14 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   on it so fills still stand off it while text stays our own black or white; and
   `watchHostBackground` re-reads both when the host restyles an ancestor or the OS colour scheme
   flips, which the embed's `auto` theme reads by too, so the two cannot drift.
+- **A host page can trap `position: sticky`, so the inline column holds its sticky parts itself
+  there** (`useStickyFallback`, `InlineEmbedView/sticky-fallback.ts`), and does nothing anywhere
+  else. ⚠ The move runs on the window's scroll timeline: set from a scroll listener the parts land
+  a frame late and stutter. `overflow-trap.html` in `pnpm review:embed` is that host.
 - **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
   z-index inside it paints over the host's sticky header. Keep in-flow z-indexes to the few levels
-  they need; overlays portal to the theme root, outside that box, and keep theirs.
+  they need; dialogs and menus portal to the theme root, outside that box, and take `z-above-host`
+  (`globals.css`).
 - **`filters=panel` puts every filter question open on the inline map's right**
   (`FilterSidePanel`), mounted only once the toolbar's row has gone, so its live counts are never
   taken off screen. It adds its width to the camera's right padding so Mapbox's own corners stay
@@ -288,6 +293,10 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   page in, and the column has none, so it takes the page's place with Back to it. The inline map
   carries no **Add a class** button (owner decision) — its way in is the list's row, and the
   expanded map's own control.
+- **`collapse=true` cuts a long list with "Show more"** (`ListClamp`): the open flag sits above
+  `DrawerStack`, which remounts each view, so one press holds for the visit. ⚠ Search results are
+  outside the cut and are NOT bounded by it: `DynamicEventsList` passes `auto` to `LoadMore`, so
+  the near segment reveals its next page on a scroll, with no press.
 - **Layout is measured on the widget, in CSS** — `@container` with `@min-sy-cols:`, never a
   viewport variant (#107).
 - **The host's page is `host-page.ts`'s business, and every read there is guarded** — hosts patch
@@ -312,8 +321,8 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
 the element the containing block for every fixed descendant, so the canvas and the
 drawers are identical to the map-first page — containment is NOT a
 `fixed`-to-`absolute` swap. It also makes the frame a **stacking context**, which
-answers "what is our z-index relative to the host's": the widget's `z-30`…`z-50` stop
-competing with the host's CSS. `lib/overlay.ts` holds the one reference
+answers "what is our z-index relative to the host's": nothing inside the frame competes with
+the host's CSS, `z-above-host` included. `lib/overlay.ts` holds the one reference
 (`setFrame` / `frameElement`) — there is only ever one.
 
 ⚠ **For layout, that one property does all of it. WebKit's compositor needs a second one,
@@ -402,9 +411,12 @@ Where our own code can reach the failure it fixes it itself, as `Mapbox/geocoder
 `Tab` cycle, and the `focusout` exemption.
 
 **What needed no patch, so nobody re-derives it:** the dismissable layer decides "inside" from a
-React `onPointerDownCapture` on its own content, so click-outside and Escape are unaffected;
-`react-remove-scroll` is shadow-aware by design, so scrolling inside a modal drawer works
-untouched; and close-focus is ref-based in dialog, dropdown and popover.
+React `onPointerDownCapture` on its own content, so click-outside and Escape are unaffected; and
+close-focus is ref-based in dialog, dropdown and popover. `react-remove-scroll`, Radix's modal
+scroll lock, is shadow-aware for the element it wraps, and no further: a dialog's content beside
+its overlay is a shard, asked about the shadow host every event retargets to, so each wheel and
+touch over it is cancelled. ⚠ So every modal dialog's `Content` sits inside its `Overlay`
+(`Modal`, `ImageGallery`, the expanded map); `tests/browser/scroll-lock.spec.ts` holds two.
 
 **No library replaces either patch, so nobody repeats the search.** `focus-trap` is
 shadow-correct in exactly the two ways the patch is, but cannot be reached from here:

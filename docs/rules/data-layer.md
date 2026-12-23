@@ -186,8 +186,8 @@ or HTML descriptions — the client derives all of these:
   (`src/lib/shape/path.ts`). ⚠ SahajCloud used to spell the leaf level `center`
   (before its #605) — nothing serves that spelling any more, and
   `RegionLevelSchema` tracks only the current one. **`getOnlineCount`** derives the home
-  list's online badge from the same two caches, so one predicate — `visibleFeatures` —
-  answers for the badge, the country counts and the map's pins.
+  list's online badge from the same two caches. All three count unfiltered: a filtered page
+  lists the matching classes instead (`MatchingClasses`).
 - **`getEvents`** → the whole matching set from the feed, sorted by
   `@turf/distance`, **uncapped** (like `getCalendarEvents`). Do not reintroduce a
   `.slice()` here: an earlier cap truncated the pool _before_ the client-side sort,
@@ -380,6 +380,8 @@ senderEmail }` plus `name`, `locale` and the question answers as pairs. The
   - Declare its request type, `EmbedReportBody`, here rather than in the loader. A
     payload is the observation joined to the thing it describes, and that join
     belongs at the transport, not scattered across two overlapping domain types.
+  - ⚠ An app's map (SahajCloud#1435) reports through this too: locally, SahajCloud's
+    `SAHAJATLAS_URL` must name this dev server, or the app's key is refused.
 
 ⚠ In all three mutations, run the response's `.parse()` **outside** the request's
 `try`. A parse failure caught inside the `try` reaches `asRefusal`, which re-casts
@@ -426,7 +428,7 @@ the shared client.
 - **Warm the bootstrap caches in parallel with the client bootstrap.**
   `api.warmCaches(locale)` (fired from `App`'s mount effect) kicks the feed and
   region-tree reads alongside the suspended `clients/me` read, breaking
-  the waterfall. It also prefetches the unfiltered `countriesQuery()`, which
+  the waterfall. It also prefetches `countriesQuery()`, which
   derives from those two: cold, the root drawer suspends right after the app
   boundary reveals, and React 19 holds every fallback it shows for at least
   300 ms. ⚠ **The locale is required, and `App` is the only caller.** The UI locale is

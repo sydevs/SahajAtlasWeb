@@ -20,16 +20,16 @@ const sources = sourceFiles({ includeDeclarations: false, includeGeneratedTypes:
  * The surfaces that hold a region slug and no place. Each must read the one layer rather than
  * resolve a name itself — the assertion per surface issue #572 asks for.
  */
-const SLUG_SURFACES = ['components/molecules/ActiveFilterChips/ActiveFilterChips.tsx'] as const
+const SLUG_SURFACES = ['views/InlineEmbedView/InlineEmbedView.tsx'] as const
 
 // Every module that resolves a region slug against the tree; an entry beyond these is a new
 // surface naming a place for itself. Reads that produce a NAME must go through the rule:
 // `hooks/use-place-name.ts` is the naming layer and hands the node to `slugPlaceName`,
 // `views/nav.tsx` feeds `NavNaming.regionNode`, and `use-add-class-link.ts` needs a venue's town.
 
-// `hooks/use-recovery-offer.ts`, `views/fallbacks.tsx` and `views/CalendarView/CalendarView.tsx`
-// each need the node for more than its name (a route; `ownSubtitle` and the level), so none can
-// read a name-only hook. The first two read the tree cache-only, since they render on the failures
+// `hooks/use-recovery-offer.ts`, `views/fallbacks.tsx`, `views/CalendarView/CalendarView.tsx` and
+// `views/SearchView/SearchView.tsx` each need the node for more than its name (a route;
+// `ownSubtitle` and the level), so none can read a name-only hook. The first two read the tree cache-only, since they render on the failures
 // a second read would amplify.
 
 // Reads that produce no name at all — the tree's own mechanics: `lib/shape/country.ts`'s
@@ -46,6 +46,7 @@ const TREE_LOOKUPS = [
   'lib/shape/filters.ts',
   'lib/shape/hierarchy.ts',
   'views/CalendarView/CalendarView.tsx',
+  'views/SearchView/SearchView.tsx',
   'views/fallbacks.tsx',
   'views/nav.tsx',
 ]

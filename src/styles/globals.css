@@ -484,6 +484,14 @@ html.sy-atlas {
   @apply bg-background/90 backdrop-blur-lg backdrop-saturate-150;
 }
 
+/* The layer every dialog and menu portaled to the theme root draws on. Inline, that root sits in
+   the HOST's stacking context, so a lower layer loses to the host's header and cookie notice. One
+   value for all of them, so a menu opened inside a dialog stacks above it by document order.
+   Below the int32 maximum, so a host layer can still win. */
+@utility z-above-host {
+  z-index: 2147483000;
+}
+
 @utility bg-panel-thin {
   @apply bg-panel bg-background/70;
 }
@@ -565,10 +573,37 @@ html.sy-atlas {
     scroll-margin-top: var(--sy-stick-top, 16px);
   }
   & .sy-results-band:has([role='search'], [data-sy-sticky]) {
-    @apply sticky top-[var(--sy-stick-top,16px)] z-[2] bg-(--sy-surface,var(--color-background)) before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-(--sy-surface,var(--color-background));
+    @apply sticky top-[var(--sy-stick-top,16px)] z-[2] bg-(--sy-surface,var(--color-background)) before:absolute before:inset-x-0 before:bottom-full before:h-(--sy-gap) before:bg-(--sy-surface,var(--color-background));
   }
-  & [data-band='header']:has(> :not(:empty, [data-sy-place])) + [data-sy-field] {
-    @apply top-[var(--sy-inline-top,0px)] pt-4 before:hidden;
+  /* Side by side only: in one column the grid's gap is above every band (`search-first`). */
+  @variant @min-sy-cols {
+    & [data-band='header']:has(> :not(:empty, [data-sy-place])) + [data-sy-field] {
+      @apply top-[var(--sy-inline-top,0px)] pt-4 before:hidden;
+    }
+  }
+}
+
+/* One column under a place search (`InlineColumns`): the view's boxes give way, so its bands share
+   the grid's flex column with the map strip, those above the list leading it, spaced by the gap
+   alone, which the search's strips cover above and below it.
+   shortcut: visual order only, so Tab reaches the buttons and the map before the search; move the
+   bands in the DOM (an `InlineAbove`-style slot) if a keyboard report comes in. */
+@utility search-first {
+  /* The column's own `contents` is `@max-sy-cols:contents` beside this, which outranks its `flex`. */
+  @variant @max-sy-cols {
+    & [data-sy-view-box] {
+      display: contents;
+    }
+    & :is([data-band], [data-location-line]):has(~ [data-band='body']) {
+      order: -1;
+      padding-block: 0;
+    }
+    & [data-band]:not(:has(> :not(:empty))) {
+      display: none;
+    }
+    & .sy-results-band:has([role='search']) {
+      @apply after:absolute after:inset-x-0 after:top-full after:h-(--sy-gap) after:bg-(--sy-surface,var(--color-background));
+    }
   }
 }
 

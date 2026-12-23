@@ -9,7 +9,7 @@ import type { BBox } from 'geojson'
 import type { CalendarViewName } from './calendar-view'
 
 import { WEEK_SEGMENT, isFullWidthCalendarView } from './calendar-view'
-import { type EventFilters, filtersFromParams, filtersToParams, ignoringRegion } from './filters'
+import { type EventFilters, filtersFromParams, filtersToParams } from './filters'
 
 // ⚠ All three parsers must compose: this one, We Meditate's `canonicalAtlasRoute` and SahajCloud's
 // `parseAtlasRoute`. Where one does not, an NFD address resolves in some and not the others, and a
@@ -134,7 +134,7 @@ export const parseBounds = (value: string | null): [number, number, number, numb
 /**
  * The part of a search URL that decides WHAT the results query asks for — everything except `?q`.
  *
- * SearchView's results boundary resets on this (issue #89). It cannot key on the pathname, which
+ * A list of matching classes resets its error boundary on this (`MatchingClasses`, issue #89). It cannot key on the pathname, which
  * the drawer boundary already uses: every re-search and filter change moves only the query string,
  * so without a reset a single failure would pin its error over every later attempt, turning a
  * transient failure into a permanent dead end. `?q` is dropped because nothing downstream reads
@@ -173,7 +173,7 @@ export const SEARCH_COUNTRY_PARAM = 'cc'
  * choosing the United Kingdom would look for Prague inside it and find nothing.
  */
 export const preserveSearchState = (params: URLSearchParams): URLSearchParams =>
-  filtersToParams(ignoringRegion(filtersFromParams(params)))
+  filtersToParams({ ...filtersFromParams(params), region: null })
 
 /** A searched place, in the terms the URL records it. */
 export type PlaceSearch = {

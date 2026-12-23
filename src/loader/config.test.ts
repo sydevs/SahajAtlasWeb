@@ -14,7 +14,7 @@ const at = (query: string, pageSearch = '') =>
 describe('parseConfig', () => {
   it('reads every documented parameter off the script URL', () => {
     const config = at(
-      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&base=/fr/map&home=/gb/london&filters=panel',
+      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&base=/fr/map&home=/gb/london&filters=panel&intro=true&collapse=true',
     )
 
     expect(config).toEqual({
@@ -28,6 +28,8 @@ describe('parseConfig', () => {
       alias: false,
       routeFromPage: false,
       filters: 'panel',
+      intro: 'true',
+      collapse: 'true',
     })
   })
 

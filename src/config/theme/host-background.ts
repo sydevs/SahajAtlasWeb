@@ -42,7 +42,8 @@ const parentAcross = (element: Element): Element | null => {
   return root instanceof ShadowRoot ? root.host : null
 }
 
-function ancestors(element: Element): Element[] {
+/** `element`'s ancestors, nearest first, through every shadow root to `<html>`. */
+export function ancestors(element: Element): Element[] {
   const found: Element[] = []
 
   for (let at = parentAcross(element); at; at = parentAcross(at)) found.push(at)

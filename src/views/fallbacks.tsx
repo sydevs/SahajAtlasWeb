@@ -31,7 +31,7 @@ import { CALENDAR_HEADER } from '@/views/CalendarView/calendar-chrome'
 import { BackButton, NavHeader, NavRow } from '@/views/nav'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useInlineAbove, useInlineAside } from '@/hooks/use-inline-aside'
-import { pageHeader } from '@/views/nav-names'
+import { hasFieldBand, hasSearchChrome, leadsWithGeocoder, pageHeader } from '@/views/nav-names'
 import {
   CalendarButton,
   DrawerTitle,
@@ -41,26 +41,6 @@ import {
   SearchField,
   useDrawerControl,
 } from '@/views/shared'
-
-/**
- * Whether this route's chrome leads with the geocoder, rather than a title — the root and the
- * search view, which get the header their own view would render. Both the chrome, to render the
- * field, and the body, to suppress its own, read this, so the screen cannot draw two: it is
- * `docs/rules/i18n-and-state.md`'s "`visibleActions` narrows by surface" invariant in code.
- */
-const leadsWithGeocoder = (
-  entry: StackEntry | undefined,
-  // This is a type predicate, not a plain boolean. The chrome early-returns on it, and the
-  // code after that return reads `entry.slug`/`entry.id`. So it must narrow away `undefined`
-  // and the search variant, exactly as the inline check it replaced did.
-): entry is undefined | Extract<StackEntry, { kind: 'search' }> => !entry || entry.kind === 'search'
-
-/**
- * Whether this route's view puts a search field under its title — a place page. The chrome
- * mirrors that band, so nothing moves when the view arrives, and the body reads the same
- * answer so it never draws a second field under it.
- */
-const hasFieldBand = (entry: StackEntry | undefined) => entry?.kind === 'region'
 
 // What a DRAWER adds around the shared fallback body: the chrome that survives when a view cannot
 // render, and the routing knowledge only a drawer has — the drawer controls and the search field
@@ -359,7 +339,7 @@ export function ErrorPanel({ error, resetErrorBoundary }: FallbackProps) {
       // its title, while a dead link asks for one — so without this check the screen would
       // draw two: the chrome's and the body's. These are the predicates the chrome uses, so
       // they cannot disagree about which routes those are.
-      hasSearchChrome={leadsWithGeocoder(entry) || hasFieldBand(entry)}
+      hasSearchChrome={hasSearchChrome(entry)}
       kind={kind === 'not-found' ? notFoundKind(entry?.kind) : kind}
       // The thrown developer string is not the headline. It is untranslated text written for
       // a developer, rendered to a viewer inside someone else's page. It survives as report

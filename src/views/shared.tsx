@@ -42,7 +42,6 @@ import { geocodeBounds, geocodeCountryCode, geocodeRegionIds } from '@/lib/geoco
 import { atlasError } from '@/lib/report'
 import { guessedPlace, locationLineHere, shouldShowGeolocationPrompt } from '@/lib/geolocation'
 import {
-  type EventFilters,
   ancestorSlugs,
   atlasDepth,
   cameFrom,
@@ -225,19 +224,12 @@ export const useRootHeader = (): boolean => {
 // (SearchView), and — with `iconOnly` — an icon-only header control carrying the
 // active count as a badge (CountriesView's header), so it reads as one set with
 // the other header controls.
-export function FilterButton({
-  iconOnly = false,
-  counted,
-}: {
-  iconOnly?: boolean
-  /** What the badge counts, where the view names some filters itself (the calendar's place). */
-  counted?: EventFilters
-}) {
+export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
   // Renders in the fallback chrome too, so it must not suspend (see `HEADER_CONTROL`).
   const navigate = useAtlasNavigate()
   const location = useLocation()
   const applied = useEventFilters()
-  const { count, label } = useFiltersLabel(counted ?? applied)
+  const { count, label } = useFiltersLabel(applied)
 
   const menusShown = useFilterButtonsShown()
 

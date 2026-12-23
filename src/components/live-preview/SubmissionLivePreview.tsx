@@ -70,7 +70,7 @@ function SubmissionPreviewSkeleton() {
   if (!container) return null
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background">
+    <div className="fixed inset-0 z-above-host flex items-center justify-center bg-background">
       <Spinner />
     </div>,
     container,

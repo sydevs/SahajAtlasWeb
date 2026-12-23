@@ -61,6 +61,32 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A filter narrows the page you are on, and never takes the place away.** ([#731]) Choosing a
+  filter on a place page keeps you there — `/gb/london?time=evening` — and lists the matching
+  classes in that place, nearest its centre, under the same heading and Back; Clear brings back its
+  places. The world list does the same, nearest the visitor. The place toggle beside the filter
+  buttons and the Place question in the filters panel are gone, so there is no way left to switch
+  a place off without leaving it. `/search` now means a searched point only; an older
+  `/search?region=…` link opens that place's page with its filters, or the world list where the
+  place is gone. A filtered page's Calendar keeps its filters.
+
+- **The phone layout is more compact.** ([#727]) The map strip above an inline list is shorter on a
+  small phone, a little over a quarter of the screen's height instead of a third, between 160px and
+  320px. On the expanded map, the list's lower stops always leave at least 160px of map, on a short
+  screen or a phone on its side too, so the map's own controls, "Close map" among them, stay in view
+  there, and the floating "Show map" button shows only once the list is raised all the way. The
+  "Classes near" suggestion under the search box is no taller than its one line of text. No
+  parameter, origin or CSP change.
+- **A narrow inline atlas leads with its place search.** ([#725]) Under 728px of widget width, a
+  page with a place search shows the search first, then the Calendar and Filters buttons, then
+  the map strip, then the classes (was the map strip, the buttons, then the search). On every
+  narrow page the buttons sit above the map. The search field's hint text now shrinks, down to
+  12px, where it would not fit the field, so a narrow phone shows it whole
+  (Kannada's was cut short); typed text keeps its size. No parameter, origin or CSP change.
+- **A place's row in a list shows its subtitle again.** ([#721]) A line under the name gives the
+  place's other name or the towns it covers, as SahajCloud records it: Ontario lists "Peel Region"
+  over "Mississauga, Brampton". A place with no subtitle shows just its name, as before. No
+  parameter, origin or CSP change.
 - **The Language filter is now named "Class language", and shows only where there is a choice.** ([#706])
   Where every class the visitor is looking at is held in one language, as across Australia, the
   button is left out, and so is the question in the Filters panel. A language already chosen keeps
@@ -133,9 +159,7 @@ cover everything a host would notice since the widget was first deployed.
   ([#645]) A row reads the building (or the street), town, state and country, the building even
   where the class's title names it too. On a city, state or country page it drops that place and
   every place above it, so a London page's rows show only the building or street, or that and the address's own town where it is not the page's city ("The Hut,
-  Chelsea"). Search results narrowed to a place by a place page's filters do the same, and now name
-  that place in their heading. Beside the list, a pressed place toggle leads the filter buttons, as
-  Online does; the filters panel leads with a Place question. Either, or Clear, takes the place back, and the place stays offered, unpressed: beside the list until the visitor leaves the results or searches another place, in the panel until it closes. An online class
+  Chelsea"). A place page's own filtered list does the same. An online class
   reads "Hosted from" its town and country. The class page leads its place with the building and
   the room (no longer prefixed "Room:"), with the full address faded under them (the street leads
   where there is neither); the address now ends with the state and country, and Copy and the
@@ -930,6 +954,20 @@ no-referrer`.
 
 ### Added
 
+- **`collapse=true` starts a long list short, with "Show more".** ([#730]) Inline, a long list of places
+  or classes is cut to half the screen's height where the map sits above it, and 80% where the
+  map sits beside it, under a fade and a "Show more" button. So a visitor can scroll past the
+  atlas to the rest of your page without scrolling the whole list. One press opens every list for
+  the rest of the visit. A list only a little longer than the cut shows whole, as does every list
+  in an element you hold at a height of your own. Search results are the exception: that list
+  reveals its next page as you scroll to its foot, so `collapse` does not bound it. Off
+  unless you ask for it: only `true` and `1` switch it on. No origin or CSP change.
+- **`intro=true` shows a line saying how to use the atlas, under its page heading.** ([#727])
+  "Search by location or use filters to find a meditation centre near you.", in the atlas's
+  language, on every view of an inline embed. Off unless you ask for it, so an embed that has its
+  own words above the widget is unchanged. Only `true` and `1` switch it on. No origin or CSP
+  change.
+
 - **A visitor can place the venue's pin themselves.** ([#692]) In the add-a-class and correction
   panel, a picked address now shows a small map under it with a pin on the venue, which can be
   dragged — or moved with the arrow keys, and spoken to a screen reader — onto the building when
@@ -949,6 +987,11 @@ no-referrer`.
   Download) as another. With the channel, the panel also expects an Android app to shrink the WebView
   for the keyboard, and no longer moves itself off the top of the screen when it does. Nothing changes on a website.
   See [In a mobile app](docs/embedding.md#in-a-mobile-app).
+- **An app's map reports that it was opened.** ([#718]) With a key created for a mobile app, the page sends
+  `POST /api/clients/report` once per load, as a website's embed does, and adds whether the
+  `SahajAtlasHost` channel is there, so the Atlas admin can show that the app's map works. Websites
+  send nothing new. See
+  [What the page reports back](docs/embedding.md#what-the-page-reports-back).
 - **`base`, the path of the page a `routing=path` embed is on.** ([#666]) `routing=path&base=/classes`
   makes `/classes/gb/london` the route `/gb/london`. Each page names its own, so a page under a
   language folder (`base=/fr/classes`), a staging copy, or a second page works with no change to
@@ -1178,6 +1221,32 @@ no-referrer`.
   opens — so there was no way to discover this from the widget. See [Permissions Policy].
 
 ### Fixed
+
+- **"Show map", the place search and Register stay on screen on pages that set `overflow` on both
+  `<html>` and `<body>`.** ([#732]) A stylesheet like that, such as
+  `html, body { overflow-x: hidden }`, stops `position: sticky` from working anywhere inside the
+  page. So "Show map" sat at the end of the list, below the screen. The place search, a class's Register button and the map beside a
+  list also scrolled away instead of staying in view. On such a page the widget now holds them in
+  place itself. Nothing changes on a page whose sticky elements already work.
+
+- **The expanded map's list and the widget's dialogs scroll again.** ([#732]) With the map
+  expanded, scrolling over the list beside it did nothing, by mouse wheel or by touch. The same
+  went for a dialog's content, such as Filters on a phone. They now scroll, and your page behind
+  them still stays put.
+
+- **A place's page frames that place on a small map.** ([#729]) Fitting a state, a city or a
+  search's results added a fixed 48px inside the map's own 20px margin, so a short map kept only a
+  sliver for the place and showed most of the country around it: on a 350×583 phone, where the
+  inline map is 161px tall, a page for Karnataka framed India. The border now shrinks with the map,
+  but always leaves room at the top for a pin on the place's edge, and on the expanded map for the
+  filter buttons. On a computer, places are framed a little more tightly too. Nothing to change on
+  your side.
+
+- **The Filters dialog, and every other menu and dialog, open above your header and cookie
+  notice.** ([#724]) They used `z-index: 50`, so on a phone a header or cookie notice with a higher
+  one covered the dialog's close button and its footer. They now share the expanded map's layer,
+  `z-index: 2147483000`, and on a screen under 640px wide a dialog fills it and scrolls inside. See
+  [the expanded map](docs/embedding.md#the-expanded-map) for keeping something of yours above them.
 
 - **A place's number on a country or state page counts its online classes.** ([#719]) A city's row
   counted only its in-person classes, while the city's own page also lists its online ones, so
@@ -2143,6 +2212,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#628]: https://github.com/sydevs/SahajAtlasWeb/pull/628
 [#602]: https://github.com/sydevs/SahajAtlasWeb/pull/602
 [#645]: https://github.com/sydevs/SahajAtlasWeb/pull/645
+[#731]: https://github.com/sydevs/SahajAtlasWeb/pull/731
 [#651]: https://github.com/sydevs/SahajAtlasWeb/issues/651
 [#660]: https://github.com/sydevs/SahajAtlasWeb/pull/660
 [#661]: https://github.com/sydevs/SahajAtlasWeb/pull/661
@@ -2158,4 +2228,12 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#706]: https://github.com/sydevs/SahajAtlasWeb/pull/706
 [#707]: https://github.com/sydevs/SahajAtlasWeb/pull/707
 [#712]: https://github.com/sydevs/SahajAtlasWeb/pull/712
+[#718]: https://github.com/sydevs/SahajAtlasWeb/pull/718
 [#719]: https://github.com/sydevs/SahajAtlasWeb/pull/719
+[#721]: https://github.com/sydevs/SahajAtlasWeb/pull/721
+[#724]: https://github.com/sydevs/SahajAtlasWeb/pull/724
+[#725]: https://github.com/sydevs/SahajAtlasWeb/pull/725
+[#727]: https://github.com/sydevs/SahajAtlasWeb/pull/727
+[#729]: https://github.com/sydevs/SahajAtlasWeb/pull/729
+[#730]: https://github.com/sydevs/SahajAtlasWeb/pull/730
+[#732]: https://github.com/sydevs/SahajAtlasWeb/pull/732

@@ -4,12 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { Chip } from '@/components/atoms/Chip'
 import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useFilterLabels } from '@/hooks/use-filter-labels'
-import { usePlaceName } from '@/hooks/use-place-name'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useLocale } from '@/hooks/use-locale'
 import { formatTimePeriods } from '@/lib'
 import { formatDate } from '@/lib/time'
-import { type EventFilters, isDateRestricted, isTimeRestricted } from '@/lib/shape'
+import { isDateRestricted, isTimeRestricted } from '@/lib/shape'
 
 /**
  * The active filters, as a row of removable chips at the top of the search results: one chip per
@@ -17,36 +16,23 @@ import { type EventFilters, isDateRestricted, isTimeRestricted } from '@/lib/sha
  * chip's X clearing that filter immediately. It renders nothing when no filter is active, and
  * nothing beside the filter buttons, which already name every answer.
  *
- * Every chip here is one of the USER's own filters. The results list's automatic distance cut is
- * a segment boundary the list pages across, signposted by its own control at the foot of the list
- * (`revealRows` in `@/lib/shape/reveal`) — as a chip it read as a filter someone had chosen.
+ * Every chip is one of the USER's own filters: never the place a list is scoped to, which its
+ * page or the calendar's title names, nor the results list's distance cut, which its own control
+ * at the list's foot signposts (`revealRows`) — as a chip it read as a filter someone had chosen.
  */
-export function ActiveFilterChips({ filters }: { filters?: EventFilters } = {}) {
+export function ActiveFilterChips() {
   const menusShown = useFilterButtonsShown()
   const { t } = useTranslation()
   const { formatLocale } = useLocale()
-  const applied = useEventFilters()
-  // A view may show fewer than the URL holds: the calendar's place is its title, not a pill.
-  const shown = filters ?? applied
-  const { timeOfDay, dateRange, region } = shown
-  const {
-    setFormat,
-    setCadence,
-    setTimeOfDay,
-    setDaysOfWeek,
-    setLanguages,
-    setDateRange,
-    setRegion,
-  } = useSetFilters()
+  const filters = useEventFilters()
+  const { timeOfDay, dateRange } = filters
+  const { setFormat, setCadence, setTimeOfDay, setDaysOfWeek, setLanguages, setDateRange } =
+    useSetFilters()
 
-  const labels = useFilterLabels(shown)
-  const regionName = usePlaceName(region)
+  const labels = useFilterLabels(filters)
 
   const chips: { key: string; label: string; onRemove: () => void }[] = []
 
-  if (regionName) {
-    chips.push({ key: 'region', label: regionName, onRemove: () => setRegion(null) })
-  }
   if (labels.format) {
     chips.push({
       key: 'format',

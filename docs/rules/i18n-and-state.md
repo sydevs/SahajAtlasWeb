@@ -251,7 +251,8 @@ stays linkable and shareable:
 - **Search filters** — read with `useEventFilters`, mutate with `useSetFilters`. The map, the
   results list, the pills and the FilterButton badge all read the same URL, and the filter drawer
   keeps no draft: each tap writes the URL with `replace`, so the markers behind it and its count
-  move at once. The drawer and the filter buttons both edit through `useFilterEditor`.
+  move at once. The drawer and the filter buttons both read `useEventFilters` and write
+  `useSetFilters`.
 - **The list's order** is not state: the search results always take the recommended order
   (`sortEvents`, `lib/shape/sort.ts`), applied client-side to the fetched list. There is no
   `?sort=`; one left in an old link is ignored.
@@ -287,11 +288,11 @@ stays linkable and shareable:
   filters keep an X, since they sit over the page they narrow.
   **Closing the filters shows their answers, never undoes them.** Every tap writes the URL, so X,
   swipe, Esc and "Show N classes" all run the same `backStep`, which for a `filters` entry lands
-  on the results — stepping back where one exists, with the landed entry's query rewritten to the
-  answers tapped since so no stale results entry is left behind, and otherwise replacing the
-  filters' own entry with the search scoped to the place they were opened over. A replace keeps
-  the entry's `depth` and `from`, so Back from those results still names the view before the
-  filters, and a fresh link never takes the host page back.
+  on the page they narrow — stepping back where that page is the entry before, with its query
+  rewritten to the answers tapped since so no stale entry is left behind, and otherwise replacing
+  the filters' own entry with the page and its answers. A replace keeps the entry's `depth` and
+  `from`, so Back from that page still names the view before the filters, and a fresh link never
+  takes the host page back.
   **Nothing draws the history behind the view.** Back names where it goes, so the stacked edges
   that once stood for each panel a repeated X would pass through are gone, and with them the
   depth bookkeeping they needed.

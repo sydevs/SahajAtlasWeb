@@ -38,8 +38,7 @@ export const useCountrySite = (): CountrySite | undefined => {
     // every surface but `/search`.
     if (!countryCode || !href || !regions || !geojson) return undefined
     // An empty list under active filters is explained by the filters, and that state owns the
-    // "clear all" escape hatch, so the offer waits until they clear. A REGION filter also
-    // re-points the query at another place, leaving `?cc` describing nothing that came back empty.
+    // "clear all" escape hatch, so the offer waits until they clear.
     if (hasActiveFilters(filters)) return undefined
 
     return countryHasPrograms(regions, geojson.features, countryCode)

@@ -658,17 +658,12 @@ describe('getRegion (region-tree derivation)', () => {
 
   // A place holding one class and nothing else opens that class, so its page carries the class's
   // own address — derived beside the rows' own, off one reading of the list.
-  it('names the one class a place holds, and keeps the page under a filter', async () => {
+  it('names the one class a place holds', async () => {
     mockBackend()
 
     expect((await api.getRegion('brussels', LOCALE)).singleEventPath).toBe('/belgium/brussels/3')
     // Belgium cards two child places and rolls up online classes: a list worth showing.
     expect((await api.getRegion('belgium', LOCALE)).singleEventPath).toBeUndefined()
-    // Under a filter the one class left is only what passed it, so the list stays.
-    expect(
-      (await api.getRegion('brussels', LOCALE, { ...DEFAULT_FILTERS, region: 'brussels' }))
-        .singleEventPath,
-    ).toBeUndefined()
   })
 
   // The place search on a city's page narrows to the box SahajCloud holds for it; a country's
@@ -688,66 +683,18 @@ describe('getRegion (region-tree derivation)', () => {
     expect((await api.getRegion('belgium', LOCALE)).searchArea).toBeNull()
   })
 
-  // A filtered link (`/belgium?format=online`) shows filtered pins. The list and the counts must
-  // agree with them, while framing still covers every class.
-  it('counts and lists only what the filters let through, framing on everything', async () => {
-    mockBackend()
-
-    const region = await api.getRegion('belgium', LOCALE, { ...DEFAULT_FILTERS, format: 'online' })
-
-    expect(region.subregions).toHaveLength(0)
-    expect(region.onlineEvents.map((event) => event.id)).toEqual([5, 4])
-    expect(region.eventCount).toBe(2)
-    expect(region.bounds).toEqual([4.35, 50.85, 4.41, 51.21])
-  })
-
-  // The home list counts through the same predicate as the pins, and a country nothing matches
-  // drops out rather than listing at zero.
-  it('counts countries only by what the filters let through, and drops a country with none', async () => {
-    mockBackend()
-
-    const count = async (filters?: EventFilters) =>
-      (await api.getCountries(filters)).map(({ slug, eventCount }) => ({ slug, eventCount }))
-
-    expect(await count()).toEqual([{ slug: 'belgium', eventCount: 5 }])
-    expect(await count(DEFAULT_FILTERS)).toEqual(await count())
-    expect(await count({ ...DEFAULT_FILTERS, format: 'online' })).toEqual([
-      { slug: 'belgium', eventCount: 2 },
-    ])
-    expect(await count({ ...DEFAULT_FILTERS, languages: ['xx'] })).toEqual([])
-  })
-
   // Live preview writes `regionQuery(slug, locale)` and the boot warm-up writes
   // `countriesQuery()`; an unfiltered read under any other key would silently miss both.
-  it('keys an unfiltered place list exactly as its writers do, and a filtered one apart', () => {
-    expect(regionQuery('belgium', 'en', DEFAULT_FILTERS).queryKey).toEqual([
-      'region',
-      'belgium',
-      'en',
-    ])
-    expect(countriesQuery(DEFAULT_FILTERS).queryKey).toEqual(['countries'])
-
-    const filtered: EventFilters[] = [
-      { ...DEFAULT_FILTERS, format: 'online' },
-      { ...DEFAULT_FILTERS, region: 'antwerpen' },
-    ]
-
-    for (const filters of filtered) {
-      expect(regionQuery('belgium', 'en', filters).queryKey).not.toEqual(
-        regionQuery('belgium', 'en').queryKey,
-      )
-      expect(countriesQuery(filters).queryKey).not.toEqual(countriesQuery().queryKey)
-    }
+  it('keys a place list and the country list exactly as their writers do', () => {
+    expect(regionQuery('belgium', 'en').queryKey).toEqual(['region', 'belgium', 'en'])
+    expect(countriesQuery().queryKey).toEqual(['countries'])
   })
 
-  // The home list's "Online Classes" badge. It counted the feed in the view, where a region cut
-  // cannot be applied, so the badge disagreed with every card under it.
-  it('counts online classes under the region cut, not worldwide', async () => {
+  // The home list's "Online Classes" badge counts the placeless classes worldwide.
+  it('counts online classes worldwide', async () => {
     mockBackend()
 
     expect(await api.getOnlineCount()).toBe(2)
-    expect(await api.getOnlineCount({ ...DEFAULT_FILTERS, region: 'antwerpen' })).toBe(1)
-    expect(await api.getOnlineCount({ ...DEFAULT_FILTERS, region: 'brussels' })).toBe(0)
   })
 
   // A cold entry here makes the root drawer suspend straight after the app's boundary reveals,
@@ -757,10 +704,10 @@ describe('getRegion (region-tree derivation)', () => {
 
     api.warmCaches('fr')
 
-    const { queryKey } = countriesQuery(DEFAULT_FILTERS)
+    const { queryKey } = countriesQuery()
 
     await vi.waitFor(() => expect(queryClient.getQueryData(queryKey)).toBeDefined())
-    expect(queryClient.getQueryData(queryKey)).toEqual(await api.getCountries(DEFAULT_FILTERS))
+    expect(queryClient.getQueryData(queryKey)).toEqual(await api.getCountries())
     // Derived from the tree and the feed already in flight: no read of its own.
     expect(sdk.find).toHaveBeenCalledTimes(1)
     expect(sdk.request).toHaveBeenCalledTimes(1)

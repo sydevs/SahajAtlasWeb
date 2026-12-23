@@ -106,8 +106,8 @@ export const RegionSchema = z.object({
   webUrl: z.string().nullish(),
   subregions: z.array(RegionListItemSchema),
   /**
-   * Set when this place holds exactly one in-person class and nothing else, filters included:
-   * opening the place opens that class. Derived beside the rows' own `singleEventPath`, so the
+   * Set when this place holds exactly one in-person class and nothing else: opening the place
+   * opens that class, unless a filter is answered. Derived beside the rows' own `singleEventPath`, so the
    * row shortcut and the page redirect cannot read the list differently.
    */
   singleEventPath: z.string().optional(),

@@ -22,6 +22,7 @@ import { AnimatePresence } from 'framer-motion'
 import { geojsonQuery, regionsQuery } from '@/config/api'
 import { useActorSelector } from '@/hooks/use-actor-selector'
 import { useExpansion } from '@/hooks/use-expansion'
+import { useFocusOnHide } from '@/hooks/use-focus-on-hide'
 import { useLandingView } from '@/hooks/use-landing-view'
 import { useLocale } from '@/hooks/use-locale'
 import { Drawer, DrawerContent, DrawerSlotsProvider } from '@/components/atoms/Drawer'
@@ -33,8 +34,8 @@ import {
   SHEET_PEEK_PX,
   WidgetWidthContext,
   capStop,
-  shortSheetCap,
-  useIsShortViewport,
+  sheetCap,
+  useSheetBoxHeight,
   useIsWide,
 } from '@/config/responsive'
 import { useBrowsedCountry, useMapCorner, useSheetCover } from '@/config/store'
@@ -56,7 +57,7 @@ import {
   submitTitleKey,
 } from '@/lib/shape'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
-import { SHOW_MAP_CLEARANCE, ShowMapButton, useFocusOnHide } from '@/views/ShowMapButton'
+import { SHOW_MAP_CLEARANCE, ShowMapButton } from '@/views/ShowMapButton'
 import { listenForSheetMoves, wakesSheetLoop } from '@/views/DrawerStack/sheet-wake'
 import { submitSheetChrome } from '@/views/DrawerStack/submit-panel'
 import { ViewLayer } from '@/views/DrawerStack/ViewLayer'
@@ -300,11 +301,11 @@ export function DrawerStack({
   const { points: snapPoints } = ladder
   const openSnap = followsContent ? FIT_SNAP : opening === 'home' ? HOME_SNAP : OPEN_SNAP
   const vaulSnap = resolveStop(ladder, snap)
-  // A short window caps the pixel stops (`shortSheetCap`) only on the way to vaul, so
-  // `snap` keeps naming the logical stop and everything that compares it stays as it is. The
-  // near-full stop is a fraction, and still covers the map on purpose.
-  const shortViewport = useIsShortViewport()
-  const snapCap = shortViewport && canCollapse && !frameElement() ? shortSheetCap() : null
+  // The box caps the pixel stops (`sheetCap`) only on the way to vaul, so `snap` keeps naming the
+  // logical stop and everything that compares it stays as it is. The near-full stop is a
+  // fraction, and still covers the map on purpose.
+  const boxHeight = useSheetBoxHeight(frameElement())
+  const snapCap = canCollapse && boxHeight !== null ? sheetCap(boxHeight) : null
   // Memoised like the ladder it is built from: vaul re-measures every stop when this changes.
   const shownSnapPoints = useMemo(() => capPoints(snapPoints, snapCap), [snapPoints, snapCap])
   const shownSnap = capStop(vaulSnap, snapCap)
@@ -674,14 +675,14 @@ export function DrawerStack({
   // Inline: the top view in the page's own flow. No cross-fade — two layers would have to
   // overlap, and in flow they would stack instead. Both boxes grow to the content column's full
   // height, beside a taller map too, so a sticky band (`sticky-search`) rides the whole column
-  // rather than only its own content's height.
+  // rather than only its own content's height. `data-sy-view-box`: `search-first` (globals.css).
   if (inline) {
     return (
       <WidgetWidthContext.Provider value={isWide}>
         <DrawerControlContext.Provider value={control}>
-          <div ref={setContainer} className="flex flex-1 flex-col">
+          <div ref={setContainer} data-sy-view-box className="flex flex-1 flex-col">
             <DrawerSlotsProvider mode="inline">
-              <div key={top?.path ?? '/'} className="flex flex-1 flex-col">
+              <div key={top?.path ?? '/'} data-sy-view-box className="flex flex-1 flex-col">
                 {topView}
               </div>
             </DrawerSlotsProvider>

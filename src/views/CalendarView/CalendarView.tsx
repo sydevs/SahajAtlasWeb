@@ -36,12 +36,13 @@ import {
   entryDay,
   eventsToCalendarEntries,
   filtersKey,
+  filtersToParams,
   hasActiveFilters,
-  ignoringRegion,
   shiftWeek,
   slugPlaceName,
   todayISO,
   weekFrom,
+  withQuery,
 } from '@/lib/shape'
 import { formatDateRange, formatMonth, zoneCity } from '@/lib/time'
 import { BackButton } from '@/views/nav'
@@ -135,12 +136,15 @@ function CalendarHeader({
 
   // The list it was opened from — the place's own, the search results or the online classes —
   // which it steps back to, so flipping between the two never piles up entries behind Back. Opened
-  // from anywhere else, the place's own list.
+  // from anywhere else, the place's own list, narrowed by the same answers.
   const lists = [place.path, '/search', `${place.path === '/' ? '' : place.path}/online`]
   const goToList = () =>
     lists.some((route) => cameFrom(location, route))
       ? dismiss()
-      : navigate(place.path, { replace: true, state: location.state })
+      : navigate(withQuery(place.path, filtersToParams({ ...filters, region: null })), {
+          replace: true,
+          state: location.state,
+        })
 
   const step = (direction: -1 | 1) => {
     if (isWeek) return setView('week', shiftWeek(week, direction, today))
@@ -169,7 +173,7 @@ function CalendarHeader({
           <FilterMenus />
         ) : (
           <div className="flex shrink-0 items-center gap-1">
-            <FilterButton iconOnly counted={ignoringRegion(filters)} />
+            <FilterButton iconOnly />
           </div>
         )}
       </div>
@@ -289,7 +293,7 @@ export function CalendarView({ view }: { view: CalendarViewName }) {
         <CalendarHeader controlsRef={adoptControls} fullWidth={fullWidth} view={view} week={week} />
       </DrawerHeader>
       {/* Full width, the filter buttons in the header name every answer. */}
-      {!fullWidth && <ActiveFilterChips filters={ignoringRegion(filters)} />}
+      {!fullWidth && <ActiveFilterChips />}
       {/* The body owns the `['calendar', …]` read, so a failed read keeps the working header
           above it rather than escalating to the drawer boundary (#89). `resetKeys` moves it on
           when the filters do (`listResetKey`, lib/shape/path.ts). */}
@@ -360,7 +364,7 @@ function CalendarBody({
         {view === 'week' ? (
           <WeekList
             entries={entries}
-            filtered={hasActiveFilters(ignoringRegion(filters))}
+            filtered={hasActiveFilters(filters)}
             locale={formatLocale}
             week={week}
             onWeekFrom={openWeek}

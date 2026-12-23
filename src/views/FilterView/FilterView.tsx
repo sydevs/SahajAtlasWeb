@@ -9,10 +9,9 @@ import { SearchFilters } from '@/components/organisms'
 import { FilterFoot } from '@/components/organisms/SearchFilters'
 import { regionQuery } from '@/config/api'
 import { useIsWideWidget } from '@/config/responsive'
-import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterCounts } from '@/hooks/use-filter-counts'
+import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
-import { useOfferedPlace } from '@/hooks/use-offered-place'
 import { useMapController } from '@/hooks/use-map-controller'
 import { pageRegion, parseBounds, parseCenter } from '@/lib/shape'
 import { NavHeader } from '@/views/nav'
@@ -29,10 +28,10 @@ export function FilterView() {
   const [searchParams] = useSearchParams()
   const { locale } = useLocale()
   const control = useDrawerControl()
-  const { filters, write, clear, answers } = useFilterEditor('drawer')
+  const filters = useEventFilters()
+  const { setFilters: write, clearFilters: clear } = useSetFilters()
   const originRegion = pageRegion(location.pathname)
   const facets = useFilterCounts(filters)
-  const offered = useOfferedPlace(answers.region, { filters, facets })
 
   // A fresh link to the filters has no view beneath that framed the map, so the filters frame
   // their own place, once.
@@ -65,10 +64,9 @@ export function FilterView() {
       {/* The filters sit over the page they narrow, so they close back onto it with an X. */}
       <NavHeader close title={t('filters.chrome.title')} />
       <DrawerBody fitSheet className={`px-gutter py-4 ${sticky ? STICKY_FOOTER_CLEARANCE : ''}`}>
-        <SearchFilters facets={facets} place={offered} value={filters} onChange={write} />
+        <SearchFilters facets={facets} value={filters} onChange={write} />
       </DrawerBody>
       <FilterFoot
-        answers={answers}
         facets={facets}
         footer={(rows) => (
           <DrawerFooter className="border-t border-divider px-gutter py-3" sticky={sticky}>
