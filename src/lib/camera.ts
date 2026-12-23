@@ -11,31 +11,27 @@ import type { PaddingOptions } from 'mapbox-gl'
 export type FitOptions = {
   /** Cap the fit zoom. A tight or single-event bbox cannot zoom past this. */
   maxZoom?: number
-  /** Uniform px added to every side of the base padding, so events are not flush to the edge. */
+  /** The most px added to each side of the base padding, so events are not flush to the edge. */
   padding?: number
   /** The least px added at the top, whatever the map's size, for a pin standing on the edge. */
-  top?: number
+  minTop?: number
 }
 
-// The extra inset takes at most this share of the room the base padding leaves on each axis. A
-// fixed 48px each side left Karnataka 25px of a 161px inline map on a 350px phone, framing India.
+// A share of the room the base padding leaves on an axis, not fixed px: 48px each side left a 161px
+// inline map 25px for its place.
 const FIT_INSET_SHARE = 0.02
 
 /**
- * Merges the ambient drawer padding with an extra uniform inset for a fitBounds
- * call. This keeps the drawer's known footprint out of the camera, and leaves
- * breathing room around edge events, without DOM-measuring the panel. A small map
- * gets a proportionally smaller inset, so the place still fills most of it.
+ * Merges the ambient drawer padding with an extra inset for a fitBounds call.
+ * This keeps the drawer's known footprint out of the camera, and leaves
+ * breathing room around edge events, without DOM-measuring the panel.
  */
 export const fitBoundsOptions = (
   base: PaddingOptions,
   size: { width: number; height: number },
   opts?: FitOptions,
 ): { maxZoom?: number; padding: PaddingOptions } => {
-  const top = base.top ?? 0
-  const bottom = base.bottom ?? 0
-  const left = base.left ?? 0
-  const right = base.right ?? 0
+  const { top = 0, bottom = 0, left = 0, right = 0 } = base
   const extra = opts?.padding ?? 0
   const inset = (room: number) => Math.max(0, Math.min(extra, room * FIT_INSET_SHARE))
   const x = inset(size.width - left - right)
@@ -44,7 +40,7 @@ export const fitBoundsOptions = (
   return {
     maxZoom: opts?.maxZoom,
     padding: {
-      top: top + Math.max(opts?.top ?? 0, y),
+      top: top + Math.max(opts?.minTop ?? 0, y),
       bottom: bottom + y,
       left: left + x,
       right: right + x,

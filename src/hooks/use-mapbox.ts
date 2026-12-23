@@ -36,6 +36,13 @@ const EASE_MS = 500 / 1.5
  * below do not re-render every consumer on the map's hot path, which also spends the flag at CALL
  * time. Each operation bails on `!mapbox` first, so `useFrameOnTop`'s early run cannot spend it.
  */
+/** The map's own box, which the padding is measured inside. */
+const sizeOf = (mapbox: NonNullable<ReturnType<typeof useMap>['mapbox']>) => {
+  const { clientWidth: width, clientHeight: height } = mapbox.getContainer()
+
+  return { width, height }
+}
+
 const arriving = (): boolean => {
   const { settled, markSettled } = useCameraSettled.getState()
 
@@ -77,8 +84,7 @@ export function useMapbox() {
       (bounds: LngLatBoundsLike, opts?: FitOptions) => {
         if (!mapbox) return
 
-        const { clientWidth: width, clientHeight: height } = mapbox.getContainer()
-        const base = fitBoundsOptions(padding, { width, height }, opts)
+        const base = fitBoundsOptions(padding, sizeOf(mapbox), opts)
 
         const destination = mapbox.cameraForBounds(bounds, base)
 
@@ -110,13 +116,8 @@ export function useMapbox() {
         if (!mapbox) return false
 
         const { x, y } = mapbox.project([longitude, latitude])
-        const container = mapbox.getContainer()
 
-        return isWithinPaddedViewport(
-          { x, y },
-          { width: container.clientWidth, height: container.clientHeight },
-          padding,
-        )
+        return isWithinPaddedViewport({ x, y }, sizeOf(mapbox), padding)
       },
       [mapbox, padding],
     ),

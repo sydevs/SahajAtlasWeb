@@ -1,3 +1,4 @@
+import type { LngLatBoundsLike } from 'mapbox-gl'
 import type { Bounds, EventSlim } from '@/types'
 import type { OnlinePlace } from '@/lib/shape'
 import type { MapController } from './use-map-controller'
@@ -19,7 +20,7 @@ import {
   sheetCap,
   useIsWide,
 } from '@/config/responsive'
-import { eventFrameZoom, hasMapPoint, worldViewCamera } from '@/lib/camera'
+import { type FitOptions, eventFrameZoom, hasMapPoint, worldViewCamera } from '@/lib/camera'
 import { hasApproximatePlace, isOnline } from '@/lib/shape'
 import { frameElement } from '@/lib/overlay'
 import { focusOf, regionFrame } from '@/lib/region-shape'
@@ -49,8 +50,8 @@ const AREA_MAX_ZOOM = 11.5
 const REGION_FIT_PADDING = 48
 // Room past a selected ring's edge, on top of the panel's own padding.
 const RING_FIT_PADDING = 16
-// The least room a fit leaves at the top, however small the map: a pin stands about 32px above
-// its point, and the drawer map's filter buttons float over its top edge (`TopFilters`).
+// The least room a fit leaves at the top above the 20px margin, however small the map: a pin
+// stands about 32px above its point, and the drawer map's filter buttons float over its top edge.
 const INLINE_FIT_TOP = 16
 const DRAWER_FIT_TOP = 32
 
@@ -100,7 +101,7 @@ export function MapboxControllerProvider({
   children: ReactNode
   inline?: boolean
 }) {
-  const { mapbox, padding, moveMap, fitBounds, isPointVisible, flyTo } = useMapbox()
+  const { mapbox, padding, moveMap, fitBounds: fitPadded, isPointVisible, flyTo } = useMapbox()
   const setPadding = usePaddingState((s) => s.setPadding)
   const setSelection = useViewState((s) => s.setSelection)
   const setHover = useViewState((s) => s.setHover)
@@ -141,7 +142,11 @@ export function MapboxControllerProvider({
     return () => setPadding(usePaddingState.getInitialState().padding)
   }, [inline, setPadding])
 
-  const fitTop = inline ? INLINE_FIT_TOP : DRAWER_FIT_TOP
+  const fitBounds = useCallback(
+    (bounds: LngLatBoundsLike, opts: FitOptions) =>
+      fitPadded(bounds, { ...opts, minTop: inline ? INLINE_FIT_TOP : DRAWER_FIT_TOP }),
+    [fitPadded, inline],
+  )
 
   // The selected ring (`selectedRingLayer`) with room around it, so its edge never meets the map's.
   const frameRing = useCallback(
@@ -149,9 +154,8 @@ export function MapboxControllerProvider({
       fitBounds(approxBounds([point.longitude, point.latitude], APPROXIMATE_RADIUS_KM) as Bounds, {
         maxZoom: EVENT_ZOOM,
         padding: RING_FIT_PADDING,
-        top: fitTop,
       }),
-    [fitBounds, fitTop],
+    [fitBounds],
   )
 
   const controller = useMemo<MapController>(
@@ -175,7 +179,7 @@ export function MapboxControllerProvider({
           // This caps the fit and pads the edges.
           // A single-event or tight-event region cannot zoom past `AREA_MAX_ZOOM`. This cap has no effect on a large region that already fits wider.
           // The padding keeps events clear of the border.
-          fitBounds(bounds, { maxZoom: AREA_MAX_ZOOM, padding: REGION_FIT_PADDING, top: fitTop })
+          fitBounds(bounds, { maxZoom: AREA_MAX_ZOOM, padding: REGION_FIT_PADDING })
         } else {
           setBoundary(undefined)
         }
@@ -223,8 +227,7 @@ export function MapboxControllerProvider({
         setSelection(null)
         setBoundary(undefined)
         setFocus(null)
-        if (bbox)
-          fitBounds(bbox, { maxZoom: VENUE_MAX_ZOOM, padding: REGION_FIT_PADDING, top: fitTop })
+        if (bbox) fitBounds(bbox, { maxZoom: VENUE_MAX_ZOOM, padding: REGION_FIT_PADDING })
         else if (center) flyTo(center, EVENT_ZOOM)
         // No bbox and no center means nothing was searched, so the camera stays where the visitor
         // left it. Resetting to the world instead threw the map to zoom 0 on a Search from a
@@ -276,7 +279,6 @@ export function MapboxControllerProvider({
       setBoundary,
       setFocus,
       frameRing,
-      fitTop,
     ],
   )
 

@@ -64,6 +64,9 @@ describe('eventFrameZoom', () => {
 describe('fitBoundsOptions', () => {
   const base = { top: 20, bottom: 20, left: 352, right: 20 }
   const large = { width: 5000, height: 3000 }
+  // shrimataji.org's Karnataka page at 350px wide: a 278x161 inline map with the 20px margin.
+  const small = { width: 278, height: 161 }
+  const margin = { top: 20, bottom: 20, left: 20, right: 20 }
 
   it('passes the base padding through and leaves maxZoom unset with no opts', () => {
     expect(fitBoundsOptions(base, large)).toEqual({
@@ -86,10 +89,8 @@ describe('fitBoundsOptions', () => {
     })
   })
 
-  // shrimataji.org's Karnataka page at 350px wide: a 278x161 inline map with the 20px margin.
   it('shrinks the inset on a small map, so the place keeps most of it', () => {
-    const margin = { top: 20, bottom: 20, left: 20, right: 20 }
-    const { padding } = fitBoundsOptions(margin, { width: 278, height: 161 }, { padding: 48 })
+    const { padding } = fitBoundsOptions(margin, small, { padding: 48 })
 
     expect(padding.bottom).toBeCloseTo(22.42)
     expect(padding.left).toBeCloseTo(24.76)
@@ -97,13 +98,9 @@ describe('fitBoundsOptions', () => {
   })
 
   it("keeps room at the top for a pin standing on the place's northern edge", () => {
-    const margin = { top: 20, bottom: 20, left: 20, right: 20 }
-
-    const small = { width: 278, height: 161 }
-
     expect(fitBoundsOptions(margin, small, { padding: 48 }).padding.top).toBeCloseTo(22.42)
-    expect(fitBoundsOptions(margin, small, { padding: 48, top: 16 }).padding.top).toBe(36)
-    expect(fitBoundsOptions(margin, small, { padding: 48, top: 32 }).padding.top).toBe(52)
+    expect(fitBoundsOptions(margin, small, { padding: 48, minTop: 16 }).padding.top).toBe(36)
+    expect(fitBoundsOptions(margin, small, { padding: 48, minTop: 32 }).padding.top).toBe(52)
   })
 
   it('never adds a negative inset to a map the base padding already fills', () => {
