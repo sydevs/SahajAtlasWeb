@@ -1243,7 +1243,7 @@ no-referrer`.
   your side.
 
 - **Menus, dialogs and the expanded map draw above your page even where an ancestor of the embed
-  caps its `z-index`.** ([#PR]) A theme whose content wrapper forms a stacking context (a
+  caps its `z-index`.** ([#734]) A theme whose content wrapper forms a stacking context (a
   `z-index` on a flex item or positioned element, `opacity` below 1, `isolation`) held every
   dialog at that wrapper's level, so a phone's Filters dialog opened under the site's header. They
   now draw in the browser's top layer, so no `z-index` of yours covers them, and an ancestor with
@@ -2241,6 +2241,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#719]: https://github.com/sydevs/SahajAtlasWeb/pull/719
 [#721]: https://github.com/sydevs/SahajAtlasWeb/pull/721
 [#724]: https://github.com/sydevs/SahajAtlasWeb/pull/724
+[#734]: https://github.com/sydevs/SahajAtlasWeb/pull/734
 [#725]: https://github.com/sydevs/SahajAtlasWeb/pull/725
 [#727]: https://github.com/sydevs/SahajAtlasWeb/pull/727
 [#729]: https://github.com/sydevs/SahajAtlasWeb/pull/729
