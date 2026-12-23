@@ -16,11 +16,9 @@ import { isDateRestricted, isTimeRestricted } from '@/lib/shape'
  * chip's X clearing that filter immediately. It renders nothing when no filter is active, and
  * nothing beside the filter buttons, which already name every answer.
  *
- * Every chip here is one of the USER's own filters. The place a list is scoped to is never one: a
- * place page is the place, and the calendar names its place in its title. The results list's
- * automatic distance cut is a segment boundary the list pages across, signposted by its own
- * control at the foot of the list (`revealRows` in `@/lib/shape/reveal`) — as a chip it read as a
- * filter someone had chosen.
+ * Every chip is one of the USER's own filters: never the place a list is scoped to, which its
+ * page or the calendar's title names, nor the results list's distance cut, which its own control
+ * at the list's foot signposts (`revealRows`) — as a chip it read as a filter someone had chosen.
  */
 export function ActiveFilterChips() {
   const menusShown = useFilterButtonsShown()

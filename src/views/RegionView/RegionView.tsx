@@ -105,11 +105,9 @@ export function RegionView({ slug }: { slug: string }) {
   // Classes" card. A region without sub-regions lists its online events inline.
   const showOnlineCard = region.subregions.length > 0 && region.onlineEvents.length > 0
 
-  // Warm the first few events actually rendered as cards, on idle, so opening one is a cache
-  // hit even on touch — there is no hover to trigger the per-card prefetch. Online events
-  // behind the "Online classes" roll-up card are not tappable from here, so this excludes
-  // them. Only the inline online list, shown when there is no roll-up card, gets warmed. A
-  // filtered page lists other rows, so it warms none.
+  // Warm the first few cards on idle, so opening one is a cache hit even on touch, which has no
+  // hover to prefetch on. Not the online classes behind their roll-up card, which are not tappable
+  // here, and nothing on a filtered page, whose rows are other classes.
   usePrefetchEvents(
     answered
       ? []
