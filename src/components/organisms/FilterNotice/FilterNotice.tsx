@@ -4,7 +4,6 @@ import { Button } from '@/components/atoms/Button'
 import { useFilterCounts } from '@/hooks/use-filter-counts'
 import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useFilterRecovery } from '@/hooks/use-filter-recovery'
-import { activeFilterCount } from '@/lib/shape'
 
 export type FilterNoticeProps =
   | {
@@ -23,8 +22,7 @@ export type FilterNoticeProps =
  * - `no-match`: one line saying nothing matches, then the ways out as links, stacked: the one
  *   removal that brings the most classes back, where a single one does, and Clear filters. The
  *   removal is offered here and nowhere else: the filters ask only what can narrow the classes
- *   here, so an empty set is reached by moving somewhere else after choosing. Where the removal
- *   takes the only answer it is Clear filters by another name, so it stands alone.
+ *   here, so an empty set is reached by moving somewhere else after choosing.
  * - `hidden`: one line after the list, "4 more classes in this area. Clear filters".
  *
  * Clear resets the answers, not the place: the visitor is still looking in the same place.
@@ -59,7 +57,6 @@ function NoMatch() {
   const { setFilters } = useSetFilters()
   const filters = useEventFilters()
   const removal = useFilterRecovery(filters, useFilterCounts(filters)?.recovery, setFilters)
-  const clears = !removal || activeFilterCount(filters) > 1
 
   return (
     <div className="flex flex-col items-start gap-1 px-gutter py-4 text-sm" role="status">
@@ -69,7 +66,7 @@ function NoMatch() {
           {removal.label}
         </Button>
       )}
-      {clears && <ClearLink />}
+      {!removal?.clearsAll && <ClearLink />}
     </div>
   )
 }
