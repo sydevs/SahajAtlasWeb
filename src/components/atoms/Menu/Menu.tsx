@@ -87,7 +87,7 @@ type MenuContentProps = {
 }
 
 /**
- * The menu's surface: the portal into the theme root, the skin, the offset and the collision
+ * The menu's surface: the portal into `overlayContainer()`, the skin, the offset and the collision
  * boundary. Radix's popper defaults to an empty boundary, which Floating UI reads as the viewport,
  * so a menu near the bottom of a contained map placed itself in window space the frame's
  * `overflow-clip` then erased (#169) — owning it here keeps every surface bounded alike.

@@ -474,9 +474,10 @@ prop to `Vaul.Root` inside a frame. ⚠ That box is **not** the portal target:
 conflating the two inverts the sheet, and `measureAgainst`'s docblock in `Drawer.tsx` says
 why.
 
-⚠ **A host ancestor carrying `transform`, `filter`, `perspective`, `contain`, or a
-`will-change` naming one of them confines the surface to that element** — re-measure
-this against the table below for any change. `container-type` is **not** on that
+⚠ **Without the Popover API, a host ancestor carrying `transform`, `filter`, `perspective`,
+`contain`, or a `will-change` naming one of them confines the surface to that element**; the
+overlay layer's top layer escapes it everywhere else — re-measure this against the table below
+for any change. `container-type` is **not** on that
 list, however often it is claimed to be.
 
 **Nothing detects this at runtime any more, and that is the settled answer, not an

@@ -1246,8 +1246,9 @@ no-referrer`.
   caps its `z-index`.** ([#PR]) A theme whose content wrapper forms a stacking context (a
   `z-index` on a flex item or positioned element, `opacity` below 1, `isolation`) held every
   dialog at that wrapper's level, so a phone's Filters dialog opened under the site's header. They
-  now draw in the browser's top layer, so no `z-index` of yours covers them: a `<dialog>` or
-  popover of yours opened after them still does. Safari before 17 keeps `z-index: 2147483000`.
+  now draw in the browser's top layer, so no `z-index` of yours covers them, and an ancestor with
+  `transform`, `filter` or `contain` no longer confines the expanded map: a `<dialog>` or popover
+  of yours opened after the widget loads still covers them. Chrome and Edge before 114, and Safari before 17, keep `z-index: 2147483000`.
   This replaces the way to keep something of yours above them that [#724] described.
 
 - **The Filters dialog, and every other menu and dialog, open above your header and cookie

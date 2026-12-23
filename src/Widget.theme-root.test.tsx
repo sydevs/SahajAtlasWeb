@@ -96,7 +96,10 @@ describe('the wiring', () => {
     // …which binds the root and the system watcher as one, so neither outlives the other.
     expect(source).toMatch(/function publishThemeRoot[\s\S]{0,200}?bindThemeRoot\(element,/)
     expect(source).toContain('ref={adoptThemeRoot}')
-    // `App` waits for the node, whatever the formatting.
-    expect(source).toMatch(/\{themeRoot\s*&&[\s(]*<App\b/)
+    // The overlay layer every portal lands in is published the same way, inside the wrapper.
+    expect(source).toMatch(/usePublishedNode<HTMLDivElement>\(\s*publishLayer\s*\)/)
+    expect(source).toContain('ref={adoptLayer}')
+    // `App` waits for both nodes, whatever the formatting.
+    expect(source).toMatch(/\{themeRoot\s*&&\s*layer\s*&&[\s(]*<App\b/)
   })
 })

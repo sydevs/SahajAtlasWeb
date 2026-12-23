@@ -484,6 +484,21 @@ html.sy-atlas {
   @apply bg-background/90 backdrop-blur-lg backdrop-saturate-150;
 }
 
+/* The overlay layer (`publishLayer`, `lib/overlay.ts`): spans the page and lets taps through to
+   it, its children taking them back (`*:pointer-events-auto` beside it). The z-index is for a
+   browser without the Popover API; elsewhere the top layer outranks every z-index. */
+@utility overlay-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2147483000;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  background-color: transparent;
+  color: inherit;
+  pointer-events: none;
+}
+
 @utility bg-panel-thin {
   @apply bg-panel bg-background/70;
 }

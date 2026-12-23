@@ -5,28 +5,18 @@ import { getThemeRoot } from '@/hooks/use-theme'
 // child (`publishLayer`). Standalone or in Ladle the root is <html>, which cannot take a <div>
 // child, so this falls back to <body> — still inside the html-level theme class and vars.
 
-/**
- * The embed's overlay layer: a `popover="manual"` element in the theme root, shown for as long as
- * the widget is mounted, so everything portaled into it draws in the browser's TOP LAYER.
- * ⚠ **No z-index can do this.** The widget sits in the host's stacking context, and an ancestor of
- * it that forms one (a z-indexed flex item, a transform) caps every z-index inside at its own
- * level, so a header outside that ancestor covers any dialog of ours. The top layer paints above
- * the whole document whatever the ancestors are. Without the Popover API (Safari before 17) the
- * attribute does nothing and the layer is a fixed box on a near-maximum z-index instead.
- */
 let layer: HTMLElement | null = null
 
 /**
- * Adopt the layer and lift it into the top layer, or release it with `null`. A ref callback: the
- * layer is a child of the theme root, so it is published before the root is, and before anything
- * reads `overlayContainer()` in a render body.
+ * Adopt the overlay layer, a `popover="manual"` child of the theme root kept open so everything in
+ * it draws in the browser's top layer, or release it with `null`. ⚠ No z-index can do this: an
+ * ancestor of the embed that forms a stacking context caps every z-index inside it, so a host
+ * header outside that ancestor covers any dialog of ours. Without the Popover API (Chrome and
+ * Edge before 114, Safari before 17) the layer is a fixed box on a near-maximum z-index instead.
  */
 export function publishLayer(element: HTMLElement | null): void {
   layer = element
-  // Showing a popover twice throws, and React 19's StrictMode attaches a ref twice.
-  if (element && 'showPopover' in element && !element.matches(':popover-open')) {
-    element.showPopover()
-  }
+  if (element && 'togglePopover' in element) element.togglePopover(true)
 }
 
 /**
@@ -103,7 +93,7 @@ export function frameCollision(): { collisionBoundary: HTMLElement | null } {
 }
 
 /**
- * The theme-scoped root, ignoring any frame.
+ * The overlay layer, ignoring any frame.
  *
  * The frame itself has to portal somewhere, and that somewhere cannot be itself — so the
  * one caller that must not see the override reads this instead.
@@ -111,12 +101,11 @@ export function frameCollision(): { collisionBoundary: HTMLElement | null } {
 export function widgetOverlayContainer(): HTMLElement | undefined {
   // No DOM (node test lane / SSR) → let the overlay fall back to its default.
   if (typeof document === 'undefined') return undefined
+  if (layer?.isConnected) return layer
 
   const root = getThemeRoot()
 
-  if (root === document.documentElement) return document.body
-
-  return layer?.isConnected ? layer : root
+  return root === document.documentElement ? document.body : root
 }
 
 /** A dialog or menu portaled here draws on `z-50`, above the drawers. */

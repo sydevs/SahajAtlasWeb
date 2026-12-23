@@ -45,3 +45,29 @@ for (const host of hosts) {
     for (const close of await closes.all()) await close.click({ trial: true, timeout: 2000 })
   })
 }
+
+// The expanded map is the one surface that portals past `overlayContainer()`, so it is held apart.
+test("the expanded map draws over a host's button outside an ancestor that caps its z-index", async ({
+  page,
+}) => {
+  await page.goto(hostPage('stacking-trap.html'))
+
+  const atlas = widget(page)
+
+  await atlas.getByRole('button', { name: en.countries.expand_map, exact: true }).click()
+  await expect(atlas.locator('[data-sy-frame]')).toBeVisible()
+
+  // The page's fixed Top button (z-index 9999), made hit-testable as a cookie notice is.
+  const topmost = await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find(
+      (node) => node.textContent === 'Top',
+    )!
+    const box = button.getBoundingClientRect()
+
+    button.style.pointerEvents = 'auto'
+
+    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.tagName
+  })
+
+  expect(topmost).toBe('SAHAJ-ATLAS')
+})

@@ -190,7 +190,7 @@ function BootSurface() {
  * What it shows when the record cannot be read for any reason but a refused key: the same screen,
  * in the visitor's own language, that query mode reaches for the same failure. ⚠ **`canReport` is
  * false as a surface limit, not as policy** — `ReportIssueModal`'s host mounts inside `App` and
- * portals into the theme root, and neither exists yet here, so the action would open nothing.
+ * portals inside the theme root, and neither exists yet here, so the action would open nothing.
  */
 function BootFailure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
@@ -316,6 +316,7 @@ function Atlas({
   // outside the scoped stylesheet.
   const { node: themeRoot, adopt: adoptThemeRoot } =
     usePublishedNode<HTMLDivElement>(publishThemeRoot)
+  const { node: layer, adopt: adoptLayer } = usePublishedNode<HTMLDivElement>(publishLayer)
   const { locale: activeLocale, t } = useLocale()
 
   // The URL shape the router ACTUALLY uses, handed down for the readiness marker to attest (#153) —
@@ -350,15 +351,10 @@ function Atlas({
       style={{ display: 'contents' }}
       translate="no"
     >
-      {/* The overlay layer every dialog and menu portals into (`publishLayer`, `lib/overlay.ts`).
-          The browser's top layer gives it the whole viewport, so it lets every tap through and
-          its children take them back. The z-index is for a browser without the Popover API. */}
-      <div
-        ref={publishLayer}
-        className="pointer-events-none fixed inset-0 z-[2147483000] m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 text-inherit *:pointer-events-auto"
-        popover="manual"
-      />
-      {themeRoot && (
+      {/* The overlay layer every dialog and menu portals into. `absolute`, so an anchored panel
+          scrolls with the page while a fixed dialog still takes the viewport. */}
+      <div ref={adoptLayer} className="overlay-layer *:pointer-events-auto" popover="manual" />
+      {themeRoot && layer && (
         <App
           inline
           apiKey={config.key ?? ''}
