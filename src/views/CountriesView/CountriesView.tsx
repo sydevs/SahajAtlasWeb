@@ -7,20 +7,27 @@ import { useTranslation } from 'react-i18next'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
 import { MeditateFigure } from '@/components/atoms/Icons'
-import { ActiveFilterChips, List, ListItem } from '@/components/molecules'
-import { FilterNotice } from '@/components/organisms'
+import { List, ListItem } from '@/components/molecules'
 import api, { clientQuery, countriesQuery } from '@/config/api'
 import atlasAuth from '@/config/api/auth'
-import { useEventFilters, useFilterSearch } from '@/hooks/use-filters'
+import { useEventFilters } from '@/hooks/use-filters'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { useWidgetMode } from '@/config/mode'
+import { MatchingClasses } from '@/views/MatchingClasses'
 import { useApproxLocation } from '@/config/store'
-import { filtersKey, filtersToParams, hasActiveFilters, placeName } from '@/lib/shape'
+import {
+  DEFAULT_FILTERS,
+  filteredCalendarPath,
+  filtersToParams,
+  hasActiveFilters,
+  placeName,
+} from '@/lib/shape'
 import { FLAG_CDN_URL } from '@/lib/flag-cdn'
 import { validateWebUrl } from '@/lib/url'
 import {
+  CalendarButton,
   DrawerTitle,
   ExpandSheetButton,
   FilterButton,
@@ -32,8 +39,11 @@ import {
 } from '@/views/shared'
 import { ListClamp } from '@/views/ListClamp'
 
+/** The world list narrowed to online classes, which the "Online classes" row opens. */
+const ONLINE_CLASSES = `/?${filtersToParams({ ...DEFAULT_FILTERS, format: 'online' })}`
+
 // The base view, at route `/`: the title, the place search with its location line, a leading
-// "Online classes" entry into the online-filtered search, then the global country list, the
+// "Online classes" entry, then the global country list, the
 // visitor's own country first. It renders as inner content of the persistent drawer — DrawerStack
 // owns the sheet, and opens this view a little taller than the others. This view is handled like
 // every other one. It is simply the one with no parent, so dismissing it collapses the sheet to its
@@ -46,12 +56,13 @@ export function CountriesView() {
   const { collapsed } = useDrawerControl()
   const rootHeader = useRootHeader()
   const { reset } = useMapController()
-  // A shared link can carry filters (`/?days=2`). The map already applies them to its pins, so
-  // the counts and the onward links must too, or the two disagree.
+  // Once a filter is answered (`/?days=2`), the list is the matching classes, nearest the visitor,
+  // as the map's pins already are; unanswered, it is the countries.
   const filters = useEventFilters()
-  const filterSearch = useFilterSearch()
+  const answered = hasActiveFilters(filters)
+  const near = useApproxLocation((s) => s.location?.place?.center)
 
-  const { data: countries } = useSuspenseQuery(countriesQuery(filters))
+  const { data: countries } = useSuspenseQuery(countriesQuery())
   // The visitor's own country, unless they had removed the guess before this screen opened: the
   // list does not lead with a country they said is wrong. Removing it here leaves the order on
   // screen as it is, so nothing moves under the tap; the next visit to this screen sorts by size.
@@ -70,17 +81,11 @@ export function CountriesView() {
   }, [countries, ownCountry])
   const { data: client } = useSuspenseQuery(clientQuery(atlasAuth.apiKey))
 
-  // The "Online classes" entry links to the online-filtered search. Its count comes from the data
-  // layer, under the same predicate the country counts and the cards use: counting the feed here
-  // instead left the badge blind to a `?region=` cut, since `matchesFilters` needs the region tree
-  // to apply one.
+  // The "Online classes" entry narrows this list to them, as the Online filter does.
   const { data: onlineCount = 0 } = useQuery({
-    queryKey: hasActiveFilters(filters) ? ['online-count', filtersKey(filters)] : ['online-count'],
-    queryFn: () => api.getOnlineCount(filters),
+    queryKey: ['online-count'],
+    queryFn: () => api.getOnlineCount(),
   })
-  // The count above follows the active filters, so the search it opens must too.
-  const onlineSearch = `/search?${filtersToParams({ ...filters, format: 'online' }).toString()}`
-  const noMatches = hasActiveFilters(filters) && sortedCountries.length === 0 && onlineCount === 0
   const showBrowseHeading = onlineCount > 0 && sortedCountries.length > 0
 
   // Frame the world view when this view mounts. This uses `reset()`, not an empty
@@ -101,8 +106,7 @@ export function CountriesView() {
           {canonicalUrl && <meta content={canonicalUrl} property="og:url" />}
         </Helmet>
       )}
-      {/* The country list is a browse index, not a filterable results list. So its filter
-          access lives as an icon control in the header, not a list toolbar. */}
+      {/* The root has no list toolbar, so its filter access is an icon in the header. */}
       {rootHeader && (
         <DrawerHeader className="justify-between">
           {/* A place's title, so inline it gives way to the page heading, which reads the same. */}
@@ -119,60 +123,65 @@ export function CountriesView() {
       </DrawerToolbar>
       <LocationLine near="home" />
       <DrawerBody>
-        <ActiveFilterChips />
-        {/* Online classes belong to no country — a leading entry into the online-filtered search
-            rather than a place in the list below. `noMatches` implies no online classes, so this
-            never sits above the fallback. */}
-        {onlineCount > 0 && (
-          <List>
-            <ListItem
-              count={onlineCount}
-              description={t('countries.online_subtitle')}
-              href={onlineSearch}
-              icon={<MeditateFigure className="text-contrast-10" size={24} />}
-              label={t('countries.online_title')}
-            />
-          </List>
-        )}
-        {/* An `h2`, because inline the view's own title gives way: the inline embed's page
-            heading sits directly above it, and a skipped level fails the accessibility gate. */}
-        {showBrowseHeading && (
-          <h2 className="px-gutter pt-4 pb-1 text-xs font-medium tracking-[0.08em] text-gray-11 uppercase">
-            {t('countries.browse_heading')}
-          </h2>
-        )}
-        {noMatches ? (
-          <FilterNotice kind="no-match" />
+        {answered ? (
+          <>
+            {/* Inline, the classes the answers narrowed open in the calendar too. */}
+            <CalendarButton inlineOnly to={filteredCalendarPath(filters)} />
+            <MatchingClasses near={near} />
+          </>
         ) : (
-          <ListClamp>
-            {sortedCountries.map((country) => (
-              <ListItem
-                key={country.id}
-                count={country.eventCount}
-                href={`${country.singleEventPath ?? country.path}${filterSearch}`}
-                icon={
-                  country.countryCode ? (
-                    <CircleFlag
-                      cdnUrl={FLAG_CDN_URL}
-                      className="h-full w-full rounded-full border border-divider bg-divider"
-                      countryCode={country.countryCode.toLocaleLowerCase()}
-                      // Matches the country-site recovery rung (molecules/Fallbacks): our own
-                      // origin serves the SVG, but it still gets no host-page referrer.
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : undefined
-                }
-                label={placeName(country, countryName) ?? country.name}
-              />
-            ))}
-          </ListClamp>
+          <>
+            {/* Online classes belong to no country — a leading entry that narrows this list to
+                them, as the Online filter does, rather than a place in the list below. */}
+            {onlineCount > 0 && (
+              <List>
+                <ListItem
+                  count={onlineCount}
+                  description={t('countries.online_subtitle')}
+                  href={ONLINE_CLASSES}
+                  icon={<MeditateFigure className="text-contrast-10" size={24} />}
+                  label={t('countries.online_title')}
+                />
+              </List>
+            )}
+            {/* An `h2`, because inline the view's own title gives way: the inline embed's page
+                heading sits directly above it, and a skipped level fails the accessibility gate. */}
+            {showBrowseHeading && (
+              <h2 className="px-gutter pt-4 pb-1 text-xs font-medium tracking-[0.08em] text-gray-11 uppercase">
+                {t('countries.browse_heading')}
+              </h2>
+            )}
+            <ListClamp>
+              {sortedCountries.map((country) => (
+                <ListItem
+                  key={country.id}
+                  count={country.eventCount}
+                  href={country.singleEventPath ?? country.path}
+                  icon={
+                    country.countryCode ? (
+                      <CircleFlag
+                        cdnUrl={FLAG_CDN_URL}
+                        className="h-full w-full rounded-full border border-divider bg-divider"
+                        countryCode={country.countryCode.toLocaleLowerCase()}
+                        // Matches the country-site recovery rung (molecules/Fallbacks): our own
+                        // origin serves the SVG, but it still gets no host-page referrer.
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : undefined
+                  }
+                  label={placeName(country, countryName) ?? country.name}
+                />
+              ))}
+            </ListClamp>
+            {/* The world list names no place, so the flow opens with none (#147). The matching
+                classes carry their own row. */}
+            <div data-sy-add-class>
+              <List>
+                <ListItem {...addClass} action icon={<Plus aria-hidden size={18} />} />
+              </List>
+            </div>
+          </>
         )}
-        {/* The world list names no place, so the flow opens with none (#147). */}
-        <div data-sy-add-class>
-          <List>
-            <ListItem {...addClass} action icon={<Plus aria-hidden size={18} />} />
-          </List>
-        </div>
       </DrawerBody>
     </>
   )

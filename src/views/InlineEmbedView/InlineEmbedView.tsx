@@ -40,7 +40,6 @@ import { fallbackUrl } from '@/lib/fallback-url'
 import { publishFit } from '@/lib/readiness'
 import { reportIntegrationWarning } from '@/lib/report'
 import { setFrame, widgetOverlayContainer } from '@/lib/overlay'
-import { isOnlineResults } from '@/lib/shape/filters'
 import { resolveStack, type StackEntry } from '@/lib/shape/path'
 import { DrawerStack } from '@/views/DrawerStack/DrawerStack'
 import {
@@ -52,7 +51,7 @@ import {
 } from '@/views/FullInterface'
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
 import { headingPlace } from '@/views/InlineEmbedView/heading-place'
-import { hasSearchChrome, onlineTitle } from '@/views/nav-names'
+import { hasSearchChrome, isOnlineList, onlineTitle } from '@/views/nav-names'
 import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
 import {
   InlineAboveProvider,
@@ -96,14 +95,11 @@ export function PlaceHeading() {
   const top = stack.at(-1)
   const classId = stack.filter((entry) => entry.kind === 'event').at(-1)
   const calendar = stack.some((entry) => entry.kind === 'calendar')
-  const results = top?.kind === 'search'
-  // The calendar's place rides in its filters, not its path, and so does the results' place when
-  // a place page's filters opened them.
+  // The calendar's place rides in its filters, not its path.
   const filters = useEventFilters()
-  // The first screen's "Online classes" row opens the results narrowed to online, with no place
-  // searched; `<place>/online` is a place's own roll-up, its drawer title giving way to this.
-  const onlineResults = results && isOnlineResults(new URLSearchParams(search))
-  const filterPlace = usePlaceName(calendar || results ? filters.region : null)
+  // `<place>/online` is a place's own roll-up, its drawer title giving way to this.
+  const onlineResults = isOnlineList(top, new URLSearchParams(search))
+  const filterPlace = usePlaceName(calendar ? filters.region : null)
   const { data: event } = useQuery({
     ...eventQuery(classId?.kind === 'event' ? classId.id : 0, locale),
     enabled: classId?.kind === 'event',
@@ -119,7 +115,6 @@ export function PlaceHeading() {
 
   if (hostTitle === 'seen' && pathname === landing && !classId && !calendar) return null
 
-  const named = filterPlace ?? place
   let title: string
 
   if (calendar) {
@@ -129,9 +124,9 @@ export function PlaceHeading() {
   } else if (classId && event) {
     title = place ? t('event.display.title_in_place', { title: event.title, place }) : event.title
   } else if (onlineResults || top?.kind === 'online') {
-    title = onlineTitle(t, named)
+    title = onlineTitle(t, place)
   } else {
-    title = named ? t('countries.place_title', { place: named }) : t('countries.title')
+    title = place ? t('countries.place_title', { place }) : t('countries.title')
   }
 
   return <Heading className="min-w-0 text-2xl font-semibold">{title}</Heading>

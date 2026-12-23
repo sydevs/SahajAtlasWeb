@@ -46,8 +46,7 @@ import {
   childRoute,
   childrenOf,
   DEFAULT_FILTERS,
-  filtersKey,
-  hasActiveFilters,
+  narrowsFeed,
   indexRegions,
   placeAncestry,
   isOnline,
@@ -353,14 +352,14 @@ const indexedFeed = (regions: RegionNode[], geojson: Geojson) => {
   return feedMemo
 }
 
-// The features a browse list counts and shows: the same check the map applies to its pins, so a
-// filtered URL can't show a pin count and a list that disagree. Framing keeps using the full set.
+// The features a list shows: the same check the map applies to its pins, so a filtered URL can't
+// show pins and a list that disagree. Framing keeps using the full set.
 const visibleFeatures = (
   events: IndexedFeature[],
   regions: RegionNode[],
   filters?: EventFilters,
 ): IndexedFeature[] => {
-  if (!filters || !hasActiveFilters(filters)) return events
+  if (!filters || !narrowsFeed(filters)) return events
 
   const matchesRegion = buildRegionMatcher(regions, filters.region)
   const today = todayISO()
@@ -465,9 +464,9 @@ export const searchedRegionRoute = (
 // It lists level=country regions with counts and ISO codes.
 // It derives both from the cached region tree and feed, with no dedicated `/regions` read.
 // A country card shows no event title.
-const getCountries = async (filters?: EventFilters): Promise<RegionListItem[]> => {
+const getCountries = async (): Promise<RegionListItem[]> => {
   const [regions, geojson] = await Promise.all([loadRegions(), loadGeojson()])
-  const events = visibleFeatures(indexedFeed(regions, geojson).events, regions, filters)
+  const { events } = indexedFeed(regions, geojson)
 
   // Ordering is the list's own concern, not the feed's.
   // `CountriesView` sorts by event count.
@@ -494,24 +493,20 @@ const getCountries = async (filters?: EventFilters): Promise<RegionListItem[]> =
 /**
  * This is the country list's query contract: its key and fetcher together.
  * `CountriesView`'s suspending read and the boot warm-up both build it here, since a warm-up
- * under a divergent key would silently never hit. Filters join the key only when active.
- * It is declared here and re-exported from `config/api/index.ts`, because that module imports this one.
+ * under a divergent key would silently never hit. It counts every class: a filtered world list
+ * lists the matching classes instead. It is declared here and re-exported from
+ * `config/api/index.ts`, because that module imports this one.
  */
-export const countriesQuery = (filters?: EventFilters) => ({
-  queryKey:
-    filters && hasActiveFilters(filters)
-      ? (['countries', filtersKey(filters)] as const)
-      : (['countries'] as const),
-  queryFn: () => getCountries(filters),
+export const countriesQuery = () => ({
+  queryKey: ['countries'] as const,
+  queryFn: getCountries,
 })
 
-// The placeless online classes the home list badges, through the same `visibleFeatures` predicate
-// its country counts use. `matchesFilters` alone reads a selected region as no restriction
-// (`filters.ts`), so a view counting the feed itself would badge online classes worldwide while
-// every card below it honoured a `?region=` cut.
-const getOnlineCount = async (filters?: EventFilters): Promise<number> => {
+// The placeless online classes the home list badges, off the same indexed feed its country counts
+// read.
+const getOnlineCount = async (): Promise<number> => {
   const [regions, geojson] = await Promise.all([loadRegions(), loadGeojson()])
-  const events = visibleFeatures(indexedFeed(regions, geojson).events, regions, filters)
+  const { events } = indexedFeed(regions, geojson)
 
   return events.filter((event) => isOnline(event.feature.properties)).length
 }
@@ -519,7 +514,7 @@ const getOnlineCount = async (filters?: EventFilters): Promise<number> => {
 // One fetcher for every region level. Parent levels, `country` and `region`, list their child
 // regions as cards; leaf levels, `city` and `venue`, list their located events instead, and every
 // level rolls up the placeless online events under it.
-const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> => {
+const getRegion = async (slug: string): Promise<Region> => {
   const [regions, geojson] = await Promise.all([loadRegions(), loadGeojson()])
   const { index, events } = indexedFeed(regions, geojson)
   const node = index.bySlug.get(slug)
@@ -532,8 +527,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
   // `EmptyEventList`: a retry would fail the same way, and an empty region is not a wrong turn
   // (issue #89). `getCountries` still hides 0-event countries from the home list, so a viewer
   // reaches this state only by a direct link or a region whose events have all ended.
-  const visible = visibleFeatures(events, regions, filters)
-  const eventCount = countUnder(visible, node.id)
+  const eventCount = countUnder(events, node.id)
   const path = regionRoute(node)
   const isParent = listsPlaces(node.level)
   const bounds = boundsUnder(events, node.id)
@@ -543,7 +537,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
   // Online events roll up at every level.
   const children = isParent ? childrenOf(index, node.id) : []
   const { byChild, direct, online } = partitionUnder(
-    visible,
+    events,
     node.id,
     children.map((child) => child.id),
   )
@@ -576,10 +570,10 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
 
   // A place holding exactly one in-person class and nothing else opens that class: a list of one
   // is an extra tap, and its row already takes that shortcut. A sole child place with one class
-  // counts too — Luxembourg holds only the city of Luxembourg, which holds one class. A filter
-  // keeps the page, since the one class left is only what passed it.
+  // counts too — Luxembourg holds only the city of Luxembourg, which holds one class. A filtered
+  // page lists what passed its filters instead (`RegionView`).
   const loneClass =
-    (filters && hasActiveFilters(filters)) || online.length > 0
+    online.length > 0
       ? undefined
       : directEvents.length === 0 && subregions.length === 1
         ? subregions[0].singleEventPath
@@ -623,8 +617,7 @@ const getRegion = async (slug: string, filters?: EventFilters): Promise<Region> 
 // ── Filtered feed (shared by the events list + the calendar) ─────────────────────
 
 // This returns the feed's indexed features that pass the applied filters, through the SAME
-// `visibleFeatures` cut that the map, the browse lists and the counts share.
-// This keeps `getEvents` and `getCalendarEvents` on exactly one predicate.
+// `visibleFeatures` cut, which keeps `getEvents` and `getCalendarEvents` on exactly one predicate.
 const filteredFeed = async (filters: EventFilters): Promise<IndexedFeature[]> => {
   const [geojson, regions] = await Promise.all([loadGeojson(), loadRegions()])
 

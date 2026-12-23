@@ -1,13 +1,20 @@
-import { useMemo, useRef } from 'react'
-import { useSearchParams } from 'react-router'
+import { useSuspenseQuery } from '@tanstack/react-query'
+import { Navigate, useLocation, useSearchParams } from 'react-router'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
-import { ListToolbar, ResetErrorBoundary } from '@/components/molecules'
-import { DynamicEventsList } from '@/components/organisms'
-import { useViewState } from '@/config/store'
+import { ListToolbar } from '@/components/molecules'
+import { regionsQuery } from '@/config/api'
+import { regionRoute } from '@/config/api/fetch'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useMapController } from '@/hooks/use-map-controller'
-import { filteredCalendarPath, listResetKey, parseBounds, parseCenter } from '@/lib/shape'
+import {
+  filteredCalendarPath,
+  parseBounds,
+  parseCenter,
+  preserveSearchState,
+  withQuery,
+} from '@/lib/shape'
+import { MatchingClasses } from '@/views/MatchingClasses'
 import { BackButton } from '@/views/nav'
 import {
   CalendarButton,
@@ -16,37 +23,29 @@ import {
   SearchField,
   useFrameOnTop,
 } from '@/views/shared'
-import { ErrorPanel } from '@/views/fallbacks'
 
 // The search view, at route `/search`. It ranks events by distance from the geocoded place
-// (`?center=lng,lat`), or, absent that, from a one-time snapshot of the map centre — never
-// the live viewport, so the list does not re-sort on map pan. The distance query key stays
-// quantized inside DynamicEventsList, which also applies the active event filters — online
-// events included, unless the format filter narrows them out. Filters change in the
-// filters' drawer or buttons, so this view just reflects the current filters
-// when it (re)mounts.
+// (`?center=lng,lat`), or, absent that, from the map's centre as it opened (`MatchingClasses`),
+// with the active event filters applied — online events included, unless the format filter
+// narrows them out.
 export function SearchView() {
   const [searchParams] = useSearchParams()
-  const { frameSearch } = useMapController()
-
   const center = parseCenter(searchParams.get('center'))
   const bounds = parseBounds(searchParams.get('bbox'))
-
-  // Snapshot the map centre once so ranking is stable while the user pans.
-  const snapshot = useRef(useViewState.getState())
-  const [longitude, latitude] = center ?? [snapshot.current.longitude, snapshot.current.latitude]
+  // A place's filtered classes are the place's own page, so an older link naming one here opens
+  // it there, framing nothing on the way.
+  const legacy = !center && searchParams.get('region') ? searchParams.get('region') : null
+  const { frameSearch } = useMapController()
 
   // Only re-frame when the searched place changes — not on `?q` edits.
-  useFrameOnTop(
-    () => frameSearch({ bbox: bounds, center }),
-    [frameSearch, searchParams.get('center'), searchParams.get('bbox')],
-  )
+  useFrameOnTop(() => {
+    if (!legacy) frameSearch({ bbox: bounds, center })
+  }, [frameSearch, searchParams.get('center'), searchParams.get('bbox')])
 
-  // What the list boundary below resets on — see `listResetKey`: everything that changes
-  // WHAT is queried, minus `?q`.
-  const resetKey = useMemo(() => listResetKey(searchParams), [searchParams])
   // The searched point is not a place: its calendar covers the filters' place, or the world.
   const calendarPath = filteredCalendarPath(useEventFilters())
+
+  if (legacy) return <PlacePage slug={legacy} />
 
   return (
     <>
@@ -65,18 +64,24 @@ export function SearchView() {
         </ListToolbar>
       </DrawerToolbar>
       <DrawerBody fitSheet>
-        {/* The list owns the `['events', …]` read. The geocoder above it does not. Keeping a
-            failed list local means the search field stays live, so the escape from a failed
-            search is to run a different one — the most useful thing on the screen. `resetKeys`
-            is load-bearing. `listResetKey` explains why. */}
-        <ResetErrorBoundary FallbackComponent={ErrorPanel} resetKeys={[resetKey]}>
-          <DynamicEventsList
-            hasSearchCenter={center !== undefined}
-            latitude={latitude}
-            longitude={longitude}
-          />
-        </ResetErrorBoundary>
+        <MatchingClasses near={center} searched={center !== undefined} />
       </DrawerBody>
     </>
+  )
+}
+
+/**
+ * Opens a place's own page with the other answers an older `/search?region=` link carried, or the
+ * world list where the place is gone. Suspends on the tree, so the drawer's own loading and error
+ * states stand in meanwhile.
+ */
+function PlacePage({ slug }: { slug: string }) {
+  const location = useLocation()
+  const { data: regions } = useSuspenseQuery(regionsQuery())
+  const node = regions.find((region) => region.slug === slug)
+  const rest = preserveSearchState(new URLSearchParams(location.search))
+
+  return (
+    <Navigate replace state={location.state} to={withQuery(node ? regionRoute(node) : '/', rest)} />
   )
 }

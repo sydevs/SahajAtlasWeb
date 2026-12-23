@@ -4,12 +4,8 @@ import { Button } from '@/components/atoms/Button'
 import { useFilterCounts } from '@/hooks/use-filter-counts'
 import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useFilterRecovery } from '@/hooks/use-filter-recovery'
-import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 
-export type FilterNoticeProps = {
-  /** The answers the list shows; the URL's by default. */
-  filters?: EventFilters
-} & (
+export type FilterNoticeProps =
   | {
       /** The filters emptied the list. */
       kind: 'no-match'
@@ -19,7 +15,6 @@ export type FilterNoticeProps = {
       kind: 'hidden'
       count: number
     }
-)
 
 /**
  * What a list of classes says about its filters, the same on every list:
@@ -33,36 +28,34 @@ export type FilterNoticeProps = {
  * Clear resets the answers, not the place: the visitor is still looking in the same place.
  */
 export function FilterNotice(props: FilterNoticeProps) {
-  const applied = useEventFilters()
-  const filters = props.filters ?? applied
+  const { t } = useTranslation()
 
-  return props.kind === 'no-match' ? (
-    <NoMatch filters={filters} />
-  ) : (
-    <Hidden count={props.count} filters={filters} />
+  if (props.kind === 'no-match') return <NoMatch />
+
+  return (
+    <p className="px-gutter py-4 text-sm text-gray-11">
+      {t('filters.chrome.more_area', { count: props.count })} <ClearLink />
+    </p>
   )
 }
 
 /** Clear filters, as a link. */
-function ClearLink({ filters }: { filters: EventFilters }) {
+function ClearLink() {
   const { t } = useTranslation()
-  const { setFilters } = useSetFilters()
+  const { clearFilters } = useSetFilters()
 
   return (
-    <Button
-      color="primary"
-      variant="link"
-      onClick={() => setFilters({ ...DEFAULT_FILTERS, region: filters.region })}
-    >
+    <Button color="primary" variant="link" onClick={clearFilters}>
       {t('filters.chrome.clear')}
     </Button>
   )
 }
 
 // Counts only here: a list with classes has no removal to offer.
-function NoMatch({ filters }: { filters: EventFilters }) {
+function NoMatch() {
   const { t } = useTranslation()
   const { setFilters } = useSetFilters()
+  const filters = useEventFilters()
   const removal = useFilterRecovery(filters, useFilterCounts(filters)?.recovery, setFilters)
 
   return (
@@ -73,17 +66,7 @@ function NoMatch({ filters }: { filters: EventFilters }) {
           {removal.label}
         </Button>
       )}
-      <ClearLink filters={filters} />
+      <ClearLink />
     </div>
-  )
-}
-
-function Hidden({ count, filters }: { count: number; filters: EventFilters }) {
-  const { t } = useTranslation()
-
-  return (
-    <p className="px-gutter py-4 text-sm text-gray-11">
-      {t('filters.chrome.more_area', { count })} <ClearLink filters={filters} />
-    </p>
   )
 }

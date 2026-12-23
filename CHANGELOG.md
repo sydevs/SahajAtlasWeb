@@ -61,6 +61,15 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A filter narrows the page you are on, and never takes the place away.** ([#731]) Choosing a
+  filter on a place page keeps you there — `/gb/london?time=evening` — and lists the matching
+  classes in that place, nearest its centre, under the same heading and Back; Clear brings back its
+  places. The world list does the same, nearest the visitor. The place toggle beside the filter
+  buttons and the Place question in the filters panel are gone, so there is no way left to switch
+  a place off without leaving it. `/search` now means a searched point only; an older
+  `/search?region=…` link opens that place's page with its filters, or the world list where the
+  place is gone. A filtered page's Calendar keeps its filters.
+
 - **The phone layout is more compact.** ([#727]) The map strip above an inline list is shorter on a
   small phone, a little over a quarter of the screen's height instead of a third, between 160px and
   320px. On the expanded map, the list's lower stops always leave at least 160px of map, on a short
@@ -150,9 +159,7 @@ cover everything a host would notice since the widget was first deployed.
   ([#645]) A row reads the building (or the street), town, state and country, the building even
   where the class's title names it too. On a city, state or country page it drops that place and
   every place above it, so a London page's rows show only the building or street, or that and the address's own town where it is not the page's city ("The Hut,
-  Chelsea"). Search results narrowed to a place by a place page's filters do the same, and now name
-  that place in their heading. Beside the list, a pressed place toggle leads the filter buttons, as
-  Online does; the filters panel leads with a Place question. Either, or Clear, takes the place back, and the place stays offered, unpressed: beside the list until the visitor leaves the results or searches another place, in the panel until it closes. An online class
+  Chelsea"). A place page's own filtered list does the same. An online class
   reads "Hosted from" its town and country. The class page leads its place with the building and
   the room (no longer prefixed "Room:"), with the full address faded under them (the street leads
   where there is neither); the address now ends with the state and country, and Copy and the
@@ -2205,6 +2212,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#628]: https://github.com/sydevs/SahajAtlasWeb/pull/628
 [#602]: https://github.com/sydevs/SahajAtlasWeb/pull/602
 [#645]: https://github.com/sydevs/SahajAtlasWeb/pull/645
+[#731]: https://github.com/sydevs/SahajAtlasWeb/pull/731
 [#651]: https://github.com/sydevs/SahajAtlasWeb/issues/651
 [#660]: https://github.com/sydevs/SahajAtlasWeb/pull/660
 [#661]: https://github.com/sydevs/SahajAtlasWeb/pull/661

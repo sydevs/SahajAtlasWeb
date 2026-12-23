@@ -268,12 +268,12 @@ language applies to every page you embed on and then must stay in step with a si
 be monolingual. `<html lang>` already says it per page, and your CMS already sets it.
 
 **A country is named in that language wherever it appears** — a place page's heading, the
-calendar's title, an applied filter's chip, the place scope pill, the country
+calendar's title, the country
 list, and the recovery offer on a dead link. Every other place is named by the name its own CMS
 record carries, in whatever language that was written in.
 
-**Where the widget is working from a link's own region slug** — the calendar's title, an
-applied filter's chip, the place scope pill, the Back button and the recovery offer —
+**Where the widget is working from a link's own region slug** — the calendar's title, the
+Back button and the recovery offer —
 a place it cannot name reads as its ISO code ("GB") for a country it has not loaded yet, and
 otherwise as its slug made readable ("Nova Lima"). A place page's heading and the country list
 are named from the record instead, so a region your CMS leaves unnamed is titled by its raw slug
@@ -821,6 +821,11 @@ search engine can index. Every event and every city is a distinct URL on **your*
   exactly as before, and the widget rewrites it to `/calendar/week` in your page's URL the first
   time the visitor navigates inside it. Update yours when convenient. Which week is still a
   parameter (`?week=2026-12-29`); the segment names the view, not the date.
+- **A filter narrows the page it is on, so a place's filtered classes are that place's own URL.**
+  `/gb/london?time=evening`, not a results page. The older `/search?region=london&time=evening`
+  spelling still works: it opens London's page carrying the same answers, or the world list where
+  that place is gone, and the widget rewrites your page's URL to the place's own in place of its
+  entry. `/search` itself is unchanged — it is a searched point (`?center=lng,lat`).
 - **Place slugs keep their native letters, and arrive percent-encoded.** A place's slug is
   lowercase letters in any script, so a Bulgarian city is `/bg/софия` and a German university is
   `/de/trier/universität-trier/1998`. Your server sees the percent-encoded form

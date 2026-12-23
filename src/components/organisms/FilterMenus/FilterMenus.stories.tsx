@@ -116,8 +116,8 @@ export const Default: Story = () => {
         title="A country with one language"
       >
         <div className="flex flex-col gap-4">
-          <Example path="/search?region=ie" />
-          <Example path="/search?region=ie&langs=fr" />
+          <Example path="/ie" />
+          <Example path="/ie?langs=fr" />
         </div>
       </StorySection>
 
@@ -138,12 +138,12 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="Results narrowed to a place, as a place page's filters open them: the place leads the row as a pressed toggle, as Online does, and pressing it takes the place back, leaving it offered until the visitor leaves the results or searches another place. Clear takes it too, unlike a place page's own place. The side panel leads with a Place question that does the same and lingers the same way."
-        title="Results narrowed to a place"
+        description="A place page's answers narrow the page itself, so the row never names its place: the page is the place, and Clear keeps it."
+        title="On a place page"
       >
         <div className="flex flex-col gap-4">
-          <Example path="/search?region=gb&days=2" />
-          <StoryAddress path="/search?region=gb&days=2">
+          <Example path="/gb?days=2" />
+          <StoryAddress path="/gb?days=2">
             <div className="flex flex-wrap items-start gap-6">
               <div className="w-[240px]">
                 <FilterSidePanel />

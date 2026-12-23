@@ -331,19 +331,19 @@ export function matchesFilters(
 }
 
 /**
- * The same filters without the place a list is scoped to, which is not an answer the filters offer
- * to undo: on a place's page the page is the place. Over the results the place is the visitor's own
- * answer (`useFilterEditor`'s `answers`).
+ * Whether the visitor has answered any filter question. The place is never one: a place page's
+ * place is the page, and the calendar's is its title.
  */
-export const ignoringRegion = (filters: EventFilters): EventFilters => ({
-  ...filters,
-  region: null,
-})
-
-/** Whether any filter narrows the default (all-events) set — drives the trigger's active indicator. */
 export const hasActiveFilters = (filters: EventFilters): boolean => activeFilterCount(filters) > 0
 
-/** How many filter groups are non-default — shown as the trigger's badge count. */
+/**
+ * Whether the filters cut the feed at all: an answer, or the place a list is scoped to. A guard,
+ * so an uncut feed keeps its identity, which the map's source depends on.
+ */
+export const narrowsFeed = (filters: EventFilters): boolean =>
+  hasActiveFilters(filters) || filters.region !== null
+
+/** How many filter questions are answered — shown as the trigger's badge count. */
 export const activeFilterCount = (filters: EventFilters): number => {
   let count = 0
 
@@ -353,7 +353,6 @@ export const activeFilterCount = (filters: EventFilters): number => {
   if (filters.languages.length > 0) count++
   if (isTimeRestricted(filters.timeOfDay)) count++
   if (isDateRestricted(filters.dateRange)) count++
-  if (filters.region) count++
 
   return count
 }
@@ -490,9 +489,9 @@ export const hasActivePlaceSearch = (params: URLSearchParams): boolean =>
   params.has('center') || params.has('q')
 
 /**
- * Whether a results query is the online classes in their own right — narrowed to online, with no
- * place searched — rather than a place's classes that happen to be online. The row that opens it,
- * the heading over it and the Back label to it each ask this, so none can drift from the others.
+ * Whether a list's query is the online classes in their own right — narrowed to online, with no
+ * place searched — rather than a place's classes that happen to be online. Which lists can be
+ * that is `isOnlineList`'s question.
  */
 export const isOnlineResults = (params: URLSearchParams): boolean =>
   params.get('format') === 'online' && !hasActivePlaceSearch(params)
