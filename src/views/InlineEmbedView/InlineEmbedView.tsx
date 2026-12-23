@@ -318,7 +318,6 @@ function InlineMap() {
       inBox
       action={<ExpandButton />}
       addClass={false}
-      controls={null}
       cooperative={pointer}
       onTap={pointer ? undefined : onTap}
     />
