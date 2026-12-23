@@ -1211,9 +1211,10 @@ no-referrer`.
   search's results added a fixed 48px inside the map's own 20px margin, so a short map kept only a
   sliver for the place and showed most of the country around it: on a 350×583 phone, where the
   inline map is 161px tall, a page for Karnataka framed India. The border now shrinks with the map,
-  but always leaves room at the top for a pin on the place's edge, and on the expanded map for the
-  filter buttons. On a computer, places are framed a little more tightly too. Nothing to change on
-  your side.
+  but always leaves room at the top for a pin on the place's edge. On the expanded map the whole
+  filter row is kept clear too — of a fit, of a flight to a class, and of a pin the map takes as
+  already shown. On a computer, places are framed a little more tightly otherwise. Nothing to
+  change on your side.
 
 - **The Filters dialog, and every other menu and dialog, open above your header and cookie
   notice.** ([#724]) They used `z-index: 50`, so on a phone a header or cookie notice with a higher

@@ -198,9 +198,11 @@ whose one home is `docs/rules/mapbox.md`.
   on scroll; the distant one always needs an explicit "Show distant events" press, and every
   later page keeps that label, since a bare "Show more" would misdescribe it. There is
   deliberately **no "< N km" pill** — that button is the list's only distance affordance.
-- **`useSheetCover`** and **`useMapCorner`** — what the phone sheet covers of the map, and
-  whether the map's top-right corner is hidden. Stores for one reason: `DrawerStack` writes both
-  and the map reads them, and neither renders the other's context — the real `MapController`
+- **`useSheetCover`**, **`useMapTopCover`** and **`useMapCorner`** — what the phone sheet covers of
+  the map, what the floating filter row covers of its top edge, and
+  whether the map's top-right corner is hidden. Stores for one reason: `DrawerStack` writes the
+  first and the last, `TopFilters` the second,
+  and the map reads them, and neither side renders the other's context — the real `MapController`
   provider renders `DrawerStack`, so a context would have to flow the wrong way, and the drawer
   must not import the map's hooks.
 - **`useApproxLocation`** — where the visitor roughly is, taken from `/geo.js` once before the

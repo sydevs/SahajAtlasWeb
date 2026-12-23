@@ -10,7 +10,7 @@ import { MapControllerContext } from './use-map-controller'
 
 import { mapSize, useMapbox, usePaddingState } from '@/hooks/use-mapbox'
 import { useOnlinePlaces } from '@/hooks/use-online-places'
-import { type MapPoint, useSheetCover, useViewState } from '@/config/store'
+import { type MapPoint, useMapTopCover, useSheetCover, useViewState } from '@/config/store'
 import { APPROXIMATE_RADIUS_KM } from '@/components/organisms/Mapbox/layers'
 import { approxBounds } from '@/lib/geo'
 import {
@@ -36,8 +36,9 @@ import { focusOf, regionFrame } from '@/lib/region-shape'
 // would put a DOM read in the map's hot path for an override that is not yet a supported feature.
 const DRAWER_W_PX = 384
 // The phone sheet's open height is only a fallback (`SHEET_OPEN_PX`): the stack publishes what
-// the sheet actually covers. Padding for the peek alone centred a framed place on map the open
-// sheet hides, and on /fr/paris the classes listed first sat under it.
+// the sheet actually covers, and the floating filter row publishes its own cover the same way
+// (`useMapTopCover`). Padding for the peek alone centred a framed place on map the open sheet
+// hides, and on /fr/paris the classes listed first sat under it.
 const MAP_MARGIN = 20
 
 // An event frames at `EVENT_ZOOM`, a venue no closer than `VENUE_MAX_ZOOM`, 2 levels wider, so
@@ -52,12 +53,11 @@ const AREA_MAX_ZOOM = 11.5
 // wider than about 1224px, the region's on an ultrawide or a 4K.
 const REGION_FIT_PADDING = 48
 const RING_FIT_PADDING = 16
-// The least room a fit leaves at the top above the 20px margin, however small the map. A pin is
-// drawn 32px tall from its point (`markers.ts`: 38px of art at `PIN_SIZE`), so 16 over the margin
-// keeps one whole; the drawer map's 32 clears the filter buttons floating over its top edge.
-// `pin-popover.ts`'s `ABOVE_PIN_PX` is a card's clearance over the unscaled art, not this.
-const INLINE_FIT_TOP = 16
-const DRAWER_FIT_TOP = 32
+// The least room a fit leaves at the top above the base padding, however small the map. A pin is
+// drawn 32px tall from its point (`markers.ts`: 38px of art at `PIN_SIZE`), so 16 keeps one
+// standing on the place's northern edge whole. What floats over that edge is the padding's
+// business below. `pin-popover.ts`'s `ABOVE_PIN_PX` is a card's clearance over the unscaled art.
+const FIT_MIN_TOP = 16
 
 type PointedEvent = Pick<EventSlim, 'id' | 'address' | 'eventType' | 'inactive' | 'schedule'>
 
@@ -112,6 +112,7 @@ export function MapboxControllerProvider({
   const setBoundary = useViewState((s) => s.setBoundary)
   const setFocus = useViewState((s) => s.setFocus)
   const sheetCover = useSheetCover((s) => s.bottom)
+  const topCover = useMapTopCover((s) => s.top)
   // The box the map actually occupies: the frame once the expanded dialog has taken the containing
   // block (#169), else the viewport. **It must be the same box `DrawerStack` measures**, since the
   // camera pads around the panel that box decides, so this provider measures it and publishes
@@ -132,10 +133,10 @@ export function MapboxControllerProvider({
     setPadding({
       left: MAP_MARGIN + (isWide ? DRAWER_W_PX : 0),
       right: MAP_MARGIN,
-      top: MAP_MARGIN,
+      top: MAP_MARGIN + (topCover ?? 0),
       bottom: MAP_MARGIN + (isWide ? 0 : sheet),
     })
-  }, [inline, isWide, sheetCover, setPadding])
+  }, [inline, isWide, sheetCover, topCover, setPadding])
 
   // Its own effect, so the default comes back when the drawer padding stops and at no other time.
   // Sharing the effect above restored it on every `isWide` and `sheetCover` change — twice per
@@ -146,10 +147,11 @@ export function MapboxControllerProvider({
     return () => setPadding(usePaddingState.getInitialState().padding)
   }, [inline, setPadding])
 
+  // One clearance for every fit, so no framing call carries the pin's.
   const fitBounds = useCallback(
     (bounds: LngLatBoundsLike, opts: FitOptions) =>
-      fitPadded(bounds, { ...opts, minTop: inline ? INLINE_FIT_TOP : DRAWER_FIT_TOP }),
-    [fitPadded, inline],
+      fitPadded(bounds, { ...opts, minTop: FIT_MIN_TOP }),
+    [fitPadded],
   )
 
   // The selected ring (`selectedRingLayer`) with room around it, so its edge never meets the map's.

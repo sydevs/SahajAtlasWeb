@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import * as Fathom from 'fathom-client'
@@ -6,7 +6,7 @@ import { useLocation } from 'react-router'
 import { MapProvider, useMap } from 'react-map-gl/mapbox'
 import { X } from 'lucide-react'
 
-import { useCameraSettled, useMapCorner } from '@/config/store'
+import { useCameraSettled, useMapCorner, useMapTopCover } from '@/config/store'
 import { useWidgetMode } from '@/config/mode'
 import { Mapbox } from '@/components/organisms/Mapbox'
 import { LocatorProvider } from '@/hooks/use-locator'
@@ -122,12 +122,34 @@ export function useInterfaceBoot({ primaryDomain = '' }: InterfaceProps) {
 function TopFilters() {
   const map = useMap().current
   const hidden = useMapCorner((s) => s.hidden)
+  const setTopCover = useMapTopCover((s) => s.setTop)
+  const [row, setRow] = useState<HTMLDivElement | null>(null)
+
+  // What the row covers is measured, not declared: it wraps on a narrow map and its offset carries
+  // the safe-area inset. Invisible with the corner, it covers nothing.
+  useEffect(() => {
+    if (!row || hidden) return
+
+    const publish = () => setTopCover(row.offsetTop + row.offsetHeight)
+
+    publish()
+
+    const observer = new ResizeObserver(publish)
+
+    observer.observe(row)
+
+    return () => {
+      observer.disconnect()
+      setTopCover(null)
+    }
+  }, [row, hidden, setTopCover])
 
   if (!map) return null
 
   return createPortal(
     // Physical sides, as the panel's and the corner's are.
     <div
+      ref={setRow}
       className={clsx(
         'pointer-events-none absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-0 left-[calc(var(--sy-drawer-w,384px)+16px)] z-[2] flex justify-center px-16',
         hidden && 'invisible',

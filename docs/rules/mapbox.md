@@ -206,14 +206,19 @@ status, and only one of the two ways a class comes to have no real place.
   `map.flyTo`/`easeTo` directly from a component, and never from a map outside the provider, which
   reaches none of this. `flyTo` and `fitBounds` both carry the tuned arc; `moveMap` is the plain
   `easeTo`, kept only for the instant world reset and cluster expansion. Map padding comes from the known drawer width per breakpoint, set by
-  `MapController` — never a DOM measurement of the panel. Two things are measured instead, and
-  neither is the panel. The bottom sheet's height ARRIVES rather than being read: `DrawerStack`
+  `MapController` — never a DOM measurement of the panel. Three things are measured instead, and
+  none of them is the panel. The bottom sheet's height ARRIVES rather than being read: `DrawerStack`
   publishes its active snap through `useSheetCover`, down to a strip of `MIN_MAP_STRIP_PX`
   (`config/responsive.ts`), and a sheet leaving less than that strip hides the map's corner.
+  **The floating filter row arrives the same way**, through `useMapTopCover`: `TopFilters` measures
+  what it covers of the map's top edge and the provider adds it to the top padding, so `flyTo` and
+  `isPointVisible` keep pins out from under those buttons as a fit does. Measured, not declared —
+  the row wraps on a narrow map and its offset carries the safe-area inset.
   ⚠ **And a fit's extra inset is a share of the MAP's own box**, read off the container at call
   time (`fitBoundsOptions`, `mapSize`): a fixed 48px each side left a 161px-tall inline map 25px
   for its place, so a state's page framed its country (#729). The constants passed in are
-  ceilings on that share, not the inset.
+  ceilings on that share, not the inset. The one fixed minimum left is the fit's top clearance for
+  a pin standing on the place's northern edge (`FIT_MIN_TOP`), which the controller passes in.
 - **The FIRST camera command of a session arrives instead of flying, and the canvas is held
   until it does.** `<ReactMapGL>` is uncontrolled with no `initialViewState`, so the map boots at
   zoom 0 while a deep-linked region or event is still loading, and a fly from there would arc
@@ -355,7 +360,9 @@ out its own children: a slot the map's `controls` prop portals into, then the cr
   are not a Mapbox control, since Mapbox has no top-middle position: `TopFilters` portals them
   into the map's container, centred against the map the panel leaves and as wide as that map less
   the corner's column on each side, so they wrap before they reach the corner. They show while
-  `useFilterButtonsShown` holds, and hide with the corner.
+  `useFilterButtonsShown` holds, and hide with the corner. **While they show they publish what they
+  cover** (`useMapTopCover`), which is the camera's top padding — invisible with the corner, they
+  publish nothing.
 - **The whole corner hides on `useMapCorner().hidden`.** Today only the phone sheet's near-full
   stop sets it, since there the sheet covers all of the corner but a sliver. Anything else that
   covers the map, or takes these controls over itself, sets the same switch.

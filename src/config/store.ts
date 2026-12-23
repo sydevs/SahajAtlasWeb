@@ -395,6 +395,22 @@ export const useSheetCover = create<SheetCoverState>((set) => ({
   setBottom: (bottom) => set(() => ({ bottom })),
 }))
 
+type MapTopCoverState = {
+  /** What floats over the map's top edge, in px down from it, or null where nothing does. */
+  top: number | null
+  setTop: (top: number | null) => void
+}
+
+/**
+ * The filter row floating over the full map publishes what it covers, and the camera pads around
+ * it, so a fit, a fly and `isPointVisible` all keep a pin out from under those buttons.
+ * Like `useSheetCover`, neither side renders the other's context.
+ */
+export const useMapTopCover = create<MapTopCoverState>((set) => ({
+  top: null,
+  setTop: (top) => set(() => ({ top })),
+}))
+
 type MapCornerState = {
   /** True where something over the map leaves its corner no clean place to show. */
   hidden: boolean
