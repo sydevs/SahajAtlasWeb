@@ -246,9 +246,7 @@ export const pageRegion = (pathname: string): string | null => {
  * query says, so a stray `?region=` cannot cut the map's pins under an uncut list.
  */
 export const listScope = (pathname: string, filters: EventFilters): string | null => {
-  const entry = listEntry(pathname)
+  if (listEntry(pathname)?.kind === 'calendar') return filters.region
 
-  if (entry?.kind === 'calendar') return filters.region
-
-  return entry?.kind === 'region' && hasActiveFilters(filters) ? entry.slug : null
+  return hasActiveFilters(filters) ? pageRegion(pathname) : null
 }
