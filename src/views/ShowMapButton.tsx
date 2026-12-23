@@ -1,4 +1,4 @@
-import { type MouseEvent, useCallback, useEffect, useEffectEvent, useRef } from 'react'
+import { type MouseEvent } from 'react'
 import { MapIcon } from 'lucide-react'
 
 import { Button } from '@/components/atoms/Button'
@@ -56,25 +56,4 @@ export function ShowMapButton({
   ) : (
     button
   )
-}
-
-/**
- * Hands focus on when pressing "Show map" takes it away: over the phone sheet the press lowers
- * the sheet, which hides the button that held focus and would leave it on the dialog. Call the
- * returned `arm` with the pressed button; once `shown` goes false, focus moves to `next()`. Only a
- * focused button arms it, so a tap that focused nothing moves nothing.
- */
-export function useFocusOnHide(shown: boolean, next: () => HTMLElement | null | undefined) {
-  const armed = useRef(false)
-  const handOff = useEffectEvent(() => next()?.focus())
-
-  useEffect(() => {
-    if (shown || !armed.current) return
-    armed.current = false
-    handOff()
-  }, [shown])
-
-  return useCallback((button: HTMLElement) => {
-    armed.current = button.matches(':focus')
-  }, [])
 }

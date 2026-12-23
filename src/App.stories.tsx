@@ -56,7 +56,8 @@ export const Default: Story<{
   background: HostBackground
   filters: FilterLayout
   intro: boolean
-}> = ({ map, background, filters, intro }) => {
+  collapse: boolean
+}> = ({ map, background, filters, intro, collapse }) => {
   // Map-less without a token, as the view stories are: a canvas with no tiles previews nothing.
   const hasMap = map && Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
   // App's own `BrandTheme` shadows the decorator's palette, so the preset goes in as SahajCloud's
@@ -64,9 +65,14 @@ export const Default: Story<{
   // shows through.
   const brand = { primary: null, secondary: null, contrast: null, ...useBrandPalette() }
 
-  // What the loader would read off `filters=` and `intro=` on the script URL. Boot state, so the
-  // App remounts.
-  embed.config = { ...embed.config, filters, intro: intro ? 'true' : undefined }
+  // What the loader would read off `filters=`, `intro=` and `collapse=` on the script URL. Boot
+  // state, so the App remounts.
+  embed.config = {
+    ...embed.config,
+    filters,
+    intro: intro ? 'true' : undefined,
+    collapse: collapse ? 'true' : undefined,
+  }
 
   return (
     <HostPage background={background}>
@@ -75,7 +81,7 @@ export const Default: Story<{
           on HOST_PAGE would, through the real query-mode builder. */}
       <RoutingContext.Provider value={hrefOnHostPage}>
         <App
-          key={`${hasMap}-${filters}-${intro}`}
+          key={`${hasMap}-${filters}-${intro}-${collapse}`}
           inline
           apiKey={SAHAJCLOUD_API_KEY}
           brand={brand}
@@ -87,7 +93,13 @@ export const Default: Story<{
 }
 
 Default.storyName = 'Full Widget'
-Default.args = { map: true, background: 'Warm grey', filters: 'buttons', intro: false }
+Default.args = {
+  map: true,
+  background: 'Warm grey',
+  filters: 'buttons',
+  intro: false,
+  collapse: false,
+}
 Default.argTypes = {
   filters: {
     name: 'Filters',
@@ -102,6 +114,12 @@ Default.argTypes = {
     control: { type: 'boolean' },
     defaultValue: false,
     description: 'On is an intro=true embed: a line under the page heading saying how to use it',
+  },
+  collapse: {
+    name: 'Short lists',
+    control: { type: 'boolean' },
+    defaultValue: false,
+    description: 'On is a collapse=true embed: a long list starts short, with Show more',
   },
   map: {
     name: 'Map',

@@ -293,6 +293,10 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   page in, and the column has none, so it takes the page's place with Back to it. The inline map
   carries no **Add a class** button (owner decision) — its way in is the list's row, and the
   expanded map's own control.
+- **`collapse=true` cuts a long list with "Show more"** (`ListClamp`): the open flag sits above
+  `DrawerStack`, which remounts each view, so one press holds for the visit. ⚠ Search results are
+  outside the cut and are NOT bounded by it: `DynamicEventsList` passes `auto` to `LoadMore`, so
+  the near segment reveals its next page on a scroll, with no press.
 - **Layout is measured on the widget, in CSS** — `@container` with `@min-sy-cols:`, never a
   viewport variant (#107).
 - **The host's page is `host-page.ts`'s business, and every read there is guarded** — hosts patch

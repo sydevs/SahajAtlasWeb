@@ -18,7 +18,7 @@ import clsx from 'clsx'
 import { Button } from '@/components/atoms/Button'
 import { eventQuery, regionsQuery } from '@/config/api'
 import embed from '@/config/embed'
-import { introShown } from '@/config/attributes'
+import { optedIn } from '@/config/attributes'
 import { useWidgetMode } from '@/config/mode'
 import { useHasRealPointer } from '@/config/responsive'
 import { useReportModal } from '@/config/store'
@@ -32,6 +32,7 @@ import { useElementHeight, useMeasured } from '@/hooks/use-measured'
 import { useEventFilters } from '@/hooks/use-filters'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
 import { ShowMapButton } from '@/views/ShowMapButton'
+import { ListsCapProvider } from '@/views/ListClamp'
 import { useMapScrolledAway } from '@/views/InlineEmbedView/map-away'
 import { useStickyFallback } from '@/views/InlineEmbedView/sticky-fallback'
 import { usePublishedNode } from '@/hooks/use-published-node'
@@ -502,7 +503,7 @@ export function InlineColumns({
       >
         <div ref={setAbove} className="px-gutter empty:hidden" />
         {heading}
-        {introShown(embed.config.intro) && <IntroLine />}
+        {optedIn(embed.config.intro) && <IntroLine />}
       </div>
       {hasMap && (
         <div className="px-gutter @min-sy-cols:col-start-2 @min-sy-cols:row-start-2 @min-sy-cols:ps-0">
@@ -801,7 +802,10 @@ function InlineLayout() {
                       live regions would speak from behind the modal. Its state is kept for the way
                       back. */}
                   <Activity mode={expanded ? 'hidden' : 'visible'}>
-                    <DrawerStack inline />
+                    {/* A host's box that scrolls itself keeps its lists whole. */}
+                    <ListsCapProvider capped={optedIn(embed.config.collapse) && !boxed}>
+                      <DrawerStack inline />
+                    </ListsCapProvider>
                   </Activity>
                 </InlineColumns>
               </MapProviders>

@@ -947,6 +947,14 @@ no-referrer`.
 
 ### Added
 
+- **`collapse=true` starts a long list short, with "Show more".** ([#730]) Inline, a long list of places
+  or classes is cut to half the screen's height where the map sits above it, and 80% where the
+  map sits beside it, under a fade and a "Show more" button. So a visitor can scroll past the
+  atlas to the rest of your page without scrolling the whole list. One press opens every list for
+  the rest of the visit. A list only a little longer than the cut shows whole, as does every list
+  in an element you hold at a height of your own. Search results are the exception: that list
+  reveals its next page as you scroll to its foot, so `collapse` does not bound it. Off
+  unless you ask for it: only `true` and `1` switch it on. No origin or CSP change.
 - **`intro=true` shows a line saying how to use the atlas, under its page heading.** ([#727])
   "Search by location or use filters to find a meditation centre near you.", in the atlas's
   language, on every view of an inline embed. Off unless you ask for it, so an embed that has its
@@ -2219,4 +2227,5 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#725]: https://github.com/sydevs/SahajAtlasWeb/pull/725
 [#727]: https://github.com/sydevs/SahajAtlasWeb/pull/727
 [#729]: https://github.com/sydevs/SahajAtlasWeb/pull/729
+[#730]: https://github.com/sydevs/SahajAtlasWeb/pull/730
 [#732]: https://github.com/sydevs/SahajAtlasWeb/pull/732

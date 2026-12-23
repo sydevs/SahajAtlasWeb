@@ -30,6 +30,7 @@ import {
   useRootHeader,
   useFrameOnTop,
 } from '@/views/shared'
+import { ListClamp } from '@/views/ListClamp'
 
 // The base view, at route `/`: the title, the place search with its location line, a leading
 // "Online classes" entry into the online-filtered search, then the global country list, the
@@ -143,7 +144,7 @@ export function CountriesView() {
         {noMatches ? (
           <FilterNotice kind="no-match" />
         ) : (
-          <List>
+          <ListClamp>
             {sortedCountries.map((country) => (
               <ListItem
                 key={country.id}
@@ -164,7 +165,7 @@ export function CountriesView() {
                 label={placeName(country, countryName) ?? country.name}
               />
             ))}
-          </List>
+          </ListClamp>
         )}
         {/* The world list names no place, so the flow opens with none (#147). */}
         <div data-sy-add-class>
