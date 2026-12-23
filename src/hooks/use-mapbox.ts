@@ -77,7 +77,8 @@ export function useMapbox() {
       (bounds: LngLatBoundsLike, opts?: FitOptions) => {
         if (!mapbox) return
 
-        const base = fitBoundsOptions(padding, opts)
+        const { clientWidth: width, clientHeight: height } = mapbox.getContainer()
+        const base = fitBoundsOptions(padding, { width, height }, opts)
 
         const destination = mapbox.cameraForBounds(bounds, base)
 
