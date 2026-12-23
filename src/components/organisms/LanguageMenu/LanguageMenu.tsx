@@ -34,6 +34,13 @@ export type LanguageMenuProps = {
   headerProps?: Pick<ButtonProps, 'className' | 'size' | 'variant' | 'isIconOnly'>
 }
 
+/** The host's listed languages SahajCloud publishes, in the host's order. */
+// Read here, not in the eager hooks: `@/config/embed` there regroups the boot chunks (`pnpm size`).
+const useListed = () => listedLocales(localeList(embed.config.locale), useAvailableLocales())
+
+/** Whether `LanguageMenu` draws anything, for a layout that has to leave it room. */
+export const useLanguageMenuShown = (): boolean => useListed().length >= 2
+
 /**
  * The atlas's own language, offered only where the host lists two or more published languages on
  * its `locale` (`listedLocales`). A pick lasts the page load: it is stored for `AppShell`'s
@@ -41,8 +48,7 @@ export type LanguageMenuProps = {
  */
 export function LanguageMenu({ variant = 'inline', headerProps }: LanguageMenuProps) {
   const { t, locale } = useLocale()
-  // Read here, not in the eager hooks: `@/config/embed` there regroups the boot chunks (`pnpm size`).
-  const listed = listedLocales(localeList(embed.config.locale), useAvailableLocales())
+  const listed = useListed()
 
   if (listed.length < 2) return null
 

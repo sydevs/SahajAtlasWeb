@@ -1,1 +1,1 @@
-export { LanguageMenu } from './LanguageMenu'
+export { LanguageMenu, useLanguageMenuShown } from './LanguageMenu'

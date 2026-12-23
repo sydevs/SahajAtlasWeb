@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 
+import { DECLARED_ENGLISH as en } from '../../src/config/translations'
 import { sahajCloud } from '../../src/mocks/sahajcloud'
 
 import { expect, hostPage, test, widget } from './fixtures'
@@ -7,7 +8,8 @@ import { LANE_API_ORIGIN } from './lane.mjs'
 
 // A host listing several languages on the script's `locale` gets a language button, and the
 // widget opens in the page's `<html lang>` only when the host listed it (`requestedLocale`).
-// Watched failing with the page language read unlisted, and with the button shown for one language.
+// Watched failing with the page language read unlisted, the button shown for one language, and the
+// open map's button among its filters.
 
 /** The host page in `lang`, its script listing `locales`, with SahajCloud publishing three. */
 const open = async (page: Page, locales: string, lang: string) => {
@@ -48,6 +50,17 @@ test('a listed page language opens the widget in it, and the button switches it'
   await page.getByRole('menuitemradio', { name: 'English' }).click()
   await expect(button).toHaveText(/EN$/)
   await expect(widgetLang(page)).toHaveAttribute('lang', 'en')
+})
+
+test('the open map carries it in its corner, beside Close map', async ({ page }) => {
+  await open(page, 'en,fr,de', 'fr')
+  await widget(page).getByRole('button', { name: en.countries.expand_map, exact: true }).click()
+
+  const corner = widget(page).locator('.sy-map-corner')
+
+  await expect(corner.locator('[data-sy-close-map]')).toBeVisible()
+  await expect(languageButton(page)).toHaveCount(1)
+  await expect(corner.getByRole('button', { name: /^\S.*: \S+ [A-Z]{2}$/ })).toHaveText(/FR$/)
 })
 
 test('a page language the host did not list opens in the first listed one', async ({ page }) => {

@@ -19,7 +19,6 @@ import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
 import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
 import { useLocale } from '@/hooks/use-locale'
-import { LanguageMenu } from '@/components/organisms/LanguageMenu'
 import { type EventFilters, hasActiveFilters, isDateRestricted, scopeOffers } from '@/lib/shape'
 
 /** The parts of an answer that are set, as one line: "Tue, Wed · Evening". */
@@ -244,14 +243,9 @@ export function FilterSidePanel({
           onHide ? 'pe-2 pt-2' : 'pe-4 pt-3',
         )}
       >
-        <p className="me-auto text-base font-semibold" id={titleId}>
+        <p className="text-base font-semibold" id={titleId}>
           {t('filters.chrome.title')}
         </p>
-        {/* Icon-only: the panel is too narrow for a named button beside Hide. */}
-        <LanguageMenu
-          headerProps={{ isIconOnly: true, size: 'sm', variant: 'ghost' }}
-          variant="header"
-        />
         {onHide && (
           <Button
             ref={hideRef}
@@ -289,8 +283,8 @@ export function FilterSideButton({
   return (
     <Button
       ref={ref}
+      color={count > 0 ? 'primary' : 'neutral'}
       radius="full"
-      selected={count > 0}
       size="sm"
       variant="floating"
       onClick={onShow}

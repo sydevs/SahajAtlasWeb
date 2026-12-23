@@ -16,7 +16,7 @@ import { useTurnstileGuard } from '@/hooks/use-turnstile-guard'
 import { LandingViewContext, useTrackLandingView } from '@/hooks/use-landing-view'
 import { DrawerStack } from '@/views'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
-import { LanguageMenu } from '@/components/organisms/LanguageMenu'
+import { LanguageMenu, useLanguageMenuShown } from '@/components/organisms/LanguageMenu'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useExpansion } from '@/hooks/use-expansion'
 import { useLocale } from '@/hooks/use-locale'
@@ -116,38 +116,42 @@ export function useInterfaceBoot({ primaryDomain = '' }: InterfaceProps) {
 
 /**
  * The full map's filter buttons, across the top middle of the map the panel leaves, so the corner
- * stays the close button's. Centred, and as wide as that map less a 64px column each side: the end
- * one keeps the row clear of "Close map" and the credits, the start one of Clear, which hangs off
- * the row's start (`FilterMenus`). Hidden with the corner while a phone sheet stands tall.
+ * stays its own. Centred, and as wide as that map less a 64px column each side: the end one keeps
+ * the row clear of "Close map" and the credits, the start one of Clear, which hangs off the row's
+ * start (`FilterMenus`). Hidden with the corner while a phone sheet stands tall.
  */
 function TopFilters() {
   const map = useMap().current
   const hidden = useMapCorner((s) => s.hidden)
+  const language = useLanguageMenuShown()
 
   if (!map) return null
 
   return createPortal(
-    // Physical sides, as the panel's and the corner's are.
+    // Physical sides, as the panel's and the corner's are. Two even spacers centre the row; the
+    // language button widens the corner, and its spacer's floor slides the row off it.
     <div
       className={clsx(
-        'pointer-events-none absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-0 left-[calc(var(--sy-drawer-w,384px)+16px)] z-[2] flex justify-center px-16',
+        'pointer-events-none absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-0 left-[calc(var(--sy-drawer-w,384px)+16px)] z-[2] flex px-16',
         hidden && 'invisible',
       )}
     >
-      <div className="pointer-events-auto flex items-start gap-2">
+      <div className="flex-1" />
+      <div className="pointer-events-auto min-w-0">
         <FilterMenus variant="floating" />
-        <LanguageMenu variant="floating" />
       </div>
+      <div className={clsx('flex-1', language && 'min-w-[120px]')} />
     </div>,
     map.getContainer(),
   )
 }
 
 /**
- * The full map's own controls: "Close map" in its top-right corner while the map is open over the
- * page, and the filter buttons (`TopFilters`) while `useFilterButtonsShown` holds — the panel
- * beside the map, and no view on top that asks or needs no filters. The corner hides while a phone
- * sheet stands tall over the map, where "Show map" takes the bottom instead.
+ * The full map's own controls: in its top-right corner the language button, where the host lists
+ * several, and "Close map" while the map is open over the page; and the filter buttons
+ * (`TopFilters`) while `useFilterButtonsShown` holds — the panel beside the map, and no view on top
+ * that asks or needs no filters. The corner hides while a phone sheet stands tall over the map,
+ * where "Show map" takes the bottom instead.
  */
 function CornerControls() {
   const { t } = useLocale()
@@ -157,6 +161,7 @@ function CornerControls() {
   return (
     <>
       {filters && <TopFilters />}
+      <LanguageMenu variant="floating" />
       {expanded && (
         <HoverLabel text={t('countries.close_map')}>
           <Button

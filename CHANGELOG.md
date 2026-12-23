@@ -960,8 +960,8 @@ no-referrer`.
 - **`locale` can list several languages, and then the atlas offers a language button.**
   `locale=en,fr,de` on the script (or the frame's URL) limits the atlas to those languages, in
   your order. It opens in your page's `<html lang>` where that is listed, else the first one, and
-  a globe button ending the filter row ("FR") lets a visitor switch among those you listed that
-  we publish. The choice lasts the page load: nothing is written to your URL or stored. With one
+  a globe button ("FR"), ending the filter row above the map and beside "Close map" on the open
+  map, lets a visitor switch among those you listed that we publish. The choice lasts the page load: nothing is written to your URL or stored. With one
   language, or none, nothing changes and no button shows.
 - **`collapse=true` starts a long list short, with "Show more".** ([#730]) Inline, a long list of places
   or classes is cut to half the screen's height where the map sits above it, and 80% where the

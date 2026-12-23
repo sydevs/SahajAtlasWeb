@@ -347,8 +347,9 @@ mount order with Mapbox's own margins, and lining them up with a control of ours
 exactly the stylesheet rules above. So `MapCorner` is a single `useControl` whose element lays
 out its own children: a slot the map's `controls` prop portals into, then the credits.
 
-- **The controls are the expanded map's "Close map" and nothing else**, handed in through that
-  slot (`CornerControls`, `FullInterface`). The inline map's toolbar sits above its map, so its
+- **The controls are the language button and the expanded map's "Close map", in one row**, handed
+  in through that slot (`CornerControls`, `FullInterface`). The language sits here rather than with
+  the filter buttons, on every width. The inline map's toolbar sits above its map, so its
   corner holds the credits alone.
 - **The floating filter buttons sit across the top middle of the map, not in the corner**
   (`TopFilters`), so the corner stays the close button's and the two never read as one set. They

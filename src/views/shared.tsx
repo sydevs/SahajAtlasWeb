@@ -232,6 +232,9 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
   const { count, label } = useFiltersLabel(applied)
 
   const menusShown = useFilterButtonsShown()
+  // Over a map the language sits in the map's corner (`CornerControls`); a map-less embed's
+  // header is the one place left for it.
+  const language = useDrawerMode() === 'inline'
 
   const to = `${location.pathname === '/' ? '' : location.pathname}/filters`
   const open = () => navigate({ pathname: to, search: location.search })
@@ -258,10 +261,12 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
             </span>
           )}
         </Button>
-        <LanguageMenu
-          headerProps={{ ...HEADER_CONTROL, className: HEADER_EDGE }}
-          variant="header"
-        />
+        {language && (
+          <LanguageMenu
+            headerProps={{ ...HEADER_CONTROL, className: HEADER_EDGE }}
+            variant="header"
+          />
+        )}
       </>
     )
   }
@@ -272,10 +277,12 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
         <Funnel size={18} />
         <span className="literal-count">{label}</span>
       </Button>
-      <LanguageMenu
-        headerProps={{ size: 'sm', variant: 'ghost', isIconOnly: true }}
-        variant="header"
-      />
+      {language && (
+        <LanguageMenu
+          headerProps={{ size: 'sm', variant: 'ghost', isIconOnly: true }}
+          variant="header"
+        />
+      )}
     </>
   )
 }

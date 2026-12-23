@@ -558,10 +558,7 @@ export function InlineColumns({
             >
               {map?.(
                 panelShown && folded && (
-                  <div className="flex items-center gap-2">
-                    <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
-                    <LanguageMenu variant="floating" />
-                  </div>
+                  <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
                 ),
               )}
               {map && panelShown && !folded && (
