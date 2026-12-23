@@ -18,7 +18,7 @@ import { usePostEventFeedback } from '@/hooks/use-post-event-feedback'
 import { usePrefetchEvents } from '@/hooks/use-prefetch-event'
 import { useWidgetMode } from '@/config/mode'
 import {
-  calendarPath,
+  filteredCalendarPath,
   childRoute,
   climbDestination,
   hasActiveFilters,
@@ -60,7 +60,8 @@ export function RegionView({ slug }: { slug: string }) {
 
   // Once a filter is answered (`/gb?days=2`), the page lists the classes in it that match, as the
   // map's pins already do; unanswered, it lists its places and its own classes.
-  const answered = hasActiveFilters(useEventFilters())
+  const filters = useEventFilters()
+  const answered = hasActiveFilters(filters)
   const { data: region } = useSuspenseQuery(regionQuery(slug, locale))
   const addClass = useAddClassLink({ slug, path: region.path })
 
@@ -133,11 +134,11 @@ export function RegionView({ slug }: { slug: string }) {
           <meta content={canonicalUrl} property="og:url" />
         </Helmet>
       )}
-      {/* The calendar and the filters both open pre-scoped to this region. */}
+      {/* The calendar and the filters both open on this region, and on the answers narrowing it. */}
       <NavHeader
         actions={
           <>
-            <CalendarButton to={calendarPath(region.slug)} />
+            <CalendarButton to={filteredCalendarPath({ ...filters, region: region.slug })} />
             <FilterButton iconOnly />
           </>
         }

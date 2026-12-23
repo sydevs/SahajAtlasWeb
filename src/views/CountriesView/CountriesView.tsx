@@ -17,10 +17,17 @@ import { useMapController } from '@/hooks/use-map-controller'
 import { useWidgetMode } from '@/config/mode'
 import { MatchingClasses } from '@/views/MatchingClasses'
 import { useApproxLocation } from '@/config/store'
-import { DEFAULT_FILTERS, filtersToParams, hasActiveFilters, placeName } from '@/lib/shape'
+import {
+  DEFAULT_FILTERS,
+  filteredCalendarPath,
+  filtersToParams,
+  hasActiveFilters,
+  placeName,
+} from '@/lib/shape'
 import { FLAG_CDN_URL } from '@/lib/flag-cdn'
 import { validateWebUrl } from '@/lib/url'
 import {
+  CalendarButton,
   DrawerTitle,
   ExpandSheetButton,
   FilterButton,
@@ -50,7 +57,8 @@ export function CountriesView() {
   const { reset } = useMapController()
   // Once a filter is answered (`/?days=2`), the list is the matching classes, nearest the visitor,
   // as the map's pins already are; unanswered, it is the countries.
-  const answered = hasActiveFilters(useEventFilters())
+  const filters = useEventFilters()
+  const answered = hasActiveFilters(filters)
   const near = useApproxLocation((s) => s.location?.place?.center)
 
   const { data: countries } = useSuspenseQuery(countriesQuery())
@@ -116,7 +124,11 @@ export function CountriesView() {
       <LocationLine near="home" />
       <DrawerBody>
         {answered ? (
-          <MatchingClasses near={near} />
+          <>
+            {/* Inline, the classes the answers narrowed open in the calendar too. */}
+            <CalendarButton inlineOnly to={filteredCalendarPath(filters)} />
+            <MatchingClasses near={near} />
+          </>
         ) : (
           <>
             {/* Online classes belong to no country — a leading entry that narrows this list to

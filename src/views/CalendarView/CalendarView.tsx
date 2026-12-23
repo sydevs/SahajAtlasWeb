@@ -35,11 +35,13 @@ import {
   entryDay,
   eventsToCalendarEntries,
   filtersKey,
+  filtersToParams,
   hasActiveFilters,
   shiftWeek,
   slugPlaceName,
   todayISO,
   weekFrom,
+  withQuery,
 } from '@/lib/shape'
 import { formatDateRange, formatMonth, zoneCity } from '@/lib/time'
 import { BackButton } from '@/views/nav'
@@ -133,12 +135,15 @@ function CalendarHeader({
 
   // The list it was opened from — the place's own, the search results or the online classes —
   // which it steps back to, so flipping between the two never piles up entries behind Back. Opened
-  // from anywhere else, the place's own list.
+  // from anywhere else, the place's own list, narrowed by the same answers.
   const lists = [place.path, '/search', `${place.path === '/' ? '' : place.path}/online`]
   const goToList = () =>
     lists.some((route) => cameFrom(location, route))
       ? dismiss()
-      : navigate(place.path, { replace: true, state: location.state })
+      : navigate(withQuery(place.path, filtersToParams({ ...filters, region: null })), {
+          replace: true,
+          state: location.state,
+        })
 
   const step = (direction: -1 | 1) => {
     if (isWeek) return setView('week', shiftWeek(week, direction, today))

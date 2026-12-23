@@ -14,6 +14,7 @@ import { mockParentRegion } from '@/mocks/regions'
 const region: Region = { ...mockParentRegion, subregions: [], events: [], onlineEvents: [] }
 let shown: typeof region = region
 let framed: typeof region | undefined
+let calendarTo: string | undefined
 const frameRegion = vi.fn()
 
 // Chrome is stubbed with markers, not nulls, so order can be read off the markup.
@@ -60,6 +61,7 @@ vi.mock('@/components/molecules', () => ({
   ),
 }))
 vi.mock('@/components/organisms', () => ({ FilterNotice: () => <i>filter-notice</i> }))
+vi.mock('@/views/MatchingClasses', () => ({ MatchingClasses: () => <i>matching-classes</i> }))
 vi.mock('@/views/nav', () => ({
   NavHeader: ({ title, actions }: { title: ReactNode; actions: ReactNode }) => (
     <header>
@@ -69,7 +71,11 @@ vi.mock('@/views/nav', () => ({
   ),
 }))
 vi.mock('@/views/shared', () => ({
-  CalendarButton: () => <i>calendar-button</i>,
+  CalendarButton: ({ to }: { to: string }) => {
+    calendarTo = to
+
+    return <i>calendar-button</i>
+  },
   FilterButton: () => <i>filter-button</i>,
   LocationLine: ({ near }: { near: { level: string } }) => <i>location-line near:{near.level}</i>,
   SearchField: () => <i>search-field</i>,
@@ -91,6 +97,25 @@ describe('RegionView — search on a place page', () => {
       /<header><h2>[^<]*<\/h2><i>calendar-button<\/i><i>filter-button<\/i><\/header><aside>field-toolbar:<i>search-field<\/i><\/aside><i>location-line[^<]*<\/i><section>body:.*<i>panel<\/i>/,
     )
     expect(markup).not.toContain('panel-with-search-field')
+  })
+})
+
+describe('RegionView — its calendar', () => {
+  const calendarAt = (entry: string) => {
+    renderToStaticMarkup(
+      <MemoryRouter initialEntries={[entry]}>
+        <RegionView slug={region.slug} />
+      </MemoryRouter>,
+    )
+
+    return calendarTo
+  }
+
+  it('opens on the place, and on the answers that narrow it', () => {
+    expect(calendarAt(`/${region.slug}`)).toBe(`/calendar?region=${region.slug}`)
+    expect(calendarAt(`/${region.slug}?time=evening`)).toBe(
+      `/calendar?time=evening&region=${region.slug}`,
+    )
   })
 })
 
