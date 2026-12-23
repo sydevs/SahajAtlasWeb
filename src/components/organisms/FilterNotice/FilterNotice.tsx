@@ -28,7 +28,15 @@ export type FilterNoticeProps =
  * Clear resets the answers, not the place: the visitor is still looking in the same place.
  */
 export function FilterNotice(props: FilterNoticeProps) {
-  return props.kind === 'no-match' ? <NoMatch /> : <Hidden count={props.count} />
+  const { t } = useTranslation()
+
+  if (props.kind === 'no-match') return <NoMatch />
+
+  return (
+    <p className="px-gutter py-4 text-sm text-gray-11">
+      {t('filters.chrome.more_area', { count: props.count })} <ClearLink />
+    </p>
+  )
 }
 
 /** Clear filters, as a link. */
@@ -60,15 +68,5 @@ function NoMatch() {
       )}
       <ClearLink />
     </div>
-  )
-}
-
-function Hidden({ count }: { count: number }) {
-  const { t } = useTranslation()
-
-  return (
-    <p className="px-gutter py-4 text-sm text-gray-11">
-      {t('filters.chrome.more_area', { count })} <ClearLink />
-    </p>
   )
 }
