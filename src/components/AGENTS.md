@@ -85,7 +85,7 @@ pipeline or its check.
   decorator all apply it. `src/lib/scope.ts` owns the name, and
   `scripts/postcss-scope-widget.test.ts` fails if the four drift apart.
 - **An overlay that portals to `document.body` renders unstyled.** Everything must portal to
-  `overlayContainer()` (`src/lib/overlay.ts`), which targets the theme root.
+  `overlayContainer()` (`src/lib/overlay.ts`), which targets the overlay layer inside the theme root.
   **While the inline embed's map is expanded, that call returns the expanded dialog instead**
   (issue #161). This is not tidiness: the surface is a MODAL Radix Dialog, so it hides its
   siblings from assistive technology and a drawer portaled beside it would be unreachable by
@@ -276,8 +276,10 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   a frame late and stutter. `overflow-trap.html` in `pnpm review:embed` is that host.
 - **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
   z-index inside it paints over the host's sticky header. Keep in-flow z-indexes to the few levels
-  they need; dialogs and menus portal to the theme root, outside that box, and take `z-above-host`
-  (`globals.css`).
+  they need; dialogs and menus portal to the overlay layer, outside that box: a `popover` child of
+  the theme root, kept open so it draws in the browser's top layer, because an ancestor of the
+  host's caps any z-index we could give them (`publishLayer`, `lib/overlay.ts`). Inside it they
+  take `z-50`, above the drawers.
 - **`filters=panel` puts every filter question open on the inline map's right**
   (`FilterSidePanel`), mounted only once the toolbar's row has gone, so its live counts are never
   taken off screen. It adds its width to the camera's right padding so Mapbox's own corners stay
@@ -322,7 +324,7 @@ the element the containing block for every fixed descendant, so the canvas and t
 drawers are identical to the map-first page — containment is NOT a
 `fixed`-to-`absolute` swap. It also makes the frame a **stacking context**, which
 answers "what is our z-index relative to the host's": nothing inside the frame competes with
-the host's CSS, `z-above-host` included. `lib/overlay.ts` holds the one reference
+the host's CSS. `lib/overlay.ts` holds the one reference
 (`setFrame` / `frameElement`) — there is only ever one.
 
 ⚠ **For layout, that one property does all of it. WebKit's compositor needs a second one,

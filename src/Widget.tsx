@@ -22,6 +22,7 @@ import { bindThemeRoot, resolveTheme, setThemeHost, themeSetting } from './hooks
 import { ELEMENT_NAME } from './lib/element'
 import { releaseAnnouncement } from './lib/embed-announce'
 import { createOwnershipMachine } from './lib/ownership'
+import { publishLayer } from './lib/overlay'
 import { armPointerDispatch } from './lib/pointer-dispatch'
 import { classifyError, reportIntegrationWarning } from './lib/report'
 import { WIDGET_SCOPE_CLASS } from './lib/scope'
@@ -349,6 +350,14 @@ function Atlas({
       style={{ display: 'contents' }}
       translate="no"
     >
+      {/* The overlay layer every dialog and menu portals into (`publishLayer`, `lib/overlay.ts`).
+          The browser's top layer gives it the whole viewport, so it lets every tap through and
+          its children take them back. The z-index is for a browser without the Popover API. */}
+      <div
+        ref={publishLayer}
+        className="pointer-events-none fixed inset-0 z-[2147483000] m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 text-inherit *:pointer-events-auto"
+        popover="manual"
+      />
       {themeRoot && (
         <App
           inline

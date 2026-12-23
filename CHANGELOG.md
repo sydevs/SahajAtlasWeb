@@ -1242,6 +1242,14 @@ no-referrer`.
   filter buttons. On a computer, places are framed a little more tightly too. Nothing to change on
   your side.
 
+- **Menus, dialogs and the expanded map draw above your page even where an ancestor of the embed
+  caps its `z-index`.** ([#PR]) A theme whose content wrapper forms a stacking context (a
+  `z-index` on a flex item or positioned element, `opacity` below 1, `isolation`) held every
+  dialog at that wrapper's level, so a phone's Filters dialog opened under the site's header. They
+  now draw in the browser's top layer, so no `z-index` of yours covers them: a `<dialog>` or
+  popover of yours opened after them still does. Safari before 17 keeps `z-index: 2147483000`.
+  This replaces the way to keep something of yours above them that [#724] described.
+
 - **The Filters dialog, and every other menu and dialog, open above your header and cookie
   notice.** ([#724]) They used `z-index: 50`, so on a phone a header or cookie notice with a higher
   one covered the dialog's close button and its footer. They now share the expanded map's layer,

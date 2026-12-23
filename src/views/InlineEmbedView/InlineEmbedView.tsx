@@ -141,12 +141,12 @@ function IntroLine() {
 
 // ===== THE DIALOG IT OPENS ===== //
 
-// ⚠ **The dialog stacks in the HOST's stacking context** (`z-above-host`, `globals.css`). It starts
-// below the host's header rather than over it, which is what keeps that header in view.
+// The dialog draws in the overlay layer, the browser's top layer (`publishLayer`, `lib/overlay.ts`),
+// but starts below the host's header rather than over it, which is what keeps that header in view.
 // `contain: layout` makes the dialog the containing block for the interface's fixed layer.
 // ⚠ Clip, never hidden — `components/AGENTS.md` carries why (#326).
 const contentClass =
-  'fixed inset-x-0 bottom-0 z-above-host overflow-clip bg-background text-foreground outline-none [contain:layout]'
+  'fixed inset-x-0 bottom-0 overflow-clip bg-background text-foreground outline-none [contain:layout]'
 
 /**
  * The map-first interface, over the host's page below its header.
@@ -202,7 +202,7 @@ function ExpandedDialog({
           cannot render into its own subtree. */}
       <Primitive.Portal container={widgetOverlayContainer()}>
         {/* Content inside the overlay, which holds the scroll lock (the `Modal` atom says why). */}
-        <Primitive.Overlay className="fixed inset-x-0 bottom-0 z-above-host" style={{ top }}>
+        <Primitive.Overlay className="fixed inset-x-0 bottom-0" style={{ top }}>
           {/* Radix warns unless the missing description is opted out of by name. */}
           <Primitive.Content
             asChild
