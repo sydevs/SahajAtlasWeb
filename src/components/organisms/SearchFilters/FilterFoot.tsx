@@ -37,8 +37,6 @@ export function FilterFoot({
   const removal = useFilterRecovery(value, count === 0 ? facets?.recovery : undefined, onChange)
   // Nothing matches, and removing any one answer still finds nothing: Clear is the way out.
   const clearLeads = count === 0 && !removal
-  // A removal or Clear is the way out of nothing matching; otherwise Done leads on.
-  const done = count !== 0
 
   return footer(
     <>
@@ -62,7 +60,8 @@ export function FilterFoot({
           <span className="truncate">{removal.label}</span>
         </Button>
       )}
-      {done && (
+      {/* A removal or Clear is the way out of nothing matching; otherwise Done leads on. */}
+      {count !== 0 && (
         <Button
           className="flex-1"
           color={answered ? 'primary' : 'neutral'}
