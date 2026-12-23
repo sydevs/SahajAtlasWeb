@@ -1207,6 +1207,18 @@ no-referrer`.
 
 ### Fixed
 
+- **"Show map", the place search and Register stay on screen on pages that set `overflow` on both
+  `<html>` and `<body>`.** ([#730]) A stylesheet like that, such as
+  `html, body { overflow-x: hidden }`, stops `position: sticky` from working anywhere inside the
+  page. So "Show map" sat at the end of the list, below the screen. The place search, a class's Register button and the map beside a
+  list also scrolled away instead of staying in view. On such a page the widget now holds them in
+  place itself. Nothing changes on a page whose sticky elements already work.
+
+- **The expanded map's list and the widget's dialogs scroll again.** ([#730]) With the map
+  expanded, scrolling over the list beside it did nothing, by mouse wheel or by touch. The same
+  went for a dialog's content, such as Filters on a phone. They now scroll, and your page behind
+  them still stays put.
+
 - **The Filters dialog, and every other menu and dialog, open above your header and cookie
   notice.** ([#724]) They used `z-index: 50`, so on a phone a header or cookie notice with a higher
   one covered the dialog's close button and its footer. They now share the expanded map's layer,
@@ -2198,3 +2210,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#724]: https://github.com/sydevs/SahajAtlasWeb/pull/724
 [#725]: https://github.com/sydevs/SahajAtlasWeb/pull/725
 [#727]: https://github.com/sydevs/SahajAtlasWeb/pull/727
+[#730]: https://github.com/sydevs/SahajAtlasWeb/pull/730

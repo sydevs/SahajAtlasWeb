@@ -270,6 +270,16 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   on it so fills still stand off it while text stays our own black or white; and
   `watchHostBackground` re-reads both when the host restyles an ancestor or the OS colour scheme
   flips, which the embed's `auto` theme reads by too, so the two cannot drift.
+- **A host page can trap `position: sticky`, so the inline column holds its sticky parts itself
+  there** (`useStickyFallback`, `InlineEmbedView/sticky-fallback.ts`). `overflow` set on both
+  `<html>` and `<body>`, as wemeditate.com sets `overflow-x: hidden`, makes `<body>` a scroll
+  container that never scrolls, so nothing inside it sticks: "Show map" sat below the list, off the
+  screen. Where the nearest scroll container cannot scroll, every inline element whose computed
+  position is sticky is moved with `translate` to where sticking would put it; anywhere else the
+  hook does nothing. ⚠ The move runs on the window's scroll timeline, ranged in pixels of scroll:
+  set from a scroll listener it lands a frame late and the parts stutter, and spread over the
+  timeline's whole range it slips whenever the page grows. A browser with no `ScrollTimeline`
+  still gets the listener. `overflow-trap.html` in `pnpm review:embed` is that host.
 - **The widget is its own stacking context inline** (`isolate` on `InlineLayout`'s box), so no
   z-index inside it paints over the host's sticky header. Keep in-flow z-indexes to the few levels
   they need; dialogs and menus portal to the theme root, outside that box, and take `z-above-host`
@@ -361,10 +371,10 @@ found any other way.**
   macOS do not focus a `<button>` on click, and a document-wide recorder would let
   collapse steal focus from whatever the HOST had focused earlier.
 
-⚠ **Two dependencies read the DOM in ways the shadow boundary defeats, and both are
+⚠ **Three dependencies read the DOM in ways the shadow boundary defeats, and each is
 patched rather than worked around (#236).** `patches/` holds them, under
 `pnpm.patchedDependencies` beside the vaul and search-js-web patches. Patching stays the LAST resort, and
-these two earn it because neither failure is reachable from our own code: the reads are
+these earn it because no failure among them is reachable from our own code: the reads are
 inside the libraries, and every call site we own already passes the right arguments.
 Where our own code can reach the failure it fixes it itself, as `Mapbox/geocoder-dom.ts` does.
 
@@ -398,14 +408,20 @@ Where our own code can reach the failure it fixes it itself, as `Mapbox/geocoder
   patch having been re-cut against it. A second copy instead reds
   `shadow-patches.test.ts`'s consumer pin and reaches a person.
 
-`src/lib/shadow-patches.test.ts` drives both through a real root in jsdom, and
-`tests/browser/modal-focus.spec.ts` drives the focus-scope one on a host page in Chromium: the
-`Tab` cycle, and the `focusout` exemption.
+- **`react-remove-scroll@2.7.2`** (Radix's modal scroll lock) asks a `document`-level `wheel` or
+  `touchmove` whether a SHARD contains `event.target`. A Radix dialog locks from its overlay, with
+  its content as that shard, and inside a shadow root the target is the host, which no shard
+  contains: every wheel and touch over the expanded map's sheet and over a `Modal` was cancelled.
+  The patch reads the target off `composedPath()[0]`. A lock whose own element holds the content
+  was never hit, because its React capture handler sees the real target.
+
+`src/lib/shadow-patches.test.ts` drives all three through a real root in jsdom, and the browser
+lane drives two on a host page in Chromium: `tests/browser/modal-focus.spec.ts` the `Tab` cycle and
+the `focusout` exemption, `tests/browser/scroll-lock.spec.ts` the wheel inside both dialogs.
 
 **What needed no patch, so nobody re-derives it:** the dismissable layer decides "inside" from a
-React `onPointerDownCapture` on its own content, so click-outside and Escape are unaffected;
-`react-remove-scroll` is shadow-aware by design, so scrolling inside a modal drawer works
-untouched; and close-focus is ref-based in dialog, dropdown and popover.
+React `onPointerDownCapture` on its own content, so click-outside and Escape are unaffected; and
+close-focus is ref-based in dialog, dropdown and popover.
 
 **No library replaces either patch, so nobody repeats the search.** `focus-trap` is
 shadow-correct in exactly the two ways the patch is, but cannot be reached from here:
@@ -429,7 +445,7 @@ means re-basing the patch, the `patchedDependencies` key and the override in one
 `pnpm install` already fails hard (`ERR_PNPM_PATCH_FAILED`, `ERR_PNPM_PATCH_NOT_APPLIED`)
 when a patch does not apply or its keyed version is no longer installed, so no extra guard
 exists for that. The one silent case, a second unpatched copy, is covered for focus-scope,
-`@radix-ui/utils` and search-js-web by the spec above. Every row is pinned in `src/lib/shadow-patches.test.ts` — a
+`@radix-ui/utils`, search-js-web and react-remove-scroll by the spec above. Every row is pinned in `src/lib/shadow-patches.test.ts` — a
 behavioural spec wherever jsdom can show the defect, plus a drift pin on the built files — and
 that spec fails if `pnpm.patchedDependencies` gains a patch it does not pin. Check this table
 whenever a patched package has a release.
@@ -440,6 +456,7 @@ whenever a patched package has a release.
 | `@radix-ui/react-focus-scope@1.3.4` | `focusin`/`focusout`/`activeElement` retarget to the shadow host, so the modal trap, Tab cycle and mount auto-focus break (#236)                                                                                                                                                                                                                                                                                                                                                                                                     | [primitives#3353](https://github.com/radix-ui/primitives/issues/3353) (open)                                                                                                                                                                               | FocusScope resolves `composedPath()` and the deep active element itself      |
 | `@radix-ui/utils@0.0.5`             | `hideOthers` cannot cross a shadow boundary, so a modal never hides the background (#236). ⚠ Radix's own fork of `aria-hidden`, which dialog 1.3.4 and select 2.4.4 moved to — the patch followed it there                                                                                                                                                                                                                                                                                                                           | [aria-hidden#14](https://github.com/theKashey/aria-hidden/issues/14) is the related closed report against the library the fork came from                                                                                                                   | A release that climbs `ShadowRoot.host` and descends into kept roots         |
 | `@mapbox/search-js-web@1.6.0`       | `MapboxEventManager.remove()` re-armed its own telemetry timer, so every place-search field the widget unmounted left one running for as long as the host kept the page open (#487). ⚠ The hunk is in `dist/index-esm.js` alone, and nothing of ours declares the package. **shortcut:** an element React builds in a pass that never commits runs no `disconnectedCallback`, so its timer outlives the page — measured at one, not growing; if that count is ever seen growing, arm the timer on push instead of in the constructor | None: Mapbox's search-js repository is not public. 1.6.0 is the newest release — re-check with `npm view @mapbox/search-js-web version time.modified`                                                                                                      | `remove()` clears its own timer, or the timer becomes reachable              |
+| `react-remove-scroll@2.7.2`         | A modal Radix dialog's scroll lock asks its shards about the retargeted shadow host, so wheel and touch scrolling inside the expanded map and every `Modal` were cancelled. Patched in all three builds                                                                                                                                                                                                                                                                                                                              | None filed. 2.7.2 is the newest release — re-check with `npm view react-remove-scroll version time.modified`                                                                                                                                               | A release reads the shard's target off `composedPath()`                      |
 
 **`pnpm.overrides` also holds `undici`, which pins no patch.** It is a security floor for
 build tooling: `wrangler`'s `miniflare` pins `undici` to one exact version that carries known
