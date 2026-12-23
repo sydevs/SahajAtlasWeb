@@ -952,7 +952,8 @@ no-referrer`.
   map sits beside it, under a fade and a "Show more" button. So a visitor can scroll past the
   atlas to the rest of your page without scrolling the whole list. One press opens every list for
   the rest of the visit. A list only a little longer than the cut shows whole, as does every list
-  in an element you hold at a height of your own; search results keep their own "Show more". Off
+  in an element you hold at a height of your own. Search results are the exception: that list
+  reveals its next page as you scroll to its foot, so `collapse` does not bound it. Off
   unless you ask for it: only `true` and `1` switch it on. No origin or CSP change.
 - **`intro=true` shows a line saying how to use the atlas, under its page heading.** ([#727])
   "Search by location or use filters to find a meditation centre near you.", in the atlas's
