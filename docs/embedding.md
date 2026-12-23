@@ -298,15 +298,15 @@ applies: a `?locale=` on your page's URL naming a listed language, your page's `
 is listed, the first listed. A button with a globe and the language's code ("FR") then ends the
 filter row above the map — after the filter buttons on a computer, at the row's far end from
 Filters on a phone — and sits in the top-right corner of the open map, beside "Close map", or in
-the calendar's own row where the calendar covers the map. Its menu names each language in itself
-("Deutsch").
+the calendar's own row where the calendar covers the map. An atlas with no map shows it as a globe
+in the list's header, beside Filters. Its menu names each language in itself ("Deutsch").
 
 - **Only languages we publish are offered**, in your order. A listed one we do not publish yet is
   skipped; the button shows only while two or more are left.
 - **A visitor's pick lasts the page load.** Nothing is written to your URL or stored, so a reload or
   a shared link opens in the language your page would anyway.
-- **Search engines see the language the page opens in**, as before. The report and the readiness
-  marker below carry that language, never a visitor's pick.
+- **Search engines see the language the page opens in**, as before. So do our checks of your page,
+  which load it fresh.
 - **One language is a list of one**: `locale=fr` behaves as it always has, with no button.
 
 #### `?locale=` on your page's URL

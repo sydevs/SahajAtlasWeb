@@ -117,8 +117,8 @@ paths:
   notes and bounds out of it, and the declaration whole does not fit `pnpm size`'s headroom. So a
   leaf may gain a note, a bound or a `renamedFrom` at no cost to a host page.
 - **`applyLocale` (`src/config/locale.ts`) is the ONE writer of the active language**, with one
-  caller: `AppShell`'s layout effect. There is no language picker; the language is detected,
-  never chosen. Never call `i18n.changeLanguage` anywhere else — a language change is a fetch, a
+  caller: `AppShell`'s layout effect. The language button (`LanguageMenu`) only stores a pick in
+  `useLocalePick`, which that effect reads. Never call `i18n.changeLanguage` anywhere else — a language change is a fetch, a
   resource write and a switch in that order, and PR #168 found that two owners of that sequence
   disagree within a frame, with the winner decided by effect ordering. `en` goes through the same
   path, which is what lets an English copy edit in the CMS reach a live widget with no deploy.
@@ -203,6 +203,9 @@ whose one home is `docs/rules/mapbox.md`.
   and the map reads them, and neither renders the other's context — the real `MapController`
   provider renders `DrawerStack`, so a context would have to flow the wrong way, and the drawer
   must not import the map's hooks.
+- **`useLocalePick`** — the language a visitor picked from `LanguageMenu`, for the page load. A
+  store because the button sits in four places and `AppShell`'s language effect, the one writer,
+  renders none of them; it is never written to the URL or to storage (owner decision).
 - **`useApproxLocation`** — where the visitor roughly is, taken from `/geo.js` once before the
   first render (`bootApproxLocation`), plus `dismissed`, their X on the guessed town. A store
   because the guess is set outside React entirely, at boot, and read by subtrees with no common
