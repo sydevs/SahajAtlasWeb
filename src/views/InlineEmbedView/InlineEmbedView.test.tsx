@@ -129,16 +129,16 @@ describe('the page heading', () => {
   })
 
   // A place page's filters open the results scoped to it, which the path no longer names.
-  it("names the results' place from their filters", async () => {
-    await render(<PlaceHeading />, '/search?region=london&lang=en')
+  it('names a filtered place page as the place', async () => {
+    await render(<PlaceHeading />, '/gb/london?time=evening')
 
     expect(heading()?.textContent).toBe('Free meditation classes in London')
   })
 
-  it("names the online results' place from their filters", async () => {
-    await render(<PlaceHeading />, '/search?region=london&format=online')
+  it('names the world list narrowed to online as the online classes', async () => {
+    await render(<PlaceHeading />, '/?format=online')
 
-    expect(heading()?.textContent).toBe('Online meditation classes in London')
+    expect(heading()?.textContent).toBe('Online meditation classes')
   })
 
   it('names a calendar scoped to no place as the calendar', async () => {

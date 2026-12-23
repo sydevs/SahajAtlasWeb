@@ -130,6 +130,11 @@ export function backLabel(route: string, naming: NavNaming): string {
   const [pathname, query = ''] = route.split('?')
   const entry = resolveStack(pathname).at(-1)
   const { t } = naming
+  const params = new URLSearchParams(query)
+  // The first screen's "Online classes" row narrows the world list, or older results, to online.
+  const online = (!entry || entry.kind === 'search') && isOnlineResults(params)
+
+  if (online) return t('common.chrome.back_to', { title: t('countries.online_title') })
 
   if (!entry)
     return t(
@@ -137,13 +142,9 @@ export function backLabel(route: string, naming: NavNaming): string {
     )
 
   if (entry.kind === 'search') {
-    const params = new URLSearchParams(query)
     const place = searchedPlaceName(params.get('q'))
 
     if (place) return t('search.results.back_to', { place })
-    // The first screen's "Online classes" row opens the results narrowed to online.
-    if (isOnlineResults(params))
-      return t('common.chrome.back_to', { title: t('countries.online_title') })
   }
 
   // Only Register goes back to a class, which is still on screen behind it.

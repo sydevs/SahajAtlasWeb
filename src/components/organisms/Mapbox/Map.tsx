@@ -373,7 +373,7 @@ export function Mapbox({
 
     const today = todayISO()
 
-    return hasActiveFilters(filters)
+    return hasActiveFilters(filters) || filters.region
       ? data.features.filter((f) => matchesFilters(f.properties, filters, today, matchesRegion))
       : data.features
   }, [data, filters, matchesRegion])

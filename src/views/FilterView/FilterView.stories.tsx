@@ -20,14 +20,14 @@ const EXAMPLES = {
   'No match': 'days=1&time=evening',
   'No single way out': 'days=2&time=evening',
   'Night classes': '',
-  'Results narrowed to a place': 'region=gb',
+  'Over a place page': 'days=2',
 } as const
 
 type Example = keyof typeof EXAMPLES
 
-// Where a case's filters sit. The place leads the form only over the results it narrows: over a
-// place page it is the page's own.
-const PATHS: Partial<Record<Example, string>> = { 'Results narrowed to a place': '/search/filters' }
+// Where a case's filters sit. Over a place page they count that place's classes, and never ask
+// about the place itself.
+const PATHS: Partial<Record<Example, string>> = { 'Over a place page': '/gb/filters' }
 
 // The feed plus an online class at 2 AM, so the filters offer Night.
 const withNightClass = () => {

@@ -1,12 +1,12 @@
 import type { Story, StoryDefault } from '@ladle/react'
 import type { QueryClient } from '@tanstack/react-query'
 import type { StoryFallbackArg } from '@/views/story-harness'
-import type { Region } from '@/types'
+import type { EventSlim, Region } from '@/types'
 
 import { useMemo } from 'react'
 
 import { SeedSearchParams } from '@/components/ladle'
-import { regionQuery } from '@/config/api'
+import { eventsQuery, regionQuery } from '@/config/api'
 import { filtersFromParams } from '@/lib/shape'
 import { EMPTY, EMPTY_FILTERED, NO_ERROR, ViewStory, stateControl } from '@/views/story-harness'
 import { RegionView } from '@/views/RegionView/RegionView'
@@ -88,13 +88,20 @@ export const Default: Story<{ example: ExampleKey; state: StoryFallbackArg }> = 
       example={example}
       path={region.path}
       seed={(client: QueryClient) => {
-        // Under the unfiltered key too: the params land one render after the client.
         client.setQueryData<Region>(regionQuery(region.slug, locale).queryKey, region)
-        client.setQueryData<Region>(
-          regionQuery(region.slug, locale, filtersFromParams(new URLSearchParams(FILTERED)))
-            .queryKey,
-          region,
-        )
+        // Filtered, the page lists the matching classes in it, nearest its point: none here.
+        if (region.center) {
+          const [longitude, latitude] = region.center
+          const filters = {
+            ...filtersFromParams(new URLSearchParams(FILTERED)),
+            region: region.slug,
+          }
+
+          client.setQueryData<EventSlim[]>(
+            eventsQuery(latitude, longitude, filters, locale).queryKey,
+            [],
+          )
+        }
       }}
       state={state}
     >

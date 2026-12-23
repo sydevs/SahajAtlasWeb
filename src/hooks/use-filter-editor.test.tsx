@@ -1,31 +1,78 @@
-import { renderToStaticMarkup } from 'react-dom/server'
-import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+// @vitest-environment jsdom
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { MemoryRouter, useLocation } from 'react-router'
+import { afterEach, describe, expect, it } from 'vitest'
 
-import { type FilterSurface, useFilterEditor } from './use-filter-editor'
+import { useFilterEditor } from './use-filter-editor'
 
-// Node-only SSR: a probe reads the hook under a real router at a given address.
-const editorAt = (path: string, surface: FilterSurface) => {
-  let editor: ReturnType<typeof useFilterEditor> | undefined
+import { DEFAULT_FILTERS } from '@/lib/shape'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+let root: ReturnType<typeof createRoot> | undefined
+
+afterEach(() => {
+  act(() => root?.unmount())
+  root = undefined
+})
+
+// A probe reads the hook, and the address it leaves, under a real router.
+const editorAt = (path: string) => {
+  const seen: {
+    editor?: ReturnType<typeof useFilterEditor>
+    at?: string
+  } = {}
   const Probe = () => {
-    editor = useFilterEditor(surface)
+    const location = useLocation()
+
+    seen.editor = useFilterEditor()
+    seen.at = `${location.pathname}${location.search}`
 
     return null
   }
 
-  renderToStaticMarkup(
-    <MemoryRouter initialEntries={[path]}>
-      <Probe />
-    </MemoryRouter>,
+  root = createRoot(document.createElement('div'))
+  act(() =>
+    root!.render(
+      <MemoryRouter initialEntries={[path]}>
+        <Probe />
+      </MemoryRouter>,
+    ),
   )
 
-  return editor!
+  return seen as Required<typeof seen>
 }
 
 describe('useFilterEditor', () => {
   it('reads a place page as its own scope, without the URL naming it', () => {
-    expect(editorAt('/gb/filters', 'drawer').filters.region).toBe('gb')
-    expect(editorAt('/gb', 'buttons').filters.region).toBe('gb')
-    expect(editorAt('/search?region=fr', 'buttons').filters.region).toBe('fr')
+    expect(editorAt('/gb/filters').editor.filters.region).toBe('gb')
+    expect(editorAt('/gb').editor.filters.region).toBe('gb')
+    expect(editorAt('/gb').editor.answers.region).toBeNull()
+  })
+
+  it('narrows the page it is on, never repeating its place in the URL', () => {
+    const seen = editorAt('/gb/london')
+
+    act(() => seen.editor.write({ ...seen.editor.filters, timeOfDay: ['evening'] }))
+    expect(seen.at).toBe('/gb/london?time=evening')
+
+    const world = editorAt('/')
+
+    act(() => world.editor.write({ ...DEFAULT_FILTERS, daysOfWeek: [2] }))
+    expect(world.at).toBe('/?days=2')
+  })
+
+  it('clears the answers and keeps the place', () => {
+    const seen = editorAt('/gb/london?time=evening')
+
+    expect(seen.editor.filters.region).toBe('london')
+    act(() => seen.editor.clear())
+    expect(seen.at).toBe('/gb/london')
+
+    const calendar = editorAt('/calendar?region=gb&time=evening')
+
+    act(() => calendar.editor.clear())
+    expect(calendar.at).toBe('/calendar?region=gb')
   })
 })

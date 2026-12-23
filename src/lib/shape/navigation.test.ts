@@ -6,11 +6,9 @@ import {
   cameFrom,
   atlasPushState,
   backStep,
-  clearsBackToPlace,
   climbDestination,
   loneClassExit,
   pageRegion,
-  regionIsAnswer,
   passablePlaces,
   sameRoute,
 } from './navigation'
@@ -184,15 +182,18 @@ describe('backStep — closing the filters', () => {
     ).toEqual({ to: '/search?q=Prague&days=2', how: 'history' })
   })
 
-  it('opens the results scoped to the region it was opened over, replacing its own entry', () => {
+  it('steps back onto the place page it was opened over, narrowed by the answers', () => {
     expect(
       backStep({ pathname: '/gb/filters', search: '?days=2', state: { depth: 1, from: '/gb' } }),
-    ).toEqual({ to: '/search?days=2&region=gb', how: 'replace' })
+    ).toEqual({ to: '/gb?days=2', how: 'history' })
+    expect(
+      backStep({ pathname: '/filters', search: '?days=2', state: { depth: 1, from: '/' } }),
+    ).toEqual({ to: '/?days=2', how: 'history' })
   })
 
-  it('keeps a fresh link on the widget: the results replace it, never a step back', () => {
+  it('keeps a fresh link on the widget: the page replaces it, never a step back', () => {
     expect(backStep({ pathname: '/gb/filters', search: '?days=2' })).toEqual({
-      to: '/search?days=2&region=gb',
+      to: '/gb?days=2',
       how: 'replace',
     })
     expect(backStep({ pathname: '/calendar/filters', search: '?days=2' })).toEqual({
@@ -315,52 +316,6 @@ describe('pageRegion', () => {
     expect(pageRegion('/search/filters')).toBeNull()
     expect(pageRegion('/calendar/filters')).toBeNull()
     expect(pageRegion('/gb/london/507/filters')).toBeNull()
-  })
-})
-
-describe('regionIsAnswer', () => {
-  it('is the search results’ answer, and the filters’ over them', () => {
-    expect(regionIsAnswer('/search')).toBe(true)
-    expect(regionIsAnswer('/search/filters')).toBe(true)
-  })
-
-  it('is the page’s own place on a place page and its calendar', () => {
-    expect(regionIsAnswer('/gb/london')).toBe(false)
-    expect(regionIsAnswer('/gb/london/filters')).toBe(false)
-    expect(regionIsAnswer('/calendar')).toBe(false)
-    expect(regionIsAnswer('/calendar/week/filters')).toBe(false)
-  })
-})
-
-describe('clearsBackToPlace', () => {
-  // The results an answer on /gb opened: one push deep, stamped from the place page.
-  const opened = {
-    pathname: '/search',
-    search: '?days=2&region=gb',
-    state: { depth: 1, from: '/gb' },
-  }
-
-  it('goes back to the place page the results were opened from', () => {
-    expect(clearsBackToPlace(opened, 'gb')).toBe(true)
-  })
-
-  it('only clears on a fresh link, which has no page to go back to', () => {
-    expect(clearsBackToPlace({ ...opened, state: null }, 'gb')).toBe(false)
-  })
-
-  it('only clears once a place was searched since', () => {
-    expect(clearsBackToPlace({ ...opened, search: '?days=2&center=51.5,-0.1' }, 'gb')).toBe(false)
-  })
-
-  it('only clears when the place in scope is no longer the page it came from', () => {
-    expect(clearsBackToPlace(opened, 'fr')).toBe(false)
-    expect(
-      clearsBackToPlace({ ...opened, state: { depth: 1, from: '/search?days=1' } }, 'gb'),
-    ).toBe(false)
-  })
-
-  it('only applies to the results', () => {
-    expect(clearsBackToPlace({ ...opened, pathname: '/calendar' }, 'gb')).toBe(false)
   })
 })
 

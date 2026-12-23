@@ -94,14 +94,13 @@ export function PlaceHeading() {
   const top = stack.at(-1)
   const classId = stack.filter((entry) => entry.kind === 'event').at(-1)
   const calendar = stack.some((entry) => entry.kind === 'calendar')
-  const results = top?.kind === 'search'
-  // The calendar's place rides in its filters, not its path, and so does the results' place when
-  // a place page's filters opened them.
+  // The calendar's place rides in its filters, not its path.
   const filters = useEventFilters()
-  // The first screen's "Online classes" row opens the results narrowed to online, with no place
+  // The first screen's "Online classes" row narrows the world list to online, with no place
   // searched; `<place>/online` is a place's own roll-up, its drawer title giving way to this.
-  const onlineResults = results && isOnlineResults(new URLSearchParams(search))
-  const filterPlace = usePlaceName(calendar || results ? filters.region : null)
+  const onlineResults =
+    (!top || top.kind === 'search') && isOnlineResults(new URLSearchParams(search))
+  const filterPlace = usePlaceName(calendar ? filters.region : null)
   const { data: event } = useQuery({
     ...eventQuery(classId?.kind === 'event' ? classId.id : 0, locale),
     enabled: classId?.kind === 'event',

@@ -6,17 +6,10 @@ import { Navigate, useLocation } from 'react-router'
 
 import { Alert } from '@/components/atoms/Alert'
 import { DrawerBody, DrawerToolbar } from '@/components/atoms/Drawer'
-import {
-  ActiveFilterChips,
-  EventListItem,
-  FallbackPanel,
-  List,
-  ListItem,
-} from '@/components/molecules'
-import { FilterNotice } from '@/components/organisms'
+import { EventListItem, FallbackPanel, List, ListItem } from '@/components/molecules'
 import { regionQuery } from '@/config/api'
 import { documentPreviewActive } from '@/config/live-preview/protocol'
-import { useEventFilters, useFilterSearch } from '@/hooks/use-filters'
+import { useEventFilters } from '@/hooks/use-filters'
 import { Link } from '@/components/atoms/Link'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
@@ -34,6 +27,7 @@ import {
   searchPath,
 } from '@/lib/shape'
 import { validateWebUrl } from '@/lib/url'
+import { MatchingClasses } from '@/views/MatchingClasses'
 import { NavHeader } from '@/views/nav'
 import { pageHeader } from '@/views/nav-names'
 import {
@@ -64,11 +58,10 @@ export function RegionView({ slug }: { slug: string }) {
   // `confirmed` renders nothing here, while the hook still takes the parameter out of the URL.
   const { answer: feedback, dismiss: dismissFeedback } = usePostEventFeedback()
 
-  // A shared link can carry filters (`/gb?days=2`). The map already applies them to its pins, so
-  // the list, the counts and the links one level down must too, or the two disagree.
-  const filters = useEventFilters()
-  const filterSearch = useFilterSearch()
-  const { data: region } = useSuspenseQuery(regionQuery(slug, locale, filters))
+  // Once a filter is answered (`/gb?days=2`), the page lists the classes in it that match, as the
+  // map's pins already do; unanswered, it lists its places and its own classes.
+  const answered = hasActiveFilters(useEventFilters())
+  const { data: region } = useSuspenseQuery(regionQuery(slug, locale))
   const addClass = useAddClassLink({ slug, path: region.path })
 
   // A place with one class opens it: a list of one is an extra tap. Only while this view is the page
@@ -77,7 +70,9 @@ export function RegionView({ slug }: { slug: string }) {
   // that class it climbs on, as Back already said; reached by a step back, it shows its page.
   const top = resolveStack(location.pathname).at(-1)
   // A document preview's route lock would send the page straight back, and the two would loop.
-  const stays = feedback || documentPreviewActive() || top?.kind !== 'region' || top.slug !== slug
+  // A filtered page lists what passed its filters, so its one class is only what passed them.
+  const stays =
+    answered || feedback || documentPreviewActive() || top?.kind !== 'region' || top.slug !== slug
   const lone = stays ? undefined : region.singleEventPath
   const exit = lone ? loneClassExit(location, lone) : undefined
   const redirect =
@@ -156,7 +151,6 @@ export function RegionView({ slug }: { slug: string }) {
           are more than the screen can carry. */}
       {!feedback && <LocationLine near={region} />}
       <DrawerBody fitSheet>
-        <ActiveFilterChips />
         {/* Above the region's own content, which IS the "other classes near them" the
             acknowledgement hands off to, so the banner carries no onward link of its own. It stays
             neutral and unticked: a tick would read as "yes, it's gone", and one report is not a
@@ -192,12 +186,10 @@ export function RegionView({ slug }: { slug: string }) {
             onClose={dismissFeedback}
           />
         )}
-        {isEmpty ? (
-          hasActiveFilters(filters) ? (
-            <FilterNotice kind="no-match" />
-          ) : (
-            <FallbackPanel hasSearchChrome align="start" kind="empty" />
-          )
+        {answered ? (
+          <MatchingClasses near={region.center} place={{ slug, path: region.path }} />
+        ) : isEmpty ? (
+          <FallbackPanel hasSearchChrome align="start" kind="empty" />
         ) : (
           <List>
             {/* On a region with sub-regions, the online roll-up opens in its own drawer
@@ -206,7 +198,7 @@ export function RegionView({ slug }: { slug: string }) {
             {showOnlineCard && (
               <ListItem
                 count={region.onlineEvents.length}
-                href={`${childRoute(region.path, 'online')}${filterSearch}`}
+                href={childRoute(region.path, 'online')}
                 label={t('countries.online_title')}
               />
             )}
@@ -219,7 +211,7 @@ export function RegionView({ slug }: { slug: string }) {
                 key={`region-${child.id}`}
                 count={child.eventCount}
                 description={child.subtitle ?? undefined}
-                href={`${child.singleEventPath ?? child.path}${filterSearch}`}
+                href={child.singleEventPath ?? child.path}
                 label={child.name}
               />
             ))}
@@ -234,12 +226,15 @@ export function RegionView({ slug }: { slug: string }) {
               ))}
           </List>
         )}
-        {/* A place opens the flow over itself, so its address search starts near it (#147). */}
-        <div data-sy-add-class>
-          <List>
-            <ListItem {...addClass} action icon={<Plus aria-hidden size={18} />} />
-          </List>
-        </div>
+        {/* A place opens the flow over itself, so its address search starts near it (#147). The
+            matching classes carry their own row. */}
+        {!answered && (
+          <div data-sy-add-class>
+            <List>
+              <ListItem {...addClass} action icon={<Plus aria-hidden size={18} />} />
+            </List>
+          </div>
+        )}
       </DrawerBody>
     </>
   )

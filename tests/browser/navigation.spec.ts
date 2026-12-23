@@ -153,7 +153,7 @@ test('an old #! link opens the place it names, in today’s URL', async ({ page 
 })
 
 // Inline, the first screen is the list of every class rather than a world map, and its "Online
-// classes" row opens a search that is named for what it holds, not for a place.
+// classes" row narrows that list to online, named for what it holds rather than for a place.
 test('the online classes are headed by their own name, and Back names where it lands', async ({
   page,
 }) => {
@@ -163,21 +163,19 @@ test('the online classes are headed by their own name, and Back names where it l
   const online = atlas.getByRole('heading', { name: en.countries.online_page_title, exact: true })
 
   await atlas.getByRole('link', { name: new RegExp(`^${en.countries.online_title}`) }).click()
-  await expect.poll(() => atlasRoute(page)).toBe('/search?format=online')
+  await expect.poll(() => atlasRoute(page)).toBe('/?format=online')
   await expect(online).toBeVisible()
 
   await atlas
     .getByRole('link', { name: new RegExp(en.common.format.online) })
     .first()
     .click()
-  await expect.poll(() => atlasRoute(page)).not.toContain('/search')
+  await expect.poll(() => atlasRoute(page)).not.toContain('format=online')
 
   await backTo(atlas, en.countries.online_title).click()
   await expect(online).toBeVisible()
 
-  await atlas
-    .getByRole('button', { name: en.common.chrome.back_to_all_classes, exact: true })
-    .click()
+  await atlas.getByRole('button', { name: en.filters.chrome.clear, exact: true }).first().click()
   await expect.poll(() => atlasRoute(page)).toBeNull()
   await expect(atlas.getByRole('link', { name: COUNTRY.link })).toBeVisible()
 })

@@ -9,7 +9,13 @@ import { regionQuery } from '@/config/api'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
-import { childRoute, filteredCalendarPath, hasActiveFilters } from '@/lib/shape'
+import {
+  childRoute,
+  filteredCalendarPath,
+  hasActiveFilters,
+  matchesFilters,
+  todayISO,
+} from '@/lib/shape'
 import { NavHeader } from '@/views/nav'
 import { pageHeader } from '@/views/nav-names'
 import { CalendarButton, EmptyEventList, useFrameOnTop, useFrameableRegion } from '@/views/shared'
@@ -26,7 +32,7 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
   const { frameRegion } = useMapController()
 
   const filters = useEventFilters()
-  const { data: region } = useSuspenseQuery(regionQuery(regionSlug, locale, filters))
+  const { data: region } = useSuspenseQuery(regionQuery(regionSlug, locale))
   // Not `region` itself: a region whose only classes are online has no bounds, so framing it
   // moves nothing — exactly the region this drawer lists. The camera climbs to the nearest
   // ancestor it can frame; the list still renders `region`.
@@ -56,11 +62,15 @@ export function OnlineView({ regionSlug, path }: { regionSlug: string; path: str
   })
 
   // Stable card identities. A fresh spread per render would defeat the per-card
-  // useEventDisplay memo, because each card would re-run the resolver every render.
-  const events = useMemo(
-    () => region.onlineEvents.map((event) => ({ ...event, path: childRoute(path, event.id) })),
-    [region.onlineEvents, path],
-  )
+  // useEventDisplay memo, because each card would re-run the resolver every render. Every class
+  // here is already under the region, so the answers are the only cut.
+  const events = useMemo(() => {
+    const today = todayISO()
+
+    return region.onlineEvents
+      .filter((event) => matchesFilters(event, filters, today))
+      .map((event) => ({ ...event, path: childRoute(path, event.id) }))
+  }, [region.onlineEvents, filters, path])
 
   return (
     <>
