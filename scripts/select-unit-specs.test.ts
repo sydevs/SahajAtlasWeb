@@ -294,10 +294,11 @@ describe('this repository', () => {
       .map((source) => ({ source, count: selectFrom(source, lane).length }))
       .reduce((a, b) => (b.count > a.count ? b : a))
 
-    // 30, on `src/hooks/use-locale.ts` (#289). ⚠ A spec reading one repo file does not grow this:
+    // 31, on `src/hooks/use-locale.ts` (#289; the language menu's spec took the 31st, timed at 4.9s
+    // on 11 cores). ⚠ A spec reading one repo file does not grow this:
     // it names `src/test-support/repo-source.ts`, whose selection is disjoint, so an adopter moves
     // the reader's width and leaves this where it is (#624). ⚠ Width is not time — which of the
     // pair is slower has flipped across machines (`docs/testing.md`) — so time the hook and ratchet.
-    expect(worst.count, `widest selection: ${worst.source}`).toBeLessThanOrEqual(30)
+    expect(worst.count, `widest selection: ${worst.source}`).toBeLessThanOrEqual(31)
   })
 })

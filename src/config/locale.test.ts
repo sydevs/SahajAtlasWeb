@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import { preferredLocale } from './i18n-options'
-import { applyLocale, bootLocale } from './locale'
+import { applyLocale, bootLocale, requestedLocale } from './locale'
 
 // The single writer's job is a SEQUENCE — fetch, write the resource, switch — so this suite drives
 // two of them overlapping. Everything at the boundary is mocked: i18next (whose real instance boots
@@ -151,12 +151,41 @@ describe('applyLocale', () => {
 // returning one of its inputs fails rather than passing by coincidence.
 
 describe('bootLocale', () => {
-  it("takes `?locale=` verbatim, over the script's locale= and the browser", () => {
-    // Written by the widget itself out of the offered set, so it already names a published
-    // locale — and `preferredLocale` prefers an exact match to a base tag.
+  it('takes `?locale=` verbatim, over the browser', () => {
+    // Written out of the offered set, so it already names a published locale — and
+    // `preferredLocale` prefers an exact match to a base tag.
     detected.language = 'ru'
 
-    expect(bootLocale('?locale=pt-BR', 'de')).toBe('pt-BR')
+    expect(bootLocale('?locale=pt-BR')).toBe('pt-BR')
+  })
+
+  it("takes `?locale=` verbatim only where the script's list names it", () => {
+    detected.language = 'ru'
+
+    expect(bootLocale('?locale=pt-BR', 'de,pt-BR')).toBe('pt-BR')
+    // A host that lists its languages has ruled the others out.
+    expect(bootLocale('?locale=pt-BR', 'de')).toBe('de')
+  })
+
+  it("opens a list in the host page's <html lang> where it is listed, else the first", () => {
+    detected.language = 'ru'
+    // A host page's `<html lang>`, which `hostHtmlLangDetector` reads (this lane has no DOM).
+    vi.stubGlobal('document', {
+      documentElement: { classList: { contains: () => false }, getAttribute: () => 'fr-FR' },
+    })
+
+    try {
+      expect(bootLocale('', 'en,fr')).toBe('fr')
+      expect(bootLocale('', 'de,en')).toBe('de')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('reads a framed list off the page, where the frame URL is both', () => {
+    detected.language = 'ru'
+
+    expect(bootLocale('?locale=en,fr', 'en,fr')).toBe('en')
   })
 
   it("falls through an empty `?locale=` to the script's locale=", () => {
@@ -189,5 +218,43 @@ describe('bootLocale', () => {
 
     // A browser reporting a regional tag, which `preferredLocale` narrows to its base.
     expect(bootLocale('')).toBe(preferredLocale(detected.language, offered))
+  })
+})
+
+describe('requestedLocale', () => {
+  const ask = (over: Partial<Parameters<typeof requestedLocale>[0]>) =>
+    requestedLocale({
+      hostLocale: undefined,
+      search: '',
+      offered: ['en', 'fr', 'de'],
+      picked: null,
+      htmlLang: undefined,
+      detected: 'ru',
+      ...over,
+    })
+
+  it('keeps the chain without a host locale: a published ?locale=, then detection', () => {
+    expect(ask({ search: '?locale=de' })).toBe('de')
+    expect(ask({ search: '?locale=zz' })).toBe('ru')
+  })
+
+  it("opens a list in the page's <html lang> where listed, else the first listed", () => {
+    expect(ask({ hostLocale: 'en,fr', htmlLang: 'fr' })).toBe('fr')
+    expect(ask({ hostLocale: 'de,en', htmlLang: 'nl' })).toBe('de')
+  })
+
+  it('lets a page ?locale= win only where the list names it, a single locale included', () => {
+    expect(ask({ hostLocale: 'en,fr', search: '?locale=fr', htmlLang: 'en' })).toBe('fr')
+    expect(ask({ hostLocale: 'fr', search: '?locale=de' })).toBe('fr')
+  })
+
+  it("puts a visitor's pick first, but only a listed one", () => {
+    expect(ask({ hostLocale: 'en,fr', htmlLang: 'en', picked: 'fr' })).toBe('fr')
+    expect(ask({ hostLocale: 'en,fr', htmlLang: 'en', picked: 'de' })).toBe('en')
+  })
+
+  it('skips a listed language nobody published, and asks for the first before the set lands', () => {
+    expect(ask({ hostLocale: 'nl,de', htmlLang: 'nl' })).toBe('de')
+    expect(ask({ hostLocale: 'fr,de', offered: ['en'] })).toBe('fr')
   })
 })

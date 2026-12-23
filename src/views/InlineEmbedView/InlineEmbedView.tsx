@@ -53,6 +53,7 @@ import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/Inl
 import { headingPlace } from '@/views/InlineEmbedView/heading-place'
 import { hasSearchChrome, isOnlineList, onlineTitle } from '@/views/nav-names'
 import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
+import { LanguageMenu } from '@/components/organisms/LanguageMenu'
 import {
   InlineAboveProvider,
   InlineAsideProvider,
@@ -531,6 +532,7 @@ export function InlineColumns({
                       row would fit: a phone's toolbar stays one tap target, whatever the answers
                       make the row. */}
                   <FilterMenus fit collapse={!sideBySide} />
+                  <LanguageMenu />
                 </div>
               </div>
             )}
@@ -553,7 +555,10 @@ export function InlineColumns({
             >
               {map?.(
                 panelShown && folded && (
-                  <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
+                  <div className="flex items-center gap-2">
+                    <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
+                    <LanguageMenu variant="floating" />
+                  </div>
                 ),
               )}
               {map && panelShown && !folded && (

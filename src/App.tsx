@@ -1,7 +1,7 @@
 import type { PaletteRoles } from '@/config/theme/palette'
 import type { RoutingMode } from '@/loader/config'
 
-import { type ReactNode, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { type ReactNode, Suspense, lazy, useEffect, useLayoutEffect, useMemo } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { useQuery } from '@tanstack/react-query'
 import { ErrorBoundary } from 'react-error-boundary'
@@ -13,7 +13,7 @@ import { BrandTheme } from './config/theme/BrandTheme'
 import { THEME_COLOR } from './config/theme/theme-color'
 import { useTheme } from './hooks/use-theme'
 
-import { homeRegionOf, homeRouteFor, pageLocaleOverride } from '@/lib/shape'
+import { homeRegionOf, homeRouteFor } from '@/lib/shape'
 import { atlasError, reportInternalError } from '@/lib/report'
 import { clearReadiness } from '@/lib/readiness'
 import { announceEmbed } from '@/lib/embed-announce'
@@ -43,8 +43,10 @@ import '@/styles/globals.css'
 import '@/styles/fonts'
 import '@/config/i18n'
 import i18n from '@/config/i18n'
-import { applyLocale, bootLocale } from '@/config/locale'
+import { applyLocale, bootLocale, requestedLocale } from '@/config/locale'
 import { useAvailableLocales } from '@/hooks/use-available-locales'
+import { hostHtmlLangDetector } from '@/config/i18n-options'
+import { useLocalePick } from '@/config/store'
 
 // The boundary that keeps `react-map-gl` (and therefore mapbox-gl) out of the eager graph:
 // every interface form is a lazy chunk. Live preview is lazy for its own reason: it is
@@ -105,7 +107,6 @@ export function RootBoundary({ children }: { children: ReactNode }) {
 
 type AppProps = {
   apiKey: string | undefined | null
-  defaultLocale?: string | null
   // Per-embed brand palette. Theming itself is app-wide (standalone also paints
   // the client's colors onto <html>).
   brand?: PaletteRoles
@@ -135,7 +136,6 @@ type AppProps = {
 
 export default function App({
   apiKey,
-  defaultLocale,
   brand,
   standalone = false,
   hasMap = true,
@@ -151,8 +151,8 @@ export default function App({
   // is not serialized behind clients/me. Fire-and-forget and idempotent; AppShell still performs the
   // real reads. It stays out of the lazy interface chunk because the PARALLELISM is the point.
   useEffect(() => {
-    if (apiKey) api.warmCaches(bootLocale(window.location.search, defaultLocale))
-  }, [apiKey, defaultLocale])
+    if (apiKey) api.warmCaches(bootLocale(window.location.search, embed.config.locale))
+  }, [apiKey])
 
   // The language and the copy are warmed beside `clients/me`, or the widget paints in English and
   // then switches in front of the viewer. PR #168 measured it: warmed in parallel, the config
@@ -163,11 +163,11 @@ export default function App({
 
     api.warmConfig()
     // ⚠ **`bootLocale`, not `i18n.language`.** The detected tag is not what `AppShell` will ask
-    // for: the script's `locale=fr` reaches it as `defaultLocale`, which no detector reads, and a
+    // for: the script's `locale=fr` reaches it as `embed.config.locale`, which no detector reads, and a
     // browser's `en-US` narrows to `en` in `preferredLocale`. Warming the raw tag fills a key
     // nothing reads — the flip this effect exists to prevent, paid for.
-    api.warmTranslations(bootLocale(window.location.search, defaultLocale))
-  }, [apiKey, defaultLocale])
+    api.warmTranslations(bootLocale(window.location.search, embed.config.locale))
+  }, [apiKey])
 
   return (
     <RootBoundary>
@@ -185,7 +185,6 @@ export default function App({
             >
               <AppShell
                 apiKey={apiKey}
-                defaultLocale={defaultLocale}
                 hasMap={hasMap}
                 inline={inline}
                 linkable={linkable}
@@ -219,7 +218,6 @@ export default function App({
 
 type AppShellProps = {
   apiKey: string | undefined | null
-  defaultLocale?: string | null
   standalone: boolean
   hasMap: boolean
   inline: boolean
@@ -240,7 +238,6 @@ function StandIn({ fillsWindow }: { fillsWindow: boolean }) {
 
 function AppShell({
   apiKey,
-  defaultLocale,
   standalone,
   hasMap,
   inline,
@@ -293,27 +290,29 @@ function AppShell({
   }, [clientLoaded, routing, prefix, locale, standalone, client?.type])
 
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
-  // the page it is embedded in, and `<html lang>` says that per page. The chain is `?locale=`, this
-  // parameter, the host's `<html lang>`, the browser, English — the last three live in
-  // `config/i18n-options.ts`. A ref, read once: the parameter describes the page we booted on.
-  const initialLocale = useRef(defaultLocale)
+  // the page it is embedded in, and `<html lang>` says that per page. `requestedLocale`
+  // (`config/locale.ts`) holds the chain, with and without the host's `locale` list.
   const locales = useAvailableLocales()
+  const picked = useLocalePick((state) => state.picked)
 
   // ⚠ **The one caller of `applyLocale`** (`config/locale.ts`). A language change is a fetch, a
   // resource write and a `changeLanguage`, in that order, and #168 found what happens when two
   // places own that sequence: they disagree within a frame, and whichever effect React ran last
-  // wins. A LAYOUT effect, so the switch is decided before the browser paints.
+  // wins. A LAYOUT effect, so the switch is decided before the browser paints. The picker only
+  // stores its answer (`useLocalePick`); this effect applies it.
   useLayoutEffect(() => {
-    // `?locale=` outranks the script's `locale=`: it is a link naming the language to open in, and
-    // deferring would carry a language the link does not honour. `pageLocaleOverride` insists the
-    // parameter names a PUBLISHED language — a junk `?locale=zz` resolves to English, and letting
-    // that suppress a host's `locale=fr` is worse than either asked for. The URL is the HOST's.
-    const requested =
-      pageLocaleOverride(window.location.search, locales) ?? initialLocale.current ?? i18n.language
+    const requested = requestedLocale({
+      hostLocale: embed.config.locale,
+      search: window.location.search,
+      offered: locales,
+      picked,
+      htmlLang: hostHtmlLangDetector.lookup(),
+      detected: i18n.language,
+    })
 
     void applyLocale(requested, locales)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the set's content: `locales` is rebuilt per render, and each run re-applies the boot locale
-  }, [locales.join(',')])
+  }, [locales.join(','), picked])
 
   // Fathom injects OUR tracker script into the HOST's page. ⚠ There is NO host-side opt-out:
   // `analytics="false"` was one, but the element observes no attributes at all (`Widget.tsx`) and

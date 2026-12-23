@@ -61,6 +61,9 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A `?locale=` on your page's URL no longer outranks the script's `locale` when it names a
+  language you did not list.** A page pinned to `locale=fr` stays French under `?locale=de`;
+  one listing `locale=fr,de` opens in German. Without a script `locale` it still wins as before.
 - **A filter narrows the page you are on, and never takes the place away.** ([#731]) Choosing a
   filter on a place page keeps you there — `/gb/london?time=evening` — and lists the matching
   classes in that place, nearest its centre, under the same heading and Back; Clear brings back its
@@ -954,6 +957,12 @@ no-referrer`.
 
 ### Added
 
+- **`locale` can list several languages, and then the atlas offers a language button.**
+  `locale=en,fr,de` on the script (or the frame's URL) limits the atlas to those languages, in
+  your order. It opens in your page's `<html lang>` where that is listed, else the first one, and
+  a globe button ending the filter row ("FR") lets a visitor switch among those you listed that
+  we publish. The choice lasts the page load: nothing is written to your URL or stored. With one
+  language, or none, nothing changes and no button shows.
 - **`collapse=true` starts a long list short, with "Show more".** ([#730]) Inline, a long list of places
   or classes is cut to half the screen's height where the map sits above it, and 80% where the
   map sits beside it, under a fade and a "Show more" button. So a visitor can scroll past the

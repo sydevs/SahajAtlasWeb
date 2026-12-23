@@ -45,7 +45,7 @@ describe('pageLocaleOverride', () => {
   // This function and `preferredLocale` (`config/i18n-options.ts`) answer the same question — does
   // this tag resolve against the offered set — and cannot share code, because `lib/shape` imports
   // nothing from `config/`. Two copies of one rule drift, and these HAD, on case alone: a miss here
-  // is not "fall back to English" but a handover to `defaultLocale`, so a host's `locale=fr` wins.
+  // is not "fall back to English" but a handover to detection, so the page's own language wins.
   it('matches case-insensitively, as preferredLocale does', () => {
     expect(override('?locale=PT-br')).toBe('pt-BR')
     expect(override('?locale=FR')).toBe('fr')

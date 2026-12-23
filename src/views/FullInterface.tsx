@@ -16,6 +16,7 @@ import { useTurnstileGuard } from '@/hooks/use-turnstile-guard'
 import { LandingViewContext, useTrackLandingView } from '@/hooks/use-landing-view'
 import { DrawerStack } from '@/views'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
+import { LanguageMenu } from '@/components/organisms/LanguageMenu'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useExpansion } from '@/hooks/use-expansion'
 import { useLocale } from '@/hooks/use-locale'
@@ -133,8 +134,9 @@ function TopFilters() {
         hidden && 'invisible',
       )}
     >
-      <div className="pointer-events-auto">
+      <div className="pointer-events-auto flex items-start gap-2">
         <FilterMenus variant="floating" />
+        <LanguageMenu variant="floating" />
       </div>
     </div>,
     map.getContainer(),

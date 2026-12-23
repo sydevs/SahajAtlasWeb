@@ -196,7 +196,7 @@ characters as usual (`home=%2Fgb%2Flondon` and `home=/gb/london` are equivalent)
 | Parameter  | Default                       | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ---------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `key`      | —                             | **Required.** Your published SahajCloud client key. An invalid key shows the widget's configuration-error message in place of the classes, under its heading and beside the map — and the loader logs an error naming the problem.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `locale`   | **your page's `<html lang>`** | Force a UI language, e.g. `fr`. A language we do not offer falls back to English — the set is managed in SahajCloud, not by this parameter. Precedence: **`?locale=` on the page URL** → this parameter → **your page's `<html lang>`** → the browser's language → English. ⚠ A `?locale=` on the page **outranks** this parameter, so a link naming a language opens in it (below).                                                                                                                                                                                                                                                                                                                            |
+| `locale`   | **your page's `<html lang>`** | Ask for a UI language, e.g. `fr`, or **list several**, e.g. `en,fr,de`: the atlas then speaks only those, opens in your page's `<html lang>` where it is listed (else the first listed), and ends its filter row with a language button while two or more of them are ones we publish ([below](#listing-several-languages)). A language we do not offer is skipped, and English is the floor — the set is managed in SahajCloud. Without it: **`?locale=` on the page URL** → **your page's `<html lang>`** → the browser's language → English. With it, a page `?locale=` counts only where it names a listed language.                                                                                        |
 | `theme`    | `auto`                        | `light` or `dark` forces the colour scheme, in any case (`theme=Light` works). `auto`, or anything else, matches your page: the atlas reads the colour painted behind `<sahaj-atlas>` and takes the nearer of its light and dark themes, reading it again when your site restyles an element the atlas sits in. Where there is no one colour to read — an image or a gradient behind it, or a colour written in a form the atlas does not parse (it reads the `rgb()` forms a browser computes almost every colour to, plus `oklch()` and `lab()`) — and in an iframe, it follows the visitor's operating-system setting, live. There is no picker in the atlas, so this is the only override.                  |
 | `map`      | `true`                        | `map=false` renders the atlas as lists and event pages with **no atlas map at all**. No map, no map token, and none of the Mapbox storage below — until a visitor opens the add-a-class or correction panel, which is the one exception and only on their own action: its address search reaches `api.mapbox.com`, and a picked address is shown on a small map carrying the pin they place on the venue. So a `map=false` host that wants visitors to add or correct a class needs the map's own directives too (`img-src data:` and `api.mapbox.com`, `worker-src blob:`, `connect-src api.mapbox.com` and `events.mapbox.com`). One column, with no atlas map to expand (see [Sizing](#sizing-the-element)). |
 | `routing`  | `query`                       | Where the widget's route lives. `path` also needs `base`, and your server to serve one page for everything under it ([below](#routingpath--clean-paths-and-what-your-server-has-to-do)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -291,12 +291,30 @@ box, the report form and the add-a-class notes. Each carries Grammarly's opt-out
 because its overlays, which the widget cannot style, broke a text box's layout as a visitor typed.
 Single-line fields are untouched. A visitor who uses Grammarly gets no suggestions in those boxes.
 
+#### Listing several languages
+
+**`locale=en,fr,de` hands the visitor a choice.** The atlas opens in the first of these that
+applies: a `?locale=` on your page's URL naming a listed language, your page's `<html lang>` if it
+is listed, the first listed. A button with a globe and the language's code ("FR") then ends the
+filter row — after the filter buttons on a computer, at the row's end beside Filters on a phone,
+in the filter panel's header under `filters=panel`, and as a globe icon in the open map's headers
+on a phone. Its menu names each language in itself ("Deutsch").
+
+- **Only languages we publish are offered**, in your order. A listed one we do not publish yet is
+  skipped; the button shows only while two or more are left.
+- **A visitor's pick lasts the page load.** Nothing is written to your URL or stored, so a reload or
+  a shared link opens in the language your page would anyway.
+- **Search engines see the language the page opens in**, as before. The report and the readiness
+  marker below carry that language, never a visitor's pick.
+- **One language is a list of one**: `locale=fr` behaves as it always has, with no button.
+
 #### `?locale=` on your page's URL
 
-**There is no language picker in the atlas.** The visitor's say is their browser's language, below
-your page's. A link can still name one: **`?locale=<code>`** on your page's address opens the
-atlas in that language, ahead of the script-URL `locale` — so a page pinned to `locale=fr` can
-still be linked to in Dutch, and the SEO endpoint's `hreflang` alternates use it. The widget reads
+**A visitor's say is their browser's language, below your page's** — or the language button, where
+your `locale` lists several. A link can still name one: **`?locale=<code>`** on your page's
+address opens the atlas in that language, ahead of your `<html lang>`. Where the script carries a
+`locale`, it counts only if it names a listed language, so a page pinned to `locale=fr` stays
+French under `?locale=de`, and one listing `locale=fr,de` opens in German. The widget reads
 this parameter and never writes it; `atlas` is the only parameter it writes to your URL. (It also
 _reads and removes_ `feedback` — see [below](#feedback-on-a-page-the-atlas-links-to).) Nothing is
 stored on your origin for language (see [Privacy](#privacy-storage-and-third-party-requests)).
@@ -689,8 +707,9 @@ Five things about that snippet are load-bearing:
   _not_ stop the widget writing its own URL, contrary to what this guide used to say — measured
   in Chrome 151.)
 - **`map=false` is usually what you want in a frame**, unless the frame is large. `theme` and
-  `locale` work on the frame's URL as on the script's. A frame cannot read your page's
-  `<html lang>`, so pass `locale` there if your page's language should win over the browser's.
+  `locale` work on the frame's URL as on the script's, a list included. A frame cannot read your
+  page's `<html lang>`, so pass `locale` there if your page's language should win over the
+  browser's; a framed list opens in its first language.
 - **Give it a real height.** A frame cannot grow to fit what the widget shows, so the widget opens
   inline inside it and scrolls within the frame.
 

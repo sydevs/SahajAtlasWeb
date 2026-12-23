@@ -109,8 +109,9 @@ export const controlSurface = tv({
       variant: 'flat',
       class: 'bg-gray-3 text-gray-12 hover:bg-gray-4 active:bg-gray-5',
     },
-    // bordered (outline): the border matches the icon and text colour, at its
-    // ramp's readable step. It is not a lighter divider tint.
+    // bordered (outline): a colour's border matches its icon and text, at the ramp's readable
+    // step. Neutral takes the light border step instead: a row of neutral outlines (the filter
+    // toolbar) read as heavy at step 12, beside text that keeps it.
     {
       color: 'primary',
       variant: 'bordered',
@@ -126,7 +127,7 @@ export const controlSurface = tv({
       variant: 'bordered',
       class: 'border-contrast-11 text-contrast-11 hover:bg-contrast-3',
     },
-    { color: 'neutral', variant: 'bordered', class: 'border-gray-12 text-gray-12 hover:bg-gray-3' },
+    { color: 'neutral', variant: 'bordered', class: 'border-gray-6 text-gray-12 hover:bg-gray-3' },
     // floating: the app's surface, with the ramp's border step (7) rather than its text step,
     // since the surface and the shadow already set these apart; neutral takes the divider every
     // other app border uses. `primary` is filled instead, in the solid row above.
@@ -198,6 +199,12 @@ const button = tv({
 })
 
 type ButtonOwnProps = VariantProps<typeof button> & {
+  /**
+   * A toolbar control holding an answer, such as a filter with one chosen: filled in primary. A
+   * `bordered` control fills `solid`; the others keep their variant, taking `primary`'s row. It
+   * says nothing to assistive technology — a toggle still sets `aria-pressed` itself.
+   */
+  selected?: boolean
   isLoading?: boolean
   children?: ReactNode
   className?: string
@@ -213,6 +220,18 @@ export type ButtonProps =
   | (ButtonOwnProps & Omit<ComponentProps<'button'>, 'color'>)
   | (ButtonOwnProps & { href: string } & Omit<ComponentProps<'a'>, 'color' | 'disabled'>)
 
+/** Where a row of toolbar controls sits: in a view's toolbar, or floating over the map. */
+export type ToolbarVariant = 'inline' | 'floating'
+
+/**
+ * A toolbar control's look on each surface: lifted off the map, or smaller and unlifted beside a
+ * toolbar's own controls. The filter row and the language menu share it.
+ */
+export const toolbarButton = (surface: ToolbarVariant) =>
+  surface === 'floating'
+    ? ({ variant: 'floating', size: 'md' } as const)
+    : ({ variant: 'bordered', size: 'sm' } as const)
+
 const SPINNER_SIZE = { sm: 'sm', md: 'sm', lg: 'md' } as const
 
 // Button takes a ref so Radix `asChild` slots (Dialog.Trigger / Dialog.Close) and floating-ui
@@ -225,12 +244,20 @@ export function Button({
   size,
   radius,
   isIconOnly,
+  selected = false,
   isLoading = false,
   children,
   className,
   ...props
 }: ButtonProps) {
-  const classes = button({ color, variant, size, radius, isIconOnly, className })
+  const classes = button({
+    color: selected ? 'primary' : color,
+    variant: selected && variant === 'bordered' ? 'solid' : variant,
+    size,
+    radius,
+    isIconOnly,
+    className,
+  })
   const content = (
     <>
       {isLoading && <Spinner decorative color="current" size={SPINNER_SIZE[size ?? 'md']} />}

@@ -7,7 +7,8 @@
   "common": {
     "loading": "Բեռնվում է…",
     "finding_classes": "Դասերի որոնում…",
-    "expanded_map": "Քարտեզ"
+    "expanded_map": "Քարտեզ",
+    "display_language": "Ցուցադրման լեզու"
   },
   "event": {
     "view_photo": "Դիտել լուսանկարը",

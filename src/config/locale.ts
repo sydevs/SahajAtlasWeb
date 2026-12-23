@@ -1,11 +1,18 @@
 import type { TranslationTree } from '@/types'
 
 import i18n from './i18n'
-import { preferredLocale } from './i18n-options'
+import {
+  hostHtmlLangDetector,
+  listedChoice,
+  listedLocales,
+  localeList,
+  matchLocale,
+  preferredLocale,
+} from './i18n-options'
 import { translationsQuery } from './api/fetch'
 import { queryClient } from './query-client'
 
-import { LOCALE_PARAM } from '@/lib/shape/locale-param'
+import { LOCALE_PARAM, pageLocaleOverride } from '@/lib/shape/locale-param'
 import { reportInternalError } from '@/lib/report'
 
 /**
@@ -15,16 +22,48 @@ import { reportInternalError } from '@/lib/report'
  * detected tag, while `AppShell` resolves it through `preferredLocale`.
  *
  * ⚠ **`availableLocales` has not arrived yet** — it is the other half of the same warm-up — so this
- * cannot run `preferredLocale`'s narrowing, which takes the offered set. `?locale=` is warmed
- * VERBATIM, since a link carrying it is built from the offered set and step 1 takes an exact match;
- * everything else is base-tagged, resolving through step 2 (`de-DE` → `de`).
+ * cannot run `preferredLocale`'s narrowing, which takes the offered set. A host's `locale` list is
+ * resolved by `listedChoice` against the list itself, as `AppShell` resolves it against the
+ * published part of it. A `?locale=` the choice lands on is warmed VERBATIM, since a link carrying
+ * it is built from the offered set and step 1 takes an exact match; everything else is base-tagged,
+ * resolving through step 2 (`de-DE` → `de`).
  */
-export function bootLocale(search: string, defaultLocale?: string | null): string {
+export function bootLocale(search: string, hostLocale?: string | null): string {
+  const list = localeList(hostLocale)
   const fromPage = new URLSearchParams(search).get(LOCALE_PARAM)?.trim()
 
-  if (fromPage) return fromPage
+  const choice = list.length
+    ? (listedChoice(list, fromPage, hostHtmlLangDetector.lookup()) ?? list[0])
+    : fromPage || i18n.language
 
-  return (defaultLocale?.trim() || i18n.language).split('-')[0]
+  return choice.toLowerCase() === fromPage?.toLowerCase() ? choice : choice.split('-')[0]
+}
+
+/**
+ * What `AppShell` asks `applyLocale` for. Without a host `locale`, a page `?locale=` naming a
+ * PUBLISHED language wins (`pageLocaleOverride`: a junk `?locale=zz` must not suppress the page's
+ * own language), then detection. With one, which may list several, only listed languages the
+ * operator published count: a visitor's pick, then `listedChoice`. Before `sy-atlas-config` lands
+ * nothing is published but English, so the first listed is asked for and `preferredLocale` narrows.
+ */
+export function requestedLocale(args: {
+  hostLocale: string | null | undefined
+  search: string
+  offered: string[]
+  picked: string | null
+  htmlLang: string | null | undefined
+  detected: string
+}): string {
+  const list = localeList(args.hostLocale)
+
+  if (!list.length) return pageLocaleOverride(args.search, args.offered) ?? args.detected
+
+  const listed = listedLocales(list, args.offered)
+  const fromPage = new URLSearchParams(args.search).get(LOCALE_PARAM)
+
+  return (
+    matchLocale(args.picked, listed) ?? listedChoice(listed, fromPage, args.htmlLang) ?? list[0]
+  )
 }
 
 /**

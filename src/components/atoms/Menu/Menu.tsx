@@ -1,5 +1,6 @@
 import { type ReactNode, createContext, useContext } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import { Check } from 'lucide-react'
 
 import { type VariantProps, tv } from '@/styles/tv'
 import { frameCollision, overlayContainer } from '@/lib/overlay'
@@ -117,6 +118,25 @@ function MenuItem({ className, ...props }: DropdownMenu.DropdownMenuItemProps) {
   return <DropdownMenu.Item className={row({ className })} {...props} />
 }
 
+/**
+ * One choice of several, as a radio row: its check is drawn at the start, and Radix names it
+ * `menuitemradio` with `aria-checked`, so a screen reader hears which one is on.
+ */
+function MenuRadioItem({ className, children, ...props }: DropdownMenu.DropdownMenuRadioItemProps) {
+  const { row } = useMenuChrome()
+
+  return (
+    <DropdownMenu.RadioItem className={row({ className })} {...props}>
+      <span aria-hidden className="flex w-4 shrink-0 justify-center">
+        <DropdownMenu.ItemIndicator>
+          <Check size={16} />
+        </DropdownMenu.ItemIndicator>
+      </span>
+      {children}
+    </DropdownMenu.RadioItem>
+  )
+}
+
 function MenuLabel({ className, ...props }: DropdownMenu.DropdownMenuLabelProps) {
   const { label } = useMenuChrome()
 
@@ -133,5 +153,7 @@ export const Menu = Object.assign(MenuRoot, {
   Trigger: MenuTrigger,
   Content: MenuContent,
   Item: MenuItem,
+  RadioGroup: DropdownMenu.RadioGroup,
+  RadioItem: MenuRadioItem,
   Label: MenuLabel,
 })

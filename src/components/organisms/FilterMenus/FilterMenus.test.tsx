@@ -38,6 +38,8 @@ vi.mock('@/hooks/use-locale', () => ({
     countryName: (code: string) => (code === 'GB' ? 'United Kingdom' : undefined),
   }),
 }))
+// No host language list, so no language button: its own spec covers it (`LanguageMenu.test.tsx`).
+vi.mock('@/hooks/use-available-locales', () => ({ useAvailableLocales: () => ['en'] }))
 vi.mock('@/hooks/use-filter-counts', () => ({
   useFilterCounts: () => undefined,
   useFilterScope: () => state.scope,

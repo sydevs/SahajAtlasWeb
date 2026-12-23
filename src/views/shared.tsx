@@ -10,6 +10,7 @@ import { useQueries, useQuery, useQueryClient, useSuspenseQuery } from '@tanstac
 import { CalendarDays, ChevronRight, Funnel, LocateFixed, MapPin } from 'lucide-react'
 import clsx from 'clsx'
 
+import { LanguageMenu } from '@/components/organisms/LanguageMenu'
 import { Button } from '@/components/atoms/Button'
 import { useDrawerMode } from '@/components/atoms/Drawer'
 import { Alert } from '@/components/atoms/Alert'
@@ -240,30 +241,42 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
 
   if (iconOnly) {
     return (
-      <Button
-        {...HEADER_CONTROL}
-        aria-label={label}
-        className={clsx('relative', HEADER_EDGE)}
-        onClick={open}
-      >
-        <Funnel size={20} />
-        {count > 0 && (
-          <span
-            aria-hidden
-            className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-9 px-1 text-xs leading-none font-semibold text-primary-foreground"
-          >
-            {count}
-          </span>
-        )}
-      </Button>
+      <>
+        <Button
+          {...HEADER_CONTROL}
+          aria-label={label}
+          className={clsx('relative', HEADER_EDGE)}
+          onClick={open}
+        >
+          <Funnel size={20} />
+          {count > 0 && (
+            <span
+              aria-hidden
+              className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-9 px-1 text-xs leading-none font-semibold text-primary-foreground"
+            >
+              {count}
+            </span>
+          )}
+        </Button>
+        <LanguageMenu
+          headerProps={{ ...HEADER_CONTROL, className: HEADER_EDGE }}
+          variant="header"
+        />
+      </>
     )
   }
 
   return (
-    <Button size="sm" variant="ghost" onClick={open}>
-      <Funnel size={18} />
-      <span className="literal-count">{label}</span>
-    </Button>
+    <>
+      <Button size="sm" variant="ghost" onClick={open}>
+        <Funnel size={18} />
+        <span className="literal-count">{label}</span>
+      </Button>
+      <LanguageMenu
+        headerProps={{ size: 'sm', variant: 'ghost', isIconOnly: true }}
+        variant="header"
+      />
+    </>
   )
 }
 

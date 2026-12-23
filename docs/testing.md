@@ -915,23 +915,23 @@ runs in the lean gate (`.claude/skills/pr-prep/check.sh`) and in CI, so this nar
 loop, not the gate.
 
 **What holds the budget is the selection's width, and `scripts/select-unit-specs.test.ts` pins
-that**: the widest edit in the tree, exhaustively through the real composition, at 30 against a
-ceiling of 30. There is no headroom, so the next spec the widest edit selects trips it, and the
+that**: the widest edit in the tree, exhaustively through the real composition, at 31 against a
+ceiling of 31. There is no headroom, so the next spec the widest edit selects trips it, and the
 answer is to time the hook and ratchet, never to drop a spec. ⚠ **A spec reading a repo file is
 not that spec**, and this file said it was until #624. The widest edit is
 `src/hooks/use-locale.ts`; `src/test-support/repo-source.ts`, which every `readRepoSource`
 adopter names, sits at 27 and its selection is **disjoint** from the widest edit's, so an adopter
 grows the reader's width and leaves the ceiling untouched.
 ⚠ **The reader's 27 is the figure that rots**, since it grows per adopter and nothing asserts
-it — #677 took it from 26, and the two adopters before that went unrecorded; the pin holds the 30.
+it — #677 took it from 26, and the two adopters before that went unrecorded; the pin holds the 31.
 ⚠ **Two PRs can trip it without either one doing so alone**: #322 and #324 each took a slot and
 the pin went red on the merge rather than on either branch, as #556 and #555 did
 again, and as #318's add-a-class specs did a third time. The other ratchets are #328, #17, #572,
-#615 and #601. ⚠ Width is not time, and which spec is slower has flipped across machines, so
+#615, #601 and the language menu's spec. ⚠ Width is not time, and which spec is slower has flipped across machines, so
 width bounds the slice, never the time, and a jump in either is a re-measure of both. The pin also
 covers each of the three specifier forms, end to end against this tree; the tree-walking set as a
 closed list and its absence from the selection; and `vitest.config.ts`'s own `include`, so a spec
 in a new location fails here rather than quietly going uncovered per edit. ⚠ A walker is found by
 importing `src/test-support/source-tree.ts` or by an enumerating call, so one that reaches the
 tree through some _other_ helper is still invisible to that pin. The times above are unchecked,
-like every other measurement in this file; the 30 is not — the pin asserts it.
+like every other measurement in this file; the 31 is not — the pin asserts it.

@@ -1,7 +1,15 @@
 import { createInstance } from 'i18next'
 import { describe, it, expect, beforeAll } from 'vitest'
 
-import { i18nDetectionOptions, i18nSharedOptions, preferredLocale } from './i18n-options'
+import {
+  i18nDetectionOptions,
+  i18nSharedOptions,
+  listedChoice,
+  listedLocales,
+  localeList,
+  matchLocale,
+  preferredLocale,
+} from './i18n-options'
 
 // `i18n-options` is the side-effect-free config shared by the app's instance, `i18n.ts`, and the Ladle story instance.
 // So its Ruby-style `%{...}` interpolation, shared with SahajCloud, which owns every string, and its `en` fallback can never drift between the two.
@@ -109,5 +117,41 @@ describe('i18nDetectionOptions', () => {
     expect(convert('dev')).toBe('en')
     expect(convert('de')).toBe('de')
     expect(convert('pt-BR')).toBe('pt-BR')
+  })
+})
+
+describe('a host’s locale list', () => {
+  const offered = ['en', 'fr', 'de', 'pt-BR']
+
+  it('reads a comma-separated locale, trimmed, with empty items dropped', () => {
+    expect(localeList(' en, fr ,,de ')).toEqual(['en', 'fr', 'de'])
+    expect(localeList('fr')).toEqual(['fr'])
+    expect(localeList('')).toEqual([])
+    expect(localeList(undefined)).toEqual([])
+  })
+
+  it('keeps the listed languages the operator published, in the host’s order, once each', () => {
+    expect(listedLocales(['de', 'zz', 'EN', 'pt', 'de-AT'], offered)).toEqual(['de', 'en', 'pt-BR'])
+  })
+
+  it('matches as preferredLocale does, without falling back to English', () => {
+    expect(matchLocale('PT', offered)).toBe('pt-BR')
+    expect(matchLocale('fr-CA', offered)).toBe('fr')
+    expect(matchLocale('nl', offered)).toBeUndefined()
+    expect(preferredLocale('nl', offered)).toBe('en')
+  })
+
+  it('opens in the page’s ?locale= if listed, else its <html lang> if listed, else the first', () => {
+    const listed = ['de', 'fr', 'en']
+
+    expect(listedChoice(listed, 'en', 'fr')).toBe('en')
+    expect(listedChoice(listed, 'nl', 'fr-FR')).toBe('fr')
+    expect(listedChoice(listed, 'nl', 'it')).toBe('de')
+    expect(listedChoice(listed, null, undefined)).toBe('de')
+    expect(listedChoice([], 'en', 'en')).toBeUndefined()
+  })
+
+  it('detects a framed list as its first language until the real choice applies', () => {
+    expect(i18nDetectionOptions.convertDetectedLanguage('fr, de')).toBe('fr')
   })
 })
