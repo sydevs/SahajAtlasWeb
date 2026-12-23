@@ -1,10 +1,5 @@
 import { getThemeRoot } from '@/hooks/use-theme'
 
-// Where Radix overlays (Dialog, Select listbox) portal to: inside the theme root, so they inherit
-// its brand CSS vars and light/dark class. Embedded, that is the LAYER, the wrapper's top-layer
-// child (`publishLayer`). Standalone or in Ladle the root is <html>, which cannot take a <div>
-// child, so this falls back to <body> — still inside the html-level theme class and vars.
-
 let layer: HTMLElement | null = null
 
 /**
@@ -97,6 +92,9 @@ export function frameCollision(): { collisionBoundary: HTMLElement | null } {
  *
  * The frame itself has to portal somewhere, and that somewhere cannot be itself — so the
  * one caller that must not see the override reads this instead.
+ *
+ * Standalone and in Ladle the theme root is `<html>`, which takes no `<div>` child, so this falls
+ * back to `<body>` — still inside the html-level theme class and brand vars an overlay inherits.
  */
 export function widgetOverlayContainer(): HTMLElement | undefined {
   // No DOM (node test lane / SSR) → let the overlay fall back to its default.
