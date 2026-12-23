@@ -357,8 +357,10 @@ out its own children: a slot the map's `controls` prop portals into, then the cr
   into the map's container, centred against the map the panel leaves and as wide as that map less
   the corner's column on each side, so they wrap before they reach the corner. They show while
   `useFilterButtonsShown` holds, and hide with the corner.
-- **The whole corner hides on `useMapCorner().hidden`.** Today only the phone sheet's near-full
-  stop sets it, since there the sheet covers all of the corner but a sliver. Anything else that
+- **The whole corner hides on `useMapCorner().hidden`.** The phone sheet's near-full stop sets it,
+  since there the sheet covers all of the corner but a sliver, and so does the full-width
+  calendar, which covers the map whole and carries the language button and "Close map" in its own
+  header (`CloseMapButton`, `views/shared.tsx`). Anything else that
   covers the map, or takes these controls over itself, sets the same switch.
 - **There is no find-me button on the map.** "Find my location" is the place search's own option.
   `Map.tsx` renders Mapbox's `GeolocateControl` with `showButton={false}`, and while the map is

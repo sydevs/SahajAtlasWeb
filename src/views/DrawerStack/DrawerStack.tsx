@@ -327,14 +327,15 @@ export function DrawerStack({
   }, [sheetCover, setSheetCover])
 
   // The sheet's near-full stop covers all but the corner's top edge, which would show as a row of
-  // slivers above it; everywhere else a drawer leaves the corner clear or covers it whole, and the
-  // inline column is no sheet. So any sheet that tall hides the corner, and the filters, a form
-  // over the page, also dim what is left of the map above them.
+  // slivers above it, and the inline column is no sheet. So any sheet that tall hides the corner,
+  // and the filters, a form over the page, also dim what is left of the map above them.
   const dimmed = canCollapse && sheetTall && top?.kind === 'filters'
-  const cornerHidden = canCollapse && sheetTall
+  const sheetCovers = canCollapse && sheetTall
+  // The full-width calendar covers the map whole and carries its controls in its own header.
+  const cornerHidden = sheetCovers || (sheeted && wide)
   // On a list the sheet covers, "Show map" lowers it to its peek. Not on a class, its sign-up,
   // the filters or the add-a-class flow, whose own footers hold the bottom of the screen.
-  const showMap = cornerHidden && !NO_BUTTONS.has(top?.kind ?? '')
+  const showMap = sheetCovers && !NO_BUTTONS.has(top?.kind ?? '')
   const setCornerHidden = useMapCorner((s) => s.setHidden)
 
   // ⚠ Before the focus hand-off below: effects run in order, and the corner shows the moment the

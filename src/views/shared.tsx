@@ -7,11 +7,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useLocation, useNavigationType, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useQueries, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { CalendarDays, ChevronRight, Funnel, LocateFixed, MapPin } from 'lucide-react'
+import { CalendarDays, ChevronRight, Funnel, LocateFixed, MapPin, X } from 'lucide-react'
 import clsx from 'clsx'
 
 import { LanguageMenu } from '@/components/organisms/LanguageMenu'
-import { Button } from '@/components/atoms/Button'
+import { Button, type ToolbarVariant, toolbarButton } from '@/components/atoms/Button'
+import { HoverLabel } from '@/components/atoms/HoverLabel'
 import { useDrawerMode } from '@/components/atoms/Drawer'
 import { Alert } from '@/components/atoms/Alert'
 import { Spinner } from '@/components/atoms/Spinner'
@@ -28,6 +29,7 @@ import { useApproxLocation, useCameraHistory } from '@/config/store'
 import { useWidgetMode } from '@/config/mode'
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useEventFilters } from '@/hooks/use-filters'
+import { useExpansion } from '@/hooks/use-expansion'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useFiltersLabel } from '@/hooks/use-filter-labels'
 import { InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
@@ -215,6 +217,33 @@ export const useRootHeader = (): boolean => {
   const menusShown = useFilterButtonsShown()
 
   return !(inline && menusShown)
+}
+
+/**
+ * "Close map" while the map is open over the host's page: in the map's corner, and in the header
+ * of a view that covers the map whole, the full-width calendar, whose map controls hide under it.
+ */
+export function CloseMapButton({ variant }: { variant: ToolbarVariant }) {
+  const { t } = useLocale()
+  const { expanded, collapse } = useExpansion()
+
+  if (!expanded) return null
+
+  return (
+    <HoverLabel text={t('countries.close_map')}>
+      <Button
+        data-sy-close-map
+        isIconOnly
+        {...toolbarButton(variant)}
+        aria-label={t('countries.close_map')}
+        className="shrink-0"
+        radius="full"
+        onClick={collapse}
+      >
+        <X aria-hidden size={variant === 'floating' ? 20 : 16} />
+      </Button>
+    </HoverLabel>
+  )
 }
 
 // The event-filters trigger that opens the filter drawer by navigating to

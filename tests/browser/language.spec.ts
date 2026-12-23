@@ -8,11 +8,10 @@ import { LANE_API_ORIGIN } from './lane.mjs'
 
 // A host listing several languages on the script's `locale` gets a language button, and the
 // widget opens in the page's `<html lang>` only when the host listed it (`requestedLocale`).
-// Watched failing with the page language read unlisted, the button shown for one language, and the
-// open map's button among its filters.
+// Each scenario was watched failing against the defect its name rules out.
 
 /** The host page in `lang`, its script listing `locales`, with SahajCloud publishing three. */
-const open = async (page: Page, locales: string, lang: string) => {
+const open = async (page: Page, locales: string, lang: string, route?: string) => {
   await page.route(`${LANE_API_ORIGIN}/api/globals/sy-atlas-config*`, (route) =>
     route.fulfill({
       json: { ...(sahajCloud.atlasConfig as object), availableLocales: ['en', 'fr', 'de'] },
@@ -26,7 +25,7 @@ const open = async (page: Page, locales: string, lang: string) => {
 
     await route.fulfill({ response, body })
   })
-  await page.goto(hostPage('full-map.html'))
+  await page.goto(hostPage('full-map.html', route))
 }
 
 /** The language the widget runs in: its scope root's `lang` (`Widget.tsx`). */
@@ -61,6 +60,24 @@ test('the open map carries it in its corner, beside Close map', async ({ page })
   await expect(corner.locator('[data-sy-close-map]')).toBeVisible()
   await expect(languageButton(page)).toHaveCount(1)
   await expect(corner.getByRole('button', { name: /^\S.*: \S+ [A-Z]{2}$/ })).toHaveText(/FR$/)
+})
+
+test('over the full-width calendar its row carries it and Close map, and the corner hides', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await open(page, 'en,fr,de', 'fr', '/calendar')
+  await widget(page).getByRole('button', { name: en.countries.expand_map, exact: true }).click()
+
+  const calendar = widget(page).locator('[data-vaul-drawer]')
+  const close = calendar.getByRole('button', { name: en.countries.close_map })
+
+  await expect(close).toBeVisible()
+  await expect(calendar.getByRole('button', { name: /^\S.*: \S+ [A-Z]{2}$/ })).toBeVisible()
+  await expect(widget(page).locator('.sy-map-corner')).toBeHidden()
+
+  await close.click()
+  await expect(close).toHaveCount(0)
 })
 
 test('a page language the host did not list opens in the first listed one', async ({ page }) => {

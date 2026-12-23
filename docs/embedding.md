@@ -297,8 +297,9 @@ Single-line fields are untouched. A visitor who uses Grammarly gets no suggestio
 applies: a `?locale=` on your page's URL naming a listed language, your page's `<html lang>` if it
 is listed, the first listed. A button with a globe and the language's code ("FR") then ends the
 filter row above the map — after the filter buttons on a computer, at the row's far end from
-Filters on a phone — and sits in the top-right corner of the open map, beside "Close map". Its menu
-names each language in itself ("Deutsch").
+Filters on a phone — and sits in the top-right corner of the open map, beside "Close map", or in
+the calendar's own row where the calendar covers the map. Its menu names each language in itself
+("Deutsch").
 
 - **Only languages we publish are offered**, in your order. A listed one we do not publish yet is
   skipped; the button shows only while two or more are left.

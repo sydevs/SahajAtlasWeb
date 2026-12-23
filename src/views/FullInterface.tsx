@@ -4,7 +4,6 @@ import clsx from 'clsx'
 import * as Fathom from 'fathom-client'
 import { useLocation } from 'react-router'
 import { MapProvider, useMap } from 'react-map-gl/mapbox'
-import { X } from 'lucide-react'
 
 import { useCameraSettled, useMapCorner } from '@/config/store'
 import { useWidgetMode } from '@/config/mode'
@@ -15,13 +14,10 @@ import { MapboxControllerProvider } from '@/hooks/use-map-controller-mapbox'
 import { useTurnstileGuard } from '@/hooks/use-turnstile-guard'
 import { LandingViewContext, useTrackLandingView } from '@/hooks/use-landing-view'
 import { DrawerStack } from '@/views'
+import { CloseMapButton } from '@/views/shared'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { LanguageMenu, useLanguageMenuShown } from '@/components/organisms/LanguageMenu'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
-import { useExpansion } from '@/hooks/use-expansion'
-import { useLocale } from '@/hooks/use-locale'
-import { Button } from '@/components/atoms/Button'
-import { HoverLabel } from '@/components/atoms/HoverLabel'
 
 /**
  * ⚠ **This module is lazy-loaded, and everything importing react-map-gl is reached from it**
@@ -154,29 +150,13 @@ function TopFilters() {
  * where "Show map" takes the bottom instead.
  */
 function CornerControls() {
-  const { t } = useLocale()
-  const { expanded, collapse } = useExpansion()
   const filters = useFilterButtonsShown()
 
   return (
     <>
       {filters && <TopFilters />}
       <LanguageMenu variant="floating" />
-      {expanded && (
-        <HoverLabel text={t('countries.close_map')}>
-          <Button
-            data-sy-close-map
-            isIconOnly
-            aria-label={t('countries.close_map')}
-            radius="full"
-            size="md"
-            variant="floating"
-            onClick={collapse}
-          >
-            <X aria-hidden size={20} />
-          </Button>
-        </HoverLabel>
-      )}
+      <CloseMapButton variant="floating" />
     </>
   )
 }
