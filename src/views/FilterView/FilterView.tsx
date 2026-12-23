@@ -9,8 +9,8 @@ import { SearchFilters } from '@/components/organisms'
 import { FilterFoot } from '@/components/organisms/SearchFilters'
 import { regionQuery } from '@/config/api'
 import { useIsWideWidget } from '@/config/responsive'
-import { useFilterEditor } from '@/hooks/use-filter-editor'
 import { useFilterCounts } from '@/hooks/use-filter-counts'
+import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
 import { pageRegion, parseBounds, parseCenter } from '@/lib/shape'
@@ -28,7 +28,8 @@ export function FilterView() {
   const [searchParams] = useSearchParams()
   const { locale } = useLocale()
   const control = useDrawerControl()
-  const { filters, write, clear } = useFilterEditor()
+  const filters = useEventFilters()
+  const { setFilters: write, clearFilters: clear } = useSetFilters()
   const originRegion = pageRegion(location.pathname)
   const facets = useFilterCounts(filters)
 

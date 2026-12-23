@@ -250,7 +250,8 @@ stays linkable and shareable:
 - **Search filters** — read with `useEventFilters`, mutate with `useSetFilters`. The map, the
   results list, the pills and the FilterButton badge all read the same URL, and the filter drawer
   keeps no draft: each tap writes the URL with `replace`, so the markers behind it and its count
-  move at once. The drawer and the filter buttons both edit through `useFilterEditor`.
+  move at once. The drawer and the filter buttons both read `useEventFilters` and write
+  `useSetFilters`.
 - **The list's order** is not state: the search results always take the recommended order
   (`sortEvents`, `lib/shape/sort.ts`), applied client-side to the fetched list. There is no
   `?sort=`; one left in an old link is ignored.

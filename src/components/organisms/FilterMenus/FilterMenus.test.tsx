@@ -7,8 +7,8 @@ import { FilterMenus, FilterSideButton, FilterSidePanel } from './FilterMenus'
 import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 
 // Node-only SSR assertions (see `docs/testing.md`). Every menu is a closed portal here, so only the
-// row and its buttons render, which is what these cases are about. The URL (through the filter
-// editor and the search params), copy and the scope are mocked at the boundary; the
+// row and its buttons render, which is what these cases are about. The URL (the applied filters
+// and the search params), copy and the scope are mocked at the boundary; the
 // default scope names no language, so the Class language button has nothing to offer.
 
 // One online and one in-person class: a scope the online-or-in-person question can narrow.
@@ -22,17 +22,13 @@ const state = vi.hoisted(() => ({
   scope: undefined as unknown,
 }))
 
-vi.mock('@/hooks/use-filter-editor', () => ({
-  useFilterEditor: () => ({
-    filters: state.filters,
-    write() {},
-    clear() {},
-  }),
-}))
 vi.mock('@/hooks/use-place-name', () => ({
   usePlaceName: (slug: string | null) => (slug === 'london' ? 'London' : undefined),
 }))
-vi.mock('@/hooks/use-filters', () => ({ useEventFilters: () => state.filters }))
+vi.mock('@/hooks/use-filters', () => ({
+  useEventFilters: () => state.filters,
+  useSetFilters: () => ({ setFilters() {}, clearFilters() {} }),
+}))
 vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({
     t: (key: string) => key,

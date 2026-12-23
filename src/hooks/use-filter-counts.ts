@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 
 import { useFeed } from '@/hooks/use-feed'
 import { distanceKm } from '@/lib/geo'
@@ -14,6 +14,7 @@ import {
   hasActiveFilters,
   isNearby,
   isOnline,
+  pageRegion,
   parseCenter,
   scopeFacets,
 } from '@/lib/shape'
@@ -49,13 +50,19 @@ export function useFilterCounts(filters: EventFilters): FilterFacets | undefined
  * The classes the counts are taken over, uncounted. Cheap beside `useFilterCounts`, so a surface
  * that only needs to know what the scope holds (the filter buttons, closed) reads this instead.
  * Null takes nothing, for a caller that counts only sometimes.
+ *
+ * A place page's unanswered filters still count that place, which the URL never names
+ * (`listScope`), so the scope falls back to the page's own place.
  */
 export function useFilterScope(filters: EventFilters | null): FilterableEvent[] | undefined {
   const [searchParams] = useSearchParams()
+  const { pathname } = useLocation()
   const center = parseCenter(searchParams.get('center'))
   const centerKey = center?.join(',')
   const searchCountry = useSearchCountry()
-  const matchesRegion = useRegionMatcher(filters?.region ?? null)
+  const matchesRegion = useRegionMatcher(
+    filters === null ? null : (filters.region ?? pageRegion(pathname)),
+  )
   const off = filters === null
   const { data: geojson } = useFeed()
 

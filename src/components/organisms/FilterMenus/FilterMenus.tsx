@@ -16,7 +16,7 @@ import {
   TimeFilter,
 } from '@/components/organisms/SearchFilters'
 import { useFilterCounts, useFilterScope } from '@/hooks/use-filter-counts'
-import { useFilterEditor } from '@/hooks/use-filter-editor'
+import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useFilterLabels, useFiltersLabel } from '@/hooks/use-filter-labels'
 import { useLocale } from '@/hooks/use-locale'
 import { type EventFilters, hasActiveFilters, isDateRestricted, scopeOffers } from '@/lib/shape'
@@ -174,7 +174,7 @@ function FilterMenu({
  */
 function FilterPanelButton() {
   const { t } = useLocale()
-  const { filters } = useFilterEditor()
+  const filters = useEventFilters()
   const [open, setOpen] = useState(false)
   const { count, label } = useFiltersLabel(filters)
 
@@ -200,7 +200,8 @@ function FilterPanelButton() {
  * narrows is already beside it. `compact` is the side panel's narrower form (`SearchFilters`).
  */
 function FilterPanel({ onDone, compact }: { onDone?: () => void; compact?: boolean }) {
-  const { filters: value, write: onChange, clear: onClear } = useFilterEditor()
+  const value = useEventFilters()
+  const { setFilters: onChange, clearFilters: onClear } = useSetFilters()
   const facets = useFilterCounts(value)
 
   return (
@@ -284,7 +285,7 @@ export function FilterSideButton({
   onShow: () => void
   ref?: Ref<HTMLButtonElement>
 }) {
-  const { filters } = useFilterEditor()
+  const filters = useEventFilters()
   const { count, label } = useFiltersLabel(filters)
 
   return (
@@ -306,7 +307,8 @@ export function FilterSideButton({
  * The filters on a computer: Online, a toggle with a switch at its end that shows only online
  * classes, then When and Class language, each a button whose menu asks the phone's own questions
  * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs: the page
- * is the place. They read and write the URL (`useFilterEditor`), and every tap applies at once. A
+ * is the place. They read and write the URL (`useEventFilters`, `useSetFilters`), and every tap
+ * applies at once. A
  * button with an answer is filled and names it ("Tue · Evening").
  */
 export function FilterMenus({
@@ -315,7 +317,8 @@ export function FilterMenus({
   collapse = false,
 }: FilterMenusProps) {
   const { t } = useLocale()
-  const { filters: value, write: onChange, clear: onClear } = useFilterEditor()
+  const value = useEventFilters()
+  const { setFilters: onChange, clearFilters: onClear } = useSetFilters()
   const scope = useFilterScope(value)
   const labels = useFilterLabels(value)
   const menu = { value, onChange }

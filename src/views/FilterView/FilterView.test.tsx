@@ -66,17 +66,12 @@ beforeEach(() => {
   facets.current = { counts: counts(41), relevance }
 })
 
-describe('FilterView — the place it is scoped to', () => {
-  it('reads the region it was opened over, without writing it into the URL', () => {
-    expect(view('/gb/london/filters')).toContain('region:london')
-  })
-
-  it('keeps the place the page names, whatever the query says', () => {
-    expect(view('/gb/london/filters?region=gb')).toContain('region:london')
+// The place the counts are taken over is `useFilterScope`'s, not a value this view plumbs: a
+// place page never names its place in the query, and the form asks no Place question.
+describe('FilterView — the place it hands the form', () => {
+  it('names only a place the URL itself carries', () => {
     expect(view('/calendar/filters?region=gb')).toContain('region:gb')
-  })
-
-  it('is unscoped over the country list', () => {
+    expect(view('/gb/london/filters')).toContain('region:∅')
     expect(view('/filters')).toContain('region:∅')
   })
 })
