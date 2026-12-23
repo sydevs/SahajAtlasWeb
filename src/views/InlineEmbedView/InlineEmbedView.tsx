@@ -205,47 +205,49 @@ function ExpandedDialog({
       {/* NOT `overlayContainer()`: that resolves to this dialog once it is open, and a portal
           cannot render into its own subtree. */}
       <Primitive.Portal container={widgetOverlayContainer()}>
-        <Primitive.Overlay className="fixed inset-x-0 bottom-0 z-above-host" style={{ top }} />
-        {/* Radix warns unless the missing description is opted out of by name. */}
-        <Primitive.Content
-          asChild
-          aria-describedby={undefined}
-          onCloseAutoFocus={(event) => {
-            restoreFocus(event)
-            if (event.defaultPrevented) return
-            const fallback = fallbackFocus()
+        {/* Content inside the overlay, which holds the scroll lock (the `Modal` atom says why). */}
+        <Primitive.Overlay className="fixed inset-x-0 bottom-0 z-above-host" style={{ top }}>
+          {/* Radix warns unless the missing description is opted out of by name. */}
+          <Primitive.Content
+            asChild
+            aria-describedby={undefined}
+            onCloseAutoFocus={(event) => {
+              restoreFocus(event)
+              if (event.defaultPrevented) return
+              const fallback = fallbackFocus()
 
-            if (!fallback) return
-            event.preventDefault()
-            fallback.focus({ preventScroll: true })
-          }}
-          // Focuses the container, not the first control inside it. Radix's default sends
-          // focus to the first tabbable, announced with no word about what just opened.
-          onOpenAutoFocus={(event) => {
-            event.preventDefault()
-            contentRef.current?.focus()
-          }}
-        >
-          {/* Entry only. Animating the way out needs `forceMount`, which would keep the
+              if (!fallback) return
+              event.preventDefault()
+              fallback.focus({ preventScroll: true })
+            }}
+            // Focuses the container, not the first control inside it. Radix's default sends
+            // focus to the first tabbable, announced with no word about what just opened.
+            onOpenAutoFocus={(event) => {
+              event.preventDefault()
+              contentRef.current?.focus()
+            }}
+          >
+            {/* Entry only. Animating the way out needs `forceMount`, which would keep the
               second map mounted while closed. Framer, rather than CSS, so `MotionConfig`
               covers it (`src/components/AGENTS.md`). */}
-          <m.div
-            ref={adopt}
-            animate={{ opacity: 1 }}
-            className={contentClass}
-            data-sy-frame=""
-            initial={{ opacity: 0 }}
-            style={{ top }}
-            transition={{ duration: 0.15 }}
-          >
-            {/* Not the widget's own name: the panel inside carries that one, and two nested
+            <m.div
+              ref={adopt}
+              animate={{ opacity: 1 }}
+              className={contentClass}
+              data-sy-frame=""
+              initial={{ opacity: 0 }}
+              style={{ top }}
+              transition={{ duration: 0.15 }}
+            >
+              {/* Not the widget's own name: the panel inside carries that one, and two nested
                 dialogs with one name cannot be told apart (#533). */}
-            <Primitive.Title className="sr-only">{t('common.a11y.expanded_map')}</Primitive.Title>
-            {/* Held back until the ref above has published this node, so the first drawer
+              <Primitive.Title className="sr-only">{t('common.a11y.expanded_map')}</Primitive.Title>
+              {/* Held back until the ref above has published this node, so the first drawer
                 portals inside the dialog rather than beside it. */}
-            {node && children}
-          </m.div>
-        </Primitive.Content>
+              {node && children}
+            </m.div>
+          </Primitive.Content>
+        </Primitive.Overlay>
       </Primitive.Portal>
     </Primitive.Root>
   )

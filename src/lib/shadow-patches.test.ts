@@ -3,7 +3,6 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 
-import * as Dialog from '@radix-ui/react-dialog'
 import { FocusScope } from '@radix-ui/react-focus-scope'
 import { hideOthers } from '@radix-ui/utils/aria-hidden'
 import { createElement } from 'react'
@@ -45,23 +44,7 @@ const SEARCH_JS_WEB = '@mapbox/search-js-web'
 
 const SEARCH_JS_REACT = '@mapbox/search-js-react'
 
-const REMOVE_SCROLL = 'react-remove-scroll'
-
-/** The real target, which a `document` listener otherwise reads as the shadow host. */
-const COMPOSED_TARGET = '(event.composedPath && event.composedPath()[0]) || event.target'
-
 const PATCHES: Record<string, Patch> = {
-  // Every build: Radix's dialog, select and menu each load `module`, the es2015 one, but the
-  // other two are a line each and leave no build behind to reason about.
-  [REMOVE_SCROLL]: {
-    patch: 'patches/react-remove-scroll@2.7.2.patch',
-    files: ['es5', 'es2015', 'es2019'].flatMap((build) => [
-      `dist/${build}/SideEffect.js`,
-      `dist/${build}/handleScroll.js`,
-    ]),
-    hunks: [['the scroll target is read off the composed path', COMPOSED_TARGET]],
-    gone: [['a shard is asked about the retargeted host', 'node.contains(event.target)']],
-  },
   [FOCUS_SCOPE]: {
     patch: 'patches/@radix-ui__react-focus-scope@1.3.4.patch',
     files: ['dist/index.js', 'dist/index.mjs'],
@@ -418,99 +401,6 @@ describe('vaul', () => {
   })
 })
 
-/**
- * A modal Radix dialog locks scrolling from its overlay, with its content as a SHARD the lock lets
- * scroll, decided by a `document` listener. Inside a shadow root that listener read the host as the
- * target, which no shard contains, so every wheel and touchmove over the expanded map's sheet and
- * over a `Modal` was cancelled. jsdom has no layout, so the scroller states its own heights.
- */
-describe('scrolling inside a modal dialog', () => {
-  async function mountDialog() {
-    const root = mountShadowHost()
-    const container = document.createElement('div')
-
-    root.append(container)
-
-    const reactRoot = createRoot(container)
-
-    await act(async () => {
-      reactRoot.render(
-        createElement(
-          Dialog.Root,
-          { open: true },
-          createElement(Dialog.Portal, { container }, [
-            createElement(Dialog.Overlay, { key: 'overlay' }),
-            createElement(
-              Dialog.Content,
-              { key: 'content', 'aria-describedby': undefined },
-              createElement(Dialog.Title, null, 'dialog'),
-              createElement(
-                'div',
-                { id: 'scroller', style: { overflowY: 'auto' } },
-                createElement('p', { id: 'row' }, 'a row'),
-              ),
-            ),
-          ]),
-        ),
-      )
-    })
-
-    const scroller = root.getElementById('scroller') as HTMLElement
-
-    Object.defineProperty(scroller, 'scrollHeight', { value: 900 })
-    Object.defineProperty(scroller, 'clientHeight', { value: 300 })
-
-    return {
-      row: root.getElementById('row') as HTMLElement,
-      unmount: () =>
-        act(async () => {
-          reactRoot.unmount()
-        }),
-    }
-  }
-
-  const wheel = (target: Element) => {
-    const event = new WheelEvent('wheel', {
-      bubbles: true,
-      cancelable: true,
-      composed: true,
-      deltaY: 100,
-    })
-
-    target.dispatchEvent(event)
-
-    return event.defaultPrevented
-  }
-
-  it('lets a list inside the dialog scroll', async () => {
-    const { row, unmount } = await mountDialog()
-
-    expect(wheel(row)).toBe(false)
-
-    await unmount()
-  })
-
-  // What keeps the case above from passing vacuously: the lock is on, and holds the page.
-  it('still holds the page behind it', async () => {
-    const { unmount } = await mountDialog()
-    const outside = document.createElement('p')
-
-    document.body.append(outside)
-
-    expect(wheel(outside)).toBe(true)
-
-    await unmount()
-  })
-
-  it('keeps every hunk in our own pinned copy', () => {
-    const from = createRequire(
-      join(packageRoot(require_, '@radix-ui/react-dialog'), 'package.json'),
-    )
-
-    expectPatched(REMOVE_SCROLL, packageRoot(from, REMOVE_SCROLL), 'the dialog’s copy')
-  })
-})
-
 /** What the constructor arms, and what `#flush` re-arms. */
 const FLUSH_MS = 1000
 
@@ -585,7 +475,7 @@ describe('the place-search field’s telemetry timer', () => {
  * closure, not `dependencies` by name — only 3 of our 9 declare focus-scope, `react-menu` is deeper.
  */
 describe('the patched copy each consumer resolves', () => {
-  it.each([FOCUS_SCOPE, RADIX_UTILS, SEARCH_JS_WEB, REMOVE_SCROLL])(
+  it.each([FOCUS_SCOPE, RADIX_UTILS, SEARCH_JS_WEB])(
     'resolves ONE patched %s from every package that declares it',
     (module) => {
       const consumers = consumersOf(module)

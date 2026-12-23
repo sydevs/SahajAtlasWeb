@@ -13,13 +13,23 @@ import { expect, hostPage, test, widget } from './fixtures'
 test.use({ viewport: { width: 390, height: 180 } })
 
 const scrollTo = (page: Page, top: number) => page.evaluate((y) => window.scrollTo(0, y), top)
+const mapBottom = (page: Page) =>
+  widget(page)
+    .locator('canvas.mapboxgl-canvas')
+    .evaluate((canvas) => canvas.getBoundingClientRect().bottom + scrollY)
 
 // `overflow-trap.html` is wemeditate.com's stylesheet, which traps `position: sticky`: there the
-// button sat at the list's foot, off the screen, until `useStickyFallback`. Watched failing.
-for (const host of ['full-map.html', 'overflow-trap.html']) {
-  test(`on a long list, Show map shows once the map has gone and stays to the end (${host})`, async ({
+// button sat at the list's foot, off the screen, until `useStickyFallback`. Watched failing. The
+// last case is a browser that cannot range a scroll animation, where a scroll listener moves it.
+for (const [host, timeline] of [
+  ['full-map.html', true],
+  ['overflow-trap.html', true],
+  ['overflow-trap.html', false],
+] as const) {
+  test(`on a long list, Show map shows once the map has gone and stays to the end (${host}${timeline ? '' : ', no ScrollTimeline'})`, async ({
     page,
   }) => {
+    if (!timeline) await page.addInitScript(() => Reflect.deleteProperty(window, 'ScrollTimeline'))
     await page.goto(hostPage(host, '/search?format=online'))
 
     const atlas = widget(page)
@@ -30,16 +40,21 @@ for (const host of ['full-map.html', 'overflow-trap.html']) {
     await expect(map).toBeVisible()
     await expect(show).toHaveCount(0)
 
-    const mapBottom = await map.evaluate(
-      (canvas) => canvas.getBoundingClientRect().bottom + scrollY,
-    )
+    const below = (await mapBottom(page)) + 10
 
-    await scrollTo(page, mapBottom + 10)
+    await scrollTo(page, below)
     // In the viewport, not merely rendered: on a page that traps sticky it renders below the list.
     await expect(show).toBeInViewport({ ratio: 1 })
 
+    // And it stays put as the page scrolls on, which nothing but sticking (or its stand-in) does.
+    const top = () => show.evaluate((element) => Math.round(element.getBoundingClientRect().top))
+    const held = await top()
+
+    await scrollTo(page, below + 60)
+    await expect.poll(top).toBe(held)
+
     // Down the list until it goes, which is not before the list's last row is on screen.
-    for (let top = mapBottom + 10; (await show.count()) > 0 && top < 5_000; top += 20) {
+    for (let top = below; (await show.count()) > 0 && top < 5_000; top += 20) {
       await scrollTo(page, top)
       await page.waitForTimeout(100)
     }
@@ -48,9 +63,8 @@ for (const host of ['full-map.html', 'overflow-trap.html']) {
   })
 }
 
-// Held where sticking would put it in every frame of a scroll, while "Show map" arriving grows
-// the page under it: keyframes spread over the page's whole scroll range slipped by that growth
-// for two frames until they were laid again, and the place search jumped (`useStickyFallback`).
+// Held in every frame of a scroll while "Show map" arriving grows the page under it
+// (`stickyAnimation`). Watched failing: the place search jumped for two frames.
 test('on a page that traps sticky, the place search holds still as Show map arrives', async ({
   page,
 }) => {
@@ -59,12 +73,9 @@ test('on a page that traps sticky, the place search holds still as Show map arri
   const atlas = widget(page)
   const band = atlas.locator('.sy-results-band')
   const show = atlas.getByRole('button', { name: en.countries.show_map, exact: true })
-  const mapBottom = await atlas
-    .locator('canvas.mapboxgl-canvas')
-    .evaluate((canvas) => canvas.getBoundingClientRect().bottom + scrollY)
 
   // The band is stuck, and the map not yet gone.
-  await scrollTo(page, mapBottom - 120)
+  await scrollTo(page, (await mapBottom(page)) - 120)
   await expect(show).toHaveCount(0)
 
   const tops = await band.evaluate(

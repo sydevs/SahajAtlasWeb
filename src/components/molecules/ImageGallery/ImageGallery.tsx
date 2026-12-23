@@ -100,70 +100,72 @@ export function ImageGallery({ images }: ImageGalleryProps) {
 
       <Dialog.Root open={openIndex !== null} onOpenChange={(open) => !open && setOpenIndex(null)}>
         <Dialog.Portal container={overlayContainer()}>
-          <Dialog.Overlay className="fixed inset-0 z-above-host bg-black/90" />
-          <Dialog.Content
-            ref={restore.adoptContent}
-            aria-describedby={undefined}
-            // `touch-pinch-zoom` leaves pinch to the browser and keeps a sideways drag ours, so a
-            // swipe reaches the pointer handlers rather than being cancelled for a pan.
-            className="fixed inset-0 z-above-host flex touch-pinch-zoom flex-col text-white outline-none select-none"
-            onCloseAutoFocus={restore.restoreFocus}
-            onKeyDown={onKeyDown}
-            onOpenAutoFocus={focusDialog}
-            onPointerCancel={() => (swipeStart.current = null)}
-            onPointerDown={(event) => {
-              swipeStart.current = event.pointerType === 'mouse' ? null : event.clientX
-            }}
-            onPointerUp={onPointerUp}
-          >
-            <Dialog.Title className="sr-only">
-              {t('event.a11y.photo_position', { current: current + 1, total: count })}
-            </Dialog.Title>
+          {/* Content inside the overlay, which holds the scroll lock (the `Modal` atom says why). */}
+          <Dialog.Overlay className="fixed inset-0 z-above-host bg-black/90">
+            <Dialog.Content
+              ref={restore.adoptContent}
+              aria-describedby={undefined}
+              // `touch-pinch-zoom` leaves pinch to the browser and keeps a sideways drag ours, so a
+              // swipe reaches the pointer handlers rather than being cancelled for a pan.
+              className="fixed inset-0 z-above-host flex touch-pinch-zoom flex-col text-white outline-none select-none"
+              onCloseAutoFocus={restore.restoreFocus}
+              onKeyDown={onKeyDown}
+              onOpenAutoFocus={focusDialog}
+              onPointerCancel={() => (swipeStart.current = null)}
+              onPointerDown={(event) => {
+                swipeStart.current = event.pointerType === 'mouse' ? null : event.clientX
+              }}
+              onPointerUp={onPointerUp}
+            >
+              <Dialog.Title className="sr-only">
+                {t('event.a11y.photo_position', { current: current + 1, total: count })}
+              </Dialog.Title>
 
-            <div className="flex shrink-0 justify-end p-2">
-              <Dialog.Close aria-label={t('event.a11y.close_photo')} className={control}>
-                <X size={20} />
-              </Dialog.Close>
-            </div>
+              <div className="flex shrink-0 justify-end p-2">
+                <Dialog.Close aria-label={t('event.a11y.close_photo')} className={control}>
+                  <X size={20} />
+                </Dialog.Close>
+              </div>
 
-            {/* The alt text is the caption, so the image itself stays silent rather than read
+              {/* The alt text is the caption, so the image itself stays silent rather than read
                 twice. */}
-            <figure className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-4 pb-6">
-              <img
-                key={image.url}
-                alt=""
-                className="min-h-0 max-w-full flex-1 object-contain"
-                draggable={false}
-                src={image.url ?? undefined}
-              />
-              {image.alt && (
-                <figcaption className="max-w-prose shrink-0 text-center text-sm">
-                  {image.alt}
-                </figcaption>
-              )}
-            </figure>
+              <figure className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-4 pb-6">
+                <img
+                  key={image.url}
+                  alt=""
+                  className="min-h-0 max-w-full flex-1 object-contain"
+                  draggable={false}
+                  src={image.url ?? undefined}
+                />
+                {image.alt && (
+                  <figcaption className="max-w-prose shrink-0 text-center text-sm">
+                    {image.alt}
+                  </figcaption>
+                )}
+              </figure>
 
-            {count > 1 && (
-              <>
-                <button
-                  aria-label={t('event.a11y.previous_photo')}
-                  className={`${control} absolute start-2 top-1/2 -translate-y-1/2`}
-                  type="button"
-                  onClick={() => step(-1)}
-                >
-                  <ChevronLeft className="rtl:-scale-x-100" size={24} />
-                </button>
-                <button
-                  aria-label={t('event.a11y.next_photo')}
-                  className={`${control} absolute end-2 top-1/2 -translate-y-1/2`}
-                  type="button"
-                  onClick={() => step(1)}
-                >
-                  <ChevronRight className="rtl:-scale-x-100" size={24} />
-                </button>
-              </>
-            )}
-          </Dialog.Content>
+              {count > 1 && (
+                <>
+                  <button
+                    aria-label={t('event.a11y.previous_photo')}
+                    className={`${control} absolute start-2 top-1/2 -translate-y-1/2`}
+                    type="button"
+                    onClick={() => step(-1)}
+                  >
+                    <ChevronLeft className="rtl:-scale-x-100" size={24} />
+                  </button>
+                  <button
+                    aria-label={t('event.a11y.next_photo')}
+                    className={`${control} absolute end-2 top-1/2 -translate-y-1/2`}
+                    type="button"
+                    onClick={() => step(1)}
+                  >
+                    <ChevronRight className="rtl:-scale-x-100" size={24} />
+                  </button>
+                </>
+              )}
+            </Dialog.Content>
+          </Dialog.Overlay>
         </Dialog.Portal>
       </Dialog.Root>
     </>
