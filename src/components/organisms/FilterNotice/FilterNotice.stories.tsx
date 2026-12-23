@@ -36,8 +36,8 @@ const DESCRIPTIONS: Record<Example, string> = {
 /**
  * FilterNotice — what every list of classes says about its filters. Where they emptied the list,
  * one line and the ways out as links: the one removal that brings classes back, where a single one
- * does, then Clear filters. Where they hide some of the area's in-person classes, one line after
- * the list. Clear keeps the place.
+ * does, and Clear filters beside it where that removal would leave another answer. Where they hide
+ * some of the area's in-person classes, one line after the list. Clear keeps the place.
  */
 export const Default: Story<{ example: Example }> = ({ example }) => {
   // Stable per case, so `SeedSearchParams` seeds once rather than on every render.
