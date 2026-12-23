@@ -238,6 +238,12 @@ describe('requestedLocale', () => {
     expect(ask({ search: '?locale=zz' })).toBe('ru')
   })
 
+  it('reads a page ?locale= by its base and in any case, as preferredLocale does', () => {
+    expect(ask({ search: '?locale=de-DE' })).toBe('de')
+    expect(ask({ search: '?locale=FR' })).toBe('fr')
+    expect(ask({ search: '?locale=%20' })).toBe('ru')
+  })
+
   it("opens a list in the page's <html lang> where listed, else the first listed", () => {
     expect(ask({ hostLocale: 'en,fr', htmlLang: 'fr' })).toBe('fr')
     expect(ask({ hostLocale: 'de,en', htmlLang: 'nl' })).toBe('de')

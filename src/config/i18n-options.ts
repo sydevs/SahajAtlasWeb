@@ -48,7 +48,7 @@ export const i18nDetectionOptions = {
   // A frame's `?locale=` may list languages (`en,fr`); until `AppShell` applies the real choice,
   // detection holds the first.
   convertDetectedLanguage: (detected: string) => {
-    const language = detected.split(',')[0].trim()
+    const language = localeList(detected)[0] ?? ''
 
     return /^(cimode|dev)$/i.test(language) ? 'en' : language
   },

@@ -111,43 +111,42 @@ export function useInterfaceBoot({ primaryDomain = '' }: InterfaceProps) {
 }
 
 /**
- * The full map's filter buttons, across the top middle of the map the panel leaves, so the corner
- * stays its own. Centred, and as wide as that map less a 64px column each side: the end one keeps
- * the row clear of "Close map" and the credits, the start one of Clear, which hangs off the row's
- * start (`FilterMenus`). Hidden with the corner while a phone sheet stands tall.
+ * The full map's filter buttons, centred across the top of the map the panel leaves. A 64px column
+ * each side, or the language button's width where it shows, keeps the row clear of the corner at
+ * the end and of Clear (`FilterMenus`) at the start. Hidden with the corner while a phone sheet
+ * stands tall.
  */
 function TopFilters() {
   const map = useMap().current
   const hidden = useMapCorner((s) => s.hidden)
-  const language = useLanguageMenuShown()
+  const spacer = clsx('flex-1', useLanguageMenuShown() && 'min-w-[120px]')
 
   if (!map) return null
 
   return createPortal(
-    // Physical sides, as the panel's and the corner's are. Two even spacers centre the row; the
-    // language button widens the corner, and its spacer's floor slides the row off it.
+    // Physical sides, as the panel's and the corner's are. Two even spacers centre the row; where
+    // the language button widens the corner both take its width as a floor, so either direction
+    // keeps the row off it.
     <div
       className={clsx(
         'pointer-events-none absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-0 left-[calc(var(--sy-drawer-w,384px)+16px)] z-[2] flex px-16',
         hidden && 'invisible',
       )}
     >
-      <div className="flex-1" />
+      <div className={spacer} />
       <div className="pointer-events-auto min-w-0">
         <FilterMenus variant="floating" />
       </div>
-      <div className={clsx('flex-1', language && 'min-w-[120px]')} />
+      <div className={spacer} />
     </div>,
     map.getContainer(),
   )
 }
 
 /**
- * The full map's own controls: in its top-right corner the language button, where the host lists
- * several, and "Close map" while the map is open over the page; and the filter buttons
- * (`TopFilters`) while `useFilterButtonsShown` holds — the panel beside the map, and no view on top
- * that asks or needs no filters. The corner hides while a phone sheet stands tall over the map,
- * where "Show map" takes the bottom instead.
+ * The full map's own controls: the language button and "Close map" in its top-right corner, and
+ * the filter buttons (`TopFilters`) while `useFilterButtonsShown` holds. The corner hides while a
+ * phone sheet stands tall over the map, where "Show map" takes the bottom instead.
  */
 function CornerControls() {
   const filters = useFilterButtonsShown()

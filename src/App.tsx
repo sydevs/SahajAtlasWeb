@@ -295,11 +295,10 @@ function AppShell({
   const locales = useAvailableLocales()
   const picked = useLocalePick((state) => state.picked)
 
-  // ⚠ **The one caller of `applyLocale`** (`config/locale.ts`). A language change is a fetch, a
-  // resource write and a `changeLanguage`, in that order, and #168 found what happens when two
-  // places own that sequence: they disagree within a frame, and whichever effect React ran last
-  // wins. A LAYOUT effect, so the switch is decided before the browser paints. The picker only
-  // stores its answer (`useLocalePick`); this effect applies it.
+  // ⚠ **The one caller of `applyLocale`** (`config/locale.ts`): #168 found two owners of its
+  // fetch, resource write and `changeLanguage` disagreeing within a frame, the last effect winning.
+  // A LAYOUT effect, so the switch is decided before paint. The picker only stores its answer
+  // (`useLocalePick`); this effect applies it.
   useLayoutEffect(() => {
     const requested = requestedLocale({
       hostLocale: embed.config.locale,

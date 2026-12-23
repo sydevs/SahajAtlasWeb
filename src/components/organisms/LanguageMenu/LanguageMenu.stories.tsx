@@ -45,10 +45,7 @@ export const Default: Story = () => {
       </StorySection>
       <StorySection title="In a drawer header">
         <div className="flex justify-end">
-          <LanguageMenu
-            headerProps={{ isIconOnly: true, size: 'sm', variant: 'ghost' }}
-            variant="header"
-          />
+          <LanguageMenu header={{ isIconOnly: true, size: 'sm', variant: 'ghost' }} />
         </div>
       </StorySection>
     </StoryWrapper>

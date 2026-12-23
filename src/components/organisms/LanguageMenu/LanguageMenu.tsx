@@ -13,44 +13,56 @@ import { useLocalePick } from '@/config/store'
 import { useAvailableLocales } from '@/hooks/use-available-locales'
 import { useLocale } from '@/hooks/use-locale'
 
+const nativeNames = new Map<string, string>()
+
 /**
  * A language named in itself ("Français", "Deutsch"), as a visitor who reads it looks for it.
  * Capitalised in that language's own rules, since some name themselves in lower case.
  */
 function nativeLanguageName(code: string): string {
-  try {
-    const name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code
+  let name = nativeNames.get(code)
 
-    return name.charAt(0).toLocaleUpperCase(code) + name.slice(1)
+  if (name !== undefined) return name
+
+  try {
+    const own = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code
+
+    name = own.charAt(0).toLocaleUpperCase(code) + own.slice(1)
   } catch {
-    return code
+    name = code
   }
+  nativeNames.set(code, name)
+
+  return name
 }
 
 export type LanguageMenuProps = {
-  /** The row it ends: a toolbar's, the map's floating buttons, or a drawer header's icons. */
-  variant?: ToolbarVariant | 'header'
-  /** A header's own control look, which only the view that draws the header knows. */
-  headerProps?: Pick<ButtonProps, 'className' | 'size' | 'variant' | 'isIconOnly'>
+  /** The row it ends: a toolbar's, or the map's floating buttons. */
+  variant?: ToolbarVariant
+  /** Draws it as a drawer header's globe icon instead, in that header's own control look. */
+  header?: Pick<ButtonProps, 'className' | 'size' | 'variant' | 'isIconOnly'>
 }
 
 /** The host's listed languages SahajCloud publishes, in the host's order. */
 // Read here, not in the eager hooks: `@/config/embed` there regroups the boot chunks (`pnpm size`).
 const useListed = () => listedLocales(localeList(embed.config.locale), useAvailableLocales())
 
+/** A picker needs a choice to offer. */
+const offersChoice = (listed: readonly string[]) => listed.length >= 2
+
 /** Whether `LanguageMenu` draws anything, for a layout that has to leave it room. */
-export const useLanguageMenuShown = (): boolean => useListed().length >= 2
+export const useLanguageMenuShown = (): boolean => offersChoice(useListed())
 
 /**
  * The atlas's own language, offered only where the host lists two or more published languages on
  * its `locale` (`listedLocales`). A pick lasts the page load: it is stored for `AppShell`'s
  * language effect to apply (`useLocalePick`), and nothing reaches the host's address.
  */
-export function LanguageMenu({ variant = 'inline', headerProps }: LanguageMenuProps) {
+export function LanguageMenu({ variant = 'inline', header }: LanguageMenuProps) {
   const { t, locale } = useLocale()
   const listed = useListed()
 
-  if (listed.length < 2) return null
+  if (!offersChoice(listed)) return null
 
   const current = matchLocale(locale, listed) ?? listed[0]
   const name = nativeLanguageName(current)
@@ -61,12 +73,12 @@ export function LanguageMenu({ variant = 'inline', headerProps }: LanguageMenuPr
   return (
     <Menu>
       <Menu.Trigger asChild>
-        {variant === 'header' ? (
-          <Button {...headerProps} aria-label={`${t('common.a11y.display_language')}: ${name}`}>
+        {header ? (
+          <Button {...header} aria-label={`${t('common.a11y.display_language')}: ${name}`}>
             <Globe aria-hidden size={20} />
           </Button>
         ) : (
-          <Button {...toolbarButton(variant)} className="shrink-0" color="neutral" radius="full">
+          <Button {...toolbarButton(variant)} className="shrink-0">
             <Globe aria-hidden size={16} />
             {/* The code alone, which keeps the button one width for every language; a screen
                 reader hears the name too, and still the code it can see (WCAG 2.5.3). */}

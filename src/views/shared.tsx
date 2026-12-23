@@ -236,8 +236,6 @@ export function CloseMapButton({ variant }: { variant: ToolbarVariant }) {
         isIconOnly
         {...toolbarButton(variant)}
         aria-label={t('countries.close_map')}
-        className="shrink-0"
-        radius="full"
         onClick={collapse}
       >
         <X aria-hidden size={variant === 'floating' ? 20 : 16} />
@@ -261,15 +259,21 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
   const { count, label } = useFiltersLabel(applied)
 
   const menusShown = useFilterButtonsShown()
-  // Over a map the language sits in the map's corner (`CornerControls`); a map-less embed's
-  // header is the one place left for it.
-  const language = useDrawerMode() === 'inline'
+  // Over a map the language sits in the toolbar or the map's corner (`CornerControls`); a
+  // map-less embed's header is the one place left for it.
+  const { hasMap } = useMapController()
 
   const to = `${location.pathname === '/' ? '' : location.pathname}/filters`
   const open = () => navigate({ pathname: to, search: location.search })
 
   // The filter buttons ask the same questions, so this one has nothing left to open.
   if (menusShown) return null
+
+  const language = !hasMap && (
+    <LanguageMenu
+      header={iconOnly ? { ...HEADER_CONTROL, className: HEADER_EDGE } : HEADER_CONTROL}
+    />
+  )
 
   if (iconOnly) {
     return (
@@ -290,12 +294,7 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
             </span>
           )}
         </Button>
-        {language && (
-          <LanguageMenu
-            headerProps={{ ...HEADER_CONTROL, className: HEADER_EDGE }}
-            variant="header"
-          />
-        )}
+        {language}
       </>
     )
   }
@@ -306,12 +305,7 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
         <Funnel size={18} />
         <span className="literal-count">{label}</span>
       </Button>
-      {language && (
-        <LanguageMenu
-          headerProps={{ size: 'sm', variant: 'ghost', isIconOnly: true }}
-          variant="header"
-        />
-      )}
+      {language}
     </>
   )
 }

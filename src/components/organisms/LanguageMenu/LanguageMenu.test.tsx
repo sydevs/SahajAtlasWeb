@@ -19,10 +19,10 @@ vi.mock('@/hooks/use-locale', () => ({
   useLocale: () => ({ t: (key: string) => key, locale: state.locale }),
 }))
 
-const render = (listed: string[], locale: string, variant?: 'header') => {
+const render = (listed: string[], locale: string, header?: { isIconOnly: true }) => {
   Object.assign(state, { listed, locale })
 
-  return renderToStaticMarkup(<LanguageMenu variant={variant} />)
+  return renderToStaticMarkup(<LanguageMenu header={header} />)
 }
 
 describe('LanguageMenu', () => {
@@ -45,7 +45,7 @@ describe('LanguageMenu', () => {
   })
 
   it('names a header’s icon-only control in full', () => {
-    expect(render(['en', 'de'], 'de', 'header')).toContain(
+    expect(render(['en', 'de'], 'de', { isIconOnly: true })).toContain(
       'aria-label="common.a11y.display_language: Deutsch"',
     )
   })

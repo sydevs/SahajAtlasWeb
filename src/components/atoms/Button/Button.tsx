@@ -224,13 +224,13 @@ export type ButtonProps =
 export type ToolbarVariant = 'inline' | 'floating'
 
 /**
- * A toolbar control's look on each surface: lifted off the map, or smaller and unlifted beside a
- * toolbar's own controls. The filter row and the language menu share it.
+ * A toolbar control's look on each surface: a pill lifted off the map, or a smaller, unlifted one
+ * beside a toolbar's own controls.
  */
 export const toolbarButton = (surface: ToolbarVariant) =>
   surface === 'floating'
-    ? ({ variant: 'floating', size: 'md' } as const)
-    : ({ variant: 'bordered', size: 'sm' } as const)
+    ? ({ variant: 'floating', size: 'md', radius: 'full' } as const)
+    : ({ variant: 'bordered', size: 'sm', radius: 'full' } as const)
 
 const SPINNER_SIZE = { sm: 'sm', md: 'sm', lg: 'md' } as const
 

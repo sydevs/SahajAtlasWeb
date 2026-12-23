@@ -130,7 +130,6 @@ function FilterMenu({
           {...toolbarButton(variant)}
           className="max-w-56"
           color="neutral"
-          radius="full"
           selected={filled}
         >
           <span className="min-w-0 truncate">
@@ -167,12 +166,7 @@ function FilterPanelButton() {
 
   return (
     <>
-      <Button
-        {...toolbarButton('inline')}
-        radius="full"
-        selected={count > 0}
-        onClick={() => setOpen(true)}
-      >
+      <Button {...toolbarButton('inline')} selected={count > 0} onClick={() => setOpen(true)}>
         <Funnel aria-hidden size={16} />
         <span className="literal-count">{label}</span>
       </Button>
@@ -347,7 +341,6 @@ export function FilterMenus({
           isIconOnly
           {...toolbarButton(variant)}
           aria-label={t('filters.chrome.clear')}
-          radius="full"
           onClick={onClear}
         >
           <FunnelX aria-hidden size={variant === 'floating' ? 18 : 16} />
@@ -373,7 +366,6 @@ export function FilterMenus({
         <Button
           {...toolbarButton(variant)}
           aria-pressed={online}
-          radius="full"
           selected={online}
           onClick={() => onChange({ ...value, format: online ? 'any' : 'online' })}
         >
