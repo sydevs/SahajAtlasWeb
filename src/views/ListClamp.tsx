@@ -14,9 +14,9 @@ import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
 import { List } from '@/components/molecules'
+import { useFocusOnHide } from '@/hooks/use-focus-on-hide'
 import { useInlineAside } from '@/hooks/use-inline-aside'
 import { useElementHeight } from '@/hooks/use-measured'
-import { useFocusOnHide } from '@/views/ShowMapButton'
 
 const ListsCapContext = createContext({ capped: false, openAll: () => {} })
 
