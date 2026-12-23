@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 
 import { deepActiveElement } from '@/lib/active-element'
-import { widgetOverlayContainer } from '@/lib/overlay'
+import { getThemeRoot } from '@/hooks/use-theme'
 
 /**
  * Who a dialog gives focus back to when it closes (#432). **Radix restores focus to a
@@ -47,7 +47,7 @@ export function useOpenerRestore<T extends HTMLElement = HTMLElement>(
   // own render is worse still — React repeats a render freely, and the repeat reads it after the
   // trap has moved it, which made a first attempt pass one run in three.
   useEffect(() => {
-    const root = widgetOverlayContainer()
+    const root = getThemeRoot()
 
     if (open) {
       opened.current = true
@@ -85,7 +85,7 @@ export function useOpenerRestore<T extends HTMLElement = HTMLElement>(
   // open on its first render, and the Safari/Firefox click above. ⚠ A caller with a better answer
   // passes `onCloseAutoFocus`, which `ModalContent` runs first, so the two chain, never duplicate.
   const restoreFocus = (event: Event) => {
-    const root = widgetOverlayContainer()
+    const root = getThemeRoot()
     const opening = opener.current
 
     if (!opening || !root?.contains(opening)) return
