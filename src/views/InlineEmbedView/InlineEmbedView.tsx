@@ -33,6 +33,7 @@ import { useEventFilters } from '@/hooks/use-filters'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
 import { ShowMapButton } from '@/views/ShowMapButton'
 import { useMapScrolledAway } from '@/views/InlineEmbedView/map-away'
+import { useStickyFallback } from '@/views/InlineEmbedView/sticky-fallback'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
 import { publishFit } from '@/lib/readiness'
@@ -710,6 +711,8 @@ function InlineLayout() {
   const [box, setBox] = useState<HTMLDivElement | null>(null)
   const [content, setContent] = useState<HTMLDivElement | null>(null)
   const boxed = useGrowHost(host, content)
+
+  useStickyFallback(content)
   // Without a host element (the standalone page framed, a component library's story), the header
   // is looked for outside the widget's own box. Boxed, nothing sticks below it.
   const stickTop = useHeaderOffset(host ?? box, 'stuck', !boxed)
