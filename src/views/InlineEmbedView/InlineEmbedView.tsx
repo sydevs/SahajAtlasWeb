@@ -483,9 +483,7 @@ export function InlineColumns({
       >
         <InlineAboveProvider value={above}>
           <InlineAsideProvider value={sideBySide ? aside : null}>
-            <InlineToolsProvider value={tools}>
-              {children}
-            </InlineToolsProvider>
+            <InlineToolsProvider value={tools}>{children}</InlineToolsProvider>
           </InlineAsideProvider>
         </InlineAboveProvider>
         <div
