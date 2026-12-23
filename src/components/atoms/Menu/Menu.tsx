@@ -14,8 +14,7 @@ import { frameCollision, overlayContainer } from '@/lib/overlay'
  */
 export const menuChrome = tv({
   slots: {
-    surface:
-      'z-above-host rounded-2xl border border-divider bg-background p-1 text-foreground shadow-xl',
+    surface: 'z-50 rounded-2xl border border-divider bg-background p-1 text-foreground shadow-xl',
     row: 'flex cursor-pointer rounded-lg py-2 text-sm outline-none select-none data-[highlighted]:bg-primary-3',
     /** A caption over the rows, such as the person a Contact menu reaches. */
     label: 'px-2 pt-1 pb-1.5 text-xs text-gray-11',
@@ -88,7 +87,7 @@ type MenuContentProps = {
 }
 
 /**
- * The menu's surface: the portal into the theme root, the skin, the offset and the collision
+ * The menu's surface: the portal into `overlayContainer()`, the skin, the offset and the collision
  * boundary. Radix's popper defaults to an empty boundary, which Floating UI reads as the viewport,
  * so a menu near the bottom of a contained map placed itself in window space the frame's
  * `overflow-clip` then erased (#169) — owning it here keeps every surface bounded alike.

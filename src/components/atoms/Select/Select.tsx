@@ -77,7 +77,7 @@ export function FieldTrigger({ children, highlight, isInvalid }: FieldTriggerPro
 
 // A select built on @radix-ui/react-select. It is controlled through
 // `value` and `onValueChange` (pair it with react-hook-form's Controller
-// for forms). The listbox portals into the theme root, so it stays brand
+// for forms). The listbox portals inside the theme root, so it stays brand
 // and light-dark themed.
 export type SelectProps = {
   /** The trigger's id, for a `<label htmlFor>` (FormField) to name it. */

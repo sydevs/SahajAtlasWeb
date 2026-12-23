@@ -10,7 +10,7 @@ const sorted = (classes: string) => classes.split(' ').sort()
 describe('popoverPanel', () => {
   it("skins the Popover atom's own panel, which pads nothing and takes the subtle surface", () => {
     expect(sorted(popoverPanel({ width: 'md', fitHeight: false }))).toEqual(
-      sorted('z-above-host rounded-lg border border-gray-6 bg-gray-2 shadow-xl min-w-64'),
+      sorted('z-50 rounded-lg border border-gray-6 bg-gray-2 shadow-xl min-w-64'),
     )
   })
 
@@ -19,7 +19,7 @@ describe('popoverPanel', () => {
       sorted(popoverPanel({ surface: 'background', padded: true, fitViewport: true })),
     ).toEqual(
       sorted(
-        'z-above-host max-w-[calc(100vw-16px)] rounded-lg border border-gray-6 bg-background p-3 shadow-xl',
+        'z-50 max-w-[calc(100vw-16px)] rounded-lg border border-gray-6 bg-background p-3 shadow-xl',
       ),
     )
   })
@@ -35,7 +35,7 @@ describe('popoverPanel', () => {
       ),
     ).toEqual(
       sorted(
-        'z-above-host flex max-h-72 w-[var(--radix-select-trigger-width)] flex-col overflow-hidden rounded-lg border border-gray-6 bg-background shadow-xl',
+        'z-50 flex max-h-72 w-[var(--radix-select-trigger-width)] flex-col overflow-hidden rounded-lg border border-gray-6 bg-background shadow-xl',
       ),
     )
   })

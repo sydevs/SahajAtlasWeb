@@ -377,7 +377,7 @@ export function DrawerStack({
     // resize across md can leave this holding an overlay that later detaches and measures `top: 0`.
 
     // ⚠ **Scoped to this widget's own portal target, not `document`.** Both drawers portal through
-    // `overlayContainer()` — the frame, or the theme root — never `document.body`. A document-wide
+    // `overlayContainer()` — the frame, or the overlay layer — never `document.body`. A document-wide
     // query reaches the HOST's DOM, and vaul is a common shadcn dependency: a drawer of theirs,
     // earlier in document order, would win, and this would write `--sy-sheet-top` onto a host node.
     let sheet: HTMLElement | null = null
@@ -737,9 +737,8 @@ export function DrawerStack({
         // only. The mobile bottom sheet keeps its full-panel snap-drag.
         handleOnly={direction === 'left'}
         // The box vaul measures snap points against — the frame, or the window.
-        // Deliberately NOT `target`: that is the portal target, which embedded is
-        // the `display: contents` theme root and measures 0×0. See the note in
-        // `Drawer.tsx`.
+        // Deliberately NOT `target`: that is the portal target, which is not the
+        // box the sheet sits in. See the note in `Drawer.tsx`.
         measureAgainst={frameElement()}
         setActiveSnapPoint={direction === 'bottom' ? setShownSnap : undefined}
         snapPoints={direction === 'bottom' ? shownSnapPoints : undefined}

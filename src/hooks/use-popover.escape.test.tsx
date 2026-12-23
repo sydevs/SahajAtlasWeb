@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { usePopover } from './use-popover'
 
 import { setThemeRoot } from '@/hooks/use-theme'
+import { publishLayer } from '@/lib/overlay'
 
 // jsdom for the real capture order: the drawer is a Radix layer whose Escape listener sits on the
 // document's capture phase, which a document listener stands in for here.
@@ -48,6 +49,8 @@ describe('usePopover — Escape', () => {
     const hostModal = document.body.appendChild(document.createElement('div'))
     const host = vi.fn()
 
+    // `Widget.tsx`'s shape: the overlay layer is inside the widget, not the whole of it.
+    publishLayer(widget.appendChild(document.createElement('div')))
     setThemeRoot(widget)
     document.addEventListener('keydown', host, true)
     await act(async () => root.render(<Popover />))
@@ -67,6 +70,7 @@ describe('usePopover — Escape', () => {
     expect(host).toHaveBeenCalledTimes(1)
 
     document.removeEventListener('keydown', host, true)
+    publishLayer(null)
     setThemeRoot(null)
     widget.remove()
     hostModal.remove()
