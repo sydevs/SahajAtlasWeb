@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import type { Story, StoryDefault } from '@ladle/react'
-import type { FilterLayout } from '@/loader/config'
 
 import App from '@/App'
 import embed from '@/config/embed'
@@ -54,10 +53,9 @@ function HostPage({ background, children }: { background: HostBackground; childr
 export const Default: Story<{
   map: boolean
   background: HostBackground
-  filters: FilterLayout
   intro: boolean
   collapse: boolean
-}> = ({ map, background, filters, intro, collapse }) => {
+}> = ({ map, background, intro, collapse }) => {
   // Map-less without a token, as the view stories are: a canvas with no tiles previews nothing.
   const hasMap = map && Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
   // App's own `BrandTheme` shadows the decorator's palette, so the preset goes in as SahajCloud's
@@ -65,11 +63,10 @@ export const Default: Story<{
   // shows through.
   const brand = { primary: null, secondary: null, contrast: null, ...useBrandPalette() }
 
-  // What the loader would read off `filters=`, `intro=` and `collapse=` on the script URL. Boot
+  // What the loader would read off `intro=` and `collapse=` on the script URL. Boot
   // state, so the App remounts.
   embed.config = {
     ...embed.config,
-    filters,
     intro: intro ? 'true' : undefined,
     collapse: collapse ? 'true' : undefined,
   }
@@ -81,7 +78,7 @@ export const Default: Story<{
           on HOST_PAGE would, through the real query-mode builder. */}
       <RoutingContext.Provider value={hrefOnHostPage}>
         <App
-          key={`${hasMap}-${filters}-${intro}-${collapse}`}
+          key={`${hasMap}-${intro}-${collapse}`}
           inline
           apiKey={SAHAJCLOUD_API_KEY}
           brand={brand}
@@ -96,19 +93,10 @@ Default.storyName = 'Full Widget'
 Default.args = {
   map: true,
   background: 'Warm grey',
-  filters: 'buttons',
   intro: false,
   collapse: false,
 }
 Default.argTypes = {
-  filters: {
-    name: 'Filters',
-    options: ['buttons', 'panel'],
-    control: { type: 'radio' },
-    defaultValue: 'buttons',
-    description: 'panel is a filters=panel embed: every question open on the map, from 960px wide',
-  },
-
   intro: {
     name: 'Intro line',
     control: { type: 'boolean' },

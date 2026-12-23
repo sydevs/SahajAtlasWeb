@@ -181,8 +181,7 @@ function CornerControls() {
  *
  * `onTap` makes it a still picture that answers any tap (the inline map's expand).
  * `controls` stands in for the map's own controls in its corner, above the credits: the inline map,
- * whose controls sit in the toolbar above it, hands it nothing, or the folded side filters' way
- * back.
+ * whose controls sit in the toolbar above it, hands it nothing.
  */
 export function MapLayer({
   onTap,

@@ -52,7 +52,7 @@ export const {
 /**
  * The start of the toolbar above the inline embed's map, for a view's own control that belongs
  * beside the filter buttons: a list's Calendar, or the calendar's List. `null` wherever that row
- * is not on screen (a drawer, a map-less embed, the side filters at full width), where the view
+ * is not on screen (a drawer, a map-less embed), where the view
  * keeps the control in its own row.
  */
 export const {

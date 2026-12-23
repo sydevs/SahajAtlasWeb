@@ -280,10 +280,6 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   the theme root, kept open so it draws in the browser's top layer, because an ancestor of the
   host's caps any z-index we could give them (`publishLayer`, `lib/overlay.ts`). Inside it they
   take `z-50`, above the drawers.
-- **`filters=panel` puts every filter question open on the inline map's right**
-  (`FilterSidePanel`), mounted only once the toolbar's row has gone, so its live counts are never
-  taken off screen. It adds its width to the camera's right padding so Mapbox's own corners stay
-  in view.
 - **The inline map is a still picture** (`MapLayer onTap`): every gesture handler off, no pin
   hover, no tab stop, and a tap anywhere does what "Expand map" does, on every device.
   ⚠ Through react-map-gl's reconciled handler props, never `interactive={false}`, which is

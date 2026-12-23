@@ -6,7 +6,7 @@ import { useFilterRecovery } from '@/hooks/use-filter-recovery'
 import { type EventFilters, type FilterFacets, hasActiveFilters } from '@/lib/shape'
 
 /**
- * The foot under every filter form — the drawer's, the Filters modal's and the side panel's: the
+ * The foot under every filter form — the drawer's and the Filters modal's: the
  * "nothing matches" line, Clear, the one removal that brings classes back, and the button that
  * leads on. Which of them leads is one rule rather than a copy per surface, since each surface
  * draws the same three buttons in its own footer shell.

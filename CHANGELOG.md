@@ -23,6 +23,10 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Removed
 
+- **`filters=panel` is gone, and the parameter with it.** The side panel that held every filter
+  question open on the inline map's right is removed; the Online, When and Class language buttons
+  above the map ask those questions on every embed. A script still sending `filters=panel` shows
+  the buttons, and nothing else changes for it.
 - **The settings button is gone, and the atlas picks its language and colours itself.** ([#588]) The cog
   over the map, and the strip under a map-less embed that held it, are removed — a map-less embed
   gains that 48px of list. The language follows your page's `<html lang>`, as it already did by
@@ -508,11 +512,6 @@ cover everything a host would notice since the widget was first deployed.
     element cannot grow, the widget scrolls inside it.
   - **`gestures=cooperative` is ignored.** The inline map takes no gestures, so your page always
     scrolls past it; you can drop the parameter.
-  - **A new, optional parameter, `filters=panel`**, shows every filter question at once, open on
-    the right of the map, instead of the Online, When and Language buttons above it. The list
-    narrows to 30% of the widget's width (288–400px) to give the map room. It takes a widget
-    960px wide or more; a narrower one keeps the buttons. Mapbox's credits and wordmark move in
-    beside the side panel. **No origin, CSP, storage or Permissions-Policy change.**
   - **On a page with its own `<h1>`, the widget leaves its heading out on the view it opens on**,
     which your title already names, and shows it as an `<h2>` once a visitor moves elsewhere. A
     class or a calendar keeps its heading.
