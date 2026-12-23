@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { Navigate, useLocation, useSearchParams } from 'react-router'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
@@ -40,21 +40,19 @@ export function SearchView() {
   return <Results center={center} />
 }
 
-/** Opens a place's own page with the other answers an older `/search?region=` link carried. */
+/**
+ * Opens a place's own page with the other answers an older `/search?region=` link carried, or the
+ * world list where the place is gone. Suspends on the tree, so the drawer's own loading and error
+ * states stand in meanwhile.
+ */
 function PlacePage({ slug }: { slug: string }) {
   const location = useLocation()
-  const { data: regions, isPending } = useQuery(regionsQuery())
-  const node = regions?.find((region) => region.slug === slug)
+  const { data: regions } = useSuspenseQuery(regionsQuery())
+  const node = regions.find((region) => region.slug === slug)
   const rest = preserveSearchState(new URLSearchParams(location.search))
 
-  if (isPending) return null
-
   return (
-    <Navigate
-      replace
-      state={location.state}
-      to={withQuery(node ? regionRoute(node) : '/search', rest)}
-    />
+    <Navigate replace state={location.state} to={withQuery(node ? regionRoute(node) : '/', rest)} />
   )
 }
 
