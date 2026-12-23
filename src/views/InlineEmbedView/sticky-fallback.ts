@@ -99,11 +99,15 @@ export function stickyTrapped(from: Element): boolean {
 const num = (value: string) => parseFloat(value) || 0
 const inset = (value: string) => (value === 'auto' ? null : num(value))
 
-/** `element`'s path, from where it lies in flow: its rect carries the `shift` it has now, its block's does not. */
+/**
+ * `element`'s path, from where it lies in flow: its rect carries the `shift` it has now, its
+ * block's does not. `null` unless it is sticky and trapped itself, so a part in a box of our own
+ * that scrolls is left to stick there.
+ */
 function pathFor(element: HTMLElement, win: Window, shift: number): StickyPath | null {
   const style = win.getComputedStyle(element)
 
-  if (style.position !== 'sticky') return null
+  if (style.position !== 'sticky' || !stickyTrapped(element)) return null
   // The containing block: the nearest ancestor with a box of its own.
   let block = element.parentElement
 
