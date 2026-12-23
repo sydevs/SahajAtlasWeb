@@ -105,8 +105,7 @@ export function CountriesView() {
           {canonicalUrl && <meta content={canonicalUrl} property="og:url" />}
         </Helmet>
       )}
-      {/* The country list is a browse index, not a filterable results list. So its filter
-          access lives as an icon control in the header, not a list toolbar. */}
+      {/* The root has no list toolbar, so its filter access is an icon in the header. */}
       {rootHeader && (
         <DrawerHeader className="justify-between">
           {/* A place's title, so inline it gives way to the page heading, which reads the same. */}

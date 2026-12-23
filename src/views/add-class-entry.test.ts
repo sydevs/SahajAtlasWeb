@@ -24,11 +24,10 @@ describe('the add-a-class entry', () => {
   it('ends the matching classes with the row for the place listing them, if any', () => {
     const list = wiring('src/components/organisms/EventsList/DynamicEventsList.tsx')
 
-    expect(list).toContain('constaddClass=useAddClassLink(place)')
-    expect(list).toContain('<ListItem{...addClass}')
-    expect(wiring('src/views/RegionView/RegionView.tsx')).toContain(
-      '<MatchingClassesnear={region.center}place={{slug,path:region.path}}/>',
+    expect(list).toContain(
+      'constaddClass=useAddClassLink(placeInStack(resolveStack(useLocation().pathname)))',
     )
+    expect(list).toContain('<ListItem{...addClass}')
   })
 
   it("ends a place's list with the row for that place, so the search starts near it", () => {

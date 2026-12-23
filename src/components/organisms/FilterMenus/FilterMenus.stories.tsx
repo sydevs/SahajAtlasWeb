@@ -138,7 +138,7 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="A place page's answers narrow the page itself, so the row never names its place: the page is the place, and Clear keeps it. The side panel asks no Place question either."
+        description="A place page's answers narrow the page itself, so the row never names its place: the page is the place, and Clear keeps it."
         title="On a place page"
       >
         <div className="flex flex-col gap-4">

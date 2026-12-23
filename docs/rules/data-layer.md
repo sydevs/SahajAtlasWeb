@@ -185,8 +185,7 @@ or HTML descriptions — the client derives all of these:
   (before its #605) — nothing serves that spelling any more, and
   `RegionLevelSchema` tracks only the current one. **`getOnlineCount`** derives the home
   list's online badge from the same two caches. All three count unfiltered: a filtered page
-  lists the matching classes instead (`MatchingClasses`), and `visibleFeatures` is the cut
-  those lists, the calendar and the searched-place lookups share.
+  lists the matching classes instead (`MatchingClasses`).
 - **`getEvents`** → the whole matching set from the feed, sorted by
   `@turf/distance`, **uncapped** (like `getCalendarEvents`). Do not reintroduce a
   `.slice()` here: an earlier cap truncated the pool _before_ the client-side sort,
@@ -421,7 +420,7 @@ the shared client.
 - **Warm the bootstrap caches in parallel with the client bootstrap.**
   `api.warmCaches(locale)` (fired from `App`'s mount effect) kicks the feed and
   region-tree reads alongside the suspended `clients/me` read, breaking
-  the waterfall. It also prefetches the unfiltered `countriesQuery()`, which
+  the waterfall. It also prefetches `countriesQuery()`, which
   derives from those two: cold, the root drawer suspends right after the app
   boundary reveals, and React 19 holds every fallback it shows for at least
   300 ms. ⚠ **The locale is required, and `App` is the only caller.** The UI locale is

@@ -191,7 +191,7 @@ export function RegionView({ slug }: { slug: string }) {
           />
         )}
         {answered ? (
-          <MatchingClasses near={region.center} place={{ slug, path: region.path }} />
+          <MatchingClasses near={region.center} />
         ) : isEmpty ? (
           <FallbackPanel hasSearchChrome align="start" kind="empty" />
         ) : (
