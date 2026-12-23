@@ -61,6 +61,10 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **Where one filter empties a list, it offers one way out.** ([#PR]) With a single answer chosen
+  and no class matching it, the list and the filters' foot offer only its removal ("Remove Japanese
+  (49 classes)"), not Clear filters beside it, which did the same thing.
+
 - **A filter narrows the page you are on, and never takes the place away.** ([#731]) Choosing a
   filter on a place page keeps you there — `/gb/london?time=evening` — and lists the matching
   classes in that place, nearest its centre, under the same heading and Back; Clear brings back its
