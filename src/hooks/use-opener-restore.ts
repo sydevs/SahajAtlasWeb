@@ -55,8 +55,6 @@ export function useOpenerRestore<T extends HTMLElement = HTMLElement>(
       return
     }
 
-    if (!root) return
-
     const remember = () => {
       const active = deepActiveElement() as HTMLElement | null
 
@@ -88,7 +86,7 @@ export function useOpenerRestore<T extends HTMLElement = HTMLElement>(
     const root = getThemeRoot()
     const opening = opener.current
 
-    if (!opening || !root?.contains(opening)) return
+    if (!opening || !root.contains(opening)) return
 
     event.preventDefault()
     opening.focus()

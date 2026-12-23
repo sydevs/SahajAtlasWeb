@@ -91,9 +91,7 @@ export function usePopover({
     const claim = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing) return
 
-      const widget = getThemeRoot()
-
-      if (widget && !event.composedPath().includes(widget)) return
+      if (!event.composedPath().includes(getThemeRoot())) return
 
       event.stopPropagation()
       setIsOpen(false)
