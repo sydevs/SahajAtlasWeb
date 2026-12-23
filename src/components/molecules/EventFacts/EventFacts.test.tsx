@@ -185,6 +185,25 @@ describe('EventFacts — the key-facts marker', () => {
   })
 })
 
+// The panel's values read in medium, as the wide page's do; the list card's stay regular.
+describe('EventFacts — weight', () => {
+  const medium = (html: string) =>
+    [...html.matchAll(/class="min-w-0 [^"]*"/g)].map(([value]) => value.includes('font-medium'))
+
+  it('sets the panel and the wide page in medium, and the card in regular', () => {
+    expect(medium(renderToStaticMarkup(<Facts event={withRoom} />))).toEqual([true, true])
+    expect(medium(renderToStaticMarkup(<Facts detailed event={withRoom} />))).toEqual([
+      true,
+      true,
+      true,
+    ])
+    expect(medium(renderToStaticMarkup(<Facts event={withRoom} surface="card" />))).toEqual([
+      false,
+      false,
+    ])
+  })
+})
+
 // Above the registration form, the faded lines answer questions the form itself asks.
 describe('EventFacts — hideSubtext', () => {
   const DISTANCE = '6.2 km from Cambridge'
