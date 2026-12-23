@@ -67,7 +67,8 @@ cover everything a host would notice since the widget was first deployed.
   places. The world list does the same, nearest the visitor. The place toggle beside the filter
   buttons and the Place question in the filters panel are gone, so there is no way left to switch
   a place off without leaving it. `/search` now means a searched point only; an older
-  `/search?region=…` link opens that place's page with its filters.
+  `/search?region=…` link opens that place's page with its filters, or the world list where the
+  place is gone. A filtered page's Calendar keeps its filters.
 
 - **The phone layout is more compact.** ([#727]) The map strip above an inline list is shorter on a
   small phone, a little over a quarter of the screen's height instead of a third, between 160px and
