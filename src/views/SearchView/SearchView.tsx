@@ -31,44 +31,21 @@ import {
 export function SearchView() {
   const [searchParams] = useSearchParams()
   const center = parseCenter(searchParams.get('center'))
-  const place = searchParams.get('region')
-
-  // A place's filtered classes are the place's own page, so an older link naming one here opens
-  // it there.
-  if (place && !center) return <PlacePage slug={place} />
-
-  return <Results center={center} />
-}
-
-/**
- * Opens a place's own page with the other answers an older `/search?region=` link carried, or the
- * world list where the place is gone. Suspends on the tree, so the drawer's own loading and error
- * states stand in meanwhile.
- */
-function PlacePage({ slug }: { slug: string }) {
-  const location = useLocation()
-  const { data: regions } = useSuspenseQuery(regionsQuery())
-  const node = regions.find((region) => region.slug === slug)
-  const rest = preserveSearchState(new URLSearchParams(location.search))
-
-  return (
-    <Navigate replace state={location.state} to={withQuery(node ? regionRoute(node) : '/', rest)} />
-  )
-}
-
-function Results({ center }: { center: [number, number] | undefined }) {
-  const [searchParams] = useSearchParams()
-  const { frameSearch } = useMapController()
   const bounds = parseBounds(searchParams.get('bbox'))
+  // A place's filtered classes are the place's own page, so an older link naming one here opens
+  // it there, framing nothing on the way.
+  const legacy = !center && searchParams.get('region') ? searchParams.get('region') : null
+  const { frameSearch } = useMapController()
 
   // Only re-frame when the searched place changes — not on `?q` edits.
-  useFrameOnTop(
-    () => frameSearch({ bbox: bounds, center }),
-    [frameSearch, searchParams.get('center'), searchParams.get('bbox')],
-  )
+  useFrameOnTop(() => {
+    if (!legacy) frameSearch({ bbox: bounds, center })
+  }, [frameSearch, searchParams.get('center'), searchParams.get('bbox')])
 
   // The searched point is not a place: its calendar covers the filters' place, or the world.
   const calendarPath = filteredCalendarPath(useEventFilters())
+
+  if (legacy) return <PlacePage slug={legacy} />
 
   return (
     <>
@@ -90,5 +67,21 @@ function Results({ center }: { center: [number, number] | undefined }) {
         <MatchingClasses near={center} searched={center !== undefined} />
       </DrawerBody>
     </>
+  )
+}
+
+/**
+ * Opens a place's own page with the other answers an older `/search?region=` link carried, or the
+ * world list where the place is gone. Suspends on the tree, so the drawer's own loading and error
+ * states stand in meanwhile.
+ */
+function PlacePage({ slug }: { slug: string }) {
+  const location = useLocation()
+  const { data: regions } = useSuspenseQuery(regionsQuery())
+  const node = regions.find((region) => region.slug === slug)
+  const rest = preserveSearchState(new URLSearchParams(location.search))
+
+  return (
+    <Navigate replace state={location.state} to={withQuery(node ? regionRoute(node) : '/', rest)} />
   )
 }

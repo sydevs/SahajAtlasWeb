@@ -4,10 +4,14 @@
 // in SSR markup: an older `/search?region=` link opens that place's own page.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MemoryRouter, useLocation } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { SearchView } from './SearchView'
+
+// The camera the view asks for, recorded: on a legacy link it must ask for none, since the place
+// page it redirects to frames its own.
+const framed = vi.hoisted(() => ({ calls: 0 }))
 
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
@@ -22,9 +26,15 @@ vi.mock('@/views/shared', () => ({
   ExpandSheetButton: () => null,
   FilterButton: () => null,
   SearchField: () => null,
-  useFrameOnTop: () => {},
+  useFrameOnTop: (run: () => void) => run(),
 }))
-vi.mock('@/hooks/use-map-controller', () => ({ useMapController: () => ({}) }))
+vi.mock('@/hooks/use-map-controller', () => ({
+  useMapController: () => ({
+    frameSearch: () => {
+      framed.calls += 1
+    },
+  }),
+}))
 
 let container: HTMLDivElement | undefined
 
@@ -32,6 +42,8 @@ afterEach(() => container?.remove())
 
 const landing = (entry: string) => {
   const seen = { at: '' }
+
+  framed.calls = 0
 
   function Probe() {
     const { pathname, search } = useLocation()
@@ -48,7 +60,11 @@ const landing = (entry: string) => {
   act(() =>
     root.render(
       <MemoryRouter initialEntries={[entry]}>
-        <SearchView />
+        {/* Under a route, so the redirect unmounts the view as it does in the app. */}
+        <Routes>
+          <Route element={<SearchView />} path="/search" />
+          <Route element={null} path="*" />
+        </Routes>
         <Probe />
       </MemoryRouter>,
     ),
@@ -64,5 +80,13 @@ describe('SearchView — an older link naming a place', () => {
 
   it('opens the world list, filtered alike, for a place the tree no longer has', () => {
     expect(landing('/search?region=atlantis&time=evening')).toBe('/?time=evening')
+  })
+
+  it('frames no camera on the way, and frames one for a searched point', () => {
+    landing('/search?region=london&time=evening')
+    expect(framed.calls).toBe(0)
+
+    landing('/search?center=-0.1,51.5')
+    expect(framed.calls).toBe(1)
   })
 })
