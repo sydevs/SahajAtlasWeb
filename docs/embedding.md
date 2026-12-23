@@ -206,11 +206,9 @@ characters as usual (`home=%2Fgb%2Flondon` and `home=/gb/london` are equivalent)
 | `intro`    | `false`                       | `intro=true` shows one line under the atlas's page heading: "Search by location or use filters to find a meditation centre near you.", in the atlas's language. Off unless asked for, the reverse of `map`: only `true` and `1` switch it on.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `collapse` | `false`                       | `collapse=true` starts a long list of places or classes short: half the screen's height where the map sits above it, 80% beside the map, with a "Show more" button for the rest. One press opens every list for the rest of the visit. A list only a little longer shows whole, and so does every list where you hold the element at a height of your own. Search results are the exception: that list reveals its next page as a visitor scrolls to its foot, so `collapse` does not bound it. Off unless asked for: only `true` and `1` switch it on.                                                                                                                                                         |
 
-**`gestures` is no longer read.** The inline map is a still picture that a tap opens, so there
-is no gesture left to share with your page; a leftover `gestures=cooperative` is ignored.
-
-**`filters` is no longer read either.** The filter questions are always the buttons above the map;
-a leftover `filters=panel` is ignored, and the buttons show.
+**`gestures` and `filters` are no longer read.** The inline map is a still picture that a tap
+opens, so there is no gesture left to share with your page, and the filter questions are always
+the buttons above the map; a leftover `gestures=cooperative` or `filters=panel` is ignored.
 
 **`map` follows one spelling rule: only the exact values `false` and `0` switch it off.**
 Anything else — absent, empty, `true`, `no`, `FALSE` — leaves it **on**, so a typo can never

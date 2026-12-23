@@ -345,7 +345,7 @@ export function InlineColumns({
   children,
 }: {
   heading: ReactNode
-  /** The map column, or `null` where there is no map. */
+  /** The map column, or `null` while the expanded map holds it. */
   map: ReactNode
   top?: number
   children: ReactNode
@@ -381,9 +381,6 @@ export function InlineColumns({
   const [columnEnd, setColumnEnd] = useState<HTMLDivElement | null>(null)
   const mapAway = useMapScrolledAway(mapBox, columnEnd, top, hasMap && filtering && !sideBySide)
   const expandMap = useExpandMap()
-  // The toolbar's row is laid out on a view it filters. Where it is not, a view's Calendar or List
-  // stays in its own row.
-  const toolbarShown = toolbarHeight > 0
 
   return (
     <div
@@ -486,7 +483,7 @@ export function InlineColumns({
       >
         <InlineAboveProvider value={above}>
           <InlineAsideProvider value={sideBySide ? aside : null}>
-            <InlineToolsProvider value={toolbarShown ? tools : null}>
+            <InlineToolsProvider value={tools}>
               {children}
             </InlineToolsProvider>
           </InlineAsideProvider>
