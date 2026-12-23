@@ -1,5 +1,3 @@
-import type { EventFilters } from '@/lib/shape'
-
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/atoms/Button'
@@ -7,10 +5,7 @@ import { useFilterCounts } from '@/hooks/use-filter-counts'
 import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useFilterRecovery } from '@/hooks/use-filter-recovery'
 
-export type FilterNoticeProps = {
-  /** The answers the list shows; the URL's by default. */
-  filters?: EventFilters
-} & (
+export type FilterNoticeProps =
   | {
       /** The filters emptied the list. */
       kind: 'no-match'
@@ -20,7 +15,6 @@ export type FilterNoticeProps = {
       kind: 'hidden'
       count: number
     }
-)
 
 /**
  * What a list of classes says about its filters, the same on every list:
@@ -34,10 +28,7 @@ export type FilterNoticeProps = {
  * Clear resets the answers, not the place: the visitor is still looking in the same place.
  */
 export function FilterNotice(props: FilterNoticeProps) {
-  const applied = useEventFilters()
-  const filters = props.filters ?? applied
-
-  return props.kind === 'no-match' ? <NoMatch filters={filters} /> : <Hidden count={props.count} />
+  return props.kind === 'no-match' ? <NoMatch /> : <Hidden count={props.count} />
 }
 
 /** Clear filters, as a link. */
@@ -53,9 +44,10 @@ function ClearLink() {
 }
 
 // Counts only here: a list with classes has no removal to offer.
-function NoMatch({ filters }: { filters: EventFilters }) {
+function NoMatch() {
   const { t } = useTranslation()
   const { setFilters } = useSetFilters()
+  const filters = useEventFilters()
   const removal = useFilterRecovery(filters, useFilterCounts(filters)?.recovery, setFilters)
 
   return (
