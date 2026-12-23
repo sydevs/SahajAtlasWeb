@@ -134,31 +134,34 @@ export function ModalContent({
 
   return (
     <Dialog.Portal container={overlayContainer()}>
-      <Dialog.Overlay className={overlay} />
-      <Dialog.Content
-        ref={restore?.adoptContent}
-        className={`${content} ${className ?? ''}`}
-        onCloseAutoFocus={onClose}
-        onOpenAutoFocus={startInFirstField}
-        {...describedBy}
-      >
-        <div className={header}>
-          <div className="min-w-0 flex-1">
-            <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
-            {description && (
-              <Dialog.Description className="mt-1 text-sm text-gray-11">
-                {description}
-              </Dialog.Description>
-            )}
+      {/* ⚠ Inside the overlay, which holds the scroll lock: content beside it is asked about the
+          shadow host its events retarget to, and every wheel and touch over it is cancelled. */}
+      <Dialog.Overlay className={overlay}>
+        <Dialog.Content
+          ref={restore?.adoptContent}
+          className={`${content} ${className ?? ''}`}
+          onCloseAutoFocus={onClose}
+          onOpenAutoFocus={startInFirstField}
+          {...describedBy}
+        >
+          <div className={header}>
+            <div className="min-w-0 flex-1">
+              <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
+              {description && (
+                <Dialog.Description className="mt-1 text-sm text-gray-11">
+                  {description}
+                </Dialog.Description>
+              )}
+            </div>
+            <Dialog.Close asChild>
+              <Button isIconOnly aria-label={closeLabel} size="sm" variant="ghost">
+                <X size={20} />
+              </Button>
+            </Dialog.Close>
           </div>
-          <Dialog.Close asChild>
-            <Button isIconOnly aria-label={closeLabel} size="sm" variant="ghost">
-              <X size={20} />
-            </Button>
-          </Dialog.Close>
-        </div>
-        {children}
-      </Dialog.Content>
+          {children}
+        </Dialog.Content>
+      </Dialog.Overlay>
     </Dialog.Portal>
   )
 }
