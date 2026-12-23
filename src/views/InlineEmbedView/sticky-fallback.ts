@@ -18,7 +18,7 @@ const STICKY = `[class*='sticky'], .${RESULTS_BAND}`
 type Span = { top: number; bottom: number }
 
 /** At the window's scroll offset `y`, a part is moved by `y - anchor`, held between `lo` and `hi`. */
-export type StickyPath = { anchor: number; lo: number; hi: number }
+type StickyPath = { anchor: number; lo: number; hi: number }
 
 /**
  * Where a sticky box is moved as the window scrolls, all in page coordinates. It keeps `insets`
