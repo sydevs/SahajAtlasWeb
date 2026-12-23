@@ -203,17 +203,23 @@ export function useStickyFallback(root: HTMLElement | null) {
     const relay = () => {
       if (!frame) frame = win.requestAnimationFrame(lay)
     }
-    // The host's page above the widget moves it too.
+    // The host's page above the widget moves it too, and a class or a scroll lock on `<html>` or
+    // `<body>` can trap sticky, or free it, without resizing anything.
     const resized = new ResizeObserver(relay)
+    const restyled = new MutationObserver(relay)
 
     resized.observe(root)
     resized.observe(doc.documentElement)
+    for (const node of [doc.documentElement, doc.body]) {
+      restyled.observe(node, { attributeFilter: ['class', 'style', 'data-scroll-locked'] })
+    }
     win.addEventListener('resize', relay)
     if (!timeline) win.addEventListener('scroll', follow, { passive: true })
 
     return () => {
       win.cancelAnimationFrame(frame)
       resized.disconnect()
+      restyled.disconnect()
       win.removeEventListener('resize', relay)
       win.removeEventListener('scroll', follow)
       for (const element of parts.keys()) release(element)

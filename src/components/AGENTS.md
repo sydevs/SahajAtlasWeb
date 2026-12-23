@@ -275,7 +275,9 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   `<html>` and `<body>`, as wemeditate.com sets `overflow-x: hidden`, makes `<body>` a scroll
   container that never scrolls, so nothing inside it sticks, "Show map" included. Where a part's
   nearest scroll container cannot scroll, the part is moved with `translate` to where sticking
-  would put it; anywhere else the hook does nothing. ⚠ The move runs on the window's scroll timeline, ranged in pixels of scroll: set from
+  would put it; anywhere else the hook does nothing. It re-measures on a resize and on a class,
+  style or scroll lock set on `<html>` or `<body>`, which can trap sticky without resizing
+  anything. ⚠ The move runs on the window's scroll timeline, ranged in pixels of scroll: set from
   a scroll listener it lands a frame late and the parts stutter, and spread over the timeline's
   whole range it slips whenever the page grows. A browser with no `ScrollTimeline` still gets the
   listener. `overflow-trap.html` in `pnpm review:embed` is that host.

@@ -96,3 +96,25 @@ test('on a page that traps sticky, the place search holds still as Show map arri
   await expect(show).toBeInViewport()
   expect(new Set(tops).size, `the place search moved: ${tops.join(' ')}`).toBe(1)
 })
+
+// A trap set after load, by a class or a scroll lock on `<html>` and `<body>`, resizes nothing, and
+// the parts are held from then on. Watched failing with nothing watching those attributes.
+test('on a page that starts trapping sticky after load, the place search still holds', async ({
+  page,
+}) => {
+  await page.goto(hostPage('full-map.html', '/search?format=online'))
+
+  const band = widget(page).locator('.sy-results-band')
+  const top = () => band.evaluate((element) => Math.round(element.getBoundingClientRect().top))
+  const start = (await mapBottom(page)) - 120
+
+  await scrollTo(page, start)
+
+  const held = await top()
+
+  await page.evaluate(() => {
+    for (const node of [document.documentElement, document.body]) node.style.overflowX = 'hidden'
+  })
+  await scrollTo(page, start + 60)
+  await expect.poll(top).toBe(held)
+})
