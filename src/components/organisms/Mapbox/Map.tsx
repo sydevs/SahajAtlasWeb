@@ -212,7 +212,7 @@ const containerSize = (element: HTMLElement) => `${element.clientWidth}x${elemen
  * @param cooperative Leaves the wheel to the page, zooming only on Ctrl/⌘ + wheel: the inline map
  *   with a mouse, which sits partway down a page the visitor scrolls.
  * @param controls What sits in the map's top-right corner above the credits: the full map's
- *   floating filter buttons, or on the inline map the folded side filters' Filters button.
+ *   "Close map". The inline map's controls sit in its toolbar, so its corner holds the credits alone.
  * @param action The map's one action, bottom left: the inline map's "Expand map".
  * @param addClass Carries the "Add a class" button (#147). Off on the inline map, whose way in is
  *   the list's row and the expanded map's button.

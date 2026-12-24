@@ -24,7 +24,6 @@ export const DEFAULT_EMBED_CONFIG: LoaderConfig = {
   routing: 'query',
   alias: false,
   routeFromPage: false,
-  filters: 'buttons',
 }
 
 type EmbedBoot = {
