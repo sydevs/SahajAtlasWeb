@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { RegionListItemSchema, RegionNodeSchema, RegionSchema } from './region'
+import { RegionListItemSchema, RegionNodeSchema, RegionRefSchema, RegionSchema } from './region'
 
 import { mockEventSlim, mockEventSlimList, mockEventSlimOnline } from '@/mocks/events'
 
@@ -75,6 +75,23 @@ describe('RegionNodeSchema', () => {
 
   it('rejects an unknown level', () => {
     expect(() => RegionNodeSchema.parse({ ...regionNode, level: 'planet' })).toThrow()
+  })
+
+  it("names a place by Mapbox's name, and by SahajCloud's own where Mapbox has none", () => {
+    const named = RegionNodeSchema.parse({
+      ...regionNode,
+      name: 'Antwerp area',
+      placeName: 'Antwerpen',
+    })
+
+    expect(named.name).toBe('Antwerpen')
+    expect(named).not.toHaveProperty('placeName')
+    expect(
+      RegionNodeSchema.parse({ ...regionNode, name: 'Antwerp area', placeName: null }).name,
+    ).toBe('Antwerp area')
+    expect(
+      RegionRefSchema.parse({ id: 1, slug: 'x', level: 'city', name: 'X', placeName: 'Ξ' }).name,
+    ).toBe('Ξ')
   })
 
   it('rejects a POPULATED parent, which is why the live-preview populate runs at depth 0', () => {

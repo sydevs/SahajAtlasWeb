@@ -80,7 +80,7 @@ import {
 // `as const` keeps each `true` literal — a widened `boolean` does not satisfy the SDK's generated
 // `RegionsSelect`, whose fields require `true`.
 const REGION_POPULATE = {
-  regions: { slug: true, name: true, level: true, subtitle: true },
+  regions: { slug: true, name: true, placeName: true, level: true, subtitle: true },
 } as const
 
 /**
@@ -150,6 +150,7 @@ const REGIONS_SELECT = {
   slug: true,
   isoCode: true,
   name: true,
+  placeName: true,
   subtitle: true,
   level: true,
   parent: true,
@@ -212,9 +213,9 @@ export const regionsQuery = (locale: string) => ({
 // `retry: false` is deliberate and stays out of the contract: this loader is awaited from inside a
 // query that already retries, so a retry here would multiply — one failing region open could send
 // four feed requests where `MAX_QUERY_RETRIES` promised two.
-const loadRegions = (): Promise<RegionNode[]> =>
+const loadRegions = (locale: string = activeLocale()): Promise<RegionNode[]> =>
   queryClient.ensureQueryData({
-    ...regionsQuery(activeLocale()),
+    ...regionsQuery(locale),
     retry: false,
     revalidateIfStale: true,
   })
@@ -311,9 +312,9 @@ export const geojsonQuery = (locale: string) => ({
 // This reads the feed through the shared React Query cache, under the same key the map uses.
 // So the app fetches and parses the feed once per stale window, not on every navigation.
 // Every request sends the resolved locale through `activeLocale` and `applyRequestContext`.
-const loadGeojson = (): Promise<Geojson> =>
+const loadGeojson = (locale: string = activeLocale()): Promise<Geojson> =>
   queryClient.ensureQueryData({
-    ...geojsonQuery(activeLocale()),
+    ...geojsonQuery(locale),
     retry: false,
     revalidateIfStale: true,
   })
@@ -470,8 +471,8 @@ export const searchedRegionRoute = (
 // It lists level=country regions with counts and ISO codes.
 // It derives both from the cached region tree and feed, with no dedicated `/regions` read.
 // A country card shows no event title.
-const getCountries = async (): Promise<RegionListItem[]> => {
-  const [regions, geojson] = await Promise.all([loadRegions(), loadGeojson()])
+const getCountries = async (locale: string = activeLocale()): Promise<RegionListItem[]> => {
+  const [regions, geojson] = await Promise.all([loadRegions(locale), loadGeojson(locale)])
   const { events } = indexedFeed(regions, geojson)
 
   // Ordering is the list's own concern, not the feed's.
@@ -505,7 +506,7 @@ const getCountries = async (): Promise<RegionListItem[]> => {
  */
 export const countriesQuery = (locale: string) => ({
   queryKey: ['countries', locale] as const,
-  queryFn: getCountries,
+  queryFn: () => getCountries(locale),
 })
 
 // The placeless online classes the home list badges, off the same indexed feed its country counts
@@ -789,7 +790,16 @@ const getClient = async () => {
         // `routing=path` mode reads its prefix from `canonical.embed`. See `mountPrefix`.
         canonical: true,
       },
-      populate: { regions: { slug: true, name: true, level: true, webPath: true, webUrl: true } },
+      populate: {
+        regions: {
+          slug: true,
+          name: true,
+          placeName: true,
+          level: true,
+          webPath: true,
+          webUrl: true,
+        },
+      },
     },
   })
 
@@ -959,10 +969,8 @@ const warmCaches = (locale: string): void => {
   void queryClient.prefetchQuery(regionsQuery(locale)).catch(() => {})
   // The unfiltered root list derives from those two with no request of its own. Cold, the root
   // drawer suspends as the app's boundary reveals, and React 19 holds each fallback for at least
-  // 300 ms, so a boot would pay that hold twice. It reads the ACTIVE language's feed and tree, so
-  // starting it while i18next still says English would fetch a second, English pair for a French boot.
-  if (locale === activeLocale())
-    void queryClient.prefetchQuery(countriesQuery(locale)).catch(() => {})
+  // 300 ms, so a boot would pay that hold twice.
+  void queryClient.prefetchQuery(countriesQuery(locale)).catch(() => {})
 }
 
 /**

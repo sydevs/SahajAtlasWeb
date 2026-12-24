@@ -62,7 +62,7 @@ export function legacyRecord(hash: string): LegacyRecord | undefined {
 
 const PATH_SCHEMA = {
   events: EventDocSchema.pick({ webPath: true }).array(),
-  regions: RegionRefSchema.pick({ webPath: true }).array(),
+  regions: RegionRefSchema.in.pick({ webPath: true }).array(),
 }
 
 /**

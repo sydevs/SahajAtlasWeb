@@ -653,6 +653,19 @@ describe('getRegion (region-tree derivation)', () => {
     expect(sdk.request).toHaveBeenCalledTimes(1)
   })
 
+  // The boot language is applied after `clients/me` resolves, so the warm-up starts before it shows.
+  it('warms the country list from the boot language, before that language is showing', async () => {
+    mockBackend()
+
+    api.warmCaches('kn')
+
+    await vi.waitFor(() =>
+      expect(queryClient.getQueryData(countriesQuery('kn').queryKey)).toBeDefined(),
+    )
+    expect(sdk.find).toHaveBeenCalledTimes(1)
+    expect(sdk.find).toHaveBeenCalledWith(expect.objectContaining({ locale: 'kn' }))
+  })
+
   it("reads a country's code off its isoCode, never its slug", async () => {
     const isoTree = [
       { id: 9, slug: 'germany', isoCode: 'de', level: 'country', name: 'Germany', parent: null, webPath: '/germany' }, // prettier-ignore

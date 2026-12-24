@@ -24,17 +24,30 @@ export const RegionLevelSchema = z.enum({
 } satisfies Record<SahajCloudRegion['level'], SahajCloudRegion['level']>)
 export type RegionLevel = z.infer<typeof RegionLevelSchema>
 
+/**
+ * A place is named on the atlas by Mapbox, in the visitor's language (`placeName`, sydevs/SahajCloud#1455).
+ * SahajCloud's own `name` is its editors' label, and stands in only where Mapbox has no name: a venue,
+ * or a place drawn by hand. Every region read goes through this, so `name` is the one field a screen reads.
+ */
+export const atlasName = <T extends { name?: string | null; placeName?: string | null }>({
+  placeName,
+  ...region
+}: T): Omit<T, 'placeName'> => ({ ...region, name: placeName || region.name })
+
 // Populated region reference — the subset selected in the geojson feed's
 // `populate[regions]` and on raw region reads. `webPath` is the server-computed
 // canonical route (ancestor slug chain incl. self). `webUrl` is its absolute form.
 // Ancestry comes from the wholesale regions dict (parent links), not breadcrumbs.
-export const RegionRefSchema = z.object({
-  id: z.number(),
-  slug: z.string(),
-  name: z.string().nullish(),
-  level: RegionLevelSchema,
-  subtitle: z.string().nullish(),
-  webPath: z.string().nullish(),
-  webUrl: z.string().nullish(),
-} satisfies PartialZodShape<SahajCloudRegion>)
+export const RegionRefSchema = z
+  .object({
+    id: z.number(),
+    slug: z.string(),
+    name: z.string().nullish(),
+    placeName: z.string().nullish(),
+    level: RegionLevelSchema,
+    subtitle: z.string().nullish(),
+    webPath: z.string().nullish(),
+    webUrl: z.string().nullish(),
+  } satisfies PartialZodShape<SahajCloudRegion>)
+  .transform(atlasName)
 export type RegionRef = z.infer<typeof RegionRefSchema>
