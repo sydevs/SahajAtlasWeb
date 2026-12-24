@@ -2,8 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { FilterMenusProps } from '@/components/organisms/FilterMenus/FilterMenus'
 
 import { DateTime } from 'luxon'
+import clsx from 'clsx'
 
-import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
+import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { StoryAddress } from '@/storybook'
 
 const inAWeek = DateTime.local().plus({ weeks: 1 }).toISODate()
@@ -15,7 +16,13 @@ const LONDON = 'q=London,+UK&center=-0.12,51.5&cc=GB'
 function Row({ path, ...props }: FilterMenusProps & { path: string }) {
   return (
     <StoryAddress path={path}>
-      <div className="flex justify-end">
+      {/* Floating buttons are drawn to sit over the map, so they get a backdrop. */}
+      <div
+        className={clsx(
+          'flex justify-end',
+          props.variant === 'floating' && 'rounded-lg bg-gray-4 p-4',
+        )}
+      >
         <FilterMenus {...props} />
       </div>
     </StoryAddress>
@@ -63,33 +70,9 @@ export const FittedToToolbar: Story = {
   ),
 }
 
-/**
- * With `filters=panel`: every question open at once over the inline map's right, with Hide. Folded,
- * one Filters button over the map brings the panel back.
- */
-export const SidePanel: Story = {
-  argTypes: {
-    variant: { control: false },
-    fit: { control: false },
-    collapse: { control: false },
-  },
-  render: () => (
-    <StoryAddress path="/search?days=2&time=evening">
-      <div className="flex flex-wrap items-start gap-6">
-        <div className="w-[240px]">
-          <FilterSidePanel onHide={() => {}} />
-        </div>
-        <div className="rounded-lg bg-gray-4 p-4">
-          <FilterSideButton onShow={() => {}} />
-        </div>
-      </div>
-    </StoryAddress>
-  ),
-}
-
 /** In a country whose classes are all in one language, Class language is left out. */
 export const CountryWithOneLanguage: Story = {
-  render: (args) => <Row {...args} path="/search?region=ie" />,
+  render: (args) => <Row {...args} path="/ie" />,
 }
 
 /** Past two answers a button counts them: When counts days, times, frequency and dates together. */
@@ -102,27 +85,12 @@ export const EverythingChosen: Story = {
   ),
 }
 
-/**
- * Results narrowed to a place, as a place page's filters open them: the place leads the row as a
- * pressed toggle, and pressing it takes the place back. The side panel leads with a Place question
- * that does the same.
- */
-export const NarrowedToPlace: Story = {
-  render: (args) => (
-    <StoryAddress path="/search?region=gb&days=2">
-      <div className="flex flex-col gap-4">
-        <div className="flex justify-end">
-          <FilterMenus {...args} />
-        </div>
-        <div className="w-[240px]">
-          <FilterSidePanel />
-        </div>
-      </div>
-    </StoryAddress>
-  ),
+/** A place page's answers narrow the page itself, so the row never names its place. */
+export const OnAPlacePage: Story = {
+  render: (args) => <Row {...args} path="/gb?days=2" />,
 }
 
-/** On the calendar the place is its title, so no place toggle leads the row. */
+/** On the calendar the buttons are the same, over its place, which is its title. */
 export const OnTheCalendar: Story = {
   render: (args) => <Row {...args} path="/calendar?region=gb" />,
 }

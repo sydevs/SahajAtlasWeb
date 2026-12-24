@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { frameElement, overlayContainer, setFrame } from './overlay'
+import { frameElement, overlayContainer, publishLayer, setFrame } from './overlay'
 
 import { setThemeRoot } from '@/hooks/use-theme'
 
@@ -14,6 +14,7 @@ import { setThemeRoot } from '@/hooks/use-theme'
  */
 afterEach(() => {
   setFrame(null)
+  publishLayer(null)
   setThemeRoot(null)
   document.body.innerHTML = ''
 })
@@ -30,6 +31,20 @@ describe('overlayContainer', () => {
     setThemeRoot(wrapper)
 
     expect(overlayContainer()).toBe(wrapper)
+  })
+
+  // The layer is what lifts a dialog over a host whose ancestors cap every z-index; a dialog
+  // portaled beside it, into the wrapper, is capped with them.
+  it("is the widget's overlay layer once one is published inside the wrapper", () => {
+    const wrapper = document.createElement('div')
+    const layer = document.createElement('div')
+
+    document.body.append(wrapper)
+    wrapper.append(layer)
+    publishLayer(layer)
+    setThemeRoot(wrapper)
+
+    expect(overlayContainer()).toBe(layer)
   })
 })
 

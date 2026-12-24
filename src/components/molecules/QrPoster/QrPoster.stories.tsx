@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, mocked, userEvent, within } from 'storybook/test'
 
 // This is not in the molecules barrel: EventDetails reaches it by leaf path, like ShareContent.
 import { QrPoster } from '@/components/molecules/QrPoster/QrPoster'
+import { encodeQr } from '@/lib/share/qr'
 
 const meta = {
   component: QrPoster,
@@ -11,8 +12,6 @@ const meta = {
     label: 'Evening Meditation at The Hut',
     url: 'https://wemeditate.com/map/gb/south-east/london/balham-library/1392',
   },
-  // `initial` is for specs; the stories below reach each state the way a visitor does.
-  argTypes: { initial: { control: false } },
   decorators: [
     (Story) => (
       <div className="w-full max-w-md">
@@ -42,7 +41,15 @@ export const Open: Story = {
   },
 }
 
-/** The opened row when the encoder failed to load, which only a failed chunk request reaches. */
+/** The opened row when the encoder failed to load, as a failed chunk request leaves it. */
 export const Failed: Story = {
-  args: { initial: { status: 'failed' } },
+  beforeEach: () => {
+    mocked(encodeQr).mockRejectedValue(new Error('The encoder chunk did not load'))
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await userEvent.click(await canvas.findByRole('button', { name: /QR code/i }))
+    await expect(await canvas.findByRole('alert')).toBeVisible()
+  },
 }

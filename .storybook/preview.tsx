@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useState } fro
 import { MemoryRouter } from 'react-router'
 import clsx from 'clsx'
 import { I18nextProvider } from 'react-i18next'
+import { sb } from 'storybook/test'
 
 import { installBackend } from './backend'
 import { ComponentPage } from './ComponentPage'
@@ -28,6 +29,10 @@ import {
 import '@/styles/globals.css'
 // Stories mount components without App. So this file also registers the self-hosted faces (#91).
 import '@/styles/fonts'
+
+// A story fails the QR encoder through this spy (QrPoster `Failed`); every other story gets the
+// real one. Storybook resets a spy before each story.
+sb.mock(import('../src/lib/share/qr.ts'), { spy: true })
 
 // Every SahajCloud read a story makes is answered from fixtures (`./backend.ts`).
 installBackend()

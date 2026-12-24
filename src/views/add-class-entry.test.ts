@@ -13,14 +13,20 @@ const wiring = (path: string) =>
     .replace(/\s+/g, '')
 
 describe('the add-a-class entry', () => {
-  it('ends the results and the world list with the row, naming no place', () => {
-    for (const path of [
-      'src/components/organisms/EventsList/DynamicEventsList.tsx',
-      'src/views/CountriesView/CountriesView.tsx',
-    ]) {
-      expect(wiring(path)).toContain('constaddClass=useAddClassLink()')
-      expect(wiring(path)).toContain('<ListItem{...addClass}')
-    }
+  it('ends the world list with the row, naming no place', () => {
+    const view = wiring('src/views/CountriesView/CountriesView.tsx')
+
+    expect(view).toContain('constaddClass=useAddClassLink()')
+    expect(view).toContain('<ListItem{...addClass}')
+  })
+
+  // The matching classes name the place page listing them, and the search's results name none:
+  // the hook reads the route, so neither site spells that out (`use-add-class-link.test.tsx`).
+  it('ends the matching classes with the row for the place listing them, if any', () => {
+    const list = wiring('src/components/organisms/EventsList/DynamicEventsList.tsx')
+
+    expect(list).toContain('constaddClass=useAddClassLink()')
+    expect(list).toContain('<ListItem{...addClass}')
   })
 
   it("ends a place's list with the row for that place, so the search starts near it", () => {

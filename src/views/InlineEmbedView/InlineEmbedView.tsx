@@ -18,11 +18,11 @@ import clsx from 'clsx'
 import { Button } from '@/components/atoms/Button'
 import { eventQuery, regionsQuery } from '@/config/api'
 import embed from '@/config/embed'
+import { optedIn } from '@/config/attributes'
 import { useWidgetMode } from '@/config/mode'
 import { useHasRealPointer } from '@/config/responsive'
 import { useReportModal } from '@/config/store'
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
-import { usePaddingState } from '@/hooks/use-mapbox'
 import { useLocale } from '@/hooks/use-locale'
 import { LandingViewContext, useLandingView, useTrackLandingView } from '@/hooks/use-landing-view'
 import { usePlaceName } from '@/hooks/use-place-name'
@@ -31,13 +31,14 @@ import { useElementHeight, useMeasured } from '@/hooks/use-measured'
 import { useEventFilters } from '@/hooks/use-filters'
 import { NO_BUTTONS } from '@/hooks/use-filter-buttons'
 import { ShowMapButton } from '@/views/ShowMapButton'
+import { ListsCapProvider } from '@/views/ListClamp'
 import { useMapScrolledAway } from '@/views/InlineEmbedView/map-away'
+import { useStickyFallback } from '@/views/InlineEmbedView/sticky-fallback'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { fallbackUrl } from '@/lib/fallback-url'
 import { publishFit } from '@/lib/readiness'
 import { reportIntegrationWarning } from '@/lib/report'
 import { setFrame, widgetOverlayContainer } from '@/lib/overlay'
-import { isOnlineResults } from '@/lib/shape/filters'
 import { resolveStack, type StackEntry } from '@/lib/shape/path'
 import { DrawerStack } from '@/views/DrawerStack/DrawerStack'
 import {
@@ -49,8 +50,8 @@ import {
 } from '@/views/FullInterface'
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
 import { headingPlace } from '@/views/InlineEmbedView/heading-place'
-import { onlineTitle } from '@/views/nav-names'
-import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
+import { hasSearchChrome, isOnlineList, onlineTitle } from '@/views/nav-names'
+import { FilterMenus } from '@/components/organisms/FilterMenus'
 import {
   InlineAboveProvider,
   InlineAsideProvider,
@@ -93,14 +94,11 @@ export function PlaceHeading() {
   const top = stack.at(-1)
   const classId = stack.filter((entry) => entry.kind === 'event').at(-1)
   const calendar = stack.some((entry) => entry.kind === 'calendar')
-  const results = top?.kind === 'search'
-  // The calendar's place rides in its filters, not its path, and so does the results' place when
-  // a place page's filters opened them.
+  // The calendar's place rides in its filters, not its path.
   const filters = useEventFilters()
-  // The first screen's "Online classes" row opens the results narrowed to online, with no place
-  // searched; `<place>/online` is a place's own roll-up, its drawer title giving way to this.
-  const onlineResults = results && isOnlineResults(new URLSearchParams(search))
-  const filterPlace = usePlaceName(calendar || results ? filters.region : null)
+  // `<place>/online` is a place's own roll-up, its drawer title giving way to this.
+  const onlineResults = isOnlineList(top, new URLSearchParams(search))
+  const filterPlace = usePlaceName(calendar ? filters.region : null)
   const { data: event } = useQuery({
     ...eventQuery(classId?.kind === 'event' ? classId.id : 0, locale),
     enabled: classId?.kind === 'event',
@@ -116,7 +114,6 @@ export function PlaceHeading() {
 
   if (hostTitle === 'seen' && pathname === landing && !classId && !calendar) return null
 
-  const named = filterPlace ?? place
   let title: string
 
   if (calendar) {
@@ -126,23 +123,29 @@ export function PlaceHeading() {
   } else if (classId && event) {
     title = place ? t('event.display.title_in_place', { title: event.title, place }) : event.title
   } else if (onlineResults || top?.kind === 'online') {
-    title = onlineTitle(t, named)
+    title = onlineTitle(t, place)
   } else {
-    title = named ? t('countries.place_title', { place: named }) : t('countries.title')
+    title = place ? t('countries.place_title', { place }) : t('countries.title')
   }
 
   return <Heading className="min-w-0 text-2xl font-semibold">{title}</Heading>
 }
 
+/** The script's `intro=true`: how to use the atlas, under our page heading or the host's own. */
+function IntroLine() {
+  const { t } = useLocale()
+
+  return <p className="mt-1 px-gutter text-base text-gray-11">{t('countries.intro')}</p>
+}
+
 // ===== THE DIALOG IT OPENS ===== //
 
-// ⚠ **The dialog stacks in the HOST's stacking context**, so it must outrank its chrome. It
-// starts below the host's header rather than over it, which is what keeps that header in view.
-// Below the int32 maximum, so a host layer can still win.
-const aboveHost = 'z-[2147483000]'
+// The dialog draws in the overlay layer, the browser's top layer (`publishLayer`, `lib/overlay.ts`),
+// but starts below the host's header rather than over it, which is what keeps that header in view.
 // `contain: layout` makes the dialog the containing block for the interface's fixed layer.
 // ⚠ Clip, never hidden — `components/AGENTS.md` carries why (#326).
-const contentClass = `fixed inset-x-0 bottom-0 ${aboveHost} overflow-clip bg-background text-foreground outline-none [contain:layout]`
+const contentClass =
+  'fixed inset-x-0 bottom-0 overflow-clip bg-background text-foreground outline-none [contain:layout]'
 
 /**
  * The map-first interface, over the host's page below its header.
@@ -197,47 +200,52 @@ function ExpandedDialog({
       {/* NOT `overlayContainer()`: that resolves to this dialog once it is open, and a portal
           cannot render into its own subtree. */}
       <Primitive.Portal container={widgetOverlayContainer()}>
-        <Primitive.Overlay className={`fixed inset-x-0 bottom-0 ${aboveHost}`} style={{ top }} />
-        {/* Radix warns unless the missing description is opted out of by name. */}
-        <Primitive.Content
-          asChild
-          aria-describedby={undefined}
-          onCloseAutoFocus={(event) => {
-            restoreFocus(event)
-            if (event.defaultPrevented) return
-            const fallback = fallbackFocus()
+        {/* Content inside the overlay, which holds the scroll lock (the `Modal` atom says why).
+            ⚠ `z-50` like every other surface in the layer, not `auto`: a drawer still portaled
+            there on `z-40` would otherwise paint over this dialog, and a `Modal` on `z-50`
+            opened before it would too. Tied, document order decides, as it did on a z-index. */}
+        <Primitive.Overlay className="fixed inset-x-0 bottom-0 z-50" style={{ top }}>
+          {/* Radix warns unless the missing description is opted out of by name. */}
+          <Primitive.Content
+            asChild
+            aria-describedby={undefined}
+            onCloseAutoFocus={(event) => {
+              restoreFocus(event)
+              if (event.defaultPrevented) return
+              const fallback = fallbackFocus()
 
-            if (!fallback) return
-            event.preventDefault()
-            fallback.focus({ preventScroll: true })
-          }}
-          // Focuses the container, not the first control inside it. Radix's default sends
-          // focus to the first tabbable, announced with no word about what just opened.
-          onOpenAutoFocus={(event) => {
-            event.preventDefault()
-            contentRef.current?.focus()
-          }}
-        >
-          {/* Entry only. Animating the way out needs `forceMount`, which would keep the
+              if (!fallback) return
+              event.preventDefault()
+              fallback.focus({ preventScroll: true })
+            }}
+            // Focuses the container, not the first control inside it. Radix's default sends
+            // focus to the first tabbable, announced with no word about what just opened.
+            onOpenAutoFocus={(event) => {
+              event.preventDefault()
+              contentRef.current?.focus()
+            }}
+          >
+            {/* Entry only. Animating the way out needs `forceMount`, which would keep the
               second map mounted while closed. Framer, rather than CSS, so `MotionConfig`
               covers it (`src/components/AGENTS.md`). */}
-          <m.div
-            ref={adopt}
-            animate={{ opacity: 1 }}
-            className={contentClass}
-            data-sy-frame=""
-            initial={{ opacity: 0 }}
-            style={{ top }}
-            transition={{ duration: 0.15 }}
-          >
-            {/* Not the widget's own name: the panel inside carries that one, and two nested
+            <m.div
+              ref={adopt}
+              animate={{ opacity: 1 }}
+              className={contentClass}
+              data-sy-frame=""
+              initial={{ opacity: 0 }}
+              style={{ top }}
+              transition={{ duration: 0.15 }}
+            >
+              {/* Not the widget's own name: the panel inside carries that one, and two nested
                 dialogs with one name cannot be told apart (#533). */}
-            <Primitive.Title className="sr-only">{t('common.a11y.expanded_map')}</Primitive.Title>
-            {/* Held back until the ref above has published this node, so the first drawer
+              <Primitive.Title className="sr-only">{t('common.a11y.expanded_map')}</Primitive.Title>
+              {/* Held back until the ref above has published this node, so the first drawer
                 portals inside the dialog rather than beside it. */}
-            {node && children}
-          </m.div>
-        </Primitive.Content>
+              {node && children}
+            </m.div>
+          </Primitive.Content>
+        </Primitive.Overlay>
       </Primitive.Portal>
     </Primitive.Root>
   )
@@ -300,7 +308,7 @@ export function ExpandButton({ className }: { className?: string }) {
  * page fights it for every scroll, so there it is a still picture and a tap anywhere does what
  * "Expand map" does. The button stays on both, and is the keyboard's way in to the still one.
  */
-function InlineMap({ controls }: { controls: ReactNode }) {
+function InlineMap() {
   const action = useExpandMap()
   const pointer = useHasRealPointer()
   const onTap = () => openExpanded(action)
@@ -310,7 +318,6 @@ function InlineMap({ controls }: { controls: ReactNode }) {
       inBox
       action={<ExpandButton />}
       addClass={false}
-      controls={controls}
       cooperative={pointer}
       onTap={pointer ? undefined : onTap}
     />
@@ -319,49 +326,15 @@ function InlineMap({ controls }: { controls: ReactNode }) {
 
 const CLASS_VIEWS = new Set<string>(['event', 'register', 'correct'] satisfies StackEntry['kind'][])
 
-// The side panel's 240px and its 16px inset from the map's edge (`w-[240px] end-4` below), which
-// the camera's padding and the map's corners keep clear of.
-const SIDE_PANEL_SPACE_PX = 256
-
-/**
- * The filters open on the inline map's right side, where a page asks for them (`filters=panel`) and
- * the map is wide enough to spare them; narrower, the toolbar's buttons stand in. The inline map's
- * controller writes no padding, so this adds the panel's share while it shows and gives the default
- * back; it mounts and unmounts with that map, so the expanded map's padding is never overwritten.
- */
-function SideFilters({
-  onHide,
-  hideRef,
-}: {
-  onHide: () => void
-  hideRef: (node: HTMLButtonElement | null) => void
-}) {
-  useEffect(() => {
-    const base = usePaddingState.getInitialState().padding
-    const { setPadding } = usePaddingState.getState()
-
-    setPadding({ ...base, right: (base.right ?? 0) + SIDE_PANEL_SPACE_PX })
-
-    return () => setPadding(base)
-  }, [])
-
-  return (
-    // Above the curtain that frosts the canvas until the camera arrives, as Mapbox's corners are.
-    <div className="absolute end-4 top-4 z-20 flex max-h-[calc(100%-32px)] w-[240px] flex-col">
-      <FilterSidePanel hideRef={hideRef} onHide={onHide} />
-    </div>
-  )
-}
-
 /**
  * The inline embed's body: the page heading across the top, then the content column, and the square
  * map box beside it from `--container-sy-cols` wide, measured on the widget rather than the window
- * (#107). A narrower one stacks a short map strip above the content, and it does not stick.
+ * (#107). A narrower one stacks a short map strip above the content, and it does not stick; on a
+ * view with a place search, the search leads instead, and the map follows it (`searchFirst`).
  *
  * Side by side the map gets up to 60% beside a list and 40% beside a class, and no more than fits on
  * one screen (`--sy-map-cap`); neither column goes under 352px, so at the crossing both start out
- * even. With the filters open on it (`SideFilters`), a list takes 30%, from 288px to 400px. Its
- * controls sit in a toolbar above the map (`FilterMenus fit`, on the views whose results they
+ * even. Its controls sit in a toolbar above the map (`FilterMenus fit`, on the views whose results they
  * filter: `NO_BUTTONS`). `top` is the header it sticks below; the stories pass one view as children.
  */
 export function InlineColumns({
@@ -371,46 +344,18 @@ export function InlineColumns({
   children,
 }: {
   heading: ReactNode
-  /**
-   * The map column, given what its top-right corner holds above the credits: nothing, or the
-   * folded side filters' Filters button. The map is the size container there, so it cannot ask
-   * the widget's width in CSS, and only `InlineColumns` knows. `null` where there is no map.
-   */
-  map: ((corner: ReactNode) => ReactNode) | null
+  /** The map column, or `null` while the expanded map holds it. */
+  map: ReactNode
   top?: number
   children: ReactNode
 }) {
   const { hasMap } = useWidgetMode()
   const { pathname } = useLocation()
   // A class's own sign-up and its correction keep its split, so opening either moves no column.
-  const topKind = resolveStack(pathname).at(-1)?.kind
+  const topEntry = resolveStack(pathname).at(-1)
+  const topKind = topEntry?.kind
   const classPage = CLASS_VIEWS.has(topKind ?? '')
   const filtering = !NO_BUTTONS.has(topKind ?? '')
-  const layout = hasMap && filtering ? embed.config.filters : 'buttons'
-  // Every filter question open on the map's right.
-  const sidePanel = layout === 'panel'
-  // Folded, the side filters leave a Filters button in the map's corner to open them again. Held
-  // here, so the fold outlives a class page, where the panel is not shown.
-  const [folded, setFolded] = useState(false)
-  // The control that folded or unfolded the panel goes with it, so the one that arrives in its
-  // place takes the keyboard's focus.
-  const refocus = useRef(false)
-  const fold = (next: boolean) => {
-    refocus.current = true
-    setFolded(next)
-  }
-  const takeFocus = useCallback((node: HTMLButtonElement | null) => {
-    if (!node || !refocus.current) return
-    refocus.current = false
-    node.focus()
-  }, [])
-
-  // Ref callbacks run before effects: whatever arrived with the fold has had its focus, so a
-  // later mount takes none.
-  useEffect(() => {
-    refocus.current = false
-  }, [folded])
-
   const [grid, setGrid] = useState<HTMLDivElement | null>(null)
   const [headingRow, setHeadingRow] = useState<HTMLDivElement | null>(null)
   const [above, setAbove] = useState<HTMLDivElement | null>(null)
@@ -427,24 +372,14 @@ export function InlineColumns({
   // The square also leaves room for the heading row, so the whole of it — "Expand map" included —
   // is on screen where the widget starts at the top of the page. Stacked, nothing reads it.
   const headingHeight = useElementHeight(hasMap && sideBySide ? headingRow : null)
-  // One column only, on a list: "Show map" while the map strip has scrolled out of view above it
-  // and until the list's foot comes on screen (`useMapScrolledAway`).
+  // The route decides, not the field, so the view's loading chrome lays out as the view will.
+  const searchFirst = hasSearchChrome(topEntry)
+  // One column only, on a list: "Show map" while the map strip has scrolled out of view above the
+  // list and until the list's foot comes on screen (`useMapScrolledAway`).
   const [mapBox, setMapBox] = useState<HTMLDivElement | null>(null)
-  const [column, setColumn] = useState<HTMLDivElement | null>(null)
   const [columnEnd, setColumnEnd] = useState<HTMLDivElement | null>(null)
-  const mapAway = useMapScrolledAway(
-    mapBox,
-    column,
-    columnEnd,
-    top,
-    hasMap && filtering && !sideBySide,
-  )
+  const mapAway = useMapScrolledAway(mapBox, columnEnd, top, hasMap && filtering && !sideBySide)
   const expandMap = useExpandMap()
-  // The toolbar's row is laid out: a view it filters, and no side panel wide enough to take its
-  // place (`@min-sy-panel:hidden` below). Where it is not, a view's Calendar or List stays in its
-  // own row, and a side layout's panel shows instead.
-  const toolbarShown = toolbarHeight > 0
-  const panelShown = sidePanel && !toolbarShown
 
   return (
     <div
@@ -454,7 +389,9 @@ export function InlineColumns({
         // ⚠ The rows' gap is the sticky search's own strip (`sticky-search`), which covers it and
         // nothing more: a taller strip painted over the heading's descenders.
         // Its top stops below the host's header when "Show map" scrolls the page back to it.
-        'grid scroll-mt-[var(--sy-inline-top,0px)] gap-y-4',
+        'grid scroll-mt-[var(--sy-inline-top,0px)] gap-y-(--sy-gap) [--sy-gap:16px]',
+        // Stacked, it is the one vertical spacing, tighter on a phone's narrow screen.
+        '@max-sy-cols:[--sy-gap:10px]',
         // ⚠ `--container-sy-cols` is two 352px columns and this gap: change them together.
         '@min-sy-cols:gap-x-6 @min-sy-wide-cols:gap-x-12',
         // The heading's row hugs it: a map column taller than the content would otherwise share
@@ -465,19 +402,18 @@ export function InlineColumns({
           (classPage
             ? '@min-sy-cols:grid-cols-[minmax(0,1fr)_minmax(352px,min(40%,var(--sy-map-cap,75vh)))]'
             : '@min-sy-cols:grid-cols-[minmax(352px,1fr)_minmax(0,min(60%,var(--sy-map-cap,75vh)))]'),
-        // With the filters on the map, the list gives the map room to hold them: 30% of the
-        // widget, between 288px and 400px. The calendar keeps its share for the month's grid.
-        sidePanel &&
-          topKind !== 'calendar' &&
-          '@min-sy-panel:grid-cols-[clamp(288px,30%,400px)_1fr]',
+        // ⚠ One column with the search first, a flex column, not a grid: the view's bands become its
+        // items (`search-first`), and a sticky grid item would stick only within its own row.
+        searchFirst && '@max-sy-cols:flex @max-sy-cols:flex-col',
       )}
-      // Where the host's header ends, and 16px under it, where everything that sticks stops. The
+      // Where the host's header ends, and a gap under it, where everything that sticks stops: the
+      // strip above a stuck band is that gap, so it covers the rows passing over its top. The
       // square's cap keeps 16px clear above and below it, the rows' 16px gap under the heading and a
       // framed box's padding; its floor keeps a map on a window too short for all of that.
       style={
         {
           '--sy-inline-top': `${top}px`,
-          '--sy-stick-top': `${top + 16}px`,
+          '--sy-stick-top': `calc(${top}px + var(--sy-gap))`,
           '--sy-map-cap': `max(240px, min(75vh, 100vh - ${top + 48 + toolbarHeight + headingHeight}px - var(--sy-box-pad, 0px)))`,
           '--sy-aside-h': `${asideHeight}px`,
         } as CSSProperties
@@ -485,36 +421,26 @@ export function InlineColumns({
     >
       <div
         ref={setHeadingRow}
-        className="col-span-full min-w-0 scroll-mt-[var(--sy-stick-top,0px)]"
+        className="col-span-full min-w-0 scroll-mt-[var(--sy-stick-top,0px)] @max-sy-cols:order-first"
       >
         <div ref={setAbove} className="px-gutter empty:hidden" />
         {heading}
+        {optedIn(embed.config.intro) && <IntroLine />}
       </div>
       {hasMap && (
         <div className="px-gutter @min-sy-cols:col-start-2 @min-sy-cols:row-start-2 @min-sy-cols:ps-0">
           <div
             // The toolbar, the map and what the view puts under it stick together. The square is
             // capped to what fits below the header beside them, so all of it stays in view; the
-            // track already is, but for a cap under its 352px floor. With the filters on it, the
-            // map keeps its column's width instead and only its height is capped: a narrower
-            // square would open a gap beside the list. Stacked, the toolbar follows the map strip
-            // instead, next to the list it narrows.
-            className={clsx(
-              'flex flex-col @min-sy-cols:sticky @min-sy-cols:top-[var(--sy-stick-top,16px)] @min-sy-cols:ms-auto @min-sy-cols:block @min-sy-cols:max-w-[var(--sy-map-cap,75vh)]',
-              sidePanel && '@min-sy-panel:max-w-none',
-            )}
+            // track already is, but for a cap under its 352px floor.
+            className="flex flex-col gap-(--sy-gap) @min-sy-cols:sticky @min-sy-cols:top-[var(--sy-stick-top,16px)] @min-sy-cols:ms-auto @min-sy-cols:block @min-sy-cols:max-w-[var(--sy-map-cap,75vh)]"
           >
             {filtering && (
               <div
                 ref={setToolbar}
-                // Where the side panel shows, it asks the filter questions itself, so the row has
-                // nothing left to hold.
-                // Its gap to the map is its own padding beside a list, so the height measured for
+                // Beside a list its gap to the map is its own padding, so the height measured for
                 // `--sy-map-cap` holds it.
-                className={clsx(
-                  'order-last mt-3 @min-sy-cols:order-none @min-sy-cols:mt-0 @min-sy-cols:pb-3',
-                  sidePanel && '@min-sy-panel:hidden',
-                )}
+                className="@min-sy-cols:pb-3"
               >
                 {/* A view's own control leads it (`InlineTools`: a list's Calendar, the calendar's
                     List), then the filter buttons, on one line where they fit. One gap between
@@ -532,27 +458,12 @@ export function InlineColumns({
               ref={setMapBox}
               // ⚠ `contain: layout` and `transform-gpu` give WebKit's compositor this box to clip the
               // map's composited layers to, beside its layer being absolute (`MapLayer inBox`, #424).
-              className={clsx(
-                // ⚠ `w-full`: with an auto width, the box carries the height cap over to the width
-                // and shrinks back into a smaller square, leaving its track half empty. So the aside
-                // takes the square's height alone, and what is left of it is a wider rectangle.
-                'relative h-[clamp(180px,33vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto @min-sy-cols:max-h-[max(240px,calc(var(--sy-map-cap,75vh)_-_var(--sy-aside-h,0px)))] @min-sy-cols:w-full',
-                // Mapbox's right-hand corners, the credits and the wordmark, move in beside it.
-                sidePanel &&
-                  // ⚠ `w-full`: with an auto width, the square carries the height cap over to the
-                  // width and the map shrinks back into a smaller square.
-                  '@min-sy-panel:max-h-[var(--sy-map-cap,75vh)] @min-sy-panel:w-full',
-                sidePanel && !folded && '@min-sy-panel:[--sy-map-end:256px]',
-              )}
+              // ⚠ `w-full`: with an auto width, the box carries the height cap over to the width
+              // and shrinks back into a smaller square, leaving its track half empty. So the aside
+              // takes the square's height alone, and what is left of it is a wider rectangle.
+              className="relative h-[clamp(160px,28vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto @min-sy-cols:max-h-[max(240px,calc(var(--sy-map-cap,75vh)_-_var(--sy-aside-h,0px)))] @min-sy-cols:w-full"
             >
-              {map?.(
-                panelShown && folded && (
-                  <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
-                ),
-              )}
-              {map && panelShown && !folded && (
-                <SideFilters hideRef={takeFocus} onHide={() => fold(true)} />
-              )}
+              {map}
             </div>
             <div ref={setAside} className="flex flex-col gap-4 pt-4 empty:hidden" />
           </div>
@@ -560,19 +471,26 @@ export function InlineColumns({
       )}
       {/* The page heading sets the width here, so the bands' own cap is lifted. */}
       <div
-        ref={setColumn}
         // The place search is where a visitor says where, so it stays in view while the list
         // scrolls.
-        className="sticky-search flex min-w-0 flex-col pt-2 [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2 @min-sy-cols:pt-0"
+        // ⚠ Under `search-first` the column and the view's boxes measure 0px wide, so `DrawerStack`
+        // reads the column as narrow: it is.
+        className={clsx(
+          'sticky-search flex min-w-0 flex-col [--sy-content-max:none] @min-sy-cols:col-start-1 @min-sy-cols:row-start-2',
+          searchFirst && 'search-first @max-sy-cols:contents',
+        )}
       >
         <InlineAboveProvider value={above}>
           <InlineAsideProvider value={sideBySide ? aside : null}>
-            <InlineToolsProvider value={toolbarShown ? tools : null}>
-              {children}
-            </InlineToolsProvider>
+            <InlineToolsProvider value={tools}>{children}</InlineToolsProvider>
           </InlineAsideProvider>
         </InlineAboveProvider>
-        <div ref={setColumnEnd} aria-hidden />
+        <div
+          ref={setColumnEnd}
+          aria-hidden
+          // A flex item under `search-first`, so it takes back the gap before it.
+          className={searchFirst ? '@max-sy-cols:-mt-(--sy-gap)' : undefined}
+        />
         {mapAway && (
           <ShowMapButton
             sticky
@@ -694,6 +612,8 @@ function InlineLayout() {
   const [box, setBox] = useState<HTMLDivElement | null>(null)
   const [content, setContent] = useState<HTMLDivElement | null>(null)
   const boxed = useGrowHost(host, content)
+
+  useStickyFallback(content)
   // Without a host element (the standalone page framed, a component library's story), the header
   // is looked for outside the widget's own box. Boxed, nothing sticks below it.
   const stickTop = useHeaderOffset(host ?? box, 'stuck', !boxed)
@@ -772,7 +692,7 @@ function InlineLayout() {
                   }
                   // The expanded dialog runs its own map, and two maps would fight over the one
                   // camera-settled flag; this one comes back, and re-frames, on collapse.
-                  map={expanded ? null : (corner) => <InlineMap controls={corner} />}
+                  map={expanded ? null : <InlineMap />}
                   top={top}
                 >
                   {/* Hidden while the expanded map shows the same view: its effects would frame a
@@ -780,7 +700,10 @@ function InlineLayout() {
                       live regions would speak from behind the modal. Its state is kept for the way
                       back. */}
                   <Activity mode={expanded ? 'hidden' : 'visible'}>
-                    <DrawerStack inline />
+                    {/* A host's box that scrolls itself keeps its lists whole. */}
+                    <ListsCapProvider capped={optedIn(embed.config.collapse) && !boxed}>
+                      <DrawerStack inline />
+                    </ListsCapProvider>
                   </Activity>
                 </InlineColumns>
               </MapProviders>

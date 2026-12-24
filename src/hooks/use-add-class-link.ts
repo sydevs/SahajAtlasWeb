@@ -22,6 +22,9 @@ import {
  * class in London to the map", or "Add a class to the map" with no place. A venue is named by the
  * town it stands in, since nobody adds a class "in Balham Library".
  *
+ * The place defaults to the route's deepest one, so a caller with a region node passes it — its
+ * `path` is canonical where a typed or old URL's is not — and every other caller passes nothing.
+ *
  * Names come from the region tree already in the cache, never a fetch: a miss costs the place's
  * name in the sentence, not the way in.
  */
@@ -33,15 +36,17 @@ export function useAddClassLink(place?: { slug: string; path: string }): {
 } {
   const { t } = useTranslation()
   const { countryName } = useLocale()
+  const { pathname } = useLocation()
   const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
-  const node = place && regions?.find((region) => region.slug === place.slug)
+  const from = place ?? placeInStack(resolveStack(pathname))
+  const node = from && regions?.find((region) => region.slug === from.slug)
   // The tree is read for a venue's parent; the name itself is the one rule's.
   const named =
     node?.level === 'venue' ? regions?.find((region) => region.id === node.parent) : node
   const name = named && slugPlaceName(named.slug, named, countryName)
 
   return {
-    href: addClassPath(place?.path),
+    href: addClassPath(from?.path),
     label: name ? t('countries.add_class_in', { place: name }) : t('countries.add_class'),
     description: t('countries.add_class_hint'),
   }

@@ -3,41 +3,37 @@ import type { DateRange, EventCadence, EventFilters, EventFormat, TimePeriod } f
 import { useMemo } from 'react'
 import { useLocation, useSearchParams } from 'react-router'
 
-import { DEFAULT_FILTERS, filtersFromParams, filtersToParams } from '@/lib/shape'
+import { DEFAULT_FILTERS, filtersFromParams, filtersToParams, listScope } from '@/lib/shape'
 
 // The applied event filters live in the URL query, the single source of truth.
 // So a filtered view is linkable and shareable, and the map and list always agree on it.
-// Read them with `useEventFilters`. Mutate the `/search` flow's filters with `useSetFilters`.
+// Read them with `useEventFilters`, and change them with `useSetFilters`.
 
 /**
  * These are applied filters, parsed from the URL query.
  * This re-derives on any query change, including `?q`, `?bbox`, and `?center`.
  * That is off the map's true hot path.
  * Pan and zoom write the camera to zustand, never to the URL, so those never churn this.
+ *
+ * Their place is the page's (`listScope`), so the list, the map's pins and the counts all read
+ * the same one. Unanswered, a place page is its own list.
  */
 export const useEventFilters = (): EventFilters => {
   const [searchParams] = useSearchParams()
+  const parsed = useMemo(() => filtersFromParams(searchParams), [searchParams])
+  const region = listScope(useLocation().pathname, parsed)
 
-  return useMemo(() => filtersFromParams(searchParams), [searchParams])
-}
-
-/**
- * The active filters as a query string, or '' with none, for a link that moves to another level
- * of the browse lists and should keep the same filters.
- */
-export const useFilterSearch = (): string => {
-  const filters = useEventFilters()
-
-  return useMemo(() => {
-    const params = filtersToParams(filters).toString()
-
-    return params ? `?${params}` : ''
-  }, [filters])
+  // Keyed on the place, not the path, so opening a page's filter drawer keeps the map's source.
+  return useMemo(
+    () => (region === parsed.region ? parsed : { ...parsed, region }),
+    [parsed, region],
+  )
 }
 
 /**
  * These are filter setters. They rewrite the current URL's filter params, while preserving the rest, `q`, `bbox`, and `center`.
- * The results' quick-edit chips use these. `setFilters` commits a whole set.
+ * Every filter surface writes through these. `setFilters` commits a whole set.
+ * They write answers only: the place stays whatever the URL says, which a place page leaves to its path.
  * This uses `replace`, so tweaking a filter does not stack a history entry.
  *
  * The results list's reveal resets with any of these, with no reset call here.
@@ -53,7 +49,14 @@ export const useSetFilters = () => {
     // This carries `state` explicitly.
     // A `replace` without it would strip the entry's `atlasDepth` and break the drawer's history-aware dismissal.
     setSearchParams(
-      (prev) => filtersToParams(change(filtersFromParams(prev)), new URLSearchParams(prev)),
+      (prev) => {
+        const current = filtersFromParams(prev)
+
+        return filtersToParams(
+          { ...change(current), region: current.region },
+          new URLSearchParams(prev),
+        )
+      },
       { replace: true, state: location.state },
     )
 
@@ -65,7 +68,6 @@ export const useSetFilters = () => {
     setDaysOfWeek: (daysOfWeek: number[]) => update((filters) => ({ ...filters, daysOfWeek })),
     setLanguages: (languages: string[]) => update((filters) => ({ ...filters, languages })),
     setDateRange: (dateRange: DateRange) => update((filters) => ({ ...filters, dateRange })),
-    setRegion: (region: string | null) => update((filters) => ({ ...filters, region })),
     clearFilters: () => update(() => DEFAULT_FILTERS),
   }
 }

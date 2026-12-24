@@ -138,7 +138,7 @@ describe('capPoints', () => {
   })
 
   it('leaves a class one stop above the peek where the cap is under its key facts', () => {
-    // A 375px-tall frame caps at 300px (`shortSheetCap`), under both the key facts and the fit.
+    // A 460px-tall box caps at 300px (`sheetCap`), under both the key facts and the fit.
     expect(
       capPoints(sheetLadder({ classView: true, fit: 600, fold: 440, opening: 'fit' }).points, 300),
     ).toEqual([PEEK_SNAP, '300px'])

@@ -83,13 +83,13 @@ type FieldNeed =
 export type FormFieldProps = FieldTarget &
   FieldNeed & {
     /** The question the field asks. */
-    label: ReactNode
+    label: string
     /** Supporting copy under the control, which an error replaces while it shows. */
-    help?: ReactNode
+    help?: string
     /** A caution that never blocks, in the warning colour. It takes the help's place. */
-    warning?: ReactNode
+    warning?: string
     /** What is wrong with the answer. */
-    error?: ReactNode
+    error?: string
     /**
      * Whether the error announces itself when it appears (`role="alert"`).
      * ⚠ Turn it off for a form that validates as the viewer types, or a reader is interrupted

@@ -579,9 +579,9 @@ function LabeledInput({
 }: {
   /** The HTML autofill token, so a phone offers the visitor's own name or email. */
   autoComplete?: string
-  label: ReactNode
+  label: string
   maxLength?: number
-  error?: ReactNode
+  error?: string
   type?: string
   registration: UseFormRegisterReturn
 }) {
@@ -607,9 +607,9 @@ function LabeledTextarea({
   optional,
   registration,
 }: {
-  label: ReactNode
+  label: string
   maxLength?: number
-  error?: ReactNode
+  error?: string
   optional?: boolean
   registration: UseFormRegisterReturn
 }) {

@@ -37,7 +37,7 @@ const STOCK = {
 
 const STOCK_IDS = Object.keys(STOCK) as (keyof typeof STOCK)[]
 
-// The Ladle `shrimataji.org` preset's primary, and `palette.test.ts`'s seed.
+// The Storybook `shrimataji.org` preset's primary, and `palette.test.ts`'s seed.
 const MAROON = '#64032e'
 
 describe('markerColors', () => {

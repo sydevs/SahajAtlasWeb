@@ -69,6 +69,13 @@ describe('useAddClassLink', () => {
     })
   })
 
+  it("takes the route's deepest place where the caller names none", () => {
+    expect(render(() => useAddClassLink(), '/gb/london/507')).toMatchObject({
+      href: '/gb/london/add',
+      label: 'countries.add_class_in:London',
+    })
+  })
+
   it('names the place, and opens the flow over it', () => {
     expect(render(() => useAddClassLink({ slug: 'london', path: '/gb/london' }))).toMatchObject({
       href: '/gb/london/add',

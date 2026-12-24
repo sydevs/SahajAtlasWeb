@@ -102,7 +102,7 @@ export type SelectProps = {
 /**
  * A dropdown for choosing one value from a list of fixed options, on @radix-ui/react-select.
  * It is controlled through `value` and `onValueChange` (pair it with react-hook-form's
- * `Controller`), and its listbox portals into the theme root so it stays brand and light/dark
+ * `Controller`), and its listbox portals inside the theme root so it stays brand and light/dark
  * themed. For two or three options all visible at once use `RadioGroup`, and for free text
  * use `Input`.
  */

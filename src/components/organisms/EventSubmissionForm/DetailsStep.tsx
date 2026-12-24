@@ -162,7 +162,9 @@ export function DetailsStep({
               checks={checks}
               draft={draft}
               error={
-                errors.contactName && !draft.contactName.trim() && t('submit.errors.contact_name')
+                errors.contactName && !draft.contactName.trim()
+                  ? t('submit.errors.contact_name')
+                  : undefined
               }
               field="contactName"
               input={{ maxLength: CONTACT_MAX }}

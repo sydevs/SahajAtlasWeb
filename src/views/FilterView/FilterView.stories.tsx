@@ -93,5 +93,5 @@ export const NoSingleWayOut = filterCase('format=offline&days=1&time=evening')
 /** The feed holds an online class at 2 AM, so the filters offer Night. */
 export const NightClasses = filterCase('', { night: true })
 
-/** Over search results narrowed to a place, the form leads with a Place question. */
-export const ResultsNarrowedToAPlace = filterCase('region=gb', { path: '/search/filters' })
+/** Over a place page, it counts that place's classes and never asks about the place itself. */
+export const OverAPlacePage = filterCase('days=2', { path: '/gb/filters' })

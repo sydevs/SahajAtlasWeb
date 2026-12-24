@@ -26,19 +26,20 @@ const facts = tv({
   },
   variants: {
     surface: {
-      page: { base: 'gap-2.5', item: 'gap-3', icon: 'text-primary' },
+      page: {
+        base: 'gap-2.5',
+        item: 'gap-3',
+        icon: 'text-primary',
+        text: 'font-medium',
+        subtext: 'font-normal',
+      },
       // Every fact takes at least 22px, so one-line facts never sit line on line.
       card: { base: 'gap-1.5', item: 'min-h-5.5 gap-2', icon: 'text-gray-11', text: 'text-sm' },
     },
     // The class page with a page's width to read across (the inline embed beside its map): larger
     // icons drawn finer, and larger values, each fact roomier.
     detailed: {
-      true: {
-        base: 'gap-5',
-        item: 'gap-3.5',
-        text: 'text-lg font-medium',
-        subtext: 'text-sm font-normal',
-      },
+      true: { base: 'gap-5', item: 'gap-3.5', text: 'text-lg', subtext: 'text-sm' },
     },
     // A two-line fact hangs its icon beside the FIRST line. A lone line centres it.
     stacked: {

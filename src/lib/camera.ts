@@ -11,28 +11,41 @@ import type { PaddingOptions } from 'mapbox-gl'
 export type FitOptions = {
   /** Cap the fit zoom. A tight or single-event bbox cannot zoom past this. */
   maxZoom?: number
-  /** Uniform px added to every side of the base padding, so events are not flush to the edge. */
+  /** The most px added to each side of the base padding, so events are not flush to the edge. */
   padding?: number
+  /** The least px added at the top, whatever the map's size, for a pin standing on the edge. */
+  minTop?: number
 }
 
+// A share of the room the base padding leaves on an axis, not fixed px: 48px each side left a 161px
+// inline map 25px for its place. `opts.padding` is then a ceiling, binding only where there is
+// room for it (#729).
+const FIT_INSET_SHARE = 0.02
+
 /**
- * Merges the ambient drawer padding with an extra uniform inset for a fitBounds
- * call. This keeps the drawer's known footprint out of the camera, and leaves
- * breathing room around edge events, without DOM-measuring the panel.
+ * Merges the ambient drawer padding with an extra inset for a fitBounds call.
+ * This keeps the drawer's known footprint out of the camera, and leaves
+ * breathing room around edge events. The panel is still never measured; the
+ * inset is a share of the map's own box, which the caller reads at call time.
  */
 export const fitBoundsOptions = (
   base: PaddingOptions,
+  size: { width: number; height: number },
   opts?: FitOptions,
 ): { maxZoom?: number; padding: PaddingOptions } => {
+  const { top = 0, bottom = 0, left = 0, right = 0 } = base
   const extra = opts?.padding ?? 0
+  const inset = (room: number) => Math.max(0, Math.min(extra, room * FIT_INSET_SHARE))
+  const x = inset(size.width - left - right)
+  const y = inset(size.height - top - bottom)
 
   return {
     maxZoom: opts?.maxZoom,
     padding: {
-      top: (base.top ?? 0) + extra,
-      bottom: (base.bottom ?? 0) + extra,
-      left: (base.left ?? 0) + extra,
-      right: (base.right ?? 0) + extra,
+      top: top + Math.max(opts?.minTop ?? 0, y),
+      bottom: bottom + y,
+      left: left + x,
+      right: right + x,
     },
   }
 }

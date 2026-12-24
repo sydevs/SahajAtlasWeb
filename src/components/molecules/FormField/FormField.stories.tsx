@@ -17,12 +17,8 @@ const meta = {
     announceError: true,
     children: (control) => <Input {...control} />,
   },
-  // The text slots take words here. The control and its wiring are fixed by each story.
+  // The control and its wiring are fixed by each story.
   argTypes: {
-    label: { control: 'text' },
-    help: { control: 'text' },
-    warning: { control: 'text' },
-    error: { control: 'text' },
     children: { control: false },
     htmlFor: { control: false },
     as: { control: false },

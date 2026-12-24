@@ -224,6 +224,15 @@ describe('List', () => {
     expect(seen.type).toBe('REPLACE')
     expect(seen.location.pathname).toBe('/gb/greater-london/london')
   })
+
+  it('carries the answers to that list, which they narrow there too', async () => {
+    await mount('month', '/calendar?region=london&time=evening')
+
+    await click('List')
+
+    expect(seen.location.pathname).toBe('/gb/greater-london/london')
+    expect(seen.location.search).toBe('?time=evening')
+  })
 })
 
 describe('the time zone note', () => {

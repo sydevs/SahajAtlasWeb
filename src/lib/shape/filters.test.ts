@@ -441,13 +441,15 @@ describe('date-range URL codec', () => {
 })
 
 describe('region filter — URL codec + count', () => {
-  it('round-trips the region slug and counts it as one active group', () => {
+  // The place is the list's scope, never an answer a visitor gave: no badge counts it, and no
+  // Clear offers to take it.
+  it('round-trips the region slug and counts it as no answer', () => {
     const scoped = withFilters({ region: 'london' })
 
     expect(filtersToParams(scoped).get('region')).toBe('london')
     expect(filtersFromParams(filtersToParams(scoped)).region).toBe('london')
-    expect(activeFilterCount(scoped)).toBe(1)
-    expect(hasActiveFilters(scoped)).toBe(true)
+    expect(activeFilterCount(scoped)).toBe(0)
+    expect(hasActiveFilters(scoped)).toBe(false)
   })
 
   it('omits the param and defaults to null when no region is selected', () => {

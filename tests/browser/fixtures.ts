@@ -27,6 +27,19 @@ export const hostPage = (name: string, route?: string) =>
   `/__review/${name}${route ? `?atlas=${routeToParam(route)}` : ''}`
 
 /**
+ * Serves the host page with `extra` on its loader's script URL, which the fixture pages cannot.
+ * The page is rewritten rather than the request, because the loader reads its configuration off
+ * the script element's own `src`.
+ */
+export const withScriptParams = (page: Page, extra: string, host = /\/__review\/full-map\.html/) =>
+  page.route(host, async (route) => {
+    const response = await route.fetch()
+    const body = (await response.text()).replace('/auto.js?', `/auto.js?${extra}&`)
+
+    await route.fulfill({ response, body })
+  })
+
+/**
  * Fills a snapshot string the way i18next does for this widget (`%{name}`), so a spec reads the
  * copy the fixtures serve rather than restating it.
  */

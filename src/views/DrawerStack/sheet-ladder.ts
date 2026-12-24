@@ -154,7 +154,7 @@ export function sheetLadder({
 }
 
 /**
- * The ladder a short window shows: every pixel stop held down to `cap`, and the duplicates that
+ * The ladder a short box shows: every pixel stop held down to `cap`, and the duplicates that
  * makes dropped, so a class whose key facts and fit both sit above the cap climbs peek → cap.
  * Only the stops are capped — `snap` and the fit token keep naming the uncapped stop, and
  * `DrawerStack` tells a collapsed stop from a real one by the uncapped ladder.

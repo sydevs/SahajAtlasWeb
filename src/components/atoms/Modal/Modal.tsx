@@ -17,7 +17,7 @@ const overlay = 'fixed inset-0 z-50 bg-black/50'
 // outside one and `100%` inside, and the width is a plain `100%`, which a fixed element resolves
 // against its containing block anyway. ⚠ It read `100vw`: a frame's size is not ours to promise.
 const content =
-  'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(var(--sy-frame-h,100dvh)-32px)] w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-divider bg-background text-foreground shadow-2xl outline-none'
+  'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(var(--sy-frame-h,100dvh)-32px)] w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-divider bg-background text-foreground shadow-2xl outline-none max-sm:inset-0 max-sm:max-h-none max-sm:w-auto max-sm:max-w-none max-sm:translate-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[env(safe-area-inset-bottom)]'
 const header = 'flex shrink-0 items-start gap-2 px-4 pb-2 pt-4'
 
 export type ModalProps = {
@@ -140,31 +140,34 @@ export function ModalContent({
 
   return (
     <Dialog.Portal container={overlayContainer()}>
-      <Dialog.Overlay className={overlay} />
-      <Dialog.Content
-        ref={restore?.adoptContent}
-        className={`${content} ${className ?? ''}`}
-        onCloseAutoFocus={onClose}
-        onOpenAutoFocus={startInFirstField}
-        {...describedBy}
-      >
-        <div className={header}>
-          <div className="min-w-0 flex-1">
-            <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
-            {description && (
-              <Dialog.Description className="mt-1 text-sm text-gray-11">
-                {description}
-              </Dialog.Description>
-            )}
+      {/* ⚠ Inside the overlay, which holds the scroll lock: content beside it is asked about the
+          shadow host its events retarget to, and every wheel and touch over it is cancelled. */}
+      <Dialog.Overlay className={overlay}>
+        <Dialog.Content
+          ref={restore?.adoptContent}
+          className={`${content} ${className ?? ''}`}
+          onCloseAutoFocus={onClose}
+          onOpenAutoFocus={startInFirstField}
+          {...describedBy}
+        >
+          <div className={header}>
+            <div className="min-w-0 flex-1">
+              <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
+              {description && (
+                <Dialog.Description className="mt-1 text-sm text-gray-11">
+                  {description}
+                </Dialog.Description>
+              )}
+            </div>
+            <Dialog.Close asChild>
+              <Button isIconOnly aria-label={closeLabel} size="sm" variant="ghost">
+                <X size={20} />
+              </Button>
+            </Dialog.Close>
           </div>
-          <Dialog.Close asChild>
-            <Button isIconOnly aria-label={closeLabel} size="sm" variant="ghost">
-              <X size={20} />
-            </Button>
-          </Dialog.Close>
-        </div>
-        {children}
-      </Dialog.Content>
+          {children}
+        </Dialog.Content>
+      </Dialog.Overlay>
     </Dialog.Portal>
   )
 }

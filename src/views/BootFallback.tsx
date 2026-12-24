@@ -8,9 +8,9 @@ import {
   SHEET_OPEN_PX,
   WIDE_SNAP,
   capStop,
-  shortSheetCap,
-  useIsShortViewport,
+  sheetCap,
   useIsWide,
+  useSheetBoxHeight,
 } from '@/config/responsive'
 import { baseStackEntry, isCalendarFullWidth, resolveStack } from '@/lib/shape/path'
 
@@ -26,12 +26,12 @@ import { baseStackEntry, isCalendarFullWidth, resolveStack } from '@/lib/shape/p
  */
 export function BootFallback() {
   const isWide = useIsWide(null)
-  const shortViewport = useIsShortViewport()
+  const boxHeight = useSheetBoxHeight(null)
   const { pathname } = useLocation()
   const entry = baseStackEntry(resolveStack(pathname))
   const direction = isWide ? 'left' : 'bottom'
   // Near full on a phone, for either view, as `sheetOpening` opens it; every other view at the
-  // sheet's open stop, capped on a short window as the sheet is.
+  // sheet's open stop, capped by the window as the sheet is.
   const calendar = entry?.kind === 'calendar'
   // The calendar's Month opens full width on a computer; its Week is one column and keeps the
   // 384px panel, as `DrawerStack` gives it. The entry carries the view, because the panel this
@@ -40,7 +40,7 @@ export function BootFallback() {
   const slots = drawer({ direction, mode: 'anchored', wide: isCalendarFullWidth(entry, isWide) })
   const stop = calendar
     ? WIDE_SNAP
-    : capStop(`${SHEET_OPEN_PX}px`, shortViewport ? shortSheetCap() : null)
+    : capStop(`${SHEET_OPEN_PX}px`, boxHeight === null ? null : sheetCap(boxHeight))
 
   return (
     <div className="fixed inset-0 bg-gray-3">

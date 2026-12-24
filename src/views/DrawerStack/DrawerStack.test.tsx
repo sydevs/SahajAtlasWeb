@@ -132,7 +132,7 @@ describe('Back', () => {
     expect(seen.location.pathname).toBe('/gb/greater-london')
   })
 
-  it('closes answered filters onto their results, in place of their own entry', async () => {
+  it('closes answered filters onto the place they narrow, in place of their own entry', async () => {
     const state = { host: 'kept' }
 
     await mount(`${LONDON}/filters`, [
@@ -142,9 +142,8 @@ describe('Back', () => {
     await dismiss()
 
     expect(seen.type).toBe('REPLACE')
-    expect(seen.location.pathname).toBe('/search')
-    expect(new URLSearchParams(seen.location.search).get('langs')).toBe('fr')
-    expect(new URLSearchParams(seen.location.search).get('region')).toBe('london')
+    expect(seen.location.pathname).toBe(LONDON)
+    expect(seen.location.search).toBe('?langs=fr')
     expect(seen.location.state).toEqual(state)
   })
 

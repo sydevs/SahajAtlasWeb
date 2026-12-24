@@ -60,15 +60,15 @@ function seedExpanded(scope: HTMLElement): void {
 }
 
 /**
- * Applies both repairs to the geocoder in `scope`, now and on every later mutation of it.
- * Returns the teardown.
+ * Applies both repairs to the geocoder in `scope`, now and on every later mutation of it, and runs
+ * `onChange` after them. Returns the teardown.
  *
  * Every region this has moved is removed on teardown, not just the last: each geocoder seeds its
  * own id, so one left behind would never be read again. ⚠ A geocoder that remounts *inside* a
  * living `MapSearch` therefore leaves its predecessor in the host's body until `MapSearch`
  * itself unmounts — hidden and empty, but there.
  */
-export function repairGeocoderDom(scope: HTMLElement): () => void {
+export function repairGeocoderDom(scope: HTMLElement, onChange?: () => void): () => void {
   const hoisted = new Set<Element>()
   const repair = () => {
     const region = hoist(scope)
@@ -76,6 +76,7 @@ export function repairGeocoderDom(scope: HTMLElement): () => void {
     if (region) hoisted.add(region)
 
     seedExpanded(scope)
+    onChange?.()
   }
 
   repair()

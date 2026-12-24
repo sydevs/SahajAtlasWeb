@@ -2,6 +2,7 @@ import type { Fit } from '@/types/readiness'
 
 import { useLayoutEffect, useState } from 'react'
 
+import { ancestors } from '@/config/theme/host-background'
 import { useMeasured } from '@/hooks/use-measured'
 import { getThemeRoot } from '@/hooks/use-theme'
 import { framed } from '@/lib/overlay'
@@ -293,6 +294,36 @@ function cannotGrow(host: HTMLElement, content: HTMLElement): boolean {
   } catch {
     return false
   }
+}
+
+const clips = (style: CSSStyleDeclaration) =>
+  [style.overflowX, style.overflowY].some((value) => /^(hidden|auto|scroll)$/.test(value))
+
+/**
+ * Whether the scroll container nearest `from` is one that cannot scroll, so a sticky element in it
+ * never moves however the page does. `<body>` is no container while `<html>` leaves its overflow
+ * visible: the window takes it over. ⚠ Guarded: the host's page owns these boxes.
+ */
+export function stickyTrapped(from: Element): boolean {
+  try {
+    const doc = from.ownerDocument
+    const win = doc.defaultView
+
+    if (!win) return false
+    for (const node of ancestors(from)) {
+      if (node === doc.documentElement) break
+      if (
+        clips(win.getComputedStyle(node)) &&
+        (node !== doc.body || clips(win.getComputedStyle(doc.documentElement)))
+      ) {
+        return node.scrollHeight <= node.clientHeight + 1
+      }
+    }
+  } catch {
+    // A host that broke a read leaves native sticky to it.
+  }
+
+  return false
 }
 
 // How long a clip must last before the embed boxes for good: longer than an accordion or tab

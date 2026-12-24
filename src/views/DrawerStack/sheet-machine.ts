@@ -47,7 +47,7 @@ type SheetContext = {
  * it would swap the `FIT_SNAP` token for whatever it resolved to that render, and the sheet would
  * stop following its content. The fit's px maps back to the token for the same reason.
  *
- * A short window caps the pixel stops (`shortSheetCap`) only on the way to vaul, so `snap` keeps
+ * The box caps the pixel stops (`sheetCap`) only on the way to vaul, so `snap` keeps
  * naming the logical stop. A capped stop stands for every stop above the cap: the sheet stays
  * where it was if that caps to here, and otherwise opens at its usual open stop.
  */

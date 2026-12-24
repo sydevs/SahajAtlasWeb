@@ -179,7 +179,7 @@ export function CheckStep({
           title={t('submit.review.you_title')}
         />
         <FormField
-          error={emailError && t('common.form_errors.email')}
+          error={emailError ? t('common.form_errors.email') : undefined}
           htmlFor="submit-sender-email"
           label={t('submit.review.sender_email_label')}
         >

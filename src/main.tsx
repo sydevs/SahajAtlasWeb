@@ -100,7 +100,14 @@ function mount() {
   const root = ReactDOM.createRoot(document.getElementById('syatlas')!)
   const render = (brand?: PaletteRoles) => {
     const app = (
-      <App standalone apiKey={atlasAuth.apiKey} brand={brand} surface={surfaceOf(inline, hasMap)} />
+      <App
+        standalone
+        apiKey={atlasAuth.apiKey}
+        brand={brand}
+        prefix=""
+        routing="path"
+        surface={surfaceOf(inline, hasMap)}
+      />
     )
 
     // The route is the pathname, read and written through the same home-view codec as every

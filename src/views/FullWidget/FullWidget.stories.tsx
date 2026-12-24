@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { FilterLayout } from '@/loader/config'
 import type { ViewArgs } from '@/views/story-harness'
 
 import { useContext } from 'react'
@@ -56,7 +55,10 @@ function HostPage({ background, children }: { background: HostBackground; childr
   )
 }
 
-function FullWidget({ filters, surface }: ViewArgs & { filters: FilterLayout }) {
+/** The script-URL options a story sets, as the loader would read them off `intro=` and `collapse=`. */
+type EmbedOptions = { intro?: boolean; collapse?: boolean }
+
+function FullWidget({ intro = false, collapse = false, surface }: ViewArgs & EmbedOptions) {
   const background = useContext(HostBackgroundContext)
   // Map-less without a token, as the view stories are: a canvas with no tiles previews nothing.
   const effective = import.meta.env.VITE_MAPBOX_ACCESSTOKEN ? surface : 'no-map'
@@ -65,8 +67,12 @@ function FullWidget({ filters, surface }: ViewArgs & { filters: FilterLayout }) 
   // shows through.
   const brand = { primary: null, secondary: null, contrast: null, ...useBrandPalette() }
 
-  // What the loader would read off `filters=` on the script URL. Boot state, so the App remounts.
-  embed.config = { ...embed.config, filters }
+  // Boot state, so the App remounts when it changes.
+  embed.config = {
+    ...embed.config,
+    intro: intro ? 'true' : undefined,
+    collapse: collapse ? 'true' : undefined,
+  }
 
   return (
     <HostPage background={background}>
@@ -75,7 +81,7 @@ function FullWidget({ filters, surface }: ViewArgs & { filters: FilterLayout }) 
           embed on HOST_PAGE would, through the real query-mode builder. */}
       <RoutingContext.Provider value={hrefOnHostPage}>
         <App
-          key={`${effective}-${filters}`}
+          key={`${effective}-${intro}-${collapse}`}
           apiKey={SAHAJCLOUD_API_KEY}
           brand={brand}
           surface={effective}
@@ -93,10 +99,15 @@ function FullWidget({ filters, surface }: ViewArgs & { filters: FilterLayout }) 
  * production.
  */
 export const Default: Story = {
-  render: ({ surface }) => <FullWidget filters="buttons" surface={surface} />,
+  render: ({ surface }) => <FullWidget surface={surface} />,
 }
 
-/** A `filters=panel` embed: every question open on the map, from 960px wide. */
-export const FiltersPanel: Story = {
-  render: ({ surface }) => <FullWidget filters="panel" surface={surface} />,
+/** An `intro=true` embed: a line under the page heading saying how to use it. */
+export const WithIntro: Story = {
+  render: ({ surface }) => <FullWidget intro surface={surface} />,
+}
+
+/** A `collapse=true` embed: a long list starts short, with Show more. */
+export const ShortLists: Story = {
+  render: ({ surface }) => <FullWidget collapse surface={surface} />,
 }

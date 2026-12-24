@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { Region } from '@/types'
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
@@ -10,9 +11,10 @@ import livePreview, { LIVE_PREVIEW_INACTIVE } from '@/config/live-preview/protoc
 import { mockParentRegion } from '@/mocks/regions'
 
 // Emptied, so the page also renders its empty state, which must not draw a second field.
-const region = { ...mockParentRegion, subregions: [], events: [], onlineEvents: [] }
+const region: Region = { ...mockParentRegion, subregions: [], events: [], onlineEvents: [] }
 let shown: typeof region = region
 let framed: typeof region | undefined
+let calendarTo: string | undefined
 const frameRegion = vi.fn()
 
 // Chrome is stubbed with markers, not nulls, so order can be read off the markup.
@@ -48,12 +50,18 @@ vi.mock('@/components/atoms/Drawer', () => ({
 vi.mock('@/components/molecules', () => ({
   ActiveFilterChips: () => null,
   List: ({ children }: { children: ReactNode }) => <ul>{children}</ul>,
-  ListItem: ({ label }: { label: string }) => <li>{label}</li>,
+  ListItem: ({ label, description }: { label: string; description?: string }) => (
+    <li>
+      {label}
+      {description && <small>{description}</small>}
+    </li>
+  ),
   FallbackPanel: ({ hasSearchChrome }: { hasSearchChrome?: boolean }) => (
     <i>{hasSearchChrome ? 'panel' : 'panel-with-search-field'}</i>
   ),
 }))
 vi.mock('@/components/organisms', () => ({ FilterNotice: () => <i>filter-notice</i> }))
+vi.mock('@/views/MatchingClasses', () => ({ MatchingClasses: () => <i>matching-classes</i> }))
 vi.mock('@/views/nav', () => ({
   NavHeader: ({ title, actions }: { title: ReactNode; actions: ReactNode }) => (
     <header>
@@ -63,7 +71,11 @@ vi.mock('@/views/nav', () => ({
   ),
 }))
 vi.mock('@/views/shared', () => ({
-  CalendarButton: () => <i>calendar-button</i>,
+  CalendarButton: ({ to }: { to: string }) => {
+    calendarTo = to
+
+    return <i>calendar-button</i>
+  },
   FilterButton: () => <i>filter-button</i>,
   LocationLine: ({ near }: { near: { level: string } }) => <i>location-line near:{near.level}</i>,
   SearchField: () => <i>search-field</i>,
@@ -85,6 +97,25 @@ describe('RegionView — search on a place page', () => {
       /<header><h2>[^<]*<\/h2><i>calendar-button<\/i><i>filter-button<\/i><\/header><aside>field-toolbar:<i>search-field<\/i><\/aside><i>location-line[^<]*<\/i><section>body:.*<i>panel<\/i>/,
     )
     expect(markup).not.toContain('panel-with-search-field')
+  })
+})
+
+describe('RegionView — its calendar', () => {
+  const calendarAt = (entry: string) => {
+    renderToStaticMarkup(
+      <MemoryRouter initialEntries={[entry]}>
+        <RegionView slug={region.slug} />
+      </MemoryRouter>,
+    )
+
+    return calendarTo
+  }
+
+  it('opens on the place, and on the answers that narrow it', () => {
+    expect(calendarAt(`/${region.slug}`)).toBe(`/calendar?region=${region.slug}`)
+    expect(calendarAt(`/${region.slug}?time=evening`)).toBe(
+      `/calendar?time=evening&region=${region.slug}`,
+    )
   })
 })
 
@@ -131,6 +162,27 @@ describe('RegionView — framing a region the camera cannot fit', () => {
     // Not a skipped call: `frameRegion` is also what drops the boundary and the pin the previous
     // view left on the map, and a region with no bounds reaches exactly that branch.
     expect(frameRegion).toHaveBeenCalledWith(shown)
+  })
+})
+
+describe('RegionView — a place row', () => {
+  it('carries its subtitle under its name, and a row without one carries nothing', () => {
+    shown = {
+      ...region,
+      subregions: [
+        { id: 1506, slug: 'peel-region', level: 'city', name: 'Peel Region', subtitle: 'Mississauga, Brampton', eventCount: 3, path: '/ca/ontario/peel-region' }, // prettier-ignore
+        { id: 1507, slug: 'toronto', level: 'city', name: 'Toronto', subtitle: null, eventCount: 3, path: '/ca/ontario/toronto' }, // prettier-ignore
+      ],
+    }
+
+    const markup = renderToStaticMarkup(
+      <MemoryRouter>
+        <RegionView slug={region.slug} />
+      </MemoryRouter>,
+    )
+
+    expect(markup).toContain('<li>Peel Region<small>Mississauga, Brampton</small></li>')
+    expect(markup).toContain('<li>Toronto</li>')
   })
 })
 

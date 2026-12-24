@@ -147,7 +147,7 @@ describe('onVaulSnap', () => {
     ).toBe('440px')
   })
 
-  describe('under a short window’s cap', () => {
+  describe('under a short box’s cap', () => {
     const capped = { ladder: filters, cap: 500, openSnap: FIT_SNAP, next: '500px' }
 
     it('stays put when the stop it sits at already caps to the cap', () => {

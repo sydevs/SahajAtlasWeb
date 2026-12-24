@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { QueryClient } from '@tanstack/react-query'
 import type { StoryFallbackArg, ViewArgs } from '@/views/story-harness'
-import type { Region } from '@/types'
+import type { EventSlim, Region } from '@/types'
 
 import { useMemo } from 'react'
 
 import { SeedSearchParams } from '@/storybook'
-import { regionQuery } from '@/config/api'
+import { eventsQuery, regionQuery, regionShapeQuery } from '@/config/api'
 import { filtersFromParams } from '@/lib/shape'
 import {
   EMPTY,
@@ -84,13 +84,22 @@ function RegionCase({
       example={region.slug}
       path={region.path}
       seed={(client: QueryClient) => {
-        // Under the unfiltered key too: the params land one render after the client.
         client.setQueryData<Region>(regionQuery(region.slug, locale).queryKey, region)
-        client.setQueryData<Region>(
-          regionQuery(region.slug, locale, filtersFromParams(new URLSearchParams(FILTERED)))
-            .queryKey,
-          region,
-        )
+        // The map reads a state's outline by id, apart from the page's own read.
+        if (region.shape) client.setQueryData(regionShapeQuery(region.id).queryKey, region.shape)
+        // Filtered, the page lists the matching classes in it, nearest its point: none here.
+        if (region.center) {
+          const [longitude, latitude] = region.center
+          const filters = {
+            ...filtersFromParams(new URLSearchParams(FILTERED)),
+            region: region.slug,
+          }
+
+          client.setQueryData<EventSlim[]>(
+            eventsQuery(latitude, longitude, filters, locale).queryKey,
+            [],
+          )
+        }
       }}
       state={state}
       surface={surface}

@@ -49,10 +49,10 @@ import { useRegionMatcher } from '@/hooks/use-region-matcher'
 import { useHasRealPointer } from '@/config/responsive'
 import { useBrandPalette } from '@/config/theme/brand-palette'
 import { worldMinZoom } from '@/lib/camera'
-import { hasActiveFilters, matchesFilters, safePath, todayISO } from '@/lib/shape'
+import { matchesFilters, narrowsFeed, safePath, todayISO } from '@/lib/shape'
 import { useLocale } from '@/hooks/use-locale'
 import { useTheme } from '@/hooks/use-theme'
-import { useMapbox } from '@/hooks/use-mapbox'
+import { mapSize, useMapbox } from '@/hooks/use-mapbox'
 import { useMeasured } from '@/hooks/use-measured'
 import { pointCoordinates } from '@/lib/geo'
 import { LOCATE_POSITION_OPTIONS } from '@/lib/geolocation'
@@ -209,9 +209,9 @@ const containerSize = (element: HTMLElement) => `${element.clientWidth}x${elemen
 /**
  * The atlas map: clustered class points, selection, camera and the corner controls, on Mapbox GL.
  * The inline map sets `onTap` (its Expand), `cooperative` (the page keeps the wheel) and `addClass`
- * off, since its way in is the list's row; the full map's `controls` are the floating filters.
- * Needs a Mapbox token and the live class feed. Use `PinMap` for a map that places one pin, and
- * `MapMarker` to draw a marker outside a map.
+ * off, since its way in is the list's row; the full map's `controls` are its "Close map", while the
+ * inline map's controls sit in its toolbar. Needs a Mapbox token and the live class feed. Use
+ * `PinMap` for a map that places one pin, and `MapMarker` to draw a marker outside a map.
  */
 export function Mapbox({
   onTap,
@@ -374,7 +374,7 @@ export function Mapbox({
 
     const today = todayISO()
 
-    return hasActiveFilters(filters)
+    return narrowsFeed(filters)
       ? data.features.filter((f) => matchesFilters(f.properties, filters, today, matchesRegion))
       : data.features
   }, [data, filters, matchesRegion])
@@ -410,10 +410,9 @@ export function Mapbox({
     if (!feature || !coordinates) return undefined
 
     const [longitude, latitude] = coordinates
-    const container = mapbox?.getContainer()
     const placement = pinPopoverPlacement(
       mapbox?.project([longitude, latitude]) ?? { x: 0, y: 0 },
-      { width: container?.clientWidth ?? 0, height: container?.clientHeight ?? 0 },
+      mapSize(mapbox),
       {
         top: 0,
         right: 0,

@@ -35,11 +35,7 @@ vi.mock('@/config/api', () => ({
 }))
 vi.mock('@/hooks/use-filter-counts', () => ({ useFilterCounts: () => facets.current }))
 vi.mock('@/components/organisms', () => ({
-  SearchFilters: ({ value, place }: { value: EventFilters; place?: { name: string } | null }) => (
-    <i>
-      region:{value.region ?? '∅'} place:{place?.name ?? '∅'}
-    </i>
-  ),
+  SearchFilters: ({ value }: { value: EventFilters }) => <i>region:{value.region ?? '∅'}</i>,
 }))
 vi.mock('@/views/nav', () => ({ NavHeader: () => null }))
 vi.mock('@/views/shared', () => ({
@@ -70,23 +66,13 @@ beforeEach(() => {
   facets.current = { counts: counts(41), relevance }
 })
 
-describe('FilterView — the place it is scoped to', () => {
-  it('reads the region it was opened over, without writing it into the URL', () => {
-    expect(view('/gb/london/filters')).toContain('region:london')
-  })
-
-  it('keeps a region the URL already names', () => {
-    expect(view('/gb/london/filters?region=gb')).toContain('region:gb')
-  })
-
-  it('is unscoped over the country list', () => {
+// The place the counts are taken over is `useFilterScope`'s, not a value this view plumbs: a
+// place page never names its place in the query, and the form asks no Place question.
+describe('FilterView — the place it hands the form', () => {
+  it('names only a place the URL itself carries', () => {
+    expect(view('/calendar/filters?region=gb')).toContain('region:gb')
+    expect(view('/gb/london/filters')).toContain('region:∅')
     expect(view('/filters')).toContain('region:∅')
-  })
-
-  // Over a place page the place is the page; over the results it is an answer to take back.
-  it('offers to take back a place only over the results', () => {
-    expect(view('/gb/london/filters')).toContain('place:∅')
-    expect(view('/search/filters?region=london')).toContain('place:London')
   })
 })
 

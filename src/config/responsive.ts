@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react'
 import { useMediaQuery } from 'react-responsive'
 
+import { useMeasured } from '@/hooks/use-measured'
+
 /**
  * Responsive signals: "how big is the screen" and "how big are WE" are different questions in a
  * layout we do not own, and most of the app wants the second (#107). **container** (`useIsWide`),
@@ -114,16 +116,6 @@ export const SHEET_OPEN_PX = 356
 // peek of the next, as the open stop does for other views.
 export const SHEET_HOME_PX = 380
 
-// On a phone on its side the open and taller stops covered nearly all of a 375px-tall map, so every
-// pixel stop stays this far below the window's top — the band a 300px open stop left there.
-// shortcut: under the camera's 160px reserve above the sheet (`MIN_MAP_STRIP_PX`), so a framed pin
-// can land under it; raise it to that reserve once the landscape sheet is measured on a phone.
-const ABOVE_SHEET_WHEN_SHORT_PX = 75
-
-/** Where a short window caps the frameless phone sheet's pixel stops (`useIsShortViewport`). */
-export const shortSheetCap = (): number =>
-  Math.max(SHEET_PEEK_PX, window.innerHeight - ABOVE_SHEET_WHEN_SHORT_PX)
-
 // The sheet's third stop, as a share of the box vaul measures against: near full, with the last
 // 3% left showing. The boot panel stands at the sheet's stops before vaul exists, and `useFitSnap`
 // calls content this tall full, so a copy in any of the three would drift from the sheet itself.
@@ -134,20 +126,53 @@ export const WIDE_SNAP = 0.97
 // (#169), where padding past the canvas makes `fitBounds` refuse the fit outright.
 export const MIN_MAP_STRIP_PX = 160
 
+/**
+ * Where a box this tall caps the phone sheet's pixel stops: `MIN_MAP_STRIP_PX` of map stays above
+ * every stop but near full, so the map's controls show there and "Show map" is left to near full.
+ */
+export const sheetCap = (boxHeight: number): number =>
+  Math.max(SHEET_PEEK_PX, boxHeight - MIN_MAP_STRIP_PX)
+
+/**
+ * The height of the box the phone sheet is measured against, as vaul measures it: the frame's own
+ * rect, or the window where it has none. Read by the camera too, so its padding and the sheet's
+ * stops cannot disagree about the box.
+ *
+ * ⚠ The rect, not `clientHeight`, which drops the border, rounds, and misses a host
+ * `transform: scale()`. FLOORED, so a capped stop always leaves `MIN_MAP_STRIP_PX` above it: half
+ * a pixel the other way flips `sheetTall` (`DrawerStack.tsx`) on at the middle stop.
+ */
+export const sheetBoxHeight = (frame: HTMLElement | null): number =>
+  frame ? Math.floor(frame.getBoundingClientRect().height) : (globalThis.window?.innerHeight ?? 0)
+
+const boxHeightOf = (element: HTMLElement) => sheetBoxHeight(element)
+
+/** `sheetBoxHeight`, kept current: `null` until the frame, or the window, is laid out. */
+export function useSheetBoxHeight(frame: HTMLElement | null): number | null {
+  const framed = useMeasured(frame, boxHeightOf, 0)
+  const [windowHeight, setWindowHeight] = useState(() => sheetBoxHeight(null))
+
+  useEffect(() => {
+    if (frame) return
+    const read = () => setWindowHeight(sheetBoxHeight(null))
+
+    read()
+    window.addEventListener('resize', read)
+
+    return () => window.removeEventListener('resize', read)
+  }, [frame])
+
+  const height = frame ? framed : windowHeight
+
+  return height > 0 ? height : null
+}
+
 /** A pixel stop held down to `cap`. Fractions, and every stop when there is no cap, pass through. */
 export const capStop = <T extends number | string | null>(
   point: T,
   cap: number | null,
 ): T | string =>
   cap !== null && typeof point === 'string' && parseFloat(point) > cap ? `${cap}px` : point
-
-/**
- * Whether the window is a phone on its side, or as short. It reads the viewport on purpose: the
- * frameless phone sheet asks, and that sheet is measured against the window too.
- */
-export function useIsShortViewport(): boolean {
-  return useMediaQuery({ query: '(max-height: 480px)' })
-}
 
 /** The device has a real pointer that can rest on something, so hover can carry content. */
 export const REAL_POINTER_QUERY = '(hover: hover) and (pointer: fine)'

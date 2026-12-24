@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   headerOffset,
   hostHeading,
+  stickyTrapped,
   useGrowHost,
   useHeaderOffset,
   useHostGutter,
@@ -485,5 +486,51 @@ describe('whether the atlas fits its box', () => {
     act(() => resize())
     expect(seen.at(-1)).toBeNull()
     act(() => root.unmount())
+  })
+})
+
+describe('stickyTrapped', () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute('style')
+  })
+
+  const widget = () => {
+    const host = document.createElement('sahaj-atlas')
+    const inner = document.createElement('div')
+
+    document.body.append(host)
+    host.attachShadow({ mode: 'open' }).append(inner)
+
+    return { host, inner }
+  }
+
+  it('is trapped where <html> and <body> both set overflow, as wemeditate.com does', () => {
+    document.documentElement.style.overflowX = 'hidden'
+    document.body.style.overflowX = 'hidden'
+
+    expect(stickyTrapped(widget().inner)).toBe(true)
+  })
+
+  it('is not trapped where only <body> sets it: the window takes that over', () => {
+    document.body.style.overflowX = 'hidden'
+
+    expect(stickyTrapped(widget().inner)).toBe(false)
+  })
+
+  it('is not trapped where nothing sets overflow', () => {
+    expect(stickyTrapped(widget().inner)).toBe(false)
+  })
+
+  it('is not trapped inside a box that does scroll', () => {
+    const { host, inner } = widget()
+    const scroller = document.createElement('div')
+
+    scroller.style.overflowY = 'auto'
+    Object.defineProperty(scroller, 'scrollHeight', { value: 900 })
+    Object.defineProperty(scroller, 'clientHeight', { value: 400 })
+    document.body.append(scroller)
+    scroller.append(host)
+
+    expect(stickyTrapped(inner)).toBe(false)
   })
 })

@@ -81,11 +81,3 @@ export const WithCounts: Story = {
   argTypes: { facets: { control: false }, value: { control: false } },
   render: (args) => <Counted {...args} />,
 }
-
-/** The map's side panel: online or in person in a column, dropdowns, time of day under More filters. */
-export const Compact: Story = { args: { compact: true } }
-
-/** Results narrowed to a place lead with its toggle, pressed; pressing it widens the search. */
-export const NarrowedToPlace: Story = {
-  args: { place: { slug: 'gb', name: 'United Kingdom', pressed: true } },
-}

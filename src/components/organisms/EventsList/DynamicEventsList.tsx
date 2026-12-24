@@ -16,7 +16,6 @@ import {
   DEFAULT_REVEAL,
   hasActiveFilters,
   hiddenInPerson,
-  ignoringRegion,
   placeName,
   indexRegions,
   revealKey,
@@ -52,6 +51,7 @@ export function DynamicEventsList({
   // same one the map filters its pins and clusters with, so the list and the map agree. They are
   // part of the query key, so applying a new set refetches.
   const filters = useEventFilters()
+  // The place page listing these, if any, whose add-a-class row opens over it.
   const addClass = useAddClassLink()
   const { locale, languageCode } = useLocale()
 
@@ -90,15 +90,12 @@ export function DynamicEventsList({
   // count stays at one page.
   const revealed = shown > DEFAULT_REVEAL || showAll
 
-  const scope = useFilterScope(filters)
   // The in-person classes around the searched place that the filters hide, by the same nearby
-  // rule as the list. Without a searched place there is no area to speak of.
+  // rule as the list. Without a searched place there is no area to speak of, so nothing to scan.
+  const scope = useFilterScope(hasSearchCenter ? filters : null)
   const hidden = useMemo(
-    () =>
-      hasSearchCenter && scope && hasActiveFilters(ignoringRegion(filters))
-        ? hiddenInPerson(scope, filters)
-        : 0,
-    [hasSearchCenter, scope, filters],
+    () => (scope && hasActiveFilters(filters) ? hiddenInPerson(scope, filters) : 0),
+    [scope, filters],
   )
 
   // The region the filter narrows to: each row leaves out it and the regions above it, as that
@@ -184,8 +181,8 @@ export function DynamicEventsList({
           onReveal={reveal}
         />
       )}
-      {/* Under the list and under every empty state alike. A search names no place in the tree,
-          so the flow opens with none and its address search starts unbiased (#147). */}
+      {/* Under the list and under every empty state alike. A place page opens the flow over its
+          place; a search names none, so its address search starts unbiased (#147). */}
       <div data-sy-add-class>
         <List>
           <ListItem {...addClass} action icon={<Plus aria-hidden size={18} />} />

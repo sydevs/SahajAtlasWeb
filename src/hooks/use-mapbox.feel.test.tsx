@@ -13,6 +13,7 @@ const mapbox = vi.hoisted(() => ({
   fitBounds: vi.fn(),
   easeTo: vi.fn(),
   cameraForBounds: () => undefined,
+  getContainer: () => ({ clientWidth: 1280, clientHeight: 800 }),
   getCenter: () => ({ lng: 0, lat: 0 }),
   getZoom: () => 3,
 }))

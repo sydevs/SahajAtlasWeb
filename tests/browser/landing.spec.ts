@@ -1,8 +1,14 @@
-import type { Page } from '@playwright/test'
-
 import { regionNodes, sahajCloud } from '../../src/mocks/sahajcloud'
 
-import { LANE_ORIGIN, atlasRoute, expect, hostPage, test, widget } from './fixtures'
+import {
+  LANE_ORIGIN,
+  atlasRoute,
+  expect,
+  hostPage,
+  test,
+  widget,
+  withScriptParams,
+} from './fixtures'
 import { LANE_PORT } from './lane.mjs'
 
 // The home view (H): where the page's own address opens, with no write to it. A host whose client
@@ -129,19 +135,6 @@ test.describe('path routing', () => {
     expect(warnings[0]).toContain('deprecated')
   })
 })
-
-/**
- * Serves the host page with `extra` on its loader's script URL, which the fixture pages cannot.
- * The page is rewritten rather than the request, because the loader reads its configuration off
- * the script element's own `src`.
- */
-const withScriptParams = (page: Page, extra: string, host = /\/__review\/full-map\.html/) =>
-  page.route(host, async (route) => {
-    const response = await route.fetch()
-    const body = (await response.text()).replace('/auto.js?', `/auto.js?${extra}&`)
-
-    await route.fulfill({ response, body })
-  })
 
 test.describe('the script parameters', () => {
   test('home= sets the home view, and a page naming another route does not move it', async ({

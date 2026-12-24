@@ -4,7 +4,7 @@
  * in-widget history and climbs only for a fresh deep link, never popping the host page's own
  * history. Pure, with no react-router import, so the decision tests in isolation.
  */
-import { filtersFromParams, filtersToParams, hasActiveFilters } from './filters'
+import { type EventFilters, hasActiveFilters } from './filters'
 import { ancestorIds, indexRegions } from './hierarchy'
 import {
   type PlacePathOf,
@@ -157,36 +157,19 @@ export const backStep = (
 
   if (entries.length === 0) return undefined
   if (entries.at(-1)?.kind === 'filters') {
-    // Where closing the filters lands, by X, swipe or Esc alike. Every tap already wrote the URL,
-    // so closing shows the answers rather than undoing them: over the search or the calendar it
-    // returns there with the query as it stands; over a view that lists no filtered classes the
-    // answers open the search, scoped to the place they were opened over, else the filters close.
+    // Where closing the filters lands, by X, swipe or Esc alike: the page they sit over, which
+    // every tap already narrowed, so closing shows the answers rather than undoing them.
 
     // A step back says where it lands, query included, and the drawer rewrites the landed entry's
-    // query where the answers changed it, so no stale results entry is left behind. Anything else
-    // replaces the filters' own entry: Back from the results still leads to the view before the
-    // filters, and a fresh link never takes the host page back.
+    // query where the answers changed it, so no stale entry is left behind. A fresh link with a
+    // query replaces the filters' own entry, so it never takes the host page back.
     const { pathname, search = '' } = location
     const origin = parentOf(pathname) ?? '/'
-    const params = new URLSearchParams(search)
-    const filters = filtersFromParams(params)
-    const listsFiltered = listsFilteredClasses(origin)
+    const to = withQuery(origin, new URLSearchParams(search))
     const from = atlasDepth(location) > 0 ? stamp(location, 'from') : undefined
-    const answered = listsFiltered || hasActiveFilters(filters)
-    const to = answered
-      ? withQuery(
-          listsFiltered ? origin : '/search',
-          listsFiltered
-            ? params
-            : filtersToParams(
-                { ...filters, region: filters.region ?? pageRegion(pathname) },
-                params,
-              ),
-        )
-      : withQuery(origin, params)
 
-    if (from && from.split('?')[0] === to.split('?')[0]) return { to, how: 'history' }
-    if (answered) return { to, how: 'replace' }
+    if (from && from.split('?')[0] === origin) return { to, how: 'history' }
+    if (search !== '') return { to, how: 'replace' }
 
     return { to: climbDestination(pathname, climb), how: 'climb' }
   }
@@ -237,19 +220,6 @@ export const loneClassExit = (
   return undefined
 }
 
-/**
- * Whether a view's own list is the filtered classes, so answers rewrite its query in place.
- *
- * Read off the stack rather than compared against a path, because the calendar has two routes
- * since #576 and `/calendar/week` is as much the calendar as `/calendar` is. Equality here sent
- * the Week's filter answers to `/search` instead of back to the Week.
- */
-export const listsFilteredClasses = (pathname: string): boolean => {
-  const kind = resolveStack(pathname).at(-1)?.kind
-
-  return kind === 'search' || kind === 'calendar'
-}
-
 /** The view whose list a path shows, stepping over a trailing filter drawer. */
 const listEntry = (pathname: string) => {
   const entries = resolveStack(pathname)
@@ -261,9 +231,8 @@ const listEntry = (pathname: string) => {
  * The region a path is about, or `null` off one: `/gb/south-east/london` → `london`.
  *
  * A trailing `filters` is stepped over, so a filter drawer is about the page under it —
- * `/gb/london/filters` → `london`. A region's own list does not reflect filters, so applying from
- * there lands on `/search`; without this as the starting scope that search would be worldwide,
- * and filtering "evenings" from the UK would list evenings everywhere.
+ * `/gb/london/filters` → `london`. The page's answers narrow this place, which its query never
+ * names (`useEventFilters`).
  */
 export const pageRegion = (pathname: string): string | null => {
   const entry = listEntry(pathname)
@@ -272,30 +241,12 @@ export const pageRegion = (pathname: string): string | null => {
 }
 
 /**
- * Whether the region filter is the visitor's own answer, one the filters offer to take back: on
- * the search results and the filters over them. A place page's place is the page, and the
- * calendar's is its title.
+ * The place a page's list is narrowed to. A place page's answers narrow that place, and the
+ * calendar names its place in its query (`?region=`); any other page lists no place, whatever its
+ * query says, so a stray `?region=` cannot cut the map's pins under an uncut list.
  */
-export const regionIsAnswer = (pathname: string): boolean => listEntry(pathname)?.kind === 'search'
+export const listScope = (pathname: string, filters: EventFilters): string | null => {
+  if (listEntry(pathname)?.kind === 'calendar') return filters.region
 
-/**
- * Whether clearing every filter on the results goes back to the place page they were opened from,
- * rather than leaving that place's unfiltered list. The first answer given on a place page opens
- * the results (`useFilterEditor`), so with that place still in scope and no place searched since
- * (`center`), clearing undoes that step.
- */
-export const clearsBackToPlace = (
-  location: { pathname: string; search?: string; state?: unknown },
-  region: string | null,
-): boolean => {
-  const from = stamp(location, 'from')
-
-  return (
-    location.pathname === '/search' &&
-    atlasDepth(location) > 0 &&
-    from !== undefined &&
-    region !== null &&
-    pageRegion(from.split('?')[0]) === region &&
-    !new URLSearchParams(location.search).has('center')
-  )
+  return hasActiveFilters(filters) ? pageRegion(pathname) : null
 }

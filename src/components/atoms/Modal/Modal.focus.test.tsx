@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Modal, ModalBody, ModalContent } from './Modal'
 
 import { setThemeRoot } from '@/hooks/use-theme'
+import { publishLayer } from '@/lib/overlay'
 
 /**
  * Closing a dialog must leave focus where it was, and Radix does not do that here (#432);
@@ -21,6 +22,7 @@ afterEach(async () => {
     cleanup?.()
   })
   cleanup = null
+  publishLayer(null)
   setThemeRoot(null)
   document.body.innerHTML = ''
   vi.restoreAllMocks()
@@ -52,12 +54,19 @@ function Harness({
   )
 }
 
-/** Mounts the harness inside a theme root, which is what the atom portals into. */
+/**
+ * Mounts the harness in `Widget.tsx`'s shape: a theme root holding the app and, beside it, the
+ * overlay layer the atom portals into. The opener is outside the layer, as every opener is.
+ */
 async function mount(onCloseAutoFocus?: (event: Event) => void, withField = false) {
+  const wrapper = document.createElement('div')
   const host = document.createElement('div')
+  const layer = document.createElement('div')
 
-  document.body.append(host)
-  setThemeRoot(host)
+  wrapper.append(host, layer)
+  document.body.append(wrapper)
+  publishLayer(layer)
+  setThemeRoot(wrapper)
 
   const root = createRoot(host)
 
@@ -67,7 +76,7 @@ async function mount(onCloseAutoFocus?: (event: Event) => void, withField = fals
 
   cleanup = () => {
     root.unmount()
-    host.remove()
+    wrapper.remove()
   }
 
   const opener = host.querySelector<HTMLButtonElement>('#opener')
@@ -75,7 +84,7 @@ async function mount(onCloseAutoFocus?: (event: Event) => void, withField = fals
 
   if (!opener || !elsewhere) throw new Error('the harness did not render its controls')
 
-  return { host, opener, elsewhere }
+  return { host: wrapper, opener, elsewhere }
 }
 
 /** Records every `focus()` asked for from here on, in order, while still performing it. */
