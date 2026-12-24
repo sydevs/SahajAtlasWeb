@@ -306,7 +306,6 @@ function AppShell({
       offered: locales,
       picked,
       htmlLang: hostHtmlLangDetector.lookup(),
-      detected: i18n.language,
     })
 
     void applyLocale(requested, locales)

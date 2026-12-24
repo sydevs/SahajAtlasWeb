@@ -58,12 +58,11 @@ export function requestedLocale(args: {
   offered: string[]
   picked: string | null
   htmlLang: string | null | undefined
-  detected: string
 }): string {
   const list = localeList(args.hostLocale)
   const fromPage = new URLSearchParams(args.search).get(LOCALE_PARAM)
 
-  if (!list.length) return matchLocale(fromPage, args.offered) ?? args.detected
+  if (!list.length) return matchLocale(fromPage, args.offered) ?? i18n.language
 
   const listed = listedLocales(list, args.offered)
 

@@ -222,6 +222,12 @@ describe('bootLocale', () => {
 })
 
 describe('requestedLocale', () => {
+  // i18next's own detected tag, which this function reads for itself. A language none of the
+  // cases offers, so an answer that is merely the detector's shows up as one.
+  beforeEach(() => {
+    detected.language = 'ru'
+  })
+
   const ask = (over: Partial<Parameters<typeof requestedLocale>[0]>) =>
     requestedLocale({
       hostLocale: undefined,
@@ -229,7 +235,6 @@ describe('requestedLocale', () => {
       offered: ['en', 'fr', 'de'],
       picked: null,
       htmlLang: undefined,
-      detected: 'ru',
       ...over,
     })
 
