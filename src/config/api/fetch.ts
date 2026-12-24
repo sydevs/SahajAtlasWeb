@@ -960,8 +960,11 @@ const warmCaches = (locale: string): void => {
   void queryClient.prefetchQuery(regionsQuery(locale)).catch(() => {})
   // The unfiltered root list derives from those two with no request of its own. Cold, the root
   // drawer suspends as the app's boundary reveals, and React 19 holds each fallback for at least
-  // 300 ms, so a boot would pay that hold twice. It reads the ACTIVE language's feed and tree, so
-  // starting it while i18next still says English would fetch a second, English pair for a French boot.
+  // 300 ms, so a boot would pay that hold twice.
+
+  // ⚠ The guard is CORRECTNESS, not an optimisation. `getCountries` derives through
+  // `activeLocale()`, so warming before i18next has moved would store an English-derived list
+  // under the boot locale's key — fresh for the whole stale window, where nothing corrects it.
   if (locale === activeLocale())
     void queryClient.prefetchQuery(countriesQuery(locale)).catch(() => {})
 }
