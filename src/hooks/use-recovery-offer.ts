@@ -34,12 +34,11 @@ export type RecoveryOffer =
 
 /**
  * The one destination a not-found screen offers, chosen from the first rung that resolves (#89). It
- * composes cached reads with the pure `nearestKnownRegion` walker, exactly as `useCountrySite`
- * composes `['regions', locale]` with `countryHasPrograms`. The rungs, in the order they actually
- * help: the nearest ancestor in the URL the region tree still knows, the host's configured home
- * region, the visitor's approximate town, then the country list — which names nowhere in
- * particular, so it is last, and always exists, so it is the floor a not-found screen can never
- * fall through.
+ * composes cached reads with the pure `nearestKnownRegion` walker, as `useCountrySite` composes
+ * the region tree with `countryHasPrograms`. The rungs, in the order they help: the nearest
+ * ancestor in the URL the tree still knows, the host's home region, the visitor's approximate
+ * town, then the country list — which names nowhere in particular, so it is last, and always
+ * exists, so it is the floor a not-found screen can never fall through.
  *
  * A cache miss costs a rung, never an answer, and any internal failure degrades to the floor rather
  * than throwing: this runs inside an error fallback, where a throw would blank someone else's page.
