@@ -24,7 +24,6 @@ import { useWidgetMode } from '@/config/mode'
 import { useHasRealPointer } from '@/config/responsive'
 import { useReportModal } from '@/config/store'
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
-import { usePaddingState } from '@/hooks/use-mapbox'
 import { useLocale } from '@/hooks/use-locale'
 import { LandingViewContext, useLandingView, useTrackLandingView } from '@/hooks/use-landing-view'
 import { usePlaceName } from '@/hooks/use-place-name'
@@ -53,7 +52,7 @@ import {
 import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/InlineEmbedView/fit'
 import { headingPlace } from '@/views/InlineEmbedView/heading-place'
 import { hasSearchChrome, isOnlineList, onlineTitle } from '@/views/nav-names'
-import { FilterMenus, FilterSideButton, FilterSidePanel } from '@/components/organisms/FilterMenus'
+import { FilterMenus } from '@/components/organisms/FilterMenus'
 import {
   InlineAboveProvider,
   InlineAsideProvider,
@@ -310,7 +309,7 @@ export function ExpandButton({ className }: { className?: string }) {
  * page fights it for every scroll, so there it is a still picture and a tap anywhere does what
  * "Expand map" does. The button stays on both, and is the keyboard's way in to the still one.
  */
-function InlineMap({ controls }: { controls: ReactNode }) {
+function InlineMap() {
   const action = useExpandMap()
   const pointer = useHasRealPointer()
   const onTap = () => openExpanded(action)
@@ -320,7 +319,6 @@ function InlineMap({ controls }: { controls: ReactNode }) {
       inBox
       action={<ExpandButton />}
       addClass={false}
-      controls={controls}
       cooperative={pointer}
       onTap={pointer ? undefined : onTap}
     />
@@ -328,40 +326,6 @@ function InlineMap({ controls }: { controls: ReactNode }) {
 }
 
 const CLASS_VIEWS = new Set<string>(['event', 'register', 'correct'] satisfies StackEntry['kind'][])
-
-// The side panel's 240px and its 16px inset from the map's edge (`w-[240px] end-4` below), which
-// the camera's padding and the map's corners keep clear of.
-const SIDE_PANEL_SPACE_PX = 256
-
-/**
- * The filters open on the inline map's right side, where a page asks for them (`filters=panel`) and
- * the map is wide enough to spare them; narrower, the toolbar's buttons stand in. The inline map's
- * controller writes no padding, so this adds the panel's share while it shows and gives the default
- * back; it mounts and unmounts with that map, so the expanded map's padding is never overwritten.
- */
-function SideFilters({
-  onHide,
-  hideRef,
-}: {
-  onHide: () => void
-  hideRef: (node: HTMLButtonElement | null) => void
-}) {
-  useEffect(() => {
-    const base = usePaddingState.getInitialState().padding
-    const { setPadding } = usePaddingState.getState()
-
-    setPadding({ ...base, right: (base.right ?? 0) + SIDE_PANEL_SPACE_PX })
-
-    return () => setPadding(base)
-  }, [])
-
-  return (
-    // Above the curtain that frosts the canvas until the camera arrives, as Mapbox's corners are.
-    <div className="absolute end-4 top-4 z-20 flex max-h-[calc(100%-32px)] w-[240px] flex-col">
-      <FilterSidePanel hideRef={hideRef} onHide={onHide} />
-    </div>
-  )
-}
 
 /**
  * The inline embed's body: the page heading across the top, then the content column, and the square
@@ -371,8 +335,7 @@ function SideFilters({
  *
  * Side by side the map gets up to 60% beside a list and 40% beside a class, and no more than fits on
  * one screen (`--sy-map-cap`); neither column goes under 352px, so at the crossing both start out
- * even. With the filters open on it (`SideFilters`), a list takes 30%, from 288px to 400px. Its
- * controls sit in a toolbar above the map (`FilterMenus fit`, on the views whose results they
+ * even. Its controls sit in a toolbar above the map (`FilterMenus fit`, on the views whose results they
  * filter: `NO_BUTTONS`). `top` is the header it sticks below; the stories pass one view as children.
  */
 export function InlineColumns({
@@ -382,12 +345,8 @@ export function InlineColumns({
   children,
 }: {
   heading: ReactNode
-  /**
-   * The map column, given what its top-right corner holds above the credits: nothing, or the
-   * folded side filters' Filters button. The map is the size container there, so it cannot ask
-   * the widget's width in CSS, and only `InlineColumns` knows. `null` where there is no map.
-   */
-  map: ((corner: ReactNode) => ReactNode) | null
+  /** The map column, or `null` while the expanded map holds it. */
+  map: ReactNode
   top?: number
   children: ReactNode
 }) {
@@ -398,31 +357,6 @@ export function InlineColumns({
   const topKind = topEntry?.kind
   const classPage = CLASS_VIEWS.has(topKind ?? '')
   const filtering = !NO_BUTTONS.has(topKind ?? '')
-  const layout = hasMap && filtering ? embed.config.filters : 'buttons'
-  // Every filter question open on the map's right.
-  const sidePanel = layout === 'panel'
-  // Folded, the side filters leave a Filters button in the map's corner to open them again. Held
-  // here, so the fold outlives a class page, where the panel is not shown.
-  const [folded, setFolded] = useState(false)
-  // The control that folded or unfolded the panel goes with it, so the one that arrives in its
-  // place takes the keyboard's focus.
-  const refocus = useRef(false)
-  const fold = (next: boolean) => {
-    refocus.current = true
-    setFolded(next)
-  }
-  const takeFocus = useCallback((node: HTMLButtonElement | null) => {
-    if (!node || !refocus.current) return
-    refocus.current = false
-    node.focus()
-  }, [])
-
-  // Ref callbacks run before effects: whatever arrived with the fold has had its focus, so a
-  // later mount takes none.
-  useEffect(() => {
-    refocus.current = false
-  }, [folded])
-
   const [grid, setGrid] = useState<HTMLDivElement | null>(null)
   const [headingRow, setHeadingRow] = useState<HTMLDivElement | null>(null)
   const [above, setAbove] = useState<HTMLDivElement | null>(null)
@@ -447,11 +381,6 @@ export function InlineColumns({
   const [columnEnd, setColumnEnd] = useState<HTMLDivElement | null>(null)
   const mapAway = useMapScrolledAway(mapBox, columnEnd, top, hasMap && filtering && !sideBySide)
   const expandMap = useExpandMap()
-  // The toolbar's row is laid out: a view it filters, and no side panel wide enough to take its
-  // place (`@min-sy-panel:hidden` below). Where it is not, a view's Calendar or List stays in its
-  // own row, and a side layout's panel shows instead.
-  const toolbarShown = toolbarHeight > 0
-  const panelShown = sidePanel && !toolbarShown
 
   return (
     <div
@@ -474,11 +403,6 @@ export function InlineColumns({
           (classPage
             ? '@min-sy-cols:grid-cols-[minmax(0,1fr)_minmax(352px,min(40%,var(--sy-map-cap,75vh)))]'
             : '@min-sy-cols:grid-cols-[minmax(352px,1fr)_minmax(0,min(60%,var(--sy-map-cap,75vh)))]'),
-        // With the filters on the map, the list gives the map room to hold them: 30% of the
-        // widget, between 288px and 400px. The calendar keeps its share for the month's grid.
-        sidePanel &&
-          topKind !== 'calendar' &&
-          '@min-sy-panel:grid-cols-[clamp(288px,30%,400px)_1fr]',
         // ⚠ One column with the search first, a flex column, not a grid: the view's bands become its
         // items (`search-first`), and a sticky grid item would stick only within its own row.
         searchFirst && '@max-sy-cols:flex @max-sy-cols:flex-col',
@@ -509,22 +433,15 @@ export function InlineColumns({
           <div
             // The toolbar, the map and what the view puts under it stick together. The square is
             // capped to what fits below the header beside them, so all of it stays in view; the
-            // track already is, but for a cap under its 352px floor. With the filters on it, the
-            // map keeps its column's width instead and only its height is capped: a narrower
-            // square would open a gap beside the list.
-            className={clsx(
-              'flex flex-col gap-(--sy-gap) @min-sy-cols:sticky @min-sy-cols:top-[var(--sy-stick-top,16px)] @min-sy-cols:ms-auto @min-sy-cols:block @min-sy-cols:max-w-[var(--sy-map-cap,75vh)]',
-              sidePanel && '@min-sy-panel:max-w-none',
-            )}
+            // track already is, but for a cap under its 352px floor.
+            className="flex flex-col gap-(--sy-gap) @min-sy-cols:sticky @min-sy-cols:top-[var(--sy-stick-top,16px)] @min-sy-cols:ms-auto @min-sy-cols:block @min-sy-cols:max-w-[var(--sy-map-cap,75vh)]"
           >
             {filtering && (
               <div
                 ref={setToolbar}
-                // Where the side panel shows, it asks the filter questions itself, so the row has
-                // nothing left to hold.
                 // Beside a list its gap to the map is its own padding, so the height measured for
                 // `--sy-map-cap` holds it.
-                className={clsx('@min-sy-cols:pb-3', sidePanel && '@min-sy-panel:hidden')}
+                className="@min-sy-cols:pb-3"
               >
                 {/* A view's own control leads it (`InlineTools`: a list's Calendar, the calendar's
                     List), then the filter buttons, on one line where they fit. One gap between
@@ -542,27 +459,12 @@ export function InlineColumns({
               ref={setMapBox}
               // ⚠ `contain: layout` and `transform-gpu` give WebKit's compositor this box to clip the
               // map's composited layers to, beside its layer being absolute (`MapLayer inBox`, #424).
-              className={clsx(
-                // ⚠ `w-full`: with an auto width, the box carries the height cap over to the width
-                // and shrinks back into a smaller square, leaving its track half empty. So the aside
-                // takes the square's height alone, and what is left of it is a wider rectangle.
-                'relative h-[clamp(160px,28vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto @min-sy-cols:max-h-[max(240px,calc(var(--sy-map-cap,75vh)_-_var(--sy-aside-h,0px)))] @min-sy-cols:w-full',
-                // Mapbox's right-hand corners, the credits and the wordmark, move in beside it.
-                sidePanel &&
-                  // ⚠ `w-full`: with an auto width, the square carries the height cap over to the
-                  // width and the map shrinks back into a smaller square.
-                  '@min-sy-panel:max-h-[var(--sy-map-cap,75vh)] @min-sy-panel:w-full',
-                sidePanel && !folded && '@min-sy-panel:[--sy-map-end:256px]',
-              )}
+              // ⚠ `w-full`: with an auto width, the box carries the height cap over to the width
+              // and shrinks back into a smaller square, leaving its track half empty. So the aside
+              // takes the square's height alone, and what is left of it is a wider rectangle.
+              className="relative h-[clamp(160px,28vh,320px)] transform-gpu overflow-clip rounded-2xl border border-divider [contain:layout] @min-sy-cols:aspect-square @min-sy-cols:h-auto @min-sy-cols:max-h-[max(240px,calc(var(--sy-map-cap,75vh)_-_var(--sy-aside-h,0px)))] @min-sy-cols:w-full"
             >
-              {map?.(
-                panelShown && folded && (
-                  <FilterSideButton ref={takeFocus} onShow={() => fold(false)} />
-                ),
-              )}
-              {map && panelShown && !folded && (
-                <SideFilters hideRef={takeFocus} onHide={() => fold(true)} />
-              )}
+              {map}
             </div>
             <div ref={setAside} className="flex flex-col gap-4 pt-4 empty:hidden" />
           </div>
@@ -581,9 +483,7 @@ export function InlineColumns({
       >
         <InlineAboveProvider value={above}>
           <InlineAsideProvider value={sideBySide ? aside : null}>
-            <InlineToolsProvider value={toolbarShown ? tools : null}>
-              {children}
-            </InlineToolsProvider>
+            <InlineToolsProvider value={tools}>{children}</InlineToolsProvider>
           </InlineAsideProvider>
         </InlineAboveProvider>
         <div
@@ -793,7 +693,7 @@ function InlineLayout() {
                   }
                   // The expanded dialog runs its own map, and two maps would fight over the one
                   // camera-settled flag; this one comes back, and re-frames, on collapse.
-                  map={expanded ? null : (corner) => <InlineMap controls={corner} />}
+                  map={expanded ? null : <InlineMap />}
                   top={top}
                 >
                   {/* Hidden while the expanded map shows the same view: its effects would frame a

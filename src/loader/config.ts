@@ -13,12 +13,6 @@ import { legacyLoaderRoute, safeLoaderPath } from './literals'
 
 export type RoutingMode = 'query' | 'path'
 
-/**
- * How the inline embed asks its filter questions on a wide box: `buttons`, a row of questions over
- * the map; or `panel`, every question open at once in a panel on the map's right.
- */
-export type FilterLayout = 'buttons' | 'panel'
-
 /** The query parameter the widget's route rides on, and the name of the boot-route setting. */
 export const ROUTE_PARAM = 'atlas'
 
@@ -65,11 +59,6 @@ export type LoaderConfig = {
    */
   routeFromPage: boolean
   /**
-   * `filters=panel`. A page's own layout, not the tenant's identity, so it is per embed: a site
-   * whose visitors know a filter sidebar can ask for one on the page that shows them.
-   */
-  filters: FilterLayout
-  /**
    * The script's `intro`, verbatim: the widget reads `true` or `1` as a line under the page heading
    * saying how to use the atlas (`optedIn`, `src/config/attributes.ts`), so the rule lives
    * outside the bytes every host page loads. Off otherwise: a host that never wrote it already has
@@ -95,9 +84,6 @@ const enabled = (value: string | null): boolean => value !== 'false' && value !=
  * tree has loaded. The host owns the page, so the host says it, as `base` (sydevs/SahajAtlasWeb#667).
  */
 const routingMode = (value: string | null): RoutingMode => (value === 'path' ? 'path' : 'query')
-
-/** A panel only when asked for by name, like `routing=path`; anything else keeps the buttons. */
-const filterLayout = (value: string | null): FilterLayout => (value === 'panel' ? value : 'buttons')
 
 /** Absent and empty are the same answer — an empty `locale=` is not a language, nor `theme=` a theme. */
 const text = (value: string | null): string | undefined => value || undefined
@@ -171,7 +157,6 @@ export function parseConfig(
     home,
     alias: !!alias,
     routeFromPage: fromPage,
-    filters: filterLayout(params.get('filters')),
     intro: text(params.get('intro')),
     collapse: text(params.get('collapse')),
   }

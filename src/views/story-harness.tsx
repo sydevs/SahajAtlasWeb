@@ -320,9 +320,7 @@ function InlineForm({ host, children }: { host: HostBackground; children: ReactN
               <PlaceHeading />
             </div>
           }
-          map={(corner) => (
-            <MapLayer inBox action={<ExpandButton />} addClass={false} controls={corner} />
-          )}
+          map={<MapLayer inBox action={<ExpandButton />} addClass={false} />}
         >
           <WidgetWidthContext.Provider value={isWide}>
             <div ref={setColumn} data-sy-view-box className="flex flex-col">
