@@ -9,11 +9,6 @@ export type SearchFiltersProps = {
   onChange: (filters: EventFilters) => void
   /** Live counts and relevance. Without them every group but Language shows, with no numbers. */
   facets?: FilterFacets
-  /**
-   * For a narrow panel beside the list: online or in person in a column, Day and Language as
-   * dropdowns, and the time of day folded into "More filters".
-   */
-  compact?: boolean
 }
 
 /**
@@ -26,11 +21,10 @@ export type SearchFiltersProps = {
  * A question that cannot change the results in this scope is not asked, unless it is already
  * answered (`shownGroups`).
  */
-export function SearchFilters({ value, onChange, facets, compact = false }: SearchFiltersProps) {
+export function SearchFilters({ value, onChange, facets }: SearchFiltersProps) {
   const block = {
     value,
     facets,
-    compact,
     patch: (next: Partial<EventFilters>) => onChange({ ...value, ...next }),
   }
 
@@ -38,7 +32,7 @@ export function SearchFilters({ value, onChange, facets, compact = false }: Sear
     <div className="flex flex-col gap-5">
       <FormatFilter {...block} />
       <DayFilter {...block} />
-      {!compact && <TimeFilter {...block} />}
+      <TimeFilter {...block} />
       <LanguageFilter {...block} />
       <MoreFilters {...block} />
     </div>
