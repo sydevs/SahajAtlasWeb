@@ -47,10 +47,15 @@ export function bootLocale(search: string, hostLocale?: string | null): string {
 
 /**
  * What `AppShell` asks `applyLocale` for. Without a host `locale`, a page `?locale=` naming a
- * PUBLISHED language wins — a junk `?locale=zz` must not suppress the page's own language — then
- * detection. With one, which may list several, only listed languages the operator published
- * count: a visitor's pick, then `listedChoice`. Until `sy-atlas-config` lands none of them may
- * be published yet, so the first listed is asked for and `applyLocale` narrows it.
+ * PUBLISHED language wins, then i18next's detected tag.
+ *
+ * ⚠ **The parameter is re-read against the offered set, not left to the detector that already
+ * read it.** The effect runs twice, and the first pass narrows `?locale=fr` to English against
+ * the `['en']` floor, so `i18n.language` can be English by the second.
+ *
+ * With a host `locale`, which may list several, only listed languages the operator published
+ * count: a visitor's pick, then `listedChoice`. Until `sy-atlas-config` lands none of them may be
+ * published yet, so the first listed is asked for and `applyLocale` narrows it.
  */
 export function requestedLocale(args: {
   hostLocale: string | null | undefined
