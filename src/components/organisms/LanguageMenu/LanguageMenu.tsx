@@ -47,11 +47,8 @@ export type LanguageMenuProps = {
 // Read here, not in the eager hooks: `@/config/embed` there regroups the boot chunks (`pnpm size`).
 const useListed = () => listedLocales(localeList(embed.config.locale), useAvailableLocales())
 
-/** A picker needs a choice to offer. */
-const offersChoice = (listed: readonly string[]) => listed.length >= 2
-
 /** Whether `LanguageMenu` draws anything, for a layout that has to leave it room. */
-export const useLanguageMenuShown = (): boolean => offersChoice(useListed())
+export const useLanguageMenuShown = (): boolean => useListed().length >= 2
 
 /**
  * The atlas's own language, offered only where the host lists two or more published languages on
@@ -62,7 +59,7 @@ export function LanguageMenu({ variant = 'inline', header }: LanguageMenuProps) 
   const { t, locale } = useLocale()
   const listed = useListed()
 
-  if (!offersChoice(listed)) return null
+  if (listed.length < 2) return null
 
   const current = matchLocale(locale, listed) ?? listed[0]
   const name = nativeLanguageName(current)
