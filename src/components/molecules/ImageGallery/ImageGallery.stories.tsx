@@ -1,13 +1,10 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { EventImage } from '@/types'
 
-import { StoryWrapper, StorySection } from '../../ladle'
+import { expect, userEvent, within } from 'storybook/test'
 
-import { ImageGallery } from './ImageGallery'
+import { ImageGallery } from '@/components/molecules/ImageGallery'
 
-export default { title: 'Molecules' } satisfies StoryDefault
-
-// Mixed shapes, so the masonry has something to pack.
 const images: EventImage[] = [
   {
     url: 'https://picsum.photos/seed/atlas-hall/1600/1200',
@@ -37,54 +34,39 @@ const images: EventImage[] = [
     url: 'https://picsum.photos/seed/atlas-path/1200/1500',
     width: 1200,
     height: 1500,
-    alt: 'Garden path',
+    alt: 'Path to the venue',
   },
 ]
 
-/**
- * ImageGallery — a two-column CSS masonry of rounded image tiles. Tapping one opens a full-screen
- * lightbox (Radix Dialog) with previous/next, arrow keys and swipe. A single image spans the
- * width. With none, it renders nothing.
- */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection title="Gallery">
+const meta = {
+  component: ImageGallery,
+  args: { images },
+  decorators: [
+    (Story) => (
       <div className="max-w-sm">
-        <ImageGallery images={images} />
+        <Story />
       </div>
-    </StorySection>
+    ),
+  ],
+} satisfies Meta<typeof ImageGallery>
 
-    <StorySection description="Two images share one row." title="Two Images">
-      <div className="max-w-sm">
-        <ImageGallery images={images.slice(0, 2)} />
-      </div>
-    </StorySection>
+export default meta
 
-    <StorySection description="A single image spans the full width." title="Single Image">
-      <div className="max-w-sm">
-        <ImageGallery images={[images[0]]} />
-      </div>
-    </StorySection>
+type Story = StoryObj<typeof meta>
 
-    <StorySection description="No images renders nothing (empty below)." title="Empty">
-      <div className="max-w-sm text-sm text-gray-11">
-        <ImageGallery images={[]} />
-        (no gallery)
-      </div>
-    </StorySection>
+/** A class's photos, two to a row, each at its own proportions. */
+export const Default: Story = {}
 
-    <StorySection inContext={true} title="Examples">
-      <div className="flex max-w-sm flex-col gap-4 rounded-lg border border-divider px-4 py-6">
-        <div>
-          <div className="text-lg font-semibold">Saturday Morning Meditation</div>
-          <div className="text-sm text-gray-11">Town Hall, Cambridge</div>
-        </div>
-        <ImageGallery images={images} />
-      </div>
-    </StorySection>
+/** A class with one photo: it spans the full width. */
+export const OnePicture: Story = { args: { images: [images[0]] } }
 
-    <div />
-  </StoryWrapper>
-)
+/** A tap opens a picture full screen, where the arrows or a swipe step through the rest. */
+export const Lightbox: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
 
-Default.storyName = 'Image Gallery'
+    await userEvent.click(await canvas.findByRole('button', { name: 'Garden venue' }))
+    await expect(await body.findByRole('dialog')).toBeVisible()
+  },
+}

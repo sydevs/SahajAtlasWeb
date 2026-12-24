@@ -163,19 +163,20 @@ export function ShareRow({ label, url, country }: ShareContentProps) {
 }
 
 export type ShareContentProps = {
+  /** The class title, offered as the message's title. */
   label: string
+  /** The address being shared. */
   url: string
-  /**
-   * The viewer's country (ISO alpha-2). It picks and orders the share targets to their region
-   * (`platformsForCountry`). The consumer resolves it, through `useViewerCountry`, so this
-   * molecule stays pure and SSR-testable. When absent, this uses the default platform set.
-   */
+  // The consumer resolves it, through `useViewerCountry`, so this molecule stays pure and
+  // SSR-testable. Absent, `platformsForCountry` gives the default set.
+  /** The viewer's country code, which picks and orders the share targets. */
   country?: string
 }
 
 /**
- * The share block on the registration confirmation: Share
- * (the device's own sheet, or the region's targets in a popover), then Copy link.
+ * The share block on the registration confirmation: Share (the device's own sheet, or the
+ * region's targets in a popover), then Copy link. Beside the inline map, use `ShareRow`; for Share
+ * as a single button, `ShareButton`.
  *
  * `label` and `url` pass through raw. react-share and the native sheet encode their own
  * parameters, so an `encodeURI` here would double-encode them.

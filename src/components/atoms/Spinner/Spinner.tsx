@@ -8,60 +8,50 @@ import { tv, type VariantProps } from '@/styles/tv'
 // set height and width classes, which override Lucide's own attributes.
 const spinner = tv({
   slots: {
-    base: 'flex flex-col items-center justify-center gap-2',
+    base: 'flex flex-col items-center justify-center',
     icon: 'motion-safe:animate-spin',
-    label: 'text-sm text-gray-11',
   },
   variants: {
     color: {
       primary: { icon: 'text-primary-9' },
       secondary: { icon: 'text-secondary-9' },
-      contrast: { icon: 'text-contrast-9' },
-      neutral: { icon: 'text-gray-9' },
-      // This inherits the surrounding text colour. Button uses it, so the
-      // spinner matches the label across every colour and variant.
       current: { icon: 'text-current' },
     },
     size: {
       sm: { icon: 'h-5 w-5' },
       md: { icon: 'h-8 w-8' },
-      lg: { icon: 'h-10 w-10' },
     },
-  },
-  defaultVariants: {
-    color: 'primary',
-    size: 'md',
   },
 })
 
-export type SpinnerProps = VariantProps<typeof spinner> & {
-  label?: string
+type SpinnerVariants = VariantProps<typeof spinner>
+
+export type SpinnerProps = SpinnerVariants & {
+  /** The colour of the glyph. */
+  color?: SpinnerVariants['color']
+  /** The glyph's width and height. */
+  size?: SpinnerVariants['size']
   className?: string
-  /**
-   * Render as pure decoration: no live region, no "Loading" text. Set this
-   * when the spinner sits inside a control that already announces its busy
-   * state (Button carries `aria-busy`). This stops a screen reader from
-   * hearing "Loading" layered over the control's own label.
-   */
+  /** Draws it as decoration only, with no live region, for a control that already says it is busy. */
   decorative?: boolean
-  /**
-   * The screen-reader-only name for the busy state, used where there is no visible `label`. It
-   * arrives as a prop, like every other atom's copy, rather than the atom calling `t()`: that
-   * would pull react-i18next's provider into the render path of every atom composing it, Button
-   * among them (issue #102). The default is English, the app's own `fallbackLng`.
-   */
+  /** The screen-reader name for the busy state. */
   srLabel?: string
 }
 
+/**
+ * A loading indicator: Lucide's `LoaderCircle`, spinning, with a polite live region that says
+ * "Loading" to a screen reader. Use it for a wait of unknown length, such as a form submitting
+ * or a view fetching. `current` takes the colour of the text around it, `sm` fits inside a
+ * control and `md` stands alone in a panel. Inside a `Button`, set its `isLoading` instead.
+ */
 export function Spinner({
-  color,
-  size,
-  label,
+  color = 'primary',
+  size = 'md',
   className,
   decorative = false,
   srLabel = 'Loading',
 }: SpinnerProps) {
-  const { base, icon, label: labelClass } = spinner({ color, size })
+  const { base, icon } = spinner({ color, size })
 
   return (
     <div
@@ -70,8 +60,7 @@ export function Spinner({
       role={decorative ? undefined : 'status'}
     >
       <LoaderCircle className={icon()} />
-      {label && <span className={labelClass()}>{label}</span>}
-      {!label && !decorative && <span className="sr-only">{srLabel}</span>}
+      {!decorative && <span className="sr-only">{srLabel}</span>}
     </div>
   )
 }

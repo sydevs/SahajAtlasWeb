@@ -11,7 +11,7 @@ export type StoryAddressProps = {
 // A router of its own for one section of a story, so sections side by side can each show the
 // state a different address puts a URL-driven component in, and each stays live to its own taps.
 // ⚠ react-router refuses a <Router> inside another, and the decorator already renders one
-// (`.ladle/components.tsx`). Clearing the location context first is what lets this nest; it is
+// (`.storybook/preview.tsx`). Clearing the location context first is what lets this nest; it is
 // story-only, and never belongs in app code.
 export function StoryAddress({ path, children }: StoryAddressProps) {
   return (

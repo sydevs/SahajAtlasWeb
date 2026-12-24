@@ -1,6 +1,8 @@
-import { type ReactElement, useEffect, useRef, useState } from 'react'
+import { type ComponentProps, useEffect, useRef, useState } from 'react'
+import { type LucideIcon } from 'lucide-react'
 
 import { tv } from '@/styles/tv'
+import { Button, type ButtonProps } from '@/components/atoms/Button'
 import { frameElement } from '@/lib/overlay'
 
 // The opened shape of Mapbox's credits button beside it on the map: one pill with the control at
@@ -30,11 +32,14 @@ const label = tv({
 })
 
 export type HoverLabelProps = {
-  /** The visible label. It is the control's accessible name, so the two never disagree. */
+  /** The label, and the button's accessible name, so the two never disagree. */
   text: string
-  /** The control: one element whose root is a `<button>`, drawn on top of the pill. */
-  children: ReactElement
-}
+  /** The Lucide glyph the button shows. */
+  icon: LucideIcon
+  /** The glyph's edge in px. */
+  iconSize?: number
+} & Pick<ButtonProps, 'color' | 'variant' | 'size'> &
+  Omit<ComponentProps<'button'>, 'color' | 'children' | 'aria-label'>
 
 let lastInputWasKey = false
 let mounted = 0
@@ -58,7 +63,7 @@ function trackInput() {
 }
 
 /**
- * A control's name, drawn out of its right-hand end on hover and on keyboard focus — never on
+ * A round icon button whose name is drawn out of its right-hand end on hover and on keyboard focus — never on
  * touch, where a tap that showed the label first would read as the control not answering. It
  * grows leftward, for the map's right-hand column, and rightward where the frame (or the window)
  * leaves it no room on the left.
@@ -67,7 +72,13 @@ function trackInput() {
  * back to its trigger, and Chrome calls that returned focus `:focus-visible` even after a mouse
  * click, so a labelled trigger would otherwise light its label every time it closed something.
  */
-export function HoverLabel({ text, children }: HoverLabelProps) {
+export function HoverLabel({
+  text,
+  icon: Icon,
+  iconSize = 20,
+  variant = 'floating',
+  ...button
+}: HoverLabelProps) {
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [side, setSide] = useState<'left' | 'right'>('left')
@@ -110,7 +121,9 @@ export function HoverLabel({ text, children }: HoverLabelProps) {
       <span ref={pillRef} aria-hidden className={pill()}>
         {text}
       </span>
-      {children}
+      <Button isIconOnly aria-label={text} radius="full" variant={variant} {...button}>
+        <Icon aria-hidden size={iconSize} />
+      </Button>
     </span>
   )
 }

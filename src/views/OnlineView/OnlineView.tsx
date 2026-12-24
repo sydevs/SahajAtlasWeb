@@ -14,13 +14,24 @@ import { NavHeader } from '@/views/nav'
 import { pageHeader } from '@/views/nav-names'
 import { CalendarButton, EmptyEventList, useFrameOnTop, useFrameableRegion } from '@/views/shared'
 
-// The online-classes drawer, at route `<region-path>/online`. It lists the placeless online
-// events rolled up under a region, on their own, so the region page's list stays a clean set
-// of places. It reuses the parent region's already-cached data (`['region', slug, locale]`, so
-// navigating here is usually a cache hit), and frames the map to the nearest region it can
-// frame — online events have no location of their own. `path` is this drawer's own route, so each event nests under
-// it, and dismissing an event returns here.
-export function OnlineView({ regionSlug, path }: { regionSlug: string; path: string }) {
+/**
+ * A region's online classes as a flat list, at route `<region-path>/online`, reached from the
+ * region's "Online classes" card. The placeless online events roll up here, so the region page's
+ * list stays a clean set of places.
+ *
+ * It reuses the parent region's cached data (`['region', slug, locale]`), and frames the map to
+ * the nearest region it can frame, since online events have no location. `path` is this drawer's
+ * own route, so each event nests under it and dismissing an event returns here.
+ */
+export function OnlineView({
+  regionSlug,
+  path,
+}: {
+  /** The slug of the region whose route this is, the segment before `/online`. */
+  regionSlug: string
+  /** This drawer's own route, `<region-path>/online`, which the events under it nest beneath. */
+  path: string
+}) {
   const { t } = useTranslation()
   const { countryName, locale } = useLocale()
   const { frameRegion } = useMapController()

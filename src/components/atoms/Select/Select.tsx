@@ -52,11 +52,10 @@ function TriggerInside({ children }: { children: ReactNode }) {
 }
 
 export type FieldTriggerProps = {
-  /** The field's current value, or the copy standing in for "any". */
   children: ReactNode
-  /** Primary-tint the trigger to flag an active field. */
+  /** Primary-tints the trigger, to flag an active field. */
   highlight?: boolean
-  /** Danger-border the trigger to flag a validation error, as `Select`'s own does. */
+  /** Draws the danger border, as `Select`'s own does. */
   isInvalid?: boolean
 }
 
@@ -75,38 +74,38 @@ export function FieldTrigger({ children, highlight, isInvalid }: FieldTriggerPro
   )
 }
 
-// A select built on @radix-ui/react-select. It is controlled through
-// `value` and `onValueChange` (pair it with react-hook-form's Controller
-// for forms). The listbox portals into the theme root, so it stays brand
-// and light-dark themed.
 export type SelectProps = {
-  /** The trigger's id, for a `<label htmlFor>` (FormField) to name it. */
   id?: string
   value?: string
+  /** The starting choice of an uncontrolled select. */
   defaultValue?: string
   onValueChange?: (value: string) => void
   onBlur?: () => void
   name?: string
   disabled?: boolean
+  /** What the trigger says while nothing is chosen. */
   placeholder?: string
   'aria-label'?: string
-  /** Id of the field's error or description text. It is forwarded to the trigger for screen readers. */
   'aria-describedby'?: string
   'aria-labelledby'?: string
   'aria-required'?: boolean
-  /** Danger-border the trigger and set `aria-invalid` to flag a validation error. */
+  /** Draws the danger border and sets `aria-invalid`. */
   isInvalid?: boolean
-  /** Primary-tint the trigger to flag an active field. */
+  /** Primary-tints the trigger, to flag an active field. */
   highlight?: boolean
   children: ReactNode
   className?: string
-  /**
-   * The ref lands on the trigger, the one focusable part: react-hook-form can only move focus to
-   * an invalid field it holds a ref for, and skips one without it silently (#102).
-   */
+  /** The ref lands on the trigger, so react-hook-form can focus an invalid field (#102). */
   ref?: Ref<HTMLButtonElement>
 }
 
+/**
+ * A dropdown for choosing one value from a list of fixed options, on @radix-ui/react-select.
+ * It is controlled through `value` and `onValueChange` (pair it with react-hook-form's
+ * `Controller`), and its listbox portals into the theme root so it stays brand and light/dark
+ * themed. For two or three options all visible at once use `RadioGroup`, and for free text
+ * use `Input`.
+ */
 export function Select({
   id,
   value,
@@ -170,6 +169,7 @@ export function Select({
 
 export type SelectItemProps = {
   value: string
+  /** The text typeahead matches and the trigger shows, when `children` is not plain text. */
   textValue?: string
   children: ReactNode
 }
@@ -177,7 +177,7 @@ export type SelectItemProps = {
 export function SelectItem({ value, textValue, children }: SelectItemProps) {
   return (
     <RadixSelect.Item
-      className="relative flex cursor-pointer items-center rounded-lg px-3 py-2 text-sm text-foreground outline-none select-none data-[highlighted]:bg-primary-4 data-[state=checked]:font-semibold"
+      className="relative flex cursor-pointer items-center rounded-lg px-3 py-2 text-sm text-foreground outline-none select-none data-[highlighted]:bg-primary-4 data-[state=checked]:font-semibold pointer-coarse:py-3.5"
       textValue={textValue}
       value={value}
     >

@@ -1,16 +1,15 @@
 import type { ReactNode } from 'react'
 import type { Client, Event } from '@/types'
 
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, useContext, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useLadleContext } from '@ladle/react'
 import { ErrorBoundary } from 'react-error-boundary'
 
 import { DrawerSlotsProvider } from '@/components/atoms/Drawer'
 import { DrawerControlContext, NO_DRAWER_CONTROL } from '@/views/shared'
 import { DrawerErrorFallback, DrawerLoading } from '@/views/fallbacks'
-import { WidgetModeContext, type WidgetMode } from '@/config/mode'
+import { type Surface, WidgetModeContext, type WidgetMode } from '@/config/mode'
 import { clientQuery, geojsonQuery, regionsQuery } from '@/config/api'
 import { activeLocale } from '@/config/api/client'
 import atlasAuth from '@/config/api/auth'
@@ -19,6 +18,7 @@ import { useApproxLocation } from '@/config/store'
 import { setFrame } from '@/lib/overlay'
 import { usePublishedNode } from '@/hooks/use-published-node'
 import { mockErrors, mockNotFound } from '@/mocks/errors'
+import { ViewPage } from '@/storybook/ViewPage'
 import { indexRegions, parentOf, placeAncestry } from '@/lib/shape'
 import { mockApproxLocation, mockGeojson, mockRegionNodes } from '@/mocks/regions'
 import { MapLayer, MapProviders } from '@/views/FullInterface'
@@ -28,7 +28,11 @@ import {
   PlaceHeading,
   useInlineBox,
 } from '@/views/InlineEmbedView/InlineEmbedView'
-import { HOST_BACKGROUNDS, type HostBackground, VIEW_CONTROLS } from '@/views/story-controls'
+import {
+  HOST_BACKGROUNDS,
+  type HostBackground,
+  HostBackgroundContext,
+} from '@/views/story-controls'
 import { DrawerStack } from '@/views/DrawerStack/DrawerStack'
 
 // The comprehensive event-variant list, re-exported here so the event-list view
@@ -37,8 +41,8 @@ import { DrawerStack } from '@/views/DrawerStack/DrawerStack'
 export { mockEventSeries, mockEventVariants } from '@/mocks/events'
 
 // A shared harness for the view stories (title group "Views"). A view is a data-connected drawer
-// screen, so previewing one needs what the Ladle decorator does not: seeded data, a map and its
-// contexts, the surface it renders in (the Form control picks which, and the harness stands in for
+// screen, so previewing one needs what the Storybook decorator does not: seeded data, a map and its
+// contexts, the surface it renders in (the `surface` setting picks which, and the harness stands in for
 // its drawer slots), and the drawer's OWN fences, not the app-level ones (#89). Keyed on `seedKey`.
 
 /** A minimal host-client record — CountriesView suspends on this (theme plus home
@@ -58,12 +62,14 @@ export type ViewHarnessProps = {
    *  that renders no view (an error case, which throws before any query is read). */
   seed?: (client: QueryClient) => void
   /**
-   * Widget mode, defaulting to what the Form control shows. **Partial**, so a story overrides only
+   * Widget mode, defaulting to what `surface` implies. **Partial**, so a story overrides only
    * the axis it is about — spelling the whole shape to vary one field silently pins the others,
    * which once flipped `standalone` by accident. ⚠ `hasMap` is the Map control's alone: on its own
    * it would tell the tree a map exists without drawing one or giving it a real `MapController`.
    */
   mode?: Partial<Omit<WidgetMode, 'hasMap'>>
+  /** The surface control's value. */
+  surface?: Surface
   /**
    * The pathname to render at. Needed by anything that reads the URL rather than props —
    * above all the not-found recovery ladder, which walks the ancestry to find somewhere
@@ -144,7 +150,7 @@ export const EMPTY_FILTERED = 'Empty · filtered'
  * The view still waiting on its data: the drawer's Suspense fallback, the chrome a view keeps
  * while it loads. Every view reaches it, so it sits beside "render normally" on every story.
  */
-const LOADING = 'Loading'
+export const LOADING = 'Loading'
 
 export type StoryFallbackArg =
   StoryErrorKey | typeof NO_ERROR | typeof EMPTY | typeof EMPTY_FILTERED | typeof LOADING
@@ -167,32 +173,36 @@ function Suspender() {
   return null
 }
 
-/**
- * The failures EVERY data-reading view can reach, because they come from the FETCH rather than the
- * route: a dropped connection, a 5xx, a rejected API key, and the catch-all. A view adds its own
- * not-found flavours (and `Empty`, where it has one) on top — the ones its ROUTES and its DATA can
- * produce, which is the only part that differs.
- */
-const FETCH_ERRORS = ['Offline', 'Server', 'Config', 'Unknown'] as const
+/** What a view story takes from the controls panel. */
+export type ViewArgs = {
+  /** Where the view is drawn: in a host's page, in one with no map, or in the expanded map's panel. */
+  surface: Surface
+}
 
 /**
- * The `error` argType for a view story, as a SECOND axis beside its examples — so any fallback can
- * be seen against any example, rather than the two sharing one control and making most
- * combinations unreachable (issue #89).
+ * What every view story's meta spreads. `surface` is the one setting a view story has, and the
+ * harness's, not the view's own, so it is declared once here.
  *
- * Pass what this view can reach that the others cannot: its not-found flavour(s), and `EMPTY` if
- * its list can come back empty. This appends the fetch failures every view shares, so a view whose
- * routes cannot 404 and whose body is a single panel passes only what applies. It is a `select`,
- * not a radio: seven options in a radio column push the Example control off the panel.
+ * A view fills its window and fixes its map and sheet to it, so on a Docs page each example
+ * gets a window of its own. ⚠ An example in its own window does not follow the page's settings
+ * table: change `surface` on the view's own canvas.
  */
-export const stateControl = (
-  ...viewFallbacks: (StoryErrorKey | typeof EMPTY | typeof EMPTY_FILTERED)[]
-) => ({
-  name: 'Fallback',
-  options: [NO_ERROR, LOADING, ...viewFallbacks, ...FETCH_ERRORS] as StoryFallbackArg[],
-  control: { type: 'select' as const },
-  defaultValue: NO_ERROR as StoryFallbackArg,
-})
+export const VIEW_META = {
+  parameters: {
+    layout: 'fullscreen',
+    docs: { page: ViewPage, story: { inline: false, height: '720px' } },
+    controls: { include: ['surface'] },
+  },
+  argTypes: {
+    surface: {
+      description:
+        "In a host's page with the map beside it, in one with no map (`map=false`), or in the expanded map's panel",
+      options: ['inline', 'expanded', 'no-map'] satisfies Surface[],
+      control: { type: 'inline-radio' },
+    },
+  },
+  args: { surface: 'inline' },
+} as const
 
 export type ViewStoryProps = Omit<ViewHarnessProps, 'seedKey'> & {
   /** The example's key — folded into the harness's seedKey with the state. */
@@ -225,24 +235,20 @@ export function ViewStory({ example, state = NO_ERROR, children, ...harness }: V
   )
 }
 
-/** Each control's value, or its default until the decorator has added it. */
-function useViewControls() {
-  const { control } = useLadleContext().globalState
-
-  return {
-    inline: (control.form?.value ?? VIEW_CONTROLS.form.defaultValue) === 'Inline',
-    map: (control.map?.value ?? VIEW_CONTROLS.map.defaultValue) === true,
-    host: (control.host?.value ?? VIEW_CONTROLS.host.defaultValue) as HostBackground,
-  }
-}
-
-export function ViewHarness({ seedKey, seed, mode, path, children }: ViewHarnessProps) {
-  const controls = useViewControls()
+export function ViewHarness({
+  seedKey,
+  seed,
+  mode,
+  surface = 'inline',
+  path,
+  children,
+}: ViewHarnessProps) {
+  const host = useContext(HostBackgroundContext)
   // A token-less environment gets the map-less arm: a canvas that cannot load tiles
   // previews nothing and fills the console with Mapbox errors.
-  const withMap = controls.map && Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
+  const withMap = surface !== 'no-map' && Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
   // A map-less atlas is always inline, as `App` renders it: there is no map to expand.
-  const inline = controls.inline || !withMap
+  const inline = surface !== 'expanded' || !withMap
 
   const client = useMemo(() => {
     const c = new QueryClient({
@@ -286,7 +292,7 @@ export function ViewHarness({ seedKey, seed, mode, path, children }: ViewHarness
           <MapProviders inline={inline}>
             <SeedPath path={path ?? '/'}>
               {inline ? (
-                <InlineForm host={controls.host}>{view}</InlineForm>
+                <InlineForm host={host}>{view}</InlineForm>
               ) : (
                 <ExpandedForm path={path ?? '/'}>{view}</ExpandedForm>
               )}
@@ -302,7 +308,7 @@ export function ViewHarness({ seedKey, seed, mode, path, children }: ViewHarness
  * The inline embed's page around one view: its heading, and the real `InlineColumns` with the map
  * box beside the view, or the one column a map-less embed has. The view renders in the `inline`
  * drawer slots, measured as `DrawerStack`'s inline arm measures its column, so its title gives way
- * to the heading where it names a place. "Expand map" is inert here; the Form control is the way.
+ * to the heading where it names a place. "Expand map" is inert here; the `surface` setting is the way.
  */
 function InlineForm({ host, children }: { host: HostBackground; children: ReactNode }) {
   const [column, setColumn] = useState<HTMLDivElement | null>(null)

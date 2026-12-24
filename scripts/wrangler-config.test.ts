@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { REPO_ROOT } from '../src/test-support/repo-source'
+import { REPO_ROOT, readRepoSource } from '../src/test-support/repo-source'
 
 import { APP_CONFIG, readPackage, readWranglerConfig } from './_wrangler-config.mjs'
 
@@ -130,16 +130,23 @@ describe('the targets', () => {
 
   // A Worker's assets directory must carry no `_redirects` splat: the API rejects it as an
   // infinite loop and fails the deploy, and the dry run never reaches the API to catch it. #283
-  // deleted `public/_redirects`, so both deletions are no-ops today. Nothing else pairs a config
+  // deleted `public/_redirects`, so the deletion is a no-op today. Nothing else pairs a config
   // with the script that fills it.
-  it.each([
-    [APP_CONFIG, 'build:worker'],
-    ['wrangler.design.jsonc', 'ladle:build'],
-  ])('%s is filled by a script that drops _redirects', (file, script) => {
-    const directory = CONFIGS.get(file)?.assets?.directory
+  it('fills the app out of a script that drops _redirects', () => {
+    const directory = CONFIGS.get(APP_CONFIG)?.assets?.directory
 
     expect(directory).toBeTruthy()
-    expect(PACKAGE.scripts[script]).toContain(`rm -f ${directory}/_redirects`)
+    expect(PACKAGE.scripts['build:worker']).toContain(`rm -f ${directory}/_redirects`)
+  })
+
+  // The library's `build/` has no such guard because nothing copies a `_redirects` into it: its
+  // static directory is `.storybook/static` alone, never `public/`.
+  it('builds the library from a static directory that holds no _redirects', () => {
+    const main = readRepoSource('.storybook/main.ts')
+
+    expect(CONFIGS.get('wrangler.design.jsonc')?.assets?.directory).toBe('build')
+    expect(main).toMatch(/staticDirs:\s*\['\.\/static'\]/)
+    expect(existsSync(join(REPO_ROOT, '.storybook/static/_redirects'))).toBe(false)
   })
 
   // ⚠ The guard above deletes the whole file, which is safe only while there is no file. A
@@ -164,13 +171,5 @@ describe('the targets', () => {
   it('carries the previous release in `build:worker`, never in `build`', () => {
     expect(PACKAGE.scripts['build:worker']).toContain('carry-release-assets.mjs')
     expect(PACKAGE.scripts.build).not.toContain('carry-release-assets')
-  })
-
-  // GitHub's runners and macOS pass SWC's cache-root ancestor check, so nothing but the Workers
-  // build image would notice this prefix going missing (#405).
-  it('lets Ladle load SWC on Workers Builds only', () => {
-    expect(PACKAGE.scripts['ladle:build']).toMatch(
-      /^SWC_NATIVE_BINDING_CACHE_SKIP_SECURITY_CHECK=\$\{WORKERS_CI:\+1\} ladle build\b/,
-    )
   })
 })

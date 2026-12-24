@@ -18,13 +18,15 @@ import {
 } from '@/views/shared'
 import { ErrorPanel } from '@/views/fallbacks'
 
-// The search view, at route `/search`. It ranks events by distance from the geocoded place
-// (`?center=lng,lat`), or, absent that, from a one-time snapshot of the map centre — never
-// the live viewport, so the list does not re-sort on map pan. The distance query key stays
-// quantized inside DynamicEventsList, which also applies the active event filters — online
-// events included, unless the format filter narrows them out. Filters change in the
-// filters' drawer or buttons, so this view just reflects the current filters
-// when it (re)mounts.
+/**
+ * The distance-ranked results screen, at route `/search`: the geocoder header over the event list,
+ * with the Filters and Sort toolbar in a band between them, outside the scroll container.
+ *
+ * It ranks events by distance from the geocoded place (`?center=lng,lat`), or, absent that, from a
+ * one-time snapshot of the map centre, never the live viewport, so the list does not re-sort on
+ * map pan. The distance query key stays quantized inside DynamicEventsList, which also applies the
+ * active event filters; online events are included unless the format filter narrows them out.
+ */
 export function SearchView() {
   const [searchParams] = useSearchParams()
   const { frameSearch } = useMapController()

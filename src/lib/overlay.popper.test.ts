@@ -125,7 +125,7 @@ describe('Radix poppers are bounded by the frame', () => {
 const SKIN_RUNS: Record<string, string> = {
   // Each run is distinctive as a run, not by its first class: the Modal also rounds to `2xl`
   // with the same border, the Select atom also highlights, on `primary-4`, and `rounded-lg
-  // border border-gray-6` on its own is also a Ladle notice.
+  // border border-gray-6` on its own is also a story notice.
   'rounded-2xl border border-divider bg-background p-1': 'components/atoms/Menu/Menu.tsx',
   'data-[highlighted]:bg-primary-3': 'components/atoms/Menu/Menu.tsx',
   'z-50 rounded-lg border border-gray-6 shadow-xl': 'components/atoms/Popover/panel.ts',

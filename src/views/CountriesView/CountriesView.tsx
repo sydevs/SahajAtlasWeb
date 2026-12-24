@@ -31,12 +31,15 @@ import {
   useFrameOnTop,
 } from '@/views/shared'
 
-// The base view, at route `/`: the title, the place search with its location line, a leading
-// "Online classes" entry into the online-filtered search, then the global country list, the
-// visitor's own country first. It renders as inner content of the persistent drawer — DrawerStack
-// owns the sheet, and opens this view a little taller than the others. This view is handled like
-// every other one. It is simply the one with no parent, so dismissing it collapses the sheet to its
-// peek.
+/**
+ * The root screen, at route `/`: the title, the place search with its location line, a leading
+ * "Online classes" entry into the online-filtered search, then the global country list, the
+ * visitor's own country first.
+ *
+ * It renders as inner content of the persistent drawer: DrawerStack owns the sheet, and opens this
+ * view a little taller than the others. It is the one view with no parent, so dismissing it
+ * collapses the sheet to its peek.
+ */
 export function CountriesView() {
   const { t } = useTranslation()
   const addClass = useAddClassLink()

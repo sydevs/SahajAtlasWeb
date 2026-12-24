@@ -15,13 +15,14 @@ export type CheckboxGroupOption = {
 }
 
 export type CheckboxGroupProps = {
+  /** The rows, in the order shown. */
   options: CheckboxGroupOption[]
   /** The checked values. */
   value: string[]
   onChange: (next: string[]) => void
   /** Names the group for a screen reader. */
   'aria-label': string
-  /** Names the search box, which shows once the list is long enough to need one. */
+  /** Names the search box of a long list. */
   searchLabel: string
 }
 
@@ -84,7 +85,6 @@ export function CheckboxGroup({
       {shown.map((option) => (
         <Checkbox
           key={option.value}
-          appearance="checkbox"
           checked={value.includes(option.value)}
           className={slots.row()}
           disabled={option.disabled && !value.includes(option.value)}

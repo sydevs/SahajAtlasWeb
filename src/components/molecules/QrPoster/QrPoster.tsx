@@ -10,7 +10,7 @@ import { useSaveFile } from '@/hooks/use-save-file'
 import { type QrMatrix, encodeQr, qrFileName, qrPngBlob, qrSvgPath } from '@/lib/share/qr'
 
 export type QrPosterProps = {
-  /** The class title, for the code's spoken name and the file name. */
+  /** The class title, which names the code and its file. */
   label: string
   /** What the code opens. */
   url: string

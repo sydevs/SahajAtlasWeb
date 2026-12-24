@@ -197,7 +197,20 @@ const button = tv({
   ],
 })
 
-type ButtonOwnProps = VariantProps<typeof button> & {
+type ButtonVariants = VariantProps<typeof button>
+
+type ButtonOwnProps = ButtonVariants & {
+  /** The palette role that tints it. */
+  color?: ButtonVariants['color']
+  /** How much surface it draws. */
+  variant?: ButtonVariants['variant']
+  /** Its height and padding. Every size is at least 44px tall on a touch screen. */
+  size?: ButtonVariants['size']
+  /** Its corners: the panel's shared 8px, or fully round. */
+  radius?: ButtonVariants['radius']
+  /** For a glyph with no label: squares the control. Needs an `aria-label`. */
+  isIconOnly?: ButtonVariants['isIconOnly']
+  /** Shows a spinner while the action it started runs. It replaces an icon-only glyph. */
   isLoading?: boolean
   children?: ReactNode
   className?: string
@@ -211,7 +224,10 @@ type ButtonOwnProps = VariantProps<typeof button> & {
 // render as a <button> instead.
 export type ButtonProps =
   | (ButtonOwnProps & Omit<ComponentProps<'button'>, 'color'>)
-  | (ButtonOwnProps & { href: string } & Omit<ComponentProps<'a'>, 'color' | 'disabled'>)
+  | (ButtonOwnProps & {
+      /** Makes it an `<a>`, for something that navigates. */
+      href: string
+    } & Omit<ComponentProps<'a'>, 'color' | 'disabled'>)
 
 const SPINNER_SIZE = { sm: 'sm', md: 'sm', lg: 'md' } as const
 
@@ -219,12 +235,20 @@ const SPINNER_SIZE = { sm: 'sm', md: 'sm', lg: 'md' } as const
 // popover triggers can attach theirs to the underlying element — it rides in each arm's own props,
 // so no cast picks between the two elements. Both arms carry `data-vaul-no-drag`: vaul reads a tap
 // with any movement as a drag and swallows the click.
+// ⚠ The defaults are written here, where the Docs page reads them, and repeat
+// `controlSurface`'s own `defaultVariants`, which its other callers still rely on.
+/**
+ * The app's one control: a `<button>`, or an `<a>` when given an `href`. `solid` is a screen's
+ * main action, `flat` and `bordered` are secondary, `ghost` is for toolbars and headers,
+ * `floating` sits over the map, and `link` reads as text. For a link in a line of copy, use the
+ * `Link` atom.
+ */
 export function Button({
-  color,
-  variant,
-  size,
-  radius,
-  isIconOnly,
+  color = 'neutral',
+  variant = 'solid',
+  size = 'md',
+  radius = 'sm',
+  isIconOnly = false,
   isLoading = false,
   children,
   className,
@@ -233,8 +257,9 @@ export function Button({
   const classes = button({ color, variant, size, radius, isIconOnly, className })
   const content = (
     <>
-      {isLoading && <Spinner decorative color="current" size={SPINNER_SIZE[size ?? 'md']} />}
-      {children}
+      {isLoading && <Spinner decorative color="current" size={SPINNER_SIZE[size]} />}
+      {/* A glyph-only control has room for one glyph, so the spinner takes its place. */}
+      {!(isLoading && isIconOnly) && children}
     </>
   )
 

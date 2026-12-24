@@ -34,7 +34,9 @@ export type SkeletonShape = { header: SkeletonHeaderKind; body: SkeletonBodyKind
  * the Week is a route (#576).
  */
 export type SkeletonRoute = {
+  /** The route being loaded, whose kind picks the outline. */
   entry?: StackEntry
+  /** The place's level, once the region tree knows it. */
   level?: RegionLevel
 }
 

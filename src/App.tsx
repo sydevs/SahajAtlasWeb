@@ -32,7 +32,7 @@ import { BootFallback } from '@/views/BootFallback'
 // back into the eager graph: measured in a browser, an embed fetched all 485 KiB gz through this
 // one import, with `FullInterface` already behind `lazy`.
 import { ReportIssueModal } from '@/components/organisms/ReportIssueForm'
-import { WidgetModeContext } from '@/config/mode'
+import { type Surface, WidgetModeContext } from '@/config/mode'
 import livePreview from '@/config/live-preview/protocol'
 import '@/styles/globals.css'
 // Registers the self-hosted Raleway faces (#91). This is a side-effect import beside the
@@ -92,7 +92,7 @@ export function RootBoundary({ children }: { children: ReactNode }) {
         // The readiness marker attests a WORKING embed, and this rung means there isn't one
         // (#153): left up, SahajCloud's verifier would find the attestation beside a static
         // "could not be loaded" panel and adopt it as a region's canonical URL. A no-op where
-        // nothing published one — the standalone entry and every Ladle story.
+        // nothing published one — the standalone entry and every Storybook story.
         clearReadiness()
       }}
     >
@@ -102,49 +102,42 @@ export function RootBoundary({ children }: { children: ReactNode }) {
 }
 
 type AppProps = {
+  /** The client's public key, which every read sends. `main.tsx` takes it from `?key=` or the dev environment; the embed takes the script's `key`. Without it the widget refuses to start. */
   apiKey: string | undefined | null
+  /** The language the host asked for (the script's `locale`), before the visitor's own choice or browser language. The standalone build passes none. */
   defaultLocale?: string | null
-  // Per-embed brand palette. Theming itself is app-wide (standalone also paints
-  // the client's colors onto <html>).
+  /** The client's brand palette, painted onto the widget's own root. Only the standalone build passes it, since the embed reads the palette from the client record. */
   brand?: PaletteRoles
-  // Standalone SPA build (BrowserRouter) — advertises canonical/og:url. The
-  // embedded <sahaj-atlas> element passes false (the <head> there is the host's).
+  /** Set by the standalone build (`main.tsx`), where the page is the atlas's own and so advertises its canonical and `og:url`. The embed leaves it off, since the `<head>` there is the host's. */
   standalone?: boolean
-  // Render the Mapbox canvas (default true). map=false omits the whole map subtree.
-  hasMap?: boolean
-  /**
-   * The atlas in the host's own page, with the map one button away — every embed and every
-   * framed page. `false` is the map-first interface: the standalone page opened directly.
-   * Decided once, by the entry — and overruled by `hasMap: false`, which is always inline,
-   * since the map-first form has nothing to put first.
-   */
-  inline?: boolean
-  // Is the route on screen in the URL, and therefore shareable? True for every router
-  // that writes one (BrowserRouter standalone, the query and path routers embedded). The
-  // embedded widget passes false in memory mode, taken where the document refuses `replaceState`.
-  // Defaults true — see config/mode.ts.
+  /** Where the atlas opens (`config/mode.ts`). Decided once, by the entry. */
+  surface?: Surface
+  /** Whether the route on screen is in the URL, and so shareable. True for the standalone build and the query and path routers; the embed passes false in memory mode, where the document refuses `replaceState`. */
   linkable?: boolean
-  // The URL shape the router actually uses, from `mountDecision` — what the readiness marker
-  // attests (#153), as opposed to the `routing` parameter a host asked for. Only the embedded
-  // entry has a real answer. The standalone build publishes no marker at all (nothing observed
-  // it), so its default is never read.
+  /** The URL shape the router actually uses, which the readiness marker attests (#153), as opposed to the `routing` a host asked for. Only the embed has a real answer; the standalone build publishes no marker. */
   routing?: RoutingMode
   /** The path prefix, in `path` routing — what the embed report files as the mount. */
   prefix?: string
 }
 
+/**
+ * The whole widget below the embed boundary: providers, brand theme, error and loading fallbacks
+ * and the interface for the chosen `surface`. `main.tsx` mounts it for the standalone site and
+ * `Widget.tsx` for the `<sahaj-atlas>` embed. A view never renders it, so a view's story draws
+ * the view alone.
+ */
 export default function App({
   apiKey,
   defaultLocale,
   brand,
   standalone = false,
-  hasMap = true,
-  inline: inlineAsked = false,
+  surface = 'expanded',
   linkable = true,
   routing = 'query',
   prefix,
 }: AppProps) {
-  const inline = inlineAsked || !hasMap
+  const hasMap = surface !== 'no-map'
+  const inline = surface !== 'expanded'
 
   // Warms the map/hierarchy caches (the boot locale's feed plus the region tree) the moment the API
   // key is available, in parallel with the client bootstrap the tree suspends on, so region/map data

@@ -187,18 +187,20 @@ function ContactMenu({
 }
 
 export type EventActionsProps = {
+  /** The event the row acts on, whose address, website, contact and link decide the buttons. */
   event: Event
   /** The view's one `useEventDisplay(event)`, shared with the rest of the page (#505). */
   strings: EventDisplayStrings
-  /** Leaves Share out, where the page carries its own share row instead (`ShareRow`). */
+  /** Whether to draw Share, which a page with its own share row (`ShareRow`) leaves out. */
   share?: boolean
 }
 
 /**
- * The secondary action row (issue #52, WS3): equal-weight labelled buttons,
- * set per resolver state. Directions and Contact open menus. Share opens the
+ * The secondary action row above an event's Register button (issue #52, WS3): equal-weight
+ * labelled buttons, set per resolver state. Directions and Contact open menus. Share opens the
  * device's share sheet, or the region's networks and Copy link in a popover, and is left out
- * when the class has no link to share (#115).
+ * when the class has no link to share (#115). Contact and Website show only when the CMS carries
+ * them, and Directions only for a physical venue.
  */
 export function EventActions({ event, strings, share = true }: EventActionsProps) {
   const { t } = useTranslation()

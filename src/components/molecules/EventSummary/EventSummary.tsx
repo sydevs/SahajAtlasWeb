@@ -27,18 +27,18 @@ const summary = tv({
       false: { title: 'line-clamp-2' },
     },
   },
-  defaultVariants: { boxed: false },
 })
 
 export type EventSummaryProps = {
+  /** The class to summarise, as the trimmed list read or the full document. */
   event: EventSlim | Event
-  /** The parent's `useEventDisplay(event)`, so the summary's facts and chips resolve once. */
+  /** The parent's `useEventDisplay(event)`, shared with the summary's facts and chips. */
   strings: EventDisplayStrings
-  /** Distance from the searched place, faded under the address. List rows only. */
+  /** Distance from the searched place, faded under the address. */
   distance?: ReactNode
-  /** Drops the facts' faded second lines, for a summary above a form that asks for the date. */
+  /** Drops the facts' faded second lines, above a form that asks for the date. */
   hideSubtext?: boolean
-  /** The tinted box the Register and confirmation panels open on. */
+  /** Draws the tinted box and the whole title, as on the Register and confirmation panels. */
   boxed?: boolean
   className?: string
 }
@@ -46,7 +46,8 @@ export type EventSummaryProps = {
 /**
  * A class at a glance: its title (with the Online tag), when and where, and the triage chips.
  * The list card renders it inside its link, and the Register and confirmation panels
- * render it boxed at their top, so a class reads the same wherever it is acted on.
+ * render it boxed at their top, so a class reads the same wherever it is acted on. To list a class
+ * as a tappable row, use `EventListItem`, which wraps this.
  */
 export function EventSummary({
   event,

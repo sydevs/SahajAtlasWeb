@@ -14,24 +14,25 @@ import { enabledQuestions, eventTimeZone, isOnline, isUnverified } from '@/lib/s
 import { NavHeader } from '@/views/nav'
 import { useEventFromPath, useFrameEventOnTop } from '@/views/shared'
 
-// The registration form for an event, at route `<event-path>/register`. The event's Register
-// CTA reaches this view, and the route is deep-linkable, so the resolver gates it. A closed,
-// ended, full, or inactive event renders its state message, never an operative form. An
-// external-mode event renders the link-out CTA, never the native form. The CMS enforces the
-// same four refusals server-side (SahajCloud#601: `POST /register` answers 409 with a
-// machine-readable `code`). So this gate is now the fast path, not the only one. A submission
-// that races the state change is still refused, and RegistrationForm maps the code back to the
-// same copy this renders.
+/**
+ * The registration form for an event, at route `<event-path>/register`: the event summary card over
+ * the form, or the link-out CTA for an externally-registered event, then the post-submit
+ * confirmation.
+ *
+ * The event's Register CTA reaches this view, and the route is deep-linkable, so the resolver
+ * gates it. A closed, ended, full, or inactive event renders its state message, never an
+ * operative form. The CMS enforces the same four refusals server-side (SahajCloud#601: `POST
+ * /register` answers 409 with a machine-readable `code`), so this gate is the fast path, not the
+ * only one. RegistrationForm maps the code back to the same copy this renders.
+ */
 export function RegistrationView({
   eventPath,
-  initialSubmitted,
 }: {
+  /** The route of the event being registered for, the route minus its `/register` segment. */
   eventPath: string
-  /** Preview-only: start the native form on its confirmation screen (see stories). */
-  initialSubmitted?: boolean
 }) {
   const { t } = useTranslation()
-  const [submitted, setSubmitted] = useState(Boolean(initialSubmitted))
+  const [submitted, setSubmitted] = useState(false)
   // The footer the form's Register bar renders into, a sibling of the body so it stays on screen
   // while the fields scroll. On a phone sheet it pins to the viewport edge, as EventView's does.
   const [registerSlot, setRegisterSlot] = useState<HTMLDivElement | null>(null)
@@ -127,7 +128,6 @@ export function RegistrationView({
             eventTitle={event.title}
             eventUrl={eventUrl}
             hasMailingList={event.offersMailingList === true}
-            initialSubmitted={initialSubmitted}
             isOnline={isOnline(event)}
             questions={enabledQuestions(event)}
             recurrenceType={event.schedule?.recurrenceType}

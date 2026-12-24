@@ -21,7 +21,12 @@ import { type EventFilters, isDateRestricted, isTimeRestricted } from '@/lib/sha
  * a segment boundary the list pages across, signposted by its own control at the foot of the list
  * (`revealRows` in `@/lib/shape/reveal`) — as a chip it read as a filter someone had chosen.
  */
-export function ActiveFilterChips({ filters }: { filters?: EventFilters } = {}) {
+export function ActiveFilterChips({
+  filters,
+}: {
+  /** The filters to show, in place of the ones in the address. */
+  filters?: EventFilters
+}) {
   const menusShown = useFilterButtonsShown()
   const { t } = useTranslation()
   const { formatLocale } = useLocale()
@@ -104,7 +109,6 @@ export function ActiveFilterChips({ filters }: { filters?: EventFilters } = {}) 
           key={chip.key}
           closeLabel={t('filters.a11y.remove', { label: chip.label })}
           color="neutral"
-          radius="full"
           onClose={chip.onRemove}
         >
           {chip.label}

@@ -7,7 +7,7 @@
  * shadow root resolves against the HOST page and 404s on every embed, the same trap
  * `src/styles/fonts.ts` documents for fonts.
  *
- * ⚠ **`@vite-ignore` keeps it a runtime resolution everywhere.** Without it Ladle's dev server,
- * rooted elsewhere, rewrote the literal to `/@fs/flags` and no flag loaded.
+ * ⚠ **`@vite-ignore` keeps it a runtime resolution everywhere.** Without it a dev server
+ * rooted elsewhere rewrites the literal to `/@fs/flags` and no flag loaded.
  */
 export const FLAG_CDN_URL = new URL(/* @vite-ignore */ '/flags/', import.meta.url).href

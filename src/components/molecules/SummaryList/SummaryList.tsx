@@ -3,22 +3,24 @@ import type { ReactNode } from 'react'
 import { tv } from '@/styles/tv'
 
 export type SummaryListRow = {
-  /** Stable across renders: a row's own key. */
+  /** The row's own key, stable across renders. */
   id: string
+  /** Names the line, small above its value, such as "When". */
   label: ReactNode
-  /** What the row says now. A muted row reads as nothing given ("Not added"). */
+  /** What the row says now. */
   value: ReactNode
-  /** What it said before, for a row that shows a change. Its presence makes the row a Was/Now pair. */
+  /** What it said before; its presence makes the row a Was/Now pair. */
   previous?: ReactNode
-  /** Greys the value, for a row whose value stands in for nothing given. */
+  /** Greys a value that stands in for nothing given ("Not added"). */
   muted?: boolean
   /** At the row's end: Edit, Add, Undo. */
   action?: ReactNode
 }
 
 export type SummaryListProps = {
+  /** The lines, top to bottom. */
   rows: SummaryListRow[]
-  /** Names the before and after lines of a changed row ("Was", "Now"). Copy stays a prop. */
+  /** Names a changed row's before and after lines, as copy ("Was", "Now"). */
   changeLabels?: { previous: string; current: string }
   className?: string
 }

@@ -3,9 +3,9 @@ import { initReactI18next } from 'react-i18next'
 
 import { bootResources, i18nSharedOptions } from '@/config/i18n-options'
 
-// A self-contained i18next instance for Ladle: it talks to no API, and since #198 the app's own
+// A self-contained i18next instance for Storybook: it talks to no API, and since #198 the app's own
 // strings come from one, so this is the one place a story's copy can come from — the key
-// declaration's own English, the text the widget boots with, read via `.ladle/components.tsx`.
+// declaration's own English, the text the widget boots with, read via `.storybook/preview.tsx`.
 // English only: the offered languages come from `hooks/use-available-locales.ts` at runtime.
 const storyI18n = i18n.createInstance()
 

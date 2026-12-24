@@ -1,13 +1,10 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { EventSchedule } from '@/types'
 
-// This is not in the molecules barrel, since it would go eager. Import it
-// from the co-located file.
-import { StoryWrapper, StorySection } from '../../ladle'
+import { expect, userEvent, within } from 'storybook/test'
 
-import { AddToCalendar } from './AddToCalendar'
-
-export default { title: 'Molecules' } satisfies StoryDefault
+// This is not in the molecules barrel, since it would go eager. Import it from the co-located file.
+import { AddToCalendar } from '@/components/molecules/AddToCalendar/AddToCalendar'
 
 // A weekly Wednesday 19:30-20:45 class in Prague, with a cancelled week.
 // This shape exercises RRULE, EXDATE, and TZID in the downloaded file.
@@ -29,89 +26,97 @@ const oneOff: EventSchedule = {
   upcomingDates: [new Date('2026-09-19T08:00:00Z')],
 }
 
+// ⚠ The feed addresses here are fictional, so no subscribe row can work in Storybook: SahajCloud
+// mints them with a signed token. The stories show the menu, its order and which rows are anchors.
+const meta = {
+  component: AddToCalendar,
+  args: {
+    event: {
+      id: 1,
+      title: 'Evening Meditation',
+      schedule: weekly,
+      location: '5 Market St, Prague',
+      url: 'https://atlas.example/e/1',
+      calendarFeedUrl: 'https://cloud.example/api/events/calendar/eyJhb.eyJldg.s1gn.ics',
+    },
+  },
+  decorators: [
+    (Story) => (
+      <div className="max-w-md">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof AddToCalendar>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+/** The registration confirmation's calendar row, once a visitor has signed up for a weekly class. */
+export const Default: Story = {}
+
 /**
- * AddToCalendar — one button opening a menu of calendar services, offered on the registration
- * confirmation. Apple, Google and both Outlook rows **subscribe** to the class's own feed, so a
- * later change reaches the viewer; Yahoo adds the next session; the last row downloads a file.
- *
- * ⚠ **The feed addresses here are fictional, so no subscribe row can work in Ladle** — SahajCloud
- * mints them with a signed token. What the story shows is the menu: its order, which rows are
- * anchors, and the case the unit lane cannot — a class with no address, which drops Apple and
- * Google. Only the downloaded file, opened in a real calendar app, shows the recurrence, the
- * timezone and the cancelled week landing correctly.
+ * The menu open: Apple, Google, Outlook.com and Office 365 subscribe to the class's feed, which
+ * clears itself when a session is cancelled. Yahoo receives the single next session, and the
+ * downloaded .ics carries the recurrence, the timezone and the cancelled week.
  */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection
-      description="A weekly class with a cancelled week. Apple, Google, Outlook.com and Office 365 subscribe to its feed, which carries every session and clears itself when one is cancelled. Yahoo has no subscribe route, so it receives the single next session. The downloaded .ics carries DTSTART;TZID + RRULE + EXDATE."
-      title="Recurring"
-    >
-      <div className="max-w-md rounded-lg border border-divider p-4">
-        <AddToCalendar
-          event={{
-            id: 1,
-            title: 'Evening Meditation',
-            schedule: weekly,
-            location: '5 Market St, Prague',
-            url: 'https://atlas.example/e/1',
-            calendarFeedUrl: 'https://cloud.example/api/events/calendar/eyJhb.eyJldg.s1gn.ics',
-          }}
-        />
-      </div>
-    </StorySection>
+export const Open: Story = {
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
 
-    <StorySection
-      description="A one-off, with a feed address. No RRULE, so the downloaded .ics and Yahoo carry the same single date; the subscribing rows still point at the feed, which carries that one session and nothing else."
-      title="One-off"
-    >
-      <div className="max-w-md rounded-lg border border-divider p-4">
-        <AddToCalendar
-          event={{
-            id: 2,
-            title: 'Introduction to Meditation',
-            schedule: oneOff,
-            location: 'Cambridge Guildhall',
-            url: 'https://atlas.example/e/2',
-            calendarFeedUrl: 'https://cloud.example/api/events/calendar/eyJhb.eyJvbg.s1gn.ics',
-          }}
-        />
-      </div>
-    </StorySection>
+    await userEvent.click(await body.findByRole('button', { name: /add to calendar/i }))
+    await expect(await body.findByRole('menuitem', { name: /download \.ics/i })).toBeVisible()
+  },
+}
 
-    <StorySection
-      description="An online class carries no LOCATION: the event's page where line there names where the class is hosted FROM, which as a calendar location would send the viewer to a city they have no business in. The event's own page rides the description instead."
-      title="Online (no location)"
-    >
-      <div className="max-w-md rounded-lg border border-divider p-4">
-        <AddToCalendar
-          event={{
-            id: 3,
-            title: 'Online Meditation',
-            schedule: weekly,
-            url: 'https://atlas.example/e/3',
-            calendarFeedUrl: 'https://cloud.example/api/events/calendar/eyJhb.eyJvbA.s1gn.ics',
-          }}
-        />
-      </div>
-    </StorySection>
+/**
+ * A one-off with a feed address. There is no RRULE, so the downloaded .ics and Yahoo carry the same
+ * single date, and the subscribing rows point at a feed holding that one session.
+ */
+export const OneOff: Story = {
+  args: {
+    event: {
+      id: 2,
+      title: 'Introduction to Meditation',
+      schedule: oneOff,
+      location: 'Cambridge Guildhall',
+      url: 'https://atlas.example/e/2',
+      calendarFeedUrl: 'https://cloud.example/api/events/calendar/eyJhb.eyJvbg.s1gn.ics',
+    },
+  },
+}
 
-    <StorySection
-      description="No feed address — an unpublished class, a finished one, or an event read that came back without the field. Apple and Google drop out, since a subscribe row with nothing to subscribe to is inert. Outlook.com and Office 365 fall back to the single-session compose link Yahoo uses throughout: all three compose their own URL and stay, as does the download."
-      title="No feed address"
-    >
-      <div className="max-w-md rounded-lg border border-divider p-4">
-        <AddToCalendar
-          event={{
-            id: 4,
-            title: 'Morning Meditation',
-            schedule: oneOff,
-            location: 'Cambridge Guildhall',
-            url: 'https://atlas.example/e/4',
-          }}
-        />
-      </div>
-    </StorySection>
-  </StoryWrapper>
-)
+/**
+ * An online class carries no LOCATION: the event page's where line names where the class is hosted
+ * from, which as a calendar location would send the viewer to a city they have no business in. The
+ * event's own page rides the description instead.
+ */
+export const OnlineClass: Story = {
+  args: {
+    event: {
+      id: 3,
+      title: 'Online Meditation',
+      schedule: weekly,
+      url: 'https://atlas.example/e/3',
+      calendarFeedUrl: 'https://cloud.example/api/events/calendar/eyJhb.eyJvbA.s1gn.ics',
+    },
+  },
+}
 
-Default.storyName = 'Add To Calendar'
+/**
+ * An unpublished class, a finished one, or an event read that came back without the feed address.
+ * Apple and Google drop out, since a subscribe row with nothing to subscribe to is inert. Outlook.com
+ * and Office 365 fall back to the single-session compose link Yahoo uses throughout.
+ */
+export const NoFeedAddress: Story = {
+  args: {
+    event: {
+      id: 4,
+      title: 'Morning Meditation',
+      schedule: oneOff,
+      location: 'Cambridge Guildhall',
+      url: 'https://atlas.example/e/4',
+    },
+  },
+}

@@ -1,4 +1,4 @@
-// Fixtures for Ladle stories (and the schema tests). Typed against the zod-inferred entity types
+// Fixtures for Storybook stories (and the schema tests). Typed against the zod-inferred entity types
 // in src/types so a schema change surfaces here as a type error.
 //
 // Dates are computed RELATIVE TO THE CLOCK, not pinned. Pinned dates force a choice between two

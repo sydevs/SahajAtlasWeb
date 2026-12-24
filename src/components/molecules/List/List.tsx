@@ -83,9 +83,11 @@ export type ListProps = {
   children: ReactNode
 }
 
-// A scrollable list wrapper. The surrounding drawer body is the actual scroll container, so this
-// is a plain styled `<ul>`.
-//
+/**
+ * The scrollable list a drawer body holds: a styled `<ul>` that takes `ListItem` or `EventListItem`
+ * rows and draws the divider between them. The drawer body is the scroll container, so this adds no
+ * scroll of its own. For a row of your own, build it on `ListRow`.
+ */
 // The `list-none`, `m-0` and `p-0` resets deliberately duplicate preflight. The host-typography
 // hazard they were defence against is unreachable — a host selector cannot match inside the
 // embed's shadow root (#236), and the boundary-less builds have no host page. What they still buy

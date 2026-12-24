@@ -96,4 +96,18 @@ describe('Button — href gate', () => {
 
     expect(html).toMatch(/^<button[\s>]/)
   })
+
+  // A glyph-only control is one glyph wide, so a spinner beside the glyph overflowed the square.
+  it("swaps an icon-only button's glyph for the spinner while loading, and keeps a label", () => {
+    const icon = renderToStaticMarkup(
+      <Button isIconOnly isLoading aria-label="Close">
+        <i data-glyph />
+      </Button>,
+    )
+    const labelled = renderToStaticMarkup(<Button isLoading>Send</Button>)
+
+    expect(icon).not.toContain('data-glyph')
+    expect(icon).toContain('animate-spin')
+    expect(labelled).toContain('Send')
+  })
 })

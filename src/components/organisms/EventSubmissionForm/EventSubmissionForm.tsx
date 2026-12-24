@@ -1,5 +1,4 @@
 import type { TFunction } from 'i18next'
-import type { UserSubmissionErrorCode } from '@/config/api/mutate'
 import type { ReportContext } from '@/lib/report'
 import type {
   BuiltEventSubmission,
@@ -53,47 +52,44 @@ import { formatDate, viewerTimeZone } from '@/lib/time'
 import { tv } from '@/styles/tv'
 
 export type EventSubmissionFormProps = {
-  /** A new listing, or a correction to the published class `correction` names. */
+  /** The published class a correction fixes, with the draft it started from. */
   correction?: { event: Event; baseDraft: ListingDraft }
+  /** The listing being filled in, held by the view so an Edit round trip keeps it. */
   draft: ListingDraft
+  /** The screen showing now: a step, Check (`review`), or a correction's own. */
   step: ListingStep
   onChange: (patch: Partial<ListingDraft>) => void
   onStep: (step: ListingStep) => void
-  /** The submitter's address and note, kept beside the draft so an Edit round trip keeps them. */
+  /** The submitter's address and note, kept beside the draft. */
   sender: ListingSender
   onSender: (patch: Partial<ListingSender>) => void
   /** Whether Check has already been reached, as the owner records it. */
   reviewed?: boolean
-  /** A correction's report: what no field holds. */
+  /** A correction's report of what no field holds. */
   report?: ListingReport
   onReport?: (patch: Partial<ListingReport>) => void
-  /** The answer to "What needs fixing?" being worked on, and the owner's way to record one. */
+  /** The answer to "What needs fixing?" being worked on. */
   intent?: FixIntent | null
   onAnswer?: (intent: FixIntent, step: ListingStep) => void
-  /** Whether the submission has been accepted. The form then shows its receipt. */
+  /** Whether the submission was accepted, which shows the receipt. */
   sent: boolean
   onSent: () => void
   onClose: () => void
-  /** The context the visitor never types: the route, the host page, the locale. */
+  /** The route, host page and locale the visitor never types. */
   context: ReportContext
-  /** The draft as it will publish, for the schedule's words. The view builds it. */
+  /** The draft as it will publish, built by the view, for the schedule's words. */
   listing: Event
   /** Where the place searches start: the region the flow opened from. */
   proximity?: { lng: number; lat: number }
   /** The zone a picked place implies, when one can be told. */
   timeZoneFor?: (place: PickedPlace) => string | undefined
-  /** The languages offered on Details, beyond the ones already chosen. */
+  /** The languages Details offers beyond the ones already chosen. */
   languageOptions?: string[]
-  /**
-   * Listed classes this new one may duplicate — at about the same place, meeting at the same time
-   * (`possibleDuplicates`) — which Check names until the sender says it is a different class.
-   */
+  /** Listed classes this new one may duplicate (`possibleDuplicates`), which Check names. */
   duplicates?: PossibleDuplicate[]
-  /** The ids the sender said are a different class; the admins' note says so. */
+  /** The ids the sender said are a different class. */
   distinct?: number[]
   onDistinct?: (ids: number[]) => void
-  /** Story-only: open Check showing this refusal, without a real request. */
-  initialRefusal?: UserSubmissionErrorCode | 'unknown'
 }
 
 /**
@@ -102,7 +98,8 @@ export type EventSubmissionFormProps = {
  * opens only the step that fixes it, and its Check lists only what changes.
  *
  * It edits a draft its view owns and sends it as a `proposal` submission. It renders the drawer's
- * body and footer, so Continue and Send stay in reach while the step scrolls.
+ * body and footer, so Continue and Send stay in reach while the step scrolls. Reach it through the
+ * submit views, which own the draft; it is not meant to be rendered on its own.
  */
 export function EventSubmissionForm({
   correction,
@@ -128,7 +125,6 @@ export function EventSubmissionForm({
   duplicates = [],
   distinct = [],
   onDistinct = () => {},
-  initialRefusal,
 }: EventSubmissionFormProps) {
   const { t } = useTranslation()
   // Errors show once a step has been attempted, never while it is first being filled in.
@@ -256,7 +252,6 @@ export function EventSubmissionForm({
         distinct={distinct}
         draft={draft}
         duplicates={duplicates}
-        initialRefusal={initialRefusal}
         listing={listing}
         report={report}
         sender={sender}
@@ -433,15 +428,7 @@ type ScreenBody = { bodyRef: Ref<HTMLDivElement>; bodyClassName: string }
 
 type ReviewProps = Pick<
   EventSubmissionFormProps,
-  | 'correction'
-  | 'draft'
-  | 'listing'
-  | 'sender'
-  | 'onSender'
-  | 'onSent'
-  | 'onChange'
-  | 'context'
-  | 'initialRefusal'
+  'correction' | 'draft' | 'listing' | 'sender' | 'onSender' | 'onSent' | 'onChange' | 'context'
 > & {
   duplicates: PossibleDuplicate[]
   distinct: number[]
@@ -479,7 +466,6 @@ function Review({
   duplicates,
   distinct,
   onDistinct,
-  initialRefusal,
   bodyRef,
   bodyClassName,
 }: ReviewProps) {
@@ -572,10 +558,10 @@ function Review({
 
   // Every refusal renders a sentence: a code this build does not know reads as a send failure.
   const refusal =
-    (initialRefusal !== undefined || mutation.isError) &&
+    mutation.isError &&
     t(
       refusalCopyKey(
-        initialRefusal ?? mutation.error,
+        mutation.error,
         USER_SUBMISSION_REFUSAL_KEYS,
         'common.form_errors.send_failed',
       ),

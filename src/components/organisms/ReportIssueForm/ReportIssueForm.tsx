@@ -6,7 +6,7 @@ import type { TFunction } from 'i18next'
 import type { ReactElement } from 'react'
 import type { Control, ControllerRenderProps, FieldError, UseFormRegister } from 'react-hook-form'
 
-import { memo, useEffect, useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
@@ -38,28 +38,14 @@ import { REPORT_EMAIL_MAX, REPORT_MESSAGE_MIN } from '@/types/report'
 import { userSubmissionValueMax } from '@/config/api/mutate'
 
 export type ReportIssueFormProps = {
-  /**
-   * The authored form this renders: the operator's own questions, from the
-   * `contact` form named on `sy-atlas-config.reportIssueForm` (issue #216).
-   * The host fetches it, so this component stays presentational.
-   */
+  /** The operator's authored `contact` form, fetched by the host (issue #216). */
   form: ReportForm
-  /**
-   * This is the auto-attached context. The host (ReportIssueModal) assembles
-   * it, rather than this component, so this stays presentational. It
-   * renders in a story or the node test lane without a Router, a query
-   * client, or a live locale.
-   */
+  /** The auto-attached context, assembled by the host so this renders without a Router. */
   context: ReportContext
-  /** Dismiss the enclosing modal — wired to Cancel and to the thank-you screen. */
+  /** Dismisses the enclosing modal. */
   onClose: () => void
-  /** Story-only: start on the thank-you screen rather than the live form. */
+  /** Opens on the thank-you screen rather than the live form, for unit specs. */
   initialSubmitted?: boolean
-  /**
-   * Pre-fill the fields, keyed by `fieldKey` (the field's position), not by
-   * the authored name. Seeded values are validated on mount, so their state shows.
-   */
-  initialValues?: ReportValues
 }
 
 const controlId = (index: number) => `report-field-${index}`
@@ -200,7 +186,6 @@ const AuthoredField = memo(function AuthoredField({
         return bindings((bound) => (
           <Checkbox
             {...typed}
-            appearance="checkbox"
             checked={bound.value === true}
             id={id}
             onCheckedChange={bound.onChange}
@@ -249,13 +234,14 @@ const AuthoredField = memo(function AuthoredField({
  * This form is reached BECAUSE something already failed, so its failure state must be the honest one.
  *
  * The modal unmounts its content on close, so a reopened form remounts fresh, with a new challenge.
+ * Open it through `ReportIssueModal`, which assembles the context; render this alone only where a
+ * modal's chrome is not wanted.
  */
 export function ReportIssueForm({
   form,
   context,
   onClose,
   initialSubmitted = false,
-  initialValues,
 }: ReportIssueFormProps) {
   const { t } = useTranslation()
   const {
@@ -273,11 +259,7 @@ export function ReportIssueForm({
   const fields = useMemo(() => renderableFields(form), [form])
   const schema = useMemo(() => reportValuesSchema(fields), [fields])
   const resolver = useMemo(() => zodResolver(schema), [schema])
-  const defaultValues = useMemo(
-    () => ({ ...reportDefaultValues(fields), ...initialValues }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only in effect: RHF reads this once, and `initialValues` is story-only
-    [fields],
-  )
+  const defaultValues = useMemo(() => reportDefaultValues(fields), [fields])
 
   const mutation = useMutation({
     mutationFn: api.sendReport,
@@ -298,7 +280,6 @@ export function ReportIssueForm({
     control,
     register,
     handleSubmit,
-    trigger,
     formState: { errors, isValid },
   } = useForm<ReportValues>({
     resolver,
@@ -308,12 +289,6 @@ export function ReportIssueForm({
     mode: 'onChange',
     defaultValues,
   })
-
-  // Pre-filled values are shown already validated — an empty form still starts clean.
-  useEffect(() => {
-    if (initialValues) void trigger()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: re-validating on every `initialValues` identity change would fight the user's own edits
-  }, [])
 
   if (submitted) {
     // The operator's own confirmation copy, when they authored one. Ours is the fallback, and it

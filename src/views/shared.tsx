@@ -256,12 +256,13 @@ export function FilterButton({
       >
         <Funnel size={20} />
         {count > 0 && (
+          // Drawn from the attribute, not a text node: the button's name is "Filters (1)", and a
+          // bare "1" on screen is visible text that name does not hold as a word (WCAG 2.5.3).
           <span
             aria-hidden
-            className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-9 px-1 text-xs leading-none font-semibold text-primary-foreground"
-          >
-            {count}
-          </span>
+            className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-9 px-1 text-xs leading-none font-semibold text-primary-foreground after:content-[attr(data-count)]"
+            data-count={count}
+          />
         )}
       </Button>
     )

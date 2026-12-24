@@ -19,7 +19,6 @@ import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useExpansion } from '@/hooks/use-expansion'
 import { useLocale } from '@/hooks/use-locale'
-import { Button } from '@/components/atoms/Button'
 import { HoverLabel } from '@/components/atoms/HoverLabel'
 
 /**
@@ -156,19 +155,13 @@ function CornerControls() {
     <>
       {filters && <TopFilters />}
       {expanded && (
-        <HoverLabel text={t('countries.close_map')}>
-          <Button
-            data-sy-close-map
-            isIconOnly
-            aria-label={t('countries.close_map')}
-            radius="full"
-            size="md"
-            variant="floating"
-            onClick={collapse}
-          >
-            <X aria-hidden size={20} />
-          </Button>
-        </HoverLabel>
+        <HoverLabel
+          data-sy-close-map
+          icon={X}
+          size="md"
+          text={t('countries.close_map')}
+          onClick={collapse}
+        />
       )}
     </>
   )

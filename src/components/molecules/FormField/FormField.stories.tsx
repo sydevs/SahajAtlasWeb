@@ -1,203 +1,149 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { useState } from 'react'
-import { ClipboardList, ExternalLink, MapPin, Monitor } from 'lucide-react'
+import { fn } from 'storybook/test'
+import { ClipboardList, ExternalLink } from 'lucide-react'
 
-import { StorySection, StoryWrapper } from '../../ladle'
-
-import { FormField } from './FormField'
-
-import { Checkbox } from '@/components/atoms/Checkbox'
 import { Input } from '@/components/atoms/Input'
 import { RadioGroup } from '@/components/atoms/RadioGroup'
-import { Select, SelectItem } from '@/components/atoms/Select'
 import { Textarea } from '@/components/atoms/Textarea'
-import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
+import { FormField } from '@/components/molecules/FormField'
 
-export default { title: 'Molecules' } satisfies StoryDefault
+const meta = {
+  component: FormField,
+  args: {
+    label: 'Your name',
+    htmlFor: 'ff-default',
+    announceError: true,
+    children: (control) => <Input {...control} />,
+  },
+  // The text slots take words here. The control and its wiring are fixed by each story.
+  argTypes: {
+    label: { control: 'text' },
+    help: { control: 'text' },
+    warning: { control: 'text' },
+    error: { control: 'text' },
+    children: { control: false },
+    htmlFor: { control: false },
+    as: { control: false },
+    filter: { control: 'boolean' },
+    clear: { control: false },
+  },
+  decorators: [
+    (Story) => (
+      <div className="max-w-sm">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof FormField>
 
-const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+export default meta
 
-/** The set every form is built from, each control in its field: the "Form atoms" section. */
-function FormKit() {
-  const [place, setPlace] = useState('offline')
-  const [day, setDay] = useState('')
-  const [signup, setSignup] = useState('elsewhere')
-  const [topic, setTopic] = useState('')
+// The props are a union (a single control or a fieldset), which `StoryObj` cannot infer from `meta`.
+type Story = StoryObj<typeof FormField>
 
-  return (
-    <div className="flex max-w-sm flex-col gap-5">
-      <FormField htmlFor="kit-text" label="Text — Input">
-        {(control) => <Input {...control} defaultValue="Balham Library" />}
-      </FormField>
-      <FormField optional htmlFor="kit-long" label="Long text — Textarea">
-        {(control) => <Textarea {...control} rows={2} />}
-      </FormField>
-      <FormField htmlFor="kit-select" label="A list to pick from — Select">
-        {(control) => (
-          <Select {...control} placeholder="Choose one" value={topic} onValueChange={setTopic}>
-            <SelectItem value="wrong">Something is wrong</SelectItem>
-            <SelectItem value="idea">An idea</SelectItem>
-          </Select>
-        )}
-      </FormField>
-      <FormField as="fieldset" label="One tap, with a hint — RadioGroup cards" name="kit-place">
-        {(control) => (
-          <RadioGroup
-            {...control}
-            className="grid grid-cols-2"
-            name="kit-place"
-            options={[
-              { value: 'offline', label: 'In person', hint: 'At a venue', icon: MapPin },
-              { value: 'online', label: 'Online', hint: 'Zoom or similar', icon: Monitor },
-            ]}
-            value={place}
-            onChange={setPlace}
-          />
-        )}
-      </FormField>
-      <FormField
-        as="fieldset"
-        error={day ? undefined : 'Choose the day it meets.'}
-        label="Short choices — ToggleGroup"
-        name="kit-day"
-      >
-        {(control) => (
-          <ToggleGroup
-            {...control}
-            required
-            className="grid grid-cols-7 gap-0.5"
-            size="md"
-            type="single"
-            value={day}
-            onValueChange={setDay}
-          >
-            {DAYS.map((label, index) => (
-              <ToggleGroupItem key={index} value={String(index + 1)}>
-                {label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        )}
-      </FormField>
-      <FormField as="fieldset" label="Longer choices — RadioGroup" name="kit-signup">
-        {(control) => (
-          <RadioGroup
-            {...control}
-            name="kit-signup"
-            options={[
-              {
-                value: 'here',
-                label: 'On the class’s page',
-                hint: 'People fill in a short form there.',
-                icon: ClipboardList,
-              },
-              {
-                value: 'elsewhere',
-                label: 'On Meetup or another site',
-                hint: 'We’ll ask our admins to link the button to your page.',
-                icon: ExternalLink,
-              },
-            ]}
-            value={signup}
-            onChange={setSignup}
-          />
-        )}
-      </FormField>
-      <Checkbox appearance="checkbox">Yes or no — Checkbox</Checkbox>
-    </div>
-  )
+/** A field the form needs: a label over the control, with no marker. */
+export const Default: Story = {}
+
+/** A line under the control that says what it is for, as the sign-up form's email field has. */
+export const Help: Story = {
+  args: {
+    help: 'We send the joining details here.',
+    htmlFor: 'ff-help',
+    label: 'Email address',
+    children: (control) => <Input {...control} type="email" />,
+  },
+}
+
+/** A caution that never blocks, such as a date that looks unlikely: it takes the help's place. */
+export const Warning: Story = {
+  args: {
+    warning: 'That date is more than a year away.',
+    htmlFor: 'ff-warning',
+    label: 'First class',
+    children: (control) => <Input {...control} defaultValue="2028-03-01" />,
+  },
 }
 
 /**
- * FormField — the shell every form shares: a label over the control, and help text under it that
- * an error replaces while it shows. A group of choices is a fieldset named by its legend.
+ * A field that failed validation: the error replaces the help while it shows, and announces itself
+ * unless the form validates as the visitor types.
  */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection description="A label over the control, and nothing else." title="Variants">
-      <StorySection title="Minimal" variant="subsection">
-        <div className="max-w-sm">
-          <FormField htmlFor="ff-name" label="Your name">
-            {(control) => <Input {...control} />}
-          </FormField>
-        </div>
-      </StorySection>
-      <StorySection title="Maximal" variant="subsection">
-        <div className="max-w-sm">
-          <FormField
-            help="We send the joining details here."
-            htmlFor="ff-email"
-            label="Email address"
-          >
-            {(control) => <Input {...control} type="email" />}
-          </FormField>
-        </div>
-      </StorySection>
-    </StorySection>
+export const WithError: Story = {
+  args: {
+    error: 'Enter a valid email address.',
+    help: 'We send the joining details here.',
+    htmlFor: 'ff-error',
+    label: 'Email address',
+    children: (control) => <Input {...control} defaultValue="anna@" type="email" />,
+  },
+}
 
-    <StorySection
-      description="An error replaces the help text while it shows, and announces itself unless the form validates as the visitor types."
-      title="States"
-    >
-      <div className="max-w-sm">
-        <FormField
-          error="Enter a valid email address."
-          help="We send the joining details here."
-          htmlFor="ff-invalid"
-          label="Email address"
-        >
-          {(control) => <Input {...control} defaultValue="anna@" type="email" />}
-        </FormField>
-      </div>
-    </StorySection>
+/** A field that may be left empty says "(optional)"; a needed one carries no marker. */
+export const Optional: Story = {
+  args: {
+    optional: true,
+    htmlFor: 'ff-optional',
+    label: 'Your question',
+    children: (control) => <Textarea {...control} rows={2} />,
+  },
+}
 
-    <StorySection
-      description="Every field is needed unless it says otherwise: a needed field carries no marker, and one that may be left empty says “(optional)” after its label. A filter’s question is neither."
-      title="Needed or optional"
-    >
-      <div className="flex max-w-sm flex-col gap-4">
-        <FormField htmlFor="ff-need-name" label="Your name">
-          {(control) => <Input {...control} />}
-        </FormField>
-        <FormField optional htmlFor="ff-need-question" label="Your question">
-          {(control) => <Textarea {...control} rows={2} />}
-        </FormField>
-        <FormField filter htmlFor="ff-need-filter" label="Language">
-          {(control) => <Input {...control} placeholder="Any language" />}
-        </FormField>
-      </div>
-    </StorySection>
+/** A filter's question is neither needed nor optional, so it carries no marker either way. */
+export const Filter: Story = {
+  args: {
+    filter: true,
+    htmlFor: 'ff-filter',
+    label: 'Language',
+    children: (control) => <Input {...control} placeholder="Any language" />,
+  },
+}
 
-    <StorySection description="Every control a form uses, each in its field." title="Form atoms">
-      <FormKit />
-    </StorySection>
+/** A filter question with its own Clear link, which resets just that question. */
+export const Clearable: Story = {
+  args: {
+    filter: true,
+    htmlFor: 'ff-clear',
+    label: 'Language',
+    clear: { label: 'Clear', active: true, onClear: fn() },
+    children: (control) => <Input {...control} defaultValue="French" />,
+  },
+}
 
-    <StorySection
-      description="A short form, as the report-issue form lays it out."
-      inContext={true}
-      title="Examples"
-    >
-      <div className="flex max-w-sm flex-col gap-4">
-        <FormField htmlFor="ff-ex-name" label="Your name">
-          {(control) => <Input {...control} defaultValue="Anna" />}
-        </FormField>
-        <FormField
-          optional
-          help="Only if you'd like a reply."
-          htmlFor="ff-ex-email"
-          label="Email address"
-        >
-          {(control) => <Input {...control} type="email" />}
-        </FormField>
-        <FormField htmlFor="ff-ex-message" label="What's wrong?">
-          {(control) => <Textarea {...control} rows={3} />}
-        </FormField>
-      </div>
-    </StorySection>
+/** One question with several controls or choices: a fieldset, named by its legend. */
+export const Fieldset: Story = {
+  args: {
+    as: 'fieldset',
+    label: 'Where do people sign up?',
+    name: 'ff-signup',
+    children: (control) => <SignupChoice {...control} />,
+  },
+}
 
-    <div />
-  </StoryWrapper>
-)
+function SignupChoice(control: object) {
+  const [signup, setSignup] = useState('elsewhere')
 
-Default.storyName = 'Form Field'
+  return (
+    <RadioGroup
+      {...control}
+      name="ff-signup"
+      options={[
+        {
+          value: 'here',
+          label: 'On the class’s page',
+          hint: 'People fill in a short form there.',
+          icon: ClipboardList,
+        },
+        {
+          value: 'elsewhere',
+          label: 'On Meetup or another site',
+          hint: 'We’ll ask our admins to link the button to your page.',
+          icon: ExternalLink,
+        },
+      ]}
+      value={signup}
+      onChange={setSignup}
+    />
+  )
+}

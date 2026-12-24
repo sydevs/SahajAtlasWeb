@@ -1,0 +1,23 @@
+# design.sahajatlas.com, the component library. The policy and its runbook are written down
+# once, in `public/robots.txt` (#106): a component library is no more a search surface than the
+# app is. This file is the library's own copy of the two groups, because Storybook does not copy
+# the app's `public/` into its build.
+User-agent: *
+Disallow: /
+
+# Link-preview scrapers, as in `public/robots.txt`: none feeds an index. Keep the two lists in step.
+User-agent: facebookexternalhit
+User-agent: Twitterbot
+User-agent: LinkedInBot
+User-agent: redditbot
+User-agent: WhatsApp
+User-agent: TelegramBot
+User-agent: Discordbot
+User-agent: Slackbot
+User-agent: Slackbot-LinkExpanding
+User-agent: Slack-ImgProxy
+User-agent: vkShare
+User-agent: OdklBot
+User-agent: Viber
+User-agent: line-poker
+Allow: /

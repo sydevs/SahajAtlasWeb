@@ -116,12 +116,13 @@ type MarkerIcon = keyof typeof MARKER_ICONS
 type MarkerColor = 'primary' | 'contrast'
 
 export type MarkerSpec = {
-  /** `pin` has its tip on the point; `bubble` is centred on it. */
+  /** The marker's form. */
   shape: 'pin' | 'bubble'
-  /** Absent, a pin carries its dot, and a bubble nothing: its count is text, not art. */
+  /** The glyph drawn on it. Absent, a pin carries its dot and a bubble nothing (a count is text). */
   icon?: MarkerIcon
+  /** The brand colour it takes. */
   color?: MarkerColor
-  /** How large it shows relative to its art. Each shape has its own default. */
+  /** How large it shows relative to its art; each shape has its own default. */
   size?: number
 }
 

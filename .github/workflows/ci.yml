@@ -124,10 +124,10 @@ jobs:
         # static import graph. Never budget one chunk alone — the build
         # re-chunks freely. Full rationale: scripts/AGENTS.md and the script itself.
         run: pnpm size
-      - run: pnpm ladle:build # fail the gate on broken component stories
+      - run: pnpm storybook:build # fail the gate on broken component stories
         if: ${{ steps.scope.outputs.full == 'true' }}
 
-      # The accessibility gate (#432). It drives the library `pnpm ladle:build` just wrote, in
+      # The accessibility gate (#432). It drives the library `pnpm storybook:build` just wrote, in
       # Chromium at phone size with a coarse pointer, and fails on an axe violation, a tap area
       # under 44px measured by hit test, or a keyboard stop that is invisible or paints no focus.
       #
@@ -136,7 +136,7 @@ jobs:
       # report a check nothing requires until somebody edits the ruleset in a browser. Keep the
       # job's `name:` byte-identical for the same reason.
       #
-      # ⚠ It must follow `pnpm ladle:build`: the gate reads `build/`, never the dev server, so a
+      # ⚠ It must follow `pnpm storybook:build`: the gate reads `build/`, never the dev server, so a
       # story that failed to compile cannot pass by never having been opened.
       # ⚠ Restore only, as in the browser lane: a save here is scoped to this run's own ref (#459).
       # The hit is worth ~170 MB on the one required check's critical path, paid again per merge.
@@ -169,6 +169,11 @@ jobs:
       - name: Accessibility gate
         if: ${{ steps.scope.outputs.full == 'true' }}
         run: pnpm test:a11y
+      # Every component and every setting of ours reaches the library, and the agents reading it,
+      # with a description. It reads the record `pnpm storybook:build` wrote, so it follows it.
+      - name: Component descriptions
+        if: ${{ steps.scope.outputs.full == 'true' }}
+        run: pnpm check:docs
 
       # Validates BOTH Worker configs against the pinned Wrangler's own schema — the app's
       # `wrangler.jsonc` and the playground's `wrangler.design.jsonc` (#297). Nothing else
@@ -179,7 +184,7 @@ jobs:
       #
       # ⚠ It must follow BOTH build steps: the dry run fails when `assets.directory` does
       # not exist, which is exactly the drift worth catching, and the two configs point at
-      # `dist/` and `build/` — written by `pnpm build` above and by `pnpm ladle:build`
+      # `dist/` and `build/` — written by `pnpm build` above and by `pnpm storybook:build`
       # respectively. ⚠ `pnpm build` therefore runs twice in this job on purpose: the
       # second run exercises the credentialed source-map path, and deleting the first as a
       # duplicate would leave this step with no `dist/` and fail the gate cold.

@@ -4,27 +4,26 @@ import { ListRow } from '@/components/molecules/List/List'
 import { tv } from '@/styles/tv'
 
 /** Where the row goes, or what it does in place: a link or a button, in the same chrome. */
-type ListItemTarget = { href: string; onClick?: never } | { onClick: () => void; href?: never }
+type ListItemTarget =
+  | {
+      /** Where the row goes. */
+      href: string
+      onClick?: never
+    }
+  | { onClick: () => void; href?: never }
 
 export type ListItemProps = ListItemTarget & {
+  /** The place, class or answer the row leads to. */
   label: string
-  /** A short line under the label, for a row whose label alone does not say what it leads to. */
+  /** A short line under the label. */
   description?: string
-  /** How many classes the row leads to; left out where the row is one class. */
+  /** How many classes the row leads to. */
   count?: number
-  /**
-   * Leading glyph. Named, not `children`, because its position is load-bearing: it renders in a
-   * fixed slot before the label, and the slot owns the size and spacing, so every row lines up
-   * whatever the glyph is — a country flag, the online-classes figure — and callers pass it bare.
-   */
+  /** The glyph before the label, drawn in a fixed slot that owns its size and spacing. */
   icon?: ReactNode
-  /** A short tag after the label, such as an online class's "Online" chip. */
+  /** A short tag after the label, such as an "Online" chip. */
   tag?: ReactNode
-  /**
-   * A way to do something rather than a place to go: the add-a-class row that ends a list. It
-   * sets itself off from the rows above with a line, draws its glyph in a tinted circle, and
-   * keeps its description at the body weight.
-   */
+  /** Styles the row as a way to do something, set off by a line, not a place to go. */
   action?: boolean
 }
 
@@ -55,7 +54,7 @@ const item = tv({
  * entry that belongs to no region, a class in the calendar's lists (its name,
  * then its time and town), and an answer that opens its own step (`onClick`).
  * One component covers all of them. Only the glyph, the line under the label
- * and the count vary.
+ * and the count vary. For one class's own card, use `EventListItem`.
  */
 export function ListItem({
   label,

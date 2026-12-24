@@ -27,32 +27,31 @@ import { Event } from '@/types'
  * contract cannot land on only two of the three.
  */
 export type EventSurfaceProps = {
+  /** The class to show, as its full record. */
   event: Event
-  /** The event's current route. The register drawer opens at `${basePath}/register`. */
+  /** The class's current route, under which the register drawer opens. */
   basePath: string
   /** The view's one `useEventDisplay(event)`, shared by every surface on the page (#505). */
   strings: EventDisplayStrings
 }
 
 export type EventDetailsProps = EventSurfaceProps & {
-  /** Render Register inline, below the action row. The mobile map sheet passes
-   *  false and pins Register in the sticky drawer footer instead (#320). Inline
-   *  beside a map, both go under the map whatever this says. */
+  /** Whether Register sits in the action row, or is left to the phone sheet's footer (#320). */
   registerInline?: boolean
   /**
-   * Renders below the facts, above the unverified caveat, the action row and
-   * Register. A slot, not a prop, so each view chooses its content (#164).
-   * ⚠ Where the mobile map sheet pins Register in its sticky footer, this slot
-   * still renders here, above that bar in reading order.
+   * Content between the facts and the action row (#164).
+   * ⚠ Where the phone sheet pins Register to its footer, this still renders here, above that bar
+   * in reading order.
    */
   children?: ReactNode
 }
 
 /**
- * This is the event panel body: chips, facts (plain text), secondary actions,
- * Register and its microcopy, About, images,
- * then the closed QR code row. The title is a separate component (EventHeader). It renders outside
- * the scrolling drawer body, so it stays pinned. The triage chips lead the body.
+ * The class page's body: chips, facts (plain text), secondary actions, Register and its
+ * microcopy, About, images, then the closed QR code row. The title is a separate component
+ * (`EventHeader`), which renders outside the scrolling drawer body so it stays pinned. Where the
+ * phone sheet pins Register to its foot, set `registerInline` off and render `EventRegisterBar`
+ * there. Beside the inline map, Register and the actions go under the map whatever it says.
  */
 export function EventDetails({
   event,

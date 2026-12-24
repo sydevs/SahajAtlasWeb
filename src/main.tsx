@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom/client'
 import { ready } from '@payloadcms/live-preview'
 
 import { RoutingContext } from './config/routing'
+import { surfaceOf } from './config/mode'
 import App from './App.tsx'
 import AtlasRouter from './router'
 import atlasAuth from './config/api/auth'
@@ -99,7 +100,7 @@ function mount() {
   const root = ReactDOM.createRoot(document.getElementById('syatlas')!)
   const render = (brand?: PaletteRoles) => {
     const app = (
-      <App standalone apiKey={atlasAuth.apiKey} brand={brand} hasMap={hasMap} inline={inline} />
+      <App standalone apiKey={atlasAuth.apiKey} brand={brand} surface={surfaceOf(inline, hasMap)} />
     )
 
     // The route is the pathname, read and written through the same home-view codec as every

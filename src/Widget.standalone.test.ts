@@ -327,7 +327,6 @@ const SHELL_PACKAGES = [
   '@hookform/resolvers',
   '@radix-ui/react-checkbox',
   '@radix-ui/react-select',
-  '@radix-ui/react-switch',
   'react-hook-form',
 ]
 

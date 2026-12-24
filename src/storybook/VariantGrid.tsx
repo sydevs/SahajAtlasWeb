@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react'
 
 /**
- * StoryGrid family — consistent table/grid layouts for multi-dimensional
- * component matrices. Ported from WeMeditateWeb for parity (see STORYBOOK.md).
+ * The table an all-variants sheet lays a component's matrix out in (STORYBOOK.md).
  * Mobile-first: stacks vertically below `sm`, normal table at `sm`+.
  */
-export interface StoryGridProps {
+export interface VariantGridProps {
   children: ReactNode
 }
 
-export const StoryGrid = ({ children }: StoryGridProps) => (
+export const VariantGrid = ({ children }: VariantGridProps) => (
   <div className="overflow-x-auto">
     <table className="min-w-full sm:table">{children}</table>
   </div>
@@ -23,32 +22,32 @@ export const StoryGrid = ({ children }: StoryGridProps) => (
  */
 const cellPadding = 'px-2 sm:px-3 py-1.5 sm:py-2 pointer-coarse:px-3 pointer-coarse:py-3'
 
-export interface StoryGridHeaderProps {
+export interface VariantGridHeaderProps {
   children: ReactNode
 }
 
-export const StoryGridHeader = ({ children }: StoryGridHeaderProps) => (
+export const VariantGridHeader = ({ children }: VariantGridHeaderProps) => (
   <thead className="hidden sm:table-header-group">{children}</thead>
 )
 
-export interface StoryGridHeaderRowProps {
+export interface VariantGridHeaderRowProps {
   children: ReactNode
 }
 
-export const StoryGridHeaderRow = ({ children }: StoryGridHeaderRowProps) => <tr>{children}</tr>
+export const VariantGridHeaderRow = ({ children }: VariantGridHeaderRowProps) => <tr>{children}</tr>
 
-export interface StoryGridHeaderCellProps {
+export interface VariantGridHeaderCellProps {
   children?: ReactNode
   colSpan?: number
   /** Size variant for header cells */
   size?: 'primary' | 'secondary'
 }
 
-export const StoryGridHeaderCell = ({
+export const VariantGridHeaderCell = ({
   children,
   colSpan,
   size = 'primary',
-}: StoryGridHeaderCellProps) => {
+}: VariantGridHeaderCellProps) => {
   const className =
     size === 'primary'
       ? `${cellPadding} text-center text-sm sm:text-base font-semibold text-gray-11`
@@ -65,31 +64,31 @@ export const StoryGridHeaderCell = ({
   )
 }
 
-export interface StoryGridBodyProps {
+export interface VariantGridBodyProps {
   children: ReactNode
 }
 
-export const StoryGridBody = ({ children }: StoryGridBodyProps) => (
+export const VariantGridBody = ({ children }: VariantGridBodyProps) => (
   <tbody className="block sm:table-row-group">{children}</tbody>
 )
 
-export interface StoryGridRowProps {
+export interface VariantGridRowProps {
   children: ReactNode
 }
 
-export const StoryGridRow = ({ children }: StoryGridRowProps) => (
+export const VariantGridRow = ({ children }: VariantGridRowProps) => (
   <tr className="mb-4 block border-b pb-4 sm:mb-0 sm:table-row sm:border-b-0 sm:pb-0">
     {children}
   </tr>
 )
 
-export interface StoryGridCellProps {
+export interface VariantGridCellProps {
   children?: ReactNode
   /** Whether this is a row label cell */
   isLabel?: boolean
 }
 
-export const StoryGridCell = ({ children, isLabel = false }: StoryGridCellProps) => {
+export const VariantGridCell = ({ children, isLabel = false }: VariantGridCellProps) => {
   const className = isLabel
     ? `block sm:table-cell ${cellPadding} text-xs sm:text-sm font-semibold sm:font-medium text-gray-11`
     : `block sm:table-cell ${cellPadding} text-start sm:text-center`

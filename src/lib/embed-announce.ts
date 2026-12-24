@@ -122,7 +122,7 @@ export async function announceEmbed(args: {
 }): Promise<void> {
   const { routing, observed, prefix, locale } = args
 
-  // No loader means nothing was probed: the standalone dev entry and every Ladle story mount the
+  // No loader means nothing was probed: the standalone dev entry and every Storybook story mount the
   // widget directly. A marker asserting an embed nobody measured is exactly the theatre it exists
   // to prevent, so those surfaces publish none — and have nothing to report either.
   if (!observed) return

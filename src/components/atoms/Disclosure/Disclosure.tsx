@@ -6,9 +6,7 @@ import { reveal } from '@/components/atoms/Drawer/reveal'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 import { tv } from '@/styles/tv'
 
-// A row that opens to show more, for content most visitors never need. Radix owns
-// `aria-expanded`, `aria-controls` and the open state. The panel is unmounted while closed, so
-// what it holds (and anything it loads) waits until someone opens it.
+// Radix owns `aria-expanded`, `aria-controls` and the open state.
 const disclosure = tv({
   slots: {
     root: 'border-t border-divider',
@@ -21,15 +19,21 @@ const disclosure = tv({
 
 export type DisclosureProps = {
   /** The row's label, always visible. */
-  title: ReactNode
-  /** What the row opens to. Mounted only while open. */
+  title: string
+  /** What the row opens to. */
   children: ReactNode
+  /** Whether the row starts open. */
   defaultOpen?: boolean
-  /** Told on every open and close. */
   onOpenChange?: (open: boolean) => void
   className?: string
 }
 
+/**
+ * A row that opens to show more, for content most visitors never need, such as the QR code
+ * under a class's share options. The panel is unmounted while closed, so what it holds, and
+ * anything it loads, waits until someone opens it. Start it open for a row a visitor most likely
+ * came to read. For a menu of actions use `Menu`, and for a floating panel use `Popover`.
+ */
 export function Disclosure({
   title,
   children,

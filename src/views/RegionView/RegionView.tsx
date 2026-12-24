@@ -45,15 +45,24 @@ import {
   useFrameableRegion,
 } from '@/views/shared'
 
-// A region at any level, at route `<region-path>`. It shows child-region cards, then this region's
-// own located events, in ONE mixed list: a city can hold venue and centre sub-regions as well as
-// events pinned to the city itself, and both show together. A region whose online events roll up
-// leads with an "Online classes" card, which opens its own `<region-path>/online` drawer and keeps
-// those placeless classes out of the list; without that card they list inline, after the located
-// ones. This view frames the map to the region's bounds when it is the top of the stack. There is
-// no canonicalization redirect — the URL stays where the visitor navigated, and the canonical tag
-// is standalone-only.
-export function RegionView({ slug }: { slug: string }) {
+/**
+ * A region at any level, at route `<region-path>`. It shows child-region cards, then this region's
+ * own located events, in ONE mixed list: a city can hold venue and centre sub-regions as well as
+ * events pinned to the city itself, and both show together. A region whose online events roll up
+ * leads with an "Online classes" card, which opens its own `<region-path>/online` drawer and keeps
+ * those placeless classes out of the list; without that card they list inline, after the located
+ * ones.
+ *
+ * It frames the map to the region's bounds when it is the top of the stack. There is no
+ * canonicalization redirect: the URL stays where the visitor navigated, and the canonical tag is
+ * standalone-only.
+ */
+export function RegionView({
+  slug,
+}: {
+  /** The region's slug, the last segment of its route. */
+  slug: string
+}) {
   const { t } = useTranslation()
   const location = useLocation()
   const { countryName, locale } = useLocale()

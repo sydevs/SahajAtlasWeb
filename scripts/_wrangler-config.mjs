@@ -16,7 +16,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** The app Worker's config. `wrangler.design.jsonc` is the Ladle playground's. */
+/** The app Worker's config. `wrangler.design.jsonc` is the Storybook component library's. */
 export const APP_CONFIG = 'wrangler.jsonc'
 
 /**

@@ -1,14 +1,8 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useState } from 'react'
+import { expect, userEvent, within } from 'storybook/test'
 
-import { StoryWrapper, StorySection } from '../../ladle'
-
-import { Select, SelectItem } from './Select'
-
-export default {
-  title: 'Atoms / Inputs',
-} satisfies StoryDefault
+import { Select, SelectItem } from '@/components/atoms/Select/Select'
 
 const options = [
   { value: 'sat', label: 'Saturday morning' },
@@ -16,74 +10,42 @@ const options = [
   { value: 'wed', label: 'Wednesday evening' },
 ]
 
-/** Select — a Radix select whose listbox portals into the themed widget root. */
-export const Default: Story = () => {
-  const [value, setValue] = useState('sat')
+const items = options.map((o) => (
+  <SelectItem key={o.value} value={o.value}>
+    {o.label}
+  </SelectItem>
+))
 
-  return (
-    <StoryWrapper>
-      <StorySection
-        description="Controlled value; listbox portals into the theme root."
-        title="Select"
-      >
-        <div className="max-w-xs">
-          <Select aria-label="Class time" value={value} onValueChange={setValue}>
-            {options.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </Select>
-        </div>
-      </StorySection>
+const meta = {
+  component: Select,
+  argTypes: { children: { control: false } },
+  args: { 'aria-label': 'Class time', placeholder: 'Choose a time…', children: items },
+  decorators: [
+    (Story) => (
+      <div className="w-full max-w-xs">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof Select>
 
-      <StorySection
-        description="`isInvalid` danger-borders the trigger + sets aria-invalid (pair with an aria-describedby error message); `disabled` dims the trigger and blocks it; with no value the placeholder shows."
-        title="States"
-      >
-        <div className="flex max-w-md flex-col gap-3">
-          <Select isInvalid aria-label="Invalid" value={value} onValueChange={setValue}>
-            {options.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </Select>
-          <Select disabled aria-label="Disabled" value={value} onValueChange={setValue}>
-            {options.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </Select>
-          <Select aria-label="Empty" placeholder="Choose a time…">
-            {options.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </Select>
-        </div>
-      </StorySection>
+export default meta
 
-      <StorySection
-        description="`highlight` primary-tints the trigger to flag an active/used field (no layout shift)."
-        title="Highlighted"
-      >
-        <div className="max-w-xs">
-          <Select highlight aria-label="Class time" value={value} onValueChange={setValue}>
-            {options.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </Select>
-        </div>
-      </StorySection>
+type Story = StoryObj<typeof meta>
 
-      <div />
-    </StoryWrapper>
-  )
+export const Default: Story = {}
+
+/** A form field after a choice, or with its starting value. */
+export const Chosen: Story = { args: { defaultValue: 'sat' } }
+
+/** A field that failed its check. */
+export const Invalid: Story = { args: { isInvalid: true, defaultValue: 'sat' } }
+
+export const Open: Story = {
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+
+    await userEvent.click(await body.findByRole('combobox', { name: 'Class time' }))
+    await expect(await body.findByRole('option', { name: 'Sunday evening' })).toBeVisible()
+  },
 }
-
-Default.storyName = 'Select'

@@ -15,7 +15,7 @@ import { mockEvent, mockEventSlim, mockEventSlimList } from '@/mocks/events'
 
 // The fetchers parse every response through these schemas (src/config/api/fetch.ts),
 // so a SahajCloud shape change should surface here as a parse error, not a runtime
-// crash deep in the UI. We reuse the Ladle mocks (typed against the same schemas)
+// crash deep in the UI. We reuse the Storybook mocks (typed against the same schemas)
 // as the happy-path fixtures and add a raw-wire payload to prove date coercion.
 
 describe('EventSlimSchema', () => {

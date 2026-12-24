@@ -389,18 +389,20 @@ export function SkeletonBody({ body, cta = true }: { body: SkeletonBodyKind; cta
 }
 
 export interface SkeletonProps extends SkeletonRoute {
-  /** As on `SkeletonBody`. */
+  /** Whether the class page's placeholder draws Register in its flow. */
   cta?: boolean
-  /** The drawer it stands in for: the side panel, or the phone sheet, whose header sits closer to its handle. */
+  /** Which drawer the placeholder stands in for. */
   direction?: 'left' | 'bottom'
 }
 
 /**
  * A whole loading panel's content, in the drawer's own bands — header, the search band, body — for
  * a panel that has nothing real on screen yet (the boot panel). A view loading inside the drawer
- * keeps its real header and draws only `SkeletonBody`.
+ * keeps its real header and draws only `SkeletonBody`. `direction` is the side panel or the phone
+ * sheet, whose header sits closer to its handle; turn `cta` off where Register pins to that
+ * sheet's foot.
  */
-export function Skeleton({ entry, level, cta, direction = 'left' }: SkeletonProps) {
+export function Skeleton({ entry, level, cta = true, direction = 'left' }: SkeletonProps) {
   const { header, body } = skeletonShape({ entry, level })
   const panel = drawer({ direction, mode: 'anchored' })
 

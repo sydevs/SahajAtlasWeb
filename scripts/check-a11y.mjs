@@ -5,11 +5,11 @@
  * with a coarse pointer, it asks three things of every story in the built library: axe-core's rule
  * set over the story's subtree, a tap area probed with `document.elementFromPoint`, and a keyboard
  * walk that each stop is visible, in DOM order, and paints a focus indicator. ⚠ It needs a real
- * browser and reads `build/`, never `ladle serve` — `docs/testing.md` § "The accessibility lane
+ * browser and reads `build/`, never `storybook dev` — `docs/testing.md` § "The accessibility lane
  * needs a browser" owns the measurement behind both.
  *
  * Usage: `node scripts/check-a11y.mjs [--story <id>] [--origin <url>]`; exit 1 names every story
- * that failed and on what. `--origin` audits a running library, `pnpm ladle` on :61000 — the fix loop.
+ * that failed and on what. `--origin` audits a running library, `pnpm storybook` on its dev port — the fix loop.
  */
 
 import { createServer } from 'node:http'
@@ -38,7 +38,7 @@ const BUILD_DIR = 'build'
 
 /**
  * The address the local server answers with axe-core's own bundle, so the page fetches it like
- * any other script. The two leading underscores keep it clear of anything Ladle emits.
+ * any other script. The two leading underscores keep it clear of anything Storybook emits.
  */
 const AXE_PATH = '/__axe-core.js'
 
@@ -82,7 +82,7 @@ export const TAP_EXCEPTIONS = [
 /**
  * Serves the built library on an ephemeral port.
  *
- * A server of our own rather than `ladle preview`, so the gate owns its lifetime: a detached
+ * A server of our own rather than a preview server of the library's, so the gate owns its lifetime: a detached
  * preview that outlived a failed run would hold the port, and the next run would audit whatever
  * that one had built.
  *
@@ -114,10 +114,17 @@ export async function serveDirectory(dir) {
     // `normalize` first, then the prefix test: a `..` segment resolves outside `root` and falls
     // through to the shell rather than reading a file the build never contained.
     const target = normalize(join(root, decodeURIComponent(path)))
+    // An extensionless path answers with its `.html`, as Workers static assets do: the Turnstile
+    // stand-in is built as `api/atlas/challenge.html` and framed without the extension, and the
+    // shell in its place would leave every form's submit disabled for want of a token.
+    const page = `${target}.html`
+    const inRoot = target.startsWith(root)
     const file =
-      target.startsWith(root) && extname(target) && existsSync(target)
+      inRoot && extname(target) && existsSync(target)
         ? target
-        : join(root, 'index.html')
+        : inRoot && !extname(target) && existsSync(page)
+          ? page
+          : join(root, 'index.html')
 
     readFile(file)
       .then((body) => {
@@ -453,23 +460,113 @@ const RECHECK_MS = 100
  */
 export const LOADING_SELECTOR = '[data-sy-loading]'
 
-/** Stories whose subject IS a loading placeholder, so the wait does not hold out for it to go. */
+/**
+ * Stories whose subject IS a loading placeholder, so the wait does not hold out for it to go.
+ * `story` is one half of a story id, either side of its `--`: a component, for every story of it,
+ * or a story name, for that story of every component.
+ */
 export const PLACEHOLDER_STORIES = [
   {
-    story: 'organisms--skeleton',
+    story: 'organisms-skeleton',
     reason: 'The placeholder catalogue itself. Its skeletons never resolve, by design.',
+  },
+  {
+    story: 'loading',
+    reason: "A view's Loading case: the read it waits on never answers, by design.",
   },
 ]
 
 /**
+ * Stories the gate cannot hold still. ⚠ Each needs a sibling that audits the same controls, named
+ * in its reason, or the exemption hides them.
+ */
+export const SKIPPED_STORIES = [
+  {
+    story: 'views-searchview--paged',
+    reason:
+      'The list pages itself on as the tap probe scrolls it, so controls keep arriving after the audit. `views-searchview--results` audits the same rows.',
+  },
+]
+
+/**
+ * One axe rule, on one story, that reports a library's own design and nothing of ours.
+ * ⚠ Never a rule for a whole component, and never a tap or keyboard verdict.
+ */
+export const RULE_EXCEPTIONS = [
+  {
+    story: 'atoms-select--open',
+    rule: 'aria-hidden-focus',
+    reason:
+      "Radix hides everything behind an open Select from assistive technology, its own trigger included, and holds focus in the list. The trigger is focusable and unreachable, which is the rule's exact wording and not a defect.",
+  },
+]
+
+/** @param {string} id */
+export const isPlaceholderStory = (id) =>
+  PLACEHOLDER_STORIES.some(({ story }) => id.startsWith(`${story}--`) || id.endsWith(`--${story}`))
+
+/**
  * ⚠ **A fixed sleep and a "has it rendered anything" check are both wrong**, the second in the way
- * that matters: `#ladle-root` gains a child long before a component that themes itself on mount
+ * that matters: `#storybook-root` gains a child long before a component that themes itself on mount
  * has painted — `views--calendar` reported 28 contrast failures against Schedule-X's default
  * palette that way, every run. Fonts and a `data-sy-loading` placeholder hold it open too (#515).
  *
  * @param {import('playwright').Page} page
  * @param {{ waitForLoading: boolean }} options
  */
+/**
+ * How long a story's script may take: it clicks and types its way to the state under audit.
+ */
+const SCRIPT_CAP_MS = 15_000
+
+/**
+ * Runs in the page before Storybook does, and records how the story ended: Storybook says so on
+ * its channel once the script (the story's `play` function) has run, and a story with none says
+ * so as soon as it has rendered. Polled for, because the channel does not exist yet when this runs.
+ */
+function recordStoryEnd() {
+  const FAILED = [
+    'playFunctionThrewException',
+    'storyThrewException',
+    'storyErrored',
+    'storyMissing',
+  ]
+  const hook = () => {
+    const channel = /** @type {any} */ (window).__STORYBOOK_ADDONS_CHANNEL__
+
+    if (!channel) return setTimeout(hook, 5)
+
+    channel.on('storyFinished', () => {
+      ;/** @type {any} */ (window).__a11yStoryEnd ??= 'finished'
+    })
+    for (const event of FAILED) {
+      channel.on(event, (/** @type {any} */ error) => {
+        ;/** @type {any} */ (window).__a11yStoryEnd =
+          `${event}: ${error?.message ?? error?.description ?? ''}`
+      })
+    }
+  }
+
+  hook()
+}
+
+/**
+ * Waits for the story's own script, and answers what went wrong in it, if anything.
+ *
+ * @param {import('playwright').Page} page
+ * @returns {Promise<string | null>}
+ */
+async function storyEnd(page) {
+  const end = await page
+    .waitForFunction(() => /** @type {any} */ (window).__a11yStoryEnd, null, {
+      timeout: SCRIPT_CAP_MS,
+    })
+    .then((handle) => handle.jsonValue())
+    .catch(() => `the story had not finished after ${SCRIPT_CAP_MS / 1000}s`)
+
+  return end === 'finished' ? null : String(end)
+}
+
 async function settled(page, { waitForLoading }) {
   await page.evaluate(
     ({ quiet, cap, selector, waitForLoading }) =>
@@ -506,6 +603,9 @@ async function settled(page, { waitForLoading }) {
         const ceiling = setTimeout(finish, cap)
 
         observer.observe(document.body, { childList: true, subtree: true, attributes: true })
+        // Armed here too: the story has already said it finished, so a page with nothing left
+        // to change would otherwise wait out the whole ceiling for a mutation that never comes.
+        timer = setTimeout(quietly, quiet)
       }),
     { quiet: QUIET_MS, cap: SETTLE_CAP_MS, selector: LOADING_SELECTOR, waitForLoading },
   )
@@ -634,8 +734,13 @@ export async function run({ only, origin } = {}) {
   const axeTag = origin
     ? { content: readFileSync(join(HERE, '..', 'node_modules', 'axe-core', 'axe.min.js'), 'utf8') }
     : { url: AXE_PATH }
-  const meta = await (await fetch(`${site.origin}/meta.json`)).json()
-  const ids = Object.keys(meta.stories).filter((id) => !only || id === only)
+  const index = await (await fetch(`${site.origin}/index.json`)).json()
+  // `index.json` lists each component's Docs page beside its stories. Only a story is audited:
+  // the Docs page replays one inside Storybook's own chrome, which is not ours to fix.
+  const ids = Object.values(index.entries)
+    .filter((entry) => entry.type === 'story')
+    .map((entry) => entry.id)
+    .filter((id) => (only ? id === only : !SKIPPED_STORIES.some(({ story }) => story === id)))
   // `channel: 'chromium'` launches the full browser, which the browser lane drives too, so one
   // warmed cache entry serves both CI consumers. The default launches the headless shell, a
   // download of its own under the same directory (#459).
@@ -652,6 +757,8 @@ export async function run({ only, origin } = {}) {
     hasTouch: true,
     isMobile: true,
   })
+  await context.addInitScript(recordStoryEnd)
+
   const page = await context.newPage()
 
   /** @type {{ story: string, kind: string, detail: string }[]} */
@@ -662,11 +769,18 @@ export async function run({ only, origin } = {}) {
 
   for (const id of ids) {
     try {
-      await page.goto(`${site.origin}/?story=${id}&mode=preview`, {
+      await page.goto(`${site.origin}/iframe.html?id=${id}&viewMode=story`, {
         waitUntil: 'load',
         timeout: 30_000,
       })
-      const placeholderStory = PLACEHOLDER_STORIES.some(({ story }) => story === id)
+      const placeholderStory = isPlaceholderStory(id)
+
+      const scriptFailure = await storyEnd(page)
+
+      if (scriptFailure) {
+        failures.push({ story: id, kind: 'render', detail: scriptFailure })
+        continue
+      }
 
       await settled(page, { waitForLoading: !placeholderStory })
       // ⚠ By URL, never `content`. axe-core is 650 KB, and inlining it would push that
@@ -674,6 +788,11 @@ export async function run({ only, origin } = {}) {
       // compiles across this run. A URL is fetched from the server above, cached, and
       // compiled once.
       await page.addScriptTag(axeTag)
+
+      // A story's script leaves focus on the last control it pressed, and Chromium paints a
+      // scripted focus as a keyboard one. The audit records each control's resting paint, so a
+      // control already ringed would read as painting nothing when Tab reaches it.
+      await page.evaluate(() => /** @type {any} */ (document.activeElement)?.blur?.())
 
       const result = await page.evaluate(pageAudit, {
         disabledRules: DISABLED_RULES,
@@ -706,6 +825,9 @@ export async function run({ only, origin } = {}) {
       controls += result.probed.length
 
       for (const violation of result.violations) {
+        if (RULE_EXCEPTIONS.some(({ story, rule }) => story === id && rule === violation.id))
+          continue
+
         failures.push({
           story: id,
           kind: violation.id,
@@ -809,10 +931,10 @@ async function main() {
 
   const origin = option('origin')
 
-  if (!origin && !existsSync(join(BUILD_DIR, 'meta.json'))) {
+  if (!origin && !existsSync(join(BUILD_DIR, 'index.json'))) {
     annotate(
       'error',
-      `No component library at \`${BUILD_DIR}/\`. Run \`pnpm ladle:build\` first — this gate reads a build, never the dev server.`,
+      `No component library at \`${BUILD_DIR}/\`. Run \`pnpm storybook:build\` first — this gate reads a build, never the dev server.`,
     )
     process.exit(1)
   }

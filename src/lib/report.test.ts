@@ -284,7 +284,7 @@ describe('classifyError', () => {
   })
 
   it.each(mockErrorKinds)('classifies the %s story fixture as %s', (kind) => {
-    // The Ladle stories enumerate `mockErrors` and claim each entry
+    // The Storybook stories enumerate `mockErrors` and claim each entry
     // demonstrates its own kind. This asserts that here, so a fixture
     // cannot quietly start previewing the wrong policy, and so the stories
     // stay honest without a browser.

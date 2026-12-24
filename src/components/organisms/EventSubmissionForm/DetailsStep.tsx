@@ -10,10 +10,10 @@ import {
   TITLE_MAX,
 } from './fields'
 
-import { Checkbox } from '@/components/atoms/Checkbox'
 import { reveal } from '@/components/atoms/Drawer/reveal'
 import { Popover } from '@/components/atoms/Popover'
 import { FieldTrigger } from '@/components/atoms/Select'
+import { Switch } from '@/components/atoms/Switch'
 import { CheckboxGroup } from '@/components/molecules/CheckboxGroup'
 import { FormField } from '@/components/molecules/FormField'
 import { USER_SUBMISSION_VALUE_MAX, userSubmissionValueMax } from '@/config/api/mutate'
@@ -109,7 +109,6 @@ export function DetailsStep({
         <Popover
           fullWidth
           aria-label={t('submit.details.languages_label')}
-          role="dialog"
           trigger={
             <FieldTrigger isInvalid={Boolean(errors.languages)}>
               {draft.languages.map(languageLabel).join(', ')}
@@ -148,7 +147,7 @@ export function DetailsStep({
 
       <section ref={contact} className="flex flex-col gap-3">
         <GroupHeading help={t('submit.contact.shown_help')} title={t('submit.contact.title')} />
-        <Checkbox
+        <Switch
           checked={draft.showContact}
           onCheckedChange={(checked) => {
             revealContact.current = checked === true
@@ -156,7 +155,7 @@ export function DetailsStep({
           }}
         >
           {t('submit.contact.toggle')}
-        </Checkbox>
+        </Switch>
         {draft.showContact && (
           <>
             <DraftField

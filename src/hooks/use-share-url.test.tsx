@@ -60,7 +60,7 @@ describe('useShareUrl', () => {
     expect(render(CANONICAL, resolver)).toBe(resolver(EVENT_ROUTE))
   })
 
-  it('prefers the canonical where no loader booted — the standalone page, and Ladle', () => {
+  it('prefers the canonical where no loader booted — the standalone page, and Storybook', () => {
     expect(render(CANONICAL, resolver)).toBe(CANONICAL)
   })
 

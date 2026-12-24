@@ -7,8 +7,6 @@ import { rememberCamera } from '@/config/store'
 import { atlasError, reportInternalError } from '@/lib/report'
 import { atlasPushState, hasAllowedScheme, isSafeHref } from '@/lib/shape'
 
-// The app's link atom: internal targets route through react-router's <Link>, client-side, and
-// external targets — and any `target="_blank"` — render a plain <a> with a safe rel.
 const link = tv({
   // `touch-target` is what gives a line of link text a 44px tap area on a touch screen,
   // without changing where it sits in the line (#432).
@@ -17,28 +15,29 @@ const link = tv({
     // ⚠ Step 11, the ramp's readable TEXT step, never the bare token, which is step 9 — a
     // solid-background colour. `text-contrast` measured 3.22:1 on the light background (#432).
     color: {
-      foreground: 'text-foreground',
       primary: 'text-primary-11',
-      secondary: 'text-secondary-11',
-      contrast: 'text-contrast-11',
       neutral: 'text-inherit',
     },
     // No `size` variant: a link sizes with the text it sits in. Callers that need
     // a different size set it on the surrounding block.
   },
-  defaultVariants: {
-    color: 'neutral',
-  },
 })
 
 type LinkVariants = VariantProps<typeof link>
 
+type LinkColor = {
+  /** Whether it takes the primary text colour or the surrounding text's. */
+  color?: LinkVariants['color']
+}
+
 export type LinkProps = Omit<ComponentProps<'a'>, 'color' | 'href'> &
-  LinkVariants & {
+  LinkVariants &
+  LinkColor & {
+    /** The destination: a site path, or a full URL. */
     href: string
-    /** Force the external (`<a>`) rendering and new-tab rel, even without target. */
+    /** Forces a plain anchor that opens in a new tab. */
     isExternal?: boolean
-    /** Show a trailing "new tab" glyph (external links). */
+    /** Adds a trailing arrow glyph. */
     showAnchorIcon?: boolean
     children?: ReactNode
   }
@@ -77,9 +76,15 @@ function InternalLink({
 // Link takes a ref because it serves as a whole-card hit target (EventListItem,
 // ListItem). It is the only atom rendering an interactive element that a caller
 // could not otherwise reach, for example to scroll a highlighted card into view.
+/**
+ * The app's link. A site path routes client-side through react-router; an external URL, or
+ * anything with `target="_blank"`, renders a plain anchor with a safe `rel`. An unsafe `href`
+ * is refused and drawn as text. `neutral` takes the colour of the text around it, `primary` stands out. For a call to
+ * action that looks like a button, use `Button` with an `href` instead.
+ */
 export function Link({
   href,
-  color,
+  color = 'neutral',
   isExternal,
   showAnchorIcon,
   className,

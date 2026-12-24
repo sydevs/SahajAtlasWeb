@@ -30,64 +30,35 @@ import {
 } from '@/lib/shape'
 
 export interface MapSearchProps {
-  /** Called with the geocoded place the user picked from the suggestions. */
+  /** Called with the geocoded place the visitor picked. */
   onSelect: (value: GeocodingFeature) => void
-  /** The field's text. Its owner decides where that lives — a form draft, or `?q`. */
+  /** The field's text, held by its owner: a form draft, or `?q`. */
   value: string
   onChange: (text: string) => void
-  /**
-   * This is the accessible name and placeholder. It defaults to "Enter your
-   * city or postcode", which names what to type; an error body passes its own words.
-   */
+  /** The field's accessible name and placeholder. */
   label?: string
-  /**
-   * Restricts suggestions to these Geocoding feature types, comma-separated — `place` for an
-   * online class's city, `address` for a venue (#147). `PLACE_TYPES` when omitted.
-   */
+  /** The Geocoding feature types the suggestions are limited to, comma-separated (#147). */
   types?: string
-  /**
-   * Biases suggestions toward this point rather than the map's centre or the visitor's own area —
-   * the region an add-a-class flow opened from, which a map-less embed has no camera to say.
-   */
+  /** The point suggestions are ranked near, where a map-less embed has no camera to say. */
   proximity?: { lng: number; lat: number }
-  /**
-   * Narrows the suggestions to a place page's own box (`searchAreaOf`). A query that finds two
-   * rows or fewer there also searches the world, and the list heads what it found elsewhere with
-   * where it is from.
-   */
+  /** The place page's box (`searchAreaOf`) the suggestions are narrowed to. */
   within?: SearchArea | null
-  /**
-   * Ask Mapbox for a result that may be stored. Its terms allow keeping an id
-   * only when the lookup that produced it carried this, and such lookups bill
-   * separately — so only a mount whose answer is submitted to SahajCloud sets it.
-   */
+  /** Asks Mapbox for a storable result, which bills separately: only for answers sent to SahajCloud. */
   permanent?: boolean
   /**
-   * Suggestions of the caller's own, merged into the geocoder's one list so they keep its keyboard
-   * navigation, Escape and inline look. ⚠ Handed the language and country the field's OWN
+   * The caller's own suggestions, merged into the geocoder's one list. ⚠ Handed the language and country the field's OWN
    * suggestions are scoped to, and must use them, or one shared list ranks a foreign row above the
    * addresses beside it. ⚠ Must never reject, and must settle promptly: the element awaits it.
    */
   suggest?: (text: string, scope: GeocodeScope) => Promise<GeocodingFeature[]>
-  /**
-   * A line of the caller's own under the field, in place of the not-found one. It answers
-   * something later and more specific than "nothing matches what you typed" — a pick the caller
-   * could not complete — so it takes precedence while it is set, and shares the field's blur and
-   * Escape dismissal through `onNoteDismiss`.
-   */
+  /** A line of the caller's own under the field, replacing the not-found one while it is set. */
   note?: string | null
   onNoteDismiss?: () => void
-  /**
-   * The suggestions and the not-found line open in the page under the field, pushing what follows
-   * down, rather than floating over it: a form field, inside a panel's scrolling body.
-   */
+  /** Opens the suggestions in the page, pushing what follows down, not floating over it. */
   inline?: boolean
-  /** Draws the field's border in the danger colour, as `fieldChrome` does an invalid input's. */
+  /** Draws the field's border in the danger colour. */
   isInvalid?: boolean
-  /**
-   * Offered in the suggestions' place while the field has focus and nothing typed in it: the
-   * search's own way to the visitor's surroundings, before they have a place to type.
-   */
+  /** Offered in the suggestions' place while the field has focus and is empty. */
   whenEmpty?: ReactNode
 }
 
@@ -159,7 +130,9 @@ type Lookup = 'searching' | 'rows' | 'nothing'
 /**
  * The geocoder field. It renders the text it is given and reports what was picked. Where that text
  * lives is its owner's question — `SearchField` follows `?q`, the add-a-class Where step keeps it
- * beside the draft.
+ * beside the draft. On a place page, `within` narrows suggestions to that place; a query finding
+ * two rows or fewer there also searches the world, under a band naming where those are from.
+ * `inline` is for a form's field, `suggest` and `note` for the add-a-class flow.
  */
 export function MapSearch({
   onSelect,

@@ -17,7 +17,7 @@ import { tooSmall } from '@/views/InlineEmbedView/fit'
 /**
  * The document and window the widget renders in: `at`'s own, else the theme root's, rather than
  * this script's globals. They are one and the same on a host's page; a component library that
- * renders a story into a frame from its own window (Ladle's widths) is where they part, and the
+ * renders a story into a frame from its own window (Storybook's widths) is where they part, and the
  * page to read is the frame's.
  */
 function widgetPage(at?: Element | null): { doc: Document; win: Window } {

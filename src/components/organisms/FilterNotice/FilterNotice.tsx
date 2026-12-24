@@ -11,12 +11,12 @@ export type FilterNoticeProps = {
   filters?: EventFilters
 } & (
   | {
-      /** The filters emptied the list. */
+      /** Which note: nothing matched, or some classes are hidden. */
       kind: 'no-match'
     }
   | {
-      /** The filters hide in-person classes in the area: `count`, exactly what clearing brings back. */
       kind: 'hidden'
+      /** How many classes the filters hide: what clearing them brings back. */
       count: number
     }
 )

@@ -1,41 +1,35 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { Funnel } from 'lucide-react'
 
-import { StorySection, StoryWrapper } from '../../ladle'
-
-import { ListToolbar } from './ListToolbar'
-
 import { Button } from '@/components/atoms/Button'
+import { ListToolbar } from '@/components/molecules/ListToolbar'
 
-export default { title: 'Molecules' } satisfies StoryDefault
-
-// A stand-in for the view-level FilterButton, which drives the drawer
-// stack. The toolbar only lays its children out, so the story supplies a
-// plain ghost button.
-const FiltersButton = () => (
-  <Button size="sm" variant="ghost">
-    <Funnel size={18} />
-    Filters
-  </Button>
-)
-
-/**
- * ListToolbar — the controls row above a results list: the Filters button
- * at the start. Where the filter buttons show, the view leaves it out.
- */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection description="A single Filters button, left-aligned." title="Filters">
-      <div className="w-full max-w-sm rounded-lg border border-divider">
-        <ListToolbar>
-          <FiltersButton />
-        </ListToolbar>
+// A stand-in for the search view's Filters button, which drives the drawer stack.
+const meta = {
+  component: ListToolbar,
+  args: {
+    children: (
+      <Button size="sm" variant="ghost">
+        <Funnel size={18} />
+        Filters
+      </Button>
+    ),
+  },
+  // The slot holds an element, so it has no setting.
+  argTypes: { children: { control: false } },
+  decorators: [
+    (Story) => (
+      <div className="w-full max-w-sm">
+        <Story />
       </div>
-    </StorySection>
+    ),
+  ],
+} satisfies Meta<typeof ListToolbar>
 
-    <div />
-  </StoryWrapper>
-)
+export default meta
 
-Default.storyName = 'List Toolbar'
+type Story = StoryObj<typeof meta>
+
+/** The search view's controls row: the Filters button at the start. */
+export const Default: Story = {}

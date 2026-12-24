@@ -207,15 +207,11 @@ function setCooperative(map: MapboxMap, on: boolean) {
 const containerSize = (element: HTMLElement) => `${element.clientWidth}x${element.clientHeight}`
 
 /**
- * @param onTap Makes the map a still picture whose every tap or click calls this (the inline map's
- *   expand): no pan, zoom or pin, and no tab stop, since the map's action is the keyboard's way in.
- * @param cooperative Leaves the wheel to the page, zooming only on Ctrl/⌘ + wheel: the inline map
- *   with a mouse, which sits partway down a page the visitor scrolls.
- * @param controls What sits in the map's top-right corner above the credits: the full map's
- *   floating filter buttons, or on the inline map the folded side filters' Filters button.
- * @param action The map's one action, bottom left: the inline map's "Expand map".
- * @param addClass Carries the "Add a class" button (#147). Off on the inline map, whose way in is
- *   the list's row and the expanded map's button.
+ * The atlas map: clustered class points, selection, camera and the corner controls, on Mapbox GL.
+ * The inline map sets `onTap` (its Expand), `cooperative` (the page keeps the wheel) and `addClass`
+ * off, since its way in is the list's row; the full map's `controls` are the floating filters.
+ * Needs a Mapbox token and the live class feed. Use `PinMap` for a map that places one pin, and
+ * `MapMarker` to draw a marker outside a map.
  */
 export function Mapbox({
   onTap,
@@ -224,10 +220,15 @@ export function Mapbox({
   action,
   addClass = true,
 }: {
+  /** Makes the map a still picture whose every tap calls this, with no tab stop of its own. */
   onTap?: () => void
+  /** Leaves the wheel to the page, zooming only on Ctrl/⌘ + wheel. */
   cooperative?: boolean
+  /** What sits in the map's top-right corner, above the credits. */
   controls?: ReactNode
+  /** The map's one action, bottom left. */
   action?: ReactNode
+  /** Whether the map carries the "Add a class" button (#147). */
   addClass?: boolean
 } = {}) {
   let navigate = useAtlasNavigate()

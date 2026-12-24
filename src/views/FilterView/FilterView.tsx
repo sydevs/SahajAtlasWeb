@@ -18,11 +18,16 @@ import { pageRegion, parseBounds, parseCenter } from '@/lib/shape'
 import { NavHeader } from '@/views/nav'
 import { useDrawerControl, useFrameOnTop } from '@/views/shared'
 
-// The event-filters drawer, at route `/filters`, `/search/filters` when stacked over a search, or
-// `<region-path>/filters` over a region. There is no draft: every tap writes the URL, the single
-// source of truth the list, the map and the counts all read, so the markers behind the sheet and
-// the footer's number move with each tap. Closing, by the footer's button, the X, a swipe or Esc,
-// shows the matching classes (`backStep`).
+/**
+ * The filter form, at route `/filters`, `/search/filters` when stacked over a search, or
+ * `<region-path>/filters` over a region. With nothing picked its button reads Close; with an
+ * answer, "Show N classes" beside Clear filters; when nothing matches it says so and offers the
+ * one removal that brings the most classes back.
+ *
+ * There is no draft: every tap writes the URL, the single source of truth the list, the map and
+ * the counts all read, so the markers behind the sheet and the footer's number move with each tap.
+ * Closing, by the footer's button, the X, a swipe or Esc, shows the matching classes (`backStep`).
+ */
 export function FilterView() {
   const { t } = useTranslation()
   const location = useLocation()

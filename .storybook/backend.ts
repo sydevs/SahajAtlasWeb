@@ -4,7 +4,7 @@ import { useApproxLocation } from '@/config/store'
 import { SAHAJCLOUD_API_KEY, answerSahajCloud, sahajCloud } from '@/mocks/sahajcloud'
 
 /**
- * Ladle talks to no API. Every SahajCloud request a story makes is answered from the browser
+ * The library talks to no API. Every SahajCloud request a story makes is answered from the browser
  * lane's fixtures (`src/mocks/sahajcloud.ts`), over the bigger atlas `sahajcloud-demo.ts` adds, through
  * the app's real fetchers. So the interactive widget can browse, open and register with lists long
  * enough to scroll, and a view's own idle prefetch never reaches production.
@@ -22,7 +22,7 @@ export function installBackend() {
   const api = new URL(`${import.meta.env.VITE_SAHAJCLOUD_URL}/api/`, window.location.href).href
   // The browser's own, kept across reloads of this module, so each install replaces the last
   // rather than wrapping it.
-  const network = ((window as { ladleNetwork?: typeof fetch }).ladleNetwork ??=
+  const network = ((window as { storyNetwork?: typeof fetch }).storyNetwork ??=
     window.fetch.bind(window))
 
   window.fetch = async (input, init) => {
@@ -41,7 +41,8 @@ export function installBackend() {
         demo,
       )
 
-      if (!answer) console.warn(`Ladle: no SahajCloud fixture answers ${method} ${url.pathname}`)
+      if (!answer)
+        console.warn(`Storybook: no SahajCloud fixture answers ${method} ${url.pathname}`)
 
       return respond(answer?.status ?? 404, answer?.json ?? sahajCloud.notFound)
     }

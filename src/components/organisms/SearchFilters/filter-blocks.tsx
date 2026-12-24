@@ -292,7 +292,6 @@ function LanguageChoices({ control, ...props }: FilterBlockProps & { control: Fi
     <Popover
       fullWidth
       aria-label={t('filters.language.label')}
-      role="dialog"
       trigger={
         <FieldTrigger highlight={languages.length > 0}>
           {selected || t('filters.language.all')}
@@ -499,7 +498,6 @@ export function DayFilter({ value, patch, facets, compact = false }: FilterBlock
           <Popover
             fullWidth
             aria-label={t('filters.days.label')}
-            role="dialog"
             trigger={
               <FieldTrigger highlight={chosen.length > 0}>
                 {summary || t('filters.days.any')}

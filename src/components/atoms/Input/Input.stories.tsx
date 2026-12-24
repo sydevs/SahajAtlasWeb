@@ -1,74 +1,47 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useState } from 'react'
+import { Input } from '@/components/atoms/Input'
 
-import { StoryWrapper, StorySection } from '../../ladle'
+// Every example carries its own `aria-label`: the atom renders a bare `<input>` and takes its
+// name from the caller, and the accessibility gate reads these pages (#432).
+const meta = {
+  component: Input,
+  args: { 'aria-label': 'Your name', placeholder: 'Your name', autoComplete: 'name' },
+  decorators: [
+    (Story) => (
+      <div className="w-full max-w-sm">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof Input>
 
-import { Input } from './Input'
+export default meta
 
-export default {
-  title: 'Atoms / Inputs',
-} satisfies StoryDefault
+type Story = StoryObj<typeof meta>
 
-/** Input — a native text input on the shared field chrome (the registration form and date bounds).
- *
- *  Every example carries its own `aria-label`: the atom renders a bare `<input>` and takes its
- *  name from the caller, so an unlabelled example would document a field no screen reader can
- *  announce — and the accessibility gate reads these pages (#432). */
-export const Default: Story = () => {
-  const [value, setValue] = useState('')
+export const Default: Story = {}
 
-  return (
-    <StoryWrapper>
-      <StorySection description="A plain text input." title="Default">
-        <div className="max-w-sm">
-          <Input
-            aria-label="Your name"
-            placeholder="Your name"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-          />
-        </div>
-      </StorySection>
-
-      <StorySection
-        description="`highlight` primary-tints an active/used field — the FilterView flags set filters this way."
-        title="Highlighted"
-      >
-        <div className="max-w-sm">
-          <Input highlight aria-label="City" defaultValue="Berlin" />
-        </div>
-      </StorySection>
-
-      <StorySection
-        description="`isInvalid` swaps to the danger border + sets aria-invalid (pair with an aria-describedby error message)."
-        title="Invalid"
-      >
-        <div className="max-w-sm">
-          <Input
-            isInvalid
-            aria-describedby="email-error"
-            aria-label="Email"
-            defaultValue="not-an-email"
-          />
-        </div>
-      </StorySection>
-
-      <StorySection description="Native `type` variants still apply." title="Date">
-        <div className="max-w-sm">
-          <Input aria-label="Start date" type="date" />
-        </div>
-      </StorySection>
-
-      <StorySection description="Disabled." title="Disabled">
-        <div className="max-w-sm">
-          <Input disabled aria-label="Read only field" defaultValue="Read only" />
-        </div>
-      </StorySection>
-
-      <div />
-    </StoryWrapper>
-  )
+/** The registration form's email field after a failed check, its error text read by `aria-describedby`. */
+export const Invalid: Story = {
+  args: {
+    isInvalid: true,
+    'aria-describedby': 'email-error',
+    'aria-label': 'Email',
+    defaultValue: 'not-an-email',
+    type: 'email',
+  },
+  render: (args) => (
+    <div className="flex flex-col gap-1">
+      <Input {...args} />
+      <p className="text-sm text-danger-11" id="email-error">
+        Enter a valid email address.
+      </p>
+    </div>
+  ),
 }
 
-Default.storyName = 'Input'
+/** The start date of a class a visitor is proposing. */
+export const Date: Story = {
+  args: { 'aria-label': 'Start date', placeholder: undefined, type: 'date' },
+}

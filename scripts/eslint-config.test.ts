@@ -142,9 +142,9 @@ describe('forwardRef', () => {
     ['src/views/probe.test.tsx', DYNAMIC],
     ['src/test-support/probe.ts', IMPORTED],
     // The React outside `src/`, which no block below the global one matches:
-    // `.ladle/react-map-gl.tsx` shims a component whose real version is a `forwardRef`, and a
+    // `.storybook/` holds React files outside `src/` that import components with a `forwardRef`, and a
     // root config is where the next one would be reached for.
-    ['.ladle/probe.tsx', IMPORTED],
+    ['.storybook/probe.tsx', IMPORTED],
     ['tests/browser/probe.ts', NAMESPACED],
     ['probe.config.ts', DYNAMIC],
   ])('is refused in %s', async (path, code) => {

@@ -1,18 +1,22 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { QueryClient } from '@tanstack/react-query'
-import type { StoryFallbackArg } from '@/views/story-harness'
+import type { StoryFallbackArg, ViewArgs } from '@/views/story-harness'
 import type { CalendarSourceEvent } from '@/lib/shape'
 
 import { useMemo } from 'react'
 import { DateTime } from 'luxon'
 
-import { SeedSearchParams } from '@/components/ladle'
-import { NO_ERROR, ViewStory, stateControl } from '@/views/story-harness'
+import { SeedSearchParams } from '@/storybook'
+import { LOADING, NO_ERROR, VIEW_META, ViewStory } from '@/views/story-harness'
 import { CalendarView } from '@/views/CalendarView/CalendarView'
 import { useLocale } from '@/hooks/use-locale'
 import { DEFAULT_FILTERS, filtersKey, filtersToParams } from '@/lib/shape'
 
-export default { title: 'Views' } satisfies StoryDefault
+const meta = { component: CalendarView, ...VIEW_META, tags: ['!manifest'] } satisfies Meta
+
+export default meta
+
+type Story = StoryObj<ViewArgs>
 
 // The zone the physical classes are authored in — they carry their own IANA zone. The online
 // one is authored in UTC. Its `firstDate_tz` is null, which the expansion reads as UTC.
@@ -100,58 +104,47 @@ const mockCalendarEvents = (): CalendarSourceEvent[] => [
 ]
 
 // The calendar of a place, as a place page's Calendar button opens it. Filters a visitor adds
-// in the story are answered by the Ladle backend rather than these classes.
+// in the story are answered by the mock backend rather than these classes.
 const activeFilters = { ...DEFAULT_FILTERS, region: 'gb' }
 const activeParams = filtersToParams(activeFilters)
-const seededFilters = [activeFilters]
 
-// "Grid failure" stays on the EXAMPLE axis, not the State control: the two throw at different
-// depths, which is the case's whole point. This one trips the boundary BELOW the header (#89),
-// so the month nav, the view picker, the filter button, the close control and the pills stay
-// usable; the State control throws at the view level and replaces all of that.
-const EXAMPLES = ['Calendar', 'Grid failure'] as const
+// A class whose title throws when read, so the grid fails while it draws. Deliberately unlike the
+// seeded feed: what is being previewed is the BOUNDARY, and a feed event that cannot be read is
+// the cheapest honest way to trip it.
+const withUnreadableTitle = (events: CalendarSourceEvent[]): CalendarSourceEvent[] => {
+  const [first, ...rest] = events
+  const unreadable = { ...first }
 
-// Not an array — `eventsToCalendarEntries` iterates it, so this throws during the grid's
-// render rather than at fetch time. Deliberately unlike the seeded feed: what is being
-// previewed is the BOUNDARY, and the cheapest honest way to trip it is data the grid
-// cannot consume.
-const POISONED = { notAnArray: true }
+  Object.defineProperty(unreadable, 'title', {
+    get() {
+      throw new Error('The feed event cannot be read.')
+    },
+  })
 
-/**
- * CalendarView — a place's calendar, as a Month or a Week; Back, and inline the toolbar's List,
- * lead back to the list. Events are the mocked filtered
- * feed, expanded into per-occurrence entries and labelled by city. This project's own header
- * drives the views and navigation, with the active-filter pills below it. It is themed to this
- * project's tokens, and follows light and dark mode.
- *
- * The State control carries no not-found flavour. An unknown `?region=` slug means "no
- * restriction", never a throw, so this view's routes cannot 404.
- */
-export const Default: Story<{ example: (typeof EXAMPLES)[number]; state: StoryFallbackArg }> = ({
-  example,
+  return [unreadable, ...rest]
+}
+
+function CalendarCase({
+  poisoned,
   state,
-}) => {
+  surface,
+}: ViewArgs & { poisoned: boolean; state: StoryFallbackArg }) {
   const { locale } = useLocale()
   const events = useMemo(() => mockCalendarEvents(), [])
 
   return (
     <ViewStory
-      example={example}
+      example={poisoned ? 'Grid failure' : 'Calendar'}
       path="/calendar"
-      seed={(client: QueryClient) => {
+      seed={(client: QueryClient) =>
         // The calendar reads one key for every date, so the place's key answers it.
-        for (const filters of seededFilters) {
-          client.setQueryData<CalendarSourceEvent[]>(
-            ['calendar', filtersKey(filters), locale],
-            // The error case seeds a shape the expansion cannot consume, so the throw happens
-            // where a contract failure would: inside CalendarBody's render,
-            // below the header. This casts the value because that is precisely the point. The
-            // types say this cannot happen, and the boundary exists for when it does.
-            example === 'Grid failure' ? (POISONED as unknown as CalendarSourceEvent[]) : events,
-          )
-        }
-      }}
+        client.setQueryData<CalendarSourceEvent[]>(
+          ['calendar', filtersKey(activeFilters), locale],
+          poisoned ? withUnreadableTitle(events) : events,
+        )
+      }
       state={state}
+      surface={surface}
     >
       <SeedSearchParams params={activeParams}>
         <CalendarView view="month" />
@@ -160,15 +153,17 @@ export const Default: Story<{ example: (typeof EXAMPLES)[number]; state: StoryFa
   )
 }
 
-Default.args = { example: 'Calendar', state: NO_ERROR }
-Default.argTypes = {
-  example: {
-    name: 'Example',
-    options: [...EXAMPLES],
-    control: { type: 'radio' },
-    defaultValue: 'Calendar',
-  },
-  state: stateControl(),
-}
+const calendarCase = (poisoned = false, state: StoryFallbackArg = NO_ERROR): Story => ({
+  render: ({ surface }) => <CalendarCase poisoned={poisoned} state={state} surface={surface} />,
+})
 
-Default.storyName = 'Calendar'
+export const Month = calendarCase()
+
+/**
+ * The grid throws while rendering. The boundary sits BELOW the header (#89), so the month nav, the
+ * view picker, the filter button, the close control and the pills stay usable.
+ */
+export const GridFailure = calendarCase(true)
+
+/** The drawer's own chrome while the feed is still being read. */
+export const Loading = calendarCase(false, LOADING)

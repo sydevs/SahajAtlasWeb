@@ -36,7 +36,7 @@ Four lanes, each named by its own config. Two are vitest:
 - the **browser** lane, `pnpm test:browser` (`playwright.config.ts`): this commit's build of the
   widget in Chromium, on the real host pages, every request answered from fixtures.
 - the **accessibility** gate, `pnpm test:a11y` (`scripts/check-a11y.mjs`, #432), over the built
-  component library, in CI's `gate` job after `pnpm ladle:build`.
+  component library, in CI's `gate` job after `pnpm storybook:build`.
 
 The last two drive the same Chromium, keyed on the pinned `playwright` devDependency, and one
 warmed cache serves both — § "The browser lane".
@@ -487,7 +487,7 @@ When the widget starts asking for something new, the lane fails naming the reque
 a SahajCloud read in `sahajcloud.ts` (and `sahajcloud.test.ts`), anything else in `fixtures.ts`. Never widen
 the catch-all to let it through.
 
-Ladle answers every story's SahajCloud reads from the same fixtures (`.ladle/backend.ts`), and
+Storybook answers every story's SahajCloud reads from the same fixtures (`.storybook/backend.ts`), and
 frames the same challenge page, so a fixture added for the lane also reaches the whole widget's
 story. That story reads a bigger atlas on top, which the lane never does.
 
@@ -623,9 +623,9 @@ Seven things about it are deliberate:
   the page had put focus — a calendar grid focused its day cell on the audit's own stamping, and
   `views--calendar` walked 0 of its 9 stops and passed. A walk that reaches none of a story's
   stops now fails as `keyboard-walk`; a roving-tabindex group still ends one short legitimately.
-- **It reads a BUILD, never `ladle serve`.** The dev server compiles a story when it is opened,
+- **It reads a BUILD, never `storybook dev`.** The dev server compiles a story when it is opened,
   so a story that failed to build would pass by never having been built. `--origin
-http://localhost:61000` points it at the dev server anyway, for the local fix loop only.
+http://localhost:6006` points it at the dev server anyway, for the local fix loop only.
 - **It is a step in CI's existing `gate` job, not a job of its own.** The ruleset requires that
   job's check by name, so a step blocks a merge on the day it lands; a new job would report a
   check nothing requires until somebody edits the ruleset in a browser.
@@ -673,7 +673,7 @@ This mirrors WeMeditateWeb. The unit lane runs in the `node` environment by defa
 
 - **Logic and contracts** — schemas, stores, config, and the fetchers' zod parsing.
 - **Presentational components** — assert the SSR output with `renderToStaticMarkup`. Hover,
-  portals, focus, and map interaction belong in Ladle or the browser lane, not here.
+  portals, focus, and map interaction belong in Storybook or the browser lane, not here.
 
 ### The jsdom exception (issue #89)
 
@@ -809,7 +809,7 @@ An install that then stops at `ERR_PNPM_UNSUPPORTED_ENGINE` is `engine-strict` r
 - **Import explicitly** from `vitest` (`import { describe, it, expect, vi }`), and use `it` in
   the unit lane (smoke specs keep `test` / `test.skipIf`). `globals: true` is set, but explicit
   imports keep the files honest under the type-checker.
-- **Fixtures**: reuse the schema-typed Ladle mocks (`src/mocks/`) and inline small factory
+- **Fixtures**: reuse the schema-typed Storybook mocks (`src/mocks/`) and inline small factory
   objects in the spec. Do not add a `tests/fixtures/` dump — keep fixtures next to the assertions
   that use them. The browser lane's SahajCloud responses are the one wire-shape set, in
   `src/mocks/sahajcloud.ts`, derived from those mocks.

@@ -1,28 +1,29 @@
-import type { Story, StoryDefault } from '@ladle/react'
-import type { FixIntent, ListingDraft, ListingReport, ListingStep } from '@/lib/event-submission'
-import type { EventSubmissionFormProps } from './EventSubmissionForm'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { FixIntent, ListingDraft, ListingReport } from '@/lib/event-submission'
+import type { EventSubmissionFormProps } from '@/components/organisms/EventSubmissionForm/EventSubmissionForm'
 
 import { useState } from 'react'
+import { DateTime } from 'luxon'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-// Not in the organisms barrel — it is reached only through the lazy submit view.
-import { StorySection, StoryWrapper } from '../../ladle'
-
-import { EventSubmissionForm } from './EventSubmissionForm'
-
-import { EMPTY_REPORT, emptyDraft, eventToDraft, previewEvent } from '@/lib/event-submission'
+// Not in the organisms barrel: it is reached only through the lazy submit view.
+import { EventSubmissionForm } from '@/components/organisms/EventSubmissionForm/EventSubmissionForm'
 import { EMPTY_SENDER } from '@/config/store'
+import { EMPTY_REPORT, emptyDraft, eventToDraft, previewEvent } from '@/lib/event-submission'
 import { mockEvent } from '@/mocks/events'
-
-export default { title: 'Organisms' } satisfies StoryDefault
+import { refuseSubmissions } from '@/mocks/refusal'
 
 const context = {
   path: '/add',
   pageUrl: 'https://host.example/classes',
   locale: 'en',
-  userAgent: 'Ladle',
+  userAgent: 'Storybook',
 }
 
 const empty = emptyDraft('Europe/London', ['en'])
+
+// The next Thursday, so the draft's first date is ahead on any day.
+const nextThursday = DateTime.local().plus({ weeks: 1 }).set({ weekday: 4 }).toISODate()
 
 const filled: ListingDraft = {
   ...empty,
@@ -39,7 +40,7 @@ const filled: ListingDraft = {
   },
   venueName: 'Balham Library',
   room: 'Upstairs hall',
-  firstDate: '2026-12-03',
+  firstDate: nextThursday,
   startTime: '19:00',
   endTime: '20:30',
   repeats: 'weekly',
@@ -51,51 +52,38 @@ const filled: ListingDraft = {
   description: 'A guided meditation for beginners. Bring a shawl.',
 }
 
-/** A self-contained panel: the story owns the draft its view would hold in the store. */
-function Panel({
-  initial,
-  step: initialStep,
-  correcting = false,
-  width = 390,
-  ...rest
-}: Partial<EventSubmissionFormProps> & {
-  initial: ListingDraft
-  step: ListingStep
-  /** A correction to the published mock class, opened as `initial`. */
-  correcting?: boolean
-  /** A phone's width by default: the panel's own width on one, where the weekday pills meet
-   *  the 44px tap floor. */
-  width?: number
-}) {
-  const [draft, setDraft] = useState(initial)
-  const [step, setStep] = useState(initialStep)
-  // The store's own rule, so a story walks the steps the way the view does.
-  const [reviewed, setReviewed] = useState(initialStep === 'review')
-  const [sent, setSent] = useState(rest.sent ?? false)
-  const [sender, setSender] = useState(EMPTY_SENDER)
-  const [report, setReport] = useState<ListingReport>(rest.report ?? EMPTY_REPORT)
-  const [intent, setIntent] = useState<FixIntent | null>(rest.intent ?? null)
-  const [distinct, setDistinct] = useState<number[]>([])
+const published = eventToDraft(mockEvent)
+const correction = { event: mockEvent, baseDraft: published }
+
+const noop = () => {}
+
+/**
+ * A self-contained panel: it owns the draft, step and answers its view would hold in the store, so
+ * Continue, the step bar and Edit walk the flow the way the view does. A phone's width,
+ * where the weekday pills meet the 44px tap floor.
+ */
+function Panel(props: EventSubmissionFormProps) {
+  const [draft, setDraft] = useState(props.draft)
+  const [step, setStep] = useState(props.step)
+  // The store's own rule, so the panel walks the steps the way the view does.
+  const [reviewed, setReviewed] = useState(props.step === 'review')
+  const [sent, setSent] = useState(props.sent)
+  const [sender, setSender] = useState(props.sender)
+  const [report, setReport] = useState<ListingReport>(props.report ?? EMPTY_REPORT)
+  const [intent, setIntent] = useState<FixIntent | null>(props.intent ?? null)
+  const [distinct, setDistinct] = useState<number[]>(props.distinct ?? [])
   const listing = previewEvent(draft, {
     path: '/add',
-    title: draft.title || (correcting ? mockEvent.title : ''),
-    base: correcting ? { event: mockEvent, draft: initial } : undefined,
+    title: draft.title || (props.correction ? props.correction.event.title : ''),
+    base: props.correction
+      ? { event: props.correction.event, draft: props.correction.baseDraft }
+      : undefined,
   })
-  const go = (next: ListingStep) => {
-    setStep(next)
-    if (next === 'review') setReviewed(true)
-  }
 
   return (
-    <div
-      className="flex max-h-[640px] shrink-0 flex-col rounded-lg border border-divider bg-background"
-      style={{ width }}
-    >
+    <div className="flex max-h-[640px] w-[390px] shrink-0 flex-col rounded-lg border border-divider bg-background">
       <EventSubmissionForm
-        context={context}
-        correction={correcting ? { event: mockEvent, baseDraft: initial } : undefined}
-        languageOptions={['en', 'fr', 'de', 'hi']}
-        {...rest}
+        {...props}
         distinct={distinct}
         draft={draft}
         intent={intent}
@@ -107,7 +95,8 @@ function Panel({
         step={step}
         onAnswer={(next, at) => {
           setIntent(next)
-          go(at)
+          setStep(at)
+          if (at === 'review') setReviewed(true)
         }}
         onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
         onClose={() => setSent(false)}
@@ -115,113 +104,164 @@ function Panel({
         onReport={(patch) => setReport((current) => ({ ...current, ...patch }))}
         onSender={(patch) => setSender((current) => ({ ...current, ...patch }))}
         onSent={() => setSent(true)}
-        onStep={go}
+        onStep={(next) => {
+          setStep(next)
+          if (next === 'review') setReviewed(true)
+        }}
       />
     </div>
   )
 }
 
-const published = eventToDraft(mockEvent)
+const meta = {
+  component: EventSubmissionForm,
+  args: {
+    context,
+    draft: empty,
+    step: 'where',
+    sent: false,
+    sender: EMPTY_SENDER,
+    languageOptions: ['en', 'fr', 'de', 'hi'],
+    listing: previewEvent(empty, { path: '/add', title: '' }),
+    onChange: noop,
+    onStep: noop,
+    onSender: noop,
+    onSent: noop,
+    onClose: noop,
+  },
+  // The panel holds these in its own state, as the view does, so a control could not change them.
+  argTypes: {
+    draft: { control: false },
+    sender: { control: false },
+    report: { control: false },
+    intent: { control: false },
+    distinct: { control: false },
+    listing: { control: false },
+    reviewed: { control: false },
+  },
+  // Keyed on what seeds the panel's own state, so a changed setting starts it over.
+  render: (args) => <Panel key={`${args.step}-${args.sent}`} {...args} />,
+} satisfies Meta<typeof EventSubmissionForm>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
 
 /**
- * The add-a-class and correction flow (#147): Place, Time, Details and Check, with the step bar.
- * A correction asks "What needs fixing?" first. Each panel here is live: Continue, the step bar
- * and Edit walk it the way the view does.
+ * The add-a-class flow: Place, Time, Details and Check, with the step bar. A correction asks "What
+ * needs fixing?" first. Each panel is live: Continue, the step bar and Edit walk it.
  */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection
-      description="Each step of a new listing, before anything is entered."
-      title="Empty"
-    >
-      <div className="flex flex-wrap gap-4">
-        {(['where', 'when', 'details'] as const).map((step) => (
-          <Panel key={step} initial={empty} step={step} />
-        ))}
-      </div>
-    </StorySection>
+export const Default: Story = {}
 
-    <StorySection
-      description="The same steps filled in, and Check: every line with Edit, the empty website with Add."
-      title="Filled"
-    >
-      <div className="flex flex-wrap gap-4">
-        {(['where', 'when', 'details', 'review'] as const).map((step) => (
-          <Panel key={step} initial={filled} step={step} />
-        ))}
-      </div>
-    </StorySection>
+/** Check, filled in: every line with Edit, the empty website with Add. */
+export const Filled: Story = {
+  args: { draft: filled, step: 'review' },
+}
 
-    <StorySection
-      description="A time in the room blocks Continue and says where the time goes. Press Continue to see it."
-      title="Room holds the time"
-    >
-      <Panel initial={{ ...filled, room: 'Upstairs 7.30pm' }} step="where" />
-    </StorySection>
+/** A time in the room blocks Continue and says where the time goes. */
+export const RoomHoldsTheTime: Story = {
+  args: { draft: { ...filled, room: 'Upstairs 7.30pm' }, step: 'where' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
 
-    <StorySection
-      description="An online class: a join link and the city it is hosted from, which places it in a region."
-      title="Online"
-    >
-      <Panel
-        initial={{ ...filled, eventType: 'online', address: null, onlineUrl: '' }}
-        step="where"
-      />
-    </StorySection>
+    await userEvent.click(await canvas.findByRole('button', { name: 'Continue' }))
+    await expect(await canvas.findByText('Put the time in the Time step.')).toBeVisible()
+  },
+}
 
-    <StorySection
-      description="A correction opens on its six answers. Each opens only its own step; Check lists only what changed, as Was and Now with Undo."
-      title="Correction"
-    >
-      <div className="flex flex-wrap gap-4">
-        <Panel correcting initial={published} step="fix" />
-        <Panel correcting initial={published} step="review" />
-        <Panel
-          correcting
-          initial={published}
-          intent="stopped"
-          report={{ ...EMPTY_REPORT, stopped: true }}
-          step="note"
-        />
-      </div>
-    </StorySection>
+/** An online class: a join link and the city it is hosted from, which places it in a region. */
+export const Online: Story = {
+  args: {
+    draft: { ...filled, eventType: 'online', address: null, onlineUrl: '' },
+    step: 'where',
+  },
+}
 
-    <StorySection
-      description="A class at about the same place already meets at the same time. Naming it is a suggestion, not a stop: Send stays available, and “It’s a different class” takes the notice away."
-      title="May already be listed"
-    >
-      <Panel
-        duplicates={[{ id: 404, title: mockEvent.title, path: '/gb/london/404', event: mockEvent }]}
-        initial={filled}
-        step="review"
-      />
-    </StorySection>
+/** A correction opens on its six answers, each opening only its own step. */
+export const Correction: Story = {
+  args: { draft: published, correction, step: 'fix' },
+}
 
-    <StorySection
-      description="Each refusal the intake can return renders its own sentence."
-      title="Refused"
-    >
-      <div className="flex flex-wrap gap-4">
-        {(['invalid_email', 'urls_not_allowed', 'unknown'] as const).map((code) => (
-          <Panel key={code} initial={filled} initialRefusal={code} step="review" />
-        ))}
-      </div>
-    </StorySection>
+/** A correction's Check lists only what changed, as Was and Now with Undo. */
+export const CorrectionCheck: Story = {
+  args: {
+    draft: { ...published, venueName: 'Cambridge Guildhall', startTime: '19:30', endTime: '21:00' },
+    correction,
+    step: 'review',
+  },
+}
 
-    <StorySection description="The receipt: our admins check it before it appears." title="Sent">
-      <Panel sent initial={filled} step="review" />
-    </StorySection>
+/** A correction that reports what no field holds, here that the class has stopped. */
+export const CorrectionNote: Story = {
+  args: {
+    draft: published,
+    correction,
+    intent: 'stopped',
+    report: { ...EMPTY_REPORT, stopped: true },
+    step: 'note',
+  },
+}
 
-    <StorySection
-      description="A 390px and a 375px phone. The desktop panel is 352px, where a mouse needs no 44px tap floor."
-      title="Widths"
-    >
-      <div className="flex flex-wrap gap-4">
-        <Panel initial={filled} step="when" width={390} />
-        <Panel initial={filled} step="when" width={375} />
-      </div>
-    </StorySection>
-  </StoryWrapper>
-)
+/**
+ * A class at about the same place already meets at the same time. Naming it is a suggestion, not
+ * a stop: Send stays available, and "It's a different class" takes the notice away.
+ */
+export const MayAlreadyBeListed: Story = {
+  args: {
+    draft: filled,
+    step: 'review',
+    duplicates: [{ id: 404, title: mockEvent.title, path: '/gb/london/404', event: mockEvent }],
+  },
+}
 
-Default.storyName = 'Event Submission Form'
+// Check, filled in: the visitor adds their address and presses Send once the security check is done.
+const send = async (canvasElement: HTMLElement) => {
+  const canvas = within(canvasElement)
+
+  await userEvent.type(await canvas.findByLabelText('Your email (not shown)'), 'ada@example.org')
+
+  const button = await canvas.findByRole('button', { name: 'Send for review' })
+
+  await waitFor(() => expect(button).toBeEnabled())
+  await userEvent.click(button)
+
+  return canvas
+}
+
+/** The intake refused the sender's address. */
+export const RefusedEmail: Story = {
+  args: { draft: filled, step: 'review' },
+  beforeEach: refuseSubmissions('invalid_email', 'senderEmail'),
+  play: async ({ canvasElement }) => {
+    const canvas = await send(canvasElement)
+
+    await expect(await canvas.findByText('Enter a valid email address.')).toBeVisible()
+  },
+}
+
+/** The intake refused a link in the text. */
+export const RefusedLinks: Story = {
+  args: { draft: filled, step: 'review' },
+  beforeEach: refuseSubmissions('urls_not_allowed'),
+  play: async ({ canvasElement }) => {
+    const canvas = await send(canvasElement)
+
+    await expect(await canvas.findByText(/Links are not allowed/)).toBeVisible()
+  },
+}
+
+/** Any other refusal, which gets the generic sentence. */
+export const RefusedUnknown: Story = {
+  args: { draft: filled, step: 'review' },
+  beforeEach: refuseSubmissions('something_new'),
+  play: async ({ canvasElement }) => {
+    const canvas = await send(canvasElement)
+
+    await expect(await canvas.findByText(/wasn't sent/)).toBeVisible()
+  },
+}
+
+/** The receipt: our admins check the submission before it appears. */
+export const Sent: Story = {
+  args: { draft: filled, step: 'review', sent: true },
+}

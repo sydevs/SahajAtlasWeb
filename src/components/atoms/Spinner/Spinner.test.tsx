@@ -35,13 +35,6 @@ describe('Spinner screen-reader text', () => {
     expect(html).not.toContain('aria-live')
   })
 
-  it('drops the sr-only copy when a visible label already carries it', () => {
-    const html = renderToStaticMarkup(<Spinner label="Loading…" />)
-
-    expect(html).not.toContain('sr-only')
-    expect(html).toContain('Loading…')
-  })
-
   it('keeps the live region for the non-decorative case', () => {
     const html = renderToStaticMarkup(<Spinner />)
 

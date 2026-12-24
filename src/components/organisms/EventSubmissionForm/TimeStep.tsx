@@ -214,7 +214,6 @@ export function TimeStep({
       {isDate(draft.firstDate) && (
         <div className="flex flex-col gap-3">
           <Checkbox
-            appearance="checkbox"
             checked={draft.endsOn}
             onCheckedChange={(checked) => onChange({ endsOn: checked === true })}
           >

@@ -7,7 +7,7 @@
  * `scripts/assert-css-scoped.mjs` fails the build if one ever escapes.
  *
  * It survived #236's shadow boundary for two reasons, and that file owns the argument:
- * the boundary-less shell and Ladle put this sheet on `<html class="sy-atlas">`, and
+ * the boundary-less shell puts this sheet on `<html class="sy-atlas">`, and
  * inside the embed's shadow root the collapse onto `.sy-atlas` is the only thing that
  * defines the theme tokens and the palette at all. Neither half is about a host page
  * any more.
@@ -69,9 +69,8 @@
  */
 @source '../../index.html';
 @source '../../src';
-@source '../../.ladle';
 
-/* v3's `darkMode: 'class'`. Keeps `src/hooks/use-theme.ts` and Ladle's theme addon
+/* v3's `darkMode: 'class'`. Keeps `src/hooks/use-theme.ts` and Storybook's theme toolbar
    working unchanged: `dark:bg-primary` compiles to
    `.dark\:bg-primary:where(.dark, .dark *)`. */
 @custom-variant dark (&:where(.dark, .dark *));

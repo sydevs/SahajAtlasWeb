@@ -25,7 +25,7 @@ const VIEWPORT_CALLERS: Record<string, string> = {
   'config/responsive.ts':
     'defines the hooks, and is the fallback inside `useIsWide` for the case where there is nothing to measure',
   'components/atoms/Drawer/Drawer.stories.tsx':
-    'a Ladle story is the whole page, so the viewport genuinely is its container',
+    'a Storybook story is the whole page, so the viewport genuinely is its container',
 }
 
 /**

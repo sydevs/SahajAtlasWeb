@@ -1,16 +1,28 @@
 import type { ReactNode } from 'react'
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { FilterLayout } from '@/loader/config'
+import type { ViewArgs } from '@/views/story-harness'
+
+import { useContext } from 'react'
 
 import App from '@/App'
 import embed from '@/config/embed'
 import { RoutingContext } from '@/config/routing'
 import { useBrandPalette } from '@/config/theme/brand-palette'
 import { hrefFor } from '@/lib/shape/routing'
-import { HOST_BACKGROUNDS, type HostBackground } from '@/views/story-controls'
+import {
+  HOST_BACKGROUNDS,
+  type HostBackground,
+  HostBackgroundContext,
+} from '@/views/story-controls'
+import { VIEW_META } from '@/views/story-harness'
 import { SAHAJCLOUD_API_KEY } from '@/mocks/sahajcloud'
 
-export default { title: 'Interactive' } satisfies StoryDefault
+const meta = { component: App, ...VIEW_META, tags: ['!manifest'] } satisfies Meta
+
+export default meta
+
+type Story = StoryObj<ViewArgs>
 
 /** The address of the page `HostPage` stands in for. */
 const HOST_PAGE = 'https://host.example/meditate'
@@ -44,20 +56,10 @@ function HostPage({ background, children }: { background: HostBackground; childr
   )
 }
 
-/**
- * The whole widget, interactive, as an embed renders it: browse a country down to a city, open a
- * class and register for it, search, filter, open the calendar, expand the map and close it.
- * Every SahajCloud read is answered from fixtures (`.ladle/backend.ts`): the browser lane's, over
- * a bigger atlas of real places, so every list is long enough to scroll and nothing reaches
- * production.
- */
-export const Default: Story<{
-  map: boolean
-  background: HostBackground
-  filters: FilterLayout
-}> = ({ map, background, filters }) => {
+function FullWidget({ filters, surface }: ViewArgs & { filters: FilterLayout }) {
+  const background = useContext(HostBackgroundContext)
   // Map-less without a token, as the view stories are: a canvas with no tiles previews nothing.
-  const hasMap = map && Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
+  const effective = import.meta.env.VITE_MAPBOX_ACCESSTOKEN ? surface : 'no-map'
   // App's own `BrandTheme` shadows the decorator's palette, so the preset goes in as SahajCloud's
   // live preview sends one: every role, `null` where unset, so the fixture client's teal never
   // shows through.
@@ -68,45 +70,33 @@ export const Default: Story<{
 
   return (
     <HostPage background={background}>
-      {/* Ladle's router keeps the route in memory, where a class has no address to share, so the
-          share links and the poster QR code would never show. This hands out the links an embed
-          on HOST_PAGE would, through the real query-mode builder. */}
+      {/* Storybook's router keeps the route in memory, where a class has no address to share, so
+          the share links and the poster QR code would never show. This hands out the links an
+          embed on HOST_PAGE would, through the real query-mode builder. */}
       <RoutingContext.Provider value={hrefOnHostPage}>
         <App
-          key={`${hasMap}-${filters}`}
-          inline
+          key={`${effective}-${filters}`}
           apiKey={SAHAJCLOUD_API_KEY}
           brand={brand}
-          hasMap={hasMap}
+          surface={effective}
         />
       </RoutingContext.Provider>
     </HostPage>
   )
 }
 
-Default.storyName = 'Full Widget'
-Default.args = { map: true, background: 'Warm grey', filters: 'buttons' }
-Default.argTypes = {
-  filters: {
-    name: 'Filters',
-    options: ['buttons', 'panel'],
-    control: { type: 'radio' },
-    defaultValue: 'buttons',
-    description: 'panel is a filters=panel embed: every question open on the map, from 960px wide',
-  },
+/**
+ * The whole widget, interactive, as an embed renders it: browse a country down to a city, open a
+ * class and register for it, search, filter, open the calendar, expand the map and close it.
+ * Every SahajCloud read is answered from fixtures (`.storybook/backend.ts`): the browser lane's,
+ * over a bigger atlas of real places, so every list is long enough to scroll and nothing reaches
+ * production.
+ */
+export const Default: Story = {
+  render: ({ surface }) => <FullWidget filters="buttons" surface={surface} />,
+}
 
-  map: {
-    name: 'Map',
-    control: { type: 'boolean' },
-    defaultValue: true,
-    description: 'Off is a map=false embed',
-  },
-  background: {
-    name: 'Host background',
-    options: Object.keys(HOST_BACKGROUNDS),
-    control: { type: 'radio' },
-    defaultValue: 'Warm grey',
-    description:
-      "The host page's own background. The widget shows it through where its text reads on it, and takes its own background and padding where it would not",
-  },
+/** A `filters=panel` embed: every question open on the map, from 960px wide. */
+export const FiltersPanel: Story = {
+  render: ({ surface }) => <FullWidget filters="panel" surface={surface} />,
 }

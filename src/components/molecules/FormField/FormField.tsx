@@ -47,8 +47,20 @@ export type FieldControlProps = {
  * named by its legend, and must pass `name`: it keys the legend, help and error ids.
  */
 type FieldTarget =
-  | { as?: undefined; htmlFor?: string; name?: string }
-  | { as: 'fieldset'; name: string; htmlFor?: never }
+  | {
+      as?: undefined
+      /** The id of the single control, which the label points at. */
+      htmlFor?: string
+      /** Keys the help and error ids of a control that labels itself, so has no `htmlFor`. */
+      name?: string
+    }
+  | {
+      /** Makes the field a group of choices, named by its legend. */
+      as: 'fieldset'
+      /** Keys the legend, help and error ids of the group, which has no single id. */
+      name: string
+      htmlFor?: never
+    }
 
 /**
  * Every form field is needed unless it says otherwise: a needed field carries no marker and its
@@ -56,36 +68,37 @@ type FieldTarget =
  * validation must agree — a field without `optional` that may be sent empty, or one with it that
  * refuses empty, tells the viewer something false. A filter's question is `filter`: never either.
  */
-type FieldNeed = { optional?: boolean; filter?: never } | { filter: true; optional?: never }
+type FieldNeed =
+  | {
+      /** Marks a field that may be left empty. */
+      optional?: boolean
+      filter?: never
+    }
+  | {
+      /** Marks a filter's question, which is neither needed nor optional. */
+      filter: true
+      optional?: never
+    }
 
 export type FormFieldProps = FieldTarget &
   FieldNeed & {
+    /** The question the field asks. */
     label: ReactNode
-    /** Supporting copy under the control. The error replaces it while one is showing. */
+    /** Supporting copy under the control, which an error replaces while it shows. */
     help?: ReactNode
-    /**
-     * A caution that never blocks — a detail that looks misplaced, a date that looks unlikely. It
-     * takes the help's place, in the warning colour, and an error takes its place in turn.
-     */
+    /** A caution that never blocks, in the warning colour. It takes the help's place. */
     warning?: ReactNode
+    /** What is wrong with the answer. */
     error?: ReactNode
     /**
-     * Whether the error announces itself when it appears (`role="alert"`). On by default, because
-     * the failure this exists to prevent is silence. Turn it OFF for a form that validates as the
-     * viewer types: a live region speaks on mutation, so under `mode: 'onChange'` the first
-     * character of an email address interrupts the reader to report a half-typed field.
+     * Whether the error announces itself when it appears (`role="alert"`).
+     * ⚠ Turn it off for a form that validates as the viewer types, or a reader is interrupted
+     * to report a half-typed field.
      */
     announceError?: boolean
-    /**
-     * A small "Clear" link at the end of the label row, which resets just this field. Absent by
-     * default. While `active` is false it is hidden but keeps its place, so it cannot move the row.
-     */
+    /** A small link at the end of the label row that resets just this field. */
     clear?: { label: string; active: boolean; onClear: () => void }
-    /**
-     * The control, or a function that receives its wiring ({@link FieldControlProps}) — the id,
-     * `aria-labelledby`, `aria-describedby`, `aria-required` and `isInvalid` — so no caller
-     * assembles them by hand.
-     */
+    /** The control, or a function that receives its wiring ({@link FieldControlProps}). */
     children: ReactNode | ((control: FieldControlProps) => ReactNode)
   }
 
@@ -93,6 +106,7 @@ export type FormFieldProps = FieldTarget &
  * Label, control, and help or error: the shared shell for every form, a molecule rather than a copy
  * per form so the optional marker, the help-or-error precedence and above all the
  * `aria-describedby` id convention are defined once. `as="fieldset"` names a group by its legend.
+ * A `clear` link stays in its place, hidden, while its field is empty, so it never moves the row.
  *
  * ```tsx
  * <FormField error={error} help={help} htmlFor="email" label="Email">

@@ -179,64 +179,41 @@ const refusedField = (
 }
 
 export type RegistrationFormProps = {
+  /** The class registered for, under which a half-filled form is kept and restored. */
   eventId: number
+  /** The dates a visitor may start from, soonest first. */
   upcomingDates: Date[]
+  /** The class's custom questions, drawn below name and email. */
   questions: RegistrationQuestionName[]
+  /** Whether to add the join-link notice an online class needs. */
   isOnline: boolean
+  /** Named on the confirmation screen and in the calendar entry. */
   eventTitle: string
-  /**
-   * The event's link, for the confirmation screen's invite-a-friend block. **Optional**, and the
-   * block drops without it (issue #115): an event with no canonical page, on a host page the widget
-   * routes off-URL on, has no URL identifying it, and the host page's own address would send the
-   * friend to somebody's article. `ShareContent` keeps its `url` REQUIRED for the same reason.
-   */
+  /** The class's link for the invite-a-friend block, which drops without it (issue #115). */
   eventUrl?: string
-  /**
-   * Export primitives for the confirmation screen's add-to-calendar block (issue #105). Optional,
-   * and deliberately NOT an `Event`: the form stays config-driven, so RegistrationView builds this
-   * from the full event doc, which is also the only place that HAS the exclusion and untilDate
-   * fields the trimmed feed omits. Absent, the block does not render.
-   */
+  /** What the add-to-calendar block exports (issue #105); without it the block is left out. */
   calendar?: Omit<IcsEventInput, 'from'>
-  /** This is the zone the starting-date options render in — the event's
-   *  own zone for physical events, the viewer's zone for online events
-   *  (issue #52 time contract). */
+  /** The zone the starting-date options render in (issue #52). */
   timeZone?: string
-  /** This is the event's recurrence (DAILY, WEEKLY, or MONTHLY), so the
-   *  starting-date labels read in the class's own cadence ("Next week" and
-   *  "Next month," for example). */
+  /** The class's cadence, which the date labels read in. */
   recurrenceType?: RecurrenceType | null
-  /**
-   * Whether this event's region, an ancestor of it, or the atlas fallback offers a mailing list.
-   * The opt-in box renders only when this is `true` — never where no list would receive the
-   * subscription.
-   */
+  /** Whether to offer the mailing-list opt-in box. */
   hasMailingList?: boolean
-  /** Called once the registration is accepted, so the view can retitle its header. */
+  /** Called once the registration is accepted. */
   onSubmitted?: () => void
-  /**
-   * Where the Register bar renders: the drawer footer the view keeps beside its body, so the
-   * button stays on screen while the fields scroll. `null` while that footer has not mounted
-   * yet, which renders no bar. Absent, the bar ends the form itself.
-   */
+  /** The drawer footer that holds Register; `null` until it mounts, and absent it ends the form. */
   registerSlot?: HTMLElement | null
-  /** Start in the post-submit confirmation state — for previewing that screen in a
-   *  story without a real submission. Defaults to false (the live form). */
+  /** Opens on the confirmation screen without a submission, for unit specs. */
   initialSubmitted?: boolean
-  /**
-   * Story-only: render this refusal as if SahajCloud had just returned it. The story
-   * builds the error, because the playground has no solved challenge to submit through
-   * and no SDK boundary to reject at — unlike `RegistrationForm.submit.test.tsx`.
-   */
+  /** Shows this refusal as if SahajCloud had just returned it, for unit specs. */
   initialRefusal?: RegistrationRefusedError
 }
 
 /**
- * This is the event registration form: generic and config-driven, with no
- * Event coupling. It owns the form state, the createRegistration mutation,
- * and the confirmation, error, and online-notice states. It renders as plain
- * content in the RegistrationView drawer body — the drawer supplies the
- * chrome, and the footer the Register bar renders into.
+ * The registration form for a class the app registers people for itself: date, name and email,
+ * the privacy note, then the thank-you and share screen once accepted. It owns the form state and
+ * the mutation, and renders as plain content in the registration drawer's body. Where a class is
+ * registered for elsewhere, the class page links out instead (`EventRegisterBar`).
  *
  * The drawer unmounts its content on close, so this remounts fresh on each
  * reopen. It needs no manual reset-on-close.
@@ -773,7 +750,6 @@ function RegistrationFields({
           name="subscribe"
           render={({ field }) => (
             <Checkbox
-              appearance="checkbox"
               checked={field.value === true}
               className="text-sm"
               id={field.name}

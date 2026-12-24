@@ -1,60 +1,57 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
+import { Spinner } from '@/components/atoms/Spinner'
 import {
-  StoryWrapper,
-  StorySection,
-  StoryGrid,
-  StoryGridHeader,
-  StoryGridHeaderRow,
-  StoryGridHeaderCell,
-  StoryGridBody,
-  StoryGridRow,
-  StoryGridCell,
-} from '../../ladle'
+  MATRIX_SHEET,
+  VariantGrid,
+  VariantGridBody,
+  VariantGridCell,
+  VariantGridHeader,
+  VariantGridHeaderCell,
+  VariantGridHeaderRow,
+  VariantGridRow,
+} from '@/storybook'
 
-import { Spinner } from './Spinner'
+const meta = {
+  component: Spinner,
+  args: { color: 'secondary', size: 'md', srLabel: 'Loading' },
+} satisfies Meta<typeof Spinner>
 
-export default {
-  title: 'Atoms',
-} satisfies StoryDefault
+export default meta
 
-const colors = ['primary', 'secondary', 'contrast', 'neutral'] as const
-const sizes = ['sm', 'md', 'lg'] as const
+type Story = StoryObj<typeof meta>
 
-/** Spinner — a pure-CSS loading indicator on the brand/neutral tokens. */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection description="Colour (token) × size." title="Colour × size">
-      <StoryGrid>
-        <StoryGridHeader>
-          <StoryGridHeaderRow>
-            <StoryGridHeaderCell />
-            {sizes.map((size) => (
-              <StoryGridHeaderCell key={size}>{size}</StoryGridHeaderCell>
-            ))}
-          </StoryGridHeaderRow>
-        </StoryGridHeader>
-        <StoryGridBody>
-          {colors.map((color) => (
-            <StoryGridRow key={color}>
-              <StoryGridCell isLabel>{color}</StoryGridCell>
-              {sizes.map((size) => (
-                <StoryGridCell key={size}>
-                  <Spinner color={color} size={size} />
-                </StoryGridCell>
-              ))}
-            </StoryGridRow>
+/** A view waiting on its data: the spinner alone, with its "Loading" name for screen readers. */
+export const Default: Story = {}
+
+const colors = ['primary', 'secondary', 'current'] as const
+const sizes = ['sm', 'md'] as const
+
+export const Matrix: Story = {
+  tags: ['!manifest'],
+  parameters: MATRIX_SHEET,
+  render: () => (
+    <VariantGrid>
+      <VariantGridHeader>
+        <VariantGridHeaderRow>
+          <VariantGridHeaderCell />
+          {sizes.map((column) => (
+            <VariantGridHeaderCell key={column}>{column}</VariantGridHeaderCell>
           ))}
-        </StoryGridBody>
-      </StoryGrid>
-    </StorySection>
-
-    <StorySection title="With label">
-      <Spinner color="secondary" label="Loading…" />
-    </StorySection>
-
-    <div />
-  </StoryWrapper>
-)
-
-Default.storyName = 'Spinner'
+        </VariantGridHeaderRow>
+      </VariantGridHeader>
+      <VariantGridBody>
+        {colors.map((color) => (
+          <VariantGridRow key={color}>
+            <VariantGridCell isLabel>{color}</VariantGridCell>
+            {sizes.map((column) => (
+              <VariantGridCell key={column}>
+                <Spinner color={color} size={column} />
+              </VariantGridCell>
+            ))}
+          </VariantGridRow>
+        ))}
+      </VariantGridBody>
+    </VariantGrid>
+  ),
+}

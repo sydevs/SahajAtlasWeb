@@ -22,7 +22,7 @@ export function SeedSearchParams({ params, children }: SeedSearchParamsProps) {
   const seeded = useRef<URLSearchParams | null>(null)
 
   useEffect(() => {
-    // This compares by identity. So switching the Ladle control to another
+    // This compares by identity. So switching a story to another
     // case, a fresh params object, re-seeds. The story's own writes do not.
     if (seeded.current === params) return
     seeded.current = params

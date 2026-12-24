@@ -1,40 +1,35 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { LocateFixed } from 'lucide-react'
 
-import { StoryWrapper, StorySection } from '../../ladle'
-import { Button } from '../Button'
+import { HoverLabel } from '@/components/atoms/HoverLabel'
 
-import { HoverLabel } from './HoverLabel'
+const meta = {
+  component: HoverLabel,
+  args: {
+    text: 'Find my location',
+    icon: LocateFixed,
+    iconSize: 20,
+    color: 'neutral',
+    variant: 'floating',
+    size: 'md',
+  },
+  argTypes: { icon: { control: false } },
+  decorators: [
+    (Story) => (
+      <div className="py-6">
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof HoverLabel>
 
-export default { title: 'Atoms' } satisfies StoryDefault
+export default meta
+
+type Story = StoryObj<typeof meta>
 
 /**
- * HoverLabel — a control's name drawn out of its end as one pill, on mouse hover and on keyboard
- * focus, never on touch. It is the shape of Mapbox's credits button when opened, so the map's
- * controls and the credits beside them read as one family. Hover the button, or Tab to it.
+ * The map's floating controls. Hover the button, or Tab to it: the label opens leftward from the
+ * right-hand column, and rightward from the left edge, where it has no room on the left.
  */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection
-      description="The label is the control's accessible name, shown. It grows leftward, for the map's right-hand column, and rightward when the left edge leaves it no room — the first button, at the left edge, opens that way."
-      title="Floating control"
-    >
-      <div className="flex justify-between py-6">
-        <HoverLabel text="Find my location">
-          <Button isIconOnly aria-label="Find my location" radius="full" variant="floating">
-            <LocateFixed size={20} />
-          </Button>
-        </HoverLabel>
-        <HoverLabel text="Find my location">
-          <Button isIconOnly aria-label="Find my location" radius="full" variant="floating">
-            <LocateFixed size={20} />
-          </Button>
-        </HoverLabel>
-      </div>
-    </StorySection>
-
-    <div />
-  </StoryWrapper>
-)
-Default.storyName = 'Hover Label'
+export const Default: Story = {}

@@ -12,21 +12,17 @@ import { EventSummary } from '@/components/molecules/EventSummary'
 import { EventSlim } from '@/types'
 
 export interface EventListItemProps {
+  /** The class to list, as the trimmed read the results feed carries. */
   event: EventSlim
   /**
-   * The searched place, for the distance line. This is passed in, instead
-   * of read from `?q` here. Subscribing every card to the URL re-renders
-   * the whole list on every URL change, which defeats the memo below (see
-   * `EventsList`).
+   * The searched place, named in the distance line. Passed in, not read from `?q`: subscribing
+   * every card to the URL re-renders the whole list on every URL change, which defeats the memo
+   * below (see `EventsList`).
    */
   searchedPlace?: string
-  /**
-   * Whether the distance means anything (default `true`). With no searched place, results are
-   * still measured from somewhere — the middle of the map — and a "5,652 km away" read as "from
-   * you".
-   */
+  /** Whether to draw the distance line, which means nothing when no place was searched. */
   showDistance?: boolean
-  /** The region whose page lists the card: its place line leaves out it and those above it. */
+  /** The region whose page lists the card, left out of its place line along with those above. */
   listedUnder?: number
 }
 
@@ -35,12 +31,7 @@ export interface EventListItemProps {
 // compares in km, regardless of the unit the locale renders it in.
 const MIN_DISTANCE_KM = 5
 
-/**
- * The list card: the shared EventSummary — the title with its Online tag, recurrence and time, the
- * place with its distance faded below (or the online hosted-from line), then the chips. The facts
- * carry the distance, not a chip. It is a ListRow, so it ends in the same chevron as a place row
- * and a class looks as tappable as a place; its Link stays hookable for pin highlight (#44).
- */
+// Its Link stays hookable for pin highlight (#44).
 function EventListItemImpl({
   event,
   searchedPlace,
@@ -129,11 +120,12 @@ function EventListItemImpl({
 }
 
 /**
- * **Memoized** — the only `memo` in the repo, so it needs a reason. The search results list GROWS
- * as it pages, re-rendering with an ever-longer `rows` array, and each card runs a dozen-odd
- * hooks. `event` references stay stable across a reveal, since sorting and slicing reuse the same
- * objects, so every already-read row bails out and only the new page does work. Without it, paging
- * to the reveal ceiling (`MAX_REVEAL` in `lib/shape/reveal.ts`, 400 rows) would re-render the rows
- * above on every press.
+ * The list card for one class, inside a `List`: the shared EventSummary — the title with its Online
+ * tag, recurrence and time, the place with its distance faded below (or the online hosted-from
+ * line), then the chips. It ends in the same chevron as a place row. For a place, use `ListItem`.
+ *
+ * **Memoized** — the only `memo` in the repo. The results list GROWS as it pages and each card
+ * runs a dozen-odd hooks. `event` references stay stable across a reveal, so only the new page does
+ * work (`MAX_REVEAL` in `lib/shape/reveal.ts`).
  */
 export const EventListItem = memo(EventListItemImpl)

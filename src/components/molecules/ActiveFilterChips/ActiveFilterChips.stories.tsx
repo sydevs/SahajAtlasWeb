@@ -1,17 +1,10 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { StoryWrapper, StorySection, SeedSearchParams } from '../../ladle'
-
-import { ActiveFilterChips } from './ActiveFilterChips'
-
+import { ActiveFilterChips } from '@/components/molecules/ActiveFilterChips'
 import { filtersToParams } from '@/lib/shape'
+import { SeedSearchParams } from '@/storybook'
 
-export default {
-  title: 'Molecules',
-} satisfies StoryDefault
-
-// A mix of active filters, seeded into the URL query, the filters' source of
-// truth. The chips read it through useEventFilters.
+// The filters live in the URL query, which the chips read through `useEventFilters`.
 const seededParams = filtersToParams({
   format: 'online',
   cadence: 'WEEKLY',
@@ -22,20 +15,24 @@ const seededParams = filtersToParams({
   region: null,
 })
 
-/** ActiveFilterChips — the applied filters as removable chips (one per filter type). */
-export const Default: Story = () => (
-  <SeedSearchParams params={seededParams}>
-    <StoryWrapper>
-      <StorySection
-        description="The applied filters as removable chips — the day-of-week and language selections each collapse into one chip. Only the user's own filters appear: the results list's automatic distance cut is signposted by its own control at the foot of the list, not by a chip."
-        title="Active filter chips"
-      >
-        <ActiveFilterChips />
-      </StorySection>
+const meta = {
+  component: ActiveFilterChips,
+  decorators: [
+    (Story) => (
+      <SeedSearchParams params={seededParams}>
+        <Story />
+      </SeedSearchParams>
+    ),
+  ],
+} satisfies Meta<typeof ActiveFilterChips>
 
-      <div />
-    </StoryWrapper>
-  </SeedSearchParams>
-)
+export default meta
 
-Default.storyName = 'Active Filter Chips'
+type Story = StoryObj<typeof meta>
+
+/**
+ * The applied filters at the top of the search results, as the app shows them. The day-of-week and
+ * language selections each collapse into one chip, and the results list's automatic distance cut
+ * has no chip: its own control sits at the foot of the list.
+ */
+export const Default: Story = {}

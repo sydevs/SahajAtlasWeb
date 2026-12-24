@@ -1,97 +1,34 @@
-import type { Story, StoryDefault } from '@ladle/react'
-import type { SearchArea } from '@/types'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useState } from 'react'
 import { MapProvider } from 'react-map-gl/mapbox'
 
-import { NeedsToken, StorySection, StoryWrapper } from '../../ladle'
-
-import { Mapbox } from './Map'
-import { MapSearch } from './MapSearch'
-
 import { FilterMenus } from '@/components/organisms/FilterMenus'
-import { Alert } from '@/components/atoms/Alert'
+import { Mapbox } from '@/components/organisms/Mapbox'
+import { NeedsToken } from '@/storybook'
 
-export default { title: 'Organisms' } satisfies StoryDefault
-
-// Both surfaces are thin skins over Mapbox services: they need VITE_MAPBOX_ACCESSTOKEN, and the
-// map also needs live GeoJSON. So coverage is intentionally light — the real thing when a token
-// is present, otherwise a "needs token" notice.
+// A thin skin over Mapbox GL: it needs VITE_MAPBOX_ACCESSTOKEN, and the live GeoJSON the app
+// fetches. Without a token the example says so.
 const hasToken = Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
 
-// Toscana's stored box, which reaches past the region to villages near Bologna.
-const TOSCANA: SearchArea = { name: 'Toscana', bounds: [9.686, 42.237, 12.372, 44.473] }
-
-// One mount for both sections: the field is only itself once it can be typed in, and a place is
-// the one thing that differs between them.
-const Search = ({ within }: { within?: SearchArea }) => {
-  const [text, setText] = useState('')
-
-  return <MapSearch value={text} within={within} onChange={setText} onSelect={() => {}} />
-}
-
-/**
- * Mapbox is the app's map surfaces: the full interactive map (clustered
- * event points, selection, camera), and the geocoder search box that
- * recenters it. Both are powered by Mapbox GL and `@mapbox/search-js-react`,
- * so they need a token and live data. This story stays light.
- */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <Alert
-      color="secondary"
-      description="These surfaces wrap Mapbox GL and the Mapbox geocoder — the tiles, map styles, and search results all come from Mapbox, not the Atlas design system."
-      title="Sourced from Mapbox"
-      variant="flat"
-    />
-
-    <StorySection
-      description="The Mapbox geocoder search box used to recenter the map."
-      title="Search"
-    >
-      {hasToken ? (
+const meta = {
+  component: Mapbox,
+  args: { addClass: true },
+  // Both slots take elements: the render fills `controls` itself.
+  argTypes: { controls: { control: false }, action: { control: false } },
+  render: (args) =>
+    hasToken ? (
+      <div className="h-[70vh] w-full">
         <MapProvider>
-          <div className="max-w-md">
-            <Search />
-          </div>
+          <Mapbox controls={<FilterMenus variant="floating" />} {...args} />
         </MapProvider>
-      ) : (
-        <NeedsToken what="geocoder" />
-      )}
-    </StorySection>
+      </div>
+    ) : (
+      <NeedsToken what="live map" />
+    ),
+} satisfies Meta<typeof Mapbox>
 
-    <StorySection
-      description="On a place's page: a few rows from the place, then the world's under a band naming it. Try Venezia, Milano and Firenze."
-      title="Search in a place"
-    >
-      {hasToken ? (
-        <MapProvider>
-          <div className="max-w-md pb-[360px]">
-            <Search within={TOSCANA} />
-          </div>
-        </MapProvider>
-      ) : (
-        <NeedsToken what="geocoder" />
-      )}
-    </StorySection>
+export default meta
 
-    <StorySection
-      description="The full interactive map — clustered event points, selection, camera."
-      title="Map"
-    >
-      {hasToken ? (
-        <div className="h-[70vh] w-full">
-          <MapProvider>
-            <Mapbox controls={<FilterMenus variant="floating" />} />
-          </MapProvider>
-        </div>
-      ) : (
-        <NeedsToken what="live map" />
-      )}
-    </StorySection>
+type Story = StoryObj<typeof meta>
 
-    <div />
-  </StoryWrapper>
-)
-
-Default.storyName = 'Mapbox'
+export const Default: Story = {}

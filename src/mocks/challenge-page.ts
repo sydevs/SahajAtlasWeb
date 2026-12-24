@@ -1,13 +1,13 @@
 /**
  * The Turnstile challenge page SahajCloud serves, as a stand-in for the browser lane
- * (`tests/browser/fixtures.ts`) and Ladle (`.ladle/vite.config.ts`). It hands its parent a token
+ * (`tests/browser/fixtures.ts`) and Storybook (`.storybook/vite.config.ts`). It hands its parent a token
  * at once, and a fresh one on every `reset` — what a passed, invisible challenge does.
  *
  * ⚠ The channel and the message types are `src/hooks/use-turnstile.ts`'s contract with
  * SahajCloud, restated: change them there and here together, or every registration waits on a
  * token that never arrives, and the interface's own probe fails the widget.
  *
- * Imports nothing, so Ladle's Vite config can load it.
+ * Imports nothing, so Storybook's Vite config can load it.
  */
 export const CHALLENGE_PAGE = `<!doctype html><meta charset="utf-8"><script>
 const params = new URLSearchParams(location.search)

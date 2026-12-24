@@ -13,9 +13,9 @@ import { readableOn } from '@/config/theme/palette'
 import { useTheme } from '@/hooks/use-theme'
 
 export type MapMarkerProps = MarkerSpec & {
-  /** Larger and slightly see-through, as the map draws the marker whose list row is hovered. */
+  /** Draws it as the map does the marker whose list row is hovered. */
   hovered?: boolean
-  /** The classes a cluster's bubble counts. The map writes this as its layer's own text. */
+  /** The classes a cluster's bubble counts. */
   count?: number
 }
 
@@ -24,7 +24,9 @@ export type MapMarkerProps = MarkerSpec & {
  * the theme's edge. ⚠ The atlas map does not render this — its layers take registered images, which
  * is what lets Mapbox cluster them — so change how a marker looks in `markerImage`, never here.
  *
- * Decorative: whatever holds it carries the name.
+ * Decorative: whatever holds it carries the name. Use it to show a marker outside the map, as in a
+ * legend or a design page. A `pin` has its tip on the point it marks, a `bubble` is centred on it;
+ * `contrast` marks a selected or hovered marker, `primary` is the tenant's own colour.
  */
 export function MapMarker({
   shape,

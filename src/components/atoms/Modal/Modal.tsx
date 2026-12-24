@@ -7,10 +7,10 @@ import { TOUCH_ONLY_QUERY, mediaMatches } from '@/config/responsive'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { overlayContainer } from '@/lib/overlay'
 
-// A centred, ephemeral dialog on @radix-ui/react-dialog (issue #79): Radix owns the focus trap,
-// Esc and scroll lock, and this atom owns the Tailwind skin, which reuses the Drawer atom's tokens
-// so the two surfaces read as one system. It portals through `overlayContainer()`, as the Menu and
-// Select atoms do, so an embedded modal inherits the brand variables and the light/dark class.
+// On @radix-ui/react-dialog (issue #79): Radix owns the focus trap, Esc and scroll lock, and this
+// atom owns the Tailwind skin, which reuses the Drawer atom's tokens. It portals through
+// `overlayContainer()`, as the Menu and Select atoms do, so an embedded modal inherits the brand
+// variables and the light/dark class.
 const overlay = 'fixed inset-0 z-50 bg-black/50'
 // ⚠ Both axes measure the box this modal is CLIPPED to, never the viewport: inside a frame (#161,
 // #169) `contain: layout` makes that frame the containing block, so `--sy-frame-h` is `100dvh`
@@ -21,6 +21,7 @@ const content =
 const header = 'flex shrink-0 items-start gap-2 px-4 pb-2 pt-4'
 
 export type ModalProps = {
+  /** Controlled open state. The dialog has no trigger of its own. */
   open: boolean
   onOpenChange: (open: boolean) => void
   children: ReactNode
@@ -35,7 +36,12 @@ const OpenerContext = createContext<ReturnType<typeof useOpenerRestore<HTMLDivEl
   null,
 )
 
-/** The modal root. Compose `ModalContent` (+ Body/Footer) inside. */
+/**
+ * A centred dialog that asks for an answer or holds a short form, such as the report-an-issue
+ * form. Compose `ModalContent` with a `ModalBody` and `ModalFooter` inside it. It is not part of
+ * the URL-driven drawer stack and never touches the URL or history, so for anything that is a
+ * place use `Drawer`, and for a small panel anchored to a control use `Popover`.
+ */
 export function Modal({ open, onOpenChange, children }: ModalProps) {
   // The root is the only part of this atom that knows whether the dialog is open, and the
   // recorder has to run while it is closed — `use-opener-restore.ts` owns why.
@@ -51,11 +57,11 @@ export function Modal({ open, onOpenChange, children }: ModalProps) {
 }
 
 export type ModalContentProps = {
-  /** The visible heading. It is also the dialog's accessible name (one Radix Title). */
+  /** The heading, which is also the dialog's accessible name. */
   title: ReactNode
-  /** Optional supporting line under the title (the Radix Description). */
+  /** A supporting line under the title. */
   description?: ReactNode
-  /** Accessible label for the × control. Atoms take their copy as props, not from i18n. */
+  /** The × control's accessible label. */
   closeLabel: string
   /**
    * ⚠ **Radix restores focus to a `Dialog.Trigger`, and this atom renders none** — it is controlled

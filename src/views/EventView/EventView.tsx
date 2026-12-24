@@ -41,12 +41,24 @@ const loadEventDetails = () =>
     import('@/components/organisms/EventDetails').then((m) => ({ default: m.EventDetails })),
   )
 
-// A single event, at route `<event-path>`. The header — Back and the title — is the mobile
-// sheet's peek payload, and stays pinned above the scrolling body. The chips and facts lead the
-// body. On the mobile map sheet, Register lives in a sticky bar pinned to the viewport edge,
-// via the live `--sy-sheet-top` mirror, so scrolling the description can never hide the KPI
-// (issue #52, WS4). Elsewhere it renders inline in the panel order.
-export function EventView({ id, basePath }: { id: number; basePath: string }) {
+/**
+ * One class, at route `<event-path>`: its title, chips and facts, the ways to act on it, Register,
+ * its pictures and its description.
+ *
+ * The header — Back and the title — is the mobile sheet's peek payload, and stays pinned above the
+ * scrolling body. On the mobile map sheet, Register lives in a sticky bar pinned to the viewport
+ * edge, via the live `--sy-sheet-top` mirror, so scrolling the description can never hide it
+ * (#52). Elsewhere it renders inline in the panel order.
+ */
+export function EventView({
+  id,
+  basePath,
+}: {
+  /** The event's id, read from the route's event segment. */
+  id: number
+  /** The event's own route, so the views that open from it nest under it and Back returns here. */
+  basePath: string
+}) {
   const { standalone, hasMap } = useWidgetMode()
   // `t` off `useLocale` rather than a second `useTranslation` — the hook already holds
   // one for the default (`common`) namespace and returns it to avoid the duplicate.

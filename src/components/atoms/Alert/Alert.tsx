@@ -4,9 +4,8 @@ import { Info, X } from 'lucide-react'
 import { tv, type VariantProps } from '@/styles/tv'
 import { Button } from '@/components/atoms/Button'
 
-// A status banner. It replaces NextUI's Alert and uses the Radix-semantic tokens.
-// `flat` applies a soft tint. `bordered` adds an outline. `color` selects the ramp.
-// `danger` always keeps the fixed status red, never the brand tint.
+// It replaces NextUI's Alert and uses the Radix-semantic tokens. `danger` always keeps the
+// fixed status red, never the brand tint.
 const alert = tv({
   slots: {
     base: 'flex gap-3 rounded-lg p-3',
@@ -22,10 +21,15 @@ const alert = tv({
   },
   variants: {
     color: { primary: '', secondary: '', contrast: '', neutral: '', danger: '' },
+    /** `flat` is a soft tint; `bordered` adds an outline to it. */
     variant: { flat: '', bordered: 'border' },
-    // Top-align a two-line alert. Centre a single line of text vertically.
+    /**
+     * Where the icon and dismiss button sit against the text. Left unset, one line of text
+     * centres them and a taller alert top-aligns them. Set it to pin the icon to the first
+     * line of a single wrapping field (`start`).
+     */
     align: { start: { base: 'items-start' }, center: { base: 'items-center' } },
-    // `sm` is a slimmer banner (tighter padding + gap) for compact inline prompts.
+    /** `sm` is a slimmer banner, with tighter padding and gap, for compact inline prompts. */
     size: { md: '', sm: { base: 'gap-2 p-2' } },
     /**
      * Where the content sits, which also picks the layout: `left` is the banner row,
@@ -58,7 +62,6 @@ const alert = tv({
     { color: 'neutral', variant: 'bordered', class: { base: 'border-gray-6 text-gray-12' } },
     { color: 'danger', variant: 'bordered', class: { base: 'border-danger-6 text-danger-11' } },
   ],
-  defaultVariants: { color: 'neutral', variant: 'flat', size: 'md', textAlign: 'left' },
 })
 
 // A round info/alert glyph. It renders only when the caller gives no custom icon.
@@ -68,30 +71,51 @@ const DefaultIcon = () => <Info className="h-5 w-5" />
 
 /** See `ChipCloseProps`. The dismiss button and its label travel together. */
 type AlertCloseProps =
-  { onClose: () => void; closeLabel: string } | { onClose?: never; closeLabel?: never }
+  | {
+      onClose: () => void
+      /** The dismiss button's screen-reader name. Required with `onClose`. */
+      closeLabel: string
+    }
+  | { onClose?: never; closeLabel?: never }
 
-export type AlertProps = VariantProps<typeof alert> & {
+type AlertVariants = VariantProps<typeof alert>
+
+export type AlertProps = AlertVariants & {
+  /** The palette role that tints it. */
+  color?: AlertVariants['color']
+  /** Whether it is a soft tint or adds an outline. */
+  variant?: AlertVariants['variant']
+  /** Where the icon and dismiss button sit against the text. Shows only once the text wraps. */
+  align?: AlertVariants['align']
+  /** Its padding and gap. */
+  size?: AlertVariants['size']
+  /** Lays the content out as a row, or as a centred stack. */
+  textAlign?: AlertVariants['textAlign']
+  /** The bold first line. */
   title?: ReactNode
+  /** The message itself. */
   description?: ReactNode
-  /** Custom leading icon, or `false` to render none. */
+  /** Replaces the leading icon, or `false` draws none. */
   icon?: ReactNode | false
-  /**
-   * Live-region role. `'status'` is polite and is the default. `'alert'` is assertive.
-   * Most alerts are passive, such as empty-result notices and suggestions. An assertive
-   * announcement interrupts a screen reader mid-sentence. So `'alert'` is opt-in, for
-   * genuine errors only.
-   */
+  /** How a screen reader announces it. An assertive one interrupts, so keep it for errors. */
   role?: 'alert' | 'status'
   children?: ReactNode
   className?: string
 } & AlertCloseProps
 
+/**
+ * A status banner: a tinted or outlined box with an icon, a message and an optional dismiss
+ * button. Use it for notices that sit in the flow of a page or a form, such as an empty
+ * result, a suggestion or an error. For a floating control over the map use `Button`, and for
+ * a short label use `Chip`. `align` matters only once the text wraps: unset, one line centres
+ * the icon and a taller alert top-aligns it, so pass `start` for a long single message.
+ */
 export function Alert({
-  color,
-  variant,
-  size,
+  color = 'neutral',
+  variant = 'flat',
+  size = 'md',
   align,
-  textAlign,
+  textAlign = 'left',
   title,
   description,
   icon,

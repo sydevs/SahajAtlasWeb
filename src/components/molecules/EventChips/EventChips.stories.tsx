@@ -1,80 +1,46 @@
-import type { Story, StoryDefault } from '@ladle/react'
-import type { Event } from '@/types'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { DisplayableEvent } from '@/hooks/use-event-display'
 
-import { StoryWrapper, StorySection } from '../../ladle'
-
-import { EventChips } from './EventChips'
-
-import {
-  mockEvent,
-  mockEventFull,
-  mockEventFullToday,
-  mockEventSlimOnline,
-  mockEventToday,
-} from '@/mocks/events'
+import { EventChips, type EventChipsProps } from '@/components/molecules/EventChips'
 import { useEventDisplay } from '@/hooks/use-event-display'
+import { mockEvent, mockEventSlimOnline, mockEventToday } from '@/mocks/events'
 
-export default { title: 'Molecules' } satisfies StoryDefault
+// A caller resolves the strings once and hands them down, as EventListItem does. So `strings`
+// has no setting of its own: each story picks the event they come from.
+function Chips({ event, ...props }: Omit<EventChipsProps, 'strings'> & { event: ChipsEvent }) {
+  return <EventChips {...props} strings={useEventDisplay(event)} />
+}
 
-// These samples exercise each chip and the compact trimming, assuming an `en` UI. The last is the
-// precedence case: a class that is both full and on today shows no Today chip.
-const SAMPLES: { name: string; event: Event & { languages: string[] } }[] = [
-  { name: 'Weekly class · English', event: mockEvent },
-  { name: 'Daily online · French', event: mockEventSlimOnline as unknown as Event },
-  { name: 'Multi-language', event: { ...mockEvent, languages: ['en', 'fr', 'de'] } },
-  { name: 'Today', event: mockEventToday },
-  { name: 'Full', event: mockEventFull },
-  { name: 'Full + today → no Today chip', event: mockEventFullToday },
-]
+type ChipsEvent = DisplayableEvent & { languages: string[] }
 
-// A caller resolves the strings once and hands them down, as EventListItem does.
-const Sample = ({
-  event,
-  surface,
-}: {
-  event: (typeof SAMPLES)[number]['event']
-  surface: 'page' | 'card'
-}) => <EventChips languages={event.languages} strings={useEventDisplay(event)} surface={surface} />
+const meta = {
+  component: EventChips,
+  args: { languages: mockEvent.languages, surface: 'page' },
+  argTypes: { strings: { control: false } },
+  render: (args) => <Chips {...args} event={mockEvent} />,
+} satisfies Meta<typeof EventChips>
 
-// Each sample sits on its own line: the name, then the chip row beneath
-// it. So a surface's output for a given event reads as a single unit.
-const Samples = ({ surface }: { surface: 'page' | 'card' }) => (
-  <div className="flex flex-col gap-4">
-    {SAMPLES.map(({ name, event }) => (
-      <div key={name} className="flex flex-col gap-1">
-        <span className="text-xs text-gray-11">{name}</span>
-        <Sample event={event} surface={surface} />
-      </div>
-    ))}
-  </div>
-)
+export default meta
+
+type Story = StoryObj<Omit<EventChipsProps, 'strings'>>
+
+// The same look for another event: the strings are resolved from it.
+const forEvent = (event: ChipsEvent, args: Story['args'] = {}): Story => ({
+  args: { languages: event.languages, ...args },
+  render: (props) => <Chips {...props} event={event} />,
+})
+
+/** A class's page: the type is named and every language folds into one chip. */
+export const Default: Story = {}
 
 /**
- * EventChips — the shared triage chips (type, language(s), Today).
- * The class page names the type and every language. The list card trims to what
- * is not already on the card: it drops the plain weekly-class type, and the
- * language chip where the class's one language is the viewer's own; a class in
- * several names them all. It is the only surface that carries "Today". A full
- * class carries no Today chip.
+ * A row in a list of classes: the plain weekly-class type is dropped, and the language chip shows
+ * only where the class is not held in the viewer's language alone.
  */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection
-      description="The class page names the type and folds every language into one chip."
-      title="Page"
-    >
-      <Samples surface="page" />
-    </StorySection>
+export const Card: Story = { args: { surface: 'card', languages: ['fr'] } }
 
-    <StorySection
-      description="The list card drops the plain weekly-class type, and the language chip only where English is the class's one language (viewer language = en)."
-      title="Card"
-    >
-      <Samples surface="card" />
-    </StorySection>
+/** A daily online class in French. */
+export const Online: Story = forEvent(mockEventSlimOnline)
 
-    <div />
-  </StoryWrapper>
-)
-
-Default.storyName = 'Event Chips'
+/** A class meeting today carries a Today chip on its card. */
+export const Today: Story = forEvent(mockEventToday, { surface: 'card' })

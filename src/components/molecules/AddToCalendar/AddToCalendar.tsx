@@ -16,8 +16,7 @@ import {
 import { useSaveFile } from '@/hooks/use-save-file'
 
 export type AddToCalendarProps = {
-  /** Everything the export needs. The caller builds it from the FULL event doc.
-   *  The trimmed feed carries no exclusions or untilDate (see `lib/ics.ts`). */
+  /** Everything the export needs. ⚠ Build it from the full event: the trimmed feed lacks exclusions (`lib/ics.ts`). */
   event: IcsEventInput
 }
 

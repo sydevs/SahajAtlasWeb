@@ -255,8 +255,15 @@ function CalendarHeader({
  * (`getCalendarEvents`) expanded into one per upcoming occurrence, each at its own wall clock.
  * This view is placeless, so it never frames the map. The Filter button opens FilterView as an
  * overlay over this still-mounted view (DrawerStack).
+ *
+ * A place page's Calendar button opens it; Back, and inline the toolbar's List, lead back.
  */
-export function CalendarView({ view }: { view: CalendarViewName }) {
+export function CalendarView({
+  view,
+}: {
+  /** The last segment of the route: `month` at `/calendar`, `week` at `/calendar/week`. */
+  view: CalendarViewName
+}) {
   const filters = useEventFilters()
   const [params] = useSearchParams()
   const week = calendarWindow(params, todayISO())

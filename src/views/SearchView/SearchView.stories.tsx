@@ -1,16 +1,17 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { QueryClient } from '@tanstack/react-query'
-import type { StoryFallbackArg } from '@/views/story-harness'
+import type { StoryFallbackArg, ViewArgs } from '@/views/story-harness'
 import type { EventSlim } from '@/types'
 
 import { useMemo } from 'react'
 
-import { SeedSearchParams } from '@/components/ladle'
+import { SeedSearchParams } from '@/storybook'
 import {
   EMPTY,
+  LOADING,
   NO_ERROR,
+  VIEW_META,
   ViewStory,
-  stateControl,
   mockEventSeries,
   mockEventVariants,
 } from '@/views/story-harness'
@@ -19,7 +20,11 @@ import { useLocale } from '@/hooks/use-locale'
 import { eventsQuery } from '@/config/api'
 import { FOREIGN_NEARBY_KM, NEARBY_KM, filtersFromParams, parseCenter } from '@/lib/shape'
 
-export default { title: 'Views' } satisfies StoryDefault
+const meta = { component: SearchView, ...VIEW_META, tags: ['!manifest'] } satisfies Meta
+
+export default meta
+
+type Story = StoryObj<ViewArgs>
 
 // With no `?center` in the URL, SearchView ranks from the view-state default (0, 0).
 const DEFAULT_CENTER: [number, number] = [0, 0]
@@ -58,17 +63,17 @@ const SEARCHED_BORDER = 'q=Folkestone&center=1.18,51.08&cc=GB'
 const SEARCHED_HIDING = 'q=Cambridge&center=0.13,52.2&cc=GB&days=3'
 const SEARCHED_NO_MATCH = 'q=Cambridge&center=0.14,52.19&cc=GB&days=1'
 
-const EXAMPLES: Record<string, Example> = {
-  Results: { search: '', events: mockEventVariants },
+const EXAMPLES = {
+  results: { search: '', events: mockEventVariants },
   // More matches than one page. The foot of the list carries "Show more". Because this is
   // the nearby segment, the list also presses that button for you as you reach it, so
   // scrolling pages on without a click. Nothing refetches. Every match is already here.
-  Paged: { search: SEARCHED, events: mockEventSeries(60) },
+  paged: { search: SEARCHED, events: mockEventSeries(60) },
   // A handful nearby and a long tail past NEARBY_KM. Auto-paging stops dead at the
   // boundary and the control becomes "Show distant events" — the list's only distance
   // affordance now that the "< N km" pill is gone, and the one reveal that always takes
   // a deliberate press. Press it and paging goes back to being explicit from there on.
-  'Distant events': {
+  distantEvents: {
     search: SEARCHED_SPARSE,
     events: [
       ...mockEventSeries(6, { step: 12 }),
@@ -79,7 +84,7 @@ const EXAMPLES: Record<string, Example> = {
   // FOREIGN_NEARBY_KM and NEARBY_KM — near enough to be nearby at home, too far to lead
   // the list from across a border — so only the British ones are in the nearby segment
   // and the rest wait behind "Show distant events".
-  'Across a border': {
+  acrossABorder: {
     search: SEARCHED_BORDER,
     events: [
       ...mockEventSeries(4, { from: FOREIGN_NEARBY_KM + 20, step: 15 }),
@@ -91,25 +96,21 @@ const EXAMPLES: Record<string, Example> = {
       }),
     ],
   },
-  // Not an "Empty" example — that lives on the State control, since any of these
-  // searches can come back with nothing. This one is a different empty: a search whose
-  // COUNTRY lists no programs at all, which needs `?cc=IS` and so is a property of the
-  // search rather than a state of it (issue #82).
-  'Country website': { search: ICELAND, events: [] },
+  // Not the plain Empty: a search whose COUNTRY lists no programs at all, which needs `?cc=IS`
+  // and so is a property of the search rather than a state of it (issue #82).
+  countryWebsite: { search: ICELAND, events: [] },
   // The filters hide a class in the area: one line after the list says how many, and clears them.
-  'Filters hide classes': { search: SEARCHED_HIDING, events: mockEventSeries(4, { step: 3 }) },
+  filtersHideClasses: { search: SEARCHED_HIDING, events: mockEventSeries(4, { step: 3 }) },
   // The filters emptied the list: the line, then the one removal that brings classes back and
   // Clear filters, as links.
-  'Nothing matches': { search: SEARCHED_NO_MATCH, events: [] },
-  Filtered: {
+  nothingMatches: { search: SEARCHED_NO_MATCH, events: [] },
+  filtered: {
     search: FILTERED,
     events: mockEventVariants.filter(
       (event) => event.eventType === 'offline' && (event.distance ?? 0) < NEARBY_KM,
     ),
   },
-}
-
-type ExampleKey = keyof typeof EXAMPLES
+} satisfies Record<string, Example>
 
 // The events key SearchView reads for a given query — through the same `eventsQuery`
 // factory the list itself uses, fed the `?center` and filters decoded from that query
@@ -121,48 +122,33 @@ const eventsKey = (search: string, locale: string) => {
   return eventsQuery(latitude, longitude, filtersFromParams(params), locale).queryKey
 }
 
-/**
- * SearchView — the distance-ranked results screen: the geocoder header over the event list, the Filters
- * and Sort toolbar in a band between them (a `DrawerToolbar`, outside the scroll container), since a
- * toolbar inside the paging body would scroll away exactly when a long list made it useful.
- *
- * "Paged" is the reveal control and the auto-paging that fires as you reach it; "Distant events" the
- * boundary where that stops and a deliberate press takes over; "Across a border" the same boundary at
- * half the distance; "Empty" the no-results state; "Country website" the offer replacing it where the
- * searched country lists no programs; "Filtered" the toolbar badge and chips; "Nothing matches" a list
- * the filters emptied. The State control has no not-found flavour, so `Offline` is the one to look at.
- */
-export const Default: Story<{ example: ExampleKey; state: StoryFallbackArg }> = ({
+function SearchCase({
   example,
   state,
-}) => {
+  surface,
+}: ViewArgs & { example: Example; state: StoryFallbackArg }) {
   const { locale } = useLocale()
-  // `Empty` is a state of whichever search is selected, not a search of its own — so it
-  // strips the results and leaves the query (and therefore the header, the pills and the
-  // distance boundary) exactly as that example had them.
-  const events = state === EMPTY ? [] : (EXAMPLES[example] ?? EXAMPLES.Results).events
-  // Stable, and memoized on the CASE rather than on its query string: two cases sharing a query
-  // would share one object and one seed, so switching between them would not re-seed, and whatever
-  // the first left in the URL would carry into the second.
-  const params = useMemo(
-    () => new URLSearchParams((EXAMPLES[example] ?? EXAMPLES.Results).search),
-    [example],
-  )
+  // `Empty` strips the results and leaves the query, so the header, the pills and the distance
+  // boundary stay exactly as the case had them.
+  const events = state === EMPTY ? [] : example.events
+  // Memoized on the case, not on its query string: two cases sharing a query would share one
+  // object and one seed, so whatever the first left in the URL would carry into the second.
+  const params = useMemo(() => new URLSearchParams(example.search), [example])
 
   return (
     <ViewStory
-      example={example}
+      example={example.search}
       path="/search"
       seed={(client: QueryClient) => {
-        // Seed this case's list under EVERY case's key. `SeedSearchParams` lands one
-        // render in, so switching the Example control re-creates the client while the
-        // *previous* case's URL is still live — seeding only this case's key would
-        // miss on that first render and fire a real request at the absent backend.
+        // Seed this case's list under EVERY case's key: `SeedSearchParams` lands one render in,
+        // so moving between stories re-creates the client while the previous case's URL is still
+        // live, and a miss on that first render would fire a real request at the absent backend.
         for (const query of new Set(['', ...Object.values(EXAMPLES).map((e) => e.search)])) {
           client.setQueryData<EventSlim[]>(eventsKey(query, locale), events)
         }
       }}
       state={state}
+      surface={surface}
     >
       <SeedSearchParams params={params}>
         <SearchView />
@@ -171,14 +157,47 @@ export const Default: Story<{ example: ExampleKey; state: StoryFallbackArg }> = 
   )
 }
 
-Default.storyName = 'Search'
-Default.args = { example: 'Results', state: NO_ERROR }
-Default.argTypes = {
-  example: {
-    name: 'Example',
-    options: Object.keys(EXAMPLES),
-    control: { type: 'radio' },
-    defaultValue: 'Results',
-  },
-  state: stateControl(EMPTY),
-}
+const searchCase = (example: Example, state: StoryFallbackArg = NO_ERROR): Story => ({
+  render: ({ surface }) => <SearchCase example={example} state={state} surface={surface} />,
+})
+
+export const Results = searchCase(EXAMPLES.results)
+
+/**
+ * More matches than one page. The foot of the list carries "Show more", and because this is the
+ * nearby segment the list presses it for you as you reach it, so scrolling pages on without a
+ * click. Nothing refetches: every match is already here.
+ */
+export const Paged = searchCase(EXAMPLES.paged)
+
+/**
+ * A handful nearby and a long tail past NEARBY_KM. Auto-paging stops dead at the boundary and the
+ * control becomes "Show distant events", the list's only distance affordance and the one reveal
+ * that always takes a deliberate press. After it, paging is explicit.
+ */
+export const DistantEvents = searchCase(EXAMPLES.distantEvents)
+
+/**
+ * Same distances, different countries. The French events sit between FOREIGN_NEARBY_KM and
+ * NEARBY_KM, near enough to be nearby at home and too far to lead the list from across a border,
+ * so only the British ones are nearby and the rest wait behind "Show distant events".
+ */
+export const AcrossABorder = searchCase(EXAMPLES.acrossABorder)
+
+/** The searched country lists no programs, so the empty state is the country-website offer. */
+export const CountryWebsite = searchCase(EXAMPLES.countryWebsite)
+
+/** The filters hide a class in the area: one line after the list says how many, and clears them. */
+export const FiltersHideClasses = searchCase(EXAMPLES.filtersHideClasses)
+
+/** The filters emptied the list: the line, then the one removal that brings classes back and Clear filters. */
+export const NothingMatches = searchCase(EXAMPLES.nothingMatches)
+
+/** The toolbar badge and the pills row. */
+export const Filtered = searchCase(EXAMPLES.filtered)
+
+/** No results, and nothing to widen: "No events found." */
+export const Empty = searchCase(EXAMPLES.results, EMPTY)
+
+/** The drawer's own chrome while the list is still being read. */
+export const Loading = searchCase(EXAMPLES.results, LOADING)

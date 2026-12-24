@@ -7,14 +7,8 @@ import { tv } from '@/styles/tv'
 import { overlayContainer } from '@/lib/overlay'
 import { usePopover } from '@/hooks/use-popover'
 
-/** Side of the trigger the panel opens on. */
-type PopoverSide = 'top' | 'bottom' | 'left' | 'right'
-
-/** Alignment of the panel along the chosen side. */
-type PopoverAlign = 'start' | 'center' | 'end'
-
-/** ARIA role applied to the panel (and wired into the trigger). */
-type PopoverRole = 'menu' | 'dialog' | 'listbox'
+/** Alignment of the panel along the bottom edge of the trigger. */
+type PopoverAlign = 'start' | 'end'
 
 /** What a render-function trigger spreads onto its own focusable element. */
 type PopoverTriggerProps = HTMLAttributes<HTMLElement> & {
@@ -22,89 +16,54 @@ type PopoverTriggerProps = HTMLAttributes<HTMLElement> & {
 }
 
 export interface PopoverProps {
-  /**
-   * The trigger that opens and closes the panel. A node is wrapped in a focusable
-   * `role="button"` element. A function renders the trigger itself, as a real `Button`, by
-   * spreading the props it is given onto it, so no control nests inside another.
-   */
+  /** The element that opens the panel. A function spreads the given props onto its own `Button`. */
   trigger: ReactNode | ((props: PopoverTriggerProps) => ReactNode)
-  /** The content to display in the panel */
   children: ReactNode
-  /**
-   * Side of the trigger the panel opens on. The panel automatically flips to the
-   * opposite side and shifts along the cross-axis to stay within the viewport.
-   * @default 'bottom'
-   */
-  side?: PopoverSide
-  /**
-   * Alignment of the panel along `side`.
-   * @default 'start'
-   */
+  /** Which end of the trigger the panel lines up with. */
   align?: PopoverAlign
-  /**
-   * ARIA role for the panel. Use `'menu'` for action lists, `'listbox'` for
-   * autocomplete results, and `'dialog'` for rich content panels.
-   * @default 'menu'
-   */
-  role?: PopoverRole
-  /**
-   * Accessible name for the panel. This is recommended for `role="dialog"`
-   * panels, so the popover is announced, for example "Audio settings".
-   */
+  /** The panel's accessible name, so the popover is announced. */
   'aria-label'?: string
-  /** Size variant controlling the panel's minimum width */
-  size?: 'sm' | 'md' | 'lg'
-  /** Additional CSS classes for the trigger wrapper */
-  className?: string
-  /** Make the panel width match the trigger width */
+  /** Stretches the trigger to its container and sizes the panel to it, for a field-like trigger. */
   fullWidth?: boolean
-  /**
-   * Cap the panel to the room below the trigger, down to the frame's inset, so a long panel
-   * scrolls inside itself and ends where a full-height side panel does.
-   */
+  /** Caps the panel to the room below the trigger, so a long panel scrolls inside itself. */
   fitHeight?: boolean
 }
 
 const popoverTrigger = tv({
   base: '',
   variants: { fullWidth: { true: 'w-full', false: 'inline-block' } },
-  defaultVariants: { fullWidth: false },
 })
 
-/** Map the friendly `side` and `align` props to a Floating UI placement. */
-function toPlacement(side: PopoverSide, align: PopoverAlign): Placement {
-  return align === 'center' ? side : (`${side}-${align}` as Placement)
+/** Map `align` to a Floating UI placement under the trigger. */
+function toPlacement(align: PopoverAlign): Placement {
+  return `bottom-${align}`
 }
 
 /**
- * A generic popover, with viewport-aware placement, keyboard accessibility and click-outside or
- * Escape dismissal. Floating UI positions it: it opens on `side`, **flips** where there is no
- * room, **shifts** to stay on screen, and portals out of any clipping ancestor.
+ * A panel of arbitrary content anchored to a trigger, such as the filters' checkboxes. It opens
+ * below the trigger, flips where there is no room, shifts to stay on screen, and portals out of
+ * any clipping ancestor. Click-outside or Escape dismisses it.
  *
- * This is a **popover shell**, not a menu: it frames arbitrary content and takes its ARIA role
- * from `role`. A menu takes the `Menu` atom, whose Radix parts bring roving focus and typeahead.
+ * This is a popover shell, not a menu. For a list of actions use `Menu`, whose Radix parts bring
+ * roving focus and typeahead; for a blocking dialog use `Modal`.
  *
  * @example
- * <Popover aria-label={t('filters.chrome.title')} role="dialog" trigger={<FilterButton />}>
+ * <Popover aria-label={t('filters.chrome.title')} trigger={<FilterButton />}>
  *   <FilterCheckboxes />
  * </Popover>
  */
 export function Popover({
   trigger,
   children,
-  side = 'bottom',
   align = 'start',
-  role: roleProp = 'menu',
   'aria-label': ariaLabel,
-  size: sizeVariant = 'md',
-  className = '',
   fullWidth = false,
   fitHeight = false,
 }: PopoverProps) {
   const { isOpen, refs, floatingStyles, context, getReferenceProps, getFloatingProps } = usePopover(
     {
-      placement: toPlacement(side, align),
-      role: roleProp,
+      placement: toPlacement(align),
+      role: 'dialog',
       matchTriggerWidth: fullWidth,
       fitHeight,
     },
@@ -120,7 +79,7 @@ export function Popover({
           // The wrapper is the focusable button, so callers may keep their inner
           // control out of the tab order.
           {...getReferenceProps({ role: 'button', tabIndex: 0 })}
-          className={popoverTrigger({ fullWidth, className })}
+          className={popoverTrigger({ fullWidth })}
         >
           {trigger}
         </div>
@@ -142,7 +101,7 @@ export function Popover({
               ref={refs.setFloating}
               style={floatingStyles}
               {...getFloatingProps({ 'aria-label': ariaLabel })}
-              className={popoverPanel({ width: fullWidth ? 'full' : sizeVariant, fitHeight })}
+              className={popoverPanel({ width: fullWidth ? 'full' : 'md', fitHeight })}
             >
               {children}
             </div>

@@ -1,33 +1,27 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { QueryClient } from '@tanstack/react-query'
+import type { ViewArgs } from '@/views/story-harness'
 
 import { useMemo } from 'react'
 import { DateTime } from 'luxon'
 
-import { SeedSearchParams } from '@/components/ladle'
-import { ViewHarness } from '@/views/story-harness'
+import { SeedSearchParams } from '@/storybook'
+import { VIEW_META, ViewHarness } from '@/views/story-harness'
 import { FilterView } from '@/views/FilterView/FilterView'
 import { geojsonQuery } from '@/config/api'
 import { activeLocale } from '@/config/api/client'
 import { mockEventSlim } from '@/mocks/events'
 import { mockGeojson } from '@/mocks/regions'
 
-export default { title: 'Views' } satisfies StoryDefault
+// No fallback stories, deliberately. Every read here is non-suspense (`useQuery` for the feed,
+// `useRegionMatcher` over the cached region tree), so this view cannot reach an error boundary,
+// and a failed feed just leaves the button without its count. A suspense read added to the view
+// needs a Loading story here and its failures (#89).
+const meta = { component: FilterView, ...VIEW_META, tags: ['!manifest'] } satisfies Meta
 
-// Each case is the URL the filters read: every tap writes it, so a case is its query string.
-const EXAMPLES = {
-  'Nothing picked': '',
-  'A pick': 'format=online',
-  'No match': 'days=1&time=evening',
-  'No single way out': 'days=2&time=evening',
-  'Night classes': '',
-  'Results narrowed to a place': 'region=gb',
-} as const
+export default meta
 
-type Example = keyof typeof EXAMPLES
-
-// Where a case's filters sit. The place leads the form only over the results it narrows: over a
-// place page it is the page's own.
-const PATHS: Partial<Record<Example, string>> = { 'Results narrowed to a place': '/search/filters' }
+type Story = StoryObj<ViewArgs>
 
 // The feed plus an online class at 2 AM, so the filters offer Night.
 const withNightClass = () => {
@@ -54,30 +48,23 @@ const withNightClass = () => {
   }
 }
 
-/**
- * FilterView — the filter form drawer, which applies every tap at once. With nothing picked its
- * button reads Close; with an answer, "Show N classes" beside Clear filters; when nothing matches it
- * says so and offers the one removal that brings the most classes back, or makes Clear filters the
- * way out. Over results narrowed to a place, the form leads with a Place question.
- *
- * **No error case, deliberately.** Every read here is non-suspense — `useQuery` for the feed,
- * `useRegionMatcher` over the cached region tree — so this view cannot reach an error boundary at
- * all, and a failed feed just leaves the button without its count. It is the one view with no story
- * in `Views › Error States`. Add a suspense read here and this story must gain a case (issue #89).
- */
-export const Default: Story<{ example: Example }> = ({ example }) => {
+function FilterCase({
+  search,
+  path,
+  night,
+  surface,
+}: ViewArgs & { search: string; path: string; night: boolean }) {
   // Stable per case, so `SeedSearchParams` seeds once rather than on every render.
-  const params = useMemo(() => new URLSearchParams(EXAMPLES[example]), [example])
+  const params = useMemo(() => new URLSearchParams(search), [search])
 
   return (
     <ViewHarness
-      path={PATHS[example] ?? '/filters'}
-      seed={(client) => {
-        if (example === 'Night classes') {
-          client.setQueryData(geojsonQuery(activeLocale()).queryKey, withNightClass())
-        }
+      path={path}
+      seed={(client: QueryClient) => {
+        if (night) client.setQueryData(geojsonQuery(activeLocale()).queryKey, withNightClass())
       }}
-      seedKey={`filter-${example}`}
+      seedKey={`filter-${search}-${path}-${night}`}
+      surface={surface}
     >
       <SeedSearchParams params={params}>
         <FilterView />
@@ -86,12 +73,25 @@ export const Default: Story<{ example: Example }> = ({ example }) => {
   )
 }
 
-Default.storyName = 'Filter'
-Default.argTypes = {
-  example: {
-    name: 'Example',
-    options: Object.keys(EXAMPLES),
-    control: { type: 'radio' },
-    defaultValue: 'Nothing picked',
-  },
-}
+// Each case is the URL the filters read: every tap writes it, so a case is its query string.
+const filterCase = (search: string, { path = '/filters', night = false } = {}): Story => ({
+  render: ({ surface }) => (
+    <FilterCase night={night} path={path} search={search} surface={surface} />
+  ),
+})
+
+export const NothingPicked = filterCase('')
+
+export const APick = filterCase('format=online')
+
+/** Nothing matches: it says so and offers the one removal that brings the most classes back. */
+export const NoMatch = filterCase('days=1&time=evening')
+
+/** Nothing matches and no single removal helps, so Clear filters is the way out. */
+export const NoSingleWayOut = filterCase('format=offline&days=1&time=evening')
+
+/** The feed holds an online class at 2 AM, so the filters offer Night. */
+export const NightClasses = filterCase('', { night: true })
+
+/** Over search results narrowed to a place, the form leads with a Place question. */
+export const ResultsNarrowedToAPlace = filterCase('region=gb', { path: '/search/filters' })

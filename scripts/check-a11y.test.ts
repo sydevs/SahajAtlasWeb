@@ -6,6 +6,9 @@ import {
   LOADING_SELECTOR,
   MIN_TAP_PX,
   PLACEHOLDER_STORIES,
+  RULE_EXCEPTIONS,
+  SKIPPED_STORIES,
+  isPlaceholderStory,
   PROBE_STEP_PX,
   TAP_EXCEPTIONS,
   formatFailures,
@@ -130,8 +133,31 @@ describe('LOADING_SELECTOR', () => {
 
 describe('PLACEHOLDER_STORIES', () => {
   it('is a closed list, and gives every story a reason', () => {
-    expect(PLACEHOLDER_STORIES.map(({ story }) => story)).toEqual(['organisms--skeleton'])
+    expect(PLACEHOLDER_STORIES.map(({ story }) => story)).toEqual(['organisms-skeleton', 'loading'])
     everyEntryHasAReason(PLACEHOLDER_STORIES)
+  })
+
+  it('matches a whole half of a story id, never part of one', () => {
+    expect(isPlaceholderStory('organisms-skeleton--class-page')).toBe(true)
+    expect(isPlaceholderStory('views-eventview--loading')).toBe(true)
+    expect(isPlaceholderStory('organisms-eventslist--paging-loading')).toBe(false)
+    expect(isPlaceholderStory('organisms-skeletonkey--playground')).toBe(false)
+  })
+})
+
+describe('SKIPPED_STORIES', () => {
+  it('is a closed list, and gives every story a reason', () => {
+    expect(SKIPPED_STORIES.map(({ story }) => story)).toEqual(['views-searchview--paged'])
+    everyEntryHasAReason(SKIPPED_STORIES)
+  })
+})
+
+describe('RULE_EXCEPTIONS', () => {
+  it('is a closed list of one rule on one story each, with a reason', () => {
+    expect(RULE_EXCEPTIONS.map(({ story, rule }) => `${story} ${rule}`)).toEqual([
+      'atoms-select--open aria-hidden-focus',
+    ])
+    everyEntryHasAReason(RULE_EXCEPTIONS)
   })
 })
 

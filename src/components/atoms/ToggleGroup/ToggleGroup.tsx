@@ -3,10 +3,7 @@ import * as RadixToggleGroup from '@radix-ui/react-toggle-group'
 
 import { type VariantProps, tv } from '@/styles/tv'
 
-// A single- or multi-select on the brand tokens, wrapping @radix-ui/react-toggle-group; compose
-// it with ToggleGroupItem, as Select/SelectItem is composed. `joined` renders the items as one
-// segmented control, flush with shared borders, rather than separate pills, and `size="md"` is the
-// form size — as tall as a field (`field-height`), so a choice row sits level with the inputs.
+// Wraps @radix-ui/react-toggle-group; composed with ToggleGroupItem, as Select/SelectItem is.
 const toggleGroup = tv({
   slots: {
     root: 'inline-flex items-center',
@@ -16,12 +13,14 @@ const toggleGroup = tv({
     item: 'relative inline-flex items-center justify-center border border-gray-6 bg-background px-2 text-sm font-medium text-foreground focus-ring transition-colors select-none hover:bg-gray-3 focus-visible:z-[1] disabled:opacity-disabled data-[state=on]:z-[1] data-[state=on]:border-primary-12 data-[state=on]:bg-primary-12 data-[state=on]:text-white dark:data-[state=on]:border-primary-9 dark:data-[state=on]:bg-primary-9 dark:data-[state=on]:text-primary-foreground',
   },
   variants: {
+    /** `sm` for the dense filter rows; `md` for a form, as tall as its fields (`field-height`). */
     size: {
       sm: { item: 'h-8 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11' },
       // No minimum width: the caller's grid sizes the items, and a floor would push a row of
       // narrow cells off a phone-width form.
       md: { item: 'field-height' },
     },
+    /** One segmented control, flush with shared borders, rather than separate pills. */
     joined: {
       false: { root: 'flex-wrap gap-1', item: 'rounded-lg' },
       // Segmented: natural-width items in a single row, flush with overlapping
@@ -53,7 +52,6 @@ const toggleGroup = tv({
       },
     },
   },
-  defaultVariants: { joined: false, size: 'sm' },
 })
 
 // This lets ToggleGroupItem pick up the parent's `joined`, `highlight`, and
@@ -78,18 +76,17 @@ const ToggleGroupContext = createContext<{
 type ToggleGroupBaseProps = {
   disabled?: boolean
   'aria-label'?: string
-  /** The group's visible name, such as a `FormField` legend (`fieldLabelId`). */
+  /** The id of the group's visible name, such as a `FormField` legend. */
   'aria-labelledby'?: string
   'aria-required'?: boolean
-  /** Render the items as a joined segmented control rather than separate pills. */
+  /** Whether the items draw as one segmented control or as separate pills. */
   joined?: boolean
-  /** `sm` for the dense filter rows; `md` for a form, as tall as its fields. */
+  /** The items' height. */
   size?: ToggleGroupSize
-  /** Primary-tint the group to flag an active field. */
+  /** Primary-tints the unselected items, to flag an active field. */
   highlight?: boolean
-  /** Danger-border the items and set `aria-invalid` to flag a validation error. */
+  /** Draws the danger border and sets `aria-invalid`. */
   isInvalid?: boolean
-  /** Id of the group's error or description text. It is forwarded for screen readers. */
   'aria-describedby'?: string
   className?: string
   children: ReactNode
@@ -100,19 +97,19 @@ type ToggleGroupBaseProps = {
 // Radix's own overloads.
 type SelectionProps =
   | {
+      /** Whether one item or any number can be on. It sets the type of `value`. */
       type: 'single'
       value?: string
+      /** The starting choice of an uncontrolled group. */
       defaultValue?: string
       onValueChange?: (value: string) => void
-      /**
-       * A question that always has an answer, as a radio group does: pressing the chosen item
-       * again keeps it, where Radix would clear the value.
-       */
+      /** Keeps one item always on: pressing the chosen item again does not clear it. */
       required?: boolean
     }
   | {
       type: 'multiple'
       value?: string[]
+      /** The starting choices of an uncontrolled group. */
       defaultValue?: string[]
       onValueChange?: (value: string[]) => void
     }
@@ -130,6 +127,12 @@ const withoutRequired = (props: SelectionProps) => {
   return single
 }
 
+/**
+ * A row of toggle buttons for picking one item or several: the filters' format and day-of-week
+ * rows, and the choice rows of a form. Compose it with `ToggleGroupItem`. `sm` fits dense filter
+ * rows and `md` a form, as tall as its fields. For one choice among a few options that each need
+ * a sentence, use `RadioGroup`; for a long list use `Select`.
+ */
 export function ToggleGroup({
   disabled,
   'aria-label': ariaLabel,

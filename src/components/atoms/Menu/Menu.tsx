@@ -12,21 +12,20 @@ import { frameCollision, overlayContainer } from '@/lib/overlay'
  * (#367). Naming each difference as a variant is what tells them apart, as `fieldChrome` does for
  * the field controls.
  */
-export const menuChrome = tv({
+const menuChrome = tv({
   slots: {
     surface: 'z-50 rounded-2xl border border-divider bg-background p-1 text-foreground shadow-xl',
-    row: 'flex cursor-pointer rounded-lg py-2 text-sm outline-none select-none data-[highlighted]:bg-primary-3',
+    row: 'flex cursor-pointer rounded-lg py-2 text-sm outline-none select-none data-[highlighted]:bg-primary-3 pointer-coarse:py-3.5',
     /** A caption over the rows, such as the person a Contact menu reaches. */
     label: 'px-2 pt-1 pb-1.5 text-xs text-gray-11',
   },
   variants: {
+    /** `inline` is a single line per row; `stacked` takes a label over a sub-label. */
     rows: {
       inline: { surface: 'min-w-44', row: 'items-center gap-2 px-2' },
-      /** A label over a sub-label, which needs the extra width and padding. */
       stacked: { surface: 'min-w-56', row: 'flex-col items-start px-3' },
     },
   },
-  defaultVariants: { rows: 'inline' },
 })
 
 type MenuRows = NonNullable<VariantProps<typeof menuChrome>['rows']>
@@ -38,14 +37,18 @@ const MenuContext = createContext<{ rows: MenuRows }>({ rows: 'inline' })
 const useMenuChrome = () => menuChrome(useContext(MenuContext))
 
 export type MenuProps = DropdownMenu.DropdownMenuProps & {
+  /** Whether a row is one line or a label over a sub-label. */
   rows?: MenuRows
 }
 
+// ⚠ `modal` defaults to `false`, against Radix's `true`, because every menu here opens inside a
+// vaul drawer, where Radix's scroll-lock and body pointer-events trap fight the sheet's own
+// drag and scroll — only a browser shows it, so one outside a sheet asks by name.
 /**
- * A Radix dropdown menu. The root carries the skin for its parts and forwards everything else to
- * Radix untouched. ⚠ `modal` defaults to `false`, against Radix's `true`, because every menu here
- * opens inside a vaul drawer, where Radix's scroll-lock and body pointer-events trap fight the
- * sheet's own drag and scroll — only a browser shows it, so one outside a sheet asks by name.
+ * The dropdown menu for a short list of actions or link-outs, such as the directions and
+ * add-to-calendar menus. Compose `Menu.Trigger`, `Menu.Content`, `Menu.Item` and `Menu.Label`
+ * inside it; `stacked` rows carry a sub-label, as the calendar menu's do. For choosing a value in a form use `Select`, and for a panel of arbitrary content
+ * use `Popover`.
  */
 function MenuRoot({ rows = 'inline', modal = false, children, ...root }: MenuProps) {
   return (

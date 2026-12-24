@@ -59,41 +59,52 @@ export const useDrawerMode = (): DrawerMode => useDrawerSlots().mode
 
 // A real drawer is anchored. `inline` is a surface with no drawer at all, reached only through
 // `DrawerSlotsProvider`.
-export type DrawerProps = Omit<VariantProps<typeof drawer>, 'mode'> & {
+type DrawerVariants = Omit<VariantProps<typeof drawer>, 'mode'>
+
+export type DrawerProps = DrawerVariants & {
+  /** The edge the drawer opens from. */
+  direction?: DrawerVariants['direction']
+  /** Draws a full-width surface, such as the calendar, in place of the 384px left panel. */
+  wide?: DrawerVariants['wide']
   /** Controlled open state. */
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  /** Non-modal by default. The map and content behind it stay interactive. */
+  /** Whether it blocks the content behind it, which is otherwise left interactive. */
   modal?: boolean
-  /** When false, the drawer cannot be closed by swipe, Esc, or clicking outside. */
+  /** Whether swipe, Esc or a click outside can close it. */
   dismissible?: boolean
-  /** Restricts dragging to the handle. When no handle renders (the left panel),
-   *  this makes the drawer undraggable, but the close button still dismisses it. */
+  /** Restricts dragging to the handle. With no handle (the left panel), nothing drags it. */
   handleOnly?: boolean
-  /** Mobile snap points, e.g. `['96px', '336px', 0.97]`. */
+  /** The heights a bottom sheet rests at, such as `['96px', '336px', 0.97]`. */
   snapPoints?: (number | string)[]
+  /** The snap point the sheet rests at. Pair it with `setActiveSnapPoint`. */
   activeSnapPoint?: number | string | null
+  /** Called with the snap point the visitor drags the sheet to. */
   setActiveSnapPoint?: (snapPoint: number | string | null) => void
-  /** The portal target. The default is the theme root. */
+  /** The element it portals into. */
   container?: HTMLElement | null
   /**
-   * The box vaul measures snap points against. **This is not the same
-   * question as `container`.** Conflating the two inverts the sheet. See the
-   * note on `rootProps` below. Omit this prop to measure the window instead,
-   * which is right for every mount outside a frame.
+   * The box vaul measures snap points against, which is not `container`: conflating the two
+   * inverts the sheet. See the note on `rootProps` below. Omit it to measure the window.
    */
   measureAgainst?: HTMLElement | null
   /**
-   * Open already in place — at the active snap point, or fully open without snap points — with no
-   * slide in from the edge: for a drawer taking over from a stand-in already on screen, as the
-   * main sheet does from the boot panel, a slide reads as the panel arriving twice. DrawerStack
-   * sets it in every form. Later moves between snap points still animate.
+   * Opens already in place, with no slide in from the edge, for a drawer taking over from a
+   * stand-in already on screen. Later moves between snap points still animate.
    */
   enterInPlace?: boolean
   children: ReactNode
 }
 
-/** The drawer root. Provides direction and slots to the DrawerContent subtree. */
+// ⚠ `direction` and `wide` repeat `drawer`'s own `defaultVariants`, which `Skeleton` and
+// `BootFallback` still rely on; `mode` is set here, never by a caller.
+/**
+ * The drawer root: a panel over the map, a fixed left panel on a wide screen and a bottom
+ * sheet on a phone. It is non-modal, so the map behind it stays interactive. Compose
+ * `DrawerContent` with a `DrawerHeader`, `DrawerBody` and `DrawerFooter` inside it. For a
+ * blocking dialog that needs an answer, use `Modal`; for a small panel anchored to a control,
+ * use `Popover`.
+ */
 export function Drawer({
   open,
   onOpenChange,

@@ -16,17 +16,11 @@ export type SearchFiltersProps = {
   value: EventFilters
   /** Called with the next filters on every change. */
   onChange: (filters: EventFilters) => void
-  /** Live counts and relevance. Without them every group but Language shows, with no numbers. */
+  /** Live counts and relevance for each option; without them no option shows a number. */
   facets?: FilterFacets
-  /**
-   * For a narrow panel beside the list: online or in person in a column, Day and Language as
-   * dropdowns, and the time of day folded into "More filters".
-   */
+  /** Folds the form for a narrow panel: dropdowns, with the time of day under More filters. */
   compact?: boolean
-  /**
-   * The place the results are narrowed to, or were until the visitor let it go
-   * (`useOfferedPlace`): the form leads with it, so it can be taken back or pressed again.
-   */
+  /** The place the results are narrowed to, or were, led by a toggle that takes it back. */
   place?: OfferedPlace | null
 }
 

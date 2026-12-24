@@ -1,12 +1,12 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { useState } from 'react'
 
-import { StorySection, StoryWrapper } from '../../ladle'
-
-import { CheckboxGroup, type CheckboxGroupOption } from './CheckboxGroup'
-
-export default { title: 'Molecules' } satisfies StoryDefault
+import {
+  CheckboxGroup,
+  type CheckboxGroupOption,
+  type CheckboxGroupProps,
+} from '@/components/molecules/CheckboxGroup'
 
 const LANGUAGES = [
   ['English', 333],
@@ -32,38 +32,38 @@ const options = (n: number): CheckboxGroupOption[] =>
     disabled: count === 0,
   }))
 
-function Example({ n, initial }: { n: number; initial: string[] }) {
-  const [value, setValue] = useState(initial)
+// The group is controlled, so each story keeps the checked values itself.
+function Controlled(args: CheckboxGroupProps) {
+  const [value, setValue] = useState(args.value)
 
   return (
-    <div className="w-72 rounded-lg border border-divider p-2">
-      <CheckboxGroup
-        aria-label="Language"
-        options={options(n)}
-        searchLabel="Search languages"
-        value={value}
-        onChange={setValue}
-      />
+    <div className="w-72">
+      <CheckboxGroup {...args} value={value} onChange={setValue} />
     </div>
   )
 }
 
-/**
- * CheckboxGroup — checkboxes with a count at each row's end. Past 10 options the list gets a search
- * box (case- and accent-blind: "ces" finds "Čeština") and keeps its checked options at the top.
- */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection description="Ten or fewer: no search, the options' own order." title="Short">
-      <Example initial={['French']} n={5} />
-    </StorySection>
-    <StorySection
-      description="More than ten: a search box, and Swedish and Polish, checked, lead the list."
-      title="Long"
-    >
-      <Example initial={['Swedish', 'Polish']} n={LANGUAGES.length} />
-    </StorySection>
-  </StoryWrapper>
-)
+const meta = {
+  component: CheckboxGroup,
+  args: {
+    'aria-label': 'Language',
+    options: options(LANGUAGES.length),
+    searchLabel: 'Search languages',
+    value: ['Swedish', 'Polish'],
+    onChange: () => {},
+  },
+  render: (args) => <Controlled {...args} />,
+} satisfies Meta<typeof CheckboxGroup>
 
-Default.storyName = 'Checkbox Group'
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+/**
+ * The language filter in the search filters: each language with how many classes use it. A long
+ * list gets a search box and lifts what is checked to its top; a language no class uses is disabled.
+ */
+export const Default: Story = {}
+
+/** A short list, as a filter with few choices: no search box, and rows keep their order. */
+export const ShortList: Story = { args: { options: options(5), value: ['French'] } }

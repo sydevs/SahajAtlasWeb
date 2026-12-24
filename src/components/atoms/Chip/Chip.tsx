@@ -4,11 +4,11 @@ import { X } from 'lucide-react'
 import { tv, type VariantProps } from '@/styles/tv'
 import { IconSvgProps } from '@/types'
 
-// A compact label, and the design system's reference `tailwind-variants` component
-// (DESIGN_SYSTEM.md), built directly on the Radix-semantic 12-step tokens.
+// The design system's reference `tailwind-variants` component (DESIGN_SYSTEM.md), built
+// directly on the Radix-semantic 12-step tokens.
 const chip = tv({
   slots: {
-    base: 'inline-flex max-w-full items-center gap-1',
+    base: 'inline-flex max-w-full items-center gap-1 rounded-lg',
     content: 'min-w-0 truncate leading-none',
     // The close button draws the app's own `focus-ring`, not only the opacity lift it once
     // had (issue #102): opacity is also what HOVER does, so on a chip the pointer happened to
@@ -22,6 +22,7 @@ const chip = tv({
     // The surface treatment carries the content weight. `flat` and `ghost`
     // are bold. `subtle` is the flat tint at a lighter weight. The tint
     // itself is shared in compoundVariants below.
+    /** `flat` and `subtle` share a soft tint, `subtle` at a lighter weight; `ghost` has no tint. */
     variant: {
       flat: { content: 'font-bold' },
       subtle: { content: 'font-medium' },
@@ -31,12 +32,9 @@ const chip = tv({
       sm: { base: 'px-2 py-1 text-xs' },
       md: { base: 'px-2.5 py-1.5 text-sm' },
     },
-    radius: {
-      sm: { base: 'rounded-lg' },
-      full: { base: 'rounded-full' },
-    },
     // A label reads in capitals, with a little letter spacing to stay legible; a chip carrying a
     // name or a place keeps its own case.
+    /** `upper` reads as a label; `none` keeps the case of a name or a place. */
     casing: {
       upper: { content: 'tracking-[0.3px] uppercase' },
       none: {},
@@ -65,13 +63,6 @@ const chip = tv({
     { color: 'contrast', variant: 'ghost', class: { base: 'text-contrast-11' } },
     { color: 'neutral', variant: 'ghost', class: { base: 'text-gray-12' } },
   ],
-  defaultVariants: {
-    color: 'primary',
-    variant: 'flat',
-    size: 'sm',
-    radius: 'sm',
-    casing: 'upper',
-  },
 })
 
 /**
@@ -80,27 +71,48 @@ const chip = tv({
  * attribute is present, just `undefined`. A union makes the compiler enforce the pair.
  */
 type ChipCloseProps =
-  { onClose: () => void; closeLabel: string } | { onClose?: never; closeLabel?: never }
+  | {
+      onClose: () => void
+      /** The remove button's screen-reader name. Required with `onClose`. */
+      closeLabel: string
+    }
+  | { onClose?: never; closeLabel?: never }
 
-export type ChipProps = VariantProps<typeof chip> & {
-  children: React.ReactNode
+type ChipVariants = VariantProps<typeof chip>
+
+export type ChipProps = ChipVariants & {
+  /** The palette role that tints it. */
+  color?: ChipVariants['color']
+  /** Whether it has a soft tint, at what weight, or none. */
+  variant?: ChipVariants['variant']
+  /** Its padding and text size. */
+  size?: ChipVariants['size']
+  /** Whether the label reads in capitals or keeps its own case. */
+  casing?: ChipVariants['casing']
+  children: string
+  /** A leading glyph, drawn before the label. */
   icon?: React.ReactElement<IconSvgProps>
   className?: string
 } & ChipCloseProps
 
+/**
+ * A compact label: a class's kind or language, a "Today" or "online" tag, or an active filter
+ * with a remove button (`onClose`). Use it for a word or two that sits beside other content:
+ * `sm` for a tag among event details, `md` for a chip the visitor taps, `full` for a pill. For a
+ * message in a sentence use `Alert`, and for an action use `Button`.
+ */
 export function Chip({
   children,
   icon,
-  color,
-  variant,
-  size,
-  radius,
-  casing,
+  color = 'primary',
+  variant = 'flat',
+  size = 'sm',
+  casing = 'upper',
   onClose,
   closeLabel,
   className,
 }: ChipProps) {
-  const slots = chip({ color, variant, size, radius, casing })
+  const slots = chip({ color, variant, size, casing })
 
   return (
     // ⚠ A closable chip is 44px tall on a touch screen, which CONTAINS its close button's own

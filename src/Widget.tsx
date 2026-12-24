@@ -351,13 +351,12 @@ function Atlas({
     >
       {themeRoot && (
         <App
-          inline
           apiKey={config.key ?? ''}
           defaultLocale={config.locale}
-          hasMap={hasMap}
           linkable={linkable}
           prefix={mount.current.prefix}
           routing={attested}
+          surface={hasMap ? 'inline' : 'no-map'}
         />
       )}
     </div>

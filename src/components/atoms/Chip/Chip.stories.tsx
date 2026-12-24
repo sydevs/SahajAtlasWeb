@@ -1,147 +1,95 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { Calendar, Video } from 'lucide-react'
+import { Video } from 'lucide-react'
+import { fn } from 'storybook/test'
 
+import { Chip } from '@/components/atoms/Chip'
 import {
-  StoryWrapper,
-  StorySection,
-  StoryGrid,
-  StoryGridHeader,
-  StoryGridHeaderRow,
-  StoryGridHeaderCell,
-  StoryGridBody,
-  StoryGridRow,
-  StoryGridCell,
-} from '../../ladle'
+  MATRIX_SHEET,
+  VariantGrid,
+  VariantGridBody,
+  VariantGridCell,
+  VariantGridHeader,
+  VariantGridHeaderCell,
+  VariantGridHeaderRow,
+  VariantGridRow,
+} from '@/storybook'
 
-import { Chip } from './Chip'
+const meta = {
+  component: Chip,
+  args: {
+    children: 'Weekly',
+    color: 'primary',
+    variant: 'flat',
+    size: 'sm',
+    casing: 'upper',
+  },
+  argTypes: { icon: { control: false }, closeLabel: { control: 'text' } },
+} satisfies Meta<typeof Chip>
 
-export default {
-  title: 'Atoms',
-} satisfies StoryDefault
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+export const Default: Story = {}
+
+/** A filter the visitor chose, with its own way to drop it. */
+export const Dismissible: Story = {
+  args: {
+    children: 'Online',
+    color: 'neutral',
+    closeLabel: 'Remove filter',
+    onClose: fn(),
+  },
+}
+
+/** The "Online" mark on a class: an icon, and the label's own casing. */
+export const WithIcon: Story = {
+  args: { children: 'Online', color: 'neutral', casing: 'none', icon: <Video size={14} /> },
+}
+
+/** The chips under a class's title: its kind, its language, then "Today" when it meets today. */
+export const EventChips: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <div className="flex flex-wrap items-center gap-1">
+      <Chip color="primary">Weekly</Chip>
+      <Chip color="secondary">Français</Chip>
+      <Chip color="contrast">Today</Chip>
+    </div>
+  ),
+}
 
 const colors = ['primary', 'secondary', 'contrast', 'neutral'] as const
+const variants = ['flat', 'subtle', 'ghost'] as const
 
-/**
- * Chip — a compact, uppercase label on the Radix-semantic tokens. This story
- * shows the colour × variant matrix, and the size, radius, and removable
- * options.
- */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection
-      description="Colour (ramp) × variant (surface treatment)."
-      title="Colour × variant"
-    >
-      <StoryGrid>
-        <StoryGridHeader>
-          <StoryGridHeaderRow>
-            <StoryGridHeaderCell />
-            <StoryGridHeaderCell>flat</StoryGridHeaderCell>
-            <StoryGridHeaderCell>subtle</StoryGridHeaderCell>
-            <StoryGridHeaderCell>ghost</StoryGridHeaderCell>
-          </StoryGridHeaderRow>
-        </StoryGridHeader>
-        <StoryGridBody>
-          {colors.map((color) => (
-            <StoryGridRow key={color}>
-              <StoryGridCell isLabel>{color}</StoryGridCell>
-              <StoryGridCell>
-                <Chip color={color} variant="flat">
-                  online
-                </Chip>
-              </StoryGridCell>
-              <StoryGridCell>
-                <Chip color={color} variant="subtle">
-                  online
-                </Chip>
-              </StoryGridCell>
-              <StoryGridCell>
-                <Chip color={color} variant="ghost">
-                  online
-                </Chip>
-              </StoryGridCell>
-            </StoryGridRow>
+export const Matrix: Story = {
+  tags: ['!manifest'],
+  parameters: MATRIX_SHEET,
+  render: () => (
+    <VariantGrid>
+      <VariantGridHeader>
+        <VariantGridHeaderRow>
+          <VariantGridHeaderCell />
+          {variants.map((column) => (
+            <VariantGridHeaderCell key={column}>{column}</VariantGridHeaderCell>
           ))}
-        </StoryGridBody>
-      </StoryGrid>
-    </StorySection>
-
-    <StorySection description="sm (default) and md, across every colour." title="Size">
-      <div className="flex flex-col gap-3">
-        {(['sm', 'md'] as const).map((size) => (
-          <div key={size} className="flex flex-wrap items-center gap-2">
-            {colors.map((color) => (
-              <Chip key={color} color={color} size={size}>
-                {size}
-              </Chip>
-            ))}
-          </div>
-        ))}
-      </div>
-    </StorySection>
-
-    <StorySection
-      description="Square (sm, default) vs pill (full) corners, across every colour."
-      title="Radius"
-    >
-      <div className="flex flex-col gap-3">
-        {(['sm', 'full'] as const).map((radius) => (
-          <div key={radius} className="flex flex-wrap items-center gap-2">
-            {colors.map((color) => (
-              <Chip key={color} color={color} radius={radius}>
-                {radius === 'sm' ? 'square' : 'pill'}
-              </Chip>
-            ))}
-          </div>
-        ))}
-      </div>
-    </StorySection>
-
-    <StorySection
-      description="`onClose` adds a trailing remove button — pairs with `radius=full` for the active-filter chips. Shown on every colour."
-      title="Removable"
-    >
-      <div className="flex flex-wrap items-center gap-2">
+        </VariantGridHeaderRow>
+      </VariantGridHeader>
+      <VariantGridBody>
         {colors.map((color) => (
-          <Chip
-            key={color}
-            closeLabel={`Remove ${color}`}
-            color={color}
-            radius="full"
-            onClose={() => {}}
-          >
-            {color}
-          </Chip>
+          <VariantGridRow key={color}>
+            <VariantGridCell isLabel>{color}</VariantGridCell>
+            {variants.map((column) => (
+              <VariantGridCell key={column}>
+                <Chip color={color} variant={column}>
+                  online
+                </Chip>
+              </VariantGridCell>
+            ))}
+          </VariantGridRow>
         ))}
-      </div>
-    </StorySection>
-
-    <StorySection description="A leading icon slot, across every colour." title="With icon">
-      <div className="flex flex-wrap items-center gap-2">
-        {colors.map((color) => (
-          <Chip key={color} color={color} icon={<Calendar size={14} />}>
-            {color}
-          </Chip>
-        ))}
-      </div>
-    </StorySection>
-
-    <StorySection inContext={true} title="Examples">
-      <div className="flex flex-wrap items-center gap-1">
-        <Chip color="primary" icon={<Calendar size={14} />}>
-          weekly
-        </Chip>
-        <Chip color="secondary">Français</Chip>
-        <Chip color="contrast">Today</Chip>
-        <Chip color="neutral" icon={<Video size={14} />}>
-          online
-        </Chip>
-      </div>
-    </StorySection>
-
-    <div />
-  </StoryWrapper>
-)
-
-Default.storyName = 'Chip'
+      </VariantGridBody>
+    </VariantGrid>
+  ),
+}

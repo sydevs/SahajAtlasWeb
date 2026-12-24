@@ -12,6 +12,7 @@ import { useTheme } from '@/hooks/use-theme'
 export type PinPoint = { latitude: number; longitude: number }
 
 export type PinMapProps = {
+  /** Where the pin stands, held by its owner, who passes back every move. */
   point: PinPoint
   /** Called with each new position: all through a drag, and on each arrow key. */
   onMove: (point: PinPoint) => void
@@ -47,7 +48,8 @@ const SPOKEN_PLACES = 5
  * A small map holding one pin the visitor places themselves — the venue's own point, which
  * SahajCloud stores. ⚠ **A pin that only drags fails WCAG 2.5.7**, so the pin is a button the
  * arrow keys move, and a live region speaks where it landed. A drag and a key press call `onMove`
- * alike, so nothing downstream can tell them apart; a drag speaks only where it ends.
+ * alike, so nothing downstream can tell them apart; a drag speaks only where it ends. Use it under
+ * a picked venue address; use `Mapbox` for the atlas map.
  */
 export function PinMap({ point, onMove }: PinMapProps) {
   const { t } = useTranslation()

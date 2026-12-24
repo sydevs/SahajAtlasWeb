@@ -46,6 +46,7 @@ export const drawer = tv({
     // driving both the drag axis and the enter animation — these inset classes cannot fix it
     // alone. DrawerStack picks the direction, so the flip belongs there, here, and with the map's
     // physically `top-right` corner (`organisms/Mapbox/MapCorner.tsx`), once an RTL locale ships.
+    /** The edge the drawer opens from: `left` is the fixed panel of a wide screen, `bottom` the phone sheet. */
     direction: {
       // **The `384px` in both variants below is paired with `DRAWER_W_PX` in
       // `hooks/use-map-controller-mapbox.tsx`**, which becomes the map's left camera padding.
@@ -97,8 +98,7 @@ export const drawer = tv({
         toolbar: 'first:pt-0',
       },
     },
-    // A full-width surface, such as CalendarView, instead of the 384px left panel, so a month
-    // grid stays legible.
+    /** A full-width surface, such as the calendar, instead of the 384px left panel, so a month grid stays legible. */
     wide: { true: {}, false: {} },
   },
   compoundVariants: [

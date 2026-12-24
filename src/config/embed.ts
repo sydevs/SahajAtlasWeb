@@ -14,7 +14,7 @@ import type { LoaderConfig } from '@/loader/config'
 import type { EmbedFingerprint } from '@/loader/detect'
 
 /**
- * This is the default the widget renders under when nothing booted it: the standalone dev entry, and every Ladle story.
+ * This is the default the widget renders under when nothing booted it: the standalone dev entry, and every Storybook story.
  * Every field deliberately holds the permissive answer.
  * So a surface that never heard of the loader behaves exactly as it did before the loader existed.
  */

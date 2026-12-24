@@ -2,7 +2,7 @@ import { getThemeRoot } from '@/hooks/use-theme'
 
 // Where Radix overlays (Dialog, Select listbox) portal to: the theme root, so they inherit its
 // brand CSS vars and light/dark class. Embedded, that root is the widget wrapper (a <div>), so
-// overlays stay scoped to it. Standalone or in Ladle it is <html>, which cannot take a <div>
+// overlays stay scoped to it. Standalone it is <html>, which cannot take a <div>
 // child, so this falls back to <body> — still inside the html-level theme class and vars.
 
 /**

@@ -4,6 +4,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y'
 import importX from 'eslint-plugin-import-x'
 import unusedImports from 'eslint-plugin-unused-imports'
 import prettierConfig from 'eslint-config-prettier'
+import storybook from 'eslint-plugin-storybook'
 import tsParser from '@typescript-eslint/parser'
 import tsPlugin from '@typescript-eslint/eslint-plugin'
 import reactPackage from 'react/package.json' with { type: 'json' }
@@ -352,7 +353,7 @@ export default [
     ignores: [
       'dist/**',
       'dist-browser/**', // the browser lane's own build (pnpm build:browser)
-      'build/**', // Ladle's static build output (pnpm ladle:build)
+      'build/**', // the component library's static build (pnpm storybook:build)
       'playwright-report/**',
       'test-results/**',
       'node_modules/**',
@@ -397,7 +398,7 @@ export default [
     },
     rules: {
       // ⚠ The baseline, so a scope list cannot go stale: every narrower block setting this rule
-      // re-spreads EVERY_SCOPE, and what no block below matches — `.ladle/`, `tests/`, the root
+      // re-spreads EVERY_SCOPE, and what no block below matches — `.storybook/`, `tests/`, the root
       // configs — is reached here.
       'no-restricted-syntax': ['error', ...EVERY_SCOPE],
       'no-console': ['warn', { allow: ['warn', 'error'] }],
@@ -507,7 +508,7 @@ export default [
   {
     // The non-spec half of the lane's module graph: `source-tree.ts` and the `scripts/*.mjs` a
     // spec imports, with the helpers those import. Shipped code and the build configs are out —
-    // `src/styles/fonts.ts` and `.ladle/` write the same form as the Vite asset-URL idiom. Flat
+    // `src/styles/fonts.ts` and `.storybook/` write the same form as the Vite asset-URL idiom. Flat
     // config hands a file matching the block below its options whole, so the two never stack.
     files: ['src/test-support/**/*.{ts,tsx}', 'scripts/**/*.mjs'],
     rules: {
@@ -536,4 +537,7 @@ export default [
       ],
     },
   },
+  // Storybook's own rules for a story file: a default export, a story that can be indexed, no
+  // import from a renderer package the framework already re-exports.
+  ...storybook.configs['flat/recommended'],
 ]

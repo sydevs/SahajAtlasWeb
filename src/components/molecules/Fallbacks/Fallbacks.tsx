@@ -39,17 +39,11 @@ export function LoadingFallback() {
 }
 
 export type ErrorFallbackProps = {
-  /** Whatever was thrown — `unknown`, since a rejection need not be an Error. */
+  /** Whatever was thrown, which need not be an Error. */
   error: unknown
-  /** Supplied by the ErrorBoundary. Wired through `ResetErrorBoundary`, so a retry
-   *  re-runs the failed query, instead of re-throwing its cached error. */
+  /** The ErrorBoundary's reset, wired through `ResetErrorBoundary` so a retry re-runs the query. */
   resetErrorBoundary?: () => void
-  /**
-   * Whether a report has anywhere to go from this surface. `false` on the boot-time
-   * surface in `Widget.tsx`, which renders above the modal's host and above the theme
-   * root it portals into — so the action would open nothing there. The atlas's own
-   * config still has the last word where this is true.
-   */
+  /** Whether a report has anywhere to go from this surface. */
   canReport?: boolean
 }
 

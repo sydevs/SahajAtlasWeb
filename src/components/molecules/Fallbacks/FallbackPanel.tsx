@@ -149,52 +149,37 @@ function FallbackBody(props: FallbackShellProps) {
 export type FallbackPanelProps = {
   /** Which row of `ERROR_POLICY` governs the copy, the register and the controls. */
   kind: FallbackKind
-  /** Interpolation for the row's sentence — see `FallbackValues`. */
+  /** The words the row's sentence fills in, such as a distance or a country. */
   values?: FallbackValues
   /**
-   * The sentence itself, when another owner holds its copy. Only `unavailable` uses it: its four
-   * reasons (full / ended / closed / hidden) are already resolved by `useEventDisplay`'s status
-   * table, and copying them into `ERROR_POLICY` would recreate the hand-agreement that table
-   * exists to remove. Not a general escape hatch — every other row's copy stays in the table.
+   * The sentence itself, where another owner holds its copy. ⚠ Only `unavailable` uses it: its
+   * reasons are resolved by `useEventDisplay`'s status table, and every other row's copy stays in
+   * `ERROR_POLICY`.
    */
   message?: string
-  /** The organiser to put a viewer in touch with, for the `contact` action. */
+  /** The organiser to put a viewer in touch with. */
   contact?: FallbackContact
-  /** The thrown message, for the report CTA. Absent for an empty list: nothing threw. */
+  /** The thrown message the report action carries. */
   reportContext?: string
-  /**
-   * Where `onward` leads, when the caller knows better than the recovery ladder. This
-   * is the country-site rung, decided from the searched country rather than the URL's
-   * ancestry. When omitted, the ladder chooses instead.
-   */
+  /** Where `onward` leads, when the caller knows better than the recovery ladder. */
   offer?: RecoveryOffer
-  /**
-   * An onward step that is not a place: a control of the caller's own in the sentence's banner,
-   * where the offer's link would go, such as the calendar's "Next class". No ladder runs then.
-   */
+  /** A control of the caller's own in the banner, in place of the offer's link. */
   onward?: ReactNode
+  /** An error boundary's reset, which adds the Try again action. */
   resetErrorBoundary?: () => void
-  /**
-   * Where the panel sits in its body. `center` (the default) suits a drawer whose
-   * whole content this replaces. `start` suits the LIST views, where the fallback
-   * stands in for content that begins at the top-left. Centring it there would move
-   * the sentence away from where the reader is already looking.
-   */
+  /** Where the panel sits in its body. */
   align?: FallbackAlign
-  /** The surface already leads with a geocoder, so this must not draw a second one. */
+  /** Whether the surface already leads with a geocoder, so no second one is drawn. */
   hasSearchChrome?: boolean
-  /**
-   * The geocoder for the `search` action, passed in rather than imported. It wraps a
-   * Mapbox custom element that lives in the organisms layer, and this component also
-   * renders from organisms. A caller that cannot supply one simply omits it.
-   */
+  /** The geocoder for the search action, passed in because it lives in the organisms layer. */
   children?: ReactNode
 }
 
 /**
  * The one body every state with no content renders: a dead link, a broken query, an empty list
  * (issue #89). What it says and what it offers come entirely from `ERROR_POLICY`, so those three
- * cannot drift apart.
+ * cannot drift apart. Use `center` where it replaces a drawer's whole content, and `start` in a
+ * list view, where the content it stands in for begins at the top-left.
  *
  * Built in layers, because THE FALLBACK MUST NEVER THROW: a throw here would escape to the
  * app-level boundary and blank the whole widget inside someone else's page. Layer 1, copy and

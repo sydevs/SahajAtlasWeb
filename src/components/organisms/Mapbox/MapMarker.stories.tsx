@@ -1,23 +1,30 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import {
-  StoryGrid,
-  StoryGridBody,
-  StoryGridCell,
-  StoryGridHeader,
-  StoryGridHeaderCell,
-  StoryGridHeaderRow,
-  StoryGridRow,
-  StorySection,
-  StoryWrapper,
-} from '../../ladle'
-
-import { MapMarker, type MapMarkerProps } from './MapMarker'
-import { BASEMAP_SURFACES, MARKER_HIGHLIGHT } from './markers'
-
+import { MapMarker, type MapMarkerProps } from '@/components/organisms/Mapbox/MapMarker'
+import { BASEMAP_SURFACES, MARKER_HIGHLIGHT } from '@/components/organisms/Mapbox/markers'
 import { useTheme } from '@/hooks/use-theme'
+import {
+  VariantGrid,
+  VariantGridBody,
+  VariantGridCell,
+  VariantGridHeader,
+  VariantGridHeaderCell,
+  VariantGridHeaderRow,
+  VariantGridRow,
+  MATRIX_SHEET,
+} from '@/storybook'
 
-export default { title: 'Organisms' } satisfies StoryDefault
+const meta = {
+  component: MapMarker,
+  args: { shape: 'pin', color: 'primary' },
+} satisfies Meta<typeof MapMarker>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+/** One class, at its venue. */
+export const Default: Story = {}
 
 const STATES = ['default', 'selected', 'hovered'] as const
 
@@ -59,60 +66,52 @@ const MARKERS: { name: string; is: string; marker: MapMarkerProps }[] = [
   },
 ]
 
+// On the basemap's own land colour, by the name the code uses. A selected area marker also draws
+// its ring on the map.
 const Markers = () => {
   const { theme } = useTheme()
 
   return (
-    <StoryGrid>
-      <StoryGridHeader>
-        <StoryGridHeaderRow>
-          <StoryGridHeaderCell />
+    <VariantGrid>
+      <VariantGridHeader>
+        <VariantGridHeaderRow>
+          <VariantGridHeaderCell />
           {STATES.map((state) => (
-            <StoryGridHeaderCell key={state} size="secondary">
+            <VariantGridHeaderCell key={state}>
               <span className="capitalize">{state}</span>
-            </StoryGridHeaderCell>
+            </VariantGridHeaderCell>
           ))}
-        </StoryGridHeaderRow>
-      </StoryGridHeader>
-      <StoryGridBody>
+        </VariantGridHeaderRow>
+      </VariantGridHeader>
+      <VariantGridBody>
         {MARKERS.map(({ name, is, marker }) => (
-          <StoryGridRow key={name}>
-            <StoryGridCell isLabel>
+          <VariantGridRow key={name}>
+            <VariantGridCell isLabel>
               <div className="w-48 text-start">
                 <div className="text-foreground">{name}</div>
                 <div className="font-normal">{is}</div>
               </div>
-            </StoryGridCell>
+            </VariantGridCell>
             {STATES.map((state) => (
-              <StoryGridCell key={state}>
+              <VariantGridCell key={state}>
                 <div
                   className="flex size-20 items-center justify-center rounded-lg"
                   style={{ background: BASEMAP_SURFACES[theme].land }}
                 >
                   <MapMarker {...STATE_PROPS[marker.shape][state]} {...marker} />
                 </div>
-              </StoryGridCell>
+              </VariantGridCell>
             ))}
-          </StoryGridRow>
+          </VariantGridRow>
         ))}
-      </StoryGridBody>
-    </StoryGrid>
+      </VariantGridBody>
+    </VariantGrid>
   )
 }
 
-/**
- * Every marker the maps draw, from one drawing: a shape, an icon, a brand colour, and whether it is
- * hovered. The atlas map registers the same art as images; this component shows it anywhere else.
- */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection
-      description="On the basemap's own land colour, by the name the code uses. A selected area marker also draws its ring on the map."
-      title="Markers"
-    >
-      <Markers />
-    </StorySection>
-  </StoryWrapper>
-)
-
-Default.storyName = 'Map Marker'
+/** Every shape in every state, on the basemap's land colour. */
+export const Matrix: Story = {
+  tags: ['!manifest'],
+  parameters: MATRIX_SHEET,
+  render: () => <Markers />,
+}

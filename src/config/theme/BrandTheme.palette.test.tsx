@@ -66,7 +66,7 @@ describe('BrandTheme', () => {
   })
 
   it('unpaints its root when it unmounts', () => {
-    // Standalone and in Ladle the root is `<html>`, which outlives the widget: a palette left on
+    // Standalone the root is `<html>`, which outlives the widget: a palette left on
     // it themed every later story's portals.
     mount({ primary: '#64032e' })
     cleanup?.()

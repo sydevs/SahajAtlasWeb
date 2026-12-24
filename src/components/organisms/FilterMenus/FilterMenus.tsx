@@ -3,7 +3,7 @@ import { ChevronDown, Funnel, FunnelX, PanelRightClose } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
-import { switchSurface } from '@/components/atoms/Checkbox'
+import { switchSurface } from '@/components/atoms/Switch'
 import { Popover } from '@/components/atoms/Popover'
 import { HoverLabel } from '@/components/atoms/HoverLabel'
 import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/Modal'
@@ -47,18 +47,11 @@ const buttonLook = (variant: Variant, filled: boolean) =>
 const MAX_NAMED = 2
 
 export type FilterMenusProps = {
-  /**
-   * `inline` (default): smaller bordered buttons in a view's toolbar, such as the calendar's.
-   * `floating`: buttons lifted off the map, across its top (`TopFilters`, `FullInterface`).
-   */
+  /** Whether the buttons sit in a toolbar or float over the map. */
   variant?: Variant
-  /**
-   * Inline only, the inline embed's toolbar row (`InlineColumns`): on one line where it fits its
-   * box, and one Filters button opening every question in a modal where it would wrap. At the
-   * start where the embed stacks (a phone), at the end beside a list.
-   */
+  /** Fits the inline embed's toolbar: one line where it fits, one Filters button where it wraps. */
   fit?: boolean
-  /** With `fit`: the one Filters button whatever fits, as where the inline embed is one column. */
+  /** With `fit`, always the one Filters button, as in the inline embed's single column. */
   collapse?: boolean
 }
 
@@ -139,7 +132,6 @@ function FilterMenu({
       fitHeight
       align="end"
       aria-label={label}
-      role="dialog"
       trigger={(props) => (
         <Button
           {...props}
@@ -241,6 +233,7 @@ export function FilterSidePanel({
   hideRef,
 }: {
   onHide?: () => void
+  /** Lets the owner return focus to Hide, as when the folded panel is shown again. */
   hideRef?: Ref<HTMLButtonElement>
 }) {
   const { t } = useLocale()
@@ -318,7 +311,10 @@ export function FilterSideButton({
  * place shows only while the results are narrowed to it: a toggle leading the row, pressed, whose
  * press takes the place back and leaves it offered (`useOfferedPlace`); Clear takes it too. They
  * read and write the URL (`useFilterEditor`), and every tap applies at once. A button with an
- * answer is filled and names it ("Tue · Evening").
+ * answer is filled and names it ("Tue · Evening"). On a phone, `SearchFilters` in the filter drawer
+ * asks the same questions. `inline` is the smaller toolbar row (the calendar's); `floating` lifts
+ * the buttons off the map. `fit` is the inline embed's row, at the start where it stacks and the
+ * end beside a list.
  */
 export function FilterMenus({
   variant = 'inline',
@@ -359,17 +355,13 @@ export function FilterMenus({
         variant === 'floating' && 'absolute end-full top-0 me-2',
       )}
     >
-      <HoverLabel text={t('filters.chrome.clear')}>
-        <Button
-          isIconOnly
-          {...buttonLook(variant, false)}
-          aria-label={t('filters.chrome.clear')}
-          radius="full"
-          onClick={onClear}
-        >
-          <FunnelX aria-hidden size={variant === 'floating' ? 18 : 16} />
-        </Button>
-      </HoverLabel>
+      <HoverLabel
+        {...buttonLook(variant, false)}
+        icon={FunnelX}
+        iconSize={variant === 'floating' ? 18 : 16}
+        text={t('filters.chrome.clear')}
+        onClick={onClear}
+      />
     </span>
   )
 

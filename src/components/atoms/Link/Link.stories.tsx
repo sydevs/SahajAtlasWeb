@@ -1,47 +1,30 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { StoryWrapper, StorySection } from '../../ladle'
+import { Link } from '@/components/atoms/Link'
 
-import { Link } from './Link'
+const meta = {
+  component: Link,
+  args: { href: '/gb/england/cambridge', children: 'Cambridge', color: 'neutral' },
+  argTypes: { children: { control: 'text' } },
+} satisfies Meta<typeof Link>
 
-export default {
-  title: 'Atoms',
-} satisfies StoryDefault
+export default meta
 
-/**
- * Link — a styled link. Internal targets route through react-router. External
- * ones render a plain anchor, with a safe rel and an optional new-tab glyph.
- */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection
-      description="Colour variants (governed by the global link-colour rule)."
-      title="Colours"
-    >
-      <div className="flex flex-wrap items-center gap-4">
-        <Link color="neutral" href="/">
-          Default
-        </Link>
-        <Link color="foreground" href="/">
-          Foreground
-        </Link>
-        <Link color="primary" href="/">
-          Primary
-        </Link>
-        <Link color="contrast" href="/">
-          Contrast
-        </Link>
-      </div>
-    </StorySection>
+type Story = StoryObj<typeof meta>
 
-    <StorySection title="External (new tab)">
-      <Link isExternal showAnchorIcon href="https://example.com">
-        Opens in a new tab
-      </Link>
-    </StorySection>
+export const Default: Story = {}
 
-    <div />
-  </StoryWrapper>
-)
+/** A class's booking page: it opens in a new tab and says so with the arrow. */
+export const External: Story = {
+  args: {
+    href: 'https://example.com',
+    isExternal: true,
+    showAnchorIcon: true,
+    children: 'Book on the class website',
+  },
+}
 
-Default.storyName = 'Link'
+/** A class's contact line: a phone number. */
+export const Phone: Story = {
+  args: { href: 'tel:+442012345678', children: '+44 20 1234 5678' },
+}

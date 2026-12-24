@@ -50,7 +50,6 @@ const facts = tv({
     { surface: 'page', stacked: true, class: { icon: 'mt-0.5' } },
     { surface: 'card', stacked: true, class: { icon: 'mt-px' } },
   ],
-  defaultVariants: { surface: 'page', stacked: false },
 })
 
 // Icon pixel size per surface. It matches the text height on the list card.
@@ -67,23 +66,22 @@ type Fact = {
 }
 
 export type EventFactsProps = {
-  /** The parent's `useEventDisplay(event)`, shared with its EventChips so a card resolves once. */
+  /** The parent's `useEventDisplay(event)`, shared with its EventChips. */
   strings: EventDisplayStrings
   /** The class page, or a list card and the summary that reuses it. */
   surface?: EventSurface
-  /** Distance from the searched location, shown faded under the address. List
-   *  cards only: the panel has no search origin to measure from. */
+  /** Distance from the searched place, faded under the address. Cards only. */
   distance?: ReactNode
   /**
-   * Drops every faded second line. On the class page that takes the full address with it, which
-   * fades under the building and the room, leaving a page caller no street anywhere.
+   * Drops every faded second line. ⚠ On the class page that takes the full address with it,
+   * leaving no street anywhere.
    */
   hideSubtext?: boolean
-  /** The class page's larger treatment, for a page-wide column. `page` surface only. */
+  /** The roomier treatment for a page-wide column. Page surface only. */
   detailed?: boolean
-  /** One fact alone, for a form step that reads back only the part it asks about. */
+  /** Shows only the when or the where fact, for a form step that asks about one. */
   only?: 'when' | 'where'
-  /** A listing read back before it exists: its address is text, with nothing to copy yet. */
+  /** Reads a listing back before it exists, so the address is plain text with nothing to copy. */
   preview?: boolean
   className?: string
 }

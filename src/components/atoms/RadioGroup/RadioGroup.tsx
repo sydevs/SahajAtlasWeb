@@ -4,15 +4,13 @@ import { type ReactNode, type Ref } from 'react'
 
 import { tv } from '@/styles/tv'
 
-// A vertical radio list, rendered as selectable cards, controlled through `value` and `onChange`
-// (pair it with react-hook-form's `Controller`). A native `<input type="radio">` rather than a
-// Radix primitive, so every option is visible at a glance — the common case is picking the first.
-// Domain formatting such as dates and counts stays in the caller: `label` accepts any node.
-// An option with a `hint` and an `icon` is a choice card, for a question answered with one tap.
-// The icon's circle stands in for the radio mark, which is visually hidden but still the native
-// input, so arrow keys and focus behave as a radio group's do; the card draws the focus ring.
+// A native `<input type="radio">` rather than a Radix primitive, so every option is visible at a
+// glance. On a choice card the icon's circle stands in for the radio mark, which is visually
+// hidden but still the native input, so arrow keys and focus behave as a radio group's do; the
+// card draws the focus ring.
 export type RadioOption = {
   value: string
+  /** What the option says. Any node, so the caller formats dates and counts. */
   label: ReactNode
   /** A line under the label that says what the choice means. */
   hint?: ReactNode
@@ -92,31 +90,34 @@ const radioOption = tv({
 })
 
 export type RadioGroupProps = {
-  /** The radio inputs' shared `name`. Each group has one checked value. */
+  /** The radio inputs' shared name. */
   name: string
+  /** The choices, in order. */
   options: RadioOption[]
   value?: string
   onChange: (value: string) => void
   onBlur?: () => void
   'aria-label'?: string
-  /** The group's visible name, such as a `FormField` legend (`fieldLabelId`). */
+  /** The id of the group's visible name, such as a `FormField` legend. */
   'aria-labelledby'?: string
-  /** Id of the group's error or description text. It is forwarded for screen readers. */
   'aria-describedby'?: string
   'aria-required'?: boolean
-  /** Danger-border the group and set `aria-invalid` to flag a validation error. */
+  /** Draws the danger border and sets `aria-invalid`. */
   isInvalid?: boolean
-  /** Primary-tint the group to flag it as an active field. This mirrors the other atoms. */
+  /** Primary-tints the unselected options, to flag an active field. */
   highlight?: boolean
   className?: string
-  /**
-   * The ref lands on the FIRST radio, not the checked one: react-hook-form can only move focus to
-   * an invalid field it holds a ref for, and skips one without it silently (#102). A radio group
-   * is a single tab stop, so entering it at the top is where a keyboard user expects to arrive.
-   */
+  /** The ref lands on the first radio, so react-hook-form can focus an invalid group (#102). */
   ref?: Ref<HTMLInputElement>
 }
 
+/**
+ * A vertical list of radio options drawn as selectable cards, for one choice among a few that
+ * should all be visible at a glance, such as which week a class starts. An option with an `icon`
+ * and a `hint` draws as a choice card. It is controlled through `value` and `onChange`; pair it
+ * with react-hook-form's `Controller`. For many options use `Select`, and for an on/off setting
+ * use `Checkbox`.
+ */
 export function RadioGroup({
   name,
   options,

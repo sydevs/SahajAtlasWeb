@@ -16,21 +16,11 @@ describe('Popover', () => {
     )
 
     expect(html).toContain('role="button"')
-    expect(html).toContain('aria-haspopup="menu"')
+    expect(html).toContain('aria-haspopup="dialog"')
     expect(html).toContain('aria-expanded="false"')
     expect(html).toContain('tabindex="0"')
     expect(html).toContain('Open')
     // Closed by default: the portaled panel, and its content, is not in the SSR output.
     expect(html).not.toContain('Panel content')
-  })
-
-  it('takes its ARIA role from `role` so a dialog panel is announced correctly', () => {
-    const html = renderToStaticMarkup(
-      <Popover aria-label="Filters" role="dialog" trigger={<span>Open</span>}>
-        <p>Panel content</p>
-      </Popover>,
-    )
-
-    expect(html).toContain('aria-haspopup="dialog"')
   })
 })
