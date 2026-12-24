@@ -457,6 +457,9 @@ the shared client.
   `useFeed` (`src/hooks/use-feed.ts`)**, which holds that pairing once; only the two
   imperative readers take the factory, since `getQueryData` observes nothing. The contract's
   `keepPreviousData` is what keeps the map drawn across the switch — `fetch.ts` says why.
+  **The region tree is keyed the same way** (`['regions', locale]`), since a region's name is per
+  locale (SahajCloud#1455): a screen observes it through `useRegions`, and an imperative read names
+  the locale it renders in.
 
 Pressure knobs, tuned for an embed on pages we do not own, at whatever traffic
 those pages carry:

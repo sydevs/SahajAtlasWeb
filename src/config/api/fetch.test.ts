@@ -342,11 +342,16 @@ describe('the three wholesale reads walk every page', () => {
       Promise.resolve({ docs: [regionDoc(options.page)], totalPages: 3 }),
     )
 
-    const regions = await api.getRegions()
+    const regions = await api.getRegions('kn')
 
     expect(regions.map((region) => region.id)).toEqual([1, 2, 3])
     expect(sdk.find.mock.calls.map(([options]) => options.page)).toEqual([1, 2, 3])
-    expect(sdk.find.mock.calls[0][0]).toMatchObject({ limit: 2000, sort: ['name', 'id'] })
+    // Names are per locale, so the request names the key's locale, not the UI's ('fr' here).
+    expect(sdk.find.mock.calls[0][0]).toMatchObject({
+      limit: 2000,
+      locale: 'kn',
+      sort: ['name', 'id'],
+    })
     expect(sdk.find.mock.calls[0][0].pagination).toBeUndefined()
   })
 
@@ -396,7 +401,7 @@ describe('the wholesale loaders and the screens that observe the same caches', (
       type: 'FeatureCollection',
       features: [],
     })
-    expect(queryClient.getQueryData(regionsQuery().queryKey)).toEqual([])
+    expect(queryClient.getQueryData(regionsQuery('fr').queryKey)).toEqual([])
 
     const observer = new QueryObserver(queryClient, geojsonQuery('fr'))
     const unsubscribe = observer.subscribe(() => {})
@@ -429,7 +434,7 @@ describe('the wholesale loaders and the screens that observe the same caches', (
     }
 
     expect(geojsonQuery('fr')).not.toHaveProperty('retry')
-    expect(regionsQuery()).not.toHaveProperty('retry')
+    expect(regionsQuery('fr')).not.toHaveProperty('retry')
   })
 })
 
@@ -620,7 +625,9 @@ describe('getRegion (region-tree derivation)', () => {
   // `countriesQuery()`; an unfiltered read under any other key would silently miss both.
   it('keys a place list and the country list exactly as their writers do', () => {
     expect(regionQuery('belgium', 'en').queryKey).toEqual(['region', 'belgium', 'en'])
-    expect(countriesQuery().queryKey).toEqual(['countries'])
+    expect(countriesQuery('en').queryKey).toEqual(['countries', 'en'])
+    // A region's name is per locale, so a language switch reads the tree again.
+    expect(regionsQuery('kn').queryKey).toEqual(['regions', 'kn'])
   })
 
   // The home list's "Online Classes" badge counts the placeless classes worldwide.
@@ -637,7 +644,7 @@ describe('getRegion (region-tree derivation)', () => {
 
     api.warmCaches('fr')
 
-    const { queryKey } = countriesQuery()
+    const { queryKey } = countriesQuery('fr')
 
     await vi.waitFor(() => expect(queryClient.getQueryData(queryKey)).toBeDefined())
     expect(queryClient.getQueryData(queryKey)).toEqual(await api.getCountries())
@@ -881,7 +888,7 @@ describe('getRegion (region-tree derivation)', () => {
     const match = async (candidates: string[], filters?: EventFilters) => {
       mockBackend(countryFeed, located)
       const [regions, geojson] = await Promise.all([
-        queryClient.fetchQuery(regionsQuery()),
+        queryClient.fetchQuery(regionsQuery('fr')),
         queryClient.fetchQuery(geojsonQuery('fr')),
       ])
 
@@ -979,7 +986,7 @@ describe('getEvent', () => {
 
   it('names the regions above the class from the region tree, nearest first', async () => {
     sdk.findByID.mockResolvedValue(rawEvent)
-    queryClient.setQueryData(regionsQuery().queryKey, [
+    queryClient.setQueryData(regionsQuery('fr').queryKey, [
       node(1, 'country', null, 'Russia'),
       node(4, 'region', 1, 'Voronezh Oblast'),
       node(5, 'city', 4, 'Voronezh'),

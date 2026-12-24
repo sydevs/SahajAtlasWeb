@@ -43,7 +43,7 @@ export const EVENTS_STALE_TIME = GEOJSON_STALE_TIME
 // ── Retention windows ───────────────────────────────────────────────────────────
 
 /**
- * How long the WHOLESALE caches survive with nothing observing them. `['regions']` and
+ * How long the WHOLESALE caches survive with nothing observing them. `['regions', locale]` and
  * `['geojson', locale]` are the fetch-once spine the rest of the data layer assumes.
  *
  * React Query's default `gcTime` is 5 minutes from the last observer's unmount, shorter than

@@ -237,7 +237,7 @@ export function DrawerStack({
       [queryClient],
     ),
     () =>
-      `${queryClient.getQueryState(regionsQuery().queryKey)?.dataUpdatedAt ?? 0}:${
+      `${queryClient.getQueryState(regionsQuery(locale).queryKey)?.dataUpdatedAt ?? 0}:${
         queryClient.getQueryState(geojsonQuery(locale).queryKey)?.dataUpdatedAt ?? 0
       }`,
   )
@@ -245,7 +245,7 @@ export function DrawerStack({
   // a second read of either would have to restate that trigger.
   const caches = useMemo(
     () => ({
-      regions: queryClient.getQueryData<RegionNode[]>(regionsQuery().queryKey),
+      regions: queryClient.getQueryData<RegionNode[]>(regionsQuery(locale).queryKey),
       feed: queryClient.getQueryData<Geojson>(geojsonQuery(locale).queryKey),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `cachesFilled` is the re-read trigger for caches nothing here observes

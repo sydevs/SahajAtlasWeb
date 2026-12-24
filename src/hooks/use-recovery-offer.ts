@@ -5,7 +5,8 @@ import { useLocation } from 'react-router'
 import { useLocale } from './use-locale'
 
 import atlasAuth from '@/config/api/auth'
-import { clientQuery, regionsQuery } from '@/config/api'
+import { clientQuery } from '@/config/api'
+import { useRegions } from '@/hooks/use-regions'
 import { regionRoute } from '@/config/api/fetch'
 import { useApproxLocation } from '@/config/store'
 import {
@@ -34,7 +35,7 @@ export type RecoveryOffer =
 /**
  * The one destination a not-found screen offers, chosen from the first rung that resolves (#89). It
  * composes cached reads with the pure `nearestKnownRegion` walker, exactly as `useCountrySite`
- * composes `['regions']` with `countryHasPrograms`. The rungs, in the order they actually help: the
+ * composes `['regions', locale]` with `countryHasPrograms`. The rungs, in the order they actually help: the
  * nearest ancestor in the URL the region tree still knows, the host's configured home region, the
  * visitor's approximate town, then the country list — which names nowhere in particular, so it is
  * last, and always exists, so it is the floor a not-found screen can never fall through.
@@ -48,7 +49,7 @@ export const useRecoveryOffer = (): RecoveryOffer => {
   // error fallback: on a `server` or `offline` failure the backend is already what broke, so
   // re-issuing an authenticated read from the screen explaining the outage would amplify it, and on
   // a 401 would re-send the API key that was just rejected. Both warm at bootstrap regardless.
-  const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
+  const { data: regions } = useRegions({ enabled: false })
   const { data: client } = useQuery({ ...clientQuery(atlasAuth.apiKey), enabled: false })
   const guess = useApproxLocation((s) => s.location?.place)
   const { countryName } = useLocale()

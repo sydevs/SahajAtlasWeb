@@ -51,7 +51,7 @@ const ONLINE_CLASSES = `/?${filtersToParams({ ...DEFAULT_FILTERS, format: 'onlin
 export function CountriesView() {
   const { t } = useTranslation()
   const addClass = useAddClassLink()
-  const { countryName } = useLocale()
+  const { countryName, locale } = useLocale()
   const { standalone } = useWidgetMode()
   const { collapsed } = useDrawerControl()
   const rootHeader = useRootHeader()
@@ -62,7 +62,7 @@ export function CountriesView() {
   const answered = hasActiveFilters(filters)
   const near = useApproxLocation((s) => s.location?.place?.center)
 
-  const { data: countries } = useSuspenseQuery(countriesQuery())
+  const { data: countries } = useSuspenseQuery(countriesQuery(locale))
   // The visitor's own country, unless they had removed the guess before this screen opened: the
   // list does not lead with a country they said is wrong. Removing it here leaves the order on
   // screen as it is, so nothing moves under the tap; the next visit to this screen sorts by size.
