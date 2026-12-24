@@ -176,9 +176,10 @@ export const BUDGET_KIB = {
 // `ci.yml`'s dry run: standalone 360.540→362.815, loader 3.171→3.632, embed 361.606→363.720.
 
 // ⚠ Measure a new graph before giving it an entry, and re-measure all three when a chunk count
-// moves — the gate fails until you do. `standalone` has read 1.1 to 2.4 across 7 to 16 chunks,
-// about 0.15 a chunk, so a figure left at a lower count understates the shipped payload (the #413
-// direction) and moves the derived figures above too.
+// moves — the gate fails until you do. `standalone` read 1.1 at ca3f207, 1.2 at 8 chunks, 1.6 at
+// 11, 2.1 at 14, 2.3 at today's 15 and 2.4 at 16, about 0.15 a chunk, so a figure left at a lower
+// count understates the shipped payload (the #413 direction) and moves the derived figures above
+// too.
 export const SENTRY_GAP_KIB = {
   standalone: { kib: 2.3, chunks: 15 },
   loader: { kib: 0.5, chunks: 3 },
