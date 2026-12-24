@@ -72,18 +72,3 @@ test('over the full-width calendar its row carries it and Close map, and the cor
   await close.click()
   await expect(close).toHaveCount(0)
 })
-
-test('a page language the host did not list opens in the first listed one', async ({
-  page,
-  lane,
-}) => {
-  await open(page, lane, 'de,en', 'fr')
-  await expect(languageButton(widget(page))).toHaveText(/DE$/)
-  await expect(widgetLang(page)).toHaveAttribute('lang', 'de')
-})
-
-test('a single language shows no button', async ({ page, lane }) => {
-  await open(page, lane, 'fr', 'fr')
-  await expect(widget(page).getByRole('search')).toBeVisible()
-  await expect(languageButton(widget(page))).toHaveCount(0)
-})

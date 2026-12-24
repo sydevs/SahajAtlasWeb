@@ -15,10 +15,8 @@ import { queryClient } from './query-client'
 import { reportInternalError } from '@/lib/report'
 
 /**
- * The language a host's `locale` list opens in: the page's `?locale=` if it is listed, else the
- * page's `<html lang>` if it is listed, else the first listed. A list of one always answers itself,
- * so a single `locale=fr` needs no rule of its own. The browser is not asked: a host that lists its
- * languages has said which the widget speaks.
+ * A host list's language: the page's `?locale=`, then its `<html lang>`, each only if listed, else
+ * the first listed. The browser is not asked: a host that lists its languages has chosen them.
  */
 const listedChoice = (
   listed: readonly string[],
@@ -46,16 +44,13 @@ export function bootLocale(search: string, hostLocale?: string | null): string {
 }
 
 /**
- * What `AppShell` asks `applyLocale` for. Without a host `locale`, a page `?locale=` naming a
- * PUBLISHED language wins, then i18next's detected tag.
+ * What `AppShell` asks `applyLocale` for. Without a host `locale`: a page `?locale=` naming a
+ * PUBLISHED language, then i18next's detected tag. With one: a visitor's pick, then `listedChoice`,
+ * over the listed languages the operator published — or the first listed until that set lands.
  *
  * ⚠ **The parameter is re-read against the offered set, not left to the detector that already
  * read it.** The effect runs twice, and the first pass narrows `?locale=fr` to English against
  * the `['en']` floor, so `i18n.language` can be English by the second.
- *
- * With a host `locale`, which may list several, only listed languages the operator published
- * count: a visitor's pick, then `listedChoice`. Until `sy-atlas-config` lands none of them may be
- * published yet, so the first listed is asked for and `applyLocale` narrows it.
  */
 export function requestedLocale(args: {
   hostLocale: string | null | undefined

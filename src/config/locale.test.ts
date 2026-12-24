@@ -151,20 +151,22 @@ describe('applyLocale', () => {
 // returning one of its inputs fails rather than passing by coincidence.
 
 describe('bootLocale', () => {
-  it('takes `?locale=` verbatim, over the browser', () => {
-    // Written out of the offered set, so it already names a published locale — and
-    // `preferredLocale` prefers an exact match to a base tag.
-    detected.language = 'ru'
-
-    expect(bootLocale('?locale=pt-BR')).toBe('pt-BR')
-  })
-
-  it("takes `?locale=` verbatim only where the script's list names it", () => {
-    detected.language = 'ru'
-
-    expect(bootLocale('?locale=pt-BR', 'de,pt-BR')).toBe('pt-BR')
+  // A detected tag none of these lists, so an answer that is merely the detector's shows up.
+  it.each<[string, string | undefined, string]>([
+    // Built from the offered set, so warmed verbatim: `preferredLocale` takes an exact match first.
+    ['?locale=pt-BR', undefined, 'pt-BR'],
+    ['?locale=pt-BR', 'de,pt-BR', 'pt-BR'],
     // A host that lists its languages has ruled the others out.
-    expect(bootLocale('?locale=pt-BR', 'de')).toBe('de')
+    ['?locale=pt-BR', 'de', 'de'],
+    // A framed page's URL is the script's too.
+    ['?locale=en,fr', 'en,fr', 'en'],
+    ['?locale=%20&q=paris', 'de', 'de'],
+    // The script's locale=, which no detector reads, is base-tagged.
+    ['?q=paris', 'de-DE', 'de'],
+  ])('warms %s with the script asking %s as %s', (search, host, expected) => {
+    detected.language = 'ru'
+
+    expect(bootLocale(search, host)).toBe(expected)
   })
 
   it("opens a list in the host page's <html lang> where it is listed, else the first", () => {
@@ -180,24 +182,6 @@ describe('bootLocale', () => {
     } finally {
       vi.unstubAllGlobals()
     }
-  })
-
-  it('reads a framed list off the page, where the frame URL is both', () => {
-    detected.language = 'ru'
-
-    expect(bootLocale('?locale=en,fr', 'en,fr')).toBe('en')
-  })
-
-  it("falls through an empty `?locale=` to the script's locale=", () => {
-    detected.language = 'ru'
-
-    expect(bootLocale('?locale=%20&q=paris', 'de')).toBe('de')
-  })
-
-  it("base-tags the script's locale=, which no detector reads", () => {
-    detected.language = 'ru'
-
-    expect(bootLocale('?q=paris', 'de-DE')).toBe('de')
   })
 
   it('base-tags the browser tag when nothing else asks', () => {

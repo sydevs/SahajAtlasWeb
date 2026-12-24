@@ -13,27 +13,14 @@ import { useLocalePick } from '@/config/store'
 import { useAvailableLocales } from '@/hooks/use-available-locales'
 import { useLocale } from '@/hooks/use-locale'
 
-const nativeNames = new Map<string, string>()
-
 /**
  * A language named in itself ("Français", "Deutsch"), as a visitor who reads it looks for it.
  * Capitalised in that language's own rules, since some name themselves in lower case.
  */
 function nativeLanguageName(code: string): string {
-  let name = nativeNames.get(code)
+  const own = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code
 
-  if (name !== undefined) return name
-
-  try {
-    const own = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code
-
-    name = own.charAt(0).toLocaleUpperCase(code) + own.slice(1)
-  } catch {
-    name = code
-  }
-  nativeNames.set(code, name)
-
-  return name
+  return own.charAt(0).toLocaleUpperCase(code) + own.slice(1)
 }
 
 export type LanguageMenuProps = {

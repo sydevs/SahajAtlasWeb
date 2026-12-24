@@ -38,9 +38,7 @@ describe('LanguageMenu', () => {
     expect(html).toContain('common.a11y.display_language')
     expect(html).toContain('lang="fr">Français</span>')
     expect(html).toMatch(/<\/span>FR<svg/)
-  })
-
-  it('reads a regional language as the listed one it resolves to', () => {
+    // A regional language reads as the listed one it resolves to.
     expect(render(['en', 'pt-BR'], 'pt-BR')).toMatch(/<\/span>PT<svg/)
   })
 
