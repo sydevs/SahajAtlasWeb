@@ -194,7 +194,8 @@ const getRegions = (locale: string): Promise<RegionNode[]> =>
  * through `useRegions`. A region's name is per locale (SahajCloud#1455), so the key carries the
  * locale and a language switch reads the tree again.
  * It is declared here and re-exported from `config/api/index.ts`, because that module imports this one.
- * ⚠ `keepPreviousData` keeps the old names on screen for that one read, as the feed's does.
+ * ⚠ `keepPreviousData` holds the old tree for a mounted observer during that read: without it,
+ * `useRegionMatcher` reads no tree as no region and unscopes the map's pins.
  */
 export const regionsQuery = (locale: string) => ({
   queryKey: ['regions', locale] as const,
@@ -958,8 +959,8 @@ const warmCaches = (locale: string): void => {
   void queryClient.prefetchQuery(regionsQuery(locale)).catch(() => {})
   // The unfiltered root list derives from those two with no request of its own. Cold, the root
   // drawer suspends as the app's boundary reveals, and React 19 holds each fallback for at least
-  // 300 ms, so a boot would pay that hold twice. It reads the ACTIVE language's feed, so starting
-  // it while i18next still says English would fetch a second, English feed for a French boot.
+  // 300 ms, so a boot would pay that hold twice. It reads the ACTIVE language's feed and tree, so
+  // starting it while i18next still says English would fetch a second, English pair for a French boot.
   if (locale === activeLocale())
     void queryClient.prefetchQuery(countriesQuery(locale)).catch(() => {})
 }

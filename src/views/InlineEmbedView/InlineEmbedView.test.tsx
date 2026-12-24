@@ -20,6 +20,7 @@ import { DEFAULT_WIDGET_MODE, type WidgetMode, WidgetModeContext } from '@/confi
 import { LocalExpansionProvider, useExpansion } from '@/hooks/use-expansion'
 import { LandingViewContext } from '@/hooks/use-landing-view'
 import { mockRegionNodes } from '@/mocks/regions'
+import { regionsQuery } from '@/config/api'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const LONDON = '/gb/greater-london/london'
@@ -31,7 +32,7 @@ let hostTitle: HTMLHeadingElement | null
 const render = (node: ReactNode, path: string, mode: Partial<WidgetMode> = {}) => {
   const client = new QueryClient()
 
-  client.setQueryData(['regions', 'en'], mockRegionNodes)
+  client.setQueryData(regionsQuery('en').queryKey, mockRegionNodes)
   client.setQueryData(['event', 42, 'en'], { title: 'Friday Morning Meditation' })
 
   return act(async () =>

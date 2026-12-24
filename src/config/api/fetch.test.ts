@@ -622,7 +622,7 @@ describe('getRegion (region-tree derivation)', () => {
   })
 
   // Live preview writes `regionQuery(slug, locale)` and the boot warm-up writes
-  // `countriesQuery()`; an unfiltered read under any other key would silently miss both.
+  // `countriesQuery(locale)`; an unfiltered read under any other key would silently miss both.
   it('keys a place list and the country list exactly as their writers do', () => {
     expect(regionQuery('belgium', 'en').queryKey).toEqual(['region', 'belgium', 'en'])
     expect(countriesQuery('en').queryKey).toEqual(['countries', 'en'])

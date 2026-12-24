@@ -420,7 +420,7 @@ the shared client.
 - **Warm the bootstrap caches in parallel with the client bootstrap.**
   `api.warmCaches(locale)` (fired from `App`'s mount effect) kicks the feed and
   region-tree reads alongside the suspended `clients/me` read, breaking
-  the waterfall. It also prefetches `countriesQuery()`, which
+  the waterfall. It also prefetches `countriesQuery`, which
   derives from those two: cold, the root drawer suspends right after the app
   boundary reveals, and React 19 holds every fallback it shows for at least
   300 ms. ⚠ **The locale is required, and `App` is the only caller.** The UI locale is
@@ -457,9 +457,6 @@ the shared client.
   `useFeed` (`src/hooks/use-feed.ts`)**, which holds that pairing once; only the two
   imperative readers take the factory, since `getQueryData` observes nothing. The contract's
   `keepPreviousData` is what keeps the map drawn across the switch — `fetch.ts` says why.
-  **The region tree is keyed the same way** (`['regions', locale]`), since a region's name is per
-  locale (SahajCloud#1455): a screen observes it through `useRegions`, and an imperative read names
-  the locale it renders in.
 
 Pressure knobs, tuned for an embed on pages we do not own, at whatever traffic
 those pages carry:

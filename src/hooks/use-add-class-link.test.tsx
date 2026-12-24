@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useAddClassButton, useAddClassLink } from './use-add-class-link'
 
+import { regionsQuery } from '@/config/api'
+
 // Node-only SSR: both hooks read the cache and the route, and answer at render.
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -42,7 +44,7 @@ const render = (read: () => unknown, route = '/') => {
   const client = new QueryClient()
   let answer: unknown
 
-  client.setQueryData(['regions', 'en'], REGIONS)
+  client.setQueryData(regionsQuery('en').queryKey, REGIONS)
 
   function Probe() {
     answer = read()

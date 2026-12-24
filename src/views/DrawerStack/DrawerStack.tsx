@@ -366,7 +366,7 @@ export function DrawerStack({
   useEffect(() => {
     // Runs for every bottom-sheet view, the root included: the sticky register bar only exists
     // above the root, but the error and loading bodies centre themselves within the VISIBLE sheet,
-    // and a cold `['countries']` read can fail too. Without the variable they centre inside an
+    // and a cold `['countries', locale]` read can fail too. Without the variable they centre inside an
     // `h-dvh` body whose top 356px alone is on screen — invisible, which is issue #89's own bug.
     if (!canCollapse) return
     let raf = 0
