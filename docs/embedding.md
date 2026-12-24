@@ -305,8 +305,9 @@ in the list's header, beside Filters. Its menu names each language in itself ("D
   skipped; the button shows only while two or more are left.
 - **A visitor's pick lasts the page load.** Nothing is written to your URL or stored, so a reload or
   a shared link opens in the language your page would anyway.
-- **Search engines see the language the page opens in**, as before. So do our checks of your page,
-  which load it fresh.
+- **Search engines see the language the page opens in**, as before. Our own checks of your page
+  compare against the first language you list; until the matching server change is live a list
+  reads there as one code, which can flag a page we serve correctly.
 - **One language is a list of one**: `locale=fr` behaves as it always has, with no button.
 
 #### `?locale=` on your page's URL
