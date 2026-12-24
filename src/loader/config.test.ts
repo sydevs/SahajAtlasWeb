@@ -14,7 +14,7 @@ const at = (query: string, pageSearch = '') =>
 describe('parseConfig', () => {
   it('reads every documented parameter off the script URL', () => {
     const config = at(
-      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&base=/fr/map&home=/gb/london&filters=panel&intro=true&collapse=true',
+      '?key=abc123&map=false&locale=fr&theme=dark&routing=path&base=/fr/map&home=/gb/london&intro=true&collapse=true',
     )
 
     expect(config).toEqual({
@@ -27,7 +27,6 @@ describe('parseConfig', () => {
       home: '/gb/london',
       alias: false,
       routeFromPage: false,
-      filters: 'panel',
       intro: 'true',
       collapse: 'true',
     })
@@ -40,7 +39,6 @@ describe('parseConfig', () => {
       map: true,
       routing: 'query',
       routeFromPage: false,
-      filters: 'buttons',
     })
     expect(config.locale).toBeUndefined()
     expect(config.theme).toBeUndefined()
@@ -68,6 +66,8 @@ describe('parseConfig', () => {
     'base-path=/gb/london',
     // The inline map is a still picture since #466, so there is no gesture to share with the page.
     'gestures=cooperative',
+    // The toolbar's filter buttons ask every question; there is no side panel to ask for.
+    'filters=panel',
   ])('ignores the removed parameter %s', (param) => {
     const config = at(`?key=abc123&${param}`)
 
@@ -79,21 +79,8 @@ describe('parseConfig', () => {
       routing: 'query',
       alias: false,
       routeFromPage: false,
-      filters: 'buttons',
     })
   })
-
-  it('reads filters=panel, every question open on the map', () => {
-    expect(at('?filters=panel').filters).toBe('panel')
-  })
-
-  // Only the named values ask for a panel: a misspelt or empty one keeps the buttons a host had.
-  it.each(['Panel', 'side', 'sidebar', 'column', 'buttons', '', 'true'])(
-    'keeps the filter buttons for filters=%s',
-    (value) => {
-      expect(at(`?filters=${value}`).filters).toBe('buttons')
-    },
-  )
 
   // The rule that exists so a typo can never silently switch off a flow the host relies on.
   describe('boolean parameters', () => {

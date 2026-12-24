@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
-import { FilterMenus, FilterSideButton, FilterSidePanel } from './FilterMenus'
+import { FilterMenus } from './FilterMenus'
 
 import { DEFAULT_FILTERS, type EventFilters } from '@/lib/shape'
 
@@ -230,80 +230,5 @@ describe('FilterMenus — the inline toolbar', () => {
   it('takes the one Filters button under the phone crossing, though the row would fit', () => {
     expect(shown(true)).toContain('literal-count')
     expect(shown(true)).not.toContain('common.format.online')
-  })
-})
-
-describe('FilterSidePanel — open beside the list', () => {
-  const side = (value: Partial<EventFilters> = {}) => {
-    Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope: MIXED })
-
-    return renderToStaticMarkup(
-      <MemoryRouter>
-        <FilterSidePanel />
-      </MemoryRouter>,
-    )
-  }
-
-  it('asks nothing of the place the list is scoped to, and offers no Clear for it', () => {
-    const html = side({ region: 'london' })
-
-    expect(html).not.toContain('London')
-    expect(buttons(html).join()).not.toContain('filters.chrome.clear<')
-  })
-
-  it('asks every question at once, under its name, with no foot while nothing is chosen', () => {
-    const html = side()
-
-    expect(html).toContain('<aside aria-labelledby=')
-    expect(html).toContain('filters.chrome.title')
-    expect(html).toContain('filters.days.label')
-    expect(html).not.toContain('>filters.chrome.clear<')
-    expect(html).not.toContain('border-t border-gray-4')
-  })
-
-  // The list it narrows is beside it, so nothing offers to close onto the classes.
-  it('offers Clear for an answer, and no Show or Close', () => {
-    const html = side({ daysOfWeek: [2] })
-
-    expect(html).toContain('>filters.chrome.clear<')
-    expect(html).not.toContain('filters.chrome.show_classes')
-    expect(html).not.toContain('common.chrome.close')
-  })
-
-  it('offers no Hide unless the page can fold it away', () => {
-    expect(side()).not.toContain('filters.chrome.hide')
-  })
-
-  // A bare "Hide" would not say what goes.
-  it('names its Hide by the word on it and the panel it hides', () => {
-    Object.assign(state, { filters: DEFAULT_FILTERS, scope: MIXED })
-    const html = renderToStaticMarkup(
-      <MemoryRouter>
-        <FilterSidePanel onHide={() => {}} />
-      </MemoryRouter>,
-    )
-    const title = html.match(/<aside aria-labelledby="([^"]+)"/)?.[1]
-    const hide = buttons(html).find((button) => button.includes('filters.chrome.hide'))
-
-    expect(title).toBeDefined()
-    expect(hide).toMatch(new RegExp(`aria-labelledby="[^"]+ ${title}"`))
-  })
-})
-
-describe('FilterSideButton — the folded panel', () => {
-  const button = (value: Partial<EventFilters> = {}) => {
-    Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope: MIXED })
-
-    return renderToStaticMarkup(<FilterSideButton onShow={() => {}} />)
-  }
-
-  it('says Filters, and counts the answers once there are some', () => {
-    expect(button()).toContain('>filters.chrome.title<')
-    expect(button({ daysOfWeek: [2], format: 'online' })).toContain('filters.chrome.title (2)')
-  })
-
-  // The place a list is scoped to is the place search's answer, which no filter asks.
-  it('does not count the place', () => {
-    expect(button({ format: 'offline', region: 'gb' })).toContain('filters.chrome.title (1)')
   })
 })

@@ -165,15 +165,12 @@ function CornerControls() {
  * expanded dialog, or `inBox`, absolute in the inline embed's map box. Positioned inline,
  * independent of Tailwind viewport-unit utility generation.
  *
- * `onTap` makes it a still picture that answers any tap (the inline map's expand).
- * `controls` stands in for the map's own controls in its corner, above the credits: the inline map,
- * whose controls sit in the toolbar above it, hands it nothing, or the folded side filters' way
- * back.
+ * `onTap` makes it a still picture that answers any tap (the inline map's expand). The `inBox`
+ * map's own controls sit in the toolbar above it, so its corner holds the credits alone.
  */
 export function MapLayer({
   onTap,
   cooperative,
-  controls = <CornerControls />,
   action,
   addClass,
   inBox = false,
@@ -181,7 +178,6 @@ export function MapLayer({
   onTap?: () => void
   /** Leave the wheel to the page (`Mapbox`'s `cooperative`). */
   cooperative?: boolean
-  controls?: ReactNode
   /** The map's one action, bottom left, placed by Mapbox (`MapAction`). */
   action?: ReactNode
   /** The "Add a class" button (`Mapbox`'s `addClass`). */
@@ -199,7 +195,7 @@ export function MapLayer({
       <Mapbox
         action={action}
         addClass={addClass}
-        controls={controls}
+        controls={inBox ? null : <CornerControls />}
         cooperative={cooperative}
         onTap={onTap}
       />

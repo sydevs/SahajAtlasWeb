@@ -1,5 +1,5 @@
-import { type ReactNode, type Ref, useId, useLayoutEffect, useState } from 'react'
-import { ChevronDown, Funnel, FunnelX, PanelRightClose } from 'lucide-react'
+import { type ReactNode, useLayoutEffect, useState } from 'react'
+import { ChevronDown, Funnel, FunnelX } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button, type ToolbarVariant, toolbarButton } from '@/components/atoms/Button'
@@ -181,11 +181,10 @@ function FilterPanelButton() {
 }
 
 /**
- * Every question at once, over a foot that clears them or names the answer to remove. With
- * `onDone` the foot also closes onto the classes; the side panel has none, since the list it
- * narrows is already beside it. `compact` is the side panel's narrower form (`SearchFilters`).
+ * Every question at once, over a foot that clears them, names the answer to remove, or closes onto
+ * the classes (`onDone`).
  */
-function FilterPanel({ onDone, compact }: { onDone?: () => void; compact?: boolean }) {
+function FilterPanel({ onDone }: { onDone: () => void }) {
   const value = useEventFilters()
   const { setFilters: onChange, clearFilters: onClear } = useSetFilters()
   const facets = useFilterCounts(value)
@@ -194,7 +193,7 @@ function FilterPanel({ onDone, compact }: { onDone?: () => void; compact?: boole
     <>
       {/* Room for the first question's Clear, whose tap area the scrolling body would clip. */}
       <ModalBody className="pb-4 pointer-coarse:pt-4">
-        <SearchFilters compact={compact} facets={facets} value={value} onChange={onChange} />
+        <SearchFilters facets={facets} value={value} onChange={onChange} />
       </ModalBody>
       <FilterFoot
         facets={facets}
@@ -205,87 +204,6 @@ function FilterPanel({ onDone, compact }: { onDone?: () => void; compact?: boole
         onDone={onDone}
       />
     </>
-  )
-}
-
-/**
- * Every filter question open at once over the inline map's right side, for a page that asks for
- * them there (`filters=panel`). Each tap applies at once, as the buttons' do, and the list beside
- * the map is what they narrow, so the foot only clears. With `onHide`, a quiet Hide in its corner folds it
- * away (`FilterSideButton` brings it back).
- */
-export function FilterSidePanel({
-  onHide,
-  hideRef,
-}: {
-  onHide?: () => void
-  hideRef?: Ref<HTMLButtonElement>
-}) {
-  const { t } = useLocale()
-  const titleId = useId()
-  const hideId = useId()
-
-  return (
-    <aside
-      aria-labelledby={titleId}
-      // `min-h-0`, so its questions scroll inside whatever caps its height.
-      className="flex min-h-0 flex-col rounded-2xl border border-divider bg-background text-foreground shadow-lg"
-    >
-      <div
-        className={clsx(
-          'flex shrink-0 items-center justify-between gap-2 ps-4 pb-1',
-          onHide ? 'pe-2 pt-2' : 'pe-4 pt-3',
-        )}
-      >
-        <p className="text-base font-semibold" id={titleId}>
-          {t('filters.chrome.title')}
-        </p>
-        {onHide && (
-          <Button
-            ref={hideRef}
-            // "Hide Filters": the word alone would not say what goes.
-            aria-labelledby={`${hideId} ${titleId}`}
-            color="neutral"
-            size="sm"
-            variant="ghost"
-            onClick={onHide}
-          >
-            <PanelRightClose aria-hidden className="rtl:-scale-x-100" size={16} />
-            <span id={hideId}>{t('filters.chrome.hide')}</span>
-          </Button>
-        )}
-      </div>
-      <FilterPanel compact />
-    </aside>
-  )
-}
-
-/**
- * The side panel folded away: a Filters button over the map, counting the answers, that opens it
- * again. In the map's control corner, so the credits stay under it.
- */
-export function FilterSideButton({
-  onShow,
-  ref,
-}: {
-  onShow: () => void
-  ref?: Ref<HTMLButtonElement>
-}) {
-  const filters = useEventFilters()
-  const { count, label } = useFiltersLabel(filters)
-
-  return (
-    <Button
-      ref={ref}
-      color={count > 0 ? 'primary' : 'neutral'}
-      radius="full"
-      size="sm"
-      variant="floating"
-      onClick={onShow}
-    >
-      <Funnel aria-hidden size={16} />
-      <span className="literal-count">{label}</span>
-    </Button>
   )
 }
 
