@@ -10,8 +10,19 @@
 import { DECLARED_ENGLISH } from './translations'
 import { EN_A11Y, withA11y } from './a11y/a11y'
 
-import { LOCALE_PARAM } from '@/lib/shape/locale-param'
 import { WIDGET_SCOPE_CLASS } from '@/lib/scope'
+
+/**
+ * The widget's language, as a link on the host page's own URL names it. Read, never written: the
+ * detector below reads it, and a visitor's pick in `LanguageMenu` lasts the page load, so the
+ * parameter is always a host's or a sharer's statement. `hrefFor` and `pathHrefFor` preserve
+ * parameters they do not own, so it survives every in-widget navigation and rides along in
+ * anything the visitor copies.
+ *
+ * ⚠ `feedback-param.ts` (#164) is the other top-level name the widget knows besides `atlas`: read
+ * once on arrival and then REMOVED. `docs/embedding.md` documents the two separately.
+ */
+export const LOCALE_PARAM = 'locale'
 
 // `i18next-browser-languagedetector`'s DEFAULTS are wrong for an embedded widget (issue #95): its
 // `caches: ['localStorage']` WRITES `i18nextLng` onto the HOST page's origin — undeclared storage

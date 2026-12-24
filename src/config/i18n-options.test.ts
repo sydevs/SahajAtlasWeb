@@ -2,6 +2,7 @@ import { createInstance } from 'i18next'
 import { describe, it, expect, beforeAll } from 'vitest'
 
 import {
+  LOCALE_PARAM,
   i18nDetectionOptions,
   i18nSharedOptions,
   listedChoice,
@@ -103,6 +104,12 @@ describe('i18nDetectionOptions', () => {
       caches: [],
       convertDetectedLanguage: expect.any(Function),
     })
+  })
+
+  // The name documented to hosts, and the one SahajCloud's `hreflang` links carry, so the exact
+  // assertion above cannot be relaxed into reading the constant it is checking.
+  it('names that parameter `locale`', () => {
+    expect(LOCALE_PARAM).toBe('locale')
   })
 
   // `?locale=` rides on the HOST's URL, so anyone who can link to their page can set it.

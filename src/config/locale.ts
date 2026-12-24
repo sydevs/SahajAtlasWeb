@@ -2,6 +2,7 @@ import type { TranslationTree } from '@/types'
 
 import i18n from './i18n'
 import {
+  LOCALE_PARAM,
   hostHtmlLangDetector,
   listedChoice,
   listedLocales,
@@ -12,7 +13,6 @@ import {
 import { translationsQuery } from './api/fetch'
 import { queryClient } from './query-client'
 
-import { LOCALE_PARAM } from '@/lib/shape/locale-param'
 import { reportInternalError } from '@/lib/report'
 
 /**
