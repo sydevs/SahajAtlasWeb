@@ -116,7 +116,7 @@ export async function announceEmbed(args: {
    * mount — one per route anybody linked to, until the 50-mount cap is spent and every report 429s.
    */
   prefix?: string
-  /** The language the widget runs in, which SahajCloud files the page under (#667). */
+  /** The page's own language (`pageLocale`), which SahajCloud files the page under (#667). */
   locale: string
   /** The script's `home` (or its `atlas` alias), as the loader read it. */
   home?: string

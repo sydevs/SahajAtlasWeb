@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 import { preferredLocale } from './i18n-options'
-import { applyLocale, bootLocale, requestedLocale } from './locale'
+import { applyLocale, bootLocale, pageLocale, requestedLocale } from './locale'
 
 // The single writer's job is a SEQUENCE — fetch, write the resource, switch — so this suite drives
 // two of them overlapping. Everything at the boundary is mocked: i18next (whose real instance boots
@@ -256,5 +256,22 @@ describe('requestedLocale', () => {
   it('skips a listed language nobody published, and asks for the first before the set lands', () => {
     expect(ask({ hostLocale: 'nl,de', htmlLang: 'nl' })).toBe('de')
     expect(ask({ hostLocale: 'fr,de', offered: ['en'] })).toBe('fr')
+  })
+})
+
+describe('pageLocale', () => {
+  const own = (hostLocale: string | undefined, htmlLang: string | undefined) =>
+    pageLocale({ hostLocale, offered: ['en', 'fr', 'de'], htmlLang })
+
+  // No `search` and no pick to read: a visitor's `?locale=` or choice cannot move it.
+  it("is the list's choice: the <html lang> where listed, else the first published", () => {
+    expect(own('en,fr', 'fr-FR')).toBe('fr')
+    expect(own('nl,de,fr', 'it')).toBe('de')
+  })
+
+  it('is the <html lang> without a list, and English where it offers nothing', () => {
+    expect(own(undefined, 'de-AT')).toBe('de')
+    expect(own(undefined, 'it')).toBe('en')
+    expect(own(undefined, undefined)).toBe('en')
   })
 })

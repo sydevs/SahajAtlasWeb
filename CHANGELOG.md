@@ -68,6 +68,10 @@ cover everything a host would notice since the widget was first deployed.
 - **A `?locale=` on your page's URL no longer outranks the script's `locale` when it names a
   language you did not list.** ([#739]) A page pinned to `locale=fr` stays French under `?locale=de`;
   one listing `locale=fr,de` opens in German. Without a script `locale` it still wins as before.
+- **The widget reports your page's own language, never a visitor's.** ([#739]) The `locale` in its
+  report and readiness marker is your `<html lang>` where your `locale` lists it, else the first
+  listed, where it used to follow a visitor's `?locale=` or language button. SahajCloud files your
+  page under it, so a change to your `locale` list counts from the next page view.
 - **A filter narrows the page you are on, and never takes the place away.** ([#731]) Choosing a
   filter on a place page keeps you there — `/gb/london?time=evening` — and lists the matching
   classes in that place, nearest its centre, under the same heading and Back; Clear brings back its

@@ -9,6 +9,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import { useLocale } from './hooks/use-locale'
 import Providers from './providers'
 import api, { clientQuery } from './config/api'
+import { atlasConfigQuery } from './config/api/fetch'
 import { BrandTheme } from './config/theme/BrandTheme'
 import { THEME_COLOR } from './config/theme/theme-color'
 import { useTheme } from './hooks/use-theme'
@@ -43,7 +44,7 @@ import '@/styles/globals.css'
 import '@/styles/fonts'
 import '@/config/i18n'
 import i18n from '@/config/i18n'
-import { applyLocale, bootLocale, requestedLocale } from '@/config/locale'
+import { applyLocale, bootLocale, pageLocale, requestedLocale } from '@/config/locale'
 import { useAvailableLocales } from '@/hooks/use-available-locales'
 import { hostHtmlLangDetector } from '@/config/i18n-options'
 import { useLocalePick } from '@/config/store'
@@ -267,6 +268,16 @@ function AppShell({
     adopt(homeRouteFor({ route: embed.config.home, region: homeRegionOf(client) }))
   }, [adopt, client])
 
+  // The page's own language, not the one on screen: a visitor's `?locale=` or pick must not move
+  // the page SahajCloud files under it. Sent once the offered set is known, or it names the floor.
+  const locales = useAvailableLocales()
+  const { isFetched: offeredKnown } = useQuery(atlasConfigQuery())
+  const ownLocale = pageLocale({
+    hostLocale: embed.config.locale,
+    offered: locales,
+    htmlLang: hostHtmlLangDetector.lookup(),
+  })
+
   /**
    * Attests that the widget booted, and tells SahajCloud what it found (#153). It lives below the
    * app error boundary on purpose: `componentDidCatch` runs in the commit's layout phase and a
@@ -276,23 +287,22 @@ function AppShell({
   useEffect(() => {
     // `clientLoaded` proves the widget reached the API, so the marker cannot precede a successful
     // boot and a failed read never publishes one. "Try again" remounts and re-publishes.
-    if (clientLoaded)
+    if (clientLoaded && offeredKnown)
       void announceEmbed({
         routing,
         observed: embed.observed,
         prefix,
-        locale,
+        locale: ownLocale,
         home: embed.config.home,
         // Our own page only: in an embed, a global of the channel's name is the host's.
         app:
           standalone && client?.type === APP_CLIENT_TYPE ? { channel: hasNativeHost() } : undefined,
       })
-  }, [clientLoaded, routing, prefix, locale, standalone, client?.type])
+  }, [clientLoaded, offeredKnown, routing, prefix, ownLocale, standalone, client?.type])
 
   // ⚠ **The client record's `locale` is deliberately NOT read.** The widget's language should match
   // the page it is embedded in, and `<html lang>` says that per page. `requestedLocale`
   // (`config/locale.ts`) holds the chain, with and without the host's `locale` list.
-  const locales = useAvailableLocales()
   const picked = useLocalePick((state) => state.picked)
 
   // ⚠ **The one caller of `applyLocale`** (`config/locale.ts`): #168 found two owners of its

@@ -41,6 +41,9 @@ test('a listed page language opens the widget in it, and the button switches it'
   await page.getByRole('menuitemradio', { name: 'English' }).click()
   await expect(button).toHaveText(/EN$/)
   await expect(widgetLang(page)).toHaveAttribute('lang', 'en')
+  // The marker still names the page's own language: a pick must not move the page SahajCloud
+  // files under it (`pageLocale`).
+  await expect(page.locator('html')).toHaveAttribute('data-sahaj-atlas-ready', /"locale":"fr"/)
 })
 
 test('the open map carries it in its corner, beside Close map', async ({ page, lane }) => {

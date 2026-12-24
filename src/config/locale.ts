@@ -72,6 +72,24 @@ export function requestedLocale(args: {
 }
 
 /**
+ * The page's own language, which the widget reports and SahajCloud files the page under: the host
+ * list's choice with no page `?locale=` or pick, else `<html lang>`, so every visitor and the
+ * nightly check name the same one (sydevs/SahajCloud#1456).
+ */
+export function pageLocale(args: {
+  hostLocale: string | null | undefined
+  offered: string[]
+  htmlLang: string | null | undefined
+}): string {
+  const list = localeList(args.hostLocale)
+  const own = list.length
+    ? (listedChoice(listedLocales(list, args.offered), null, args.htmlLang) ?? list[0])
+    : args.htmlLang
+
+  return preferredLocale(own, args.offered)
+}
+
+/**
  * ⚠ **One writer is not the same as one call at a time**, which is what this counter is for.
  * `AppShell`'s effect runs twice by design — once before `sy-atlas-config` lands, with
  * `useAvailableLocales()` answering `['en']`, then again on the real set — so without it whichever

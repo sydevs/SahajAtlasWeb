@@ -468,8 +468,9 @@ fragment are never included, the same reason crash reports strip them: they can 
 token or an email address. This is how we learn which of your pages can serve as the canonical
 atlas page for your region, instead of asking you and keeping the answer current by hand.
 
-With them it sends three things about the page rather than the visit: the **language** the widget
-runs in, the **`base`** its path router uses (`null` in query mode), and the script's **`home`**
+With them it sends three things about the page rather than the visit: the page's own
+**language** — your `<html lang>` where your `locale` lists it, else the first language listed, and
+never a visitor's `?locale=` or choice in the language button — the **`base`** its path router uses (`null` in query mode), and the script's **`home`**
 (`null` where the script names none, or names the world list). SahajCloud groups your pages by
 language from these, which is how it can name your French page as the canonical for French
 visitors.
@@ -513,7 +514,9 @@ to read it.
 
 `locale`, `base` and `home` are the same three values the report sends (above). SahajCloud reads
 them from the marker, not from the report, before it lists a page in another language as one of
-yours: what your page shows is evidence, and what it sent is a claim.
+yours: what your page shows is evidence, and what it sent is a claim. Once a page is listed, a newer
+report's language moves it, so a change to your `locale` list counts from the next page view
+rather than from the next nightly check.
 
 ## Sizing the element
 
