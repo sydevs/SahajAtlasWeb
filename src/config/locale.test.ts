@@ -249,6 +249,11 @@ describe('requestedLocale', () => {
     expect(ask({ hostLocale: 'de,en', htmlLang: 'nl' })).toBe('de')
   })
 
+  it('falls from an unlisted page ?locale= to the <html lang>, matched by base tag', () => {
+    expect(ask({ hostLocale: 'de,fr,en', search: '?locale=nl', htmlLang: 'fr-FR' })).toBe('fr')
+    expect(ask({ hostLocale: 'de,fr,en', search: '?locale=nl', htmlLang: 'it' })).toBe('de')
+  })
+
   it('lets a page ?locale= win only where the list names it, a single locale included', () => {
     expect(ask({ hostLocale: 'en,fr', search: '?locale=fr', htmlLang: 'en' })).toBe('fr')
     expect(ask({ hostLocale: 'fr', search: '?locale=de' })).toBe('fr')

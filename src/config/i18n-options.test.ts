@@ -5,7 +5,6 @@ import {
   LOCALE_PARAM,
   i18nDetectionOptions,
   i18nSharedOptions,
-  listedChoice,
   listedLocales,
   localeList,
   matchLocale,
@@ -146,16 +145,6 @@ describe('a host’s locale list', () => {
     expect(matchLocale('fr-CA', offered)).toBe('fr')
     expect(matchLocale('nl', offered)).toBeUndefined()
     expect(preferredLocale('nl', offered)).toBe('en')
-  })
-
-  it('opens in the page’s ?locale= if listed, else its <html lang> if listed, else the first', () => {
-    const listed = ['de', 'fr', 'en']
-
-    expect(listedChoice(listed, 'en', 'fr')).toBe('en')
-    expect(listedChoice(listed, 'nl', 'fr-FR')).toBe('fr')
-    expect(listedChoice(listed, 'nl', 'it')).toBe('de')
-    expect(listedChoice(listed, null, undefined)).toBe('de')
-    expect(listedChoice([], 'en', 'en')).toBeUndefined()
   })
 
   it('detects a framed list as its first language until the real choice applies', () => {

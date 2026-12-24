@@ -4,7 +4,6 @@ import i18n from './i18n'
 import {
   LOCALE_PARAM,
   hostHtmlLangDetector,
-  listedChoice,
   listedLocales,
   localeList,
   matchLocale,
@@ -14,6 +13,18 @@ import { translationsQuery } from './api/fetch'
 import { queryClient } from './query-client'
 
 import { reportInternalError } from '@/lib/report'
+
+/**
+ * The language a host's `locale` list opens in: the page's `?locale=` if it is listed, else the
+ * page's `<html lang>` if it is listed, else the first listed. A list of one always answers itself,
+ * so a single `locale=fr` needs no rule of its own. The browser is not asked: a host that lists its
+ * languages has said which the widget speaks.
+ */
+const listedChoice = (
+  listed: readonly string[],
+  pageLocale: string | null | undefined,
+  htmlLang: string | null | undefined,
+) => matchLocale(pageLocale, listed) ?? matchLocale(htmlLang, listed) ?? listed[0]
 
 /**
  * The locale the boot warm-up fetches, which must AGREE with what `applyLocale` asks for a beat

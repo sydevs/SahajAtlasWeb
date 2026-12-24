@@ -159,19 +159,5 @@ export function listedLocales(list: readonly string[], offered: readonly string[
   return [...new Set(listed)]
 }
 
-/**
- * The language a host's `locale` list opens in: the page's `?locale=` if it is listed, else the
- * page's `<html lang>` if it is listed, else the first listed. A list of one always answers itself,
- * so a single `locale=fr` needs no rule of its own. The browser is not asked: a host that lists its
- * languages has said which the widget speaks.
- */
-export function listedChoice(
-  listed: readonly string[],
-  pageLocale: string | null | undefined,
-  htmlLang: string | null | undefined,
-): string | undefined {
-  return matchLocale(pageLocale, listed) ?? matchLocale(htmlLang, listed) ?? listed[0]
-}
-
 // NB: the widget theme root's `dir` attribute derives from `i18n.dir(locale)` in `Widget.tsx`.
 // That function reads i18next's maintained RTL list. This file has no hand-rolled RTL set.
