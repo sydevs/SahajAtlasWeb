@@ -6,10 +6,10 @@ import { useFilterRecovery } from '@/hooks/use-filter-recovery'
 import { type EventFilters, type FilterFacets, hasActiveFilters } from '@/lib/shape'
 
 /**
- * The foot under every filter form — the drawer's and the Filters modal's: the
- * "nothing matches" line, Clear, the one removal that brings classes back, and the button that
- * leads on. Which of them leads is one rule rather than a copy per surface, since each surface
- * draws the same three buttons in its own footer shell, which comes in as `footer`.
+ * The foot under every filter form — the drawer's and the Filters modal's: the "nothing matches"
+ * line, Clear, the one removal that brings classes back, and the button that leads on. Which of
+ * them leads is one rule rather than a copy per surface, since each surface draws the same three
+ * buttons in its own footer shell, which comes in as `footer`.
  */
 export function FilterFoot({
   facets,
@@ -35,7 +35,8 @@ export function FilterFoot({
   const count = facets?.counts.total
   const answered = hasActiveFilters(value)
   const removal = useFilterRecovery(value, count === 0 ? facets?.recovery : undefined, onChange)
-  // Nothing matches, and removing any one answer still finds nothing: Clear is the way out.
+  // Nothing matches, and removing any one answer still finds nothing: Clear is the way out. With
+  // a match, Done leads on instead.
   const clearLeads = count === 0 && !removal
 
   return footer(
@@ -60,7 +61,6 @@ export function FilterFoot({
           <span className="truncate">{removal.label}</span>
         </Button>
       )}
-      {/* A removal or Clear is the way out of nothing matching; otherwise Done leads on. */}
       {count !== 0 && (
         <Button
           className="flex-1"
