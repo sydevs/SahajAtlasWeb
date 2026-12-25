@@ -63,8 +63,7 @@ export const Default: Story<{
   // shows through.
   const brand = { primary: null, secondary: null, contrast: null, ...useBrandPalette() }
 
-  // What the loader would read off `intro=` and `collapse=` on the script URL. Boot
-  // state, so the App remounts.
+  // The loader's `intro=` and `collapse=`: boot state, so the App remounts.
   embed.config = {
     ...embed.config,
     intro: intro ? 'true' : undefined,

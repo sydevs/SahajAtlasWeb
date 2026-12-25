@@ -7,10 +7,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useLocation, useNavigationType, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useQueries, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { CalendarDays, ChevronRight, Funnel, LocateFixed, MapPin } from 'lucide-react'
+import { CalendarDays, ChevronRight, Funnel, LocateFixed, MapPin, X } from 'lucide-react'
 import clsx from 'clsx'
 
-import { Button } from '@/components/atoms/Button'
+import { LanguageMenu } from '@/components/organisms/LanguageMenu'
+import { Button, type ToolbarVariant, toolbarButton } from '@/components/atoms/Button'
+import { HoverLabel } from '@/components/atoms/HoverLabel'
 import { useDrawerMode } from '@/components/atoms/Drawer'
 import { Alert } from '@/components/atoms/Alert'
 import { Spinner } from '@/components/atoms/Spinner'
@@ -28,6 +30,7 @@ import { useApproxLocation, useCameraHistory } from '@/config/store'
 import { useWidgetMode } from '@/config/mode'
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useEventFilters } from '@/hooks/use-filters'
+import { useExpansion } from '@/hooks/use-expansion'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useFiltersLabel } from '@/hooks/use-filter-labels'
 import { InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
@@ -217,6 +220,31 @@ export const useRootHeader = (): boolean => {
   return !(inline && menusShown)
 }
 
+/**
+ * "Close map" while the map is open over the host's page: in the map's corner, and in the header
+ * of a view that covers the map whole, the full-width calendar, whose map controls hide under it.
+ */
+export function CloseMapButton({ variant }: { variant: ToolbarVariant }) {
+  const { t } = useLocale()
+  const { expanded, collapse } = useExpansion()
+
+  if (!expanded) return null
+
+  return (
+    <HoverLabel text={t('countries.close_map')}>
+      <Button
+        data-sy-close-map
+        isIconOnly
+        {...toolbarButton(variant)}
+        aria-label={t('countries.close_map')}
+        onClick={collapse}
+      >
+        <X aria-hidden size={variant === 'floating' ? 20 : 16} />
+      </Button>
+    </HoverLabel>
+  )
+}
+
 // The event-filters trigger that opens the filter drawer by navigating to
 // `<current>/filters` (root to `/filters`, `/search` to `/search/filters`),
 // preserving the search query so closing returns to the same search. Two shapes
@@ -232,6 +260,9 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
   const { count, label } = useFiltersLabel(applied)
 
   const menusShown = useFilterButtonsShown()
+  // Over a map the language sits in the toolbar or the map's corner (`CornerControls`); a
+  // map-less embed's header is the one place left for it.
+  const { hasMap } = useMapController()
 
   const to = `${location.pathname === '/' ? '' : location.pathname}/filters`
   const open = () => navigate({ pathname: to, search: location.search })
@@ -239,32 +270,44 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
   // The filter buttons ask the same questions, so this one has nothing left to open.
   if (menusShown) return null
 
+  const language = !hasMap && (
+    <LanguageMenu
+      header={iconOnly ? { ...HEADER_CONTROL, className: HEADER_EDGE } : HEADER_CONTROL}
+    />
+  )
+
   if (iconOnly) {
     return (
-      <Button
-        {...HEADER_CONTROL}
-        aria-label={label}
-        className={clsx('relative', HEADER_EDGE)}
-        onClick={open}
-      >
-        <Funnel size={20} />
-        {count > 0 && (
-          <span
-            aria-hidden
-            className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-9 px-1 text-xs leading-none font-semibold text-primary-foreground"
-          >
-            {count}
-          </span>
-        )}
-      </Button>
+      <>
+        <Button
+          {...HEADER_CONTROL}
+          aria-label={label}
+          className={clsx('relative', HEADER_EDGE)}
+          onClick={open}
+        >
+          <Funnel size={20} />
+          {count > 0 && (
+            <span
+              aria-hidden
+              className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-9 px-1 text-xs leading-none font-semibold text-primary-foreground"
+            >
+              {count}
+            </span>
+          )}
+        </Button>
+        {language}
+      </>
     )
   }
 
   return (
-    <Button size="sm" variant="ghost" onClick={open}>
-      <Funnel size={18} />
-      <span className="literal-count">{label}</span>
-    </Button>
+    <>
+      <Button size="sm" variant="ghost" onClick={open}>
+        <Funnel size={18} />
+        <span className="literal-count">{label}</span>
+      </Button>
+      {language}
+    </>
   )
 }
 

@@ -7,7 +7,8 @@
   "common": {
     "loading": "در حال بارگذاری…",
     "finding_classes": "در حال یافتن کلاس‌ها…",
-    "expanded_map": "نقشه"
+    "expanded_map": "نقشه",
+    "display_language": "زبان نمایش"
   },
   "event": {
     "view_photo": "مشاهده عکس",

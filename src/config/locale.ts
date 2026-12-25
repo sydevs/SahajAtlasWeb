@@ -1,30 +1,92 @@
 import type { TranslationTree } from '@/types'
 
 import i18n from './i18n'
-import { preferredLocale } from './i18n-options'
+import {
+  LOCALE_PARAM,
+  hostHtmlLangDetector,
+  listedLocales,
+  localeList,
+  matchLocale,
+  preferredLocale,
+} from './i18n-options'
 import { translationsQuery } from './api/fetch'
 import { queryClient } from './query-client'
 
-import { LOCALE_PARAM } from '@/lib/shape/locale-param'
 import { reportInternalError } from '@/lib/report'
 
 /**
- * The locale the boot warm-up fetches, whose whole job is to AGREE with what `applyLocale` asks for
- * a beat later: a warm-up that fills a different query key pays for a request nobody reads, and the
- * visible flip #168 measured happens anyway. `i18n.language` alone does not agree — that is the raw
- * detected tag, while `AppShell` resolves it through `preferredLocale`.
- *
- * ⚠ **`availableLocales` has not arrived yet** — it is the other half of the same warm-up — so this
- * cannot run `preferredLocale`'s narrowing, which takes the offered set. `?locale=` is warmed
- * VERBATIM, since a link carrying it is built from the offered set and step 1 takes an exact match;
- * everything else is base-tagged, resolving through step 2 (`de-DE` → `de`).
+ * A host list's language: the page's `?locale=`, then its `<html lang>`, each only if listed, else
+ * the first listed. The browser is not asked: a host that lists its languages has chosen them.
  */
-export function bootLocale(search: string, defaultLocale?: string | null): string {
+const listedChoice = (
+  listed: readonly string[],
+  pageLocale: string | null | undefined,
+  htmlLang: string | null | undefined,
+) => matchLocale(pageLocale, listed) ?? matchLocale(htmlLang, listed) ?? listed[0]
+
+/**
+ * The locale the boot warm-up fetches, which must AGREE with what `applyLocale` asks for a beat
+ * later, or it pays for a request nobody reads and #168's visible flip happens anyway.
+ *
+ * ⚠ **`availableLocales` has not arrived yet** (it is the other half of the warm-up), so a host's
+ * list is resolved against itself rather than its published part. A `?locale=` the choice lands on
+ * is warmed VERBATIM, since `preferredLocale` takes an exact match first; anything else is
+ * base-tagged, as its second step resolves it (`de-DE` → `de`).
+ */
+export function bootLocale(search: string, hostLocale?: string | null): string {
+  const list = localeList(hostLocale)
   const fromPage = new URLSearchParams(search).get(LOCALE_PARAM)?.trim()
 
-  if (fromPage) return fromPage
+  const choice =
+    listedChoice(list, fromPage, hostHtmlLangDetector.lookup()) ?? (fromPage || i18n.language)
 
-  return (defaultLocale?.trim() || i18n.language).split('-')[0]
+  return choice.toLowerCase() === fromPage?.toLowerCase() ? choice : choice.split('-')[0]
+}
+
+/**
+ * What `AppShell` asks `applyLocale` for. Without a host `locale`: a page `?locale=` naming a
+ * PUBLISHED language, then i18next's detected tag. With one: a visitor's pick, then `listedChoice`,
+ * over the listed languages the operator published — or the first listed until that set lands.
+ *
+ * ⚠ **The parameter is re-read against the offered set, not left to the detector that already
+ * read it.** The effect runs twice, and the first pass narrows `?locale=fr` to English against
+ * the `['en']` floor, so `i18n.language` can be English by the second.
+ */
+export function requestedLocale(args: {
+  hostLocale: string | null | undefined
+  search: string
+  offered: string[]
+  picked: string | null
+  htmlLang: string | null | undefined
+}): string {
+  const list = localeList(args.hostLocale)
+  const fromPage = new URLSearchParams(args.search).get(LOCALE_PARAM)
+
+  if (!list.length) return matchLocale(fromPage, args.offered) ?? i18n.language
+
+  const listed = listedLocales(list, args.offered)
+
+  return (
+    matchLocale(args.picked, listed) ?? listedChoice(listed, fromPage, args.htmlLang) ?? list[0]
+  )
+}
+
+/**
+ * The page's own language, which the widget reports and SahajCloud files the page under: the host
+ * list's choice with no page `?locale=` or pick, else `<html lang>`, so every visitor and the
+ * nightly check name the same one (sydevs/SahajCloud#1456).
+ */
+export function pageLocale(args: {
+  hostLocale: string | null | undefined
+  offered: string[]
+  htmlLang: string | null | undefined
+}): string {
+  const list = localeList(args.hostLocale)
+  const own = list.length
+    ? (listedChoice(listedLocales(list, args.offered), null, args.htmlLang) ?? list[0])
+    : args.htmlLang
+
+  return preferredLocale(own, args.offered)
 }
 
 /**
