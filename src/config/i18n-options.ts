@@ -10,8 +10,19 @@
 import { DECLARED_ENGLISH } from './translations'
 import { EN_A11Y, withA11y } from './a11y/a11y'
 
-import { LOCALE_PARAM } from '@/lib/shape/locale-param'
 import { WIDGET_SCOPE_CLASS } from '@/lib/scope'
+
+/**
+ * The widget's language, as a link on the host page's own URL names it. Read, never written: the
+ * detector below reads it, and a visitor's pick in `LanguageMenu` lasts the page load, so the
+ * parameter is always a host's or a sharer's statement. `hrefFor` and `pathHrefFor` preserve
+ * parameters they do not own, so it survives every in-widget navigation and rides along in
+ * anything the visitor copies.
+ *
+ * ⚠ `feedback-param.ts` (#164) is the other top-level name the widget knows besides `atlas`: read
+ * once on arrival and then REMOVED. `docs/embedding.md` documents the two separately.
+ */
+export const LOCALE_PARAM = 'locale'
 
 // `i18next-browser-languagedetector`'s DEFAULTS are wrong for an embedded widget (issue #95): its
 // `caches: ['localStorage']` WRITES `i18nextLng` onto the HOST page's origin — undeclared storage
@@ -45,8 +56,13 @@ export const i18nDetectionOptions = {
   order: ['querystring', 'hostHtmlLang', 'navigator'],
   lookupQuerystring: LOCALE_PARAM,
   caches: [],
-  convertDetectedLanguage: (language: string) =>
-    /^(cimode|dev)$/i.test(language) ? 'en' : language,
+  // A frame's `?locale=` may list languages (`en,fr`); until `AppShell` applies the real choice,
+  // detection holds the first.
+  convertDetectedLanguage: (detected: string) => {
+    const language = localeList(detected)[0] ?? ''
+
+    return /^(cimode|dev)$/i.test(language) ? 'en' : language
+  },
 }
 
 /**
@@ -91,24 +107,56 @@ export const i18nSharedOptions = {
  * that is the only Portuguese published, which beats English); 4. English, which SahajCloud
  * refuses to save an `availableLocales` without, so it is a floor rather than a hope.
  *
- * Pure, so `use-offered-locales.ts` stays the only place deciding what the set IS.
+ * Pure, so `use-available-locales.ts` stays the only place deciding what the set IS.
  */
 export function preferredLocale(requested: string | null | undefined, offered: string[]): string {
-  const fallback = offered.find((locale) => locale.toLowerCase() === 'en') ?? 'en'
+  return (
+    matchLocale(requested, offered) ??
+    offered.find((locale) => locale.toLowerCase() === 'en') ??
+    'en'
+  )
+}
+
+/** `preferredLocale`'s first three steps: the offered locale a request means, or none. */
+export function matchLocale(
+  requested: string | null | undefined,
+  offered: readonly string[],
+): string | undefined {
   const wanted = requested?.trim().toLowerCase()
 
-  if (!wanted) return fallback
+  if (!wanted) return undefined
 
   const exact = offered.find((locale) => locale.toLowerCase() === wanted)
 
   if (exact) return exact
 
   const base = wanted.split('-')[0]
-  const baseMatch = offered.find((locale) => locale.toLowerCase() === base)
 
-  if (baseMatch) return baseMatch
+  return (
+    offered.find((locale) => locale.toLowerCase() === base) ??
+    offered.find((locale) => locale.toLowerCase().split('-')[0] === base)
+  )
+}
 
-  return offered.find((locale) => locale.toLowerCase().split('-')[0] === base) ?? fallback
+/**
+ * The script's `locale`, which may list several languages: `en,fr,de`. Trimmed, with empty items
+ * dropped. The loader hands it over verbatim, so this rule stays out of the bytes every host loads.
+ */
+export function localeList(value: string | null | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+/**
+ * The host's listed languages the operator has published, each spelled as offered, in the host's
+ * order and once each. The language picker offers these, and shows only when there are two.
+ */
+export function listedLocales(list: readonly string[], offered: readonly string[]): string[] {
+  const listed = list.map((item) => matchLocale(item, offered)).filter((item) => item !== undefined)
+
+  return [...new Set(listed)]
 }
 
 // NB: the widget theme root's `dir` attribute derives from `i18n.dir(locale)` in `Widget.tsx`.

@@ -7,7 +7,8 @@
   "common": {
     "loading": "Loading…",
     "finding_classes": "Finding classes…",
-    "expanded_map": "Map"
+    "expanded_map": "Map",
+    "display_language": "Display language"
   },
   "event": {
     "view_photo": "View photo",

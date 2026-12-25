@@ -2,7 +2,7 @@ import { type ReactNode, useLayoutEffect, useState } from 'react'
 import { ChevronDown, Funnel, FunnelX } from 'lucide-react'
 import clsx from 'clsx'
 
-import { Button } from '@/components/atoms/Button'
+import { Button, type ToolbarVariant, toolbarButton } from '@/components/atoms/Button'
 import { switchSurface } from '@/components/atoms/Checkbox'
 import { Popover } from '@/components/atoms/Popover'
 import { HoverLabel } from '@/components/atoms/HoverLabel'
@@ -27,21 +27,6 @@ const summarize = (parts: (string | null | undefined)[]): string =>
 
 type Menu = 'when' | 'language'
 
-type Variant = 'inline' | 'floating'
-
-// Floating over the map, a button is lifted off it; inline in a toolbar it sits with the toolbar's
-// own controls, smaller and unlifted, its border a step darker while unfilled. Filled, it takes
-// the primary fill either way.
-const buttonLook = (variant: Variant, filled: boolean) =>
-  variant === 'floating'
-    ? ({ variant: 'floating', size: 'md', color: filled ? 'primary' : 'neutral' } as const)
-    : ({
-        variant: filled ? 'solid' : 'bordered',
-        size: 'sm',
-        color: filled ? 'primary' : 'neutral',
-        className: filled ? undefined : 'border-gray-6',
-      } as const)
-
 // How many answers a button names before it counts them instead.
 const MAX_NAMED = 2
 
@@ -50,7 +35,7 @@ export type FilterMenusProps = {
    * `inline` (default): smaller bordered buttons in a view's toolbar, such as the calendar's.
    * `floating`: buttons lifted off the map, across its top (`TopFilters`, `FullInterface`).
    */
-  variant?: Variant
+  variant?: ToolbarVariant
   /**
    * Inline only, the inline embed's toolbar row (`InlineColumns`): on one line where it fits its
    * box, and one Filters button opening every question in a modal where it would wrap. At the
@@ -130,7 +115,7 @@ function FilterMenu({
   label: string
   summary: string
   filled?: boolean
-  variant: Variant
+  variant: ToolbarVariant
   children: ReactNode
 }) {
   return (
@@ -142,9 +127,10 @@ function FilterMenu({
       trigger={(props) => (
         <Button
           {...props}
-          {...buttonLook(variant, filled)}
-          className={clsx('max-w-56', buttonLook(variant, filled).className)}
-          radius="full"
+          {...toolbarButton(variant)}
+          className="max-w-56"
+          color="neutral"
+          selected={filled}
         >
           <span className="min-w-0 truncate">
             {summary ? (
@@ -180,7 +166,7 @@ function FilterPanelButton() {
 
   return (
     <>
-      <Button {...buttonLook('inline', count > 0)} radius="full" onClick={() => setOpen(true)}>
+      <Button {...toolbarButton('inline')} selected={count > 0} onClick={() => setOpen(true)}>
         <Funnel aria-hidden size={16} />
         <span className="literal-count">{label}</span>
       </Button>
@@ -271,9 +257,8 @@ export function FilterMenus({
       <HoverLabel text={t('filters.chrome.clear')}>
         <Button
           isIconOnly
-          {...buttonLook(variant, false)}
+          {...toolbarButton(variant)}
           aria-label={t('filters.chrome.clear')}
-          radius="full"
           onClick={onClear}
         >
           <FunnelX aria-hidden size={variant === 'floating' ? 18 : 16} />
@@ -297,9 +282,9 @@ export function FilterMenus({
       {clear}
       {offers.format && (
         <Button
-          {...buttonLook(variant, online)}
+          {...toolbarButton(variant)}
           aria-pressed={online}
-          radius="full"
+          selected={online}
           onClick={() => onChange({ ...value, format: online ? 'any' : 'online' })}
         >
           {t('common.format.online')}
