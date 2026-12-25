@@ -421,7 +421,8 @@ the shared client.
   `api.warmCaches(locale)` (fired from `App`'s mount effect) kicks the feed and
   region-tree reads alongside the suspended `clients/me` read, breaking
   the waterfall. It also prefetches `countriesQuery(locale)`, which
-  derives from those two: cold, the root drawer suspends right after the app
+  derives from those two in the locale of its key, not the one showing, so it warms before
+  i18next has moved: cold, the root drawer suspends right after the app
   boundary reveals, and React 19 holds every fallback it shows for at least
   300 ms. ⚠ **The locale is required, and `App` is the only caller.** The UI locale is
   not resolved at mount, so `App` passes the one the boot will resolve to (`bootLocale`)
@@ -453,7 +454,7 @@ the shared client.
   cannot render. A read under a divergent key does not error — it silently
   misses, and the title just stops appearing while every gate stays green.
   ⚠ The feed carries `title` and the address text in the request's locale, and the region tree
-  carries a region's `name` (sydevs/SahajCloud#1455), so both keys carry the locale and a
+  carries a region's atlas name, `placeName` (sydevs/SahajCloud#1455), so both keys carry the locale and a
   language switch refetches each whole. **Every screen that OBSERVES one reads its hook** —
   `useFeed` (`src/hooks/use-feed.ts`) or `useRegions` (`src/hooks/use-regions.ts`) — which holds
   that pairing once; only the imperative readers take the factory, since `getQueryData` observes
