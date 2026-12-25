@@ -73,7 +73,7 @@ const mount = async (
   const client = new QueryClient()
   const control: DrawerControl = { ...NO_DRAWER_CONTROL, dismiss }
 
-  client.setQueryData(['regions'], mockRegionNodes)
+  client.setQueryData(['regions', 'en'], mockRegionNodes)
 
   await act(async () =>
     root.render(

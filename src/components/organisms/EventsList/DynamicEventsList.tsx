@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 
 import { EventsList } from './EventsList'
@@ -27,9 +27,10 @@ import { useCountrySite } from '@/hooks/use-country-site'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
+import { useRegions } from '@/hooks/use-regions'
 import { useReveal } from '@/hooks/use-reveal'
 import { useSearchCountry } from '@/hooks/use-search-country'
-import { eventsQuery, regionsQuery } from '@/config/api'
+import { eventsQuery } from '@/config/api'
 
 export interface DynamicEventsListProps {
   latitude: number
@@ -100,7 +101,7 @@ export function DynamicEventsList({
 
   // The region the filter narrows to: each row leaves out it and the regions above it, as that
   // region's own page does. Cache-only, since `eventsQuery` has already read the tree.
-  const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
+  const { data: regions } = useRegions({ enabled: false })
   const listedUnder = useMemo(
     () =>
       filters.region && regions ? indexRegions(regions).bySlug.get(filters.region)?.id : undefined,

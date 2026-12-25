@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { DateTime } from 'luxon'
@@ -14,7 +14,7 @@ import { Button } from '@/components/atoms/Button'
 import { DrawerBody, DrawerHeader, useDrawerMode } from '@/components/atoms/Drawer'
 import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
 import { ActiveFilterChips, ResetErrorBoundary } from '@/components/molecules'
-import api, { regionsQuery } from '@/config/api'
+import api from '@/config/api'
 import { regionRoute } from '@/config/api/fetch'
 import { useIsWideWidget } from '@/config/responsive'
 import { useCalendarPosition } from '@/config/store'
@@ -22,6 +22,7 @@ import { useElementHeight } from '@/hooks/use-measured'
 import { useEventFilters } from '@/hooks/use-filters'
 import { InlineTools } from '@/hooks/use-inline-aside'
 import { useLocale } from '@/hooks/use-locale'
+import { useRegions } from '@/hooks/use-regions'
 import {
   type CalendarViewName,
   type CalendarWindow,
@@ -91,7 +92,7 @@ function useSetCalendarView() {
 // calls the rule rather than `usePlaceName`, which would read the same tree a second time.
 function usePlace(slug: string | null) {
   const { countryName } = useLocale()
-  const { data: regions } = useQuery(regionsQuery())
+  const { data: regions } = useRegions()
   const node = slug ? regions?.find((region) => region.slug === slug) : undefined
 
   return {
@@ -343,7 +344,7 @@ function CalendarBody({
   const anyDateKey = filtersKey(anyDate)
   const { data: source } = useSuspenseQuery({
     queryKey: ['calendar', anyDateKey, locale],
-    queryFn: () => api.getCalendarEvents(anyDate),
+    queryFn: () => api.getCalendarEvents(anyDate, locale),
   })
 
   // Keyed on the filters' string form, so a page of the Week does not expand the whole feed again.

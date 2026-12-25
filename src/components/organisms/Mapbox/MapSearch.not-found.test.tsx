@@ -101,7 +101,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
 vi.mock('@/config/api', () => ({
   default: {},
   clientQuery: () => ({ queryKey: ['client'] }),
-  regionsQuery: () => ({ queryKey: ['regions'] }),
+  regionsQuery: (locale: string) => ({ queryKey: ['regions', locale] }),
 }))
 
 const NOT_FOUND = 'errors.page.not_found_region'

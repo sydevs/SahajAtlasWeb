@@ -537,7 +537,7 @@ describe('the wholesale cache keys', () => {
 
     expect(
       strays,
-      `A wholesale cache key is written out where its contract should be spread. Use \`geojsonQuery(locale)\` or \`regionsQuery()\` from \`@/config/api\`, adding only what is this reader's own (\`enabled\`, \`select\`), and its \`.queryKey\` for a cache write.\n\n${strays.join('\n')}\n`,
+      `A wholesale cache key is written out where its contract should be spread. Use \`geojsonQuery(locale)\` or \`regionsQuery(locale)\` from \`@/config/api\`, adding only what is this reader's own (\`enabled\`, \`select\`), and its \`.queryKey\` for a cache write.\n\n${strays.join('\n')}\n`,
     ).toEqual([])
     // One declaration each, so a stray cannot hide as a second copy inside the contract's own file.
     expect(sites).toHaveLength(WHOLESALE_KEYS.length)

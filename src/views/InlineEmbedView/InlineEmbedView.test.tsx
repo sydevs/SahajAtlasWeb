@@ -31,7 +31,7 @@ let hostTitle: HTMLHeadingElement | null
 const render = (node: ReactNode, path: string, mode: Partial<WidgetMode> = {}) => {
   const client = new QueryClient()
 
-  client.setQueryData(['regions'], mockRegionNodes)
+  client.setQueryData(['regions', 'en'], mockRegionNodes)
   client.setQueryData(['event', 42, 'en'], { title: 'Friday Morning Meditation' })
 
   return act(async () =>

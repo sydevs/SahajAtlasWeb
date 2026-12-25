@@ -68,7 +68,6 @@ const mockRegion: RegionRef = {
   name: 'Cambridge',
   subtitle: 'Cambridgeshire',
   webPath: '/united-kingdom/cambridge',
-  webUrl: 'https://atlas.example/united-kingdom/cambridge',
 }
 
 export const mockEventSlim: EventSlim = {

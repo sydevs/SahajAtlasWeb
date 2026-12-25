@@ -106,7 +106,7 @@ vi.mock('@/hooks/use-event-display', () => ({
 vi.mock('@/config/responsive', () => ({ useHasRealPointer: () => true }))
 vi.mock('@/config/api', () => ({
   geojsonQuery: () => ({ queryKey: ['geojson'] }),
-  regionsQuery: () => ({ queryKey: ['regions'] }),
+  regionsQuery: (locale: string) => ({ queryKey: ['regions', locale] }),
 }))
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),

@@ -11,11 +11,12 @@ import { useQuery } from '@tanstack/react-query'
 import { DrawerBody, DrawerHeader, DrawerToolbar, useDrawerMode } from '@/components/atoms/Drawer'
 import { FallbackPanel, ListToolbar } from '@/components/molecules'
 import { EventHeader } from '@/components/organisms/EventDetails/EventHeader'
-import { regionQuery, regionsQuery } from '@/config/api'
+import { regionQuery } from '@/config/api'
 import { useWidgetMode } from '@/config/mode'
 import { useIsWideWidget } from '@/config/responsive'
 import { useFeed } from '@/hooks/use-feed'
 import { useLocale } from '@/hooks/use-locale'
+import { useRegions } from '@/hooks/use-regions'
 import { useMapController } from '@/hooks/use-map-controller'
 import { classifyError, errorMessage } from '@/lib/report'
 import { baseStackEntry, calendarPath, nearestKnownRegion, resolveStack } from '@/lib/shape'
@@ -223,7 +224,7 @@ function DrawerChrome({
  * the frame. The factory keeps the key the loaders write — a divergent key silently misses.
  */
 function useCachedRegion(slug: string | undefined) {
-  const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
+  const { data: regions } = useRegions({ enabled: false })
   const node = useMemo(
     () => (slug === undefined ? undefined : regions?.find((region) => region.slug === slug)),
     [regions, slug],
@@ -370,7 +371,7 @@ function FrameNearestRegion() {
   const { locale } = useLocale()
   const location = useLocation()
   const { frameRegion } = useMapController()
-  const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
+  const { data: regions } = useRegions({ enabled: false })
   const slug = regions
     ? nearestKnownRegion(location.pathname, new Set(regions.map((node) => node.slug)))
     : undefined

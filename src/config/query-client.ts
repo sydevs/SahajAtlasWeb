@@ -43,7 +43,7 @@ export const EVENTS_STALE_TIME = GEOJSON_STALE_TIME
 // ── Retention windows ───────────────────────────────────────────────────────────
 
 /**
- * How long the WHOLESALE caches survive with nothing observing them. `['regions']` and
+ * How long the WHOLESALE caches survive with nothing observing them. `['regions', locale]` and
  * `['geojson', locale]` are the fetch-once spine the rest of the data layer assumes.
  *
  * React Query's default `gcTime` is 5 minutes from the last observer's unmount, shorter than
@@ -51,7 +51,7 @@ export const EVENTS_STALE_TIME = GEOJSON_STALE_TIME
  * "cached once per session" would become "re-downloaded after every idle gap" — worst where it is
  * least visible, since a `map=false` embed holds no observer on the feed at all.
  *
- * An hour outlives any idle gap within one page view, at one region tree plus one feed per locale.
+ * An hour outlives any idle gap within one page view, at one region tree and one feed per locale.
  */
 export const WHOLESALE_GC_TIME = 60 * 60 * 1000
 
