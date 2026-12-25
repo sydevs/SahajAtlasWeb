@@ -23,8 +23,9 @@ class ControlCorner implements IControl {
     // button on a touch screen: any less and the button above it takes the shared pixels.
     this.root.className =
       'sy-map-corner pointer-events-auto mt-[calc(12px+env(safe-area-inset-top,0px))] mr-3 flex flex-col items-end gap-2.5'
-    // Empty, as on the inline map, the slot takes no gap above the credits.
-    this.slot.className = 'empty:hidden'
+    // One row, its last control in the corner itself. Empty, as on the inline map, the slot takes
+    // no gap above the credits.
+    this.slot.className = 'flex items-center gap-2 empty:hidden'
     this.root.append(this.slot)
   }
 

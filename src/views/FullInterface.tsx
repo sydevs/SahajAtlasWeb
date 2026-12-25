@@ -4,7 +4,6 @@ import clsx from 'clsx'
 import * as Fathom from 'fathom-client'
 import { useLocation } from 'react-router'
 import { MapProvider, useMap } from 'react-map-gl/mapbox'
-import { X } from 'lucide-react'
 
 import { useCameraSettled, useMapCorner } from '@/config/store'
 import { useWidgetMode } from '@/config/mode'
@@ -15,12 +14,10 @@ import { MapboxControllerProvider } from '@/hooks/use-map-controller-mapbox'
 import { useTurnstileGuard } from '@/hooks/use-turnstile-guard'
 import { LandingViewContext, useTrackLandingView } from '@/hooks/use-landing-view'
 import { DrawerStack } from '@/views'
+import { CloseMapButton } from '@/views/shared'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
+import { LanguageMenu, useLanguageMenuShown } from '@/components/organisms/LanguageMenu'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
-import { useExpansion } from '@/hooks/use-expansion'
-import { useLocale } from '@/hooks/use-locale'
-import { Button } from '@/components/atoms/Button'
-import { HoverLabel } from '@/components/atoms/HoverLabel'
 
 /**
  * ⚠ **This module is lazy-loaded, and everything importing react-map-gl is reached from it**
@@ -114,62 +111,51 @@ export function useInterfaceBoot({ primaryDomain = '' }: InterfaceProps) {
 }
 
 /**
- * The full map's filter buttons, across the top middle of the map the panel leaves, so the corner
- * stays the close button's. Centred, and as wide as that map less a 64px column each side: the end
- * one keeps the row clear of "Close map" and the credits, the start one of Clear, which hangs off
- * the row's start (`FilterMenus`). Hidden with the corner while a phone sheet stands tall.
+ * The full map's filter buttons, centred across the top of the map the panel leaves. A 64px column
+ * each side, or the language button's width where it shows, keeps the row clear of the corner at
+ * the end and of Clear (`FilterMenus`) at the start. Hidden with the corner while a phone sheet
+ * stands tall.
  */
 function TopFilters() {
   const map = useMap().current
   const hidden = useMapCorner((s) => s.hidden)
+  const spacer = clsx('flex-1', useLanguageMenuShown() && 'min-w-[120px]')
 
   if (!map) return null
 
   return createPortal(
-    // Physical sides, as the panel's and the corner's are.
+    // Physical sides, as the panel's and the corner's are. Two even spacers centre the row; where
+    // the language button widens the corner both take its width as a floor, so either direction
+    // keeps the row off it.
     <div
       className={clsx(
-        'pointer-events-none absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-0 left-[calc(var(--sy-drawer-w,384px)+16px)] z-[2] flex justify-center px-16',
+        'pointer-events-none absolute top-[calc(12px+env(safe-area-inset-top,0px))] right-0 left-[calc(var(--sy-drawer-w,384px)+16px)] z-[2] flex px-16',
         hidden && 'invisible',
       )}
     >
-      <div className="pointer-events-auto">
+      <div className={spacer} />
+      <div className="pointer-events-auto min-w-0">
         <FilterMenus variant="floating" />
       </div>
+      <div className={spacer} />
     </div>,
     map.getContainer(),
   )
 }
 
 /**
- * The full map's own controls: "Close map" in its top-right corner while the map is open over the
- * page, and the filter buttons (`TopFilters`) while `useFilterButtonsShown` holds — the panel
- * beside the map, and no view on top that asks or needs no filters. The corner hides while a phone
- * sheet stands tall over the map, where "Show map" takes the bottom instead.
+ * The full map's own controls: the language button and "Close map" in its top-right corner, and
+ * the filter buttons (`TopFilters`) while `useFilterButtonsShown` holds. The corner hides while a
+ * phone sheet stands tall over the map, where "Show map" takes the bottom instead.
  */
 function CornerControls() {
-  const { t } = useLocale()
-  const { expanded, collapse } = useExpansion()
   const filters = useFilterButtonsShown()
 
   return (
     <>
       {filters && <TopFilters />}
-      {expanded && (
-        <HoverLabel text={t('countries.close_map')}>
-          <Button
-            data-sy-close-map
-            isIconOnly
-            aria-label={t('countries.close_map')}
-            radius="full"
-            size="md"
-            variant="floating"
-            onClick={collapse}
-          >
-            <X aria-hidden size={20} />
-          </Button>
-        </HoverLabel>
-      )}
+      <LanguageMenu variant="floating" />
+      <CloseMapButton variant="floating" />
     </>
   )
 }

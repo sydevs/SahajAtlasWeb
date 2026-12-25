@@ -211,8 +211,8 @@ const containerSize = (element: HTMLElement) => `${element.clientWidth}x${elemen
  *   expand): no pan, zoom or pin, and no tab stop, since the map's action is the keyboard's way in.
  * @param cooperative Leaves the wheel to the page, zooming only on Ctrl/⌘ + wheel: the inline map
  *   with a mouse, which sits partway down a page the visitor scrolls.
- * @param controls What sits in the map's top-right corner above the credits: the full map's
- *   "Close map". The inline map's controls sit in its toolbar, so its corner holds the credits alone.
+ * @param controls The full map's "Close map", top right above the credits. The inline map's
+ *   corner holds the credits alone.
  * @param action The map's one action, bottom left: the inline map's "Expand map".
  * @param addClass Carries the "Add a class" button (#147). Off on the inline map, whose way in is
  *   the list's row and the expanded map's button.

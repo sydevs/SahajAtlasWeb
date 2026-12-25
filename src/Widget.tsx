@@ -242,8 +242,8 @@ function Atlas({
   // see that module for why it is not a prop.
   const { config } = embed
 
-  // NB: the initial locale is applied by App's AppShell effect (from `defaultLocale`
-  // below), which runs once on mount and again only if the host changes it. Do not
+  // NB: the initial locale is applied by App's AppShell effect (from `embed.config.locale`),
+  // which runs on mount and again when the offered set lands or a visitor picks. Do not
   // call i18n.changeLanguage here in the render body — it re-fired on every render
   // before, racing the effect's own switch.
 
@@ -358,7 +358,6 @@ function Atlas({
         <App
           inline
           apiKey={config.key ?? ''}
-          defaultLocale={config.locale}
           hasMap={hasMap}
           linkable={linkable}
           prefix={mount.current.prefix}

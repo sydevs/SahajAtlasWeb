@@ -65,6 +65,13 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Changed
 
+- **A `?locale=` on your page's URL no longer outranks the script's `locale` when it names a
+  language you did not list.** ([#739]) A page pinned to `locale=fr` stays French under `?locale=de`;
+  one listing `locale=fr,de` opens in German. Without a script `locale` it still wins as before.
+- **The widget reports your page's own language, never a visitor's.** ([#739]) The `locale` in its
+  report and readiness marker is your `<html lang>` where your `locale` lists it, else the first
+  listed, where it used to follow a visitor's `?locale=` or language button. SahajCloud files your
+  page under it, so a change to your `locale` list counts from the next page view.
 - **Where one filter empties a list, it offers one way out.** ([#736]) With a single answer chosen
   and no class matching it, the list and the filters' foot offer only its removal ("Remove Japanese
   (49 classes)"), not Clear filters beside it, which did the same thing.
@@ -963,6 +970,13 @@ no-referrer`.
 
 ### Added
 
+- **`locale` can list several languages, and then the atlas offers a language button.** ([#739])
+  `locale=en,fr,de` on the script (or the frame's URL) limits the atlas to those languages, in
+  your order. It opens in your page's `<html lang>` where that is listed, else the first one, and
+  a globe button ("FR"), ending the filter row above the map and beside "Close map" on the open
+  map, lets a visitor switch among those you listed that we publish. The choice lasts the page
+  load: nothing is written to your URL or stored. With one language, or none, nothing changes and
+  no button shows.
 - **`collapse=true` starts a long list short, with "Show more".** ([#730]) Inline, a long list of places
   or classes is cut to half the screen's height where the map sits above it, and 80% where the
   map sits beside it, under a fade and a "Show more" button. So a visitor can scroll past the
@@ -2259,3 +2273,4 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#734]: https://github.com/sydevs/SahajAtlasWeb/pull/734
 [#736]: https://github.com/sydevs/SahajAtlasWeb/pull/736
 [#738]: https://github.com/sydevs/SahajAtlasWeb/pull/738
+[#739]: https://github.com/sydevs/SahajAtlasWeb/pull/739
