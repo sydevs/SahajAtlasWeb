@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { DateTime } from 'luxon'
@@ -14,7 +14,8 @@ import { Button } from '@/components/atoms/Button'
 import { DrawerBody, DrawerHeader, useDrawerMode } from '@/components/atoms/Drawer'
 import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
 import { ActiveFilterChips, ResetErrorBoundary } from '@/components/molecules'
-import api, { regionsQuery } from '@/config/api'
+import api from '@/config/api'
+import { useRegions } from '@/hooks/use-regions'
 import { regionRoute } from '@/config/api/fetch'
 import { useIsWideWidget } from '@/config/responsive'
 import { useCalendarPosition } from '@/config/store'
@@ -91,7 +92,7 @@ function useSetCalendarView() {
 // calls the rule rather than `usePlaceName`, which would read the same tree a second time.
 function usePlace(slug: string | null) {
   const { countryName } = useLocale()
-  const { data: regions } = useQuery(regionsQuery())
+  const { data: regions } = useRegions()
   const node = slug ? regions?.find((region) => region.slug === slug) : undefined
 
   return {

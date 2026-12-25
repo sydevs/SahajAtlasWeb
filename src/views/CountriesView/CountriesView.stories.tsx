@@ -4,6 +4,8 @@ import type { StoryFallbackArg } from '@/views/story-harness'
 import type { RegionListItem } from '@/types'
 
 import { NO_ERROR, ViewStory, stateControl } from '@/views/story-harness'
+import { countriesQuery } from '@/config/api'
+import { activeLocale } from '@/config/api/client'
 import { CountriesView } from '@/views/CountriesView/CountriesView'
 import { useApproxLocation } from '@/config/store'
 import { mockApproxLocation, mockCountries } from '@/mocks/regions'
@@ -46,7 +48,10 @@ export const Default: Story<{
   <ViewStory
     example={`${example}·${location}`}
     seed={(client: QueryClient) => {
-      client.setQueryData<RegionListItem[]>(['countries'], EXAMPLES[example] ?? [])
+      client.setQueryData<RegionListItem[]>(
+        countriesQuery(activeLocale()).queryKey,
+        EXAMPLES[example] ?? [],
+      )
       useApproxLocation.setState({ location: LOCATIONS[location] ?? null, dismissed: false })
     }}
     state={state}

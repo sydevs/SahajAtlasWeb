@@ -34,7 +34,7 @@ export const mockCountries: RegionListItem[] = [
 ]
 
 /**
- * The wholesale region tree (`['regions']`) — the cache-once dict the region filter's options, the
+ * The wholesale region tree (`['regions', locale]`) — the cache-once dict the region filter's options, the
  * region matcher and the country-website check all read, seeded for every view story.
  *
  * Country slugs are the **lowercase ISO code** (`gb`, `in`), as most live ones are, rather than

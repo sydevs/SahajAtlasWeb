@@ -1,13 +1,13 @@
 {
   "$comment": "Written by `pnpm types:cms` (scripts/sync-cms-types.mjs). Never edit by hand. `commit` is the SahajCloud commit these files and this `payload` version were read at. It moves only when one of them changes, or when this note is reworded, so a later commit that changed none of them is not recorded.",
   "repository": "https://github.com/sydevs/SahajCloud",
-  "ref": "refs/heads/main",
-  "commit": "637817bf17c3741cc8050608ca933e81f8427eb8",
+  "ref": "bb8cc9902258ca319ffc34cf076120e4fa3d7888",
+  "commit": "bb8cc9902258ca319ffc34cf076120e4fa3d7888",
   "payload": "3.96.0",
   "files": {
     "payload-types.ts": {
       "upstream": "src/payload-types.ts",
-      "sha256": "d6ab3ee4a0acb9cbae09310f6a8666b63a124a0bb943cea3cca86766d7bf0b00"
+      "sha256": "824cc7c8fd572ef822326d50384aaf2060c9c8c97271b97155f974b33478acc1"
     },
     "response-types.ts": {
       "upstream": "src/collections/Events/endpoints/responseTypes.ts",

@@ -237,7 +237,7 @@ export function DrawerStack({
       [queryClient],
     ),
     () =>
-      `${queryClient.getQueryState(regionsQuery().queryKey)?.dataUpdatedAt ?? 0}:${
+      `${queryClient.getQueryState(regionsQuery(locale).queryKey)?.dataUpdatedAt ?? 0}:${
         queryClient.getQueryState(geojsonQuery(locale).queryKey)?.dataUpdatedAt ?? 0
       }`,
   )
@@ -245,7 +245,7 @@ export function DrawerStack({
   // a second read of either would have to restate that trigger.
   const caches = useMemo(
     () => ({
-      regions: queryClient.getQueryData<RegionNode[]>(regionsQuery().queryKey),
+      regions: queryClient.getQueryData<RegionNode[]>(regionsQuery(locale).queryKey),
       feed: queryClient.getQueryData<Geojson>(geojsonQuery(locale).queryKey),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `cachesFilled` is the re-read trigger for caches nothing here observes
@@ -367,7 +367,7 @@ export function DrawerStack({
   useEffect(() => {
     // Runs for every bottom-sheet view, the root included: the sticky register bar only exists
     // above the root, but the error and loading bodies centre themselves within the VISIBLE sheet,
-    // and a cold `['countries']` read can fail too. Without the variable they centre inside an
+    // and a cold `['countries', locale]` read can fail too. Without the variable they centre inside an
     // `h-dvh` body whose top 356px alone is on screen — invisible, which is issue #89's own bug.
     if (!canCollapse) return
     let raf = 0

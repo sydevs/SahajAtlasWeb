@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 
-import { regionsQuery } from '@/config/api'
+import { useRegions } from '@/hooks/use-regions'
 import { useFeed } from '@/hooks/use-feed'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useSearchCountry } from '@/hooks/use-search-country'
@@ -15,8 +14,8 @@ export type CountrySite = { countryCode: string; href: string }
 /**
  * This returns the national website to offer for the searched country, or `undefined`. It is the
  * whole trigger for the country-website empty state (#82), composed in one place so the empty
- * state itself stays presentational, and mirrors `useRegionMatcher`: the same `['regions']` read
- * with a pure `@/lib/shape` predicate.
+ * state itself stays presentational, and mirrors `useRegionMatcher`: the same
+ * `['regions', locale]` read with a pure `@/lib/shape` predicate.
  *
  * Both cache-once reads warm at bootstrap through `api.warmCaches` and already have ungated
  * observers on this screen, so this adds no request — but they must be LOADED before it answers.
@@ -28,7 +27,7 @@ export const useCountrySite = (): CountrySite | undefined => {
   const countryCode = useSearchCountry()
   const href = countrySite(countryCode)
 
-  const { data: regions } = useQuery(regionsQuery())
+  const { data: regions } = useRegions()
   const { data: geojson } = useFeed()
 
   // This is memoized because the feed scan builds a region index and a subtree set.
