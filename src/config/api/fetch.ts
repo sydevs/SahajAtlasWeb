@@ -16,6 +16,7 @@ import type {
   ReportForm,
   TranslationTree,
 } from '@/types'
+import type { Config } from '@/types/payload/payload-types'
 import type { EventFeatureCollection } from '@/types/payload/response-types'
 import type { CalendarSourceEvent, EventFilters, GeoEvent, RegionIndex } from '@/lib/shape'
 import type { Position } from 'geojson'
@@ -178,7 +179,7 @@ const getRegions = (locale: string): Promise<RegionNode[]> =>
         depth: 0,
         limit: CLIENT_PAGE_LIMIT,
         page,
-        locale: locale as Parameters<typeof sdk.find>[0]['locale'],
+        locale: locale as Config['locale'],
         // `name` is what the tree displays by. `walkSort` adds what makes the order total.
         sort: walkSort('name'),
         select: REGIONS_SELECT,
@@ -896,7 +897,7 @@ const getTranslations = async (locale: string): Promise<TranslationTree> => {
   const bundle = validateSDKResponse(
     await sdk.findGlobal({
       slug: 'sy-atlas-translations',
-      locale: locale as Parameters<typeof sdk.findGlobal>[0]['locale'],
+      locale: locale as Config['locale'],
       depth: 0,
       select: TRANSLATION_SELECT,
     }),

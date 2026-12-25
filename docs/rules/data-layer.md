@@ -420,7 +420,7 @@ the shared client.
 - **Warm the bootstrap caches in parallel with the client bootstrap.**
   `api.warmCaches(locale)` (fired from `App`'s mount effect) kicks the feed and
   region-tree reads alongside the suspended `clients/me` read, breaking
-  the waterfall. It also prefetches `countriesQuery`, which
+  the waterfall. It also prefetches `countriesQuery(locale)`, which
   derives from those two: cold, the root drawer suspends right after the app
   boundary reveals, and React 19 holds every fallback it shows for at least
   300 ms. ⚠ **The locale is required, and `App` is the only caller.** The UI locale is
@@ -452,11 +452,22 @@ the shared client.
   chrome, which reads it with `enabled: false` to name the event whose view
   cannot render. A read under a divergent key does not error — it silently
   misses, and the title just stops appearing while every gate stays green.
-  ⚠ The feed carries `title` and the address text in the request's locale, so its key does
-  too and a language switch refetches it whole. **Every screen that OBSERVES it reads
-  `useFeed` (`src/hooks/use-feed.ts`)**, which holds that pairing once; only the two
-  imperative readers take the factory, since `getQueryData` observes nothing. The contract's
-  `keepPreviousData` is what keeps the map drawn across the switch — `fetch.ts` says why.
+  ⚠ The feed carries `title` and the address text in the request's locale, and the region tree
+  carries a region's `name` (sydevs/SahajCloud#1455), so both keys carry the locale and a
+  language switch refetches each whole. **Every screen that OBSERVES one reads its hook** —
+  `useFeed` (`src/hooks/use-feed.ts`) or `useRegions` (`src/hooks/use-regions.ts`) — which holds
+  that pairing once; only the imperative readers take the factory, since `getQueryData` observes
+  nothing: `DrawerStack` and `SearchField` (`views/shared.tsx`) for the feed, and those two plus
+  `BackButton` (`views/nav.tsx`) and the live preview's `writeEventEdit` for the tree. Each
+  contract's `keepPreviousData` is what survives the switch — the map stays drawn, and
+  `useRegionMatcher` reads a tree rather than no region, which would unscope the pins.
+  `fetch.ts` says why.
+  ⚠ **Two hooks, not one generic `useLocalized(factory)`.** The hook's NAME is the gate: a
+  reader either writes `useFeed()` or visibly does not, where a generic wrapper reads the same as
+  the divergent `useQuery(geojsonQuery(ownLocale))` it exists to prevent. Neither hook covers a
+  suspending read — `SearchView` builds `regionsQuery(locale)` and `CountriesView`
+  `countriesQuery(locale)` from `useLocale()` directly, since `useSuspenseQuery` takes neither
+  `enabled` nor `placeholderData`.
 
 Pressure knobs, tuned for an embed on pages we do not own, at whatever traffic
 those pages carry:
