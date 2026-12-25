@@ -93,12 +93,14 @@ describe('FilterView — the bottom button', () => {
     expect(markup).not.toContain('common.chrome.close')
   })
 
+  const daysRecovery = {
+    counts: counts(0),
+    relevance,
+    recovery: { group: 'days', count: 37, patch: { daysOfWeek: [] } },
+  } satisfies FilterFacets
+
   it('says nothing matches, and offers the one removal that brings classes back', () => {
-    facets.current = {
-      counts: counts(0),
-      relevance,
-      recovery: { group: 'days', count: 37, patch: { daysOfWeek: [] } },
-    }
+    facets.current = daysRecovery
 
     const markup = view('/gb/filters?days=7&time=evening')
 
@@ -106,6 +108,15 @@ describe('FilterView — the bottom button', () => {
     expect(markup).toContain('filters.chrome.widen(37)')
     expect(markup).toContain('filters.chrome.clear')
     expect(markup).not.toContain('filters.chrome.show_classes')
+  })
+
+  it('offers only the removal where it takes the only answer', () => {
+    facets.current = daysRecovery
+
+    const markup = view('/gb/filters?days=7')
+
+    expect(markup).toContain('filters.chrome.widen(37)')
+    expect(markup).not.toContain('filters.chrome.clear')
   })
 
   it('makes Clear all the way out when no single removal helps', () => {

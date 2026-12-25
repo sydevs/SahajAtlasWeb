@@ -17,15 +17,11 @@ export type FilterNoticeProps =
     }
 
 /**
- * What a list of classes says about its filters, the same on every list:
+ * What a list of classes says about its filters, the same on every list: `no-match` where they
+ * emptied it, `hidden` where they hid some of the area's in-person classes.
  *
- * - `no-match`: one line saying nothing matches, then the ways out as links, stacked: the one
- *   removal that brings the most classes back, where a single one does, and Clear filters. The
- *   removal is offered here and nowhere else: the filters ask only what can narrow the classes
- *   here, so an empty set is reached by moving somewhere else after choosing.
- * - `hidden`: one line after the list, "4 more classes in this area. Clear filters".
- *
- * Clear resets the answers, not the place: the visitor is still looking in the same place.
+ * Clear resets the answers, not the place: the visitor is still looking in the same place, so a
+ * removal that takes the only answer does all of Clear, and is offered alone.
  */
 export function FilterNotice(props: FilterNoticeProps) {
   const { t } = useTranslation()
@@ -66,7 +62,7 @@ function NoMatch() {
           {removal.label}
         </Button>
       )}
-      <ClearLink />
+      {!removal?.clearsAll && <ClearLink />}
     </div>
   )
 }

@@ -72,6 +72,10 @@ cover everything a host would notice since the widget was first deployed.
   report and readiness marker is your `<html lang>` where your `locale` lists it, else the first
   listed, where it used to follow a visitor's `?locale=` or language button. SahajCloud files your
   page under it, so a change to your `locale` list counts from the next page view.
+- **Where one filter empties a list, it offers one way out.** ([#736]) With a single answer chosen
+  and no class matching it, the list and the filters' foot offer only its removal ("Remove Japanese
+  (49 classes)"), not Clear filters beside it, which did the same thing.
+
 - **A filter narrows the page you are on, and never takes the place away.** ([#731]) Choosing a
   filter on a place page keeps you there — `/gb/london?time=evening` — and lists the matching
   classes in that place, nearest its centre, under the same heading and Back; Clear brings back its
@@ -2267,5 +2271,6 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#730]: https://github.com/sydevs/SahajAtlasWeb/pull/730
 [#732]: https://github.com/sydevs/SahajAtlasWeb/pull/732
 [#734]: https://github.com/sydevs/SahajAtlasWeb/pull/734
+[#736]: https://github.com/sydevs/SahajAtlasWeb/pull/736
 [#738]: https://github.com/sydevs/SahajAtlasWeb/pull/738
 [#739]: https://github.com/sydevs/SahajAtlasWeb/pull/739

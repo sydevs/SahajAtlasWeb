@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FilterNotice } from './FilterNotice'
 
-import { DEFAULT_FILTERS, type FilterRecovery } from '@/lib/shape'
+import { DEFAULT_FILTERS, type EventFilters, type FilterRecovery } from '@/lib/shape'
 
 // Node-only SSR assertions (see `docs/testing.md`). Copy, the URL filters and the counts are mocked
 // at the boundary, so each case says only what the line offers.
 let recovery: FilterRecovery | null = null
+let applied: EventFilters = DEFAULT_FILTERS
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -23,7 +24,7 @@ vi.mock('@/hooks/use-locale', () => ({
   }),
 }))
 vi.mock('@/hooks/use-filters', () => ({
-  useEventFilters: () => ({ ...DEFAULT_FILTERS, daysOfWeek: [1] }),
+  useEventFilters: () => applied,
   useSetFilters: () => ({ clearFilters: () => {}, setFilters: () => {} }),
 }))
 vi.mock('@/hooks/use-filter-counts', () => ({
@@ -32,6 +33,7 @@ vi.mock('@/hooks/use-filter-counts', () => ({
 
 beforeEach(() => {
   recovery = null
+  applied = { ...DEFAULT_FILTERS, daysOfWeek: [1], languages: ['ja'] }
 })
 
 describe('FilterNotice — no match', () => {
@@ -42,6 +44,15 @@ describe('FilterNotice — no match', () => {
     expect(html).toContain('filters.chrome.no_match')
     expect(html.indexOf('filters.chrome.widen')).toBeGreaterThan(-1)
     expect(html.indexOf('filters.chrome.widen')).toBeLessThan(html.indexOf('filters.chrome.clear'))
+  })
+
+  it('offers only the removal where it takes the only answer', () => {
+    applied = { ...DEFAULT_FILTERS, languages: ['ja'] }
+    recovery = { group: 'languages', count: 3, patch: { languages: [] } }
+    const html = renderToStaticMarkup(<FilterNotice kind="no-match" />)
+
+    expect(html).toContain('filters.chrome.widen')
+    expect(html).not.toContain('filters.chrome.clear')
   })
 
   it('leaves Clear filters as the only way out when no single removal helps', () => {
