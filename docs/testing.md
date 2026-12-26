@@ -372,10 +372,8 @@ with no red anywhere, so `scripts/ci-workflows.test.ts` pins the `on:` keys as e
 `pull_request` and `merge_group`), and **the queue runs exactly the checks the ruleset
 requires**, so requiring the queue while requiring no check gates nothing.
 
-⚠ **The ruleset is in Settings → Rules, and nothing readable from here reports it back.** No
-`mcp__github__*` tool reads a ruleset and a cloud session may not reach the GitHub API another
-way, so this table is the repo's only record of it and only a browser can confirm it. Under the
-ruleset covering `main`:
+⚠ **The ruleset is in Settings → Rules, and this table is the repo's only record of it.**
+`gh api repos/sydevs/SahajAtlasWeb/rulesets` reads it back. Under the ruleset covering `main`:
 
 | setting                | to be set to                                                                     | observed |
 | ---------------------- | -------------------------------------------------------------------------------- | -------- |
