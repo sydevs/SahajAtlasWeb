@@ -457,18 +457,12 @@ the shared client.
   carries a region's atlas name, `placeName` (sydevs/SahajCloud#1455), so both keys carry the locale and a
   language switch refetches each whole. **Every screen that OBSERVES one reads its hook** —
   `useFeed` (`src/hooks/use-feed.ts`) or `useRegions` (`src/hooks/use-regions.ts`) — which holds
-  that pairing once; only the imperative readers take the factory, since `getQueryData` observes
-  nothing: `DrawerStack` and `SearchField` (`views/shared.tsx`) for the feed, and those two plus
-  `BackButton` (`views/nav.tsx`) and the live preview's `writeEventEdit` for the tree. Each
-  contract's `keepPreviousData` is what survives the switch — the map stays drawn, and
-  `useRegionMatcher` reads a tree rather than no region, which would unscope the pins.
-  `fetch.ts` says why.
-  ⚠ **Two hooks, not one generic `useLocalized(factory)`.** The hook's NAME is the gate: a
-  reader either writes `useFeed()` or visibly does not, where a generic wrapper reads the same as
-  the divergent `useQuery(geojsonQuery(ownLocale))` it exists to prevent. Neither hook covers a
-  suspending read — `SearchView` builds `regionsQuery(locale)` and `CountriesView`
-  `countriesQuery(locale)` from `useLocale()` directly, since `useSuspenseQuery` takes neither
-  `enabled` nor `placeholderData`.
+  that pairing once; only an imperative reader takes the factory, since `getQueryData` observes
+  nothing, and so does a suspending read, since `useSuspenseQuery` takes neither `enabled` nor
+  `placeholderData`. Each contract's `keepPreviousData` is what survives the switch — `fetch.ts`
+  says why. ⚠ **Two hooks, not one generic `useLocalized(factory)`:** the hook's name is the
+  gate, where a generic wrapper reads the same as the divergent `useQuery(geojsonQuery(ownLocale))`
+  it exists to prevent.
 
 Pressure knobs, tuned for an embed on pages we do not own, at whatever traffic
 those pages carry:
