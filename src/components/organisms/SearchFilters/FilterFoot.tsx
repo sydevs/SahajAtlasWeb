@@ -35,6 +35,7 @@ export function FilterFoot({
   const count = facets?.counts.total
   const answered = hasActiveFilters(value)
   const removal = useFilterRecovery(value, count === 0 ? facets?.recovery : undefined, onChange)
+  const showClear = answered && !removal?.clearsAll
   // Nothing matches, and removing any one answer still finds nothing: Clear is the way out. With
   // a match, Done leads on instead.
   const clearLeads = count === 0 && !removal
@@ -46,7 +47,7 @@ export function FilterFoot({
           {t('filters.chrome.no_match')}
         </p>
       )}
-      {answered && (
+      {showClear && (
         <Button
           className={clearLeads ? 'flex-1' : undefined}
           color={clearLeads ? 'primary' : 'neutral'}
