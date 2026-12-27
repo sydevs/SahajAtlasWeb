@@ -454,7 +454,7 @@ the shared client.
   cannot render. A read under a divergent key does not error — it silently
   misses, and the title just stops appearing while every gate stays green.
   ⚠ The feed carries `title` and the address text in the request's locale, and the region tree
-  carries a region's atlas name, `placeName` (sydevs/SahajCloud#1455), so both keys carry the locale and a
+  carries each region's `name` in it (sydevs/SahajCloud#1455), so both keys carry the locale and a
   language switch refetches each whole. **Every screen that OBSERVES one reads its hook** —
   `useFeed` (`src/hooks/use-feed.ts`) or `useRegions` (`src/hooks/use-regions.ts`) — which holds
   that pairing once; only an imperative reader takes the factory, since `getQueryData` observes

@@ -81,7 +81,7 @@ import {
 // `as const` keeps each `true` literal — a widened `boolean` does not satisfy the SDK's generated
 // `RegionsSelect`, whose fields require `true`.
 const REGION_POPULATE = {
-  regions: { slug: true, name: true, placeName: true, level: true, subtitle: true },
+  regions: { slug: true, name: true, level: true, subtitle: true },
 } as const
 
 /**
@@ -151,7 +151,6 @@ const REGIONS_SELECT = {
   slug: true,
   isoCode: true,
   name: true,
-  placeName: true,
   subtitle: true,
   level: true,
   parent: true,
@@ -795,7 +794,6 @@ const getClient = async () => {
         regions: {
           slug: true,
           name: true,
-          placeName: true,
           level: true,
           webPath: true,
           webUrl: true,

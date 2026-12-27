@@ -4,7 +4,7 @@ import type { PartialZodShape } from './zod-shape'
 import z from 'zod'
 
 import { EventSlimSchema } from './event'
-import { atlasName, RegionLevelSchema } from './region-ref'
+import { RegionLevelSchema } from './region-ref'
 
 // Re-export what `@/types` consumers take from the low-level refs. `RegionLevelSchema` is not
 // among them — read it from `./region-ref`, as `event.ts` does.
@@ -41,28 +41,25 @@ export type RegionShape = z.infer<typeof RegionShapeSchema>
 // replaces the per-navigation region reads. `webPath`/`webUrl` are the
 // server-computed canonical route, resolved in the REQUEST's locale
 // (sydevs/SahajCloud#1391), so a cached one belongs to its key's locale (#694).
-export const RegionNodeSchema = z
-  .object({
-    id: z.number(),
-    slug: z.string(),
-    // A country's ISO 3166-1 alpha-2 code, or a state's ISO 3166-2 code (SahajCloud#1360).
-    isoCode: z.string().nullish(),
-    name: z.string().nullish(),
-    placeName: z.string().nullish(),
-    subtitle: z.string().nullish(),
-    level: RegionLevelSchema,
-    parent: z.number().nullish(),
-    webPath: z.string().nullish(),
-    webUrl: z.string().nullish(),
-    mapboxId: z.string().nullish(),
-    // SahajCloud's own point for the place: where an online class under it stands on the map.
-    latitude: z.number().nullish(),
-    longitude: z.number().nullish(),
-    // The place's own extent, Mapbox's box for it (sydevs/SahajCloud#1376): what its page's place search
-    // narrows to. Not what the map frames, which is the box round its classes.
-    bbox: BoundsSchema.nullish(),
-  } satisfies PartialZodShape<SahajCloudRegion>)
-  .transform(atlasName)
+export const RegionNodeSchema = z.object({
+  id: z.number(),
+  slug: z.string(),
+  // A country's ISO 3166-1 alpha-2 code, or a state's ISO 3166-2 code (SahajCloud#1360).
+  isoCode: z.string().nullish(),
+  name: z.string().nullish(),
+  subtitle: z.string().nullish(),
+  level: RegionLevelSchema,
+  parent: z.number().nullish(),
+  webPath: z.string().nullish(),
+  webUrl: z.string().nullish(),
+  mapboxId: z.string().nullish(),
+  // SahajCloud's own point for the place: where an online class under it stands on the map.
+  latitude: z.number().nullish(),
+  longitude: z.number().nullish(),
+  // The place's own extent, Mapbox's box for it (sydevs/SahajCloud#1376): what its page's place search
+  // narrows to. Not what the map frames, which is the box round its classes.
+  bbox: BoundsSchema.nullish(),
+} satisfies PartialZodShape<SahajCloudRegion>)
 export type RegionNode = z.infer<typeof RegionNodeSchema>
 
 // Derived list item for a region shown under a parent (country/region page) or in
