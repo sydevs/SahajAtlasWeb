@@ -2,7 +2,8 @@
 
 MCP servers are declared in `.mcp.json` (project root). Each user enables
 servers per-user in `.claude/settings.local.json`
-(`enabledMcpjsonServers`).
+(`enabledMcpjsonServers`). A server that does not show up is missing from that
+list, or `.mcp.json` does not parse.
 
 ## Configured servers
 
@@ -37,12 +38,6 @@ servers per-user in `.claude/settings.local.json`
 - Search PayloadCMS docs — collections, fields, hooks, access control, the
   REST and SDK client shapes SahajAtlasWeb consumes from SahajCloud. Reach
   for this instead of `WebFetch` for PayloadCMS API or config questions.
-
-## Enabling
-
-`.claude/settings.local.json` lists the enabled servers under
-`enabledMcpjsonServers`. If a server does not show up, check that it is listed
-there and that `.mcp.json` is valid JSON.
 
 ## Preferences
 
