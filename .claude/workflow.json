@@ -23,6 +23,10 @@
   ],
   "worktreeNotes": "Copy .env.local from the main checkout when the branch needs it.",
   "deployTarget": "Cloudflare Workers static assets: sahajatlas-web at sahajatlas.com, sahajatlas-design at design.sahajatlas.com",
+  "previewUrl": {
+    "$comment": "The app's PR preview is ci.yml's `pr-<n>` alias, keyed on the pull request NUMBER, so finalize-pr links it the moment the PR exists. The component library's preview is a Workers Builds branch alias, which finalize-pr still discovers. (why: sydevs/claude-workflow docs/why.md#construct-a-number-discover-a-slug)",
+    "pattern": "https://pr-{pr}-sahajatlas-web.contact-c66.workers.dev"
+  },
   "devServer": {
     "command": "pnpm dev --port {port}",
     "basePort": 5174,
