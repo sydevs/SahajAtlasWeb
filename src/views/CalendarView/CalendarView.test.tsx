@@ -21,6 +21,7 @@ import { useCalendarPosition } from '@/config/store'
 import { InlineToolsProvider } from '@/hooks/use-inline-aside'
 import { mockRegionNodes } from '@/mocks/regions'
 import { DrawerControlContext, NO_DRAWER_CONTROL } from '@/views/shared'
+import { regionsQuery } from '@/config/api'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const feed = vi.hoisted(() => ({ events: [] as CalendarSourceEvent[] }))
@@ -73,7 +74,7 @@ const mount = async (
   const client = new QueryClient()
   const control: DrawerControl = { ...NO_DRAWER_CONTROL, dismiss }
 
-  client.setQueryData(['regions'], mockRegionNodes)
+  client.setQueryData(regionsQuery('en').queryKey, mockRegionNodes)
 
   await act(async () =>
     root.render(

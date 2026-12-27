@@ -254,7 +254,7 @@ export function ViewHarness({ seedKey, seed, mode, path, children }: ViewHarness
     // Infinity, no retry — so every read resolves from cache and no story pings the absent backend.
     // The region tree is global because anything filter-adjacent reads it; `seed` layers the rest.
     c.setQueryData(geojsonQuery(activeLocale()).queryKey, mockGeojson)
-    c.setQueryData(regionsQuery().queryKey, mockRegionNodes)
+    c.setQueryData(regionsQuery(activeLocale()).queryKey, mockRegionNodes)
     c.setQueryData(clientQuery(atlasAuth.apiKey).queryKey, mockClient)
     useApproxLocation.setState({ location: mockApproxLocation })
     seed?.(c)

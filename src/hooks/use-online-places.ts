@@ -1,9 +1,8 @@
 import type { GeoFeature, RegionNode } from '@/types'
 
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 
-import { regionsQuery } from '@/config/api'
+import { useRegions } from '@/hooks/use-regions'
 import { useFeed } from '@/hooks/use-feed'
 import { type OnlinePlace, onlinePlaces } from '@/lib/shape'
 
@@ -29,7 +28,7 @@ const placesFor = (feed: readonly GeoFeature[], regions: readonly RegionNode[]):
  */
 export function useOnlinePlaces(): Places | null | undefined {
   const feed = useFeed({ enabled: false })
-  const regions = useQuery({ ...regionsQuery(), enabled: false })
+  const regions = useRegions({ enabled: false })
   const failed = feed.isError || regions.isError
 
   return useMemo(() => {

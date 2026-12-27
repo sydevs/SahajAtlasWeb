@@ -16,7 +16,8 @@ import { Expand } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
-import { eventQuery, regionsQuery } from '@/config/api'
+import { eventQuery } from '@/config/api'
+import { useRegions } from '@/hooks/use-regions'
 import embed from '@/config/embed'
 import { optedIn } from '@/config/attributes'
 import { useWidgetMode } from '@/config/mode'
@@ -90,7 +91,7 @@ import { useHostRamps, useHostSurface } from '@/views/InlineEmbedView/host-surfa
 export function PlaceHeading() {
   const { t, countryName, locale } = useLocale()
   const { pathname, search } = useLocation()
-  const { data: tree } = useQuery(regionsQuery())
+  const { data: tree } = useRegions()
   const stack = resolveStack(pathname)
   const top = stack.at(-1)
   const classId = stack.filter((entry) => entry.kind === 'event').at(-1)

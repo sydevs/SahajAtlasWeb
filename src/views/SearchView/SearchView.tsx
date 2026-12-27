@@ -4,6 +4,7 @@ import { Navigate, useLocation, useSearchParams } from 'react-router'
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
 import { ListToolbar } from '@/components/molecules'
 import { regionsQuery } from '@/config/api'
+import { useLocale } from '@/hooks/use-locale'
 import { regionRoute } from '@/config/api/fetch'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useMapController } from '@/hooks/use-map-controller'
@@ -77,7 +78,8 @@ export function SearchView() {
  */
 function PlacePage({ slug }: { slug: string }) {
   const location = useLocation()
-  const { data: regions } = useSuspenseQuery(regionsQuery())
+  const { locale } = useLocale()
+  const { data: regions } = useSuspenseQuery(regionsQuery(locale))
   const node = regions.find((region) => region.slug === slug)
   const rest = preserveSearchState(new URLSearchParams(location.search))
 

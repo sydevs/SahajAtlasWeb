@@ -25,6 +25,7 @@ import {
   regionsQuery,
   searchedRegionRoute,
 } from '@/config/api'
+import { useRegions } from '@/hooks/use-regions'
 import { useApproxLocation, useCameraHistory } from '@/config/store'
 import { useWidgetMode } from '@/config/mode'
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
@@ -347,7 +348,7 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
       const kept = preserveSearchState(searchParams)
       const ids = geocodeRegionIds(value)
       const region = searchedRegionRoute(
-        queryClient.getQueryData(regionsQuery().queryKey),
+        queryClient.getQueryData(regionsQuery(locale).queryKey),
         queryClient.getQueryData(geojsonQuery(locale).queryKey),
         ids,
         filtersFromParams(kept),
@@ -512,7 +513,7 @@ export function useFrameableRegion(regionSlug: string | undefined): Region | und
   const { data: own } = useQuery({ ...regionQuery(regionSlug ?? '', locale), enabled })
   // Only an unframeable region pays for the ancestry, so the common case stays one read.
   const climbing = enabled && own != null && own.bounds == null
-  const { data: regions } = useQuery({ ...regionsQuery(), enabled: climbing })
+  const { data: regions } = useRegions({ enabled: climbing })
   const ancestors = useMemo(
     () => (climbing && regionSlug ? ancestorSlugs(regions ?? [], regionSlug).slice(1) : []),
     [climbing, regionSlug, regions],

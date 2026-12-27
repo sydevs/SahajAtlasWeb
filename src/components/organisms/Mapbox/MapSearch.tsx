@@ -14,7 +14,8 @@ import { controlTheme, inlineControlTheme } from './themes'
 import { fitPlaceholder } from './placeholder-fit'
 
 import { RESULTS_BAND } from '@/components/atoms/Drawer'
-import { clientQuery, regionsQuery } from '@/config/api'
+import { clientQuery } from '@/config/api'
+import { useRegions } from '@/hooks/use-regions'
 import { type GeocodeScope, answeredQuery } from '@/lib/geocode'
 import { useBrowsedCountry } from '@/config/store'
 import atlasAuth from '@/config/api/auth'
@@ -191,7 +192,7 @@ export function MapSearch({
   const browsed = useBrowsedCountry((s) => s.code)
   // Both come from the bootstrap's cache; the field never fetches either.
   const { data: client } = useQuery({ ...clientQuery(atlasAuth.apiKey), enabled: false })
-  const { data: regions } = useQuery({ ...regionsQuery(), enabled: false })
+  const { data: regions } = useRegions({ enabled: false })
   const country =
     countryCodeOf(countryOfPath(pathname, regions)) ??
     isoCountryCode(searchParams.get(SEARCH_COUNTRY_PARAM)) ??

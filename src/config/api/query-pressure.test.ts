@@ -83,7 +83,7 @@ describe('the wholesale factories carry their retention pin', () => {
   // The default, 5 minutes, would then quietly evict the caches the whole fetch-once architecture is built on.
   it('pins the feed and the region tree for the session', () => {
     expect(geojsonQuery('en').gcTime).toBe(WHOLESALE_GC_TIME)
-    expect(regionsQuery().gcTime).toBe(WHOLESALE_GC_TIME)
+    expect(regionsQuery('en').gcTime).toBe(WHOLESALE_GC_TIME)
   })
 
   // React Query keeps the longest `gcTime` any writer of a key has stated, and the first writer
