@@ -7,7 +7,8 @@
   "common": {
     "loading": "Carregando…",
     "finding_classes": "Buscando aulas…",
-    "expanded_map": "Mapa"
+    "expanded_map": "Mapa",
+    "display_language": "Idioma de exibição"
   },
   "event": {
     "view_photo": "Ver foto",

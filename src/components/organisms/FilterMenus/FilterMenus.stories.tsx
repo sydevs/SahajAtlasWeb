@@ -6,12 +6,7 @@ import clsx from 'clsx'
 
 import { StoryAddress, StorySection, StoryWrapper } from '../../ladle'
 
-import {
-  FilterMenus,
-  type FilterMenusProps,
-  FilterSideButton,
-  FilterSidePanel,
-} from './FilterMenus'
+import { FilterMenus, type FilterMenusProps } from './FilterMenus'
 
 export default { title: 'Organisms' } satisfies StoryDefault
 
@@ -86,22 +81,6 @@ export const Default: Story = () => {
       </StorySection>
 
       <StorySection
-        description="filters=panel: every question open at once over the inline map's right, with Hide. Each tap applies at once, so the foot only clears. Folded, one Filters button over the map brings the panel back."
-        title="The side panel"
-      >
-        <StoryAddress path="/search?days=2&time=evening">
-          <div className="flex flex-wrap items-start gap-6">
-            <div className="w-[240px]">
-              <FilterSidePanel onHide={() => {}} />
-            </div>
-            <div className="rounded-lg bg-gray-4 p-4">
-              <FilterSideButton onShow={() => {}} />
-            </div>
-          </div>
-        </StoryAddress>
-      </StorySection>
-
-      <StorySection
         description="Each button names its question. Online, pressed to show only online classes, shows only where the place mixes the two."
         title="Nothing chosen"
       >
@@ -141,19 +120,7 @@ export const Default: Story = () => {
         description="A place page's answers narrow the page itself, so the row never names its place: the page is the place, and Clear keeps it."
         title="On a place page"
       >
-        <div className="flex flex-col gap-4">
-          <Example path="/gb?days=2" />
-          <StoryAddress path="/gb?days=2">
-            <div className="flex flex-wrap items-start gap-6">
-              <div className="w-[240px]">
-                <FilterSidePanel />
-              </div>
-              <div className="rounded-lg bg-gray-4 p-4">
-                <FilterSideButton onShow={() => {}} />
-              </div>
-            </div>
-          </StoryAddress>
-        </div>
+        <Example path="/gb?days=2" />
       </StorySection>
 
       <StorySection

@@ -3,20 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { regionsQuery } from '@/config/api'
 import { useLocale } from '@/hooks/use-locale'
 
-/** What a tree reader may add to the contract. Everything else is the contract's (`fetch.ts`). */
-type RegionsReadOptions = {
-  /** `false` reads the cache only. */
-  enabled?: boolean
-}
-
 /**
- * The region tree's half of the pairing `useFeed` (`use-feed.ts`) documents: every screen that
- * OBSERVES the tree reads it here, so the locale in its key has one source.
- *
- * The imperative readers keep the factory, since `getQueryData` observes nothing: `DrawerStack`,
- * `BackButton`, the place search's pick and the live-preview writes.
+ * Every screen that OBSERVES the region tree without suspending reads it here, so the locale in
+ * its key has one source, as `useFeed` does for the feed. `enabled: false` reads the cache only.
+ * A suspending read cannot go through a `useQuery` hook: `SearchView`'s `PlacePage` is the one.
  */
-export const useRegions = (options?: RegionsReadOptions) => {
+export const useRegions = (options?: { enabled?: boolean }) => {
   const { locale } = useLocale()
 
   return useQuery({ ...regionsQuery(locale), ...options })

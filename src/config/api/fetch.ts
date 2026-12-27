@@ -16,6 +16,7 @@ import type {
   ReportForm,
   TranslationTree,
 } from '@/types'
+import type { Config } from '@/types/payload/payload-types'
 import type { EventFeatureCollection } from '@/types/payload/response-types'
 import type { CalendarSourceEvent, EventFilters, GeoEvent, RegionIndex } from '@/lib/shape'
 import type { Position } from 'geojson'
@@ -141,7 +142,7 @@ const FEED_SELECT = {
   webPath: true,
 } as const satisfies FeedSelect
 
-// ── Wholesale region tree (one per locale, cache-once) ──────────────────────────
+// ── Wholesale region tree (per locale) ──────────────────────────────────────────
 
 // Every region at every level in one request: the client derives ancestry, child lists, counts
 // and the 0-event gate from this dict.
@@ -166,8 +167,8 @@ const REGIONS_SELECT = {
 // `ensureQueryData({ revalidateIfStale: true })`: a warm cache returns at once and revalidates
 // behind the navigation, where a plain `fetchQuery` would block on the stale refetch.
 
-// The locale is named on the request, not left to `applyRequestContext`, so a warm-up for the
-// boot locale fetches the `webUrl`s its key promises even before i18next has moved to it.
+// The locale is named on the request, as the feed's is, so a warm-up for the boot locale reads
+// the names its key promises.
 const getRegions = (locale: string): Promise<RegionNode[]> =>
   readAllPages('regions', async (page) => {
     const { docs, totalPages } = validateSDKResponse(
@@ -176,7 +177,7 @@ const getRegions = (locale: string): Promise<RegionNode[]> =>
         depth: 0,
         limit: CLIENT_PAGE_LIMIT,
         page,
-        locale: locale as Parameters<typeof sdk.find>[0]['locale'],
+        locale: locale as Config['locale'],
         // `name` is what the tree displays by. `walkSort` adds what makes the order total.
         sort: walkSort('name'),
         select: REGIONS_SELECT,
@@ -189,25 +190,25 @@ const getRegions = (locale: string): Promise<RegionNode[]> =>
 
 /**
  * This is the wholesale region tree's query contract: its key, fetcher, and windows together.
- * The loader below shares it with every screen that reads the tree.
- * `name` and `subtitle` carry no locale, but every node's `webUrl` names the owner's page in the
- * language the request asked for (sydevs/SahajCloud#1391), so the key carries the locale and the
- * fetcher names it.
+ * The loader below shares it with every screen that reads the tree, and a screen observes it
+ * through `useRegions`. A region's name is per locale (SahajCloud#1455), so the key carries the
+ * locale and a language switch reads the tree again.
  * It is declared here and re-exported from `config/api/index.ts`, because that module imports this one.
+ * ⚠ `keepPreviousData` holds the old tree for a mounted observer during that read: without it,
+ * `useRegionMatcher` reads no tree as no region and unscopes the map's pins.
  */
 export const regionsQuery = (locale: string) => ({
   queryKey: ['regions', locale] as const,
   queryFn: () => getRegions(locale),
   staleTime: REGIONS_STALE_TIME,
+  // ⚠ Holds the tree across the language switch `AppShell`'s own boot performs: without it every
+  // name, breadcrumb and ancestry blanks for a whole walk.
+  placeholderData: keepPreviousData,
   // Pinned because the 5-minute default is SHORTER than the stale window above: the tree would be
   // evicted while still nominally fresh, and every navigation after an idle gap would re-read the
   // whole of `/regions`. ⚠ The pin belongs in the contract, never in a reader — React Query keeps
   // the longest `gcTime` any writer of a key has stated.
   gcTime: WHOLESALE_GC_TIME,
-  // ⚠ Holds the tree across the language switch `AppShell`'s own boot performs: without it every
-  // name, breadcrumb and ancestry blanks for a whole walk, and `useRegionMatcher` answers
-  // `undefined`, which `matchesFilters` reads as no region restriction.
-  placeholderData: keepPreviousData,
 })
 
 // `retry: false` is deliberate and stays out of the contract: this loader is awaited from inside a
@@ -472,10 +473,7 @@ export const searchedRegionRoute = (
 // It lists level=country regions with counts and ISO codes.
 // It derives both from the cached region tree and feed, with no dedicated `/regions` read.
 // A country card shows no event title.
-const getCountries = async (): Promise<RegionListItem[]> => {
-  // `countriesQuery` keys no locale, and a `RegionListItem` carries no `webUrl`, so the active
-  // language is what this list may read. `warmCaches` guards its prefetch on the same equality.
-  const locale = activeLocale()
+const getCountries = async (locale: string = activeLocale()): Promise<RegionListItem[]> => {
   const [regions, geojson] = await Promise.all([loadRegions(locale), loadGeojson(locale)])
   const { events } = indexedFeed(regions, geojson)
 
@@ -508,9 +506,9 @@ const getCountries = async (): Promise<RegionListItem[]> => {
  * lists the matching classes instead. It is declared here and re-exported from
  * `config/api/index.ts`, because that module imports this one.
  */
-export const countriesQuery = () => ({
-  queryKey: ['countries'] as const,
-  queryFn: getCountries,
+export const countriesQuery = (locale: string) => ({
+  queryKey: ['countries', locale] as const,
+  queryFn: () => getCountries(locale),
 })
 
 // The placeless online classes the home list badges, off the same indexed feed its country counts
@@ -899,7 +897,7 @@ const getTranslations = async (locale: string): Promise<TranslationTree> => {
   const bundle = validateSDKResponse(
     await sdk.findGlobal({
       slug: 'sy-atlas-translations',
-      locale: locale as Parameters<typeof sdk.findGlobal>[0]['locale'],
+      locale: locale as Config['locale'],
       depth: 0,
       select: TRANSLATION_SELECT,
     }),
@@ -972,9 +970,8 @@ const warmCaches = (locale: string): void => {
   void queryClient.prefetchQuery(regionsQuery(locale)).catch(() => {})
   // The unfiltered root list derives from those two with no request of its own. Cold, the root
   // drawer suspends as the app's boundary reveals, and React 19 holds each fallback for at least
-  // 300 ms, so a boot would pay that hold twice. It reads the ACTIVE language's feed and tree, so
-  // starting it while i18next still says English would fetch a second, English pair for a French boot.
-  if (locale === activeLocale()) void queryClient.prefetchQuery(countriesQuery()).catch(() => {})
+  // 300 ms, so a boot would pay that hold twice.
+  void queryClient.prefetchQuery(countriesQuery(locale)).catch(() => {})
 }
 
 /**

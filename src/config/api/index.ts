@@ -35,8 +35,8 @@ export const eventQuery = (id: number, locale: string) => ({
 // This is the single-region query contract, in one place.
 // RegionView's suspense read, OnlineView's re-read of the same parent, and the live-preview overlay all share it.
 // So the key and fetcher can never drift.
-// Locale is part of the key for what the page derives, not for the place's own words: a region's
-// `name` and `subtitle` carry no locale, while its `webUrl` and every class it lists do.
+// Locale is part of the key for the place's own `name` (sydevs/SahajCloud#1455) and for what the
+// page derives from it: its `webUrl` and every class it lists. `subtitle` carries no locale.
 export const regionQuery = (slug: string, locale: string) => ({
   // ⚠ A writer under a divergent key is SILENT: `setQueryData` creates the entry it was handed and no reader ever asks for it.
   // That is how live preview shipped writing `['region', slug]` while the drawer read `['region', slug, locale]`, and no live edit rendered.
@@ -75,7 +75,7 @@ export const eventsQuery = (
   gcTime: EVENTS_GC_TIME,
 })
 
-// These are the contracts of the three wholesale caches, the per-locale feed and region tree, plus the country list the boot warm-up shares and one place's outline.
+// These are the contracts of the three wholesale caches, the feed and the region tree (each per locale), plus the country list the boot warm-up shares and one place's outline.
 // Each is declared in `fetch.ts`, beside the fetcher it wraps and the loader or warm-up that consumes it.
 // Declaring one here instead would close an import cycle, since this module imports that one.
 // This re-exports them here with the rest, so callers still find every factory in one place.

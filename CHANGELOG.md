@@ -23,6 +23,10 @@ cover everything a host would notice since the widget was first deployed.
 
 ### Removed
 
+- **`filters=panel` is gone, and the parameter with it.** ([#738]) The side panel that held every
+  filter question open on the inline map's right is removed; the Online, When and Class language
+  buttons above the map ask those questions on every embed. A script still sending `filters=panel`
+  shows the buttons, and nothing else changes for it.
 - **The settings button is gone, and the atlas picks its language and colours itself.** ([#588]) The cog
   over the map, and the strip under a map-less embed that held it, are removed — a map-less embed
   gains that 48px of list. The language follows your page's `<html lang>`, as it already did by
@@ -60,6 +64,17 @@ cover everything a host would notice since the widget was first deployed.
   way to do what you needed.
 
 ### Changed
+
+- **A `?locale=` on your page's URL no longer outranks the script's `locale` when it names a
+  language you did not list.** ([#739]) A page pinned to `locale=fr` stays French under `?locale=de`;
+  one listing `locale=fr,de` opens in German. Without a script `locale` it still wins as before.
+- **The widget reports your page's own language, never a visitor's.** ([#739]) The `locale` in its
+  report and readiness marker is your `<html lang>` where your `locale` lists it, else the first
+  listed, where it used to follow a visitor's `?locale=` or language button. SahajCloud files your
+  page under it, so a change to your `locale` list counts from the next page view.
+- **Where one filter empties a list, it offers one way out.** ([#736]) With a single answer chosen
+  and no class matching it, the list and the filters' foot offer only its removal ("Remove Japanese
+  (49 classes)"), not Clear filters beside it, which did the same thing.
 
 - **A filter narrows the page you are on, and never takes the place away.** ([#731]) Choosing a
   filter on a place page keeps you there — `/gb/london?time=evening` — and lists the matching
@@ -512,7 +527,8 @@ cover everything a host would notice since the widget was first deployed.
     the right of the map, instead of the Online, When and Language buttons above it. The list
     narrows to 30% of the widget's width (288–400px) to give the map room. It takes a widget
     960px wide or more; a narrower one keeps the buttons. Mapbox's credits and wordmark move in
-    beside the side panel. **No origin, CSP, storage or Permissions-Policy change.**
+    beside the side panel. **No origin, CSP, storage or Permissions-Policy change.** ⚠ **Retired
+    since ([#738]): the parameter is ignored, like `gestures=cooperative`, and you can drop it.**
   - **On a page with its own `<h1>`, the widget leaves its heading out on the view it opens on**,
     which your title already names, and shows it as an `<h2>` once a visitor moves elsewhere. A
     class or a calendar keeps its heading.
@@ -954,6 +970,13 @@ no-referrer`.
 
 ### Added
 
+- **`locale` can list several languages, and then the atlas offers a language button.** ([#739])
+  `locale=en,fr,de` on the script (or the frame's URL) limits the atlas to those languages, in
+  your order. It opens in your page's `<html lang>` where that is listed, else the first one, and
+  a globe button ("FR"), ending the filter row above the map and beside "Close map" on the open
+  map, lets a visitor switch among those you listed that we publish. The choice lasts the page
+  load: nothing is written to your URL or stored. With one language, or none, nothing changes and
+  no button shows.
 - **`collapse=true` starts a long list short, with "Show more".** ([#730]) Inline, a long list of places
   or classes is cut to half the screen's height where the map sits above it, and 80% where the
   map sits beside it, under a fade and a "Show more" button. So a visitor can scroll past the
@@ -1241,6 +1264,16 @@ no-referrer`.
   but always leaves room at the top for a pin on the place's edge, and on the expanded map for the
   filter buttons. On a computer, places are framed a little more tightly too. Nothing to change on
   your side.
+
+- **Menus, dialogs and the expanded map draw above your page even where an ancestor of the embed
+  caps its `z-index`.** ([#734]) A theme whose content wrapper forms a stacking context (a
+  `z-index` on a flex item or positioned element, `opacity` below 1, `isolation`) held every
+  dialog at that wrapper's level, so a phone's Filters dialog opened under the site's header. They
+  now draw in the browser's top layer, so no `z-index` of yours covers them, and an ancestor with
+  `transform`, `filter` or `contain` no longer confines the expanded map: a `<dialog>` or popover
+  of yours opened after the widget loads still covers them. Chrome and Edge before 114, and Safari
+  before 17, keep `z-index: 2147483000`. This replaces the way to keep something of yours above
+  them that [#724] described.
 
 - **The Filters dialog, and every other menu and dialog, open above your header and cookie
   notice.** ([#724]) They used `z-index: 50`, so on a phone a header or cookie notice with a higher
@@ -2237,3 +2270,7 @@ must-revalidate`, pinned rather than left to the CDN default. The production dom
 [#729]: https://github.com/sydevs/SahajAtlasWeb/pull/729
 [#730]: https://github.com/sydevs/SahajAtlasWeb/pull/730
 [#732]: https://github.com/sydevs/SahajAtlasWeb/pull/732
+[#734]: https://github.com/sydevs/SahajAtlasWeb/pull/734
+[#736]: https://github.com/sydevs/SahajAtlasWeb/pull/736
+[#738]: https://github.com/sydevs/SahajAtlasWeb/pull/738
+[#739]: https://github.com/sydevs/SahajAtlasWeb/pull/739

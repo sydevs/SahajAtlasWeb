@@ -74,7 +74,7 @@ export type DrawerProps = Omit<VariantProps<typeof drawer>, 'mode'> & {
   snapPoints?: (number | string)[]
   activeSnapPoint?: number | string | null
   setActiveSnapPoint?: (snapPoint: number | string | null) => void
-  /** The portal target. The default is the theme root. */
+  /** The portal target. The default is `overlayContainer()`. */
   container?: HTMLElement | null
   /**
    * The box vaul measures snap points against. **This is not the same
@@ -122,8 +122,8 @@ export function Drawer({
   const rootProps = {
     // ⚠ Vaul measures the CONTAINER when given one and `window.innerHeight` otherwise, so only
     // passing one makes a fractional snap point correct inside the expanded dialog, which starts
-    // below the host's header. ⚠ But it must be a BOX, and the portal target is not: the theme
-    // root is `display: contents` (0×0), and `<html>` measured 195px of an 844px viewport (#161).
+    // below the host's header. ⚠ But it must be that BOX, and the portal target is not: outside a
+    // frame it spans the window, and `<html>` measured 195px of an 844px viewport (#161).
     container: measureAgainst ?? undefined,
     direction,
     dismissible,

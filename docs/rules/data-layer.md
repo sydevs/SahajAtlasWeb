@@ -428,8 +428,9 @@ the shared client.
 - **Warm the bootstrap caches in parallel with the client bootstrap.**
   `api.warmCaches(locale)` (fired from `App`'s mount effect) kicks the feed and
   region-tree reads alongside the suspended `clients/me` read, breaking
-  the waterfall. It also prefetches `countriesQuery()`, which
-  derives from those two: cold, the root drawer suspends right after the app
+  the waterfall. It also prefetches `countriesQuery(locale)`, which
+  derives from those two in the locale of its key, not the one showing, so it warms before
+  i18next has moved: cold, the root drawer suspends right after the app
   boundary reveals, and React 19 holds every fallback it shows for at least
   300 ms. ⚠ **The locale is required, and `App` is the only caller.** The UI locale is
   not resolved at mount, so `App` passes the one the boot will resolve to (`bootLocale`)
@@ -460,14 +461,17 @@ the shared client.
   chrome, which reads it with `enabled: false` to name the event whose view
   cannot render. A read under a divergent key does not error — it silently
   misses, and the title just stops appearing while every gate stays green.
-  ⚠ The feed carries `title` and the address text in the request's locale, so its key does
-  too and a language switch refetches it whole. **Every screen that OBSERVES it reads
-  `useFeed` (`src/hooks/use-feed.ts`)**, which holds that pairing once; only the two
-  imperative readers take the factory, since `getQueryData` observes nothing. The contract's
-  `keepPreviousData` is what keeps the map drawn across the switch — `fetch.ts` says why.
-  ⚠ **The region tree reads the same way, through `useRegions` (`src/hooks/use-regions.ts`)**, and
-  a region reference embedded in another cache carries no `webUrl` at all (`RegionRefSchema`) —
-  which is what stops a locale-free cache holding one.
+  ⚠ The feed carries `title` and the address text in the request's locale, and the region tree
+  carries each region's `name` in it (sydevs/SahajCloud#1455), so both keys carry the locale and a
+  language switch refetches each whole. **Every screen that OBSERVES one reads its hook** —
+  `useFeed` (`src/hooks/use-feed.ts`) or `useRegions` (`src/hooks/use-regions.ts`) — which holds
+  that pairing once; only an imperative reader takes the factory, since `getQueryData` observes
+  nothing, and so does a suspending read, since `useSuspenseQuery` takes neither `enabled` nor
+  `placeholderData`. Each contract's `keepPreviousData` is what survives the switch — `fetch.ts`
+  says why. ⚠ **Two hooks, not one generic `useLocalized(factory)`:** the hook's name is the
+  gate, where a generic wrapper reads the same as the divergent `useQuery(geojsonQuery(ownLocale))`
+  it exists to prevent. ⚠ A region reference embedded in another cache carries no `webUrl` at all
+  (`RegionRefSchema`), which is what stops a locale-free cache holding one.
 
 Pressure knobs, tuned for an embed on pages we do not own, at whatever traffic
 those pages carry:

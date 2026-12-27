@@ -353,14 +353,15 @@ describe('the three wholesale reads walk every page', () => {
       Promise.resolve({ docs: [regionDoc(options.page)], totalPages: 3 }),
     )
 
-    const regions = await api.getRegions('fr')
+    const regions = await api.getRegions('kn')
 
     expect(regions.map((region) => region.id)).toEqual([1, 2, 3])
     expect(sdk.find.mock.calls.map(([options]) => options.page)).toEqual([1, 2, 3])
+    // Names are per locale, so the request names the key's locale, not the UI's ('fr' here).
     expect(sdk.find.mock.calls[0][0]).toMatchObject({
       limit: 2000,
+      locale: 'kn',
       sort: ['name', 'id'],
-      locale: 'fr',
     })
     expect(sdk.find.mock.calls[0][0].pagination).toBeUndefined()
   })
@@ -684,10 +685,12 @@ describe('getRegion (region-tree derivation)', () => {
   })
 
   // Live preview writes `regionQuery(slug, locale)` and the boot warm-up writes
-  // `countriesQuery()`; an unfiltered read under any other key would silently miss both.
+  // `countriesQuery(locale)`; an unfiltered read under any other key would silently miss both.
   it('keys a place list and the country list exactly as their writers do', () => {
     expect(regionQuery('belgium', 'en').queryKey).toEqual(['region', 'belgium', 'en'])
-    expect(countriesQuery().queryKey).toEqual(['countries'])
+    expect(countriesQuery('en').queryKey).toEqual(['countries', 'en'])
+    // A region's name is per locale, so a language switch reads the tree again.
+    expect(regionsQuery('kn').queryKey).toEqual(['regions', 'kn'])
   })
 
   // The home list's "Online Classes" badge counts the placeless classes worldwide.
@@ -704,13 +707,26 @@ describe('getRegion (region-tree derivation)', () => {
 
     api.warmCaches('fr')
 
-    const { queryKey } = countriesQuery()
+    const { queryKey } = countriesQuery('fr')
 
     await vi.waitFor(() => expect(queryClient.getQueryData(queryKey)).toBeDefined())
     expect(queryClient.getQueryData(queryKey)).toEqual(await api.getCountries())
     // Derived from the tree and the feed already in flight: no read of its own.
     expect(sdk.find).toHaveBeenCalledTimes(1)
     expect(sdk.request).toHaveBeenCalledTimes(1)
+  })
+
+  // The boot language is applied after `clients/me` resolves, so the warm-up starts before it shows.
+  it('warms the country list from the boot language, before that language is showing', async () => {
+    mockBackend()
+
+    api.warmCaches('kn')
+
+    await vi.waitFor(() =>
+      expect(queryClient.getQueryData(countriesQuery('kn').queryKey)).toBeDefined(),
+    )
+    expect(sdk.find).toHaveBeenCalledTimes(1)
+    expect(sdk.find).toHaveBeenCalledWith(expect.objectContaining({ locale: 'kn' }))
   })
 
   it("reads a country's code off its isoCode, never its slug", async () => {

@@ -46,9 +46,16 @@ import {
 } from '@/lib/shape'
 import { formatDateRange, formatMonth, zoneCity } from '@/lib/time'
 import { BackButton } from '@/views/nav'
-import { DrawerTitle, ExpandSheetButton, FilterButton, useDrawerControl } from '@/views/shared'
+import {
+  CloseMapButton,
+  DrawerTitle,
+  ExpandSheetButton,
+  FilterButton,
+  useDrawerControl,
+} from '@/views/shared'
 import { DrawerErrorBody, DrawerLoadingBody } from '@/views/fallbacks'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
+import { LanguageMenu } from '@/components/organisms/LanguageMenu'
 
 // The date the Month has in view, or today until the visitor moves it.
 const useFocusedDate = () => useCalendarPosition((s) => s.date) ?? todayISO()
@@ -168,9 +175,13 @@ function CalendarHeader({
           buttons above the map, so it takes no room then. */}
       <div className="flex w-full items-center justify-between gap-2 [&:not(:has(button,a))]:hidden">
         <BackButton />
-        {/* Full width, the calendar covers the map, so its header carries the filter buttons. */}
+        {/* Full width, the calendar covers the map, so its header carries the map's controls too. */}
         {fullWidth ? (
-          <FilterMenus />
+          <div className="flex items-start gap-2">
+            <FilterMenus />
+            <LanguageMenu />
+            <CloseMapButton variant="inline" />
+          </div>
         ) : (
           <div className="flex shrink-0 items-center gap-1">
             <FilterButton iconOnly />

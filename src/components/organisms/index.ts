@@ -21,7 +21,7 @@ export { SearchFilters } from './SearchFilters'
 // Dropping the modal's put the standalone graph 1.2 KiB over budget; dropping the filters' added
 // 0.7 KiB gzipped to each lazy view, which `pnpm size` budgets no graph of (2026-12-14).
 /** @chunkAnchor */
-export { FilterMenus, FilterSidePanel } from './FilterMenus'
+export { FilterMenus } from './FilterMenus'
 /** @chunkAnchor */
 export { ReportIssueModal } from './ReportIssueForm'
 

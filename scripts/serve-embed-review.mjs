@@ -118,6 +118,21 @@ function pages(src) {
       true,
     ),
 
+    // shrimataji.org's WordPress theme (Mesmerize): its content wrapper forms a stacking context at
+    // level 1, which caps every z-index inside it, and the header and a scroll-to-top button sit
+    // outside it, higher. Only the browser's top layer lifts a dialog of ours over them.
+    'stacking-trap.html': page(
+      'Host that caps z-index',
+      `<header style="position:fixed;inset:0 0 auto;height:72px;z-index:10000;background:#fff;box-shadow:0 1px 4px #0003;display:flex;align-items:center;padding:0 24px;font-weight:600">A theme's fixed header (z-index: 10000)</header>
+    <div style="position:relative;z-index:1;padding-top:72px">
+      <sahaj-atlas></sahaj-atlas>
+    </div>
+    <button style="position:fixed;right:20px;bottom:20px;z-index:9999;width:64px;height:64px;border-radius:50%;border:0;background:#0008;color:#fff">Top</button>${loader('key=KEY&map=true')}`,
+      'at ~390px, tap Filters: the dialog covers the header and the Top button. Expand the map: it opens below the header and over the Top button.',
+      true,
+      '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    ),
+
     // A site's own sticky header and heading, then the atlas, which the host sized at 640px the
     // way #169 told every host to. Check four things: the widget grows past that height to its
     // content, its heading steps down to an h2 under the page's own h1, the map sticks below the

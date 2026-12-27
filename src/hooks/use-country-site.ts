@@ -14,8 +14,8 @@ export type CountrySite = { countryCode: string; href: string }
 /**
  * This returns the national website to offer for the searched country, or `undefined`. It is the
  * whole trigger for the country-website empty state (#82), composed in one place so the empty
- * state itself stays presentational, and mirrors `useRegionMatcher`: the same `['regions', locale]` read
- * with a pure `@/lib/shape` predicate.
+ * state itself stays presentational, and mirrors `useRegionMatcher`: the same
+ * `['regions', locale]` read with a pure `@/lib/shape` predicate.
  *
  * Both cache-once reads warm at bootstrap through `api.warmCaches` and already have ungated
  * observers on this screen, so this adds no request — but they must be LOADED before it answers.

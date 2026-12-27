@@ -128,7 +128,7 @@ const SKIN_RUNS: Record<string, string> = {
   // border border-gray-6` on its own is also a Ladle notice.
   'rounded-2xl border border-divider bg-background p-1': 'components/atoms/Menu/Menu.tsx',
   'data-[highlighted]:bg-primary-3': 'components/atoms/Menu/Menu.tsx',
-  'z-above-host rounded-lg border border-gray-6 shadow-xl': 'components/atoms/Popover/panel.ts',
+  'z-50 rounded-lg border border-gray-6 shadow-xl': 'components/atoms/Popover/panel.ts',
 }
 
 /** The surfaces that read `popoverPanel` instead of rendering the `Popover` atom. */

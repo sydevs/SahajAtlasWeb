@@ -10,7 +10,7 @@ import { tv } from '@/styles/tv'
  * `@floating-ui/react` in the payload (`Widget.standalone.test.ts`).
  */
 export const popoverPanel = tv({
-  base: 'z-above-host rounded-lg border border-gray-6 shadow-xl',
+  base: 'z-50 rounded-lg border border-gray-6 shadow-xl',
   variants: {
     /** The two backgrounds both ship, and nothing settles which is right. `subtle` is the atom's. */
     surface: { subtle: 'bg-gray-2', background: 'bg-background' },

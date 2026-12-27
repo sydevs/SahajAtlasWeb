@@ -7,7 +7,8 @@
   "common": {
     "loading": "Betöltés…",
     "finding_classes": "Foglalkozások keresése…",
-    "expanded_map": "Térkép"
+    "expanded_map": "Térkép",
+    "display_language": "Megjelenítési nyelv"
   },
   "event": {
     "view_photo": "Fotó megtekintése",

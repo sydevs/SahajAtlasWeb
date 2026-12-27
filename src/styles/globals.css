@@ -148,10 +148,6 @@
      column, and the columns' gap doubles. Its own name rather than `--container-5xl`, so retuning
      that shared scale for a page's max-width cannot move the gap with it. */
   --container-sy-wide-cols: 1024px;
-  /* Where a page asks for the filters on the side (`filters=panel`), the width from which the
-     inline map is wide enough to hold them open on its right: about 550px of map at the crossing,
-     260px of it left in view. A 1020px content column, a common theme's, clears it. */
-  --container-sy-panel: 960px;
 
   /* v3 declared `fontSize` twice; the second block won outright, so this scale stops at
      `2xl` on purpose. `text-3xl` generated nothing under v3 and still generates nothing. */
@@ -484,12 +480,19 @@ html.sy-atlas {
   @apply bg-background/90 backdrop-blur-lg backdrop-saturate-150;
 }
 
-/* The layer every dialog and menu portaled to the theme root draws on. Inline, that root sits in
-   the HOST's stacking context, so a lower layer loses to the host's header and cookie notice. One
-   value for all of them, so a menu opened inside a dialog stacks above it by document order.
-   Below the int32 maximum, so a host layer can still win. */
-@utility z-above-host {
+/* The overlay layer (`publishLayer`, `lib/overlay.ts`): spans the page and lets taps through to
+   it, its children taking them back (`*:pointer-events-auto` beside it). The z-index is for a
+   browser without the Popover API; elsewhere the top layer outranks every z-index. */
+@utility overlay-layer {
+  position: absolute;
+  inset: 0;
   z-index: 2147483000;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  background-color: transparent;
+  color: inherit;
+  pointer-events: none;
 }
 
 @utility bg-panel-thin {
@@ -676,11 +679,10 @@ html.sy-atlas {
 
 /* Keeps Mapbox's right-hand controls clear of the notch or Dynamic Island when a phone is held
    sideways, with the cut-out on that side. `viewport-fit=cover` runs the map under it. Zero
-   everywhere else. `--sy-map-end` moves them in beside the inline map's side filters, which
-   would otherwise cover the credits and the wordmark Mapbox's terms require. */
+   everywhere else. */
 .mapboxgl-ctrl-top-right,
 .mapboxgl-ctrl-bottom-right {
-  right: calc(env(safe-area-inset-right, 0px) + var(--sy-map-end, 0px));
+  right: env(safe-area-inset-right, 0px);
 }
 
 /* Mapbox's controls stay sharp and usable above the blur that covers the map until the camera

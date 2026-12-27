@@ -7,7 +7,8 @@
   "common": {
     "loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
     "finding_classes": "ತರಗತಿಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…",
-    "expanded_map": "ನಕ್ಷೆ"
+    "expanded_map": "ನಕ್ಷೆ",
+    "display_language": "ಪ್ರದರ್ಶನ ಭಾಷೆ"
   },
   "event": {
     "view_photo": "ಫೋಟೋ ನೋಡಿ",

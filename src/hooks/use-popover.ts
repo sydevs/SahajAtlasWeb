@@ -14,7 +14,7 @@ import {
   useRole,
 } from '@floating-ui/react'
 
-import { widgetOverlayContainer } from '@/lib/overlay'
+import { getThemeRoot } from '@/hooks/use-theme'
 
 // The floating-ui setup shared by the Popover atom's panel and the Share button's fallback
 // networks. It shares the BEHAVIOR, not the markup, so each surface renders its own anchor:
@@ -91,9 +91,7 @@ export function usePopover({
     const claim = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing) return
 
-      const widget = widgetOverlayContainer()
-
-      if (widget && !event.composedPath().includes(widget)) return
+      if (!event.composedPath().includes(getThemeRoot())) return
 
       event.stopPropagation()
       setIsOpen(false)

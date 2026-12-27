@@ -1,9 +1,18 @@
 import { getThemeRoot } from '@/hooks/use-theme'
 
-// Where Radix overlays (Dialog, Select listbox) portal to: the theme root, so they inherit its
-// brand CSS vars and light/dark class. Embedded, that root is the widget wrapper (a <div>), so
-// overlays stay scoped to it. Standalone or in Ladle it is <html>, which cannot take a <div>
-// child, so this falls back to <body> — still inside the html-level theme class and vars.
+let layer: HTMLElement | null = null
+
+/**
+ * Adopt the overlay layer, a `popover="manual"` child of the theme root kept open so everything in
+ * it draws in the browser's top layer, or release it with `null`. ⚠ No z-index can do this: an
+ * ancestor of the embed that forms a stacking context caps every z-index inside it, so a host
+ * header outside that ancestor covers any dialog of ours. Without the Popover API (Chrome and
+ * Edge before 114, Safari before 17) the layer is a fixed box on a near-maximum z-index instead.
+ */
+export function publishLayer(element: HTMLElement | null): void {
+  layer = element
+  if (element && 'togglePopover' in element) element.togglePopover(true)
+}
 
 /**
  * The widget's FRAME: the element the fixed layer resolves against when the viewport does not —
@@ -79,21 +88,25 @@ export function frameCollision(): { collisionBoundary: HTMLElement | null } {
 }
 
 /**
- * The theme-scoped root, ignoring any frame.
+ * The overlay layer, ignoring any frame.
  *
  * The frame itself has to portal somewhere, and that somewhere cannot be itself — so the
  * one caller that must not see the override reads this instead.
+ *
+ * Standalone and in Ladle the theme root is `<html>`, which takes no `<div>` child, so this falls
+ * back to `<body>` — still inside the html-level theme class and brand vars an overlay inherits.
  */
 export function widgetOverlayContainer(): HTMLElement | undefined {
   // No DOM (node test lane / SSR) → let the overlay fall back to its default.
   if (typeof document === 'undefined') return undefined
+  if (layer?.isConnected) return layer
 
   const root = getThemeRoot()
 
   return root === document.documentElement ? document.body : root
 }
 
-/** A dialog or menu portaled here draws on `z-above-host` (`globals.css`), above the drawers. */
+/** A dialog or menu portaled here draws on `z-50`, above the drawers. */
 export function overlayContainer(): HTMLElement | undefined {
   return frameElement() ?? widgetOverlayContainer()
 }

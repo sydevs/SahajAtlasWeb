@@ -327,14 +327,15 @@ export function DrawerStack({
   }, [sheetCover, setSheetCover])
 
   // The sheet's near-full stop covers all but the corner's top edge, which would show as a row of
-  // slivers above it; everywhere else a drawer leaves the corner clear or covers it whole, and the
-  // inline column is no sheet. So any sheet that tall hides the corner, and the filters, a form
-  // over the page, also dim what is left of the map above them.
-  const dimmed = canCollapse && sheetTall && top?.kind === 'filters'
-  const cornerHidden = canCollapse && sheetTall
+  // slivers above it, and the inline column is no sheet. So any sheet that tall hides the corner,
+  // and the filters, a form over the page, also dim what is left of the map above them.
+  const sheetCovers = canCollapse && sheetTall
+  const dimmed = sheetCovers && top?.kind === 'filters'
+  // The full-width calendar covers the map whole and carries its controls in its own header.
+  const cornerHidden = sheetCovers || (sheeted && wide)
   // On a list the sheet covers, "Show map" lowers it to its peek. Not on a class, its sign-up,
   // the filters or the add-a-class flow, whose own footers hold the bottom of the screen.
-  const showMap = cornerHidden && !NO_BUTTONS.has(top?.kind ?? '')
+  const showMap = sheetCovers && !NO_BUTTONS.has(top?.kind ?? '')
   const setCornerHidden = useMapCorner((s) => s.setHidden)
 
   // ⚠ Before the focus hand-off below: effects run in order, and the corner shows the moment the
@@ -366,7 +367,7 @@ export function DrawerStack({
   useEffect(() => {
     // Runs for every bottom-sheet view, the root included: the sticky register bar only exists
     // above the root, but the error and loading bodies centre themselves within the VISIBLE sheet,
-    // and a cold `['countries']` read can fail too. Without the variable they centre inside an
+    // and a cold `['countries', locale]` read can fail too. Without the variable they centre inside an
     // `h-dvh` body whose top 356px alone is on screen — invisible, which is issue #89's own bug.
     if (!canCollapse) return
     let raf = 0
@@ -377,7 +378,7 @@ export function DrawerStack({
     // resize across md can leave this holding an overlay that later detaches and measures `top: 0`.
 
     // ⚠ **Scoped to this widget's own portal target, not `document`.** Both drawers portal through
-    // `overlayContainer()` — the frame, or the theme root — never `document.body`. A document-wide
+    // `overlayContainer()` — the frame, or the overlay layer — never `document.body`. A document-wide
     // query reaches the HOST's DOM, and vaul is a common shadcn dependency: a drawer of theirs,
     // earlier in document order, would win, and this would write `--sy-sheet-top` onto a host node.
     let sheet: HTMLElement | null = null
@@ -737,9 +738,8 @@ export function DrawerStack({
         // only. The mobile bottom sheet keeps its full-panel snap-drag.
         handleOnly={direction === 'left'}
         // The box vaul measures snap points against — the frame, or the window.
-        // Deliberately NOT `target`: that is the portal target, which embedded is
-        // the `display: contents` theme root and measures 0×0. See the note in
-        // `Drawer.tsx`.
+        // Deliberately NOT `target`: that is the portal target, which is not the
+        // box the sheet sits in. See the note in `Drawer.tsx`.
         measureAgainst={frameElement()}
         setActiveSnapPoint={direction === 'bottom' ? setShownSnap : undefined}
         snapPoints={direction === 'bottom' ? shownSnapPoints : undefined}

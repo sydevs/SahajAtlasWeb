@@ -738,18 +738,6 @@ export type ClientEmbedOptions = {
   height?: '640px' | '80vh' | '100vh';
   theme?: 'auto' | 'light' | 'dark';
 } | null;
-export type ClientNominatedPages = {
-  [k: string]: {
-    /**
-     * The language the site publishes this page in.
-     */
-    locale: string;
-    /**
-     * ISO 8601 stamp of the most recent report naming this page.
-     */
-    lastSeen: string;
-  };
-} | null;
 export type DigestWatermarks = {
   [k: string]: {
     /**
@@ -1056,6 +1044,7 @@ export interface Config {
       transcribeMeditation: TaskTranscribeMeditation;
       verifyEmbeds: TaskVerifyEmbeds;
       importEvents: TaskImportEvents;
+      syncSyCenters: TaskSyncSyCenters;
       resetUsage: TaskResetUsage;
       sendInvitations: TaskSendInvitations;
       schedulePublish: TaskSchedulePublish;
@@ -2115,6 +2104,14 @@ export interface Event {
    * Check-set version the count was stamped from.
    */
   qualityCheckVersion?: number | null;
+  /**
+   * The directory this class is synced from.
+   */
+  syncSource?: 'sycenters' | null;
+  /**
+   * This class's id in that directory.
+   */
+  syncId?: string | null;
   systemMeta?: EventSystemMeta;
   legacyId?: number | null;
   legacyData?:
@@ -2836,12 +2833,10 @@ export interface Client {
   domain?: string | null;
   canonical?: {
     owned?: boolean | null;
-    pages?: ClientMapPages;
     nextVerifyAt?: string | null;
     embed?: string | null;
   };
-  embedMetadata?: ClientEmbedMetadata;
-  nominatedPages?: ClientNominatedPages;
+  systemMeta?: ClientSystemMeta;
   /**
    * Public identifier. Auto-generated, or the Atlas public key for an imported one.
    */
@@ -2888,6 +2883,14 @@ export interface ClientAbuseScore {
     current: number;
   };
 }
+export interface ClientSystemMeta {
+  pages?: ClientMapPages;
+  embedMetadata?: ClientEmbedMetadata;
+  nominatedPages?: ClientNominatedPages;
+}
+/**
+ * Every map page we loaded ourselves. “routingProbe” says whether addresses under the page work, which decides the shape of public links. None yet means “query”.
+ */
 export interface ClientMapPages {
   [k: string]: ClientMapPageRecord;
 }
@@ -2927,6 +2930,9 @@ export interface ClientMapPageRecord {
     reason?: 'dns' | 'http' | 'marker-absent' | 'not-configured' | 'provider-error' | 'quota' | 'bot-challenge';
   }[];
 }
+/**
+ * What the map said about each page it opened on. “routing” is what the embed asked for, so it can differ from our own check.
+ */
 export interface ClientEmbedMetadata {
   [k: string]: {
     mode: 'inline' | 'iframe';
@@ -2938,6 +2944,21 @@ export interface ClientEmbedMetadata {
     base?: string | null;
     home?: string | null;
     channel?: boolean;
+    lastSeen: string;
+  };
+}
+/**
+ * Pages the site named as translations of a page the map runs on, before anyone opened them. Each counts for its language once the nightly check has loaded it.
+ */
+export interface ClientNominatedPages {
+  [k: string]: {
+    /**
+     * The language the site publishes this page in.
+     */
+    locale: string;
+    /**
+     * ISO 8601 stamp of the most recent report naming this page.
+     */
     lastSeen: string;
   };
 }
@@ -3123,6 +3144,20 @@ export interface EventSystemMeta {
      * ISO timestamp of the last vote applied.
      */
     updatedAt?: string;
+  };
+  /**
+   * What the last sync read from the source directory.
+   */
+  sync?: {
+    /**
+     * The source's own last-change time, so an unchanged class is neither fetched nor written.
+     */
+    sourceUpdatedAt?: string;
+    /**
+     * The `deletedAt` the sync wrote when it trashed the class. A class in the trash with any other `deletedAt` was put there by a person, and the sync leaves it there.
+     */
+    trashedAt?: string;
+    [k: string]: unknown;
   };
 }
 export interface NotificationPreferences {
@@ -3477,6 +3512,7 @@ export interface PayloadJob {
           | 'transcribeMeditation'
           | 'verifyEmbeds'
           | 'importEvents'
+          | 'syncSyCenters'
           | 'resetUsage'
           | 'sendInvitations'
           | 'schedulePublish';
@@ -3533,6 +3569,7 @@ export interface PayloadJob {
         | 'transcribeMeditation'
         | 'verifyEmbeds'
         | 'importEvents'
+        | 'syncSyCenters'
         | 'resetUsage'
         | 'sendInvitations'
         | 'schedulePublish'
@@ -5158,12 +5195,10 @@ export interface ClientsSelect<T extends boolean = true> {
     | T
     | {
         owned?: T;
-        pages?: T;
         nextVerifyAt?: T;
         embed?: T;
       };
-  embedMetadata?: T;
-  nominatedPages?: T;
+  systemMeta?: T;
   clientId?: T;
   legacyId?: T;
   legacyData?: T;
@@ -5443,6 +5478,8 @@ export interface EventsSelect<T extends boolean = true> {
   calendarFeedUrl?: T;
   qualityOpenCount?: T;
   qualityCheckVersion?: T;
+  syncSource?: T;
+  syncId?: T;
   systemMeta?: T;
   legacyId?: T;
   legacyData?: T;
@@ -9143,7 +9180,6 @@ export interface SyAtlasTranslation {
   filters?: {
     chrome?: SyAtlasTranslationsFiltersChromeStrings;
     when?: SyAtlasTranslationsFiltersWhenStrings;
-    place?: SyAtlasTranslationsFiltersPlaceStrings;
     format?: SyAtlasTranslationsFiltersFormatStrings;
     days?: SyAtlasTranslationsFiltersDaysStrings;
     time?: SyAtlasTranslationsFiltersTimeStrings;
@@ -9444,10 +9480,6 @@ export interface SyAtlasTranslationsFiltersChromeStrings {
    */
   title?: string;
   /**
-   * Button on a computer that folds the filter panel away.
-   */
-  hide?: string;
-  /**
    * Button that removes every filter at once.
    */
   clear?: string;
@@ -9524,13 +9556,6 @@ export interface SyAtlasTranslationsFiltersWhenStrings {
   count?: string;
   [k: string]: unknown;
 }
-export interface SyAtlasTranslationsFiltersPlaceStrings {
-  /**
-   * Heading of the place question in the filters. It is also the screen-reader prefix before the place name on the filter button that shows the place — the button itself reads as the place's own name.
-   */
-  label?: string;
-  [k: string]: unknown;
-}
 export interface SyAtlasTranslationsFiltersFormatStrings {
   /**
    * Heading of the online-or-in-person question.
@@ -9543,10 +9568,6 @@ export interface SyAtlasTranslationsFiltersDaysStrings {
    * Heading of the day-of-week question.
    */
   label?: string;
-  /**
-   * Shown in the day picker while no day is chosen.
-   */
-  any?: string;
   [k: string]: unknown;
 }
 export interface SyAtlasTranslationsFiltersTimeStrings {
@@ -11414,7 +11435,6 @@ export interface SyAtlasTranslationsSelect<T extends boolean = true> {
     | {
         chrome?: T;
         when?: T;
-        place?: T;
         format?: T;
         days?: T;
         time?: T;
@@ -11748,6 +11768,26 @@ export interface TaskImportEvents {
     importId: number;
   };
   output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSyncSyCenters".
+ */
+export interface TaskSyncSyCenters {
+  input: {
+    dryRun?: boolean | null;
+  };
+  output: {
+    report?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

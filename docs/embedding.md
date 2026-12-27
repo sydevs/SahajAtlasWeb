@@ -190,25 +190,25 @@ Nothing below is needed to get a working embed. Reach for it when you want more:
 
 ## Parameters
 
-Eleven parameters exist on the script URL, all optional except `key`. Percent-encode reserved
+Ten parameters exist on the script URL, all optional except `key`. Percent-encode reserved
 characters as usual (`home=%2Fgb%2Flondon` and `home=/gb/london` are equivalent).
 
 | Parameter  | Default                       | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ---------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `key`      | —                             | **Required.** Your published SahajCloud client key. An invalid key shows the widget's configuration-error message in place of the classes, under its heading and beside the map — and the loader logs an error naming the problem.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `locale`   | **your page's `<html lang>`** | Force a UI language, e.g. `fr`. A language we do not offer falls back to English — the set is managed in SahajCloud, not by this parameter. Precedence: **`?locale=` on the page URL** → this parameter → **your page's `<html lang>`** → the browser's language → English. ⚠ A `?locale=` on the page **outranks** this parameter, so a link naming a language opens in it (below).                                                                                                                                                                                                                                                                                                                            |
+| `locale`   | **your page's `<html lang>`** | Ask for a UI language, e.g. `fr`, or **list several**, e.g. `en,fr,de`: the atlas then speaks only those, opens in your page's `<html lang>` where it is listed (else the first listed), and shows a language button while two or more of them are ones we publish ([below](#listing-several-languages)). A language we do not offer is skipped, and English is the floor — the set is managed in SahajCloud. Without it: **`?locale=` on the page URL** → **your page's `<html lang>`** → the browser's language → English. With it, a page `?locale=` counts only where it names a listed language.                                                                                                           |
 | `theme`    | `auto`                        | `light` or `dark` forces the colour scheme, in any case (`theme=Light` works). `auto`, or anything else, matches your page: the atlas reads the colour painted behind `<sahaj-atlas>` and takes the nearer of its light and dark themes, reading it again when your site restyles an element the atlas sits in. Where there is no one colour to read — an image or a gradient behind it, or a colour written in a form the atlas does not parse (it reads the `rgb()` forms a browser computes almost every colour to, plus `oklch()` and `lab()`) — and in an iframe, it follows the visitor's operating-system setting, live. There is no picker in the atlas, so this is the only override.                  |
 | `map`      | `true`                        | `map=false` renders the atlas as lists and event pages with **no atlas map at all**. No map, no map token, and none of the Mapbox storage below — until a visitor opens the add-a-class or correction panel, which is the one exception and only on their own action: its address search reaches `api.mapbox.com`, and a picked address is shown on a small map carrying the pin they place on the venue. So a `map=false` host that wants visitors to add or correct a class needs the map's own directives too (`img-src data:` and `api.mapbox.com`, `worker-src blob:`, `connect-src api.mapbox.com` and `events.mapbox.com`). One column, with no atlas map to expand (see [Sizing](#sizing-the-element)). |
 | `routing`  | `query`                       | Where the widget's route lives. `path` also needs `base`, and your server to serve one page for everything under it ([below](#routingpath--clean-paths-and-what-your-server-has-to-do)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `base`     | —                             | With `routing=path`, **the path of the page the widget is on**, e.g. `/classes` or `/fr/map`; the route follows it in the address. `/` (or `base=` naming your site's root) puts the route straight after your domain. A trailing slash is ignored; a value that is not a plain path — with `?`, `#`, `..` or an empty segment — is refused, and the widget uses query routing and says so in the console. Ignored in query mode.                                                                                                                                                                                                                                                                               |
 | `home`     | —                             | The embed's **home view**: the route your page's own address shows, e.g. `/gb/london`. Must be site-relative. Fixed for the embed: it never depends on the page the visitor is on. `atlas` is its deprecated alias (below).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `atlas`    | —                             | **Deprecated: use `home`.** The old name of `home`, still read, with one console warning. When both are present, `home` wins.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `filters`  | `buttons`                     | `filters=panel` shows every filter question at once, open on the right of the map, where your visitors may expect a filter sidebar. It needs a widget 960px wide or more; narrower, the Online, When and Class language buttons stand in. Any other value keeps the buttons.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `intro`    | `false`                       | `intro=true` shows one line under the atlas's page heading: "Search by location or use filters to find a meditation centre near you.", in the atlas's language. Off unless asked for, the reverse of `map`: only `true` and `1` switch it on.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `collapse` | `false`                       | `collapse=true` starts a long list of places or classes short: half the screen's height where the map sits above it, 80% beside the map, with a "Show more" button for the rest. One press opens every list for the rest of the visit. A list only a little longer shows whole, and so does every list where you hold the element at a height of your own. Search results are the exception: that list reveals its next page as a visitor scrolls to its foot, so `collapse` does not bound it. Off unless asked for: only `true` and `1` switch it on.                                                                                                                                                         |
 
-**`gestures` is no longer read.** The inline map is a still picture that a tap opens, so there
-is no gesture left to share with your page; a leftover `gestures=cooperative` is ignored.
+**`gestures` and `filters` are no longer read.** The inline map is a still picture that a tap
+opens, so there is no gesture left to share with your page, and the filter questions are always
+the buttons above the map; a leftover `gestures=cooperative` or `filters=panel` is ignored.
 
 **`map` follows one spelling rule: only the exact values `false` and `0` switch it off.**
 Anything else — absent, empty, `true`, `no`, `FALSE` — leaves it **on**, so a typo can never
@@ -291,12 +291,32 @@ box, the report form and the add-a-class notes. Each carries Grammarly's opt-out
 because its overlays, which the widget cannot style, broke a text box's layout as a visitor typed.
 Single-line fields are untouched. A visitor who uses Grammarly gets no suggestions in those boxes.
 
+#### Listing several languages
+
+**`locale=en,fr,de` hands the visitor a choice.** The atlas opens in the first of these that
+applies: a `?locale=` on your page's URL naming a listed language, your page's `<html lang>` if it
+is listed, the first listed. A button with a globe and the language's code ("FR") then ends the
+filter row above the map — after the filter buttons on a computer, at the row's far end from
+Filters on a phone — and sits in the top-right corner of the open map, beside "Close map", or in
+the calendar's own row where the calendar covers the map. An atlas with no map shows it as a globe
+in the list's header, beside Filters. Its menu names each language in itself ("Deutsch").
+
+- **Only languages we publish are offered**, in your order. A listed one we do not publish yet is
+  skipped; the button shows only while two or more are left.
+- **A visitor's pick lasts the page load.** Nothing is written to your URL or stored, so a reload or
+  a shared link opens in the language your page would anyway.
+- **Search engines see the language the page opens in**, as before. Our own checks of your page
+  compare against the first language you list; until the matching server change is live a list
+  reads there as one code, which can flag a page we serve correctly.
+- **One language is a list of one**: `locale=fr` behaves as it always has, with no button.
+
 #### `?locale=` on your page's URL
 
-**There is no language picker in the atlas.** The visitor's say is their browser's language, below
-your page's. A link can still name one: **`?locale=<code>`** on your page's address opens the
-atlas in that language, ahead of the script-URL `locale` — so a page pinned to `locale=fr` can
-still be linked to in Dutch, and the SEO endpoint's `hreflang` alternates use it. The widget reads
+**A visitor's say is their browser's language, below your page's** — or the language button, where
+your `locale` lists several. A link can still name one: **`?locale=<code>`** on your page's
+address opens the atlas in that language, ahead of your `<html lang>`. Where the script carries a
+`locale`, it counts only if it names a listed language, so a page pinned to `locale=fr` stays
+French under `?locale=de`, and one listing `locale=fr,de` opens in German. The widget reads
 this parameter and never writes it; `atlas` is the only parameter it writes to your URL. (It also
 _reads and removes_ `feedback` — see [below](#feedback-on-a-page-the-atlas-links-to).) Nothing is
 stored on your origin for language (see [Privacy](#privacy-storage-and-third-party-requests)).
@@ -448,8 +468,9 @@ fragment are never included, the same reason crash reports strip them: they can 
 token or an email address. This is how we learn which of your pages can serve as the canonical
 atlas page for your region, instead of asking you and keeping the answer current by hand.
 
-With them it sends three things about the page rather than the visit: the **language** the widget
-runs in, the **`base`** its path router uses (`null` in query mode), and the script's **`home`**
+With them it sends three things about the page rather than the visit: the page's own
+**language** — your `<html lang>` where your `locale` lists it, else the first language listed, and
+never a visitor's `?locale=` or choice in the language button — the **`base`** its path router uses (`null` in query mode), and the script's **`home`**
 (`null` where the script names none, or names the world list). SahajCloud groups your pages by
 language from these, which is how it can name your French page as the canonical for French
 visitors.
@@ -493,7 +514,9 @@ to read it.
 
 `locale`, `base` and `home` are the same three values the report sends (above). SahajCloud reads
 them from the marker, not from the report, before it lists a page in another language as one of
-yours: what your page shows is evidence, and what it sent is a claim.
+yours: what your page shows is evidence, and what it sent is a claim. Once a page is listed, a newer
+report's language moves it, so a change to your `locale` list counts from the next page view
+rather than from the next nightly check.
 
 ## Sizing the element
 
@@ -518,12 +541,12 @@ padding. A background your page paints in a layer of its own behind the widget, 
 counts as much as one on an element around it. It grows no wider than 1280px, centred in
 whatever room your page gives it.
 
-| The widget is…                                             | What a visitor sees                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 728px wide or more                                         | A heading, then two columns: the classes on the left, and a square map on the right that stays in view below your header while the visitor scrolls the list. The map takes up to 60% of the width beside a list and 40% beside a class, and never more than fits on one screen below your header and the heading and buttons above it (at most three quarters of the screen's height); the classes or the class take the rest. Beside a class it keeps that width and gives up height, so its Register and actions stay in view under it and your column does not change width as the class arrives. Neither column goes under 352px. A class's Register and actions sit under the map. Above the map, Online, When and Class language buttons filter the classes, beside the Calendar button. With `filters=panel` and 960px or more, the filters sit open on the map's right instead, a list takes 30% of the width, between 288px and 400px, and the heading runs across the top of both columns. |
-| Narrower                                                   | A heading, then the place search where the page has one, the Calendar and Filters buttons, a short map strip, and the classes. On a class, Register sticks to the bottom of the screen while the class is in view. Once the map strip scrolls away above a list that runs on for more than a screen, a "Show map" button floats at the bottom of the screen until the end of the list comes into view. It stops where the widget ends and takes its own room at the list's foot, so it never follows your visitor onto the rest of your page; pressing it takes your page back to the widget's top and opens the full map.                                                                                                                                                                                                                                                                                                                                                                           |
-| Loaded with `map=false`                                    | A heading and the classes, in one column. No map, and no way to open one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Under 280px wide, or under 360px tall where it cannot grow | The heading and "Expand map" alone, which opens the map over your page — in a new tab from a frame, or with `map=false`. See below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| The widget is…                                             | What a visitor sees                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 728px wide or more                                         | A heading, then two columns: the classes on the left, and a square map on the right that stays in view below your header while the visitor scrolls the list. The map takes up to 60% of the width beside a list and 40% beside a class, and never more than fits on one screen below your header and the heading and buttons above it (at most three quarters of the screen's height); the classes or the class take the rest. Beside a class it keeps that width and gives up height, so its Register and actions stay in view under it and your column does not change width as the class arrives. Neither column goes under 352px. A class's Register and actions sit under the map. Above the map, Online, When and Class language buttons filter the classes, beside the Calendar button. |
+| Narrower                                                   | A heading, then the place search where the page has one, the Calendar and Filters buttons, a short map strip, and the classes. On a class, Register sticks to the bottom of the screen while the class is in view. Once the map strip scrolls away above a list that runs on for more than a screen, a "Show map" button floats at the bottom of the screen until the end of the list comes into view. It stops where the widget ends and takes its own room at the list's foot, so it never follows your visitor onto the rest of your page; pressing it takes your page back to the widget's top and opens the full map.                                                                                                                                                                     |
+| Loaded with `map=false`                                    | A heading and the classes, in one column. No map, and no way to open one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Under 280px wide, or under 360px tall where it cannot grow | The heading and "Expand map" alone, which opens the map over your page — in a new tab from a frame, or with `map=false`. See below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 The width is **the widget's own**, not the browser window's (issue #107): a 320px column on a large
 desktop screen gets the narrow layout.
@@ -603,22 +626,21 @@ covers the whole screen. (The WordPress plugin's `--sahaj-atlas-top` is a differ
 the atlas starts on the page — and the widget does not read it.)
 
 While the map is open it is a **modal dialog**: your page's scroll is locked, and the rest of your
-page is marked `aria-hidden`, both undone on close. Its layer uses `z-index: 2147483000`, starting
-below your header rather than over it. Every menu and dialog the widget opens uses the same layer,
-over your header and any cookie notice; on a screen under 640px wide a dialog fills it. To keep
-something of yours above them, give it a higher `z-index` — see the ⚠ below for the ancestors that
-cap it.
+page is marked `aria-hidden`, both undone on close. It starts below your header rather than over
+it. It, and every menu and dialog the widget opens, draws in the browser's **top layer**, above
+everything else on your page whatever its `z-index` and whatever the embed's ancestors are; on a
+screen under 640px wide a dialog fills it. Only a top-layer element of your own opened after the widget loads
+— a `<dialog>` opened with `showModal()`, or a popover — draws above them. (A browser without the
+Popover API — Chrome and Edge before 114, Safari before 17 — draws them at `z-index: 2147483000` instead.)
 
 **A framed embed cannot grow where it is**, so there "Expand map" opens a page that fits, in a new
 tab (see [Embedding in an iframe](#embedding-in-an-iframe)).
 
-⚠ **Do not put the embed inside an element with `transform`, `filter` or `contain`.** Those make
-that element the containing block for fixed-position content, confining the expanded map to it
-instead of the page. Not a trap if it happens (clicking outside and Escape both still close it),
-but it will look wrong. (`container-type` is fine — it does not have this effect, however often it
-is said to.) Those properties, and any ancestor that forms a stacking context — a positioned
-element with a `z-index`, `opacity` below 1, or `isolation: isolate` — also cap the dialog's
-`z-index` at that ancestor's level, so a header outside it can still cover it.
+⚠ **In a browser without the Popover API, do not put the embed inside an element with
+`transform`, `filter` or `contain`.** There those make that element the containing block for
+fixed-position content, confining the expanded map to it instead of the page. Not a trap if it
+happens (clicking outside and Escape both still close it), but it will look wrong. Every other
+browser draws the map in the top layer, which no ancestor confines.
 
 ⚠ **An embed that starts hidden loads when it is shown.** Inside a closed tab, an accordion, or
 anything else with `display: none` when the page loads, the element has no size yet, so the widget
@@ -689,8 +711,9 @@ Five things about that snippet are load-bearing:
   _not_ stop the widget writing its own URL, contrary to what this guide used to say — measured
   in Chrome 151.)
 - **`map=false` is usually what you want in a frame**, unless the frame is large. `theme` and
-  `locale` work on the frame's URL as on the script's. A frame cannot read your page's
-  `<html lang>`, so pass `locale` there if your page's language should win over the browser's.
+  `locale` work on the frame's URL as on the script's, a list included. A frame cannot read your
+  page's `<html lang>`, so pass `locale` there if your page's language should win over the
+  browser's; a framed list opens in its first language.
 - **Give it a real height.** A frame cannot grow to fit what the widget shows, so the widget opens
   inline inside it and scrolls within the frame.
 

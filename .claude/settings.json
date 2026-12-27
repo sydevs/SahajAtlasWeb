@@ -53,6 +53,7 @@
       "Bash(gh pr comment:*)",
       "Bash(gh pr checks:*)",
       "Bash(gh run view:*)",
+      "Bash(gh api:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(git push:*)",
@@ -84,7 +85,6 @@
       "Bash(which:*)",
       "Bash(mktemp:*)",
       "Bash(sed:*)",
-      "mcp__github__*",
       "mcp__playwright__*",
       "mcp__cloudflare-docs__*",
       "Edit(docs/**)",
@@ -99,6 +99,12 @@
       "Write(AGENTS.md)",
       "Edit(CLAUDE.md)",
       "Write(CLAUDE.md)"
+    ],
+    "ask": [
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *rulesets*)",
+      "Bash(gh api *branches/*/protection*)",
+      "Bash(gh api *git/refs*)"
     ]
   },
   "statusLine": {

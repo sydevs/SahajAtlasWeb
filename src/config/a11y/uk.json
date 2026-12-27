@@ -7,7 +7,8 @@
   "common": {
     "loading": "Завантаження…",
     "finding_classes": "Шукаємо заняття…",
-    "expanded_map": "Карта"
+    "expanded_map": "Карта",
+    "display_language": "Мова інтерфейсу"
   },
   "event": {
     "view_photo": "Відкрити фото",

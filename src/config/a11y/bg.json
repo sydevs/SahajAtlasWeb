@@ -7,7 +7,8 @@
   "common": {
     "loading": "Зареждане…",
     "finding_classes": "Търсим занимания…",
-    "expanded_map": "Карта"
+    "expanded_map": "Карта",
+    "display_language": "Език на показване"
   },
   "event": {
     "view_photo": "Преглед на снимката",

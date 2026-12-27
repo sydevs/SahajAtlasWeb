@@ -7,7 +7,8 @@
   "common": {
     "loading": "Chargement…",
     "finding_classes": "Recherche des cours…",
-    "expanded_map": "Carte"
+    "expanded_map": "Carte",
+    "display_language": "Langue d’affichage"
   },
   "event": {
     "view_photo": "Voir la photo",
