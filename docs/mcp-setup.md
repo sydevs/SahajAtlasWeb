@@ -6,11 +6,6 @@ servers per-user in `.claude/settings.local.json`
 
 ## Configured servers
 
-There is no GitHub server. Reach GitHub with `gh`, and `gh api` for anything
-`gh` lacks: the loop's cloud sessions have no GitHub MCP server either, so
-every `workflow` skill calls `gh api`
-(sydevs/claude-workflow docs/why.md#github-is-gh-api-rest).
-
 ### playwright (`mcp__playwright__*`)
 
 - Transport: stdio (`npx -y @playwright/mcp@latest`).
@@ -46,15 +41,16 @@ every `workflow` skill calls `gh api`
 ## Enabling
 
 `.claude/settings.local.json` lists the enabled servers under
-`enabledMcpjsonServers` (`playwright`, `cloudflare-docs`, `payloadcms-docs`). If a server does not show up, check that it is listed
+`enabledMcpjsonServers`. If a server does not show up, check that it is listed
 there and that `.mcp.json` is valid JSON.
 
 ## Preferences
 
-- Prefer `gh` over `WebFetch` for github.com content.
+- Prefer `gh api` over `WebFetch` for github.com content. There is no GitHub
+  server (why: sydevs/claude-workflow docs/why.md#github-is-gh-api-rest).
 - Prefer the **Playwright MCP** over guessing whether a UI or map change
   works — drive the real widget and look.
 - Prefer the **payloadcms-docs MCP** over `WebFetch` for PayloadCMS
   documentation.
-- `Bash(gh api:*)` and `mcp__playwright__*` are pre-allowed in
+- Permissions for `mcp__playwright__*` are pre-allowed in
   `.claude/settings.json`.

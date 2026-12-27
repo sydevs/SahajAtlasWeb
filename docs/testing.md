@@ -372,8 +372,9 @@ with no red anywhere, so `scripts/ci-workflows.test.ts` pins the `on:` keys as e
 `pull_request` and `merge_group`), and **the queue runs exactly the checks the ruleset
 requires**, so requiring the queue while requiring no check gates nothing.
 
-⚠ **The ruleset is in Settings → Rules, and this table is the repo's only record of it.**
-`gh api repos/sydevs/SahajAtlasWeb/rulesets` reads it back. Under the ruleset covering `main`:
+⚠ **The ruleset is in Settings → Rules, not in the repo.** `gh api
+repos/sydevs/SahajAtlasWeb/rulesets/<id>` reads it back, with the id from `…/rulesets`. Under the
+ruleset covering `main`:
 
 | setting                | to be set to                                                                     | observed |
 | ---------------------- | -------------------------------------------------------------------------------- | -------- |

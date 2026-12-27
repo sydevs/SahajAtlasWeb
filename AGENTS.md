@@ -22,8 +22,8 @@ experience, with a country → region → area → venue → event hierarchy.
   ⚠ `pnpm install --force` skips the check.
 - **Run `git` from the project root.** Do not chain `cd <project> && git …` or use
   `git -C <path> …`. A hook blocks both forms.
-- **Prefer an MCP tool over `WebFetch`** when an MCP server covers the source, and `gh` for
-  GitHub: issues, PRs, and code search. Use the **Playwright** MCP to drive the
+- **Prefer an MCP tool over `WebFetch`** when an MCP server covers the source. Use
+  `gh api` for GitHub issues, PRs, and code search. Use the **Playwright** MCP to drive the
   running widget in a browser — screenshots, clicks, map interaction. See
   `docs/mcp-setup.md`.
 - **Modular rules and docs: two loaders**, split by scope, not by subject.
