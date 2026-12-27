@@ -376,21 +376,18 @@ requires**, so requiring the queue while requiring no check gates nothing.
 repos/sydevs/SahajAtlasWeb/rulesets/<id>` reads it back, with the id from `…/rulesets`. Under the
 ruleset covering `main`:
 
-| setting                | to be set to                                                                     | observed |
-| ---------------------- | -------------------------------------------------------------------------------- | -------- |
-| Require merge queue    | on                                                                               |          |
-| Bypass list            | empty — a bypass is the hole this closes                                         |          |
-| Required status checks | `Lint, Typecheck & Build`, `Dependency Review / review`, `Smoke`, `Browser lane` |          |
+| setting                | to be set to                                                                     | observed 2026-12-27                                              |
+| ---------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Require merge queue    | on                                                                               | on, squash, ALLGREEN                                             |
+| Bypass list            | empty — a bypass is the hole this closes                                         | Organization admin, always                                       |
+| Required status checks | `Lint, Typecheck & Build`, `Dependency Review / review`, `Smoke`, `Browser lane` | `Lint, Typecheck & Build`, `Dependency Review / review`, `Smoke` |
 
-⚠ **Nothing has been set yet, so every `observed` cell is blank.** The two halves above ship from
-the repo; the ruleset edit is an attended browser step. Whoever makes it fills that column in with
-what the dashboard actually showed, and dates it. A target read as a record is the failure this
-section is about.
+⚠ **Two rows differ from their target.** An organization admin can still merge around the queue,
+and `Browser lane` blocks nothing until it is on the required list. Closing either is an attended
+edit in Settings → Rules. Read the ruleset again after one, and redate this column.
 
-⚠ **`Browser lane` blocks nothing until a maintainer adds it to that list in Settings → Rules.**
-The job reports on every pull request and queue entry from the day it merges, so the check name
-exists to pick; `scripts/ci-workflows.test.ts` pins it against this row, so a rename has to move
-both.
+The `Browser lane` job reports on every pull request and queue entry, so the check name exists to
+pick; `scripts/ci-workflows.test.ts` pins it against this row, so a rename has to move both.
 
 Both costs were measured first. A merge waits one queue run, 2m23s to 2m50s. And every merge
 creates a `gh-readonly-queue/main/pr-<n>-<sha>` branch, which starts a `sahajatlas-design`
