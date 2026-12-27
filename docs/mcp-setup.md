@@ -2,7 +2,8 @@
 
 MCP servers are declared in `.mcp.json` (project root). Each user enables
 servers per-user in `.claude/settings.local.json`
-(`enabledMcpjsonServers`).
+(`enabledMcpjsonServers`). A server that does not show up is missing from that
+list, or `.mcp.json` does not parse.
 
 ## Configured servers
 
@@ -38,12 +39,6 @@ servers per-user in `.claude/settings.local.json`
   REST and SDK client shapes SahajAtlasWeb consumes from SahajCloud. Reach
   for this instead of `WebFetch` for PayloadCMS API or config questions.
 
-## Enabling
-
-`.claude/settings.local.json` lists the enabled servers under
-`enabledMcpjsonServers`. If a server does not show up, check that it is listed
-there and that `.mcp.json` is valid JSON.
-
 ## Preferences
 
 - Prefer `gh api` over `WebFetch` for github.com content. There is no GitHub
@@ -52,5 +47,7 @@ there and that `.mcp.json` is valid JSON.
   works — drive the real widget and look.
 - Prefer the **payloadcms-docs MCP** over `WebFetch` for PayloadCMS
   documentation.
-- Permissions for `mcp__playwright__*` are pre-allowed in
-  `.claude/settings.json`.
+- `.claude/settings.json` pre-allows `mcp__playwright__*` and `Bash(gh api:*)`.
+  Four `gh api` paths ask first — PR merges, rulesets, branch protection and
+  git refs — so each belongs to an attended session. A prompt does not fail an
+  unattended run: it waits out its lease having written nothing.

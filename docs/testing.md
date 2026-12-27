@@ -373,8 +373,10 @@ with no red anywhere, so `scripts/ci-workflows.test.ts` pins the `on:` keys as e
 requires**, so requiring the queue while requiring no check gates nothing.
 
 ⚠ **The ruleset is in Settings → Rules, not in the repo.** `gh api
-repos/sydevs/SahajAtlasWeb/rulesets/<id>` reads it back, with the id from `…/rulesets`. Under the
-ruleset covering `main`:
+repos/sydevs/SahajAtlasWeb/rulesets/<id>` reads it back, with the id from `…/rulesets`. Both reads
+match the `ask` list in `.claude/settings.json`, so both prompt — an unattended run waits out its
+lease instead, and filling the `observed` column is an attended step either way. Under the ruleset
+covering `main`:
 
 | setting                | to be set to                                                                     | observed 2026-12-27                                              |
 | ---------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
