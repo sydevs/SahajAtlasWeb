@@ -738,18 +738,6 @@ export type ClientEmbedOptions = {
   height?: '640px' | '80vh' | '100vh';
   theme?: 'auto' | 'light' | 'dark';
 } | null;
-export type ClientNominatedPages = {
-  [k: string]: {
-    /**
-     * The language the site publishes this page in.
-     */
-    locale: string;
-    /**
-     * ISO 8601 stamp of the most recent report naming this page.
-     */
-    lastSeen: string;
-  };
-} | null;
 export type DigestWatermarks = {
   [k: string]: {
     /**
@@ -1618,13 +1606,13 @@ export interface Region {
    */
   mapboxId: string;
   /**
-   * What editors call this place. The atlas shows the name on the atlas instead, where Mapbox has one.
+   * Only shown inside SahajCloud. Visitors see the Name below.
+   */
+  label?: string | null;
+  /**
+   * What visitors see in this language: Mapbox’s name, or the Internal Name where Mapbox has none. Choose another place to change it.
    */
   name?: string | null;
-  /**
-   * Mapbox’s name for this place in this language. Choose another place to change it.
-   */
-  placeName?: string | null;
   /**
    * An alternate name for this region, or the towns in this area, e.g. "Bangalore" or "Mississauga, Brampton".
    */
@@ -1655,7 +1643,7 @@ export interface Region {
    */
   generateSlug?: boolean | null;
   /**
-   * Stable identifier for Atlas routing (auto-generated from name). Picking a country fills it with that country's code. Cannot be a route word such as "world", "search" or "calendar".
+   * Stable identifier for Atlas routing (auto-generated from label). Picking a country fills it with that country's code. Cannot be a route word such as "world", "search" or "calendar".
    */
   slug: string;
   /**
@@ -2852,12 +2840,10 @@ export interface Client {
   domain?: string | null;
   canonical?: {
     owned?: boolean | null;
-    pages?: ClientMapPages;
     nextVerifyAt?: string | null;
     embed?: string | null;
   };
-  embedMetadata?: ClientEmbedMetadata;
-  nominatedPages?: ClientNominatedPages;
+  systemMeta?: ClientSystemMeta;
   /**
    * Public identifier. Auto-generated, or the Atlas public key for an imported one.
    */
@@ -2904,6 +2890,14 @@ export interface ClientAbuseScore {
     current: number;
   };
 }
+export interface ClientSystemMeta {
+  pages?: ClientMapPages;
+  embedMetadata?: ClientEmbedMetadata;
+  nominatedPages?: ClientNominatedPages;
+}
+/**
+ * Every map page we loaded ourselves. “routingProbe” says whether addresses under the page work, which decides the shape of public links. None yet means “query”.
+ */
 export interface ClientMapPages {
   [k: string]: ClientMapPageRecord;
 }
@@ -2943,6 +2937,9 @@ export interface ClientMapPageRecord {
     reason?: 'dns' | 'http' | 'marker-absent' | 'not-configured' | 'provider-error' | 'quota' | 'bot-challenge';
   }[];
 }
+/**
+ * What the map said about each page it opened on. “routing” is what the embed asked for, so it can differ from our own check.
+ */
 export interface ClientEmbedMetadata {
   [k: string]: {
     mode: 'inline' | 'iframe';
@@ -2954,6 +2951,21 @@ export interface ClientEmbedMetadata {
     base?: string | null;
     home?: string | null;
     channel?: boolean;
+    lastSeen: string;
+  };
+}
+/**
+ * Pages the site named as translations of a page the map runs on, before anyone opened them. Each counts for its language once the nightly check has loaded it.
+ */
+export interface ClientNominatedPages {
+  [k: string]: {
+    /**
+     * The language the site publishes this page in.
+     */
+    locale: string;
+    /**
+     * ISO 8601 stamp of the most recent report naming this page.
+     */
     lastSeen: string;
   };
 }
@@ -5190,12 +5202,10 @@ export interface ClientsSelect<T extends boolean = true> {
     | T
     | {
         owned?: T;
-        pages?: T;
         nextVerifyAt?: T;
         embed?: T;
       };
-  embedMetadata?: T;
-  nominatedPages?: T;
+  systemMeta?: T;
   clientId?: T;
   legacyId?: T;
   legacyData?: T;
@@ -5314,8 +5324,8 @@ export interface RegionsSelect<T extends boolean = true> {
   parent?: T;
   managers?: T;
   mapboxId?: T;
+  label?: T;
   name?: T;
-  placeName?: T;
   subtitle?: T;
   latitude?: T;
   longitude?: T;
@@ -9478,10 +9488,6 @@ export interface SyAtlasTranslationsFiltersChromeStrings {
    */
   title?: string;
   /**
-   * Button on a computer that folds the filter panel away.
-   */
-  hide?: string;
-  /**
    * Button that removes every filter at once.
    */
   clear?: string;
@@ -9570,10 +9576,6 @@ export interface SyAtlasTranslationsFiltersDaysStrings {
    * Heading of the day-of-week question.
    */
   label?: string;
-  /**
-   * Shown in the day picker while no day is chosen.
-   */
-  any?: string;
   [k: string]: unknown;
 }
 export interface SyAtlasTranslationsFiltersTimeStrings {
