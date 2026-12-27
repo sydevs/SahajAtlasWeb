@@ -378,15 +378,14 @@ match the `ask` list in `.claude/settings.json`, so both prompt — an unattende
 lease instead, and filling the `observed` column is an attended step either way. Under the ruleset
 covering `main`:
 
-| setting                | to be set to                                                                     | observed 2026-12-27                                              |
-| ---------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Require merge queue    | on                                                                               | on, squash, ALLGREEN                                             |
-| Bypass list            | empty — a bypass is the hole this closes                                         | Organization admin, always                                       |
-| Required status checks | `Lint, Typecheck & Build`, `Dependency Review / review`, `Smoke`, `Browser lane` | `Lint, Typecheck & Build`, `Dependency Review / review`, `Smoke` |
+| setting                | to be set to                                                                     | observed 2026-12-27 |
+| ---------------------- | -------------------------------------------------------------------------------- | ------------------- |
+| Require merge queue    | on                                                                               | on                  |
+| Bypass list            | empty — a bypass is the hole this closes                                         | empty               |
+| Required status checks | `Lint, Typecheck & Build`, `Dependency Review / review`, `Smoke`, `Browser lane` | all four            |
 
-⚠ **Two rows differ from their target.** An organization admin can still merge around the queue,
-and `Browser lane` blocks nothing until it is on the required list. Closing either is an attended
-edit in Settings → Rules. Read the ruleset again after one, and redate this column.
+Until 2026-12-27 an organization admin could bypass the ruleset, and `Browser lane` was not
+required. Read the ruleset again after any edit, and redate this column.
 
 The `Browser lane` job reports on every pull request and queue entry, so the check name exists to
 pick; `scripts/ci-workflows.test.ts` pins it against this row, so a rename has to move both.
