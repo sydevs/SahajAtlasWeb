@@ -52,5 +52,7 @@ there and that `.mcp.json` is valid JSON.
   works — drive the real widget and look.
 - Prefer the **payloadcms-docs MCP** over `WebFetch` for PayloadCMS
   documentation.
-- Permissions for `mcp__playwright__*` are pre-allowed in
-  `.claude/settings.json`.
+- `.claude/settings.json` pre-allows `mcp__playwright__*` and `Bash(gh api:*)`.
+  Four `gh api` paths ask first — PR merges, rulesets, branch protection and
+  git refs — so each belongs to an attended session. A prompt does not fail an
+  unattended run: it waits out its lease having written nothing.
