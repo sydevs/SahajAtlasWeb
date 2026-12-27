@@ -372,26 +372,23 @@ with no red anywhere, so `scripts/ci-workflows.test.ts` pins the `on:` keys as e
 `pull_request` and `merge_group`), and **the queue runs exactly the checks the ruleset
 requires**, so requiring the queue while requiring no check gates nothing.
 
-⚠ **The ruleset is in Settings → Rules, and nothing readable from here reports it back.** No
-`mcp__github__*` tool reads a ruleset and a cloud session may not reach the GitHub API another
-way, so this table is the repo's only record of it and only a browser can confirm it. Under the
-ruleset covering `main`:
+⚠ **The ruleset is in Settings → Rules, not in the repo.** `gh api
+repos/sydevs/SahajAtlasWeb/rulesets/<id>` reads it back, with the id from `…/rulesets`. Both reads
+match the `ask` list in `.claude/settings.json`, so both prompt — an unattended run waits out its
+lease instead, and filling the `observed` column is an attended step either way. Under the ruleset
+covering `main`:
 
-| setting                | to be set to                                                                     | observed |
-| ---------------------- | -------------------------------------------------------------------------------- | -------- |
-| Require merge queue    | on                                                                               |          |
-| Bypass list            | empty — a bypass is the hole this closes                                         |          |
-| Required status checks | `Lint, Typecheck & Build`, `Dependency Review / review`, `Smoke`, `Browser lane` |          |
+| setting                | to be set to                                                                     | observed 2026-12-27 |
+| ---------------------- | -------------------------------------------------------------------------------- | ------------------- |
+| Require merge queue    | on                                                                               | on                  |
+| Bypass list            | empty — a bypass is the hole this closes                                         | empty               |
+| Required status checks | `Lint, Typecheck & Build`, `Dependency Review / review`, `Smoke`, `Browser lane` | all four            |
 
-⚠ **Nothing has been set yet, so every `observed` cell is blank.** The two halves above ship from
-the repo; the ruleset edit is an attended browser step. Whoever makes it fills that column in with
-what the dashboard actually showed, and dates it. A target read as a record is the failure this
-section is about.
+Until 2026-12-27 an organization admin could bypass the ruleset, and `Browser lane` was not
+required. Read the ruleset again after any edit, and redate this column.
 
-⚠ **`Browser lane` blocks nothing until a maintainer adds it to that list in Settings → Rules.**
-The job reports on every pull request and queue entry from the day it merges, so the check name
-exists to pick; `scripts/ci-workflows.test.ts` pins it against this row, so a rename has to move
-both.
+The `Browser lane` job reports on every pull request and queue entry, so the check name exists to
+pick; `scripts/ci-workflows.test.ts` pins it against this row, so a rename has to move both.
 
 Both costs were measured first. A merge waits one queue run, 2m23s to 2m50s. And every merge
 creates a `gh-readonly-queue/main/pr-<n>-<sha>` branch, which starts a `sahajatlas-design`
