@@ -99,6 +99,12 @@
       "Write(AGENTS.md)",
       "Edit(CLAUDE.md)",
       "Write(CLAUDE.md)"
+    ],
+    "ask": [
+      "Bash(gh api *pulls/*/merge*)",
+      "Bash(gh api *rulesets*)",
+      "Bash(gh api *branches/*/protection*)",
+      "Bash(gh api *git/refs*)"
     ]
   },
   "statusLine": {
