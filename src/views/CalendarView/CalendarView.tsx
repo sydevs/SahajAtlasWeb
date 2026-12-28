@@ -3,7 +3,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { DateTime } from 'luxon'
-import { ChevronRight, List } from 'lucide-react'
+import { List } from 'lucide-react'
 
 import { MonthView } from './MonthView'
 import { WeekList } from './WeekList'
@@ -11,9 +11,11 @@ import { DayHeadingTop } from './EntryList'
 import { CALENDAR_HEADER, calendarControls } from './calendar-chrome'
 
 import { Button } from '@/components/atoms/Button'
+import { ChevronBack, ChevronForward } from '@/components/atoms/Icons'
 import { DrawerBody, DrawerHeader, useDrawerMode } from '@/components/atoms/Drawer'
-import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
-import { ActiveFilterChips, ResetErrorBoundary } from '@/components/molecules'
+import { ToggleGroup } from '@/components/atoms/ToggleGroup'
+import { ActiveFilterChips } from '@/components/molecules'
+import { ResetErrorBoundary } from '@/components/organisms'
 import api, { regionsQuery } from '@/config/api'
 import { regionRoute } from '@/config/api/fetch'
 import { useIsWideWidget } from '@/config/responsive'
@@ -179,39 +181,47 @@ function CalendarHeader({
       {/* Inline, the way back to the list also leads the toolbar above the map, where a list's
           Calendar sits. */}
       <InlineTools>
-        <Button className="shrink-0" color="primary" size="sm" variant="flat" onClick={goToList}>
-          <List aria-hidden size={18} />
+        <Button
+          className="shrink-0"
+          color="primary"
+          icon={List}
+          size="sm"
+          variant="flat"
+          onClick={goToList}
+        >
           {t('calendar.view_list')}
         </Button>
       </InlineTools>
       {/* Pulled down to the peek, the way to raise the sheet again, as every other header has. */}
       <ExpandSheetButton />
       {/* Inline, the page heading names the calendar's place, so this gives way to it. */}
-      <DrawerTitle isPlace title={place.name ?? t('calendar.title')} />
+      <DrawerTitle place title={place.name ?? t('calendar.title')} />
 
       {/* Marks the band that sticks inline with the switch and the dates (`sticky-search`). */}
       <div ref={controlsRef} data-sy-sticky className={calendarControls({ week: isWeek })}>
         <ToggleGroup
           joined
           aria-label={t('calendar.title')}
+          options={[
+            { value: 'month', label: t('calendar.view_month') },
+            { value: 'week', label: t('calendar.view_week') },
+          ]}
           type="single"
           value={view}
-          onValueChange={switchTo}
-        >
-          <ToggleGroupItem value="month">{t('calendar.view_month')}</ToggleGroupItem>
-          <ToggleGroupItem value="week">{t('calendar.view_week')}</ToggleGroupItem>
-        </ToggleGroup>
+          onChange={switchTo}
+        />
 
         <div className="flex items-center gap-0.5">
           <Button
-            isIconOnly
-            aria-label={t('calendar.a11y.previous')}
+            iconOnly
+            className="icon:text-[16px]"
             disabled={atStart}
+            icon={ChevronBack}
             size="sm"
             variant="ghost"
             onClick={() => step(-1)}
           >
-            <ChevronRight className="h-4 w-4 rotate-180 rtl:-scale-x-100" />
+            {t('calendar.previous')}
           </Button>
 
           {/* The label opens the browser's own date picker, which has its own Today. The input
@@ -239,13 +249,14 @@ function CalendarHeader({
           </div>
 
           <Button
-            isIconOnly
-            aria-label={t('calendar.a11y.next')}
+            iconOnly
+            className="icon:text-[16px]"
+            icon={ChevronForward}
             size="sm"
             variant="ghost"
             onClick={() => step(1)}
           >
-            <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
+            {t('calendar.next')}
           </Button>
         </div>
       </div>
@@ -379,9 +390,9 @@ function CalendarBody({
           <MonthView
             entries={entries}
             focused={focused}
-            isWide={isWide}
             locale={formatLocale}
             region={formatRegion}
+            wide={isWide}
             onFocus={setFocused}
             onWeekFrom={openWeek}
           />

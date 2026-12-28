@@ -332,7 +332,6 @@ async function mountDrawer(modal: boolean) {
     /* eslint-disable react/no-children-prop */
     reactRoot.render(
       createElement(Drawer, {
-        open: true,
         modal,
         children: createElement(DrawerContent, {
           'aria-label': 'drawer',

@@ -122,7 +122,7 @@ export function ImageGallery({ images }: ImageGalleryProps) {
               </Dialog.Title>
 
               <div className="flex shrink-0 justify-end p-2">
-                <Dialog.Close aria-label={t('event.a11y.close_photo')} className={control}>
+                <Dialog.Close aria-label={t('common.chrome.close')} className={control}>
                   <X size={20} />
                 </Dialog.Close>
               </div>

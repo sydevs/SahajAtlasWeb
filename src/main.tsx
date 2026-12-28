@@ -102,7 +102,7 @@ function mount() {
     const app = (
       <App
         standalone
-        apiKey={atlasAuth.apiKey}
+        apiKey={atlasAuth.apiKey ?? undefined}
         brand={brand}
         prefix=""
         routing="path"

@@ -165,8 +165,8 @@ describe('BrandTheme', () => {
  * feed and WebGL for three lines of wiring.
  */
 describe('the wiring', () => {
-  it('is what Map.tsx does with the palette', () => {
-    const source = readRepoSource('src/components/organisms/Mapbox/Map.tsx')
+  it('is what Mapbox.tsx does with the palette', () => {
+    const source = readRepoSource('src/components/organisms/Mapbox/Mapbox.tsx')
 
     expect(source).toContain('useBrandPalette()')
     expect(source).toContain('markerColors(palette)')

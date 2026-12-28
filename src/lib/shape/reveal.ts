@@ -119,6 +119,15 @@ export const isNearby = (event: Segmentable, searchCountry?: string): boolean =>
  * So the button keeps saying so, instead of reverting to a bare "Show more" that would
  * quietly stop describing what it fetches.
  */
+/**
+ * The classes as their list shows them. A distance from the map's centre orders the list and names
+ * no place the visitor chose ("5,652 km away" read as "from you"), so only a searched point's stays.
+ */
+export const keepSearchedDistances = <T extends Segmentable>(
+  events: T[],
+  searched: boolean,
+): T[] => (searched ? events : events.map((event) => ({ ...event, distance: undefined })))
+
 export type RevealMore =
   /** More rows left in the nearby segment — "show more". */
   | 'more'
@@ -167,14 +176,14 @@ export function revealRows<T extends Segmentable>(
   {
     shown,
     showAll,
-    hasSearchCenter,
+    searched,
     searchCountry,
-  }: { shown: number; showAll: boolean; hasSearchCenter: boolean; searchCountry?: string },
+  }: { shown: number; showAll: boolean; searched: boolean; searchCountry?: string },
 ): Reveal<T> {
   const limitFor = (event: T) => nearbyLimitKm(event, searchCountry)
   const isNear = (event: T) => isNearby(event, searchCountry)
-  const near = hasSearchCenter ? sorted.filter(isNear) : sorted
-  const far = hasSearchCenter ? sorted.filter((event) => !isNear(event)) : []
+  const near = searched ? sorted.filter(isNear) : sorted
+  const far = searched ? sorted.filter((event) => !isNear(event)) : []
   // This is the smallest limit any excluded event was held to. It is what the empty
   // state can name without lying (see `nearbyKm` on the return type).
   const nearbyKm = far.some((event) => limitFor(event) === FOREIGN_NEARBY_KM)

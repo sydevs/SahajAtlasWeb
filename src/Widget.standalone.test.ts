@@ -300,6 +300,7 @@ const SHELL_PACKAGES = [
   '@fontsource-variable/rethink-sans',
   '@payloadcms/sdk',
   '@radix-ui/react-dialog',
+  '@radix-ui/react-tooltip',
   '@tanstack/react-query',
   '@turf/bbox',
   '@turf/circle',
@@ -371,7 +372,12 @@ describe.each([
 
   it('does include the app and its fallbacks, or the walk above saw nothing', () => {
     expect(eager).toContain('App.tsx')
-    expect(eager).toContain('components/molecules/Fallbacks/Fallbacks.tsx')
+    expect(eager).toContain('components/organisms/Fallbacks/ErrorFallback.tsx')
+  })
+
+  // The panel reads the recovery ladder and the filter counts. Only a view draws it.
+  it('leaves the in-drawer fallback alert to the views', () => {
+    expect(eager).not.toContain('components/organisms/Fallbacks/FallbackAlert.tsx')
   })
 
   it('imports the packages named here, and no others', () => {

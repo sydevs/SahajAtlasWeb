@@ -6,4 +6,9 @@
  * out of what agents read: Storybook reads tags from the source text, and does not follow a
  * spread or an import to find them.
  */
-export const MATRIX_SHEET = { layout: 'padded', controls: { disable: true } } as const
+export const MATRIX_SHEET = {
+  layout: 'padded',
+  // A sheet takes the whole canvas, even where the component's other stories sit in a panel.
+  frame: 'canvas',
+  controls: { disable: true },
+} as const

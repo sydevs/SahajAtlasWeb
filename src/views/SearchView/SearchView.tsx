@@ -2,7 +2,6 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { Navigate, useLocation, useSearchParams } from 'react-router'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
-import { ListToolbar } from '@/components/molecules'
 import { regionsQuery } from '@/config/api'
 import { regionRoute } from '@/config/api/fetch'
 import { useEventFilters } from '@/hooks/use-filters'
@@ -62,10 +61,10 @@ export function SearchView() {
           carrying them away — the list pages as you scroll, so the one moment Filters
           and Sort matter most is the moment a body-mounted toolbar would be gone. */}
       <DrawerToolbar>
-        <ListToolbar>
+        <div className="flex items-center gap-2 px-[calc(var(--spacing-gutter)_-_12px)] py-1">
           <FilterButton />
           <CalendarButton inlineOnly to={calendarPath} />
-        </ListToolbar>
+        </div>
       </DrawerToolbar>
       <DrawerBody fitSheet>
         <MatchingClasses near={center} searched={center !== undefined} />

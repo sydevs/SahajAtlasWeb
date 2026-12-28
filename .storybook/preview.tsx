@@ -7,11 +7,12 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useState } fro
 import { MemoryRouter } from 'react-router'
 import clsx from 'clsx'
 import { I18nextProvider } from 'react-i18next'
-import { sb } from 'storybook/test'
+import { configure, sb } from 'storybook/test'
 
 import { installBackend } from './backend'
 import { ComponentPage } from './ComponentPage'
 import storyI18n from './i18n'
+import { propArgs, propArgTypes } from './prop-controls'
 
 import Providers from '@/providers'
 import { applyTheme, setThemeRoot } from '@/hooks/use-theme'
@@ -33,6 +34,10 @@ import '@/styles/fonts'
 // A story fails the QR encoder through this spy (QrPoster `Failed`); every other story gets the
 // real one. Storybook resets a spy before each story.
 sb.mock(import('../src/lib/share/qr.ts'), { spy: true })
+
+// A story's script waits on the security check's frame and on lazy chunks, which a busy browser
+// does not always deliver inside the library's one-second default.
+configure({ asyncUtilTimeout: 5000 })
 
 // Every SahajCloud read a story makes is answered from fixtures (`./backend.ts`).
 installBackend()
@@ -185,7 +190,14 @@ const withWidgetRoot: Decorator = (Story, context) => {
       onHostPage={host !== undefined}
     >
       <HostBackgroundContext.Provider value={host ?? DEFAULT_HOST_BACKGROUND}>
-        <Story key={seeds} />
+        {parameters.frame === 'panel' ? (
+          // A component that fills its container, shown at the side panel's width.
+          <div style={{ width: 384, maxWidth: '100%' }}>
+            <Story key={seeds} />
+          </div>
+        ) : (
+          <Story key={seeds} />
+        )}
       </HostBackgroundContext.Provider>
     </StoryRoot>
   )
@@ -193,14 +205,20 @@ const withWidgetRoot: Decorator = (Story, context) => {
 
 const preview: Preview = {
   decorators: [withWidgetRoot],
+  argTypesEnhancers: [propArgTypes],
+  argsEnhancers: [propArgs],
   // Every component gets a Docs page, generated from its own code (sydevs/SahajCloud#902).
   tags: ['autodocs'],
   parameters: {
     // Storybook's own centring. A view fills its window instead (`VIEW_META`).
     layout: 'centered',
     // Each setting's description shows beside its control on a story, as on the Docs page.
-    // Attributes that change nothing a person can see have no control anywhere.
-    controls: { expanded: true, exclude: /^(className|ref|id|name|autoComplete|aria-.*|data-.*)$/ },
+    // Attributes that change nothing a person can see have no control anywhere, nor has a unit
+    // spec's way into a state (`initialSubmitted`), which a story reaches by its `play` script.
+    controls: {
+      expanded: true,
+      exclude: /^(className|ref|id|name|dir|autoComplete|aria-.*|data-.*|initial[A-Z].*)$/,
+    },
     // The host pages a widget may sit on, in Storybook's own backgrounds menu. With none chosen
     // a component sits on the widget's own background, and a view on a white page.
     backgrounds: {

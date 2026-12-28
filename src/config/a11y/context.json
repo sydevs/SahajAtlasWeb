@@ -1,7 +1,5 @@
 {
   "calendar": {
-    "previous": "Names the arrow button that steps the calendar back one month, week or page.",
-    "next": "Names the arrow button that steps the calendar forward one month, week or page.",
     "pick_date": "Names the hidden date input behind the calendar heading, which opens the browser’s date picker."
   },
   "common": {
@@ -14,17 +12,14 @@
     "photo_position": "The accessible name of the full-size photo viewer, read as it opens; a class with one photo reads “Photo 1 of 1”. `%{current}` = the photo on screen, counting from 1; `%{total}` = how many photos the class has.",
     "previous_photo": "Names the arrow button in the full-size photo viewer that shows the photo before this one.",
     "next_photo": "Names the arrow button in the full-size photo viewer that shows the photo after this one.",
-    "close_photo": "Names the × button that closes the full-size photo viewer.",
     "copy_address": "Names the button on a class page that copies the venue’s street, town and postcode; the address itself is read right after it, as “Copy address: 120 Heath St, London NW3 1DR”."
   },
   "filters": {
-    "remove": "Names the remove button on an active-filter chip. `%{label}` = the filter’s own label.",
     "search_languages": "Names the search box at the top of a long language list in the filters, which narrows the list as the visitor types. It shows no visible label."
   },
   "search": {
     "results_showing": "Announced after more results load. `%{shown}` = results now listed, `%{total}` = results found.",
-    "outside_place": "Announced when a place's own results are followed by results from elsewhere. `%{place}` = the place being searched in. The list shows a shorter band, so this says in a sentence what that band heads.",
-    "dismiss_nearby_prompt": "Names the close button on the “use my location” prompt, which hides it for this visit."
+    "outside_place": "Announced when a place's own results are followed by results from elsewhere. `%{place}` = the place being searched in. The list shows a shorter band, so this says in a sentence what that band heads."
   },
   "share": {
     "share_on": "Names one share button. `%{platform}` = the platform’s name, e.g. WhatsApp.",

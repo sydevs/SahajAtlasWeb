@@ -38,7 +38,7 @@ describe('the add-a-class entry', () => {
 
   it('offers a correction on a class page, and the class page no other report', () => {
     expect(wiring('src/components/organisms/EventDetails/ReportDetailsLink.tsx')).toContain(
-      "href={correctionPath(basePath)}><Flagaria-hiddensize={16}/>{t('correction.chrome.title')}",
+      'href={correctionPath(basePath)}variant="link"><Flagaria-hiddensize={16}/>{t(\'correction.chrome.title\')}',
     )
     expect(wiring('src/views/EventView/EventView.tsx')).toContain(
       '<ReportDetailsLinkbasePath={basePath}/>',
@@ -52,11 +52,11 @@ describe('the add-a-class entry', () => {
   })
 
   it("puts the map's button among its controls, and keeps it off the inline map", () => {
-    expect(wiring('src/components/organisms/Mapbox/Map.tsx')).toContain(
+    expect(wiring('src/components/organisms/Mapbox/Mapbox.tsx')).toContain(
       '{addClass&&<AddClassControl/>}',
     )
     expect(wiring('src/views/InlineEmbedView/InlineEmbedView.tsx')).toContain(
-      '<MapLayerinBoxaction={<ExpandButton/>}addClass={false}',
+      '<MapLayerinBoxaction={<ExpandButton/>}cooperative={pointer}',
     )
   })
 })

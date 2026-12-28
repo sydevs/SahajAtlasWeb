@@ -97,7 +97,7 @@ export const RegionSchema = z.object({
   shape: RegionShapeSchema.nullish(),
   center: PositionSchema.nullable(),
   /** What this page's place search narrows to: its own box, a venue's city's. `searchAreaOf`. */
-  searchArea: SearchAreaSchema.nullish(),
+  searchArea: SearchAreaSchema.optional(),
   path: z.string(),
   parentPath: z.string().nullish(),
   // Absolute canonical URL (server webUrl) for the page's <link rel="canonical">.

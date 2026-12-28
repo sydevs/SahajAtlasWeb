@@ -41,6 +41,7 @@ const MENUS: Record<string, string> = {
 const BOUNDED: Record<string, string> = {
   'components/atoms/Menu/Menu.tsx': "the dropdown menus' surface",
   'components/atoms/Select/Select.tsx': 'the list picker',
+  'components/atoms/Tooltip/Tooltip.tsx': 'the hint beside a control',
 }
 
 /**
@@ -85,7 +86,7 @@ describe('Radix poppers are bounded by the frame', () => {
   })
 
   it('names every component that imports one', () => {
-    // Two atoms, and nothing else. A menu composes Radix through the parts `atoms/Menu`
+    // Three atoms, and nothing else. A menu composes Radix through the parts `atoms/Menu`
     // publishes, so reaching the package directly is the anomaly this catches.
     const importers = SOURCE_FILES.filter((relative) => POPPER_PACKAGES.test(read(relative)))
 

@@ -280,7 +280,7 @@ export const mockEventFull: Event = {
  * Full AND meeting today: no Today chip, since the session cannot be joined. The
  * faded line still says "Today".
  */
-export const mockEventFullToday: Event = {
+const mockEventFullToday: Event = {
   ...mockEventToday,
   id: 128,
   title: 'Fully Booked Evening Meditation',
@@ -319,7 +319,7 @@ export const mockEventMinimal: Event = {
 // ── A comprehensive gallery of list-card variants ───────────────────────────────
 //
 // One EventSlim per distinct card render — recurrence, resolver status, distance, language and
-// the terminal states — so one list exercises every branch of EventListItem / useEventDisplay.
+// the terminal states — so one list exercises every branch of EventCard / useEventDisplay.
 // Shared across the view-list stories (Region / Online / Search) through the story harness.
 
 /** Narrow a full `Event` fixture to the list-card (`EventSlim`) shape, with

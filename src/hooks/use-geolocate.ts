@@ -15,9 +15,9 @@ import { placeSearchPath } from '@/lib/shape'
  * SearchView's `frameSearch` caps the fit at `VENUE_MAX_ZOOM` and the list re-ranks from the new
  * center. Mapbox's own control only moved the camera, leaving the classes off-screen at zoom 15.
  *
- * ⚠ Two structural reasons put this handler here, not in `Map.tsx`: importing `views/shared.tsx`
+ * ⚠ Two structural reasons put this handler here, not in `Mapbox.tsx`: importing `views/shared.tsx`
  * there would be a real cycle (it pulls `MapSearch` from the organisms barrel, which re-exports
- * `Mapbox`), and `Map.tsx` is a SIBLING of `MapboxControllerProvider`, not a descendant, so
+ * `Mapbox`), and `Mapbox.tsx` is a SIBLING of `MapboxControllerProvider`, not a descendant, so
  * `useMapController()` would silently hand it the no-op.
  *
  * @param geojson The caller's own feed, passed in to avoid a second `['geojson', locale]` observer.
@@ -37,7 +37,7 @@ export function useGeolocateToSearch(geojson: Geojson | undefined) {
    * ⚠ **The handler below is memoized with empty deps, so it must not close over router state.**
    * react-map-gl re-assigns the control's props to a ref every render and reads each handler off
    * it, so the prop itself is live — what cannot change is the callback's own closure. (The
-   * `locale` prop IS construction-only; `Map.tsx` documents that separately.)
+   * `locale` prop IS construction-only; `Mapbox.tsx` documents that separately.)
    */
   const live = useRef({ navigate, replace, location, searchParams, geojson, locale })
 

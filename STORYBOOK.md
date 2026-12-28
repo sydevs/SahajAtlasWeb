@@ -33,6 +33,16 @@ pnpm exec storybook tools docs show --id atoms-button   # one component: descrip
 lives: **no story file declares a `title`**. A `Proposals` section (`src/proposals/`) is read only
 when `STORYBOOK_PROPOSALS` is set, so mock-ups never reach the published sidebar or what agents read.
 
+A page of prose is an `.mdx` file in `src/storybook/`, placed by its own `<Meta title>`:
+`WhichComponent.mdx` is Foundations → Which component, and draws `docs/which-component.md`, the
+table of which component does which job.
+
+An organism folder that holds several components lists them side by side (`GROUPS` in
+`.storybook/main.ts`), each from its own `<Name>.stories.tsx`: in a group of its own where they are
+one family (`Organisms/Map`), else straight among the organisms (`Fallbacks/`'s two). ⚠ The group is never named like the folder: Storybook folds a
+file named like its group into the group and nests the folder's other components under it. One
+component's story file never holds another component's stories.
+
 ## Writing a component's stories (atoms, molecules, organisms)
 
 The library's first job is to tell an agent what exists and how the app uses it. A story is one
@@ -40,19 +50,21 @@ named state of a component, and everything else is generated from the stories: t
 Docs page (description, the first story with its settings, then every other story with its code)
 and what `storybook tools docs show` returns (the first three stories as code; the rest by id).
 
+**The rules are [`docs/component-rules.md`](docs/component-rules.md)**, shared with
+WeMeditateWeb. This section is how this repo's kit applies them.
+
 One file beside the component, `<Name>.stories.tsx`:
 
-1. **`Default`**, first — the component at its most common real settings (a primary Button reading
+1. **`Default`**, first — the component at its most common real use (a Button reading
    "Register"), set in the meta's `args`. It is the adjustable example on the Docs page and the
    first snippet an agent copies. `export const Default: Story = {}`.
-2. **Named states, most used first, about six at most.** A state earns a story only when
+2. **Named states, most used first.** A state earns a story only when
    - the app really uses that configuration and an agent would need to reproduce it (Button:
      `IconOnly`, `Loading`, `AsLink`, `Floating`), or
    - the settings cannot reach it (an open menu, a sent form, a failed read).
 
    **Never one story per value of a setting** (`Small`, `Medium`, `Large`): the settings table
-   lists the values. A form or a list may pass six, because each outcome is a distinct state.
-   Lead each with a JSDoc saying when the app is in that state; skip it when the name says it all.
+   lists the values. Lead each with a JSDoc saying when the app is in that state; skip it when the name says it all.
 
 3. **`Matrix`**, last, only where two settings truly cross into a look (colour by style on Button,
    Chip, Alert, Link, Spinner). Hand-written with `VariantGrid`, no settings, hidden from agents.
@@ -65,7 +77,7 @@ import { MATRIX_SHEET } from '@/storybook'
 
 const meta = {
   component: Chip,
-  args: { children: 'Weekly class', color: 'primary', variant: 'flat', size: 'sm' },
+  args: { children: 'Weekly class' },
 } satisfies Meta<typeof Chip>
 
 export default meta
@@ -75,7 +87,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 /** A filter the visitor chose, with its own way to drop it. */
-export const Dismissible: Story = { args: { onClose: fn(), closeLabel: 'Remove' } }
+export const Dismissible: Story = { args: { color: 'neutral', onClose: fn() } }
 
 export const Matrix: Story = {
   tags: ['!manifest'],
@@ -97,35 +109,73 @@ Rules:
 - **Import the component by its `@/` path**, never `./Chip`: the import an agent is shown is the
   one the story file wrote.
 - **Every control on a story changes what is drawn, and shows the value it starts at.**
-  - The meta's `args` name each setting that has a default (`variant: 'solid'`, `size: 'md'`),
-    because a control shows a value only when the story sets one. Leave a `false` boolean out.
-  - A story whose `render` ignores an arg, or that sets `children` to an element, turns that
-    control off: `argTypes: { children: { control: false } }`.
+  - **A story names only what it changes.** Each control starts at the component's own default,
+    read from its signature when the library is built (`.storybook/prop-table.ts`), and an
+    optional flag starts at off. Never repeat a default in `args`.
   - A story never passes a prop that draws nothing on the surface it shows. If its name promises
     something (`Today`), that thing is on screen.
-- **Storybook picks each control from the TypeScript type.** Fix a wrong control in the
-  component's types first (a prop the app only ever gives text is `string`, not `ReactNode`).
-  `argTypes` is for the two cases types cannot fix, on the meta: a `ReactNode` that takes text
-  (`title: { control: 'text' }`) and a slot that takes an element (`icon: { control: false }`).
-  Untouched, both get an object editor that crashes the story. No `options`, no `description`.
+- **No `argTypes` in a story file.** Storybook picks each control from the TypeScript type, so a
+  wrong control is fixed in the component's types: a prop the app only ever gives text is
+  `string`, not `ReactNode`, and an optional prop is left out, never `| null`, which turns a text
+  box or a list of choices into a JSON editor. A control neither that nor the shared code can fix
+  takes `// eslint-disable-next-line no-restricted-syntax -- <why>` above its `argTypes`; no
+  story has one today. These are set up once for every story, in `.storybook/prop-controls.ts`:
+  - a control starts at the component's default;
+  - `icon` is a list of the icons the app uses (`@/storybook/icons`). A story writes
+    `icon: Check`;
+  - an optional `onClose` is an on/off switch. A story writes `onClose: fn()`;
+  - an optional choice with no starting value offers `none`, which leaves it out;
+  - a setting nobody can type has no control: content (`ReactNode`) unless the story gives it
+    text, a DOM node, a `Date`, an `Error`, a record that holds a handler (an Alert's `actions`);
+  - a required prop the story leaves out has no control: its harness supplies it, so the
+    story's type leaves it out too (`StoryObj<Omit<SearchFiltersProps, 'onChange'>>`);
+  - a prop that takes two kinds of value (`ToggleGroup`'s `value`: text or a list) gets the
+    control for the kind the story starts with, and none where the story gives it nothing;
+  - a unit spec's way into a state (`initialSubmitted`) has no control and no row
+    (`.storybook/preview.tsx`).
+
+  These apply to stories of a component declared in its own `<Name>.tsx` beside the story file,
+  and read `<Name>Props` and `<Name>`'s signature there.
+
+- **A harness that holds state keeps its controls true.** Where the component reports a whole
+  value, send it back to the control (`useArgs`, as `ToggleGroup` and `SearchFilters` do). Where
+  the harness holds several pieces a visitor types into, key it on the settings that seed them, so
+  a changed setting starts it over (`MapSearch`). A flow that reads its own store has no
+  controls: each state is a named story that seeds the store before it renders
+  (`EventSubmissionForm`).
+- A story that draws parts and reads no setting turns its controls off:
+  `parameters: { controls: { disable: true } }`.
 - Attributes nobody can see (`className`, `id`, `name`, `autoComplete`, `aria-*`, `data-*`) have
   no control anywhere (`.storybook/preview.tsx`). A story still passes the ones real use needs.
 - **A state a prop can reach is `args`, never a script.** `defaultOpen: true` opens a Disclosure;
   a `play` that clicks it open is a second story of the same thing.
 - **Defaults live in the component's signature** (`size = 'md'`), where the Docs page reads
-  them, and are passed on to the `tv()` recipe. Remove the recipe's `defaultVariants` entry where
-  the component is the recipe's only caller; a shared recipe keeps its own, and the signature
-  repeats it with a `⚠` saying so. Never write `@default`.
+  them, and are passed on to the `tv()` recipe. Lint refuses a recipe's `defaultVariants`; a
+  recipe several components share keeps its own under an exemption that says so, and the
+  signature repeats it. No flag defaults to `true`. Never write `@default`.
 - **`Matrix` writes `tags: ['!manifest']` out in full.** Storybook reads tags from the source
   text and follows neither a spread nor an import.
-- **No frames, no headings, no wrappers.** Storybook lays an example out. A component that fills
-  its container (a form, a panel) sets `parameters: { layout: 'padded' }` on its meta, since
-  centring shrinks it to its content; a decorator may give it the width its parent would.
+- **No frames, no headings, no wrappers.** Storybook centres an example. A component that fills
+  its container (an input, an alert, a form) sets `parameters: { frame: 'panel' }` on its meta,
+  which draws it at the side panel's width, since centring would shrink it to its content. A
+  `Matrix` takes the whole canvas either way (`MATRIX_SHEET` sets `frame: 'canvas'`). A live
+  map sets `layout: 'fullscreen'`, because a block with no width of its own collapses when centred.
+- **Every input has the same three stories**, `Default`, `Disabled` and `Invalid`,
+  and is listed under `Atoms/Inputs` (`INPUTS` in `.storybook/main.ts`); its folder stays in
+  `atoms/`. A choice input draws a `ChoiceOption` through
+  `atoms/choice-option.tsx`, so a story that shows an icon, hint or count shows it the same way in
+  every one. A story that opens an overlay spreads `OVERLAY_STORY`.
+- **The full-width rows are listed together under `Molecules/Lists`** (`LISTS` in
+  `.storybook/main.ts`: `List`, `ListItem`, `EventCard`), the way inputs are, and their folders stay
+  in `molecules/`. Their stories set `frame: 'panel'`.
 - **Links go to real in-widget addresses** (`/world`, `/gb/england/cambridge`). `Link` refuses
   `#`, and draws plain text in its place.
 - Fixtures come from `@/mocks/*`. A story that needs the router at an address wraps in
   `StoryAddress`; one that needs URL filters seeds them with `SeedSearchParams` (a **stable**
   `params` value — it seeds once per identity).
+- **A view story for a state the page address carries** (`?feedback=confirmed`) sets that address
+  in `beforeEach`, because the view reads the real URL. The view removes the answer once read, so
+  nothing is left for the next story.
 
 ### The writing a Docs page reads
 
@@ -137,7 +187,7 @@ Chip`), not above its props type, and never on the story file's default export. 
 - **Every prop we declare has a one-line JSDoc: what it decides, in about a dozen words.**
   It never lists the prop's values or its default, which the control beside it already shows,
   and never says when to pick each value: that guidance goes once in the component's
-  description. Add a second sentence only for a trap (`Needs an aria-label`). `className`,
+  description. Add a second sentence only for a trap (`The label becomes its tooltip`). `className`,
   `children`, `disabled`, `value`, `id`, `name` and the `on…` handlers need none. A description that only
   repeats the name is refused (`docs/rules/code-comments.md`). Props that React or the DOM
   define are never ours to describe.
@@ -175,7 +225,7 @@ export const Today = eventCase(mockEventToday)
   the case's own `path`: the not-found ladder walks it.
 - A view's own fallbacks are stories of that view — `Loading`, `Empty`, its not-found flavour. The
   fetch failures every view shares (offline, server, config, unknown) are shown once, on
-  `Molecules/Fallbacks`, not per view.
+  `Organisms/Fallbacks`, not per view.
 - A JSDoc on a case says what is different about it. A case whose name says it all has none.
 - The host page is Storybook's own **backgrounds** menu (`HOST_BACKGROUNDS`).
 - The map needs `VITE_MAPBOX_ACCESSTOKEN`; without one every view renders map-less.
@@ -212,11 +262,20 @@ Every example draws without SahajCloud and shows the same dates on any day.
 
 ## Checks
 
-- `pnpm lint` runs Storybook's own rules over every story file.
+- `pnpm lint` runs Storybook's own rules over every story file, and the component rules
+  (`eslint.components.js`): prop names and types, flags that default to off, the shared shapes,
+  no `argTypes`, and the prop order, which `pnpm lint:fix` sorts. `scripts/eslint-config.test.ts`
+  holds each one.
 - `pnpm test:a11y` audits every story of the build on a phone: axe, the 44px tap floor, the
   keyboard walk. A story it cannot hold still goes in `SKIPPED_STORIES` with its reason.
 - `pnpm check:docs` reads the build's record of each component and refuses one, or a setting of
   ours, with no description. A `tv()` variant read through `VariantProps` carries none, so the
-  props type declares it again with its JSDoc (`Button.tsx` shows the form).
+  props type declares it again with its JSDoc (`Button.tsx` shows the form). The same read refuses
+  a `color` or `size` outside the shared sets, a component whose first story is not `Default`, and
+  an input without `Default`, `Disabled` and `Invalid`.
+- `pnpm check:usage` reads the TypeScript program and refuses a component nobody draws, a prop
+  or a choice no app file passes, and a spec's `initial…` seam an app file passes. A shared prop
+  (`atoms/props.ts`, and the looks `color` and `size`) is kept whole. A case judged legitimate is
+  an `ALLOWED` entry with its reason, and a stale entry is refused.
 - `Foundations` (`src/storybook/foundations/`) draws the live tokens of `globals.css`, so it has
   nothing to regenerate.

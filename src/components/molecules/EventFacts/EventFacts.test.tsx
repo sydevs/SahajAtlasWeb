@@ -1,16 +1,13 @@
-import type { Event } from '@/types'
-
-import { Settings } from 'luxon'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 
-import { EventFacts, type EventFactsProps } from './EventFacts'
+import { EventFacts } from './EventFacts'
+import { EventWhen } from './EventWhen'
+import { EventWhere } from './EventWhere'
 
-import { EventChips } from '@/components/molecules/EventChips'
-import { useEventDisplay, type DisplayableEvent } from '@/hooks/use-event-display'
-import { mockEvent, mockEventInactive, mockEventSlimOnline } from '@/mocks/events'
+import { mockEvent, mockEventEnded, mockEventInactive, mockEventSlimOnline } from '@/mocks/events'
 
-// Node-only SSR, as `EventListItem.test.tsx` does it. `t` echoes the key with its
+// Node-only SSR, as `EventCard.test.tsx` does it. `t` echoes the key with its
 // `room` option, so the room line is distinguishable from the street line.
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -27,17 +24,10 @@ vi.mock('@/hooks/use-locale', () => ({
   }),
 }))
 
-// A caller resolves the strings once and hands them down, as EventListItem does.
-const Facts = ({
-  event,
-  ...props
-}: Omit<EventFactsProps, 'strings'> & { event: DisplayableEvent }) => (
-  <EventFacts {...props} strings={useEventDisplay(event)} />
-)
+const Facts = EventFacts
 
 const ROOM = 'Community Hall B'
 const withRoom = { ...mockEvent, address: { ...mockEvent.address, room: ROOM } }
-const NOT_PANEL = [['the list card and the summary that reuses it', 'card']] as const
 
 describe('EventFacts — the room line (#316)', () => {
   it('leads the panel with the room, the whole address faded under it', () => {
@@ -56,12 +46,6 @@ describe('EventFacts — the room line (#316)', () => {
 
     expect(pinItem(stacked)).toBe('items-start')
     expect(pinItem(single)).toBe('items-center')
-  })
-
-  it.each(NOT_PANEL)('leaves %s without it', (_, surface) => {
-    const html = renderToStaticMarkup(<Facts event={withRoom} surface={surface} />)
-
-    expect(html).not.toContain(ROOM)
   })
 
   it.each([
@@ -100,13 +84,6 @@ describe('EventFacts — the building', () => {
     expect([...html.matchAll(/items-(start|center)/g)].at(-1)?.[0]).toBe('items-start')
   })
 
-  it.each(NOT_PANEL)('leads %s with it, in place of the street', (_, surface) => {
-    const html = renderToStaticMarkup(<Facts event={withVenue} surface={surface} />)
-
-    expect(html).toContain(VENUE)
-    expect(html).not.toContain(withVenue.address.street)
-  })
-
   it.each([
     [
       'an online class',
@@ -121,104 +98,33 @@ describe('EventFacts — the building', () => {
   })
 })
 
-describe('EventFacts with EventChips — "Today" once', () => {
-  afterEach(() => {
-    Settings.now = () => Date.now()
-  })
-
-  // Wednesday 15 July 2026: noon in London, and the class meets at 18:30.
-  const weekly: Event = {
-    ...mockEvent,
-    registrationsFull: false,
-    schedule: {
-      firstDate: new Date('2026-07-01T17:30:00Z'),
-      firstDate_tz: 'Europe/London',
-      endTime: '20:00',
-      recurrenceType: 'WEEKLY',
-      interval: 1,
-      weekdays: ['WE'],
-      upcomingDates: [new Date('2026-07-15T17:30:00Z'), new Date('2026-07-22T17:30:00Z')],
-    },
-  }
-  const oneOff: Event = {
-    ...weekly,
-    schedule: { ...weekly.schedule!, recurrenceType: null, weekdays: [] },
-  }
-
-  const Pair = ({ event, surface }: { event: Event; surface: 'page' | 'card' }) => {
-    const strings = useEventDisplay(event)
-
-    return (
-      <>
-        <EventFacts strings={strings} surface={surface} />
-        <EventChips languages={event.languages} strings={strings} surface={surface} />
-      </>
-    )
-  }
-
-  it.each([
-    ['a weekly card, as its chip', weekly, 'card'],
-    ['a full weekly card, in its line', { ...weekly, registrationsFull: true }, 'card'],
-    ['a one-off card, in its line', oneOff, 'card'],
-    ['a weekly class page, in its line', weekly, 'page'],
-    ['a one-off class page, in its line', oneOff, 'page'],
-  ] as const)('on %s', (_, event, surface) => {
-    Settings.now = () => Date.parse('2026-07-15T11:00:00Z')
-
-    // The card and the class page each pair the facts with the chips, and say "Today" once.
-    const html = renderToStaticMarkup(<Pair event={event} surface={surface} />)
-
-    expect(html.split('event.display.chip_today')).toHaveLength(2)
-  })
-})
-
 // `useFitSnap` measures a class's key-facts stop to the bottom of the marked row.
 describe('EventFacts — the key-facts marker', () => {
-  it('marks the panel facts', () => {
-    expect(renderToStaticMarkup(<Facts event={mockEvent} />)).toContain('data-sheet-fold')
-  })
+  it('marks the page facts, and not a fact drawn alone', () => {
+    const Alone = () => <EventWhere event={mockEvent} />
 
-  it('leaves the card facts unmarked', () => {
-    expect(renderToStaticMarkup(<Facts event={mockEvent} surface="card" />)).not.toContain(
-      'data-sheet-fold',
-    )
+    expect(renderToStaticMarkup(<Facts event={mockEvent} />)).toContain('data-sheet-fold')
+    expect(renderToStaticMarkup(<Alone />)).not.toContain('data-sheet-fold')
   })
 })
 
-// The panel's values read in medium, as the wide page's do; the list card's stay regular.
+// The page's values read in medium, as the wide page's do.
 describe('EventFacts — weight', () => {
   const medium = (html: string) =>
     [...html.matchAll(/class="min-w-0 [^"]*"/g)].map(([value]) => value.includes('font-medium'))
 
-  it('sets the panel and the wide page in medium, and the card in regular', () => {
+  it('sets the page in medium, and the wide page adds its cost line', () => {
     expect(medium(renderToStaticMarkup(<Facts event={withRoom} />))).toEqual([true, true])
-    expect(medium(renderToStaticMarkup(<Facts detailed event={withRoom} />))).toEqual([
+    expect(medium(renderToStaticMarkup(<Facts wide event={withRoom} />))).toEqual([
       true,
       true,
       true,
-    ])
-    expect(medium(renderToStaticMarkup(<Facts event={withRoom} surface="card" />))).toEqual([
-      false,
-      false,
     ])
   })
-})
 
-// Above the registration form, the faded lines answer questions the form itself asks.
-describe('EventFacts — hideSubtext', () => {
-  const DISTANCE = '6.2 km from Cambridge'
-
-  it.each([
-    ['the distance', 'card', DISTANCE],
-    ['the "Next session" line', 'page', 'event.display.next_session'],
-  ] as const)('drops %s', (_, surface, line) => {
-    const facts = (hideSubtext: boolean) =>
-      renderToStaticMarkup(
-        <Facts distance={DISTANCE} event={mockEvent} hideSubtext={hideSubtext} surface={surface} />,
-      )
-
-    expect(facts(false)).toContain(line)
-    expect(facts(true)).not.toContain(line)
+  it('leaves the cost line to the wide page', () => {
+    expect(renderToStaticMarkup(<Facts event={mockEvent} />)).not.toContain('fact_cost')
+    expect(renderToStaticMarkup(<Facts wide event={mockEvent} />)).toContain('fact_cost_free')
   })
 })
 
@@ -242,14 +148,6 @@ describe('EventFacts — the address', () => {
     )
   })
 
-  it.each(NOT_PANEL)('keeps %s to plain street and town', (_, surface) => {
-    const html = renderToStaticMarkup(<Facts event={mockEvent} surface={surface} />)
-
-    expect(html).toContain('5 Market St, Cambridge')
-    expect(html).not.toContain('CB2 3QJ')
-    expect(html).not.toContain('<button')
-  })
-
   it.each([
     ['an online class', mockEventSlimOnline],
     ['an inactive listing', mockEventInactive],
@@ -261,34 +159,30 @@ describe('EventFacts — the address', () => {
   })
 })
 
-describe('EventFacts — one fact, and a preview', () => {
+describe('EventWhen and EventWhere — one fact alone', () => {
   const street = mockEvent.address?.street ?? ''
+  const When = EventWhen
+  const Where = EventWhere
 
   it('reads back the when fact alone', () => {
-    const html = renderToStaticMarkup(<Facts event={withRoom} only="when" />)
+    const html = renderToStaticMarkup(<When event={withRoom} />)
 
     expect(html).not.toContain(street)
     expect(html).not.toContain(ROOM)
     expect(html).toContain('lucide-calendar-days')
   })
 
-  it('reads back the where fact alone, room and all', () => {
-    const html = renderToStaticMarkup(<Facts event={withRoom} only="where" />)
+  it('reads back the where fact alone, room and all, with its address to copy', () => {
+    const html = renderToStaticMarkup(<Where event={withRoom} />)
 
     expect(html).not.toContain('lucide-calendar-days')
     expect(html).toContain(ROOM)
     expect(html).toContain(street)
+    expect(html).toContain('<button')
   })
 
-  it('gives a preview its address as text, with nothing to copy and no fold', () => {
-    const live = renderToStaticMarkup(<Facts event={mockEvent} />)
-    const preview = renderToStaticMarkup(<Facts preview event={mockEvent} />)
-
-    expect(live).toContain('<button')
-    expect(live).toContain('data-sheet-fold')
-    expect(preview).not.toContain('<button')
-    expect(preview).not.toContain('data-sheet-fold')
-    expect(preview).toContain(street)
+  it('draws no where fact for an ended class', () => {
+    expect(renderToStaticMarkup(<Where event={mockEventEnded} />)).toBe('')
   })
 })
 

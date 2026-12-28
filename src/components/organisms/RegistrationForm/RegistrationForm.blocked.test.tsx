@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RegistrationForm } from './RegistrationForm'
 
+import { mockEvent } from '@/mocks/events'
 import { challengeFrameStub, sendFromFrame } from '@/test-support/turnstile-frame'
 
 vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
@@ -40,13 +41,7 @@ async function mountForm() {
   await act(async () => {
     root.render(
       <QueryClientProvider client={new QueryClient()}>
-        <RegistrationForm
-          eventId={42}
-          eventTitle="Evening meditation"
-          isOnline={false}
-          questions={['questions']}
-          upcomingDates={[new Date('2026-12-01T18:00:00Z')]}
-        />
+        <RegistrationForm event={mockEvent} />
       </QueryClientProvider>,
     )
   })

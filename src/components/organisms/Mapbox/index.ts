@@ -1,2 +1,2 @@
-export { Mapbox } from './Map'
+export { Mapbox } from './Mapbox'
 export { MapSearch } from './MapSearch'

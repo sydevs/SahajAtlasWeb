@@ -1,7 +1,5 @@
 {
   "calendar": {
-    "previous": "Vorige",
-    "next": "Volgende",
     "pick_date": "Kies een datum"
   },
   "common": {
@@ -14,17 +12,14 @@
     "photo_position": "Foto %{current} van %{total}",
     "previous_photo": "Vorige foto",
     "next_photo": "Volgende foto",
-    "close_photo": "Foto sluiten",
     "copy_address": "Adres kopiëren"
   },
   "filters": {
-    "remove": "%{label} verwijderen",
     "search_languages": "Talen zoeken"
   },
   "search": {
     "results_showing": "%{shown} van %{total} lessen weergegeven",
-    "outside_place": "Sommige resultaten liggen buiten %{place}.",
-    "dismiss_nearby_prompt": "Negeren"
+    "outside_place": "Sommige resultaten liggen buiten %{place}."
   },
   "share": {
     "share_on": "Delen op %{platform}",

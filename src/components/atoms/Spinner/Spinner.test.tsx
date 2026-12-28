@@ -1,44 +1,24 @@
-import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, it, expect } from 'vitest'
 
 import { Spinner } from '.'
 
+import { renderWithI18n } from '@/test-utils/render-with-i18n'
+
 // Node-only SSR assertions (see `docs/testing.md`). The subject is the
-// atom's screen-reader name. It used to be the string "Loading",
-// hard-coded in the markup: the app's one untranslated SR string (issue #102).
+// atom's screen-reader name, which comes from `common.a11y.loading`.
 
 describe('Spinner screen-reader text', () => {
-  it('falls back to English rather than a raw key when the caller has no translation', () => {
-    // The default has to be a real word, not `t('common.a11y.loading')`. A Suspense
-    // fallback can run before the translation bundles load, and English is
-    // the app's fallbackLng.
-    const html = renderToStaticMarkup(<Spinner />)
+  it('speaks the translated name', () => {
+    const html = renderWithI18n(<Spinner />)
 
-    expect(html).toContain('<span class="sr-only">Loading</span>')
+    expect(html).toContain('<span class="sr-only">Loading…</span>')
   })
 
-  it('uses the caller-supplied name when there is one', () => {
-    const html = renderToStaticMarkup(<Spinner srLabel="Chargement…" />)
-
-    expect(html).toContain('Chargement…')
-    expect(html).not.toContain('>Loading<')
-  })
-
-  it('says nothing at all when decorative', () => {
-    // Inside a control that already announces its own busy state, such as
-    // Button's `aria-busy`, a second "Loading" would layer over the
-    // control's label.
-    const html = renderToStaticMarkup(<Spinner decorative />)
-
-    expect(html).not.toContain('sr-only')
-    expect(html).not.toContain('role="status"')
-    expect(html).not.toContain('aria-live')
-  })
-
-  it('keeps the live region for the non-decorative case', () => {
-    const html = renderToStaticMarkup(<Spinner />)
+  it('keeps the live region around the one spinning glyph', () => {
+    const html = renderWithI18n(<Spinner />)
 
     expect(html).toContain('role="status"')
     expect(html).toContain('aria-live="polite"')
+    expect(html).toContain('animate-spin')
   })
 })

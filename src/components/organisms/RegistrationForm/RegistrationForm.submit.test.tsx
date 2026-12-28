@@ -4,6 +4,8 @@
 // markup cannot express — the same reason `ReportIssueForm.submit.test.tsx`
 // boots a DOM. This mocks at the SDK boundary, so the real `createRegistration`
 // and its refusal re-cast stay inside the system under test.
+import type { Event } from '@/types'
+
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -17,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RegistrationForm } from './RegistrationForm'
 
 import { queryClient } from '@/config/query-client'
+import { mockEvent } from '@/mocks/events'
 import { challengeFrameStub, sendFromFrame } from '@/test-support/turnstile-frame'
 
 const sdk = vi.hoisted(() => ({ find: vi.fn(), findByID: vi.fn(), request: vi.fn() }))
@@ -59,22 +62,23 @@ afterEach(() => {
   container.remove()
 })
 
+const classEvent: Event = {
+  ...mockEvent,
+  id: 42,
+  title: 'Evening meditation',
+  registrationQuestions: { questions: true },
+}
+
 async function mountForm(
   client = new QueryClient({ defaultOptions: { mutations: { retry: 0 } } }),
-  upcomingDates = [new Date('2026-12-01T18:00:00Z')],
+  event = classEvent,
 ) {
   const root = createRoot(container)
 
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
-        <RegistrationForm
-          eventId={42}
-          eventTitle="Evening meditation"
-          isOnline={false}
-          questions={['questions']}
-          upcomingDates={upcomingDates}
-        />
+        <RegistrationForm event={event} />
       </QueryClientProvider>,
     )
   })
@@ -131,11 +135,11 @@ describe('an empty submit', () => {
   })
 
   it('reaches the date too, which the form draws above every field below it', async () => {
-    // `RegistrationView` hands down no date when the feed holds none and the resolver answers no
-    // next occurrence. The date is then empty, required, and drawn first — and its `Controller`
-    // registers after the form body, so it is the field a registration order can only reach by
-    // claiming its slot there.
-    const root = await mountForm(undefined, [])
+    // A class whose feed holds no date, and whose resolver answers no next occurrence, offers
+    // none. The date is then empty, required, and drawn first — and its `Controller` registers
+    // after the form body, so it is the field a registration order can only reach by claiming
+    // its slot there.
+    const root = await mountForm(undefined, { ...classEvent, schedule: null })
 
     await submit()
 
@@ -270,7 +274,7 @@ describe('RegistrationForm refusals', () => {
     await submitFilled()
 
     expect(alertText()).toBe(key)
-    expect(alertClass()).not.toContain('danger')
+    expect(alertClass()).toContain('danger')
     expect(container.textContent).not.toContain('errors.page.generic')
     expect(container.textContent).not.toContain('English server prose')
 
@@ -402,13 +406,7 @@ describe('RegistrationForm challenge line', () => {
     await act(async () => {
       root.render(
         <QueryClientProvider client={new QueryClient()}>
-          <RegistrationForm
-            eventId={42}
-            eventTitle="Evening meditation"
-            isOnline={false}
-            questions={['questions']}
-            upcomingDates={[new Date('2026-12-01T18:00:00Z')]}
-          />
+          <RegistrationForm event={classEvent} />
         </QueryClientProvider>,
       )
     })

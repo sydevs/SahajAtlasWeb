@@ -1,7 +1,5 @@
 {
   "calendar": {
-    "previous": "Anterior",
-    "next": "Următorul",
     "pick_date": "Alege o dată"
   },
   "common": {
@@ -14,17 +12,14 @@
     "photo_position": "Fotografia %{current} din %{total}",
     "previous_photo": "Fotografia anterioară",
     "next_photo": "Fotografia următoare",
-    "close_photo": "Închide fotografia",
     "copy_address": "Copiază adresa"
   },
   "filters": {
-    "remove": "Elimină %{label}",
     "search_languages": "Caută limbi"
   },
   "search": {
     "results_showing": "Se afișează %{shown} din %{total} cursuri",
-    "outside_place": "Unele rezultate sunt în afara %{place}.",
-    "dismiss_nearby_prompt": "Respinge"
+    "outside_place": "Unele rezultate sunt în afara %{place}."
   },
   "share": {
     "share_on": "Distribuie pe %{platform}",

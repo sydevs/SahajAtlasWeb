@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { EventDetailsProps } from '@/components/organisms/EventDetails/EventDetails'
 
 // Not in the organisms barrel: it loads lazily, so it is imported from its own files.
 import { EventDetails } from '@/components/organisms/EventDetails/EventDetails'
 import { EventHeader } from '@/components/organisms/EventDetails/EventHeader'
 import { EventRegisterBar } from '@/components/organisms/EventDetails/EventRegister'
-import { useEventDisplay } from '@/hooks/use-event-display'
+import { DEFAULT_WIDGET_MODE, WidgetModeContext } from '@/config/mode'
+import { WidgetWidthContext } from '@/config/responsive'
 import {
   mockEvent,
   mockEventCourse,
@@ -17,51 +17,48 @@ import {
 
 const meta = {
   component: EventDetails,
-  args: { event: mockEvent, registerInline: true },
-  // `strings` comes from a hook over the event and `basePath` from its id, so the panel makes both
-  // and neither is a control.
-  argTypes: {
-    basePath: { control: false },
-    children: { control: false },
-    strings: { control: false },
-  },
+  args: { event: mockEvent, basePath: `/demo/${mockEvent.id}` },
   // The full panel anatomy: the header (title) sits above the body, which EventView orders as
-  // chips, facts, Register, actions, About, then images.
-  render: ({ event, registerInline }) => <Panel event={event} registerInline={registerInline} />,
+  // chips, facts, Register, actions, About, then images. On a page with no map, where Register
+  // sits in the page: over a map a narrow panel pins it to its foot (`OnAPhoneSheet`).
+  render: (args) => (
+    <WidgetModeContext value={{ ...DEFAULT_WIDGET_MODE, hasMap: false }}>
+      <div className="max-w-md border border-divider">
+        <EventHeader title={args.event.title} />
+        <EventDetails {...args} />
+      </div>
+    </WidgetModeContext>
+  ),
 } satisfies Meta<typeof EventDetails>
 
 export default meta
 
-type Story = StoryObj<Omit<EventDetailsProps, 'basePath' | 'strings'>>
-
-function Panel({ event, registerInline }: { event: typeof mockEvent; registerInline?: boolean }) {
-  const strings = useEventDisplay(event)
-
-  return (
-    <div className="max-w-md border border-divider">
-      <EventHeader title={event.title} />
-      <EventDetails
-        basePath={`/demo/${event.id}`}
-        event={event}
-        registerInline={registerInline}
-        strings={strings}
-      />
-    </div>
-  )
-}
-
-function RegisterBar({ event }: { event: typeof mockEvent }) {
-  return (
-    <EventRegisterBar
-      basePath={`/demo/${event.id}`}
-      event={event}
-      strings={useEventDisplay(event)}
-    />
-  )
-}
+type Story = StoryObj<typeof meta>
 
 /** A recurring in-person weekly class. */
 export const Default: Story = {}
+
+/**
+ * The phone sheet over the map: Register leaves the page and pins to the sheet's foot, where the
+ * view draws it, so it stays in reach however far the page scrolls. The action row stays put.
+ */
+export const OnAPhoneSheet: Story = {
+  render: (args) => (
+    // The widget's own width, said outright: with nothing above it the component asks the window,
+    // and this canvas is as wide as the reader's browser.
+    <WidgetWidthContext value={false}>
+      <div className="flex h-[560px] max-w-md flex-col border border-divider">
+        <EventHeader title={args.event.title} />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <EventDetails {...args} />
+        </div>
+        <div className="border-t border-divider bg-background px-gutter py-3">
+          <EventRegisterBar basePath={args.basePath} event={args.event} />
+        </div>
+      </div>
+    </WidgetWidthContext>
+  ),
+}
 
 /** An online class in French: converted times, a hosted-from line, no Directions. */
 export const Online: Story = {
@@ -124,20 +121,4 @@ export const ExternalRegistration: Story = {
       externalRegistrationUrl: 'https://example.org/register',
     },
   },
-}
-
-/**
- * Register alone, as the phone sheet's sticky footer renders it, over the panel with
- * `registerInline` off: the action row stays in the panel.
- */
-export const RegisterInFooter: Story = {
-  argTypes: { registerInline: { control: false } },
-  render: ({ event }) => (
-    <div className="flex max-w-md flex-col gap-4">
-      <div className="border border-divider p-3">
-        <RegisterBar event={event} />
-      </div>
-      <Panel event={event} registerInline={false} />
-    </div>
-  ),
 }

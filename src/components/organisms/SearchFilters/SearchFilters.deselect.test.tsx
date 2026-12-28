@@ -59,10 +59,12 @@ function mount(filters: EventFilters) {
   return { drafts, host }
 }
 
-/** The toggle item whose accessible label is `text`, within the question whose legend is `group`. */
+/** The toggle item whose accessible label is `text`, within the group the question `group` names. */
 const itemIn = (host: HTMLElement, group: string, text: string) => {
-  const root = [...host.querySelectorAll('fieldset')].find(
-    (fieldset) => fieldset.querySelector('legend')?.textContent === group,
+  const root = [...host.querySelectorAll('[aria-labelledby]')].find(
+    (named) =>
+      host.ownerDocument.getElementById(named.getAttribute('aria-labelledby') ?? '')
+        ?.textContent === group,
   )
   const item = [...(root?.querySelectorAll('button') ?? [])].find(
     (button) => button.textContent === text,

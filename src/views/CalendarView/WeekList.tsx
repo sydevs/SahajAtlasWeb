@@ -3,12 +3,11 @@ import type { CalendarEntry, CalendarWindow } from '@/lib/shape'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DateTime } from 'luxon'
+import { CalendarDays } from 'lucide-react'
 
 import { DayClasses } from './EntryList'
 
-import { Button } from '@/components/atoms/Button'
-import { FallbackPanel } from '@/components/molecules'
-import { FilterNotice } from '@/components/organisms'
+import { FallbackAlert } from '@/components/organisms'
 import { daysBetween, entriesByDay } from '@/lib/shape'
 import { formatDate } from '@/lib/time'
 
@@ -34,27 +33,24 @@ export function WeekList({ entries, week, locale, filtered, onWeekFrom }: WeekLi
 
     // Filters that hid every class say so as every list does; a quiet week offers the next
     // class's week.
-    if (filtered) return <FilterNotice kind="no-match" />
+    if (filtered) return <FallbackAlert kind="no-match" />
 
     // The next class's week stands where a place would be offered: a quiet week of a place with
     // classes is not a dead end, so no other place is suggested. Without one, the ladder's is.
     return (
-      <FallbackPanel
-        align="start"
+      <FallbackAlert
         kind="empty"
-        onward={
-          next && (
-            // Step 12 on the banner's tint, as `OnwardLink`'s.
-            <Button
-              className="mt-2 text-primary-12"
-              color="primary"
-              size="sm"
-              variant="link"
-              onClick={() => onWeekFrom(next)}
-            >
-              {t('calendar.next_class', { date: formatDate(DateTime.fromISO(next), locale) })}
-            </Button>
-          )
+        offer={
+          next
+            ? {
+                kind: 'action',
+                icon: CalendarDays,
+                label: t('calendar.next_class', {
+                  date: formatDate(DateTime.fromISO(next), locale),
+                }),
+                onClick: () => onWeekFrom(next),
+              }
+            : undefined
         }
       />
     )

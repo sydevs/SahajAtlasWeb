@@ -2,7 +2,6 @@ import type { DisplayEventLike, EventDisplay, EventKind, EventStatus } from '@/l
 import type { EventAddress, PlaceAncestor, RegionRef } from '@/types'
 import type { DateTime } from 'luxon'
 
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useLocale } from './use-locale'
@@ -22,6 +21,8 @@ import { formatDate, formatTimeRange, formatWeekday, sameWallClock, zoneCity } f
 export type DisplayableEvent = DisplayEventLike & {
   /** The language a not-offered read answered in, which the translatable place parts carry. */
   translationFallback?: string | null
+  /** The language codes the class is held in, which the chips name. */
+  languages?: string[]
   address?: EventAddress | null
   region?: RegionRef | null
   ancestry?: readonly PlaceAncestor[] | null
@@ -82,6 +83,10 @@ export type EventSurfaceView = {
   where: string
   /** "Weekly class", "Course · 8 sessions", "One-off class", or null. */
   type: string | null
+  /** The language codes to name. A card leaves them out for a class held only in the viewer's
+   *  language, and names every one of a class held in several, the viewer's included, so the chip
+   *  never reads as "not yours". */
+  languages: string[]
   /** The Today chip. A full class gets none, so it never invites joining a session it cannot;
    *  its faded line still says "Today". */
   today: boolean
@@ -103,6 +108,10 @@ export type SurfaceParts = {
   timeRange: string | null
   /** Null for an inactive listing. */
   typeLabel: string | null
+  /** The language codes the class is held in. */
+  languages: string[]
+  /** The class is held in the viewer's language and no other. */
+  ownLanguageOnly: boolean
   /** A plain weekly class, the default shape. */
   isDefaultType: boolean
   /** A row's location line, less what the listing page names. */
@@ -124,6 +133,7 @@ export function surfaceView(parts: SurfaceParts, surface: EventSurface): EventSu
   const time = card ? parts.startTime : parts.timeRange
   const where = card ? parts.listWhere : parts.pageWhere
   const todayChip = card && recurrenceLine !== null && status === 'today' && !full
+  const languages = card && parts.ownLanguageOnly ? [] : parts.languages
 
   if (!recurrenceLine) {
     // A one-off or terminal line is the date or the message itself, so it takes a time only
@@ -132,6 +142,7 @@ export function surfaceView(parts: SurfaceParts, surface: EventSurface): EventSu
       when: { primary: whenLine, time: hasNext ? time : null, detail: null },
       where,
       type: parts.typeLabel,
+      languages,
       today: false,
     }
   }
@@ -147,9 +158,21 @@ export function surfaceView(parts: SurfaceParts, surface: EventSurface): EventSu
     where,
     // The plain weekly class is the default shape, and naming it on a card adds nothing.
     type: card && parts.isDefaultType ? null : parts.typeLabel,
+    languages,
     today: todayChip,
   }
 }
+
+type Resolved = {
+  deps: readonly unknown[]
+  /** The strings for one page, which differ only in the card's place line. */
+  finish: (listedUnder?: number) => EventDisplayStrings
+  byPage: Map<number | undefined, EventDisplayStrings>
+}
+
+// One resolve per event for every surface that asks, wherever it sits in the tree (#505): a
+// class page's facts, actions and Register each call the hook, and share this.
+const resolved = new WeakMap<DisplayableEvent, Resolved>()
 
 /**
  * This is the one formatting layer over `resolveEventDisplay`.
@@ -158,20 +181,21 @@ export function surfaceView(parts: SurfaceParts, surface: EventSurface): EventSu
  *
  * `listedUnder` is the region whose page lists the event: a card's line leaves out that region
  * and every one above it, which the page already names.
+ *
+ * Call it wherever the strings are needed: every caller holding the same event shares one resolve.
  */
 export function useEventDisplay(
   event: DisplayableEvent,
   listedUnder?: number,
 ): EventDisplayStrings {
   const { t } = useTranslation()
-  const { locale, formatLocale, countryName } = useLocale()
+  const { locale, formatLocale, countryName, languageCode, copyRevision } = useLocale()
   // The resolver reads the wall clock.
   // A stable event identity, through TanStack's structural sharing, would otherwise freeze
   // "Today" and open-versus-closed for as long as a surface stays mounted.
   // A minute bucket in the dependency list lets any re-render past a minute boundary pick up fresh state, with no ticker.
   const minute = Math.floor(Date.now() / 60_000)
-
-  return useMemo(() => {
+  const build = (): Resolved['finish'] => {
     const display = resolveEventDisplay(event)
     const schedule = event.schedule
     const { kind, status, full, next, nextEnd, origin, firstSession, sessions } = display
@@ -293,9 +317,10 @@ export function useEventDisplay(
     // town and the places above it, never the street address. One predicate, which the map reads
     // too, so `hasApproximatePlace` owns what counts as inactive and the two cannot disagree.
     const approximate = hasApproximatePlace(event)
-    const listWhere = display.online
-      ? t('event.display.hosted_from', { city: hostedFrom(listedUnder) })
-      : listPlaceLine(placeParts(event, countryName, { listedUnder, approximate }))
+    const listWhere = (listedUnder?: number) =>
+      display.online
+        ? t('event.display.hosted_from', { city: hostedFrom(listedUnder) })
+        : listPlaceLine(placeParts(event, countryName, { listedUnder, approximate }))
     const pageParts = display.online ? null : placeParts(event, countryName, { approximate })
     const pageAddressLines = pageParts ? fullPlaceLines(pageParts) : []
     // The page has no Online tag beside its title, so its line says it.
@@ -364,7 +389,8 @@ export function useEventDisplay(
             ? t('event.display.contact_for_timing')
             : null
 
-    const parts: SurfaceParts = {
+    const languages = event.languages ?? []
+    const parts: Omit<SurfaceParts, 'listWhere'> = {
       status,
       kind,
       full,
@@ -374,16 +400,19 @@ export function useEventDisplay(
       startTime: eventStartTime,
       timeRange: eventTimeRange,
       typeLabel,
+      languages,
+      ownLanguageOnly: languages.length === 1 && languages[0].split('-')[0] === languageCode,
       isDefaultType,
-      listWhere,
       pageWhere,
     }
 
-    return {
+    const page = surfaceView({ ...parts, listWhere: '' }, 'page')
+
+    return (listedUnder) => ({
       display,
       surfaces: {
-        page: surfaceView(parts, 'page'),
-        card: surfaceView(parts, 'card'),
+        page,
+        card: surfaceView({ ...parts, listWhere: listWhere(listedUnder) }, 'card'),
       },
       namesZone: zoneLabel !== null,
       pageAddress,
@@ -392,7 +421,24 @@ export function useEventDisplay(
       microcopy,
       contactHelper,
       blockedMessage,
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `minute` is the invalidation trigger: the resolver reads the wall clock itself
-  }, [event, listedUnder, locale, formatLocale, countryName, t, minute])
+    })
+  }
+
+  // Values, never `t` or `countryName`: each caller holds its own, and both follow these.
+  const deps = [locale, formatLocale, copyRevision, minute]
+  let entry = resolved.get(event)
+
+  if (!entry || entry.deps.some((dep, index) => !Object.is(dep, deps[index]))) {
+    entry = { deps, finish: build(), byPage: new Map() }
+    resolved.set(event, entry)
+  }
+
+  let strings = entry.byPage.get(listedUnder)
+
+  if (!strings) {
+    strings = entry.finish(listedUnder)
+    entry.byPage.set(listedUnder, strings)
+  }
+
+  return strings
 }

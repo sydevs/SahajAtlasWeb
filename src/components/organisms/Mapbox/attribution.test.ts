@@ -6,7 +6,7 @@ import { readRepoSource as read } from '@/test-support/repo-source'
 // getting that wrong is silent: a control in the corner the drawer takes renders perfectly, behind
 // a panel. Two literals pick the corners — `logoPosition` on the map, `position` on the corner
 // control — read once at construction and naming different corners, so each is pinned on its own.
-const MAP = 'src/components/organisms/Mapbox/Map.tsx'
+const MAP = 'src/components/organisms/Mapbox/Mapbox.tsx'
 const CONTROLS = 'src/components/organisms/Mapbox/MapCorner.tsx'
 const LOCATE = 'src/components/organisms/Mapbox/use-locate.ts'
 const STYLES = 'src/styles/globals.css'
@@ -127,7 +127,7 @@ describe('the pin hover popover', () => {
   })
 })
 
-// `map-lib.test.ts` covers the loader. What it cannot see is where `Map.tsx` calls it: anywhere but
+// `map-lib.test.ts` covers the loader. What it cannot see is where `Mapbox.tsx` calls it: anywhere but
 // the map element — a prefetch at module scope, say — fetches mapbox-gl on every map-less embed,
 // which imports the module without rendering a map.
 describe('the map library', () => {

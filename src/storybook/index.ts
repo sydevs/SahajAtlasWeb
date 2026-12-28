@@ -5,6 +5,7 @@ export { NeedsToken } from './NeedsToken'
 export { SeedSearchParams } from './SeedSearchParams'
 export { StoryAddress } from './StoryAddress'
 export { MATRIX_SHEET } from './matrix-sheet'
+export { OVERLAY_STORY } from './overlay-story'
 export {
   VariantGrid,
   VariantGridHeader,

@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
+import { Plus } from 'lucide-react'
 import { describe, it, expect } from 'vitest'
 
 import { ListItem } from './ListItem'
@@ -48,7 +49,7 @@ describe('ListItem', () => {
   it('sets an action row apart: a line above, a tinted circle, a lighter line under it', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
-        <ListItem action description="Hint" href="/add" icon={<i>+</i>} label="Add a class" />
+        <ListItem action description="Hint" href="/add" icon={() => <i>+</i>} label="Add a class" />
       </MemoryRouter>,
     )
 
@@ -69,12 +70,37 @@ describe('ListItem', () => {
 
   it('answers in place as a button, given onClick instead of href', () => {
     const html = renderToStaticMarkup(
-      <ListItem icon={<i>!</i>} label="It moved" onClick={() => {}} />,
+      <ListItem icon={() => <i>!</i>} label="It moved" onClick={() => {}} />,
     )
 
     expect(html).toMatch(/^<li><button[^>]*type="button"/)
     expect(html).toMatch(/^<li><button[^>]*class="[^"]*\bmin-h-14\b/)
     expect(html).toContain('It moved')
     expect(html).not.toContain('<a')
+  })
+
+  // One slot owns the glyph's size: a plain row's 20px, an action row's 18px in its tinted circle.
+  it('draws an icon component at the slot size, 18px in an action row', () => {
+    const row = (action: boolean) =>
+      renderToStaticMarkup(
+        <MemoryRouter>
+          <ListItem action={action} href="/x" icon={Plus} label="X" />
+        </MemoryRouter>,
+      )
+
+    expect(row(false)).toMatch(/<span class="[^"]*\btext-\[20px\][^"]*"><svg[^>]*data-icon/)
+    expect(row(true)).toMatch(/<span class="[^"]*\btext-\[18px\][^"]*"><svg[^>]*data-icon/)
+    expect(row(true)).not.toMatch(/text-\[20px\]/)
+  })
+
+  it('draws a country flag in the same slot, and a tag as a chip', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <ListItem flag="in" href="/in" label="India" tag="Online" />
+      </MemoryRouter>,
+    )
+
+    expect(html).toMatch(/<span class="[^"]*\bh-6 w-6\b[^"]*"><img[^>]*circle-country-flag/)
+    expect(html).toMatch(/India<span class="ms-2 inline-flex align-middle"><span[^>]*>.*Online/)
   })
 })

@@ -3,8 +3,8 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DrawerBody } from '@/components/atoms/Drawer'
-import { ActiveFilterChips, EventListItem } from '@/components/molecules'
-import { FilterNotice } from '@/components/organisms'
+import { ActiveFilterChips, EventCard } from '@/components/molecules'
+import { FallbackAlert } from '@/components/organisms'
 import { regionQuery } from '@/config/api'
 import { useEventFilters } from '@/hooks/use-filters'
 import { useLocale } from '@/hooks/use-locale'
@@ -66,7 +66,7 @@ export function OnlineView({
   )
 
   // The roll-up's title, naming its region, from the rule its loading chrome reads too. Inline, the
-  // page heading says the same, so it gives way there (`isPlace`).
+  // page heading says the same, so it gives way there (`place`).
   const { title } = pageHeader('online', {
     t,
     place: region,
@@ -86,17 +86,17 @@ export function OnlineView({
 
   return (
     <>
-      <NavHeader isPlace actions={<CalendarButton inlineOnly to={calendarPath} />} title={title} />
+      <NavHeader place actions={<CalendarButton inlineOnly to={calendarPath} />} title={title} />
       <DrawerBody fitSheet>
         <ActiveFilterChips />
         {events.length === 0 && hasActiveFilters(filters) ? (
-          <FilterNotice kind="no-match" />
+          <FallbackAlert kind="no-match" />
         ) : events.length === 0 ? (
           <EmptyEventList />
         ) : (
           <ListClamp>
             {events.map((event) => (
-              <EventListItem key={event.id} event={event} listedUnder={region.id} />
+              <EventCard key={event.id} event={event} listedUnder={region.id} />
             ))}
           </ListClamp>
         )}

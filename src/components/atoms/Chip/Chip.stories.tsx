@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { Video } from 'lucide-react'
 import { fn } from 'storybook/test'
 
 import { Chip } from '@/components/atoms/Chip'
@@ -17,14 +16,7 @@ import {
 
 const meta = {
   component: Chip,
-  args: {
-    children: 'Weekly',
-    color: 'primary',
-    variant: 'flat',
-    size: 'sm',
-    casing: 'upper',
-  },
-  argTypes: { icon: { control: false }, closeLabel: { control: 'text' } },
+  args: { children: 'Weekly' },
 } satisfies Meta<typeof Chip>
 
 export default meta
@@ -35,17 +27,12 @@ export const Default: Story = {}
 
 /** A filter the visitor chose, with its own way to drop it. */
 export const Dismissible: Story = {
-  args: {
-    children: 'Online',
-    color: 'neutral',
-    closeLabel: 'Remove filter',
-    onClose: fn(),
-  },
+  args: { children: 'Online', color: 'neutral', onClose: fn() },
 }
 
-/** The "Online" mark on a class: an icon, and the label's own casing. */
-export const WithIcon: Story = {
-  args: { children: 'Online', color: 'neutral', casing: 'none', icon: <Video size={14} /> },
+/** A day's entry in the month calendar: medium weight, in the entry's own case. */
+export const Subtle: Story = {
+  args: { children: 'Sahaja Yoga Meditation', variant: 'subtle' },
 }
 
 /** The chips under a class's title: its kind, its language, then "Today" when it meets today. */
@@ -61,7 +48,7 @@ export const EventChips: Story = {
 }
 
 const colors = ['primary', 'secondary', 'contrast', 'neutral'] as const
-const variants = ['flat', 'subtle', 'ghost'] as const
+const variants = ['flat', 'subtle'] as const
 
 export const Matrix: Story = {
   tags: ['!manifest'],

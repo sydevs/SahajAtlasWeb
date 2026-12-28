@@ -138,7 +138,7 @@ describe('PLACEHOLDER_STORIES', () => {
   })
 
   it('matches a whole half of a story id, never part of one', () => {
-    expect(isPlaceholderStory('organisms-skeleton--class-page')).toBe(true)
+    expect(isPlaceholderStory('organisms-skeleton--phone-sheet')).toBe(true)
     expect(isPlaceholderStory('views-eventview--loading')).toBe(true)
     expect(isPlaceholderStory('organisms-eventslist--paging-loading')).toBe(false)
     expect(isPlaceholderStory('organisms-skeletonkey--playground')).toBe(false)
@@ -155,7 +155,7 @@ describe('SKIPPED_STORIES', () => {
 describe('RULE_EXCEPTIONS', () => {
   it('is a closed list of one rule on one story each, with a reason', () => {
     expect(RULE_EXCEPTIONS.map(({ story, rule }) => `${story} ${rule}`)).toEqual([
-      'atoms-select--open aria-hidden-focus',
+      'atoms-inputs-select--open aria-hidden-focus',
     ])
     everyEntryHasAReason(RULE_EXCEPTIONS)
   })

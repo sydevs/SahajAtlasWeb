@@ -3,19 +3,23 @@ import { describe, it, expect, vi } from 'vitest'
 
 import { EventDetails } from './EventDetails'
 
-import { useEventDisplay } from '@/hooks/use-event-display'
 import { mockEvent } from '@/mocks/events'
 
 // Node-only SSR assertions (see `docs/testing.md`): which copy the page shows for the language
 // it was read in, from SahajCloud's `translationFallback`.
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
-}))
+vi.mock('react-i18next', () => {
+  const i18n = { on() {} }
+
+  return { useTranslation: () => ({ t: (key: string) => key, i18n }) }
+})
 vi.mock('@/hooks/use-map-controller', () => ({
   useMapController: () => ({ highlightEvent: () => {} }),
 }))
 vi.mock('./EventShareAndReport', () => ({ EventShareAndReport: () => null }))
-vi.mock('./EventRegister', () => ({ EventRegisterBar: () => null }))
+vi.mock('./EventRegister', () => ({
+  EventRegisterBar: () => null,
+  useStickyRegister: () => false,
+}))
 vi.mock('@/components/molecules/EventActions', () => ({ EventActions: () => null }))
 vi.mock('@/components/molecules/EventFacts', () => ({ EventFacts: () => null }))
 // DOMPurify binds a real `window` at module scope; `sanitize.test.ts` owns that allowlist.
@@ -29,7 +33,7 @@ const DESCRIPTION = {
 }
 
 const Page = ({ event }: { event: typeof mockEvent }) => (
-  <EventDetails basePath="/fr/lyon/1" event={event} strings={useEventDisplay(event)} />
+  <EventDetails basePath="/fr/lyon/1" event={event} />
 )
 
 const render = (overrides: Partial<typeof mockEvent>) =>

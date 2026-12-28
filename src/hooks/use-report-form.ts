@@ -17,7 +17,7 @@ const formIdFrom = (config: AtlasConfig | undefined): number | null =>
 /**
  * Whether this atlas offers the report path at all.
  *
- * It gates every entry point (the fallbacks' `canReport` limit) and answers off the CONFIG alone.
+ * It gates every entry point (the fallbacks' `reportable` limit) and answers off the CONFIG alone.
  *
  * ⚠ **The read stays deliberately non-suspending, in both queries.** Its callers are error
  * fallbacks: a gate that suspended would blank the screen a viewer reached BECAUSE

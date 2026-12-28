@@ -70,7 +70,7 @@ describe('SearchFilters — the questions this scope can answer', () => {
   }
   // The attribute, not the class list, which names `disabled:` variants on every item.
   const disabledOption = (markup: string, inner: string) =>
-    / disabled=""/.test(markup.match(new RegExp(`<button([^>]*)>${inner}`))?.[1] ?? '')
+    / disabled=""/.test(markup.match(new RegExp(`<button([^>]*)><span[^>]*>${inner}`))?.[1] ?? '')
   const withFacets = (filters = DEFAULT_FILTERS) =>
     renderToStaticMarkup(<SearchFilters facets={facets} value={filters} onChange={() => {}} />)
 

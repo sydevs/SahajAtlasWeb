@@ -200,9 +200,9 @@ describe('searchAreaOf', () => {
   })
 
   it('is none for a country, a place with no box, or a box over the antimeridian', () => {
-    expect(area(1)).toBeNull()
-    expect(area(5)).toBeNull()
-    expect(area(6)).toBeNull()
+    expect(area(1)).toBeUndefined()
+    expect(area(5)).toBeUndefined()
+    expect(area(6)).toBeUndefined()
   })
 })
 

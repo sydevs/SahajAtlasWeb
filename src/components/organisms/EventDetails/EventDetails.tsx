@@ -1,15 +1,14 @@
-import type { EventDisplayStrings } from '@/hooks/use-event-display'
-
 import { type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import clsx from 'clsx'
 
-import { EventRegisterBar } from './EventRegister'
+import { EventRegisterBar, useStickyRegister } from './EventRegister'
 import { EventShareAndReport } from './EventShareAndReport'
 import { sanitizeDescription } from './sanitize'
 
 import { Alert } from '@/components/atoms/Alert'
 import { EventActions } from '@/components/molecules/EventActions'
+import { useEventDisplay } from '@/hooks/use-event-display'
 import { InlineAside, useInlineAside } from '@/hooks/use-inline-aside'
 import { EventChips } from '@/components/molecules/EventChips'
 import { ImageGallery } from '@/components/molecules/ImageGallery'
@@ -19,29 +18,19 @@ import { useShareUrl } from '@/hooks/use-share-url'
 import { isUnverified, lexicalToHtml } from '@/lib/shape'
 import { Event } from '@/types'
 
-/**
- * Every surface in this folder takes the same three values: the event, the
- * route that reached it, and its resolved display strings. This type declares
- * them once, here. EventDetails, EventActions, and EventRegisterBar all render
- * from these. Callers always pass them together. This way, a change to the
- * contract cannot land on only two of the three.
- */
+/** What every surface in this folder is given: the class, and the route that reached it. */
 export type EventSurfaceProps = {
   /** The class to show, as its full record. */
   event: Event
   /** The class's current route, under which the register drawer opens. */
   basePath: string
-  /** The view's one `useEventDisplay(event)`, shared by every surface on the page (#505). */
-  strings: EventDisplayStrings
 }
 
 export type EventDetailsProps = EventSurfaceProps & {
-  /** Whether Register sits in the action row, or is left to the phone sheet's footer (#320). */
-  registerInline?: boolean
   /**
-   * Content between the facts and the action row (#164).
-   * ⚠ Where the phone sheet pins Register to its footer, this still renders here, above that bar
-   * in reading order.
+   * A notice between the facts and the action row, such as the thanks a follow-up email's link
+   * lands on (#164). The view passes it: its answer is read from the URL on the first render,
+   * before this panel's code has arrived.
    */
   children?: ReactNode
 }
@@ -50,17 +39,13 @@ export type EventDetailsProps = EventSurfaceProps & {
  * The class page's body: chips, facts (plain text), secondary actions, Register and its
  * microcopy, About, images, then the closed QR code row. The title is a separate component
  * (`EventHeader`), which renders outside the scrolling drawer body so it stays pinned. Where the
- * phone sheet pins Register to its foot, set `registerInline` off and render `EventRegisterBar`
- * there. Beside the inline map, Register and the actions go under the map whatever it says.
+ * phone sheet pins Register to its foot (`useStickyRegister`), the view draws `EventRegisterBar`
+ * there and this leaves it out. Beside the inline map, Register and the actions go under the map.
  */
-export function EventDetails({
-  event,
-  basePath,
-  strings,
-  registerInline = true,
-  children,
-}: EventDetailsProps) {
+export function EventDetails({ event, basePath, children }: EventDetailsProps) {
   const { t } = useTranslation()
+  const page = useEventDisplay(event).surfaces.page
+  const stickyRegister = useStickyRegister(event)
 
   const descriptionHtml = lexicalToHtml(event.description)
 
@@ -81,8 +66,8 @@ export function EventDetails({
   // action row for them, and the way to report details that are wrong follows.
   const actions = (
     <>
-      <EventActions event={event} share={false} strings={strings} />
-      <EventRegisterBar basePath={basePath} event={event} strings={strings} />
+      <EventActions unshared event={event} />
+      <EventRegisterBar basePath={basePath} event={event} />
       <EventShareAndReport basePath={basePath} label={event.title} url={shareUrl} />
     </>
   )
@@ -93,13 +78,13 @@ export function EventDetails({
     <div className={clsx('flex flex-col px-gutter', detailed ? 'gap-6 pb-10' : 'gap-4 pt-2')}>
       {/* The triage chips open the body. They do not sit under the title in the
           pinned header. */}
-      <EventChips languages={event.languages} strings={strings} />
+      <EventChips languages={page.languages} type={page.type ?? undefined} />
 
       {/* The facts keep extra room above the actions; detailed, a rule closes them off. */}
       <EventFacts
         className={detailed ? 'border-b border-divider pb-8' : 'mb-2'}
-        detailed={detailed}
-        strings={strings}
+        event={event}
+        wide={detailed}
       />
 
       {children}
@@ -111,7 +96,6 @@ export function EventDetails({
         <Alert
           color="contrast"
           description={t('event.display.unverified_note')}
-          size="sm"
           title={t('event.display.unverified_title')}
         />
       )}
@@ -120,10 +104,8 @@ export function EventDetails({
         <InlineAside>{actions}</InlineAside>
       ) : (
         <>
-          <EventActions event={event} strings={strings} />
-          {registerInline && (
-            <EventRegisterBar basePath={basePath} event={event} strings={strings} />
-          )}
+          <EventActions event={event} />
+          {!stickyRegister && <EventRegisterBar basePath={basePath} event={event} />}
         </>
       )}
 

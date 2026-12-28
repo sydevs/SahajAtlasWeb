@@ -1,16 +1,26 @@
-import { type ReactNode, createContext, useContext } from 'react'
+import type {
+  ChoiceOption,
+  FieldAriaProps,
+  FieldStateProps,
+  ValueProps,
+} from '@/components/atoms/props'
+
+import { type FocusEvent } from 'react'
 import * as RadixToggleGroup from '@radix-ui/react-toggle-group'
 
+import { ChoiceOptionContent } from '@/components/atoms/choice-option'
+import { useFieldGroup } from '@/components/atoms/field-context'
 import { type VariantProps, tv } from '@/styles/tv'
 
-// Wraps @radix-ui/react-toggle-group; composed with ToggleGroupItem, as Select/SelectItem is.
+// Wraps @radix-ui/react-toggle-group.
 const toggleGroup = tv({
   slots: {
     root: 'inline-flex items-center',
+    // ⚠ Hover is scoped to `state=off`: a bare `enabled:hover:` outranks the chosen item's fill.
     // ⚠ The `pointer-coarse` pair is the 44px tap floor (#432), and it is a drawn size rather
     // than the `touch-target` utility on purpose: the items are flush, so an invisible area
     // wider than an item would sit over its neighbour and take the neighbour's taps instead.
-    item: 'relative inline-flex items-center justify-center border border-gray-6 bg-background px-2 text-sm font-medium text-foreground focus-ring transition-colors select-none hover:bg-gray-3 focus-visible:z-[1] disabled:opacity-disabled data-[state=on]:z-[1] data-[state=on]:border-primary-12 data-[state=on]:bg-primary-12 data-[state=on]:text-white dark:data-[state=on]:border-primary-9 dark:data-[state=on]:bg-primary-9 dark:data-[state=on]:text-primary-foreground',
+    item: 'relative inline-flex items-center justify-center gap-1.5 border border-gray-6 bg-background px-2 text-sm font-medium text-foreground focus-ring transition-colors select-none focus-visible:z-[1] disabled:opacity-disabled data-[state=off]:enabled:hover:bg-gray-3 data-[state=on]:z-[1] data-[state=on]:border-primary-12 data-[state=on]:bg-primary-12 data-[state=on]:text-white dark:data-[state=on]:border-primary-9 dark:data-[state=on]:bg-primary-9 dark:data-[state=on]:text-primary-foreground',
   },
   variants: {
     /** `sm` for the dense filter rows; `md` for a form, as tall as its fields (`field-height`). */
@@ -33,20 +43,18 @@ const toggleGroup = tv({
         item: '-me-px rounded-none first:rounded-s-lg last:me-0 last:rounded-e-lg pointer-coarse:min-w-[45px]',
       },
     },
-    // Active-filter tint. This colours the UNSELECTED items primary. The
-    // selected item keeps its solid `data-[state=on]` fill. This makes an
-    // in-use field stand out, changing colour only, with no wrapper and no
-    // size change, so the layout never shifts.
+    // An answered filter: tints the UNSELECTED items primary, and the chosen one keeps its solid
+    // fill. Colour only, so nothing moves. It comes from the filter's field, never a prop.
     highlight: {
       true: {
-        item: 'border-primary-6 bg-primary-2 text-primary-12 hover:bg-primary-3',
+        item: 'border-primary-6 bg-primary-2 text-primary-12 data-[state=off]:enabled:hover:bg-primary-3',
       },
     },
     // Validation error: this recolours to danger. The unselected items get
     // a danger border. The SELECTED item swaps its primary fill for the
     // danger solid. This changes colour only, with no layout shift. The
     // root also sets `aria-invalid`.
-    isInvalid: {
+    invalid: {
       true: {
         item: 'border-danger-7 data-[state=on]:border-danger-9 data-[state=on]:bg-danger-9 data-[state=on]:text-danger-foreground dark:data-[state=on]:border-danger-9 dark:data-[state=on]:bg-danger-9 dark:data-[state=on]:text-danger-foreground',
       },
@@ -54,176 +62,120 @@ const toggleGroup = tv({
   },
 })
 
-// This lets ToggleGroupItem pick up the parent's `joined`, `highlight`, and
-// `isInvalid` styling, without threading them through every item. It
-// mirrors the Drawer atom's slot context.
 type ToggleGroupSize = NonNullable<VariantProps<typeof toggleGroup>['size']>
 
-const ToggleGroupContext = createContext<{
-  joined: boolean
-  size: ToggleGroupSize
-  highlight: boolean
-  isInvalid: boolean
-  required: boolean
-}>({
-  joined: false,
-  size: 'sm',
-  highlight: false,
-  isInvalid: false,
-  required: false,
-})
-
-type ToggleGroupBaseProps = {
-  disabled?: boolean
-  'aria-label'?: string
-  /** The id of the group's visible name, such as a `FormField` legend. */
-  'aria-labelledby'?: string
-  'aria-required'?: boolean
-  /** Whether the items draw as one segmented control or as separate pills. */
-  joined?: boolean
-  /** The items' height. */
-  size?: ToggleGroupSize
-  /** Primary-tints the unselected items, to flag an active field. */
-  highlight?: boolean
-  /** Draws the danger border and sets `aria-invalid`. */
-  isInvalid?: boolean
-  'aria-describedby'?: string
-  className?: string
-  children: ReactNode
-}
-
-// This discriminates on `type`, so `value` and `onValueChange` are a
-// string for single-select, or a string array for multi-select, matching
-// Radix's own overloads.
+// This discriminates on `type`, so `value` and `onChange` are a string for single-select, or a
+// string array for multi-select, matching Radix's own overloads.
 type SelectionProps =
-  | {
+  | ({
       /** Whether one item or any number can be on. It sets the type of `value`. */
       type: 'single'
-      value?: string
-      /** The starting choice of an uncontrolled group. */
-      defaultValue?: string
-      onValueChange?: (value: string) => void
-      /** Keeps one item always on: pressing the chosen item again does not clear it. */
-      required?: boolean
-    }
-  | {
-      type: 'multiple'
-      value?: string[]
-      /** The starting choices of an uncontrolled group. */
-      defaultValue?: string[]
-      onValueChange?: (value: string[]) => void
-    }
+    } & ValueProps<string>)
+  | ({ type: 'multiple' } & ValueProps<string[]>)
 
-export type ToggleGroupProps = ToggleGroupBaseProps & SelectionProps
-
-/** Radix takes no `required`: it is ours, and the items enforce it. */
-const withoutRequired = (props: SelectionProps) => {
-  if (props.type !== 'single') return props
-
-  const single = { ...props }
-
-  delete single.required
-
-  return single
-}
+export type ToggleGroupProps = {
+  /** The items, in order. Each draws its icon, label, hint and count. */
+  options: ChoiceOption[]
+  /** The items' height. */
+  size?: ToggleGroupSize
+  /** Whether the items draw as one segmented control or as separate pills. */
+  joined?: boolean
+  /** Classes for every item, where the group's layout needs them narrower or aligned. */
+  itemClassName?: string
+} & SelectionProps &
+  FieldStateProps &
+  Omit<FieldAriaProps, 'name'> & {
+    className?: string
+  }
 
 /**
  * A row of toggle buttons for picking one item or several: the filters' format and day-of-week
- * rows, and the choice rows of a form. Compose it with `ToggleGroupItem`. `sm` fits dense filter
- * rows and `md` a form, as tall as its fields. For one choice among a few options that each need
- * a sentence, use `RadioGroup`; for a long list use `Select`.
+ * rows, and the choice rows of a form. `sm` fits dense filter rows and `md` a form, as tall as
+ * its fields. For one choice among a few options that each need a sentence, use `RadioGroup`;
+ * for a long list use `Select`.
  */
 export function ToggleGroup({
-  disabled,
-  'aria-label': ariaLabel,
-  'aria-labelledby': labelledBy,
-  'aria-describedby': describedBy,
-  'aria-required': ariaRequired,
+  options,
   joined = false,
   size = 'sm',
-  highlight,
-  isInvalid,
-  className,
-  children,
-  ...props
-}: ToggleGroupProps) {
-  // The tint and error border live on the items (see the `highlight` and
-  // `isInvalid` variants). So the root itself stays unstyled by them. This
-  // passes both down through context, for the items to read.
-  const { root } = toggleGroup({ joined, size })
-  const required = props.type === 'single' && Boolean(props.required)
-
-  return (
-    <ToggleGroupContext.Provider
-      value={{
-        joined,
-        size,
-        highlight: highlight ?? false,
-        isInvalid: isInvalid ?? false,
-        required,
-      }}
-    >
-      {/* `props` is the discriminated (type, value, onValueChange) union.
-          It is assignable to Radix's own overload union. So this needs one
-          Root, with no per-type arms. */}
-      <RadixToggleGroup.Root
-        aria-describedby={describedBy}
-        aria-invalid={isInvalid || undefined}
-        aria-label={ariaLabel}
-        aria-labelledby={labelledBy}
-        // `aria-required` is valid on the single choice's `radiogroup`, not on a plain `group`.
-        aria-required={props.type === 'single' && (ariaRequired || required) ? true : undefined}
-        className={root({ className })}
-        disabled={disabled}
-        {...withoutRequired(props)}
-      >
-        {children}
-      </RadixToggleGroup.Root>
-    </ToggleGroupContext.Provider>
-  )
-}
-
-export type ToggleGroupItemProps = {
-  value: string
-  disabled?: boolean
-  'aria-label'?: string
-  /** A tooltip for an item whose visible text is an abbreviation. ⚠ It is NOT a substitute for
-   *  an accessible name: the name must contain what a viewer can see (WCAG 2.5.3), so an item
-   *  reading `Mon` is named `Mon` and says `Monday` here instead. */
-  title?: string
-  className?: string
-  children: ReactNode
-}
-
-export function ToggleGroupItem({
-  value,
+  itemClassName,
   disabled,
+  invalid: ownInvalid,
+  id,
   'aria-label': ariaLabel,
-  title,
+  'aria-labelledby': ownLabelledBy,
+  'aria-describedby': ownDescribedBy,
+  'aria-required': ownRequired,
   className,
-  children,
-}: ToggleGroupItemProps) {
-  const { joined, size, highlight, isInvalid, required } = useContext(ToggleGroupContext)
-  const { item } = toggleGroup({ joined, size, highlight, isInvalid })
-
-  return (
+  ...selection
+}: ToggleGroupProps) {
+  const {
+    invalid,
+    highlight,
+    'aria-labelledby': labelledBy,
+    'aria-describedby': describedBy,
+    'aria-required': ariaRequired,
+  } = useFieldGroup({
+    invalid: ownInvalid,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ownLabelledBy,
+    'aria-describedby': ownDescribedBy,
+    'aria-required': ownRequired,
+  })
+  // The error border lives on the items (see the `invalid` variant), so the root itself stays
+  // unstyled by it.
+  const { root, item } = toggleGroup({ joined, size, highlight, invalid })
+  // Blur belongs to the group: it fires when focus leaves every item, not between two of them.
+  const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) selection.onBlur?.()
+  }
+  const items = options.map((option) => (
     <RadixToggleGroup.Item
-      aria-label={ariaLabel}
-      className={item({ className })}
-      disabled={disabled}
-      title={title}
-      value={value}
-      // A required choice keeps its answer, as a radio group does: Radix skips its own toggle when
-      // the click is prevented, so pressing the chosen item again leaves it chosen.
-      onClick={
-        required
-          ? (event) => {
-              if (event.currentTarget.dataset.state === 'on') event.preventDefault()
-            }
-          : undefined
-      }
+      key={option.value}
+      className={item({ className: itemClassName })}
+      disabled={option.disabled}
+      title={option.title}
+      value={option.value}
     >
-      {children}
+      <ChoiceOptionContent
+        mutedClassName="text-gray-11 in-data-[state=on]:text-inherit"
+        option={option}
+      />
     </RadixToggleGroup.Item>
+  ))
+  const rootProps = {
+    'aria-describedby': describedBy,
+    'aria-invalid': invalid || undefined,
+    'aria-label': ariaLabel,
+    'aria-labelledby': labelledBy,
+    className: root({ className }),
+    disabled,
+    id,
+    onBlur,
+  }
+
+  // Radix types the two kinds apart, so each gets its own root; `aria-required` is valid on the
+  // single choice's `radiogroup`, not on a plain `group`.
+  return selection.type === 'single' ? (
+    <RadixToggleGroup.Root
+      {...rootProps}
+      aria-required={ariaRequired || undefined}
+      defaultValue={selection.defaultValue}
+      type="single"
+      value={selection.value}
+      onValueChange={selection.onChange}
+    >
+      {items}
+    </RadixToggleGroup.Root>
+  ) : (
+    <RadixToggleGroup.Root
+      {...rootProps}
+      defaultValue={selection.defaultValue}
+      type="multiple"
+      value={selection.value}
+      onValueChange={selection.onChange}
+    >
+      {items}
+    </RadixToggleGroup.Root>
   )
 }

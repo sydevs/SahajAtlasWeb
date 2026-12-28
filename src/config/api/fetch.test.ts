@@ -613,7 +613,7 @@ describe('getRegion (region-tree derivation)', () => {
     ])
 
     expect((await api.getRegion('brussels')).searchArea).toEqual({ name: 'Brussels', bounds: box })
-    expect((await api.getRegion('belgium')).searchArea).toBeNull()
+    expect((await api.getRegion('belgium')).searchArea).toBeUndefined()
   })
 
   // Live preview writes `regionQuery(slug, locale)` and the boot warm-up writes

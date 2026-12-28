@@ -19,8 +19,10 @@ vi.mock('@/components/atoms/Drawer', () => ({
   STICKY_FOOTER_CLEARANCE: '',
 }))
 vi.mock('@/components/molecules', () => ({
-  EventSummary: () => <i>summary-card</i>,
-  FallbackPanel: () => <i>blocked-panel</i>,
+  EventCard: () => <i>summary-card</i>,
+}))
+vi.mock('@/components/organisms', () => ({
+  FallbackAlert: () => <i>blocked-panel</i>,
 }))
 vi.mock('@/components/organisms/RegistrationForm', () => ({
   RegistrationForm: () => <i>registration-form</i>,

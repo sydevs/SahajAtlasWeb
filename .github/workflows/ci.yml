@@ -170,10 +170,17 @@ jobs:
         if: ${{ steps.scope.outputs.full == 'true' }}
         run: pnpm test:a11y
       # Every component and every setting of ours reaches the library, and the agents reading it,
-      # with a description. It reads the record `pnpm storybook:build` wrote, so it follows it.
+      # with a description; its looks, first story and an input's three stories follow the rules
+      # (`docs/component-rules.md`). It reads the record `pnpm storybook:build` wrote, so it
+      # follows it.
       - name: Component descriptions
         if: ${{ steps.scope.outputs.full == 'true' }}
         run: pnpm check:docs
+      # Every component, prop and choice the library offers has a caller in the app. It reads the
+      # TypeScript program, so it needs no build.
+      - name: Component usage
+        if: ${{ steps.scope.outputs.full == 'true' }}
+        run: pnpm check:usage
 
       # Validates BOTH Worker configs against the pinned Wrangler's own schema — the app's
       # `wrangler.jsonc` and the playground's `wrangler.design.jsonc` (#297). Nothing else

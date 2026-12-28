@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
 import clsx from 'clsx'
 
-import { type SkeletonBodyKind, type SkeletonRoute, skeletonShape } from './shape'
+import { type SkeletonBodyKind, type SkeletonView, SKELETON_SHAPES } from './shape'
 
 // ⚠ By leaf path, and no other component of the interface: the boot panel draws this before the
 // interface's code has arrived, so this module sits in the eager graph.
@@ -145,26 +145,27 @@ function SkeletonHeader({
 /** The calendar's own header (CalendarView's): Back and Filters, the place's name, then the view
  *  switch beside the date between its arrows, laid out by `calendarControls`. */
 export function SkeletonCalendarControls({
-  backRow = true,
-  title = true,
+  backless,
+  untitled,
   view = 'month',
 }: {
-  backRow?: boolean
-  /** The place's title line. Inline, the page heading names the place instead. */
-  title?: boolean
+  /** Leaves out the Back and Filters row, which has nothing in it inline beside a map. */
+  backless?: boolean
+  /** Leaves out the place's title line, which the page heading names inline. */
+  untitled?: boolean
   view?: CalendarViewName
 }) {
   return (
     <>
       {/* Back and Filters' row. Inline beside a map, Back sits above the page heading and the
           filter buttons above the map, so the row has nothing left in it. */}
-      {backRow && (
+      {!backless && (
         <SkeletonGroup className="flex h-8 w-full items-center justify-between">
           <SkeletonLine className="text-sm" width="w-36" />
           <SkeletonBlock className="h-5 w-5 rounded-full" />
         </SkeletonGroup>
       )}
-      {title && (
+      {!untitled && (
         <SkeletonGroup className="w-full">
           <SkeletonLine className="text-xl" width="w-1/2" />
         </SkeletonGroup>
@@ -360,10 +361,10 @@ function MonthGrid() {
  * What fills a loading panel, marked loading so the phone sheet holds still until the content
  * arrives (`useFitSnap`), and announced once, in words.
  *
- * `cta` draws Register in the class page's flow; leave it off where Register pins to the phone
+ * The class page draws Register in its flow, unless `pinned`: where Register pins to the phone
  * sheet's foot once the class arrives.
  */
-export function SkeletonBody({ body, cta = true }: { body: SkeletonBodyKind; cta?: boolean }) {
+export function SkeletonBody({ body, pinned }: { body: SkeletonBodyKind; pinned?: boolean }) {
   const { t } = useTranslation()
 
   return (
@@ -379,7 +380,7 @@ export function SkeletonBody({ body, cta = true }: { body: SkeletonBodyKind; cta
         {body === 'places' && <PlaceRows />}
         {body === 'classes' && <ClassCards />}
         {body === 'week' && <WeekDays />}
-        {body === 'class' && <ClassPage cta={cta} />}
+        {body === 'class' && <ClassPage cta={!pinned} />}
         {body === 'form' && <RegistrationPage />}
         {body === 'filters' && <FilterPage />}
         {body === 'month' && <MonthGrid />}
@@ -388,9 +389,9 @@ export function SkeletonBody({ body, cta = true }: { body: SkeletonBodyKind; cta
   )
 }
 
-export interface SkeletonProps extends SkeletonRoute {
-  /** Whether the class page's placeholder draws Register in its flow. */
-  cta?: boolean
+export interface SkeletonProps {
+  /** The view the panel stands in for. */
+  view?: SkeletonView
   /** Which drawer the placeholder stands in for. */
   direction?: 'left' | 'bottom'
 }
@@ -399,11 +400,11 @@ export interface SkeletonProps extends SkeletonRoute {
  * A whole loading panel's content, in the drawer's own bands — header, the search band, body — for
  * a panel that has nothing real on screen yet (the boot panel). A view loading inside the drawer
  * keeps its real header and draws only `SkeletonBody`. `direction` is the side panel or the phone
- * sheet, whose header sits closer to its handle; turn `cta` off where Register pins to that
- * sheet's foot.
+ * sheet, whose header sits closer to its handle and which pins Register to its foot once the class
+ * arrives, so its class page leaves Register out.
  */
-export function Skeleton({ entry, level, cta = true, direction = 'left' }: SkeletonProps) {
-  const { header, body } = skeletonShape({ entry, level })
+export function Skeleton({ view = 'home', direction = 'left' }: SkeletonProps) {
+  const { header, body } = SKELETON_SHAPES[view]
   const panel = drawer({ direction, mode: 'anchored' })
 
   return (
@@ -428,7 +429,7 @@ export function Skeleton({ entry, level, cta = true, direction = 'left' }: Skele
           data-band="header"
         >
           {header === 'calendar' ? (
-            <SkeletonCalendarControls view={body === 'week' ? 'week' : 'month'} />
+            <SkeletonCalendarControls view={view === 'week' ? 'week' : 'month'} />
           ) : (
             <SkeletonHeader
               header={
@@ -461,7 +462,7 @@ export function Skeleton({ entry, level, cta = true, direction = 'left' }: Skele
         </div>
       )}
       <div className={panel.body({ className: LOADING_BODY_CLIP })} data-band="body">
-        <SkeletonBody body={body} cta={cta} />
+        <SkeletonBody body={body} pinned={direction !== 'left'} />
       </div>
     </>
   )

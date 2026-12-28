@@ -271,7 +271,7 @@ mechanism.
 Three properties of the `isSafeHref` guard are load-bearing (the first two were
 each lost once, and restored):
 
-- Decide on the href **alone**, before reading `isExternal` or `target="_blank"`.
+- Decide on the href **alone**, before reading `external` or `target="_blank"`.
   Those flags say how a link should render, not whether it is safe — sharing one
   expression with the scheme test once let them short-circuit it.
 - Call `safePath`, never `href.startsWith('/')`. react-router's
@@ -483,7 +483,7 @@ those pages carry:
 
 - Let network and parse failures bubble to the `react-error-boundary`
   `<ErrorBoundary>` in `App.tsx` (`ErrorFallback`). Suspense queries show
-  `LoadingFallback`. Never swallow an error in a fetcher.
+  a `Skeleton`, or a centred `Spinner` while the interface's own code arrives. Never swallow an error in a fetcher.
 - Expect `sdk.request` to throw a `PayloadSDKError` on a non-2xx, and
   `validateSDKResponse` to throw on an undefined/null SDK result
   (payloadcms/payload#14495) — both a failed request and a silent-undefined must

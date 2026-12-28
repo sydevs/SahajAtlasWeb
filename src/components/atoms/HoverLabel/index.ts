@@ -1,1 +1,0 @@
-export { HoverLabel } from './HoverLabel'

@@ -1,21 +1,13 @@
 import { useMemo } from 'react'
 
-import {
-  MARKER_HIGHLIGHT,
-  type MarkerSpec,
-  markerColors,
-  markerDataUri,
-  markerImage,
-} from './markers'
+import { type MarkerSpec, markerColors, markerDataUri, markerImage } from './markers'
 
 import { useBrandPalette } from '@/config/theme/brand-palette'
 import { readableOn } from '@/config/theme/palette'
 import { useTheme } from '@/hooks/use-theme'
 
 export type MapMarkerProps = MarkerSpec & {
-  /** Draws it as the map does the marker whose list row is hovered. */
-  hovered?: boolean
-  /** The classes a cluster's bubble counts. */
+  /** The classes a cluster's bubble counts. A pin carries none and ignores this. */
   count?: number
 }
 
@@ -28,43 +20,31 @@ export type MapMarkerProps = MarkerSpec & {
  * legend or a design page. A `pin` has its tip on the point it marks, a `bubble` is centred on it;
  * `contrast` marks a selected or hovered marker, `primary` is the tenant's own colour.
  */
-export function MapMarker({
-  shape,
-  icon,
-  color = 'primary',
-  size,
-  hovered = false,
-  count,
-}: MapMarkerProps) {
+export function MapMarker({ shape, icon, color = 'primary', scale, count }: MapMarkerProps) {
   const { theme } = useTheme()
   const palette = useBrandPalette()
   const colors = useMemo(() => markerColors(palette), [palette])
   // At one device pixel per CSS pixel: the browser scales an SVG, unlike Mapbox's icon atlas.
   const image = useMemo(
-    () => markerImage({ shape, icon, color, size }, colors, theme, 1),
-    [shape, icon, color, size, colors, theme],
+    () => markerImage({ shape, icon, color, scale }, colors, theme, 1),
+    [shape, icon, color, scale, colors, theme],
   )
-  const { scale, opacity } = hovered ? MARKER_HIGHLIGHT[shape].hovered : { scale: 1, opacity: 1 }
 
   // ⚠ `flex`, not `inline-flex`: an inline box adds the line's descent under the art, which lifts a
   // pin's tip off the point it marks.
   return (
-    <span
-      aria-hidden
-      className="relative flex w-fit items-center justify-center"
-      style={{ opacity }}
-    >
+    <span aria-hidden className="relative flex w-fit items-center justify-center">
       <img
         alt=""
         className="block max-w-none"
-        height={image.height * scale}
+        height={image.height}
         src={markerDataUri(image)}
-        width={image.width * scale}
+        width={image.width}
       />
-      {count !== undefined && (
+      {shape === 'bubble' && count !== undefined && (
         <span
           className="absolute text-xs font-bold"
-          style={{ color: readableOn(colors[color][shape].fill) }}
+          style={{ color: readableOn(colors[color].bubble.fill) }}
         >
           {count}
         </span>

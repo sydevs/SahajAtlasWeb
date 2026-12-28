@@ -10,7 +10,11 @@ describe('MeditateFigure', () => {
     expect(html).toContain('stroke="currentColor"')
     expect(html).not.toMatch(/(fill|stroke)="#[0-9a-fA-F]{3,8}"/)
     expect(html).toContain('aria-hidden="true"')
-    expect(renderToStaticMarkup(<MeditateFigure size={18} />)).toContain('height="18"')
+  })
+
+  it('draws at 1em, so its size is the font size, and a class can set another', () => {
+    expect(html).toContain('width="1em"')
+    expect(html).toContain('height="1em"')
   })
 
   it('takes the surrounding text colour, or a class on it, as a lucide glyph does', () => {

@@ -92,7 +92,7 @@ describe('isSafeHref — allows', () => {
     'https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fcloud.example%2Ff.ics',
     // `buildFeedSubscribeUrl` (`lib/ics.ts`) — the Apple row, and the string inside `cid`.
     'webcal://cloud.example/api/events/calendar/eyJhb.eyJldg.s1gn.ics',
-    // ReportIssueForm's contact Button.
+    // ReportIssueForm's contact Link.
     'mailto:atlas@sydevelopers.com',
     // EventActions' Contact menu, and the Fallbacks contact Link.
     'tel:+4402012345678',
@@ -146,7 +146,7 @@ describe('hasAllowedScheme', () => {
 // under src/components, and a grep nobody re-runs is how the first three recurrences happened, so
 // it is executable here instead. Precedent: `config/i18n-options.test.ts` pins locales the same way.
 describe('the JSX anchor inventory', () => {
-  const GATED_ANCHORS = ['components/atoms/Button/Button.tsx', 'components/atoms/Link/Link.tsx']
+  const GATED_ANCHORS = ['components/atoms/Link/Link.tsx']
 
   // Only `.tsx` — JSX is the sink this predicate guards. `lexicalToHtml` (`lexical.ts`) also
   // emits `<a href>`, but as an HTML *string* sanitized by DOMPurify downstream: a different
@@ -187,7 +187,7 @@ describe('the JSX anchor inventory', () => {
     expect(sources.length).toBeGreaterThan(50)
   })
 
-  it('is exactly the two components that call isSafeHref', () => {
+  it('is exactly the one component that calls isSafeHref', () => {
     const withAnchor = sources.filter(rendersJsxAnchor)
 
     // A third file here renders an anchor. Route its href through `isSafeHref`

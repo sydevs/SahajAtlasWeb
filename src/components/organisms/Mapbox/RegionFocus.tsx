@@ -19,7 +19,7 @@ const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] }
  * A state's geometry is read from `regionShapeQuery` rather than carried on the focus, which every
  * camera snapshot copies.
  *
- * ⚠ **Always mounted, before the ring and the markers in `Map.tsx`**, every layer hidden when
+ * ⚠ **Always mounted, before the ring and the markers in `Mapbox.tsx`**, every layer hidden when
  * nothing is focused: a layer added later draws over every pin, and a `beforeId` naming the pins'
  * layer fails while that layer has not been added yet. A hidden layer loads no tiles.
  */

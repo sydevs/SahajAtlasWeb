@@ -1,5 +1,3 @@
-import type { EventDisplayStrings } from '@/hooks/use-event-display'
-
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, Copy, Globe, MessageCircle, Navigation, Phone, Share } from 'lucide-react'
@@ -7,9 +5,11 @@ import { Check, Copy, Globe, MessageCircle, Navigation, Phone, Share } from 'luc
 import { Button } from '@/components/atoms/Button'
 import { Link } from '@/components/atoms/Link'
 import { Menu } from '@/components/atoms/Menu'
+import { type IconType } from '@/components/atoms/props'
 // The leaf path, not the barrel: ShareButton owns react-share, which the interface's own download
 // must not carry (#96). EventDetails, which renders this row, is itself a lazy chunk.
 import { ShareButton } from '@/components/molecules/ShareContent'
+import { useEventDisplay } from '@/hooks/use-event-display'
 import { useShareUrl } from '@/hooks/use-share-url'
 import { useViewerCountry } from '@/hooks/use-viewer-country'
 import { useCopy } from '@/hooks/use-copy'
@@ -24,8 +24,6 @@ import { Event } from '@/types'
 // `pointer-coarse:h-11` with a plain `h-14`, which pinned stacked buttons to 44px on a phone.
 const ACTION =
   'min-h-11 min-w-0 flex-auto gap-1.5 px-1 group-data-stacked/actions:min-h-14 group-data-stacked/actions:flex-col group-data-stacked/actions:gap-0.5 group-data-stacked/actions:text-xs [&_svg]:shrink-0 [&_svg]:text-primary-11'
-
-const ICON_SIZE = 18
 
 const LABEL = {
   directions: 'event.actions.directions',
@@ -90,26 +88,22 @@ function useStackWhenCut(labels: string) {
   return { ref, stacked }
 }
 
-type ActionContentProps = { icon: ReactNode; label: string }
-
-// `truncate` sits on the inner span: on the Button itself it would clip the touch-target area.
-function ActionContent({ icon, label }: ActionContentProps) {
-  return (
-    <>
-      {icon}
-      <span className="max-w-full truncate">{label}</span>
-    </>
-  )
-}
-
 // A menu opened from the row: the trigger is the row's button, the surface comes from the `Menu`
 // atom.
-function ActionMenu({ trigger, children }: { trigger: ReactNode; children: ReactNode }) {
+function ActionMenu({
+  icon,
+  label,
+  children,
+}: {
+  icon: IconType
+  label: string
+  children: ReactNode
+}) {
   return (
     <Menu>
       <Menu.Trigger asChild>
-        <Button className={ACTION} variant="flat">
-          {trigger}
+        <Button className={ACTION} icon={icon} variant="flat">
+          {label}
         </Button>
       </Menu.Trigger>
       <Menu.Content align="start">{children}</Menu.Content>
@@ -120,12 +114,10 @@ function ActionMenu({ trigger, children }: { trigger: ReactNode; children: React
 /** Directions, as a menu of map services ordered for the viewer's region and device. */
 function DirectionsMenu({ links, label }: { links: DirectionsLink[]; label: string }) {
   return (
-    <ActionMenu trigger={<ActionContent icon={<Navigation size={ICON_SIZE} />} label={label} />}>
+    <ActionMenu icon={Navigation} label={label}>
       {links.map(({ provider, name, href }) => (
-        <Menu.Item key={provider} asChild>
-          <Link href={href} target="_blank">
-            {name}
-          </Link>
+        <Menu.Item key={provider} external href={href}>
+          {name}
         </Menu.Item>
       ))}
     </ActionMenu>
@@ -138,45 +130,31 @@ function DirectionsMenu({ links, label }: { links: DirectionsLink[]; label: stri
  * clipboard, selects the number for copying by hand. `tel:` reaches a dialer on a phone and
  * FaceTime or Phone Link on a desktop.
  */
-function ContactMenu({
-  name,
-  phone,
-  label,
-}: {
-  name?: string | null
-  phone: string
-  label: string
-}) {
+function ContactMenu({ name, phone, label }: { name?: string; phone: string; label: string }) {
   const { t } = useTranslation()
   const { copied, copy } = useCopy(1500)
   const numberRef = useRef<HTMLSpanElement>(null)
   const whatsapp = whatsappHref(phone)
 
   return (
-    <ActionMenu trigger={<ActionContent icon={<Phone size={ICON_SIZE} />} label={label} />}>
+    <ActionMenu icon={Phone} label={label}>
       {name && <Menu.Label>{name}</Menu.Label>}
-      <Menu.Item asChild>
-        <Link href={telHref(phone)}>
-          <Phone aria-hidden size={16} />
-          <span ref={numberRef}>{phone}</span>
-        </Link>
+      <Menu.Item href={telHref(phone)} icon={Phone}>
+        <span ref={numberRef}>{phone}</span>
       </Menu.Item>
       {whatsapp && (
-        <Menu.Item asChild>
-          <Link href={whatsapp} target="_blank">
-            <MessageCircle aria-hidden size={16} />
-            WhatsApp
-          </Link>
+        <Menu.Item external href={whatsapp} icon={MessageCircle}>
+          WhatsApp
         </Menu.Item>
       )}
       <Menu.Item
+        icon={copied ? Check : Copy}
         onSelect={(event) => {
           // Stay open, so the row can say it worked.
           event.preventDefault()
           void copy(phone, numberRef.current)
         }}
       >
-        {copied ? <Check aria-hidden size={16} /> : <Copy aria-hidden size={16} />}
         {copied ? t('common.chrome.copied') : t('event.actions.copy_number')}
       </Menu.Item>
       <span aria-live="polite" className="sr-only">
@@ -189,10 +167,8 @@ function ContactMenu({
 export type EventActionsProps = {
   /** The event the row acts on, whose address, website, contact and link decide the buttons. */
   event: Event
-  /** The view's one `useEventDisplay(event)`, shared with the rest of the page (#505). */
-  strings: EventDisplayStrings
-  /** Whether to draw Share, which a page with its own share row (`ShareRow`) leaves out. */
-  share?: boolean
+  /** Leaves out Share, for a page with its own share row (`ShareRow`). */
+  unshared?: boolean
 }
 
 /**
@@ -202,11 +178,11 @@ export type EventActionsProps = {
  * when the class has no link to share (#115). Contact and Website show only when the CMS carries
  * them, and Directions only for a physical venue.
  */
-export function EventActions({ event, strings, share = true }: EventActionsProps) {
+export function EventActions({ event, unshared }: EventActionsProps) {
   const { t } = useTranslation()
   const shareUrl = useShareUrl(event.webUrl, event.path)
   const country = useViewerCountry()
-  const { display } = strings
+  const { display } = useEventDisplay(event)
   const directions = directionsLinks(
     mapProvidersForCountry(country, isIOS()),
     event.address,
@@ -223,9 +199,17 @@ export function EventActions({ event, strings, share = true }: EventActionsProps
         if (!event.website) return []
 
         return (
-          <Button key={kind} className={ACTION} href={event.website} target="_blank" variant="flat">
-            <ActionContent icon={<Globe size={ICON_SIZE} />} label={t(LABEL.website)} />
-          </Button>
+          <Link
+            key={kind}
+            external
+            unmarked
+            className={ACTION}
+            href={event.website}
+            icon={Globe}
+            variant="flat"
+          >
+            {t(LABEL.website)}
+          </Link>
         )
       case 'contact':
         if (!event.contactPhone) return []
@@ -234,23 +218,24 @@ export function EventActions({ event, strings, share = true }: EventActionsProps
           <ContactMenu
             key={kind}
             label={t(LABEL.contact)}
-            name={event.contactName}
+            name={event.contactName ?? undefined}
             phone={event.contactPhone}
           />
         )
       case 'share':
-        if (!share || !shareUrl) return []
+        if (unshared || !shareUrl) return []
 
         return (
           <ShareButton
             key={kind}
             className={ACTION}
             country={country}
+            icon={Share}
             label={event.title}
             url={shareUrl}
             variant="flat"
           >
-            <ActionContent icon={<Share size={ICON_SIZE} />} label={t(LABEL.share)} />
+            {t(LABEL.share)}
           </ShareButton>
         )
     }

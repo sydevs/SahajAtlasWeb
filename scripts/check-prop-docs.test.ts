@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import { SECTIONS, storyEntries } from '../.storybook/main'
 
-import { findGaps, isOurs, needsDescription } from './check-prop-docs.mjs'
+import {
+  findGaps,
+  findLookGaps,
+  findStoryGaps,
+  isOurs,
+  needsDescription,
+} from './check-prop-docs.mjs'
 
 const OURS = [{ fileName: 'src/components/atoms/Button/Button.tsx' }]
 const RADIX = [{ fileName: 'node_modules/.pnpm/@radix-ui+react-dialog/dist/index.d.mts' }]
@@ -55,11 +61,73 @@ describe('the prop description check', () => {
   })
 })
 
+describe('the shared looks', () => {
+  const choices = (...values: string[]) => ({
+    type: { value: values.map((value) => ({ value: `"${value}"` })) },
+  })
+
+  it("refuses a colour or size of a component's own", () => {
+    expect(
+      findLookGaps({
+        'atoms-button': {
+          name: 'Button',
+          reactComponentMeta: {
+            props: { color: choices('primary', 'brand'), size: choices('md', 'xl') },
+          },
+        },
+        'atoms-alert': {
+          name: 'Alert',
+          reactComponentMeta: { props: { color: choices('neutral', 'danger') } },
+        },
+        // A `size` that is a number, or a `variant`, is no shared look.
+        'atoms-icon': { name: 'Glyph', reactComponentMeta: { props: { size: {} } } },
+      }),
+    ).toEqual([
+      'Button: `color="brand"` is not a shared color',
+      'Button: `size="xl"` is not a shared size',
+    ])
+  })
+})
+
+describe('the stories every component carries', () => {
+  const story = (title: string, exportName: string) => ({ type: 'story', title, exportName })
+
+  it('wants `Default` first on a component and leaves a screen its named case', () => {
+    expect(
+      findStoryGaps([
+        { type: 'docs', title: 'Atoms/Chip' },
+        story('Atoms/Chip', 'Matrix'),
+        story('Atoms/Chip', 'Default'),
+        story('Atoms/Link', 'Default'),
+        story('Atoms/Link', 'External'),
+        story('Atoms/Icons', 'Lucide'),
+        story('Views/EventView', 'InPerson'),
+      ]),
+    ).toEqual(['Atoms/Chip: the first story is `Matrix`, not `Default`'])
+  })
+
+  it('wants the three shared stories on every input', () => {
+    expect(
+      findStoryGaps([
+        story('Atoms/Inputs/Select', 'Default'),
+        story('Atoms/Inputs/Select', 'Disabled'),
+        story('Atoms/Inputs/Input', 'Default'),
+        story('Atoms/Inputs/Input', 'Invalid'),
+        story('Atoms/Inputs/Input', 'Disabled'),
+      ]),
+    ).toEqual(['Atoms/Inputs/Select: an input has no `Invalid` story'])
+  })
+})
+
 describe('the library sidebar', () => {
-  const titles = (withProposals: boolean) =>
-    storyEntries(withProposals).map((entry) =>
-      'titlePrefix' in entry ? entry.titlePrefix : 'Foundations',
-    )
+  // A section's own groups (`Atoms/Inputs`) sit under it, so each section is counted once.
+  const titles = (withProposals: boolean) => [
+    ...new Set(
+      storyEntries(withProposals).map(
+        (entry) => (('titlePrefix' in entry && entry.titlePrefix) || 'Foundations').split('/')[0],
+      ),
+    ),
+  ]
 
   it('holds the five sections, in order, and no mock-up', () => {
     expect(titles(false)).toEqual([...SECTIONS])

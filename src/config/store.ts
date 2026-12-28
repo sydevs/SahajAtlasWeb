@@ -161,7 +161,7 @@ export const currentCamera = (): CameraSnapshot => {
  * Whether the camera has been commanded yet this session. `<ReactMapGL>` is uncontrolled and takes
  * no `initialViewState`, so it boots at `[0, 0]` zoom 0: the first command JUMPS rather than flies
  * (`use-mapbox.ts`), since a `flyTo` from zoom 0 arcs across the planet, and the map stays hidden
- * until then (`Map.tsx`) so the world frame is never painted. Every later transition still flies.
+ * until then (`Mapbox.tsx`) so the world frame is never painted. Every later transition still flies.
  */
 type CameraSettled = {
   settled: boolean

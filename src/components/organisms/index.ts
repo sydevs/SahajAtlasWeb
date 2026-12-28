@@ -10,7 +10,14 @@ export { MapSearch } from './Mapbox'
 // is consumed solely by `DynamicEventsList` and its own story, so per
 // DESIGN_SYSTEM.md's single-use rule it stays module-private.
 export { DynamicEventsList } from './EventsList'
-export { FilterNotice } from './FilterNotice'
+
+// Fallbacks — every state that leaves a viewer with no content, from one policy table
+// (issue #89). `FallbackAlert` is the shared body: a dead link, a broken query and an empty
+// list are one component reading one table, not three that agree by hand. The table and its
+// narrowing function stay module-private — the folder barrel says why. The eager shell takes
+// `ErrorFallback` by file path, so it is not here.
+export { FallbackAlert, ResetErrorBoundary } from './Fallbacks'
+export type { FallbackKind } from './Fallbacks'
 
 // SearchFilters — the controlled filter form in the phone's filter drawer: Where, Online or in person,
 // Day, Time of day, Language, then Frequency and Dates under More filters.
@@ -29,3 +36,4 @@ export { ReportIssueModal } from './ReportIssueForm'
 // EventDetails (`src/views/EventView/EventView.tsx`) to keep it out of the main chunk, and that
 // family is reached only through that dynamic import — re-exporting here would add it back into
 // every barrel consumer's static graph. Import them by direct path.
+export { EventMetadata } from './EventMetadata'

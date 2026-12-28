@@ -5,6 +5,7 @@ import { expect, userEvent, within } from 'storybook/test'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Popover } from '@/components/atoms/Popover'
+import { OVERLAY_STORY } from '@/storybook'
 
 // A plain styled trigger. The Popover wrapper makes it the focusable `role="button"`, so the
 // trigger itself must not be an interactive element: a real <button> inside would give two
@@ -31,7 +32,6 @@ const meta = {
       </div>
     ),
   },
-  argTypes: { trigger: { control: false }, children: { control: false } },
 } satisfies Meta<typeof Popover>
 
 export default meta
@@ -41,7 +41,9 @@ type Story = StoryObj<typeof meta>
 /** The filter bar's country filter: a trigger that opens a dialog panel of check boxes. */
 export const Default: Story = {}
 
+/** The panel open, as a visitor's press leaves it. */
 export const Open: Story = {
+  parameters: { ...OVERLAY_STORY },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body)
 

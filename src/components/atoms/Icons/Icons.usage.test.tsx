@@ -9,9 +9,10 @@ import { readSource, sourceFiles } from '@/test-support/source-tree'
  * `Calendar` would re-grow exactly the rows this spec exists to keep out.
  */
 
-const STORY = 'components/atoms/Icons/Icons.stories.tsx'
+const STORY = 'storybook/icons.ts'
 
-const APP_FILES = sourceFiles({ includeDeclarations: false })
+// The gallery's own table imports every glyph it lists, so it cannot count as a use.
+const APP_FILES = sourceFiles({ includeDeclarations: false }).filter((path) => path !== STORY)
 
 /** The icon names a file imports from lucide-react, ignoring the `LucideIcon` type. */
 function lucideImports(source: string): string[] {

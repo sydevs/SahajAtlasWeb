@@ -2,10 +2,11 @@ import type { ReactNode } from 'react'
 import type { RegionNode } from '@/types'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/atoms/Button'
+import { ChevronBack } from '@/components/atoms/Icons'
 import { DrawerHeader } from '@/components/atoms/Drawer'
 import { SkeletonGroup, SkeletonLine } from '@/components/organisms/Skeleton/Skeleton'
 import { regionsQuery } from '@/config/api'
@@ -50,25 +51,25 @@ export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
 
   if (iconOnly && !above) {
     return (
-      <Button {...HEADER_CONTROL} aria-label={label} className="-ms-2.5" onClick={dismiss}>
-        <ChevronLeft className="rtl:-scale-x-100" size={20} />
+      <Button {...HEADER_CONTROL} iconOnly className="-ms-2.5" icon={ChevronBack} onClick={dismiss}>
+        {label}
       </Button>
     )
   }
 
   const button = (
     // The atom's own `sm` padding, pulled out by it so the chevron lines up with the title. The
-    // glyph sits 7.5px inside its 20px box, so the icon is pulled in by about that much, which
-    // leaves the same 12px of hover either side of what is drawn.
+    // glyph sits about 7px inside its 20px box, so the start padding is cut to 4px, which leaves
+    // the same 12px of hover either side of what is drawn.
     <Button
-      className="-ms-3 min-w-0 justify-start gap-0.5"
+      className="-ms-3 min-w-0 justify-start gap-0.5 ps-1 icon:text-[20px]"
       color="primary"
+      icon={ChevronBack}
       size="sm"
       variant="ghost"
       onClick={dismiss}
     >
-      <ChevronLeft className="-ms-2 shrink-0 rtl:-scale-x-100" size={20} />
-      <span className="min-w-0 truncate">{label}</span>
+      {label}
     </Button>
   )
 
@@ -94,13 +95,8 @@ function CloseButton() {
   const { dismiss } = useDrawerControl()
 
   return (
-    <Button
-      {...HEADER_CONTROL}
-      aria-label={t('common.chrome.close')}
-      className={HEADER_EDGE}
-      onClick={dismiss}
-    >
-      <X size={20} />
+    <Button {...HEADER_CONTROL} iconOnly className={HEADER_EDGE} icon={X} onClick={dismiss}>
+      {t('common.chrome.close')}
     </Button>
   )
 }
@@ -150,7 +146,7 @@ export type NavHeaderProps = {
   /** A panel over a page (the filters): a title and an X that closes back onto the page. */
   close?: boolean
   /** The title names a place, which the inline embed's page heading already names (`DrawerTitle`). */
-  isPlace?: boolean
+  place?: boolean
   /** The title is on its way: its line is drawn as a placeholder, outside any heading. */
   pendingTitle?: boolean
 }
@@ -165,7 +161,7 @@ export function NavHeader({
   subtitle,
   actions,
   close = false,
-  isPlace = false,
+  place = false,
   pendingTitle = false,
 }: NavHeaderProps) {
   // The filters' own drawer over the calendar marks its control, so its loading and error
@@ -188,13 +184,13 @@ export function NavHeader({
       {pendingTitle ? (
         // No heading: a heading with nothing in it is worse than none. Inline, it gives way to the
         // page heading as the place title it stands for will.
-        <div className="contents" data-sy-place={isPlace || undefined}>
+        <div className="contents" data-sy-place={place || undefined}>
           <SkeletonGroup>
             <SkeletonLine className="text-xl" width="w-1/2" />
           </SkeletonGroup>
         </div>
       ) : (
-        title && <DrawerTitle isPlace={isPlace} subtitle={subtitle} title={title} />
+        title && <DrawerTitle place={place} subtitle={subtitle} title={title} />
       )}
     </DrawerHeader>
   )

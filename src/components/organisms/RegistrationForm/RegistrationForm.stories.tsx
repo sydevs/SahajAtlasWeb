@@ -1,35 +1,20 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { EventSchedule } from '@/types'
 
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 // Not in the organisms barrel: it is reached only through the RegistrationView drawer.
 import { RegistrationForm } from '@/components/organisms/RegistrationForm/RegistrationForm'
+import { useRegistrationDraft } from '@/config/store'
+import { mockEvent, mockEventMinimal } from '@/mocks/events'
+import { blockSecurityCheck } from '@/mocks/challenge-page'
 import { refuseSubmissions } from '@/mocks/refusal'
-
-// A week out and two weeks out, so the date options read "Next week" and "In 2 weeks" on any day.
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000
-const upcomingDates = [new Date(Date.now() + WEEK_MS), new Date(Date.now() + 2 * WEEK_MS)]
 
 const meta = {
   component: RegistrationForm,
-  args: {
-    eventId: 1,
-    eventTitle: 'Saturday Morning Meditation',
-    eventUrl: 'https://atlas.example/e/1',
-    isOnline: false,
-    questions: [],
-    recurrenceType: 'WEEKLY',
-    upcomingDates,
-  },
-  // Dates, DOM nodes and test seams take no typing.
-  argTypes: {
-    upcomingDates: { control: false },
-    calendar: { control: false },
-    registerSlot: { control: false },
-    initialSubmitted: { control: false },
-    initialRefusal: { control: false },
-  },
+  args: { event: mockEventMinimal },
+  // The form keeps a half-filled draft per class, which would carry one story's typing into the
+  // next and end every scripted story on the same mistyped address.
+  beforeEach: () => useRegistrationDraft.getState().clearDraft(),
   decorators: [
     (Story) => (
       <div className="max-w-md rounded-lg border border-divider p-4">
@@ -51,11 +36,22 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 /**
- * Custom questions from the CMS render as extra fields below the standard ones, which a plain
- * class does not carry.
+ * The questions a class turns on in SahajCloud render as extra, optional fields below the
+ * standard ones.
  */
-export const WithQuestions: Story = {
-  args: { eventId: 3, eventTitle: 'Beginners Course', questions: ['referral', 'experience'] },
+export const WithQuestions: Story = { args: { event: mockEvent } }
+
+/** A class that offers its mailing list adds the opt-in box, unticked, above the privacy note. */
+export const MailingList: Story = {
+  args: { event: { ...mockEventMinimal, id: 142, offersMailingList: true } },
+}
+
+/**
+ * An online class says where its join link will arrive, above Register and again on the
+ * confirmation, and its dates read in the visitor's own time zone.
+ */
+export const Online: Story = {
+  args: { event: { ...mockEventMinimal, id: 143, eventType: 'online' } },
 }
 
 // What a visitor does: name, address, then Register once the security check has answered.
@@ -113,15 +109,18 @@ export const RefusedTheRequest: Story = {
   },
 }
 
-// A real weekly recurrence, so the calendar links carry an actual RRULE and TZID.
-const weeklySchedule: EventSchedule = {
-  firstDate: new Date('2026-07-01T17:30:00Z'),
-  firstDate_tz: 'Europe/Prague',
-  endTime: '20:45',
-  recurrenceType: 'WEEKLY',
-  interval: 1,
-  weekdays: ['WE'],
-  upcomingDates,
+/**
+ * The security check could not run, as on a host page that blocks it: the form says so above
+ * Register, which stays off, and Try again loads a fresh check.
+ */
+export const SecurityCheckBlocked: Story = {
+  beforeEach: blockSecurityCheck,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(await canvas.findByRole('button', { name: 'Try again' })).toBeVisible()
+    await expect(await canvas.findByRole('button', { name: 'Register' })).toBeDisabled()
+  },
 }
 
 /**
@@ -129,41 +128,10 @@ const weeklySchedule: EventSchedule = {
  * Under it sit Add to calendar and Invite a friend, with Share and Copy link.
  */
 export const Confirmation: Story = {
+  args: { event: mockEvent },
   play: async ({ canvasElement }) => {
     const canvas = await fillAndRegister(canvasElement)
 
     await expect(await canvas.findByText(/See you on/)).toBeVisible()
-  },
-  args: {
-    eventId: 5,
-    eventTitle: 'Evening Meditation',
-    eventUrl: 'https://atlas.example/e/5',
-    calendar: {
-      id: 5,
-      title: 'Evening Meditation',
-      schedule: weeklySchedule,
-      location: '5 Market St, Prague',
-      url: 'https://atlas.example/e/5',
-    },
-  },
-}
-
-/**
- * The confirmation for an event with no link to give out, on a host page whose address the widget
- * declined to take (issue #115): the invite-a-friend block drops and the calendar entry carries no
- * URL line.
- */
-export const ConfirmationWithNothingToLink: Story = {
-  play: Confirmation.play,
-  args: {
-    eventId: 6,
-    eventTitle: 'Evening Meditation',
-    eventUrl: undefined,
-    calendar: {
-      id: 6,
-      title: 'Evening Meditation',
-      schedule: weeklySchedule,
-      location: '5 Market St, Prague',
-    },
   },
 }

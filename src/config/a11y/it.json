@@ -1,7 +1,5 @@
 {
   "calendar": {
-    "previous": "Precedente",
-    "next": "Successivo",
     "pick_date": "Scegli una data"
   },
   "common": {
@@ -14,17 +12,14 @@
     "photo_position": "Foto %{current} di %{total}",
     "previous_photo": "Foto precedente",
     "next_photo": "Foto successiva",
-    "close_photo": "Chiudi foto",
     "copy_address": "Copia indirizzo"
   },
   "filters": {
-    "remove": "Rimuovi %{label}",
     "search_languages": "Cerca lingue"
   },
   "search": {
     "results_showing": "Visualizzati %{shown} corsi su %{total}",
-    "outside_place": "Alcuni risultati si trovano fuori da %{place}.",
-    "dismiss_nearby_prompt": "Chiudi"
+    "outside_place": "Alcuni risultati si trovano fuori da %{place}."
   },
   "share": {
     "share_on": "Condividi su %{platform}",

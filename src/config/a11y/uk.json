@@ -1,7 +1,5 @@
 {
   "calendar": {
-    "previous": "Попередній",
-    "next": "Наступний",
     "pick_date": "Оберіть дату"
   },
   "common": {
@@ -14,17 +12,14 @@
     "photo_position": "Фото %{current} з %{total}",
     "previous_photo": "Попереднє фото",
     "next_photo": "Наступне фото",
-    "close_photo": "Закрити фото",
     "copy_address": "Копіювати адресу"
   },
   "filters": {
-    "remove": "Вилучити: %{label}",
     "search_languages": "Пошук мов"
   },
   "search": {
     "results_showing": "Показано занять: %{shown} з %{total}",
-    "outside_place": "Деякі результати розташовані за межами %{place}.",
-    "dismiss_nearby_prompt": "Приховати"
+    "outside_place": "Деякі результати розташовані за межами %{place}."
   },
   "share": {
     "share_on": "Поділитися: %{platform}",

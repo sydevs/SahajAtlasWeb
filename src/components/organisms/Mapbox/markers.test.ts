@@ -50,7 +50,7 @@ describe('markerColors', () => {
   })
 
   it('answers with one shared object when nothing is seeded', () => {
-    // Identity, not equality. `Map.tsx` memoises this and the registration
+    // Identity, not equality. `Mapbox.tsx` memoises this and the registration
     // effect depends on it, so an equal-but-new object would cost an
     // unbranded embed a re-subscription and four rebuilt SVGs.
     expect(markerColors({})).toBe(DEFAULT_MARKER_COLORS)

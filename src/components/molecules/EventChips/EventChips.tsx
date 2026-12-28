@@ -1,5 +1,3 @@
-import type { EventDisplayStrings, EventSurface } from '@/hooks/use-event-display'
-
 import clsx from 'clsx'
 import { useTranslation } from 'react-i18next'
 
@@ -7,33 +5,25 @@ import { Chip } from '@/components/atoms/Chip'
 import { useLocale } from '@/hooks/use-locale'
 
 export type EventChipsProps = {
-  /** The parent's `useEventDisplay(event)`, shared with its EventFacts. */
-  strings: EventDisplayStrings
-  /** The class's language codes, folded into one chip. */
-  languages: string[]
-  /** Which view's chips to draw: the class page or a list card. */
-  surface?: EventSurface
+  /** The class's type label ("Weekly class"), or none. */
+  type?: string
+  /** The language codes to name, folded into one chip. */
+  languages?: string[]
+  /** Draws the Today chip. */
+  today?: boolean
   className?: string
 }
 
 /**
  * The event's triage chips, all `flat`: the type (primary), the language(s) folded into one
- * chip (secondary), and "Today" (contrast). Which of them show is `surfaceView`'s decision; this
- * only renders it. The page always names the languages; a card drops them for a class held only
- * in the viewer's language, and is the only surface that draws "Today". For a chip of your own,
- * use the `Chip` atom.
+ * chip (secondary), and "Today" (contrast). Each shows only when given: which chips a surface
+ * draws is `surfaceView`'s decision, so pass `useEventDisplay`'s `surfaces.card` or `.page` values. For a chip
+ * of your own, use the `Chip` atom.
  */
-export function EventChips({ strings, languages, surface = 'page', className }: EventChipsProps) {
+export function EventChips({ type, languages = [], today = false, className }: EventChipsProps) {
   const { t } = useTranslation()
-  const { languageCode: uiLanguage, languageLabel } = useLocale()
-  const { type, today } = strings.surfaces[surface]
-
-  // A card drops the chip only for a class held in the viewer's language alone. Held in more than
-  // one, it names them all, the viewer's included, so the chip never reads as "not yours".
-  const onlyOwn =
-    surface === 'card' && languages.length === 1 && languages[0].split('-')[0] === uiLanguage
-  const languageText =
-    languages.length && !onlyOwn ? languages.map((code) => languageLabel(code)).join(', ') : null
+  const { languageLabel } = useLocale()
+  const languageText = languages.map((code) => languageLabel(code)).join(', ')
 
   if (!type && !languageText && !today) return null
 

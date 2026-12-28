@@ -35,8 +35,6 @@ describe('molecules barrel', () => {
   // above silently resolved to nothing, every assertion above would pass
   // for the wrong reason.
   it('still exports the molecules the views do use', () => {
-    expect(Object.keys(molecules)).toEqual(
-      expect.arrayContaining(['FallbackPanel', 'EventSummary', 'ListToolbar']),
-    )
+    expect(Object.keys(molecules)).toEqual(expect.arrayContaining(['EventCard', 'ListItem']))
   })
 })

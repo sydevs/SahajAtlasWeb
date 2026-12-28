@@ -9,6 +9,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { ReportIssueForm } from '@/components/organisms/ReportIssueForm/ReportIssueForm'
 import { Button } from '@/components/atoms/Button'
 import { Modal, ModalContent } from '@/components/atoms/Modal'
+import { blockSecurityCheck } from '@/mocks/challenge-page'
 import { mockReportForm, mockRichReportForm } from '@/mocks/report-form'
 
 // What the ReportIssueModal host assembles: the fields a viewer never types.
@@ -23,7 +24,6 @@ const context: ReportContext = {
 const meta = {
   component: ReportIssueForm,
   args: { context, form: mockReportForm, onClose: fn() },
-  argTypes: { initialSubmitted: { control: false } },
   // The panel the modal supplies in the app, so the form shows at its width and surface.
   decorators: [
     (Story) => (
@@ -48,7 +48,6 @@ function ModalHost(props: ReportIssueFormProps) {
       </Button>
       <Modal open={open} onOpenChange={setOpen}>
         <ModalContent
-          closeLabel="Close"
           description="Tell us what's wrong and we'll pass it on to the team."
           title="Report an issue"
         >
@@ -100,6 +99,20 @@ export const ValidationErrors: Story = {
     await userEvent.type(await canvas.findByLabelText('Email (optional)'), 'not-an-email')
     await expect(await canvas.findByText('Please write at least 10 characters.')).toBeVisible()
     await expect(await canvas.findByText('Enter a valid email address.')).toBeVisible()
+  },
+}
+
+/**
+ * The security check could not run, as on a host page that blocks it: the form says so above
+ * its buttons, Send stays off, and Try again loads a fresh check.
+ */
+export const SecurityCheckBlocked: Story = {
+  beforeEach: blockSecurityCheck,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+
+    await expect(await canvas.findByRole('button', { name: 'Try again' })).toBeVisible()
+    await expect(await canvas.findByRole('button', { name: 'Send report' })).toBeDisabled()
   },
 }
 

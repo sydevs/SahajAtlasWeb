@@ -51,6 +51,7 @@ const registrationCase = (event: Event, state: StoryFallbackArg = NO_ERROR): Sto
   render: ({ surface }) => <RegistrationCase event={event} state={state} surface={surface} />,
 })
 
+/** The class's summary above our own registration form, with Back to the class. */
 export const NativeForm = registrationCase(mockEvent)
 
 /**
@@ -82,7 +83,7 @@ export const Confirmation: Story = {
 
 /**
  * The route is deep-linkable, so a full event renders its state message here, not an operative
- * form (the CMS refuses it server-side too), through the shared `FallbackPanel`, whose next step is
+ * form (the CMS refuses it server-side too), through the shared `FallbackAlert`, whose next step is
  * a PERSON. This event carries `contactPhone`, so it leads with the organiser's number.
  */
 export const Full = registrationCase(mockEventFull)
@@ -94,6 +95,7 @@ export const Full = registrationCase(mockEventFull)
  */
 export const FullNoContact = registrationCase({ ...mockEventFull, id: 314, contactPhone: null })
 
+/** The class registers on another site, so the panel is one Register Now link out, with no form of ours. */
 export const ExternalRegistration = registrationCase({
   ...mockEvent,
   id: 312,
@@ -110,4 +112,5 @@ export const ExternalRegistration = registrationCase({
  */
 export const NotFoundEvent = registrationCase(mockEvent, 'Not found · event')
 
+/** The header and Back are already there while the class loads under them. */
 export const Loading = registrationCase(mockEvent, LOADING)

@@ -1,7 +1,5 @@
 {
   "calendar": {
-    "previous": "Zurück",
-    "next": "Weiter",
     "pick_date": "Datum auswählen"
   },
   "common": {
@@ -14,17 +12,14 @@
     "photo_position": "Foto %{current} von %{total}",
     "previous_photo": "Vorheriges Foto",
     "next_photo": "Nächstes Foto",
-    "close_photo": "Foto schließen",
     "copy_address": "Adresse kopieren"
   },
   "filters": {
-    "remove": "%{label} entfernen",
     "search_languages": "Sprachen suchen"
   },
   "search": {
     "results_showing": "%{shown} von %{total} Kursen werden angezeigt",
-    "outside_place": "Einige Ergebnisse liegen außerhalb von %{place}.",
-    "dismiss_nearby_prompt": "Schließen"
+    "outside_place": "Einige Ergebnisse liegen außerhalb von %{place}."
   },
   "share": {
     "share_on": "Auf %{platform} teilen",

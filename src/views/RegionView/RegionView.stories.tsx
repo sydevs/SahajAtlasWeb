@@ -50,6 +50,35 @@ const REGIONS = {
   state: { ...mockParentRegion, shape: regionShape('GB', 'region', 'Cambridgeshire') },
   city: mockLeafRegion,
   cityWithCenters: mockCityWithVenuesRegion,
+  // One of London's two venues, holding several classes: with one it would open that class.
+  venue: {
+    ...mockCityWithVenuesRegion,
+    id: 8201,
+    slug: '44-chelsham-road',
+    name: '44 Chelsham Rd',
+    level: 'venue',
+    subtitle: 'London',
+    eventCount: 3,
+    path: '/united-kingdom/greater-london/london/44-chelsham-road',
+    parentPath: '/united-kingdom/greater-london/london',
+    bounds: [-0.14, 51.46, -0.12, 51.48],
+    center: [-0.131, 51.468],
+    subregions: [],
+    // Listed under their own venue, so no row repeats a distance or another town.
+    events: mockCityWithVenuesRegion.events.slice(0, 3).map((event) => ({
+      ...event,
+      distance: undefined,
+      address: event.address && {
+        ...event.address,
+        street: '44 Chelsham Rd',
+        city: 'London',
+        postCode: 'SW4 6NR',
+        latitude: 51.468,
+        longitude: -0.131,
+      },
+    })),
+    onlineEvents: [],
+  },
 } satisfies Record<string, Region>
 
 /** A days filter, so the filter button carries a badge and a pill names what emptied the list. */
@@ -67,17 +96,16 @@ const emptied = (region: Region): Region => ({
 function RegionCase({
   region: base,
   state,
+  matches,
   surface,
-}: ViewArgs & { region: Region; state: StoryFallbackArg }) {
+}: ViewArgs & { region: Region; state: StoryFallbackArg; matches?: EventSlim[] }) {
   const { locale } = useLocale()
   const region = state === EMPTY || state === EMPTY_FILTERED ? emptied(base) : base
+  const filtered = state === EMPTY_FILTERED || matches !== undefined
   // Every state seeds the URL, the unfiltered ones with nothing: the decorator's router outlives
   // the story, so a filter left behind would key the next state's read on a query nobody seeded.
   // Memoized per state, since `SeedSearchParams` re-seeds on a new object.
-  const params = useMemo(
-    () => new URLSearchParams(state === EMPTY_FILTERED ? FILTERED : ''),
-    [state],
-  )
+  const params = useMemo(() => new URLSearchParams(filtered ? FILTERED : ''), [filtered])
 
   return (
     <ViewStory
@@ -87,7 +115,7 @@ function RegionCase({
         client.setQueryData<Region>(regionQuery(region.slug, locale).queryKey, region)
         // The map reads a state's outline by id, apart from the page's own read.
         if (region.shape) client.setQueryData(regionShapeQuery(region.id).queryKey, region.shape)
-        // Filtered, the page lists the matching classes in it, nearest its point: none here.
+        // Filtered, the page lists the matching classes in it, nearest its point.
         if (region.center) {
           const [longitude, latitude] = region.center
           const filters = {
@@ -97,7 +125,7 @@ function RegionCase({
 
           client.setQueryData<EventSlim[]>(
             eventsQuery(latitude, longitude, filters, locale).queryKey,
-            [],
+            matches ?? [],
           )
         }
       }}
@@ -111,8 +139,14 @@ function RegionCase({
   )
 }
 
-const regionCase = (region: Region, state: StoryFallbackArg = NO_ERROR): Story => ({
-  render: ({ surface }) => <RegionCase region={region} state={state} surface={surface} />,
+const regionCase = (
+  region: Region,
+  state: StoryFallbackArg = NO_ERROR,
+  matches?: EventSlim[],
+): Story => ({
+  render: ({ surface }) => (
+    <RegionCase matches={matches} region={region} state={state} surface={surface} />
+  ),
 })
 
 /** A large parent whose events sit under its child regions, and the visitor's own country. */
@@ -130,10 +164,41 @@ export const City = regionCase(REGIONS.city)
 /** Leads with an "Online classes" roll-up over SY Center venues. */
 export const CityWithCenters = regionCase(REGIONS.cityWithCenters)
 
+/**
+ * A venue holding several classes: the panel keeps its own title, since the page heading names
+ * places and a building is not one, and the list is the venue's classes alone.
+ */
+export const Venue = regionCase(REGIONS.venue)
+
+/**
+ * Two days chosen on a place page (`?days=1,3`): the places give way to the classes in it that
+ * match, nearest first, under the filter button's badge and a pill naming the days.
+ */
+export const Filtered = regionCase(
+  REGIONS.city,
+  NO_ERROR,
+  mockLeafRegion.events.slice(0, 5).map((event, i) => ({ ...event, distance: 1 + i * 2 })),
+)
+
+/**
+ * Reached from an email's "the class did not take place" answer: a thank-you note stands in for
+ * the location line, above the place's other classes.
+ */
+export const ClassDidNotHappen: Story = {
+  ...regionCase(REGIONS.city),
+  // The view reads the answer off the page's own address, once, as it mounts.
+  beforeEach: () => {
+    const url = new URL(window.location.href)
+
+    url.searchParams.set('feedback', 'denied')
+    window.history.replaceState(window.history.state, '', url)
+  },
+}
+
 /** A city with nothing left to list: a region whose programs have all ended. */
 export const Empty = regionCase(REGIONS.city, EMPTY)
 
-/** The same, with two filtered days, so the filter button carries a badge and a pill names them. */
+/** The two days match nothing here: the list says so and offers Clear filters, with no other place. */
 export const EmptyFiltered = regionCase(REGIONS.city, EMPTY_FILTERED)
 
 /**
@@ -143,4 +208,5 @@ export const EmptyFiltered = regionCase(REGIONS.city, EMPTY_FILTERED)
  */
 export const NotFoundPlace = regionCase(REGIONS.city, 'Not found · place')
 
+/** The drawer's own chrome while the place is still being read, its name already known from the tree. */
 export const Loading = regionCase(REGIONS.city, LOADING)

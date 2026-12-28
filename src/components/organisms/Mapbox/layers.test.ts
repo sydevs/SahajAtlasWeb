@@ -118,7 +118,7 @@ describe('the area marker layers', () => {
     }
     const selected = selectedRingLayer({})
 
-    // Its own source, which `Map.tsx` draws before the pins', so the ring lies under every pin.
+    // Its own source, which `Mapbox.tsx` draws before the pins', so the ring lies under every pin.
     expect(selected.source).toBe('selection-ring')
     expect(selected).not.toHaveProperty('filter')
     // At every zoom: a selected area stays marked however close the visitor goes.
@@ -196,7 +196,7 @@ it('draws the resting pins at their own size', () => {
 
 describe('clusterLayer', () => {
   it('counts the classes a bubble holds, not its features', () => {
-    // A place's online classes are one feature (`toMapSource`), summed as `classes` in `Map.tsx`.
+    // A place's online classes are one feature (`toMapSource`), summed as `classes` in `Mapbox.tsx`.
     expect(clusterLayer({}).layout?.['text-field' as never]).toEqual([
       'to-string',
       ['get', 'classes'],
@@ -238,7 +238,7 @@ describe('clusterLayer', () => {
 })
 
 describe('boundsLayer', () => {
-  // This layer renders only behind `DEBUG_BOUNDARY` in `Map.tsx`, so nothing on
+  // This layer renders only behind `DEBUG_BOUNDARY` in `Mapbox.tsx`, so nothing on
   // screen says whether its color is right.
   it('draws the default solid when primary has no usable seed', () => {
     expect(paintOf(boundsLayer({}, 'light'))['line-color']).toBe('#2d9a76')

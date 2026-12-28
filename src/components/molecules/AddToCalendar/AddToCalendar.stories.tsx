@@ -5,6 +5,7 @@ import { expect, userEvent, within } from 'storybook/test'
 
 // This is not in the molecules barrel, since it would go eager. Import it from the co-located file.
 import { AddToCalendar } from '@/components/molecules/AddToCalendar/AddToCalendar'
+import { OVERLAY_STORY } from '@/storybook'
 
 // A weekly Wednesday 19:30-20:45 class in Prague, with a cancelled week.
 // This shape exercises RRULE, EXDATE, and TZID in the downloaded file.
@@ -40,13 +41,7 @@ const meta = {
       calendarFeedUrl: 'https://cloud.example/api/events/calendar/eyJhb.eyJldg.s1gn.ics',
     },
   },
-  decorators: [
-    (Story) => (
-      <div className="max-w-md">
-        <Story />
-      </div>
-    ),
-  ],
+  parameters: { frame: 'panel', ...OVERLAY_STORY },
 } satisfies Meta<typeof AddToCalendar>
 
 export default meta
@@ -67,40 +62,6 @@ export const Open: Story = {
 
     await userEvent.click(await body.findByRole('button', { name: /add to calendar/i }))
     await expect(await body.findByRole('menuitem', { name: /download \.ics/i })).toBeVisible()
-  },
-}
-
-/**
- * A one-off with a feed address. There is no RRULE, so the downloaded .ics and Yahoo carry the same
- * single date, and the subscribing rows point at a feed holding that one session.
- */
-export const OneOff: Story = {
-  args: {
-    event: {
-      id: 2,
-      title: 'Introduction to Meditation',
-      schedule: oneOff,
-      location: 'Cambridge Guildhall',
-      url: 'https://atlas.example/e/2',
-      calendarFeedUrl: 'https://cloud.example/api/events/calendar/eyJhb.eyJvbg.s1gn.ics',
-    },
-  },
-}
-
-/**
- * An online class carries no LOCATION: the event page's where line names where the class is hosted
- * from, which as a calendar location would send the viewer to a city they have no business in. The
- * event's own page rides the description instead.
- */
-export const OnlineClass: Story = {
-  args: {
-    event: {
-      id: 3,
-      title: 'Online Meditation',
-      schedule: weekly,
-      url: 'https://atlas.example/e/3',
-      calendarFeedUrl: 'https://cloud.example/api/events/calendar/eyJhb.eyJvbA.s1gn.ics',
-    },
   },
 }
 

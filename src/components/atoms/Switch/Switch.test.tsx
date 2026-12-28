@@ -10,7 +10,7 @@ import { Switch, switchSurface } from './Switch'
 
 describe('Switch', () => {
   it('marks the disabled switch and its thumb with the attribute the styling keys off', () => {
-    const html = renderToStaticMarkup(<Switch checked disabled color="primary" />)
+    const html = renderToStaticMarkup(<Switch checked disabled />)
 
     // The root (the track) and the thumb both need it. They carry separate overrides.
     expect(html.match(/data-disabled=""/g)).toHaveLength(2)
@@ -19,7 +19,7 @@ describe('Switch', () => {
   })
 
   // The knob slides by `translate`, which knows no direction: right to left, it sat off the track.
-  it.each(['xs', 'sm', 'md'] as const)(
+  it.each(['xs', 'md'] as const)(
     'mirrors the %s knob’s slide in a right-to-left language',
     (size) => {
       const thumb = switchSurface({ size }).thumb().split(' ')
@@ -31,7 +31,7 @@ describe('Switch', () => {
   )
 
   it('leaves the attribute off an enabled control', () => {
-    const html = renderToStaticMarkup(<Switch checked color="primary" />)
+    const html = renderToStaticMarkup(<Switch checked />)
 
     expect(html).not.toContain('data-disabled')
     expect(html).toContain('data-[state=checked]:bg-primary-12')

@@ -68,24 +68,24 @@ const weekly = (
   }
 }
 
-// The cases a calendar has to draw, a week of them repeating: a busy day mixing online and in
+// The cases a calendar has to draw, a week of them repeating from `from` days ahead: a busy day mixing online and in
 // person (more than three dots, more than a desktop box holds), a day with one of each, a lone
 // online class, a town typed in capitals, a quiet day, and a one-off workshop. Online classes are
 // authored near noon UTC, so they stay on one day across a reviewer's zone.
-const mockCalendarEvents = (): CalendarSourceEvent[] => [
-  weekly(1, 'Evening Meditation', 'Bath', 0, 20, 0),
-  weekly(2, 'Morning Meditation', 'Harrow', 1, 9, 30),
-  weekly(3, 'Introduction to Meditation', 'Slough', 1, 11, 0),
-  weekly(4, 'Online Lunchtime Meditation', 'Online', 1, 12, 0, true),
-  weekly(5, 'Evening Meditation', 'Sheffield', 1, 18, 30),
-  weekly(6, 'Meditation for Beginners', 'Leeds', 1, 19, 30),
-  weekly(7, 'Online Meditation', 'Online', 2, 12, 30, true),
-  weekly(8, 'Evening Meditation', 'Edinburgh', 2, 19, 0),
-  weekly(9, 'Online Morning Meditation', 'Online', 3, 11, 0, true),
-  weekly(10, 'Meditation Evening', 'HARROGATE', 4, 19, 0),
-  weekly(11, 'Morning Meditation', 'Brighton', 5, 10, 0),
-  weekly(12, 'Afternoon Meditation', 'Oxford', 5, 14, 0),
-  weekly(13, 'Evening Meditation', 'Bristol', 5, 19, 0),
+const mockCalendarEvents = (from = 0): CalendarSourceEvent[] => [
+  weekly(1, 'Evening Meditation', 'Bath', from + 0, 20, 0),
+  weekly(2, 'Morning Meditation', 'Harrow', from + 1, 9, 30),
+  weekly(3, 'Introduction to Meditation', 'Slough', from + 1, 11, 0),
+  weekly(4, 'Online Lunchtime Meditation', 'Online', from + 1, 12, 0, true),
+  weekly(5, 'Evening Meditation', 'Sheffield', from + 1, 18, 30),
+  weekly(6, 'Meditation for Beginners', 'Leeds', from + 1, 19, 30),
+  weekly(7, 'Online Meditation', 'Online', from + 2, 12, 30, true),
+  weekly(8, 'Evening Meditation', 'Edinburgh', from + 2, 19, 0),
+  weekly(9, 'Online Morning Meditation', 'Online', from + 3, 11, 0, true),
+  weekly(10, 'Meditation Evening', 'HARROGATE', from + 4, 19, 0),
+  weekly(11, 'Morning Meditation', 'Brighton', from + 5, 10, 0),
+  weekly(12, 'Afternoon Meditation', 'Oxford', from + 5, 14, 0),
+  weekly(13, 'Evening Meditation', 'Bristol', from + 5, 19, 0),
   {
     id: 14,
     title: 'Weekend Meditation Workshop',
@@ -94,11 +94,11 @@ const mockCalendarEvents = (): CalendarSourceEvent[] => [
     region: { name: 'Cambridge' },
     address: { city: 'Cambridge' },
     schedule: {
-      firstDate: at(6, 14, 0, EVENT_ZONE),
+      firstDate: at(from + 6, 14, 0, EVENT_ZONE),
       firstDate_tz: EVENT_ZONE,
       endTime: '16:00',
       recurrenceType: null,
-      upcomingDates: [at(6, 14, 0, EVENT_ZONE)],
+      upcomingDates: [at(from + 6, 14, 0, EVENT_ZONE)],
     },
   },
 ]
@@ -124,46 +124,76 @@ const withUnreadableTitle = (events: CalendarSourceEvent[]): CalendarSourceEvent
   return [unreadable, ...rest]
 }
 
+/** A place's first classes are this many days off, so its next seven days are empty. */
+const QUIET_DAYS = 9
+
+type Feed = 'classes' | 'unreadable' | 'later'
+
 function CalendarCase({
-  poisoned,
+  view,
+  feed,
   state,
   surface,
-}: ViewArgs & { poisoned: boolean; state: StoryFallbackArg }) {
+}: ViewArgs & { view: 'month' | 'week'; feed: Feed; state: StoryFallbackArg }) {
   const { locale } = useLocale()
-  const events = useMemo(() => mockCalendarEvents(), [])
+  const events = useMemo(() => {
+    const classes = mockCalendarEvents(feed === 'later' ? QUIET_DAYS : 0)
+
+    return feed === 'unreadable' ? withUnreadableTitle(classes) : classes
+  }, [feed])
 
   return (
     <ViewStory
-      example={poisoned ? 'Grid failure' : 'Calendar'}
-      path="/calendar"
+      example={`${view}·${feed}`}
+      path={view === 'week' ? '/calendar/week' : '/calendar'}
       seed={(client: QueryClient) =>
         // The calendar reads one key for every date, so the place's key answers it.
         client.setQueryData<CalendarSourceEvent[]>(
           ['calendar', filtersKey(activeFilters), locale],
-          poisoned ? withUnreadableTitle(events) : events,
+          events,
         )
       }
       state={state}
       surface={surface}
     >
       <SeedSearchParams params={activeParams}>
-        <CalendarView view="month" />
+        <CalendarView view={view} />
       </SeedSearchParams>
     </ViewStory>
   )
 }
 
-const calendarCase = (poisoned = false, state: StoryFallbackArg = NO_ERROR): Story => ({
-  render: ({ surface }) => <CalendarCase poisoned={poisoned} state={state} surface={surface} />,
+const calendarCase = (
+  view: 'month' | 'week' = 'month',
+  { feed = 'classes', state = NO_ERROR }: { feed?: Feed; state?: StoryFallbackArg } = {},
+): Story => ({
+  render: ({ surface }) => <CalendarCase feed={feed} state={state} surface={surface} view={view} />,
 })
 
+/**
+ * A place's month: on a wide panel a table of day boxes naming each class, on a narrow one a grid
+ * of dots with the chosen day's classes listed under it. Online classes bring a note of the zone
+ * their times are shown in.
+ */
 export const Month = calendarCase()
+
+/**
+ * The next seven days as one list (`/calendar/week`): each day that has a class under its date,
+ * and the arrows step a week at a time.
+ */
+export const Week = calendarCase('week')
+
+/**
+ * A week with no class in it, at a place whose first ones are later: a note says so and offers
+ * the week of the next class, not another place.
+ */
+export const QuietWeek = calendarCase('week', { feed: 'later' })
 
 /**
  * The grid throws while rendering. The boundary sits BELOW the header (#89), so the month nav, the
  * view picker, the filter button, the close control and the pills stay usable.
  */
-export const GridFailure = calendarCase(true)
+export const GridFailure = calendarCase('month', { feed: 'unreadable' })
 
 /** The drawer's own chrome while the feed is still being read. */
-export const Loading = calendarCase(false, LOADING)
+export const Loading = calendarCase('month', { state: LOADING })

@@ -18,7 +18,7 @@ import {
 import { SearchView } from '@/views/SearchView/SearchView'
 import { useLocale } from '@/hooks/use-locale'
 import { eventsQuery } from '@/config/api'
-import { FOREIGN_NEARBY_KM, NEARBY_KM, filtersFromParams, parseCenter } from '@/lib/shape'
+import { NEARBY_KM, filtersFromParams, parseCenter } from '@/lib/shape'
 
 const meta = { component: SearchView, ...VIEW_META, tags: ['!manifest'] } satisfies Meta
 
@@ -26,7 +26,8 @@ export default meta
 
 type Story = StoryObj<ViewArgs>
 
-// With no `?center` in the URL, SearchView ranks from the view-state default (0, 0).
+// With no `?center` in the URL, as before a story's query lands, SearchView ranks from the
+// view-state default (0, 0).
 const DEFAULT_CENTER: [number, number] = [0, 0]
 
 /** A previewable state: the URL query it needs, and the list that query resolves to. */
@@ -41,12 +42,6 @@ type Example = {
 // state becomes the country-website offer rather than "No events found."
 const ICELAND = 'q=Iceland&center=-21.9,64.1&cc=IS'
 
-// Three applied filters, so the toolbar carries a "(3)" badge and the pills row renders. Like the
-// CalendarView story, the events are pre-seeded regardless of the filters — these are for the pill
-// UI, not to cut the list — so the seeded set is the in-person variants inside the distance
-// boundary: a filtered-looking list with no pill competing for attention.
-const FILTERED = 'format=offline&days=1,3&langs=en&center=0,0'
-
 // A searched place, so the list segments at the distance boundary — the reveal cases below are
 // about that boundary, and without a `?center` the whole set is one segment. `?cc` is the searched
 // COUNTRY, which the boundary also reads: an event across a border is held to half the distance.
@@ -55,8 +50,9 @@ const FILTERED = 'format=offline&days=1,3&langs=en&center=0,0'
 // `revealKey`, built from the events query key, and the store is module-global, outliving the
 // harness's per-case query client — so two cases sharing a centre would open already paged.
 const SEARCHED = 'q=Cambridge&center=0.12,52.21&cc=GB'
+const SEARCHED_LONG = 'q=London&center=-0.13,51.51&cc=GB'
 const SEARCHED_SPARSE = 'q=Dover&center=1.31,51.13&cc=GB'
-const SEARCHED_BORDER = 'q=Folkestone&center=1.18,51.08&cc=GB'
+const SEARCHED_REMOTE = 'q=Lerwick&center=-1.14,60.15&cc=GB'
 // Cambridge again, each at a centre of its own (see above), with a day the seeded feed's one
 // Cambridge class does not meet. The note under the list counts that feed (`mockGeojson`), not
 // the list seeded here, so it reads the same whatever the list holds.
@@ -64,15 +60,19 @@ const SEARCHED_HIDING = 'q=Cambridge&center=0.13,52.2&cc=GB&days=3'
 const SEARCHED_NO_MATCH = 'q=Cambridge&center=0.14,52.19&cc=GB&days=1'
 
 const EXAMPLES = {
-  results: { search: '', events: mockEventVariants },
+  // A searched place with a short list inside the distance boundary: every kind of card, each
+  // in-person one with how far it is, the online ones last.
+  results: {
+    search: SEARCHED,
+    events: mockEventVariants.filter((event) => (event.distance ?? 0) < NEARBY_KM),
+  },
   // More matches than one page. The foot of the list carries "Show more". Because this is
   // the nearby segment, the list also presses that button for you as you reach it, so
   // scrolling pages on without a click. Nothing refetches. Every match is already here.
-  paged: { search: SEARCHED, events: mockEventSeries(60) },
+  paged: { search: SEARCHED_LONG, events: mockEventSeries(60) },
   // A handful nearby and a long tail past NEARBY_KM. Auto-paging stops dead at the
-  // boundary and the control becomes "Show distant events" — the list's only distance
-  // affordance now that the "< N km" pill is gone, and the one reveal that always takes
-  // a deliberate press. Press it and paging goes back to being explicit from there on.
+  // boundary and the control becomes "Show distant classes", the list's only distance
+  // affordance and the one reveal that always takes a deliberate press.
   distantEvents: {
     search: SEARCHED_SPARSE,
     events: [
@@ -80,21 +80,10 @@ const EXAMPLES = {
       ...mockEventSeries(40, { from: NEARBY_KM + 120, step: 40, offset: 100 }),
     ],
   },
-  // Same distances, different countries. The French events sit between
-  // FOREIGN_NEARBY_KM and NEARBY_KM — near enough to be nearby at home, too far to lead
-  // the list from across a border — so only the British ones are in the nearby segment
-  // and the rest wait behind "Show distant events".
-  acrossABorder: {
-    search: SEARCHED_BORDER,
-    events: [
-      ...mockEventSeries(4, { from: FOREIGN_NEARBY_KM + 20, step: 15 }),
-      ...mockEventSeries(30, {
-        from: FOREIGN_NEARBY_KM + 25,
-        step: 4,
-        offset: 200,
-        country: 'FR',
-      }),
-    ],
+  // Every match is past the boundary, so the nearby segment is empty and says how far it looked.
+  nothingNearby: {
+    search: SEARCHED_REMOTE,
+    events: mockEventSeries(20, { from: NEARBY_KM + 60, step: 30, offset: 300 }),
   },
   // Not the plain Empty: a search whose COUNTRY lists no programs at all, which needs `?cc=IS`
   // and so is a property of the search rather than a state of it (issue #82).
@@ -104,12 +93,6 @@ const EXAMPLES = {
   // The filters emptied the list: the line, then the one removal that brings classes back and
   // Clear filters, as links.
   nothingMatches: { search: SEARCHED_NO_MATCH, events: [] },
-  filtered: {
-    search: FILTERED,
-    events: mockEventVariants.filter(
-      (event) => event.eventType === 'offline' && (event.distance ?? 0) < NEARBY_KM,
-    ),
-  },
 } satisfies Record<string, Example>
 
 // The events key SearchView reads for a given query — through the same `eventsQuery`
@@ -161,6 +144,10 @@ const searchCase = (example: Example, state: StoryFallbackArg = NO_ERROR): Story
   render: ({ surface }) => <SearchCase example={example} state={state} surface={surface} />,
 })
 
+/**
+ * A searched place: the field holds its name, the map frames it, and the classes are listed
+ * nearest first, each in-person one with how far it is and the online ones last.
+ */
 export const Results = searchCase(EXAMPLES.results)
 
 /**
@@ -172,29 +159,28 @@ export const Paged = searchCase(EXAMPLES.paged)
 
 /**
  * A handful nearby and a long tail past NEARBY_KM. Auto-paging stops dead at the boundary and the
- * control becomes "Show distant events", the list's only distance affordance and the one reveal
+ * control becomes "Show distant classes", the list's only distance affordance and the one reveal
  * that always takes a deliberate press. After it, paging is explicit.
  */
 export const DistantEvents = searchCase(EXAMPLES.distantEvents)
 
 /**
- * Same distances, different countries. The French events sit between FOREIGN_NEARBY_KM and
- * NEARBY_KM, near enough to be nearby at home and too far to lead the list from across a border,
- * so only the British ones are nearby and the rest wait behind "Show distant events".
+ * Every match is past the boundary: a note says no class is within that distance, and "Show
+ * distant classes" under it is the way on.
  */
-export const AcrossABorder = searchCase(EXAMPLES.acrossABorder)
+export const NothingNearby = searchCase(EXAMPLES.nothingNearby)
 
 /** The searched country lists no programs, so the empty state is the country-website offer. */
 export const CountryWebsite = searchCase(EXAMPLES.countryWebsite)
 
-/** The filters hide a class in the area: one line after the list says how many, and clears them. */
+/**
+ * A day is chosen and it hides a class in the area: the When button names the day, and one line
+ * after the list says how many classes are hidden and clears the filters.
+ */
 export const FiltersHideClasses = searchCase(EXAMPLES.filtersHideClasses)
 
 /** The filters emptied the list: the line, then the one removal that brings classes back and Clear filters. */
 export const NothingMatches = searchCase(EXAMPLES.nothingMatches)
-
-/** The toolbar badge and the pills row. */
-export const Filtered = searchCase(EXAMPLES.filtered)
 
 /** No results, and nothing to widen: "No events found." */
 export const Empty = searchCase(EXAMPLES.results, EMPTY)

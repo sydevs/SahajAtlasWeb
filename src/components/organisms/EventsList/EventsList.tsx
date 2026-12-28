@@ -1,14 +1,12 @@
-import { EventListItem } from '@/components/molecules/EventListItem'
+import { EventCard } from '@/components/molecules/EventCard'
 import { List } from '@/components/molecules/List'
 import { EventSlim } from '@/types'
 
 export interface EventsListProps {
-  /** The classes to list, one card each, in the order given. */
+  /** The classes to list, one card each, in the order given. One carrying a `distance` shows it. */
   events: EventSlim[]
   /** The searched place, named in each card's distance line. Pass it down: a card must not read `?q`. */
   searchedPlace?: string
-  /** Whether each card shows its distance, which means nothing when nothing was searched. */
-  showDistance?: boolean
   /** The region the list is narrowed to, which each card's place line leaves out. */
   listedUnder?: number
 }
@@ -19,21 +17,15 @@ export interface EventsListProps {
  * The class cards of a results list, as presentation only: the classes pass in as props. Use
  * `DynamicEventsList` for the list that fetches by coordinates and pages itself.
  */
-export function EventsList({
-  events,
-  listedUnder,
-  searchedPlace,
-  showDistance = true,
-}: EventsListProps) {
+export function EventsList({ events, listedUnder, searchedPlace }: EventsListProps) {
   return (
     <List>
       {events.map((event) => (
-        <EventListItem
+        <EventCard
           key={event.id}
           event={event}
           listedUnder={listedUnder}
           searchedPlace={searchedPlace}
-          showDistance={showDistance}
         />
       ))}
     </List>

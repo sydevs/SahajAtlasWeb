@@ -494,7 +494,7 @@ export const SKIPPED_STORIES = [
  */
 export const RULE_EXCEPTIONS = [
   {
-    story: 'atoms-select--open',
+    story: 'atoms-inputs-select--open',
     rule: 'aria-hidden-focus',
     reason:
       "Radix hides everything behind an open Select from assistive technology, its own trigger included, and holds focus in the list. The trigger is focusable and unreachable, which is the rule's exact wording and not a defect.",

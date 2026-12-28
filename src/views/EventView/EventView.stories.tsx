@@ -7,16 +7,7 @@ import { LOADING, NO_ERROR, VIEW_META, ViewStory, placedEvent } from '@/views/st
 import { EventView } from '@/views/EventView/EventView'
 import { useLocale } from '@/hooks/use-locale'
 import { eventQuery } from '@/config/api'
-import {
-  mockEvent,
-  mockEventCourse,
-  mockEventEnded,
-  mockEventFull,
-  mockEventFullToday,
-  mockEventInactive,
-  mockEventMinimal,
-  mockEventToday,
-} from '@/mocks/events'
+import { mockEvent, mockEventFull, mockEventInactive, mockEventMinimal } from '@/mocks/events'
 
 const meta = { component: EventView, ...VIEW_META, tags: ['!manifest'] } satisfies Meta
 
@@ -52,21 +43,23 @@ const eventCase = (event: Event, state: StoryFallbackArg = NO_ERROR): Story => (
   render: (args) => <EventCase {...args} event={event} state={state} />,
 })
 
+/**
+ * A weekly class at a venue: its pin on the map, the title, chips and facts, then Register and the
+ * ways to act on it. Beside the inline map those sit under the map; on the expanded map's phone
+ * sheet Register pins to the foot.
+ */
 export const InPerson = eventCase(mockEvent)
 
 /** Only the fields a class must have: no image, no description, no contact. */
 export const Minimal = eventCase(mockEventMinimal)
 
+/**
+ * An online class: no venue pin and no Directions. The map shows the class at its place's own
+ * marker, and the facts say where it is hosted from.
+ */
 export const Online = eventCase({ ...mockEvent, id: 301, eventType: 'online', languages: ['fr'] })
 
-/** Meeting today: the when line says "Today". */
-export const Today = eventCase(mockEventToday)
-
-export const Course = eventCase(mockEventCourse)
-
-/** The last session has passed, reached from an old link. */
-export const Ended = eventCase(mockEventEnded)
-
+/** An inactive listing: no Register anywhere, so no bar pins to the sheet, and Contact leads. */
 export const Inactive = eventCase(mockEventInactive)
 
 /**
@@ -75,15 +68,20 @@ export const Inactive = eventCase(mockEventInactive)
  */
 export const Full = eventCase(mockEventFull)
 
-/** Full and meeting today: no chip, and the when line says "Today". */
-export const FullToday = eventCase(mockEventFullToday)
+/**
+ * Opened from the post-event email's "Yes, it took place" link (`?feedback=confirmed`): a thank-you
+ * above Register, with a way on to nearby classes and an X that removes it.
+ */
+export const ConfirmedByEmail: Story = {
+  ...eventCase({ ...mockEvent, id: 302 }),
+  // The view reads the answer off the page's own address, once, as it mounts.
+  beforeEach: () => {
+    const url = new URL(window.location.href)
 
-export const ExternalRegistration = eventCase({
-  ...mockEvent,
-  id: 302,
-  registrationMode: 'external',
-  externalRegistrationUrl: 'https://example.org/register',
-})
+    url.searchParams.set('feedback', 'confirmed')
+    window.history.replaceState(window.history.state, '', url)
+  },
+}
 
 /**
  * A link to a class SahajCloud no longer serves. A dead end, not a malfunction: a neutral note, a

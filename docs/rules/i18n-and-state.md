@@ -334,7 +334,7 @@ the legal states are one type and a transition table can be tested without React
 ## Error boundaries (issue #89)
 
 **Where a boundary sits decides how far a failure propagates. `ERROR_POLICY`
-(`components/molecules/Fallbacks`) decides what it says and offers.** Keep the
+(`components/organisms/Fallbacks`) decides what it says and offers.** Keep the
 two axes separate — an inner fallback must never re-throw to escalate.
 
 - **Never split a view to manufacture a seam.** Every view calls `useSuspenseQuery` at the top,
@@ -359,24 +359,24 @@ two axes separate — an inner fallback must never re-throw to escalate.
   re-throws the cached error.
 - **One table covers empty states too, not only failures.** `FallbackKind` spans the classified
   failures and the ways a screen ends up with nothing to act on — a barren region and a URL that
-  never existed leave a viewer in the same position, so both render `FallbackPanel` and only the
-  policy row differs. A list the filters emptied is the exception: the filters are the
-  explanation and the way out, so `FilterNotice` says so in one line, the same on every list.
+  never existed leave a viewer in the same position, so both render `FallbackAlert` and only the
+  policy row differs. A list the filters emptied is one more row, `no-match`, whose ways out are
+  the removal that brings classes back and Clear filters.
   - **`unavailable`** is the row whose next step is a person: a full, ended or closed class still
-    exists, so `contact` leads with a number where one exists, and the recovery ladder takes over
-    otherwise. It is the **only** row entitled to a custom `message` — a caller may vary the
-    values a row uses, never the key itself.
+    exists, so its `offer` is the organiser's number where one exists (`{ kind: 'contact' }`,
+    "Call Anna (+44 …)"), and the recovery ladder takes over otherwise. A caller may pass a row's
+    whole `message` where it holds the values the sentence needs (`unavailable`, `no-nearby`).
   - **A dead link is not a malfunction.** `color` is the tell: `danger` (`role="alert"`) for a
     real failure, `neutral` (`role="status"`) for a dead end or an empty list.
   - **The policy says what MAY render. `visibleActions` says what does.** It narrows by surface
     and restores the report CTA if narrowing deletes every way out the policy promised.
-    ⚠ `canReport` is the one limit that can empty a row the restore rule would have filled: an
+    ⚠ `reportable` is the one limit that can empty a row the restore rule would have filled: an
     atlas whose CMS config names no report form has nowhere for a report to go (#216).
-  - Actions sit outside the alert banner; the onward link sits inside it, since it continues the
-    sentence rather than competing with it as a button. One column, one width.
-  - **List views left-align. Everything else centers** (`fallbackAlign`) — a list panel stands in
-    for content that starts top-left, so centering it would move the sentence away from where the
-    reader is already looking.
+  - **Every way out is one of the banner's `actions`**, which `Alert` draws as links with an
+    icon under the message: Try again, the one `offer`, the filter removals, Report an issue. No
+    fallback draws a button of its own.
+  - **A panel starts at the top-left of its body, on every view** (owner, 2026-12-27). Only the
+    whole-widget `ErrorFallback` centres, in the widget's own box.
 - **The fallback degrades — it never fails.** Anything that reads data sits behind its own
   boundary and falls back to a static rung, reporting why via `reportInternalError` (the one call
   site wired to Sentry, #108), alongside `reportIntegrationWarning` for host-side mistakes that
@@ -397,7 +397,7 @@ two axes separate — an inner fallback must never re-throw to escalate.
   place `ErrorFallback` renders outside `App` is there (`BootFailure`,
   `Widget.tsx`): the client record is ordinary classified data, so a 5xx on it
   gets the localized screen and its retry, not the rung above. Only a refused key
-  degrades to query routing. That surface passes `canReport: false`, since the
+  degrades to query routing. That surface passes `unreportable`, since the
   report modal's host mounts below it.
 
 ## Conventions

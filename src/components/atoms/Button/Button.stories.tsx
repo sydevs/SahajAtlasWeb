@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { Expand, Funnel, X } from 'lucide-react'
+import { userEvent, within } from 'storybook/test'
 
 import { Button } from '@/components/atoms/Button'
 import {
@@ -16,7 +17,7 @@ import {
 
 const meta = {
   component: Button,
-  args: { children: 'Register', color: 'primary', variant: 'solid', size: 'md', radius: 'sm' },
+  args: { children: 'Register' },
 } satisfies Meta<typeof Button>
 
 export default meta
@@ -26,25 +27,33 @@ type Story = StoryObj<typeof meta>
 /** A screen's one main action. */
 export const Default: Story = {}
 
-/** A drawer header's Close: a glyph alone, named by its `aria-label`, subtle until hovered. */
+/** A drawer header's Close: the glyph alone, subtle until hovered. Its label is its name. */
 export const IconOnly: Story = {
-  args: {
-    isIconOnly: true,
-    size: 'sm',
-    variant: 'ghost',
-    color: 'neutral',
-    'aria-label': 'Close',
-    children: <X size={20} />,
+  args: { children: 'Close', icon: X, iconOnly: true, size: 'sm', variant: 'ghost' },
+}
+
+/** The hint a mouse hover or a keyboard focus opens on a glyph-only button, never a touch tap. */
+export const Hint: Story = {
+  args: { children: 'Close map', icon: X, iconOnly: true, radius: 'full', variant: 'floating' },
+  decorators: [
+    (Story) => (
+      <div className="py-12">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await userEvent.hover(within(canvasElement).getByRole('button', { name: 'Close map' }))
+    await within(canvasElement.ownerDocument.body).findByRole('tooltip')
   },
-  argTypes: { children: { control: false } },
 }
 
 /** While a form sends: the label stays, so the button keeps its width, and it takes no press. */
-export const Loading: Story = { args: { isLoading: true } }
+export const Loading: Story = { args: { loading: true } }
 
-/** An `href` makes it a real link that looks like a button: a class's external booking page. */
+/** Text that acts, in a line of copy or under a message: "Clear filters". */
 export const AsLink: Story = {
-  args: { href: 'https://example.com', variant: 'flat', children: 'Book on the class website' },
+  args: { variant: 'link', color: 'primary', children: 'Clear filters' },
 }
 
 /**
@@ -52,15 +61,13 @@ export const AsLink: Story = {
  * The app's two: Expand map and Close map.
  */
 export const Floating: Story = {
-  args: { variant: 'floating', radius: 'full', size: 'sm', color: 'neutral' },
+  args: { variant: 'floating', radius: 'full', size: 'sm' },
   render: (args) => (
     <div className="flex flex-wrap items-center gap-3 rounded-lg bg-linear-to-br from-primary-5 to-secondary-5 p-6">
-      <Button {...args}>
-        <Expand size={16} />
+      <Button {...args} icon={Expand}>
         Expand map
       </Button>
-      <Button {...args}>
-        <X size={16} />
+      <Button {...args} icon={X}>
         Close map
       </Button>
     </div>
@@ -119,14 +126,12 @@ export const Matrix: Story = {
               {iconVariants.map((variant) => (
                 <VariantGridCell key={variant}>
                   <Button
-                    isIconOnly
-                    aria-label={`${color} ${variant}`}
+                    iconOnly
                     color={color}
+                    icon={Funnel}
                     radius="full"
                     variant={variant}
-                  >
-                    <Funnel size={20} />
-                  </Button>
+                  >{`${color} ${variant}`}</Button>
                 </VariantGridCell>
               ))}
             </VariantGridRow>

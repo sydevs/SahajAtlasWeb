@@ -4,24 +4,20 @@ import { Check } from 'lucide-react'
 
 import { Alert } from '@/components/atoms/Alert'
 import { DrawerBody, DrawerFooter, STICKY_FOOTER_CLEARANCE } from '@/components/atoms/Drawer'
-import { Link } from '@/components/atoms/Link'
-import { EventMetadata, ResetErrorBoundary } from '@/components/molecules'
+import { EventMetadata, ResetErrorBoundary } from '@/components/organisms'
 // This imports leaf files, not the folder index. The index re-exports EventDetails, and
 // importing it statically here would pull the lazy-loaded panel chunk — DOMPurify and action
 // wiring — back into the main bundle.
 import { EventHeader } from '@/components/organisms/EventDetails/EventHeader'
 import {
   EventRegisterBar,
-  hasRegisterSlot,
+  useStickyRegister,
 } from '@/components/organisms/EventDetails/EventRegister'
 import { ReportDetailsLink } from '@/components/organisms/EventDetails/ReportDetailsLink'
-import { useEventDisplay } from '@/hooks/use-event-display'
 import { eventQuery } from '@/config/api'
-import { useIsWideWidget } from '@/config/responsive'
 import { useLocale } from '@/hooks/use-locale'
 import { usePostEventFeedback } from '@/hooks/use-post-event-feedback'
 import { useWidgetMode } from '@/config/mode'
-import { parentOf } from '@/lib/shape'
 import { NavRow } from '@/views/nav'
 import { useDrawerControl, useFrameEventOnTop } from '@/views/shared'
 import { ErrorPanel } from '@/views/fallbacks'
@@ -59,11 +55,10 @@ export function EventView({
   /** The event's own route, so the views that open from it nest under it and Back returns here. */
   basePath: string
 }) {
-  const { standalone, hasMap } = useWidgetMode()
+  const { standalone } = useWidgetMode()
   // `t` off `useLocale` rather than a second `useTranslation` — the hook already holds
   // one for the default (`common`) namespace and returns it to avoid the duplicate.
   const { t, locale } = useLocale()
-  const isWide = useIsWideWidget()
   const { collapsed } = useDrawerControl()
 
   const { data: event } = useSuspenseQuery(eventQuery(id, locale))
@@ -79,20 +74,11 @@ export function EventView({
 
   useFrameEventOnTop(event)
 
-  // The snap-ladder bottom sheet is the one surface where in-flow content can scroll the CTA away,
-  // so Register pins there and stays inline everywhere else — and never pins an empty bar, since an
-  // inactive event renders no register slot. The width read is the WIDGET's (issue #107), not the
-  // screen's, so it can never disagree with the drawer it is pinned inside.
-
-  // `hasMap` gates it, so the bar never renders map-less, where the measured signal would fall
-  // through to the viewport anyway (issue #107).
-  const strings = useEventDisplay(event)
   // Inline beside a map, Register and the actions sit under the map instead (EventDetails). A
   // narrow inline page pins Register like the phone sheet, to the screen's bottom (`DrawerFooter`).
   const aside = useInlineAside() !== null
   const above = useInlineAbove() !== null
-  const stickyRegister = !aside && hasMap && !isWide && hasRegisterSlot(event, strings.display)
-  const onwardHref = parentOf(event.path)
+  const stickyRegister = useStickyRegister(event)
   // A published class takes corrections from anyone who knows it (#147). It renders under a preview
   // too: a document session inerts every link it draws, while a translations session wants this one
   // live, so the translator can reach the screen its string is on. Out here, not in the lazy panel,
@@ -126,34 +112,19 @@ export function EventView({
         >
           {/* The page's shape while its code arrives, marked loading so the phone sheet holds
               still until it has (`useFitSnap`). */}
-          <Suspense fallback={<SkeletonBody body="class" cta={!stickyRegister && !aside} />}>
-            <EventDetails
-              basePath={basePath}
-              event={event}
-              registerInline={!stickyRegister}
-              strings={strings}
-            >
+          <Suspense fallback={<SkeletonBody body="class" pinned={stickyRegister || aside} />}>
+            <EventDetails basePath={basePath} event={event}>
               {/* Passed as the panel's slot, so it lands immediately above Register, which lives
                   inside EventDetails when inline — the acknowledgement belongs beside the action
                   it wants taken. Its onward rung is built from `event.path`, never the CMS-supplied
                   `event.region.webPath`, which would need `safePath` first; no parent, no link. */}
               {feedback === 'confirmed' && (
                 <Alert
-                  closeLabel={t('common.chrome.close')}
+                  className="icon:text-[18px]"
                   color="primary"
-                  description={
-                    <>
-                      {t('event.feedback.confirmed_body')}
-                      {onwardHref && (
-                        <Link className="mt-1 block underline" href={onwardHref}>
-                          {t('common.chrome.see_nearby')}
-                        </Link>
-                      )}
-                    </>
-                  }
-                  icon={<Check size={18} />}
+                  description={t('event.feedback.confirmed_body')}
+                  icon={Check}
                   role="status"
-                  size="sm"
                   title={t('event.feedback.confirmed_title')}
                   onClose={dismissFeedback}
                 />
@@ -169,7 +140,7 @@ export function EventView({
           className={`px-gutter py-3 transition-transform ${collapsed ? 'translate-y-full opacity-0' : ''}`}
         >
           {/* Only Register pins: the action row stays in the panel, after the facts. */}
-          <EventRegisterBar basePath={basePath} event={event} strings={strings} />
+          <EventRegisterBar basePath={basePath} event={event} />
         </DrawerFooter>
       )}
     </>

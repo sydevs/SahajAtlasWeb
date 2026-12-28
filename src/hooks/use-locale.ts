@@ -2,6 +2,8 @@
 // This version reworks it to track i18next's active language reactively. See #35.
 // So every consumer relocalizes together on a language change.
 
+import type { i18n as I18n } from 'i18next'
+
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -24,6 +26,29 @@ const displayNames = (locale: string, type: 'language' | 'region'): Intl.Display
   displayNamesCache.set(key, created)
 
   return created
+}
+
+// How many times an instance's copy has changed: a language switch, or a bundle landing
+// (`bindI18nStore`). A cache shared between components keys on this, since each `useTranslation`
+// caller holds a `t` of its own.
+const copyRevisions = new WeakMap<I18n, { count: number }>()
+
+function copyRevision(i18n: I18n): number {
+  let revision = copyRevisions.get(i18n)
+
+  if (!revision) {
+    const counted = { count: 0 }
+    const bump = () => {
+      counted.count += 1
+    }
+
+    // i18next re-emits its store's `added` on the instance.
+    i18n.on('languageChanged added', bump)
+    copyRevisions.set(i18n, counted)
+    revision = counted
+  }
+
+  return revision.count
 }
 
 export function useLocale() {
@@ -85,6 +110,7 @@ export function useLocale() {
   return {
     t,
     locale,
+    copyRevision: copyRevision(i18n),
     // The locale every date, time and distance is written in: the page's language, formatted the
     // way the visitor's browser region writes it (`regionalLocale`).
     formatLocale: regionalLocale(locale),

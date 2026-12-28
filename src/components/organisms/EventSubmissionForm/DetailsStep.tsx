@@ -11,11 +11,12 @@ import {
 } from './fields'
 
 import { reveal } from '@/components/atoms/Drawer/reveal'
+import { FieldGroup } from '@/components/atoms/field-context'
 import { Popover } from '@/components/atoms/Popover'
 import { FieldTrigger } from '@/components/atoms/Select'
 import { Switch } from '@/components/atoms/Switch'
-import { CheckboxGroup } from '@/components/molecules/CheckboxGroup'
-import { FormField } from '@/components/molecules/FormField'
+import { InputField } from '@/components/molecules/InputField'
+import { LanguagePicker } from '@/components/molecules/LanguagePicker'
 import { USER_SUBMISSION_VALUE_MAX, userSubmissionValueMax } from '@/config/api/mutate'
 import { useLanguageOptions } from '@/hooks/use-language-options'
 import { useLocale } from '@/hooks/use-locale'
@@ -30,10 +31,10 @@ import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
  */
 export function DetailsStep({
   draft,
-  errors = {},
+  errors,
   languageOptions,
   correction,
-  copyOffered = true,
+  withheld,
   checks,
   onChange,
 }: StepProps &
@@ -43,10 +44,10 @@ export function DetailsStep({
     /** A correction can rename the class, and a blank name keeps the published one. */
     correction: boolean
     /**
-     * Whether the class is held in the sender's language. Where it is not, its name here is the
-     * auto-title and its description another language's, so a correction offers neither.
+     * Leaves out the name and description of a class not held in the sender's language: its name
+     * is the auto-title and its description another language's.
      */
-    copyOffered?: boolean
+    withheld?: boolean
   }) {
   const { t } = useTranslation()
   const { languageLabel } = useLocale()
@@ -70,9 +71,8 @@ export function DetailsStep({
     <div className="flex flex-col gap-5">
       <p className="text-sm text-gray-11">{t('submit.details.intro')}</p>
 
-      {copyOffered && (
+      {!withheld && (
         <DraftField
-          optional
           checks={checks}
           draft={draft}
           field="description"
@@ -86,9 +86,8 @@ export function DetailsStep({
         />
       )}
 
-      {correction && copyOffered && (
+      {correction && !withheld && (
         <DraftField
-          optional
           checks={checks}
           draft={draft}
           field="title"
@@ -99,36 +98,32 @@ export function DetailsStep({
         />
       )}
 
-      <FormField
-        as="fieldset"
+      <InputField
+        required
         error={errors.languages && t('submit.errors.languages')}
         help={t('submit.details.languages_help')}
         label={t('submit.details.languages_label')}
         name="submit-languages"
       >
-        <Popover
-          fullWidth
-          aria-label={t('submit.details.languages_label')}
-          trigger={
-            <FieldTrigger isInvalid={Boolean(errors.languages)}>
-              {draft.languages.map(languageLabel).join(', ')}
-            </FieldTrigger>
-          }
-        >
-          <div className="max-h-56 overflow-y-auto p-1">
-            <CheckboxGroup
-              aria-label={t('submit.details.languages_label')}
-              options={options}
-              searchLabel={t('filters.a11y.search_languages')}
-              value={draft.languages}
-              onChange={(languages) => onChange({ languages })}
-            />
-          </div>
-        </Popover>
-      </FormField>
+        <FieldGroup>
+          <Popover
+            fullWidth
+            aria-label={t('submit.details.languages_label')}
+            trigger={<FieldTrigger>{draft.languages.map(languageLabel).join(', ')}</FieldTrigger>}
+          >
+            <div className="max-h-56 overflow-y-auto p-1">
+              <LanguagePicker
+                aria-label={t('submit.details.languages_label')}
+                languages={options.map(({ value }) => ({ code: value }))}
+                value={draft.languages}
+                onChange={(languages) => onChange({ languages })}
+              />
+            </div>
+          </Popover>
+        </FieldGroup>
+      </InputField>
 
       <DraftField
-        optional
         draft={draft}
         error={
           (errors.website && t('submit.errors.website')) ||
@@ -149,9 +144,9 @@ export function DetailsStep({
         <GroupHeading help={t('submit.contact.shown_help')} title={t('submit.contact.title')} />
         <Switch
           checked={draft.showContact}
-          onCheckedChange={(checked) => {
-            revealContact.current = checked === true
-            onChange({ showContact: checked === true })
+          onChange={(checked) => {
+            revealContact.current = checked
+            onChange({ showContact: checked })
           }}
         >
           {t('submit.contact.toggle')}
@@ -159,6 +154,7 @@ export function DetailsStep({
         {draft.showContact && (
           <>
             <DraftField
+              required
               checks={checks}
               draft={draft}
               error={
@@ -172,6 +168,7 @@ export function DetailsStep({
               onChange={onChange}
             />
             <DraftField
+              required
               draft={draft}
               error={errors.contactPhone && t('submit.errors.contact_phone')}
               field="contactPhone"
@@ -180,7 +177,6 @@ export function DetailsStep({
               onChange={onChange}
             />
             <DraftField
-              optional
               draft={draft}
               error={errors.contactEmail && t('common.form_errors.email')}
               field="contactEmail"

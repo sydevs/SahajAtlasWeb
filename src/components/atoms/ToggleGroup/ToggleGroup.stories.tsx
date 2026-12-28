@@ -1,79 +1,84 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup/ToggleGroup'
+import { useArgs } from 'storybook/preview-api'
 
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-
-const days = WEEKDAYS.map((day, index) => (
-  <ToggleGroupItem key={index} aria-label={`Day ${index + 1}`} value={String(index + 1)}>
-    {day}
-  </ToggleGroupItem>
-))
-
-const formats = (
-  <>
-    <ToggleGroupItem value="any">Any</ToggleGroupItem>
-    <ToggleGroupItem value="offline">In person</ToggleGroupItem>
-    <ToggleGroupItem value="online">Online</ToggleGroupItem>
-  </>
-)
+import { ToggleGroup, type ToggleGroupProps } from '@/components/atoms/ToggleGroup'
 
 const meta = {
   component: ToggleGroup,
   args: {
     'aria-label': 'Format',
     type: 'single',
-    joined: true,
-    size: 'sm',
-    defaultValue: 'any',
-    children: formats,
+    options: [
+      { value: 'any', label: 'Any' },
+      { value: 'offline', label: 'In person' },
+      { value: 'online', label: 'Online' },
+    ],
+    value: 'any',
   },
-  argTypes: { children: { control: false }, value: { control: false } },
-  parameters: { layout: 'padded' },
+  // The new value goes back to the `value` control, so a click and the control agree.
+  render: function Render(args) {
+    const [, updateArgs] = useArgs()
+
+    // `type` decides the value's shape, which the story's args cannot tell the compiler.
+    const props = {
+      ...args,
+      onChange: (value: string | string[]) => updateArgs({ value }),
+    } as ToggleGroupProps
+
+    return <ToggleGroup {...props} />
+  },
 } satisfies Meta<typeof ToggleGroup>
 
 export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** The filters' Format row: one choice among a few, as a joined segmented control. */
+/** The filters' Format row: one choice among a few. */
 export const Default: Story = {}
 
-/** The add-a-class form's "How often?": three equal choices, one always chosen. */
-export const Required: Story = {
-  args: {
-    'aria-label': 'How often?',
-    required: true,
-    size: 'md',
-    defaultValue: 'weekly',
-    className: 'grid grid-cols-3',
-    children: (
-      <>
-        <ToggleGroupItem value="weekly">Every week</ToggleGroupItem>
-        <ToggleGroupItem value="monthly">Every month</ToggleGroupItem>
-        <ToggleGroupItem value="once">Just once</ToggleGroupItem>
-      </>
-    ),
-  },
-}
+export const Disabled: Story = { args: { disabled: true } }
 
-/** The weekday picker: any number of days, here with an error. */
+/** An unanswered question after a failed check. */
+export const Invalid: Story = { args: { invalid: true, value: '' } }
+
+/**
+ * Several choices at once: the add-a-class form's weekday picker, where any number of days can
+ * be on, each named in full by its tooltip. Seven equal columns across the panel, since seven
+ * pills at their natural width fall under the tap floor on a phone.
+ */
 export const Weekdays: Story = {
+  parameters: { frame: 'panel' },
   args: {
     'aria-label': 'Days',
     type: 'multiple',
-    joined: false,
-    isInvalid: true,
-    'aria-describedby': 'days-error',
-    defaultValue: ['1', '3'],
-    children: days,
+    joined: true,
+    className: 'grid grid-cols-7',
+    itemClassName: 'min-w-0 px-0 pointer-coarse:min-w-0',
+    options: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, index) => ({
+      value: String(index + 1),
+      label: day,
+      title: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][index],
+    })),
+    value: ['1', '3'],
   },
-  render: (args) => (
-    <div className="flex flex-col gap-1">
-      <ToggleGroup {...args} />
-      <p className="text-sm text-danger-11" id="days-error">
-        Pick at least three days.
-      </p>
-    </div>
-  ),
+}
+
+/**
+ * One choice drawn as a single segmented bar: the add-a-class form's "How often?" and the
+ * calendar's Month and Week switch. `joined` merges the items into one bar.
+ */
+export const Segmented: Story = {
+  args: {
+    'aria-label': 'How often?',
+    joined: true,
+    size: 'md',
+    className: 'grid grid-cols-3',
+    options: [
+      { value: 'weekly', label: 'Every week' },
+      { value: 'monthly', label: 'Every month' },
+      { value: 'once', label: 'Just once' },
+    ],
+    value: 'weekly',
+  },
 }

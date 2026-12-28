@@ -6,26 +6,23 @@ import { Input } from '@/components/atoms/Input'
 // name from the caller, and the accessibility gate reads these pages (#432).
 const meta = {
   component: Input,
+  parameters: { frame: 'panel' },
   args: { 'aria-label': 'Your name', placeholder: 'Your name', autoComplete: 'name' },
-  decorators: [
-    (Story) => (
-      <div className="w-full max-w-sm">
-        <Story />
-      </div>
-    ),
-  ],
 } satisfies Meta<typeof Input>
 
 export default meta
 
 type Story = StoryObj<typeof meta>
 
+/** The registration form's name field. */
 export const Default: Story = {}
+
+export const Disabled: Story = { args: { disabled: true, defaultValue: 'Anna Berg' } }
 
 /** The registration form's email field after a failed check, its error text read by `aria-describedby`. */
 export const Invalid: Story = {
   args: {
-    isInvalid: true,
+    invalid: true,
     'aria-describedby': 'email-error',
     'aria-label': 'Email',
     defaultValue: 'not-an-email',

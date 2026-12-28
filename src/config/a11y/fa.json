@@ -1,7 +1,5 @@
 {
   "calendar": {
-    "previous": "قبلی",
-    "next": "بعدی",
     "pick_date": "انتخاب تاریخ"
   },
   "common": {
@@ -14,17 +12,14 @@
     "photo_position": "عکس %{current} از %{total}",
     "previous_photo": "عکس قبلی",
     "next_photo": "عکس بعدی",
-    "close_photo": "بستن عکس",
     "copy_address": "کپی نشانی"
   },
   "filters": {
-    "remove": "حذف %{label}",
     "search_languages": "جستجوی زبان‌ها"
   },
   "search": {
     "results_showing": "نمایش %{shown} از %{total} کلاس",
-    "outside_place": "برخی از نتایج خارج از %{place} هستند.",
-    "dismiss_nearby_prompt": "رد کردن"
+    "outside_place": "برخی از نتایج خارج از %{place} هستند."
   },
   "share": {
     "share_on": "اشتراک‌گذاری در %{platform}",

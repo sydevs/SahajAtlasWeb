@@ -1,15 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
+import { useArgs } from 'storybook/preview-api'
+
 import { Checkbox } from '@/components/atoms/Checkbox'
 
 const meta = {
   component: Checkbox,
-  args: {
-    children: 'Keep me informed about upcoming events and news',
-    color: 'primary',
-    size: 'md',
+  args: { children: 'Keep me informed about upcoming events and news', checked: false },
+  // The new state goes back to the `checked` control, so a click and the control agree.
+  render: function Render(args) {
+    const [, updateArgs] = useArgs()
+
+    return <Checkbox {...args} onChange={(checked) => updateArgs({ checked })} />
   },
-  argTypes: { children: { control: 'text' } },
 } satisfies Meta<typeof Checkbox>
 
 export default meta
@@ -19,10 +22,7 @@ type Story = StoryObj<typeof meta>
 /** The registration form's opt-in, last before the privacy note. */
 export const Default: Story = {}
 
+export const Disabled: Story = { args: { disabled: true, checked: true } }
+
 /** A required box the visitor left unticked. */
-export const Invalid: Story = { args: { isInvalid: true, children: 'I accept the terms' } }
-
-/** A filter option in use but unticked: the empty box is tinted, so it still reads as set. */
-export const Highlighted: Story = { args: { highlight: true } }
-
-export const Disabled: Story = { args: { disabled: true, defaultChecked: true } }
+export const Invalid: Story = { args: { invalid: true, children: 'I accept the terms' } }

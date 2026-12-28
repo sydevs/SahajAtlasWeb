@@ -61,20 +61,20 @@ type MonthViewProps = {
   locale: string
   /** The visitor's own region, which decides the weekday a week starts on (`browserRegion`). */
   region: string | undefined
-  isWide: boolean
+  wide: boolean
   onFocus: (day: string) => void
   /** A busy day's "+ N classes" opens the Week from that day. */
   onWeekFrom: (day: string) => void
 }
 
 /** The calendar's Month: boxes per day on a computer, dots and the chosen day's list on a phone. */
-export function MonthView({ isWide, entries, ...props }: MonthViewProps) {
+export function MonthView({ wide, entries, ...props }: MonthViewProps) {
   const byDay = useMemo(() => entriesByDay(entries), [entries])
 
-  return isWide ? <WideMonth byDay={byDay} {...props} /> : <PhoneMonth byDay={byDay} {...props} />
+  return wide ? <WideMonth byDay={byDay} {...props} /> : <PhoneMonth byDay={byDay} {...props} />
 }
 
-type GridProps = Omit<MonthViewProps, 'entries' | 'isWide'> & {
+type GridProps = Omit<MonthViewProps, 'entries' | 'wide'> & {
   byDay: Map<string, CalendarEntry[]>
 }
 
@@ -158,7 +158,7 @@ function MonthBox({ entry, locale }: { entry: CalendarEntry; locale: string }) {
       href={entry.path}
       title={named ? `${entry.name} · ${where}` : entry.name}
     >
-      <Chip casing="none" className="w-full" color={kindColor(entry)} variant="subtle">
+      <Chip className="w-full" color={kindColor(entry)} variant="subtle">
         {text}
       </Chip>
     </Link>

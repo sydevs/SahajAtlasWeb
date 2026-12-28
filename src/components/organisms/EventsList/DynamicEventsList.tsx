@@ -1,30 +1,32 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { Monitor, Plus } from 'lucide-react'
 
 import { EventsList } from './EventsList'
 import { LoadMore } from './LoadMore'
 
+import { Button } from '@/components/atoms/Button'
 import { ActiveFilterChips } from '@/components/molecules/ActiveFilterChips'
 import { List } from '@/components/molecules/List'
 import { ListItem } from '@/components/molecules/ListItem'
-import { FallbackPanel } from '@/components/molecules/Fallbacks'
-import { FilterNotice } from '@/components/organisms/FilterNotice'
+import { FallbackAlert } from '@/components/organisms/Fallbacks'
 import { useFilterScope } from '@/hooks/use-filter-counts'
 import {
   DEFAULT_REVEAL,
+  ONLINE_CLASSES_PATH,
   hasActiveFilters,
   hiddenInPerson,
   placeName,
   indexRegions,
   revealKey,
+  keepSearchedDistances,
   revealRows,
   searchedPlaceName,
   sortEvents,
 } from '@/lib/shape'
 import { useCountrySite } from '@/hooks/use-country-site'
-import { useEventFilters } from '@/hooks/use-filters'
+import { useEventFilters, useSetFilters } from '@/hooks/use-filters'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
 import { useReveal } from '@/hooks/use-reveal'
@@ -39,13 +41,13 @@ export interface DynamicEventsListProps {
    * the map center. Without a searched place, there is no meaningful distance
    * cut, so the results form one undivided list.
    */
-  hasSearchCenter?: boolean
+  searched?: boolean
 }
 
 export function DynamicEventsList({
   latitude,
   longitude,
-  hasSearchCenter = false,
+  searched = false,
 }: DynamicEventsListProps) {
   // The active, applied filters. `getEvents` applies the shared `matchesFilters` predicate, the
   // same one the map filters its pins and clusters with, so the list and the map agree. They are
@@ -79,9 +81,11 @@ export function DynamicEventsList({
   // this names the picked place, not half-typed text. The precise reference point stays in each
   // card's accessible label.
   const searchedPlace = searchedPlaceName(useSearchParams()[0].get('q'))
+  // Memoized apart from the reveal, so a "show more" press hands the cards the same objects.
+  const listed = useMemo(() => keepSearchedDistances(sorted, searched), [sorted, searched])
   const { rows, more, next, total, nearbyKm } = useMemo(
-    () => revealRows(sorted, { shown, showAll, hasSearchCenter, searchCountry }),
-    [sorted, shown, showAll, hasSearchCenter, searchCountry],
+    () => revealRows(listed, { shown, showAll, searched, searchCountry }),
+    [listed, shown, showAll, searched, searchCountry],
   )
 
   // Whether a reveal has happened — kept beside the count for the same reason, so
@@ -92,7 +96,7 @@ export function DynamicEventsList({
 
   // The in-person classes around the searched place that the filters hide, by the same nearby
   // rule as the list. Without a searched place there is no area to speak of, so nothing to scan.
-  const scope = useFilterScope(hasSearchCenter ? filters : null)
+  const scope = useFilterScope(searched ? filters : null)
   const hidden = useMemo(
     () => (scope && hasActiveFilters(filters) ? hiddenInPerson(scope, filters) : 0),
     [scope, filters],
@@ -151,15 +155,10 @@ export function DynamicEventsList({
         {rows.length === 0 ? (
           <EmptyResults nearbyKm={more === 'farther' ? nearbyKm : undefined} />
         ) : (
-          <EventsList
-            events={rows}
-            listedUnder={listedUnder}
-            searchedPlace={searchedPlace}
-            showDistance={hasSearchCenter}
-          />
+          <EventsList events={rows} listedUnder={listedUnder} searchedPlace={searchedPlace} />
         )}
       </div>
-      {rows.length > 0 && hidden > 0 && <FilterNotice count={hidden} kind="hidden" />}
+      {rows.length > 0 && hidden > 0 && <HiddenByFilters count={hidden} />}
       {/* At this point, nothing is left to offer and nothing has announced yet.
           But once a reveal HAS happened, the footer stays mounted. This way,
           the final press's announcement is not unmounted in the same commit
@@ -175,7 +174,7 @@ export function DynamicEventsList({
           // side of the world.
           auto={more === 'more' && !showAll}
           loading={pending}
-          more={more}
+          more={more ?? undefined}
           shown={rows.length}
           total={total}
           onReveal={reveal}
@@ -185,24 +184,39 @@ export function DynamicEventsList({
           place; a search names none, so its address search starts unbiased (#147). */}
       <div data-sy-add-class>
         <List>
-          <ListItem {...addClass} action icon={<Plus aria-hidden size={18} />} />
+          <ListItem {...addClass} action icon={Plus} />
         </List>
       </div>
     </>
   )
 }
 
+/** After a list that still shows some: "4 more classes in this area. Clear filters". */
+function HiddenByFilters({ count }: { count: number }) {
+  const { t } = useLocale()
+  const { clearFilters } = useSetFilters()
+
+  return (
+    <p className="px-gutter py-4 text-sm text-gray-11">
+      {t('filters.chrome.more_area', { count })}{' '}
+      <Button color="primary" variant="link" onClick={clearFilters}>
+        {t('filters.chrome.clear')}
+      </Button>
+    </p>
+  )
+}
+
 // Decides WHICH row explains an empty list. Every branch, the plain line included, renders the
-// same `FallbackPanel` a dead link and a broken query render — one component reading one policy
-// table (issue #89). `hasSearchChrome` throughout, because SearchView's header already IS a
-// geocoder, and a second one under the sentence would look odd on the screen.
+// same `FallbackAlert` a dead link and a broken query render — one component reading one policy
+// table (issue #89). None hands in a geocoder, because SearchView's header already IS one, and a second
+// under the sentence would look odd on the screen.
 function EmptyResults({ nearbyKm }: { nearbyKm?: number }) {
-  const { countryName } = useLocale()
+  const { t, countryName } = useLocale()
   const filters = useEventFilters()
   // Answers from the FULL feed, scanning it and rebuilding a region index, which is why this is
   // its own component: the hook never runs on the path a NON-empty list renders on. It stands
   // down while any filter is active, because an empty list under a filter is explained by the
-  // filter, and the `FilterNotice` branch below owns the "Clear filters" escape hatch there.
+  // filter, and the `no-match` row below owns the "Clear filters" escape hatch there.
   const countrySite = useCountrySite()
 
   // First, because `getEvents` returns every match ranked by distance with no limit: a
@@ -216,9 +230,7 @@ function EmptyResults({ nearbyKm }: { nearbyKm?: number }) {
       placeName({ countryCode: countrySite.countryCode }, countryName) ?? countrySite.countryCode
 
     return (
-      <FallbackPanel
-        hasSearchChrome
-        align="start"
+      <FallbackAlert
         kind="country-site"
         offer={{
           kind: 'country-site',
@@ -226,20 +238,28 @@ function EmptyResults({ nearbyKm }: { nearbyKm?: number }) {
           name: country,
           countryCode: countrySite.countryCode,
         }}
-        values={{ country }}
       />
     )
   }
 
-  // The one row that offers nothing else: the "show events farther than N km" control below the
-  // list is already the way out.
+  // The "show events farther than N km" control below the list is one way out. The other is a
+  // class no distance rules out.
   if (nearbyKm !== undefined) {
     return (
-      <FallbackPanel hasSearchChrome align="start" kind="no-nearby" values={{ km: nearbyKm }} />
+      <FallbackAlert
+        kind="no-nearby"
+        message={t('search.results.no_nearby_classes', { km: nearbyKm })}
+        offer={{
+          kind: 'link',
+          label: t('countries.online_title'),
+          icon: Monitor,
+          path: ONLINE_CLASSES_PATH,
+        }}
+      />
     )
   }
 
-  if (hasActiveFilters(filters)) return <FilterNotice kind="no-match" />
+  if (hasActiveFilters(filters)) return <FallbackAlert kind="no-match" />
 
-  return <FallbackPanel hasSearchChrome align="start" kind="empty" />
+  return <FallbackAlert kind="empty" />
 }

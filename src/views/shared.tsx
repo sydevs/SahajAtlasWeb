@@ -13,9 +13,8 @@ import clsx from 'clsx'
 import { Button } from '@/components/atoms/Button'
 import { useDrawerMode } from '@/components/atoms/Drawer'
 import { Alert } from '@/components/atoms/Alert'
-import { Spinner } from '@/components/atoms/Spinner'
-import { FallbackPanel } from '@/components/molecules'
-import { MapSearch } from '@/components/organisms'
+import { SpinnerGlyph } from '@/components/atoms/Icons'
+import { FallbackAlert, MapSearch } from '@/components/organisms'
 import {
   eventQuery,
   geojsonQuery,
@@ -106,7 +105,7 @@ export type DrawerTitleProps = {
    * Marks a title that names the place the inline embed's page heading already names. The
    * drawer's `inline` header slot is what hides it there.
    */
-  isPlace?: boolean
+  place?: boolean
 }
 
 /**
@@ -117,15 +116,15 @@ export type DrawerTitleProps = {
  * `<h2>`: the dialog itself is named by the sr-only Vaul.Title, so this is the
  * content heading below it, not a competing label.
  */
-export function DrawerTitle({ title, subtitle, note, isPlace = false }: DrawerTitleProps) {
+export function DrawerTitle({ title, subtitle, note, place = false }: DrawerTitleProps) {
   return (
     // A place's title with no line under it is marked whole, so an inline header band holding
     // nothing else gives way with it (`place-only-hidden`).
-    <div className="min-w-0" data-sy-place={(isPlace && !subtitle && !note) || undefined}>
+    <div className="min-w-0" data-sy-place={(place && !subtitle && !note) || undefined}>
       {/* Wraps rather than truncates: beside a header's icons a 20px name such as "North of
           England" runs out of room on a phone, and a cut place name is the one thing a
           visitor came to read. `break-words` reaches the one a wrap cannot fit either way. */}
-      <h2 className="line-clamp-2 text-xl break-words" data-sy-place={isPlace || undefined}>
+      <h2 className="line-clamp-2 text-xl break-words" data-sy-place={place || undefined}>
         {title}
       </h2>
       {subtitle && <div className="truncate text-sm text-gray-11">{subtitle}</div>}
@@ -145,7 +144,7 @@ export function DrawerTitle({ title, subtitle, note, isPlace = false }: DrawerTi
  * the English snapshot is bundled, and i18next initialises synchronously with no backend to
  * wait on (`config/i18n.ts`).
  */
-export const HEADER_CONTROL = { variant: 'ghost', isIconOnly: true, size: 'sm' } as const
+export const HEADER_CONTROL = { variant: 'ghost', size: 'sm' } as const
 
 // On every header control, so whichever one ends the row takes it, whatever renders null after
 // it. Its 20px icon sits centred in a 32px box (44px on a touch screen), so this pulls the box
@@ -176,11 +175,11 @@ export function CalendarButton({ to, inlineOnly = false }: { to: string; inlineO
     <Button
       className="shrink-0"
       color="primary"
+      icon={CalendarDays}
       size="sm"
       variant="flat"
       onClick={() => (cameFrom(location, to) ? dismiss() : navigate(to))}
     >
-      <CalendarDays aria-hidden size={18} />
       {t('calendar.title')}
     </Button>
   )
@@ -240,30 +239,26 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
 
   if (iconOnly) {
     return (
-      <Button
-        {...HEADER_CONTROL}
-        aria-label={label}
-        className={clsx('relative', HEADER_EDGE)}
-        onClick={open}
-      >
-        <Funnel size={20} />
+      <span className={clsx('relative inline-flex shrink-0', HEADER_EDGE)}>
+        <Button {...HEADER_CONTROL} iconOnly icon={Funnel} onClick={open}>
+          {label}
+        </Button>
         {count > 0 && (
           // Drawn from the attribute, not a text node: the button's name is "Filters (1)", and a
           // bare "1" on screen is visible text that name does not hold as a word (WCAG 2.5.3).
           <span
             aria-hidden
-            className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-9 px-1 text-xs leading-none font-semibold text-primary-foreground after:content-[attr(data-count)]"
+            className="pointer-events-none absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-9 px-1 text-xs leading-none font-semibold text-primary-foreground after:content-[attr(data-count)]"
             data-count={count}
           />
         )}
-      </Button>
+      </span>
     )
   }
 
   return (
-    <Button size="sm" variant="ghost" onClick={open}>
-      <Funnel size={18} />
-      <span className="literal-count">{label}</span>
+    <Button icon={Funnel} size="sm" variant="ghost" onClick={open}>
+      {label}
     </Button>
   )
 }
@@ -364,7 +359,7 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
       }}
     >
       {locating ? (
-        <Spinner decorative color="current" size="sm" />
+        <SpinnerGlyph aria-hidden className="size-5" />
       ) : (
         <LocateFixed aria-hidden className="shrink-0 text-primary-11" size={18} />
       )}
@@ -393,10 +388,8 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
       {failed && (
         <Alert
           className="mt-1.5"
-          closeLabel={t('common.chrome.close')}
           color="neutral"
           description={t('countries.location_failed')}
-          size="sm"
           onClose={() => setFailureClosed(true)}
         />
       )}
@@ -545,14 +538,11 @@ export function EmptyEventList() {
   const { t } = useTranslation()
 
   return (
-    // `align="start"`: this stands in for the region's list, which begins at the
-    // top-left of the body — the same posture `fallbackAlign` gives these
-    // views' error states.
-    <FallbackPanel align="start" kind="empty">
+    <FallbackAlert kind="empty">
       {/* `label` is the field's accessible name AND its placeholder, so it does the whole
           job of prompting here, where the field stands alone in an empty page. */}
       <SearchField label={t('errors.page.search_label')} />
-    </FallbackPanel>
+    </FallbackAlert>
   )
 }
 
@@ -607,25 +597,17 @@ export function LocationLine({ near }: { near: SearchNear }) {
       className="mx-auto w-full max-w-[var(--sy-content-max,512px)] shrink-0 px-gutter pb-2"
     >
       {/* Polite, since nobody asked for it. */}
-      <Alert
-        className="gap-2.5 ps-3 pe-1"
-        closeLabel={t('search.a11y.dismiss_nearby_prompt')}
-        color="secondary"
-        icon={<MapPin size={18} />}
-        size="sm"
-        title={
-          <button
-            data-vaul-no-drag
-            className="touch-target relative flex w-full items-center gap-1 text-start focus-ring hover:underline"
-            type="button"
-            onClick={accept}
-          >
-            <span className="truncate">{t('countries.near_city', { city: offer.city })}</span>
-            <ChevronRight aria-hidden className="shrink-0 rtl:-scale-x-100" size={16} />
-          </button>
-        }
-        onClose={dismiss}
-      />
+      <Alert className="gap-2.5 icon:text-[18px]" color="secondary" icon={MapPin} onClose={dismiss}>
+        <button
+          data-vaul-no-drag
+          className="touch-target relative flex w-full items-center gap-1 text-start text-sm font-medium focus-ring hover:underline"
+          type="button"
+          onClick={accept}
+        >
+          <span className="truncate">{t('countries.near_city', { city: offer.city })}</span>
+          <ChevronRight aria-hidden className="shrink-0 rtl:-scale-x-100" size={16} />
+        </button>
+      </Alert>
     </div>
   )
 }

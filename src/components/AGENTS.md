@@ -17,17 +17,20 @@ Before hand-rolling UI, check in this order:
    and focus behavior. Drawer (vaul) is the surface for anything that is a _place_ in
    the URL-driven stack. Modal (Radix Dialog) is the ephemeral surface that never
    touches the URL or history. `Select` is the list picker. Every form-control atom
-   shares one error and active-state interface: **`isInvalid`**
-   (danger visual plus `aria-invalid`, with `aria-describedby` for the error text)
-   and **`highlight`** (tints the _unselected_ state, no layout shift, to flag an
-   active filter). See `DESIGN_SYSTEM.md`.
+   shares one error interface: **`invalid`** (danger visual plus `aria-invalid`, with
+   `aria-describedby` for the error text), which an enclosing `InputField` supplies. The
+   active-filter tint is not a prop: it comes from the field context, set only by the search
+   filters' own wrapper. See `DESIGN_SYSTEM.md`.
 2. **Radix** for an unstyled primitive to build on. Radix owns the interaction and
    ARIA. We own the Tailwind skin.
 3. Only then write something new, in the right atomic tier per `DESIGN_SYSTEM.md`.
 
-**Every form is one kit**: `FormField` around the form atoms, wired through its render prop.
-Don't hand-roll a radio, a segmented control or a field shell. `DESIGN_SYSTEM.md` § One form kit
-lists the set, and the FormField story's "Form atoms" section shows it.
+**Every form is one kit**: `InputField` around one form atom, which reads its `id`, label,
+description and error from the field through context (`atoms/field-context.tsx`), so a call site
+spreads nothing. A group is named by `aria-labelledby` the label, never a `<fieldset>`. A
+hand-rolled control reads the same through `useField`, and ends the field for what it holds with
+`FieldEnd`. Don't hand-roll a radio, a segmented control or a field shell. `DESIGN_SYSTEM.md`
+§ One form kit lists the set.
 
 ## Styling
 
@@ -245,7 +248,7 @@ behind it. Both are lazy chunks, so `react-map-gl` stays out of the eager graph,
   wraps**: where the filter row would, it gives way to one Filters button opening every question
   in a `Modal`. That is **measured, not a breakpoint**, since the row's width follows its answers
   — a hidden copy at its natural width is held against the room the toolbar leaves it
-  (`FilterMenus fit`, and its story shows it).
+  (`FilterMenus layout="fit"`, and its story shows it).
 - **Inline, the box is capped in width and centred**, and side by side the map's square is
   capped to fit one screen under everything above it (`--sy-map-cap`, CSS only, so a widget far
   down a page can still meet the fold).
@@ -465,9 +468,9 @@ in both places. `--sy-sheet-top` needed the matching correction, since the dialo
 own top must be subtracted from its viewport-coordinate source.
 
 **vaul is handled by its own API, not a patch.** It measures `container` when given
-one and `window.innerHeight` otherwise, so the Drawer atom forwards its `measureAgainst`
-prop to `Vaul.Root` inside a frame. ⚠ That box is **not** the portal target:
-conflating the two inverts the sheet, and `measureAgainst`'s docblock in `Drawer.tsx` says
+one and `window.innerHeight` otherwise, so the Drawer atom hands `Vaul.Root` the `frameElement()`
+itself, when there is a frame. ⚠ That box is **not** the portal target:
+conflating the two inverts the sheet, and the note on `rootProps` in `Drawer.tsx` says
 why.
 
 ⚠ **Without the Popover API, a host ancestor carrying `transform`, `filter`, `perspective`,
@@ -538,7 +541,7 @@ this table or the folklore it fixes. On the frame itself both are deliberate, an
 - **Never derive a visitor-facing string a second surface already derives.**
   `DESIGN_SYSTEM.md` § Derived display strings holds the convention and the inventory;
   `src/lib/shape/place-naming.test.ts` refuses a new one (#565, #572).
-- **A row in a growing list should not subscribe to the URL.** `EventListItem` is the
+- **A row in a growing list should not subscribe to the URL.** `EventCard` is the
   repo's one `React.memo`, since the search results list pages to hundreds of rows.
   `memo` only holds because the card reads the searched place from a prop, not
   `useSearchParams` — router context bypasses `memo` entirely.
@@ -549,7 +552,7 @@ this table or the folklore it fixes. On the frame itself both are deliberate, an
 genuinely must emit its own anchor, its href must go through **`isSafeHref`**
 (`src/lib/shape/href.ts`) first — `safePath`-clean, or an allowed scheme — and a
 refusal reports via `reportInternalError` and degrades to inert content. Only
-`Link` and `Button`'s href form render a JSX anchor, and
+`Link` renders a JSX anchor (`Button` is always a `<button>`), and
 `src/lib/shape/href.test.ts` **asserts** that inventory, so another
 turns the unit lane red until it is gated.
 
@@ -578,7 +581,7 @@ and `focus-ring.test.ts` holds the two together. `touch-target` needs `relative`
 four things defeat it:
 
 - **`overflow: hidden` clips it**, so a `truncate` on the control itself takes the area away and
-  leaves the class in the DOM saying nothing. Put `truncate` on an inner span.
+  leaves the class in the DOM saying nothing. Put `truncate` on an inner span (`Button` and a `Link` with a `variant` wrap a string label in one themselves).
 - **An `<input>` renders no pseudo-element at all**, so a field takes a drawn height instead.
 - **Two such areas that meet take each other's pixels**, the later element winning every shared
   one, so both controls measure short. Controls that sit flush are drawn at 44px instead, and
@@ -637,16 +640,19 @@ seams — one per animation technology** (issue #102):
   media query live — see the comment in `src/hooks/use-mapbox.ts` for the two ways to break
   this (`respectPrefersReducedMotion: false`, or `essential: true` on a camera call).
 
-**Forms announce their errors, once** (WCAG 4.1.3 / 3.3.1, issue #102). `FormField`'s error span
+**Forms announce their errors, once** (WCAG 4.1.3 / 3.3.1, issue #102). `InputField`'s error span
 defaults to `role="alert"` for the fields a viewer is not focused on; `aria-describedby` covers
 the one they are. Focus moves to the first invalid field via react-hook-form's
 `shouldFocusError`, so a custom form control must **forward a ref** to something focusable, or
-RHF skips it silently. Set `announceError={false}` on a form that checks validity as the viewer
+RHF skips it silently. Set `silent` on a form that checks validity as the viewer
 types.
 
-**Copy stays a prop, even for screen-reader-only text.** No atom calls
-`useTranslation` — it would pull the provider into the render path of every atom that
-composes one, such as `Button`. `Spinner`'s `srLabel` defaults to English instead.
+**Atoms supply their own words.** `Spinner` says "Loading", `Alert`'s dismiss button "Close" and
+`Chip`'s "Remove {x}", each through `useTranslation` from `react-i18next` (`common.a11y.loading`,
+`common.chrome.close`, `filters.chrome.remove`), so a call site never passes a `closeLabel` or
+`srLabel`. The dismiss buttons are `iconOnly` `Button`s, whose label is also their visible hint, so
+those two keys are declared in `schema.json`; only a string that is spoken and never shown lives
+under `a11y`. A visible word is still a prop (`title`, `description`, `label`).
 
 **A control on the drawer needs `data-vaul-no-drag`.** vaul reads a tap carrying any
 micro-movement as a drag and swallows the click, so a control without this attribute

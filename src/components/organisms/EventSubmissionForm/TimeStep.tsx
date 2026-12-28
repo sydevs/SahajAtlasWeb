@@ -9,10 +9,10 @@ import { type StepProps, DraftField, ListingPreview } from './fields'
 
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Input } from '@/components/atoms/Input'
-import { Select, SelectItem } from '@/components/atoms/Select'
-import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
-import { EventFacts } from '@/components/molecules/EventFacts'
-import { FormField } from '@/components/molecules/FormField'
+import { Select } from '@/components/atoms/Select'
+import { ToggleGroup } from '@/components/atoms/ToggleGroup'
+import { EventWhen } from '@/components/molecules/EventFacts'
+import { InputField } from '@/components/molecules/InputField'
 import { WEEK_NUMBER_KEYS, useEventDisplay } from '@/hooks/use-event-display'
 import { useLocale } from '@/hooks/use-locale'
 import {
@@ -48,7 +48,7 @@ const LENGTH_KEYS = {
  */
 export function TimeStep({
   draft,
-  errors = {},
+  errors,
   onChange,
   listing,
   correction,
@@ -109,118 +109,91 @@ export function TimeStep({
 
   return (
     <div className="flex flex-col gap-5">
-      <FormField as="fieldset" label={t('submit.when.how_often')} name="submit-repeats">
-        {(control) => (
-          <ToggleGroup
-            {...control}
-            joined
-            className="grid grid-cols-3"
-            size="md"
-            type="single"
-            value={draft.repeats}
-            onValueChange={(value) => value && setRepeats(value as ListingRepeats)}
-          >
-            {REPEATS.map(({ value, key }) => (
-              <ToggleGroupItem key={value} value={value}>
-                {t(key)}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        )}
-      </FormField>
+      <InputField required label={t('submit.when.how_often')} name="submit-repeats">
+        <ToggleGroup
+          joined
+          className="grid grid-cols-3"
+          options={REPEATS.map(({ value, key }) => ({ value, label: t(key) }))}
+          size="md"
+          type="single"
+          value={draft.repeats}
+          onChange={(value) => value && setRepeats(value as ListingRepeats)}
+        />
+      </InputField>
 
       {draft.repeats === 'weekly' && (
-        <FormField
-          as="fieldset"
+        <InputField
+          required
           error={errors.weekdays && t('submit.errors.weekday')}
           label={t('submit.when.weekday_label')}
           name="submit-weekdays"
         >
-          {(control) => (
-            // Joined, as the filters' days are: seven gapped days fall under the 44px tap floor
-            // on a phone; flush, they keep it down to a 360px screen (#432). The abbreviation is
-            // the name (WCAG 2.5.3); `title` keeps the full day within a pointer's reach.
-            <ToggleGroup
-              {...control}
-              joined
-              className="grid grid-cols-7"
-              size="md"
-              type="multiple"
-              value={draft.weekdays}
-              onValueChange={setDays}
-            >
-              {days.map((day) => {
-                const index = WeekdaySchema.options.indexOf(day)
+          {/* Joined, as the filters' days are: seven gapped days fall under the 44px tap floor
+              on a phone; flush, they keep it down to a 360px screen (#432). The abbreviation is
+              the name (WCAG 2.5.3); `title` keeps the full day within a pointer's reach. */}
+          <ToggleGroup
+            joined
+            className="grid grid-cols-7"
+            itemClassName="min-w-0 px-0"
+            options={days.map((day) => {
+              const index = WeekdaySchema.options.indexOf(day)
 
-                return (
-                  <ToggleGroupItem
-                    key={day}
-                    className="min-w-0 px-0"
-                    title={longNames[index]}
-                    value={day}
-                  >
-                    {names[index]}
-                  </ToggleGroupItem>
-                )
-              })}
-            </ToggleGroup>
-          )}
-        </FormField>
+              return { value: day, label: names[index], title: longNames[index] }
+            })}
+            size="md"
+            type="multiple"
+            value={draft.weekdays}
+            onChange={setDays}
+          />
+        </InputField>
       )}
 
       {/* A weekly class that already runs has a first date nobody needs to see again. A new one
           picks it from the dates its days fall on, so it waits for a day, and the first class
           cannot miss them. */}
       {!(draft.repeats === 'weekly' && (correction || draft.weekdays.length === 0)) && (
-        <FormField
+        <InputField
+          required
           error={errors.firstDate && t('submit.errors.first_date')}
           help={draft.repeats === 'weekly' ? t('submit.when.first_help') : undefined}
-          htmlFor="submit-first-date"
           label={t(repeating ? 'submit.when.first_class' : 'submit.when.date')}
+          name="submit-first-date"
         >
-          {(control) =>
-            draft.repeats === 'weekly' ? (
-              <Select
-                {...control}
-                value={draft.firstDate}
-                onValueChange={(firstDate) => onChange({ firstDate })}
-              >
-                {firstDateOptions(draft.weekdays, today, draft.firstDate).map((date) => (
-                  <SelectItem key={date} value={date}>
-                    {formatDate(date, formatLocale)}
-                  </SelectItem>
-                ))}
-              </Select>
-            ) : (
-              <Input
-                {...control}
-                min={correction ? undefined : today}
-                type="date"
-                value={draft.firstDate}
-                onChange={(event) =>
-                  onChange({
-                    firstDate: event.target.value,
-                    monthlyBy: resolvedMonthlyBy(event.target.value, draft.monthlyBy),
-                  })
-                }
-              />
-            )
-          }
-        </FormField>
+          {draft.repeats === 'weekly' ? (
+            <Select
+              options={firstDateOptions(draft.weekdays, today, draft.firstDate).map((date) => ({
+                value: date,
+                label: formatDate(date, formatLocale),
+              }))}
+              value={draft.firstDate}
+              onChange={(firstDate) => onChange({ firstDate })}
+            />
+          ) : (
+            <Input
+              min={correction ? undefined : today}
+              type="date"
+              value={draft.firstDate}
+              onChange={(event) =>
+                onChange({
+                  firstDate: event.target.value,
+                  monthlyBy: resolvedMonthlyBy(event.target.value, draft.monthlyBy),
+                })
+              }
+            />
+          )}
+        </InputField>
       )}
 
       {/* How long it runs, or for a one-off how many days, reads from its first date, so it waits
           for one and follows it. */}
       {isDate(draft.firstDate) && (
         <div className="flex flex-col gap-3">
-          <Checkbox
-            checked={draft.endsOn}
-            onCheckedChange={(checked) => onChange({ endsOn: checked === true })}
-          >
+          <Checkbox checked={draft.endsOn} onChange={(checked) => onChange({ endsOn: checked })}>
             {t(repeating ? 'submit.when.ends_toggle' : 'submit.when.multi_day')}
           </Checkbox>
           {draft.endsOn && (
             <DraftField
+              required
               draft={draft}
               error={
                 errors.endDate &&
@@ -241,27 +214,24 @@ export function TimeStep({
       )}
 
       {draft.repeats === 'monthly' && monthlyOptions(draft.firstDate).length > 1 && (
-        <FormField as="fieldset" label={t('submit.when.monthly_by')} name="submit-monthly-by">
-          {(control) => (
-            <ToggleGroup
-              {...control}
-              className="flex flex-col items-stretch"
-              size="md"
-              type="single"
-              value={resolvedMonthlyBy(draft.firstDate, draft.monthlyBy)}
-              onValueChange={(value) => value && onChange({ monthlyBy: value as MonthlyBy })}
-            >
-              {monthlyOptions(draft.firstDate).map((by) => (
-                <ToggleGroupItem key={by} className="justify-start px-3" value={by}>
-                  {monthlyLabel(by)}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          )}
-        </FormField>
+        <InputField required label={t('submit.when.monthly_by')} name="submit-monthly-by">
+          <ToggleGroup
+            className="flex flex-col items-stretch"
+            itemClassName="justify-start px-3"
+            options={monthlyOptions(draft.firstDate).map((by) => ({
+              value: by,
+              label: monthlyLabel(by),
+            }))}
+            size="md"
+            type="single"
+            value={resolvedMonthlyBy(draft.firstDate, draft.monthlyBy)}
+            onChange={(value) => value && onChange({ monthlyBy: value as MonthlyBy })}
+          />
+        </InputField>
       )}
 
       <DraftField
+        required
         draft={draft}
         error={errors.startTime && t('submit.errors.start_time')}
         field="startTime"
@@ -274,33 +244,31 @@ export function TimeStep({
       {/* How long it runs is measured from the start, so it waits for one. */}
       {draft.startTime && (
         <>
-          <FormField optional as="fieldset" label={t('submit.when.duration')} name="submit-length">
-            {(control) => (
-              <ToggleGroup
-                {...control}
-                className="grid grid-cols-2 gap-2"
-                size="md"
-                type="single"
-                value={length ?? ''}
-                onValueChange={(value) => {
-                  // Pressing the chosen length again takes it back: the class then shows a start only.
-                  if (!value) return onChange({ customEnd: false, endTime: '' })
-                  if (value === 'custom') return onChange({ customEnd: true })
-                  onChange({ customEnd: false, endTime: endAfter(draft.startTime, Number(value)) })
-                }}
-              >
-                {SESSION_LENGTHS.map((option) => (
-                  <ToggleGroupItem key={option} value={String(option)}>
-                    {t(LENGTH_KEYS[option])}
-                  </ToggleGroupItem>
-                ))}
-                <ToggleGroupItem value="custom">{t('submit.when.duration_custom')}</ToggleGroupItem>
-              </ToggleGroup>
-            )}
-          </FormField>
+          <InputField label={t('submit.when.duration')} name="submit-length">
+            <ToggleGroup
+              className="grid grid-cols-2 gap-2"
+              options={[
+                ...SESSION_LENGTHS.map((option) => ({
+                  value: String(option),
+                  label: t(LENGTH_KEYS[option]),
+                })),
+                { value: 'custom', label: t('submit.when.duration_custom') },
+              ]}
+              size="md"
+              type="single"
+              value={length ?? ''}
+              onChange={(value) => {
+                // Pressing the chosen length again takes it back: the class then shows a start only.
+                if (!value) return onChange({ customEnd: false, endTime: '' })
+                if (value === 'custom') return onChange({ customEnd: true })
+                onChange({ customEnd: false, endTime: endAfter(draft.startTime, Number(value)) })
+              }}
+            />
+          </InputField>
 
           {draft.customEnd && (
             <DraftField
+              required
               draft={draft}
               error={errors.endTime && t('submit.errors.end_time')}
               field="endTime"
@@ -320,7 +288,7 @@ export function TimeStep({
       <ListingPreview>
         {listing.schedule && (
           <>
-            <EventFacts preview only="when" strings={strings} />
+            <EventWhen event={listing} />
             {/* The when fact names the first session only, so the last one follows, as on Check. */}
             {draft.endsOn && isDate(draft.endDate) && (
               <p className="text-sm text-gray-11">

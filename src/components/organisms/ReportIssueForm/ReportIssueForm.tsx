@@ -10,6 +10,7 @@ import { memo, useMemo } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
+import { RotateCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { USER_SUBMISSION_REFUSAL_KEYS } from './refusal-copy'
@@ -19,9 +20,9 @@ import { Button } from '@/components/atoms/Button'
 import { Checkbox } from '@/components/atoms/Checkbox'
 import { Input } from '@/components/atoms/Input'
 import { ModalBody, ModalFooter } from '@/components/atoms/Modal'
-import { Select, SelectItem } from '@/components/atoms/Select'
+import { Select } from '@/components/atoms/Select'
 import { Textarea } from '@/components/atoms/Textarea'
-import { type FieldControlProps, FormField } from '@/components/molecules/FormField'
+import { InputField } from '@/components/molecules/InputField'
 import api from '@/config/api'
 import { USER_SUBMISSION_VALUE_MAX, refusalCopyKey } from '@/config/api/mutate'
 import { useTurnstile } from '@/hooks/use-turnstile'
@@ -144,11 +145,11 @@ const AuthoredField = memo(function AuthoredField({
     render: (bound: ControllerRenderProps<ReportValues, string>) => ReactElement,
   ) => <Controller control={control} name={key} render={({ field: bound }) => render(bound)} />
 
-  // The field wires each control (`FieldControlProps`), as it does in every other form. Only the
-  // invalid state is the form's own: a required block with no sentence of ours (`errorCopy`) is
-  // still invalid, though the field has no error text to point at.
-  const authoredControl = (wiring: FieldControlProps) => {
-    const typed = { ...wiring, isInvalid: Boolean(error) }
+  // The field wires each control, as it does in every other form. Only the invalid state is the
+  // form's own: a required block with no sentence of ours (`errorCopy`) is still invalid, though
+  // the field has no error text to point at.
+  const authoredControl = () => {
+    const typed = { invalid: Boolean(error) }
 
     switch (field.blockType) {
       case 'textarea':
@@ -170,26 +171,16 @@ const AuthoredField = memo(function AuthoredField({
             {...typed}
             ref={bound.ref}
             name={bound.name}
+            options={(field.options ?? []).map(({ value, label }) => ({ value, label }))}
             placeholder={field.placeholder ?? undefined}
             value={typeof bound.value === 'string' ? bound.value : ''}
             onBlur={bound.onBlur}
-            onValueChange={bound.onChange}
-          >
-            {(field.options ?? []).map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </Select>
+            onChange={bound.onChange}
+          />
         ))
       case 'checkbox':
         return bindings((bound) => (
-          <Checkbox
-            {...typed}
-            checked={bound.value === true}
-            id={id}
-            onCheckedChange={bound.onChange}
-          >
+          <Checkbox {...typed} checked={bound.value === true} onChange={bound.onChange}>
             {label}
           </Checkbox>
         ))
@@ -209,17 +200,17 @@ const AuthoredField = memo(function AuthoredField({
   }
 
   return (
-    <FormField
-      announceError={false}
+    <InputField
+      silent
       error={errorCopy(field, error, t)}
       help={help}
-      // A checkbox labels itself, so its id keys only the help and error it points at.
-      {...(field.blockType === 'checkbox' ? { name: id } : { htmlFor: id })}
-      label={label}
-      optional={!field.required}
+      // A checkbox draws its own label, so the field shows none.
+      label={field.blockType === 'checkbox' ? undefined : label}
+      name={id}
+      required={Boolean(field.required)}
     >
-      {authoredControl}
-    </FormField>
+      {authoredControl()}
+    </InputField>
   )
 })
 
@@ -343,7 +334,7 @@ export function ReportIssueForm({
     >
       <ModalBody>
         <div className="flex flex-col gap-4 py-2">
-          {/* `announceError={false}` on every field, because this form is the shape FormField's
+          {/* `silent` on every field, because this form is the shape InputField's
               default is wrong for (issue #102): it validates on every keystroke and gates Send on
               `isValid`, so there is no failed submit to announce — only an assertive interruption
               on the first character typed. `aria-describedby` still wires each error to its field. */}
@@ -365,30 +356,19 @@ export function ReportIssueForm({
 
           {blocked && (
             <Alert
+              actions={[{ label: t('errors.page.retry'), icon: RotateCw, onClick: retryChallenge }]}
               className="w-full"
               color="secondary"
               description={t('common.form_errors.captcha_blocked')}
               role="alert"
-            >
-              <Button
-                className="mt-2"
-                color="secondary"
-                size="sm"
-                variant="bordered"
-                onClick={retryChallenge}
-              >
-                {t('errors.page.retry')}
-              </Button>
-            </Alert>
+            />
           )}
 
           {/* A failed submit is the one thing here worth interrupting a screen reader for, unlike
-              the field errors above (`announceError={false}`), which fire per keystroke on a form
+              the field errors above (`silent`), which fire per keystroke on a form
               that gates its own submit. The typed message stays in the fields behind this, so the
               retry costs nothing to compose. */}
-          {failed && (
-            <Alert align="start" color="danger" description={failureMessage} role="alert" />
-          )}
+          {failed && <Alert color="danger" description={failureMessage} role="alert" />}
         </div>
       </ModalBody>
 
@@ -403,7 +383,7 @@ export function ReportIssueForm({
         <Button
           color="primary"
           disabled={!isValid || !token}
-          isLoading={mutation.isPending}
+          loading={mutation.isPending}
           type="submit"
           variant="flat"
         >

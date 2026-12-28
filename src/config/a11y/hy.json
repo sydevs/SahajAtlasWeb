@@ -1,7 +1,5 @@
 {
   "calendar": {
-    "previous": "Նախորդ",
-    "next": "Հաջորդ",
     "pick_date": "Ընտրել ամսաթիվ"
   },
   "common": {
@@ -14,17 +12,14 @@
     "photo_position": "Լուսանկար %{current}՝ %{total}-ից",
     "previous_photo": "Նախորդ լուսանկարը",
     "next_photo": "Հաջորդ լուսանկարը",
-    "close_photo": "Փակել լուսանկարը",
     "copy_address": "Պատճենել հասցեն"
   },
   "filters": {
-    "remove": "Հեռացնել՝ %{label}",
     "search_languages": "Որոնել լեզուներ"
   },
   "search": {
     "results_showing": "Ցուցադրված՝ %{shown}, ընդամենը՝ %{total} դաս",
-    "outside_place": "Որոշ արդյունքներ գտնվում են %{place}-ից դուրս։",
-    "dismiss_nearby_prompt": "Անտեսել"
+    "outside_place": "Որոշ արդյունքներ գտնվում են %{place}-ից դուրս։"
   },
   "share": {
     "share_on": "Կիսվել՝ %{platform}",

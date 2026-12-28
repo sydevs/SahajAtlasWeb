@@ -1,4 +1,5 @@
-import { type ReactNode, useId, useRef } from 'react'
+import { useId, useRef } from 'react'
+import { clsx } from 'clsx'
 import { useTranslation } from 'react-i18next'
 import { FloatingFocusManager, FloatingPortal } from '@floating-ui/react'
 import { Check, Ellipsis, Link, Share } from 'lucide-react'
@@ -9,6 +10,7 @@ import { PlatformButton, ShareTargets } from './platform-buttons'
 import { DISC, ROW_TARGET_CLASS } from './target'
 
 import { Button, type ButtonProps } from '@/components/atoms/Button'
+import { type IconType } from '@/components/atoms/props'
 import { popoverPanel } from '@/components/atoms/Popover/panel'
 import { useCopy } from '@/hooks/use-copy'
 import { usePopover } from '@/hooks/use-popover'
@@ -28,13 +30,13 @@ function CopyLinkButton({ url }: { url: string }) {
   return (
     <div className="flex flex-col gap-2">
       <Button
-        className="w-full"
+        className={clsx('w-full icon:text-[18px]', copied && 'icon:stroke-3')}
         color="primary"
+        icon={copied ? Check : Link}
         size="lg"
         variant={copied ? 'flat' : 'bordered'}
         onClick={() => void copy(url, captionRef.current)}
       >
-        {copied ? <Check aria-hidden size={18} strokeWidth={3} /> : <Link aria-hidden size={18} />}
         {status || t('share.copy_link')}
       </Button>
       <span aria-live="polite" className="sr-only">
@@ -54,8 +56,10 @@ const SHARE_PANEL = popoverPanel({ surface: 'background', padded: true, fitViewp
 
 export type ShareButtonProps = ShareContentProps &
   Pick<ButtonProps, 'className' | 'color' | 'size' | 'variant'> & {
-    /** The trigger's content. */
-    children: ReactNode
+    /** The trigger's label. */
+    children: string
+    /** A glyph drawn before the label. */
+    icon?: IconType
   }
 
 /**
@@ -63,12 +67,12 @@ export type ShareButtonProps = ShareContentProps &
  * uses. Where there is none (most desktop browsers), or a host page refuses it, the same button
  * opens the region's share targets in a popover instead.
  */
-export function ShareButton({ label, url, country, children, ...skin }: ShareButtonProps) {
+export function ShareButton({ label, url, country, children, icon, ...skin }: ShareButtonProps) {
   const { open, setReference, referenceProps, popover } = useShareMenu({ label, url, country })
 
   return (
     <>
-      <Button ref={setReference} {...skin} {...referenceProps({ onClick: open })}>
+      <Button ref={setReference} icon={icon} {...skin} {...referenceProps({ onClick: open })}>
         {children}
       </Button>
       {popover}
@@ -187,15 +191,15 @@ export function ShareContent({ label, url, country }: ShareContentProps) {
   return (
     <div className="flex flex-col gap-3">
       <ShareButton
-        className="w-full"
+        className="w-full icon:text-[18px]"
         color="primary"
         country={country}
+        icon={Share}
         label={label}
         size="lg"
         url={url}
         variant="solid"
       >
-        <Share aria-hidden size={18} />
         {t('share.native')}
       </ShareButton>
       <CopyLinkButton url={url} />

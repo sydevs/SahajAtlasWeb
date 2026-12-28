@@ -1,7 +1,5 @@
 {
   "calendar": {
-    "previous": "Previous",
-    "next": "Next",
     "pick_date": "Pick a date"
   },
   "common": {
@@ -14,17 +12,14 @@
     "photo_position": "Photo %{current} of %{total}",
     "previous_photo": "Previous photo",
     "next_photo": "Next photo",
-    "close_photo": "Close photo",
     "copy_address": "Copy address"
   },
   "filters": {
-    "remove": "Remove %{label}",
     "search_languages": "Search languages"
   },
   "search": {
     "results_showing": "Showing %{shown} of %{total} classes",
-    "outside_place": "Some results are from outside %{place}.",
-    "dismiss_nearby_prompt": "Dismiss"
+    "outside_place": "Some results are from outside %{place}."
   },
   "share": {
     "share_on": "Share on %{platform}",

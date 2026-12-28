@@ -1,7 +1,5 @@
 {
   "calendar": {
-    "previous": "Anterior",
-    "next": "Siguiente",
     "pick_date": "Elegir una fecha"
   },
   "common": {
@@ -14,17 +12,14 @@
     "photo_position": "Foto %{current} de %{total}",
     "previous_photo": "Foto anterior",
     "next_photo": "Foto siguiente",
-    "close_photo": "Cerrar foto",
     "copy_address": "Copiar dirección"
   },
   "filters": {
-    "remove": "Quitar %{label}",
     "search_languages": "Buscar idiomas"
   },
   "search": {
     "results_showing": "Mostrando %{shown} de %{total} clases",
-    "outside_place": "Algunos resultados están fuera de %{place}.",
-    "dismiss_nearby_prompt": "Cerrar"
+    "outside_place": "Algunos resultados están fuera de %{place}."
   },
   "share": {
     "share_on": "Compartir en %{platform}",

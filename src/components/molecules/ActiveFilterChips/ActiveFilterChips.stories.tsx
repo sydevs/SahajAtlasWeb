@@ -17,6 +17,7 @@ const seededParams = filtersToParams({
 
 const meta = {
   component: ActiveFilterChips,
+  parameters: { frame: 'panel' },
   decorators: [
     (Story) => (
       <SeedSearchParams params={seededParams}>

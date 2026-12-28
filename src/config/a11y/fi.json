@@ -1,7 +1,5 @@
 {
   "calendar": {
-    "previous": "Edellinen",
-    "next": "Seuraava",
     "pick_date": "Valitse päivämäärä"
   },
   "common": {
@@ -14,17 +12,14 @@
     "photo_position": "Kuva %{current} / %{total}",
     "previous_photo": "Edellinen kuva",
     "next_photo": "Seuraava kuva",
-    "close_photo": "Sulje kuva",
     "copy_address": "Kopioi osoite"
   },
   "filters": {
-    "remove": "Poista %{label}",
     "search_languages": "Hae kieliä"
   },
   "search": {
     "results_showing": "Näytetään %{shown} / %{total} tilaisuutta",
-    "outside_place": "Jotkin tulokset ovat alueen %{place} ulkopuolella.",
-    "dismiss_nearby_prompt": "Sulje"
+    "outside_place": "Jotkin tulokset ovat alueen %{place} ulkopuolella."
   },
   "share": {
     "share_on": "Jaa palvelussa %{platform}",

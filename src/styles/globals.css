@@ -75,6 +75,10 @@
    `.dark\:bg-primary:where(.dark, .dark *)`. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The glyph an atom drew from its `icon` prop (`atoms/Icons/Glyph`): `icon:text-[16px]` on the
+   atom resizes it, `icon:stroke-3` thickens it. */
+@custom-variant icon (& [data-icon]);
+
 /* Replaces the built-in `pointer-coarse:`, which asks `(pointer: coarse)` alone, with
    `TOUCH_ONLY_QUERY` (`config/responsive.ts`), so a drawn touch size and `touch-target`'s tap area
    answer one question (#512). */

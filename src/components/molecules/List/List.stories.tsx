@@ -12,15 +12,7 @@ const meta = {
       <ListItem key="london" count={3} href="/gb/england/london" label="London" />,
     ],
   },
-  // The rows are elements, so the slot has no setting.
-  argTypes: { children: { control: false } },
-  decorators: [
-    (Story) => (
-      <div className="max-w-md">
-        <Story />
-      </div>
-    ),
-  ],
+  parameters: { frame: 'panel' },
 } satisfies Meta<typeof List>
 
 export default meta
@@ -32,7 +24,7 @@ export const Default: Story = {}
 
 /**
  * `ListRow` is the shell every row renders its content into: the `li` and its link, the gutter,
- * the hover and press feedback, and the trailing chevron. `ListItem` and `EventListItem` both use
+ * the hover and press feedback, and the trailing chevron. `ListItem` and `EventCard` both use
  * it, so the two row kinds cannot drift apart. Build a row of your own on it.
  */
 export const Rows: Story = {

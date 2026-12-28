@@ -23,21 +23,21 @@ const { row, chevron } = listRow()
 
 /** A row that answers a question in place rather than going somewhere: a button, not a link. */
 type ButtonRowProps = {
-  onClick: () => void
   href?: never
-  className?: string
   children?: ReactNode
+  onClick: () => void
+  className?: string
 }
 
 export type ListRowProps = LinkProps | ButtonRowProps
 
 /**
- * A row inside a `List`: the shell every card renders its content into. It
- * is an `<li>` wrapping the Link, so each row is a valid direct child of the
- * `<ul>` (#65), and it ends in the chevron. So the hover and press feedback,
- * the gutter and the chevron stay identical across row types. Anchor props
- * (handlers, `data-*`) pass through to the Link. Given `onClick` instead of
- * `href`, the row is a button in the same chrome.
+ * The linked or pressable row of a `List`, with its chevron, which flips in RTL. It is the shell
+ * every card renders its content into: an `<li>` wrapping the Link, so each row is a valid direct
+ * child of the `<ul>` (#65), and the hover and press feedback, gutter and chevron stay identical
+ * across row types. Anchor props (handlers, `data-*`) pass through to the Link. Given `onClick`
+ * instead of `href`, the row is a button in the same chrome. Radix has no list primitive. For a
+ * row's content, use `ListItem`.
  */
 export function ListRow(props: ListRowProps) {
   if (props.href === undefined) {
@@ -84,8 +84,8 @@ export type ListProps = {
 }
 
 /**
- * The scrollable list a drawer body holds: a styled `<ul>` that takes `ListItem` or `EventListItem`
- * rows and draws the divider between them. The drawer body is the scroll container, so this adds no
+ * The `<ul>` with dividers: a full-width list a drawer body holds, taking `ListItem` or `EventCard`
+ * rows and drawing the divider between them. The drawer body is the scroll container, so this adds no
  * scroll of its own. For a row of your own, build it on `ListRow`.
  */
 // The `list-none`, `m-0` and `p-0` resets deliberately duplicate preflight. The host-typography

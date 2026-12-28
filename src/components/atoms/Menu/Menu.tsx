@@ -1,62 +1,40 @@
-import { type ReactNode, createContext, useContext } from 'react'
+import { type ReactNode } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 
-import { type VariantProps, tv } from '@/styles/tv'
+import { tv } from '@/styles/tv'
+import { Glyph } from '@/components/atoms/Icons'
+import { LinkAnchor } from '@/components/atoms/Link'
+import { type IconType } from '@/components/atoms/props'
 import { frameCollision, overlayContainer } from '@/lib/overlay'
 
-/**
- * The skin the app's Radix dropdown menus share, read by the parts below and by nothing else.
- *
- * Each menu used to spell the whole pair of strings itself, which made an intended difference
- * and an accidental one look identical — so the copies could diverge with every gate green
- * (#367). Naming each difference as a variant is what tells them apart, as `fieldChrome` does for
- * the field controls.
- */
+// The skin the app's Radix dropdown menus share, read by the parts below and by nothing else, so
+// two menus cannot drift apart (#367).
 const menuChrome = tv({
   slots: {
-    surface: 'z-50 rounded-2xl border border-divider bg-background p-1 text-foreground shadow-xl',
-    row: 'flex cursor-pointer rounded-lg py-2 text-sm outline-none select-none data-[highlighted]:bg-primary-3 pointer-coarse:py-3.5',
+    surface:
+      'z-50 min-w-44 rounded-2xl border border-divider bg-background p-1 text-foreground shadow-xl',
+    row: 'flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm outline-none select-none data-[highlighted]:bg-primary-3 pointer-coarse:py-3.5',
     /** A caption over the rows, such as the person a Contact menu reaches. */
     label: 'px-2 pt-1 pb-1.5 text-xs text-gray-11',
   },
-  variants: {
-    /** `inline` is a single line per row; `stacked` takes a label over a sub-label. */
-    rows: {
-      inline: { surface: 'min-w-44', row: 'items-center gap-2 px-2' },
-      stacked: { surface: 'min-w-56', row: 'flex-col items-start px-3' },
-    },
-  },
 })
 
-type MenuRows = NonNullable<VariantProps<typeof menuChrome>['rows']>
+export type MenuProps = Omit<DropdownMenu.DropdownMenuProps, 'modal'>
 
-// The root publishes its variants and the parts read them, so no caller repeats a variant and no
-// part can be given one that disagrees with its siblings. `ToggleGroupContext` is the same seam.
-const MenuContext = createContext<{ rows: MenuRows }>({ rows: 'inline' })
-
-const useMenuChrome = () => menuChrome(useContext(MenuContext))
-
-export type MenuProps = DropdownMenu.DropdownMenuProps & {
-  /** Whether a row is one line or a label over a sub-label. */
-  rows?: MenuRows
-}
-
-// ⚠ `modal` defaults to `false`, against Radix's `true`, because every menu here opens inside a
-// vaul drawer, where Radix's scroll-lock and body pointer-events trap fight the sheet's own
-// drag and scroll — only a browser shows it, so one outside a sheet asks by name.
+// ⚠ Never modal, against Radix's default, because every menu here opens inside a vaul drawer,
+// where Radix's scroll-lock and body pointer-events trap fight the sheet's own drag and scroll —
+// only a browser shows it.
 /**
  * The dropdown menu for a short list of actions or link-outs, such as the directions and
  * add-to-calendar menus. Compose `Menu.Trigger`, `Menu.Content`, `Menu.Item` and `Menu.Label`
- * inside it; `stacked` rows carry a sub-label, as the calendar menu's do. For choosing a value in a form use `Select`, and for a panel of arbitrary content
- * use `Popover`.
+ * inside it; give a `Menu.Item` an `href` for a link-out and an `icon` to lead its label. For
+ * choosing a value in a form use `Select`, and for a panel of arbitrary content use `Popover`.
  */
-function MenuRoot({ rows = 'inline', modal = false, children, ...root }: MenuProps) {
+function MenuRoot({ children, ...root }: MenuProps) {
   return (
-    <MenuContext.Provider value={{ rows }}>
-      <DropdownMenu.Root modal={modal} {...root}>
-        {children}
-      </DropdownMenu.Root>
-    </MenuContext.Provider>
+    <DropdownMenu.Root modal={false} {...root}>
+      {children}
+    </DropdownMenu.Root>
   )
 }
 
@@ -96,13 +74,11 @@ type MenuContentProps = {
  * `overflow-clip` then erased (#169) — owning it here keeps every surface bounded alike.
  */
 function MenuContent({ align, side, children }: MenuContentProps) {
-  const { surface } = useMenuChrome()
-
   return (
     <DropdownMenu.Portal container={overlayContainer()}>
       <DropdownMenu.Content
         align={align}
-        className={surface()}
+        className={menuChrome().surface()}
         side={side}
         sideOffset={8}
         {...frameCollision()}
@@ -113,14 +89,46 @@ function MenuContent({ align, side, children }: MenuContentProps) {
   )
 }
 
-function MenuItem({ className, ...props }: DropdownMenu.DropdownMenuItemProps) {
-  const { row } = useMenuChrome()
+type MenuItemProps = {
+  /** A glyph drawn before the label, at 16px. */
+  icon?: IconType
+} & (
+  | (DropdownMenu.DropdownMenuItemProps & { href?: undefined; external?: undefined })
+  | (Omit<DropdownMenu.DropdownMenuItemProps, 'asChild'> & {
+      /** Makes the row a link, for a destination. It draws no arrow, even when it leaves the site. */
+      href: string
+      /** Opens the link in a new tab, with a safe `rel`. */
+      external?: boolean
+    })
+)
 
-  return <DropdownMenu.Item className={row({ className })} {...props} />
+function MenuItem({ className, icon, href, external, children, ...props }: MenuItemProps) {
+  const { row } = menuChrome()
+  const content = (
+    <>
+      {icon && <Glyph className="text-[16px]" icon={icon} />}
+      {children}
+    </>
+  )
+
+  if (href != null)
+    return (
+      <DropdownMenu.Item asChild className={row({ className })} {...props}>
+        <LinkAnchor external={external} href={href}>
+          {content}
+        </LinkAnchor>
+      </DropdownMenu.Item>
+    )
+
+  return (
+    <DropdownMenu.Item className={row({ className })} {...props}>
+      {content}
+    </DropdownMenu.Item>
+  )
 }
 
 function MenuLabel({ className, ...props }: DropdownMenu.DropdownMenuLabelProps) {
-  const { label } = useMenuChrome()
+  const { label } = menuChrome()
 
   return <DropdownMenu.Label className={label({ className })} {...props} />
 }

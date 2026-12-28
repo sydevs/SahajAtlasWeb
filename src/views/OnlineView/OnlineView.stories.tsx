@@ -3,6 +3,9 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { StoryFallbackArg, ViewArgs } from '@/views/story-harness'
 import type { Region } from '@/types'
 
+import { useMemo } from 'react'
+
+import { SeedSearchParams } from '@/storybook'
 import {
   EMPTY,
   LOADING,
@@ -31,20 +34,22 @@ const onlineVariants = mockEventVariants.map((event) => ({
 // OnlineView lists a region's placeless online events (the `<region>/online` roll-up), keyed on
 // `['region', regionSlug, locale]`.
 const rollUp: Region = { ...mockParentRegion, onlineEvents: onlineVariants }
-const oneClass: Region = { ...mockParentRegion, onlineEvents: onlineVariants.slice(0, 1) }
 
 function OnlineCase({
-  region: base,
   state,
+  search,
   surface,
-}: ViewArgs & { region: Region; state: StoryFallbackArg }) {
+}: ViewArgs & { state: StoryFallbackArg; search: string }) {
   const { locale } = useLocale()
-  const region = state === EMPTY ? { ...base, onlineEvents: [] } : base
+  const region = state === EMPTY ? { ...rollUp, onlineEvents: [] } : rollUp
   const path = `${region.path}/online`
+  // Every case seeds the URL, most with nothing: the decorator's router outlives the story, so a
+  // filter left behind would cut a list that names none.
+  const params = useMemo(() => new URLSearchParams(search), [search])
 
   return (
     <ViewStory
-      example={String(base.onlineEvents?.length)}
+      example={search}
       path={path}
       seed={(client: QueryClient) =>
         client.setQueryData<Region>(['region', region.slug, locale], region)
@@ -52,27 +57,38 @@ function OnlineCase({
       state={state}
       surface={surface}
     >
-      <OnlineView path={path} regionSlug={region.slug} />
+      <SeedSearchParams params={params}>
+        <OnlineView path={path} regionSlug={region.slug} />
+      </SeedSearchParams>
     </ViewStory>
   )
 }
 
-const onlineCase = (region: Region, state: StoryFallbackArg = NO_ERROR): Story => ({
-  render: ({ surface }) => <OnlineCase region={region} state={state} surface={surface} />,
+const onlineCase = (state: StoryFallbackArg = NO_ERROR, search = ''): Story => ({
+  render: ({ surface }) => <OnlineCase search={search} state={state} surface={surface} />,
 })
 
-export const RegionRollUp = onlineCase(rollUp)
+/**
+ * A place's online classes as one flat list, each with its hosted-from line in place of an
+ * address, under a heading that names the place.
+ */
+export const RegionRollUp = onlineCase()
 
-export const OneClass = onlineCase(oneClass)
+/**
+ * Two languages chosen (`?langs=fr,de`): the list is cut to the classes held in them, and the
+ * Class language button names the answer.
+ */
+export const Filtered = onlineCase(NO_ERROR, 'langs=fr,de')
 
-/** The roll-up with nothing in it, on the same `FallbackPanel` as not-found, a policy row apart (#89). */
-export const Empty = onlineCase(rollUp, EMPTY)
+/** The roll-up with nothing in it, on the same `FallbackAlert` as not-found, a policy row apart (#89). */
+export const Empty = onlineCase(EMPTY)
 
 /**
  * The roll-up resolves its PARENT region, so a bad parent slug fails here as RegionView does, with
  * its wording, "that place". The view renders at `<region>/online`, so the ladder drops the failing
  * `online` segment and offers the parent region by name.
  */
-export const NotFoundPlace = onlineCase(rollUp, 'Not found · place')
+export const NotFoundPlace = onlineCase('Not found · place')
 
-export const Loading = onlineCase(rollUp, LOADING)
+/** The drawer's own chrome while the place's online classes are still being read. */
+export const Loading = onlineCase(LOADING)

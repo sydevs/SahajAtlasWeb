@@ -27,7 +27,7 @@ export type SymbolLayerProps = Extract<LayerProps, { type: 'symbol' }>
 /**
  * Every layer id, in one place.
  *
- * Two of the layers below are factories now, so `Map.tsx` cannot read an id
+ * Two of the layers below are factories now, so `Mapbox.tsx` cannot read an id
  * off a layer object without building one. These ids are also a contract with
  * anything that inspects the map — a click handler matches on them, and
  * `INTERACTIVE_LAYER_IDS` lists them — so they stay stable while the paints
@@ -73,7 +73,7 @@ export const clusterLayer = (palette: PaletteRoles): Props => ({
     'icon-ignore-placement': true,
     'icon-image': MARKER_IDS.cluster,
     // The classes inside, not the features: a place's online classes are one feature
-    // (`toMapSource`), which `Map.tsx`'s `clusterProperties` adds up as `classes`.
+    // (`toMapSource`), which `Mapbox.tsx`'s `clusterProperties` adds up as `classes`.
     'text-field': ['to-string', ['get', 'classes']],
     'text-font': ['DIN Offc Pro Bold', 'Arial Unicode MS Bold'],
     'text-size': 12,
@@ -225,7 +225,7 @@ export const selectedAreaLayer: SymbolLayerProps = {
 
 /**
  * The selected listing's ring, when it has no point of its own: drawn off its own source, so it
- * shows while the listing is still counted in a cluster, lies under every pin (`Map.tsx` draws that
+ * shows while the listing is still counted in a cluster, lies under every pin (`Mapbox.tsx` draws that
  * source first), and stays at every zoom. In the selected colour. A factory, memoised like
  * `clusterLayer`, because the colour follows the brand.
  */
@@ -276,7 +276,7 @@ export const hoveredAreaLayer: SymbolLayerProps = {
 
 /**
  * The selected region's outline: a factory, like `clusterLayer`, and memoised the same way. A
- * debug-only layer, rendered behind `DEBUG_BOUNDARY` in `Map.tsx`, so nothing on screen shows
+ * debug-only layer, rendered behind `DEBUG_BOUNDARY` in `Mapbox.tsx`, so nothing on screen shows
  * whether its color is right — the node lane asserts it instead.
  */
 /**

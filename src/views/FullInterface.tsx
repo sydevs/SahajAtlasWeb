@@ -19,12 +19,12 @@ import { FilterMenus } from '@/components/organisms/FilterMenus'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useExpansion } from '@/hooks/use-expansion'
 import { useLocale } from '@/hooks/use-locale'
-import { HoverLabel } from '@/components/atoms/HoverLabel'
+import { Button } from '@/components/atoms/Button'
 
 /**
  * ⚠ **This module is lazy-loaded, and everything importing react-map-gl is reached from it**
  * (directly, or through `InlineEmbedView`), so none of it is in the eager graph and mapbox-gl is
- * fetched only when the map renders (`mapLib` in `Map.tsx`). Keep every `react-map-gl` edge behind
+ * fetched only when the map renders (`mapLib` in `Mapbox.tsx`). Keep every `react-map-gl` edge behind
  * this boundary; `NoopMapControllerProvider` comes from the seam module, which carries none.
  */
 // ⚠ **Module scope, not a ref.** An interface can unmount and remount within one document — a host
@@ -77,7 +77,7 @@ function MapCurtain() {
   // ⚠ **It blurs the map. It does not hide it, and the canvas must stay opaque for this to mean
   // anything.** `backdrop-filter` filters what is BEHIND the element, so an `opacity: 0` canvas
   // leaves nothing to blur and the tint paints onto the page's own white — a blank screen rather
-  // than a soft map. `Map.tsx` carries the other half of this pairing, and says so.
+  // than a soft map. `Mapbox.tsx` carries the other half of this pairing, and says so.
 
   // ⚠ **Use `backdrop-blur` on this overlay, never `filter: blur()` on the canvas.** A backdrop
   // filter is the composited path and leaves the WebGL surface untouched; filtering the canvas
@@ -155,13 +155,16 @@ function CornerControls() {
     <>
       {filters && <TopFilters />}
       {expanded && (
-        <HoverLabel
+        <Button
           data-sy-close-map
+          iconOnly
           icon={X}
-          size="md"
-          text={t('countries.close_map')}
+          radius="full"
+          variant="floating"
           onClick={collapse}
-        />
+        >
+          {t('countries.close_map')}
+        </Button>
       )}
     </>
   )
@@ -187,7 +190,7 @@ export function MapLayer({
   cooperative?: boolean
   /** The map's one action, bottom left, placed by Mapbox (`MapAction`). */
   action?: ReactNode
-  /** The "Add a class" button (`Mapbox`'s `addClass`). */
+  /** Adds the "Add a class" button (`Mapbox`'s `addClass`). */
   addClass?: boolean
   /**
    * The map fills a box that scrolls with the page (the inline map's), so it is laid out against
@@ -240,7 +243,7 @@ export function MapProviders({
 export function MapInterface() {
   return (
     <MapProviders>
-      <MapLayer />
+      <MapLayer addClass />
       <DrawerStack />
     </MapProviders>
   )

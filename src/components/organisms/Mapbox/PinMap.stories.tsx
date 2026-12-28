@@ -15,8 +15,7 @@ function Placed({ point: initial }: PinMapProps) {
   const [point, setPoint] = useState(initial)
 
   return hasToken ? (
-    // The add-a-class panel's width, where the map draws under the picked address.
-    <div className="flex max-w-[352px] flex-col gap-2">
+    <div className="flex flex-col gap-2">
       <PinMap point={point} onMove={setPoint} />
       <p className="text-sm text-gray-11">
         {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}
@@ -29,6 +28,8 @@ function Placed({ point: initial }: PinMapProps) {
 
 const meta = {
   component: PinMap,
+  // The map fills its container: the add-a-class panel, under the picked address.
+  parameters: { frame: 'panel' },
   args: { point: KATHARINE_STREET, onMove: () => {} },
   render: (args) => <Placed {...args} />,
 } satisfies Meta<typeof PinMap>

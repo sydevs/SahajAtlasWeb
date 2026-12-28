@@ -1,8 +1,10 @@
 import { type ReactNode, createContext, useContext } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/atoms/Button'
+import { type OpenProps } from '@/components/atoms/props'
 import { TOUCH_ONLY_QUERY, mediaMatches } from '@/config/responsive'
 import { useOpenerRestore } from '@/hooks/use-opener-restore'
 import { overlayContainer } from '@/lib/overlay'
@@ -20,12 +22,11 @@ const content =
   'fixed left-1/2 top-1/2 z-50 flex max-h-[calc(var(--sy-frame-h,100dvh)-32px)] w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-divider bg-background text-foreground shadow-2xl outline-none max-sm:inset-0 max-sm:max-h-none max-sm:w-auto max-sm:max-w-none max-sm:translate-none max-sm:rounded-none max-sm:border-0 max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[env(safe-area-inset-bottom)]'
 const header = 'flex shrink-0 items-start gap-2 px-4 pb-2 pt-4'
 
+// Both required: the dialog has no trigger of its own, so only its caller can open it.
 export type ModalProps = {
-  /** Controlled open state. The dialog has no trigger of its own. */
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  /** The dialog's content: a `ModalContent`. */
   children: ReactNode
-}
+} & Required<Pick<OpenProps, 'open' | 'onOpenChange'>>
 
 /**
  * What the root records for the content to use, since the content unmounts while the dialog is
@@ -42,7 +43,7 @@ const OpenerContext = createContext<ReturnType<typeof useOpenerRestore<HTMLDivEl
  * the URL-driven drawer stack and never touches the URL or history, so for anything that is a
  * place use `Drawer`, and for a small panel anchored to a control use `Popover`.
  */
-export function Modal({ open, onOpenChange, children }: ModalProps) {
+export function Modal({ children, open, onOpenChange }: ModalProps) {
   // The root is the only part of this atom that knows whether the dialog is open, and the
   // recorder has to run while it is closed — `use-opener-restore.ts` owns why.
   const restore = useOpenerRestore<HTMLDivElement>(open)
@@ -57,12 +58,12 @@ export function Modal({ open, onOpenChange, children }: ModalProps) {
 }
 
 export type ModalContentProps = {
+  /** The dialog's body: a `ModalBody` and a `ModalFooter`. */
+  children: ReactNode
   /** The heading, which is also the dialog's accessible name. */
-  title: ReactNode
+  title: string
   /** A supporting line under the title. */
-  description?: ReactNode
-  /** The × control's accessible label. */
-  closeLabel: string
+  description?: string
   /**
    * ⚠ **Radix restores focus to a `Dialog.Trigger`, and this atom renders none** — it is controlled
    * through `open`, so Radix's handler calls `preventDefault()` and focuses nothing, which dropped
@@ -70,7 +71,7 @@ export type ModalContentProps = {
    * the opener itself. Handle this event to send focus elsewhere: `preventDefault()`, then focus.
    */
   onCloseAutoFocus?: (event: Event) => void
-  children: ReactNode
+  /** Extra classes for the panel. */
   className?: string
 }
 
@@ -114,11 +115,10 @@ const startInFirstField = (event: Event) => {
 
 /** The portaled, centred panel: header (title, description, ×) above `children`. */
 export function ModalContent({
+  children,
   title,
   description,
-  closeLabel,
   onCloseAutoFocus,
-  children,
   className,
 }: ModalContentProps) {
   // Radix logs a missing-description warning unless `aria-describedby` is
@@ -128,6 +128,7 @@ export function ModalContent({
   const describedBy = description ? {} : { 'aria-describedby': undefined }
 
   const restore = useContext(OpenerContext)
+  const { t } = useTranslation()
 
   const onClose = (event: Event) => {
     onCloseAutoFocus?.(event)
@@ -160,8 +161,8 @@ export function ModalContent({
               )}
             </div>
             <Dialog.Close asChild>
-              <Button isIconOnly aria-label={closeLabel} size="sm" variant="ghost">
-                <X size={20} />
+              <Button iconOnly icon={X} size="sm" variant="ghost">
+                {t('common.chrome.close')}
               </Button>
             </Dialog.Close>
           </div>

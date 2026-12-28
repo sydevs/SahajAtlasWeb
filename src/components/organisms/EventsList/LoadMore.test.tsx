@@ -63,7 +63,7 @@ describe('LoadMore', () => {
   })
 
   it('drops the button once everything is revealed', () => {
-    const html = render({ more: null, announce: true })
+    const html = render({ more: undefined, announce: true })
 
     expect(html).not.toContain('<button')
     // The live region survives the button it sat beside. The LAST press is

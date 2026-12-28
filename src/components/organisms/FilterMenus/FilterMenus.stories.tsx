@@ -16,10 +16,11 @@ const LONDON = 'q=London,+UK&center=-0.12,51.5&cc=GB'
 function Row({ path, ...props }: FilterMenusProps & { path: string }) {
   return (
     <StoryAddress path={path}>
-      {/* Floating buttons are drawn to sit over the map, so they get a backdrop. */}
+      {/* A toolbar's width, held: the `fit` layout measures the box it is given, and a centred
+          canvas would give it none. Floating buttons sit over the map, so they get a backdrop. */}
       <div
         className={clsx(
-          'flex justify-end',
+          'flex w-[720px] max-w-full justify-end',
           props.variant === 'floating' && 'rounded-lg bg-gray-4 p-4',
         )}
       >
@@ -47,7 +48,7 @@ export const Default: Story = {}
  * embed's own width.
  */
 export const FittedToToolbar: Story = {
-  args: { fit: true },
+  args: { layout: 'fit' },
   render: (args) => (
     <div className="flex flex-col gap-4">
       {[
@@ -83,14 +84,4 @@ export const EverythingChosen: Story = {
       path={`/search?${LONDON}&format=online&days=1,2,3&time=morning,evening&cadence=WEEKLY&dates=${inAWeek},${inAMonth}&langs=de,en,fr`}
     />
   ),
-}
-
-/** A place page's answers narrow the page itself, so the row never names its place. */
-export const OnAPlacePage: Story = {
-  render: (args) => <Row {...args} path="/gb?days=2" />,
-}
-
-/** On the calendar the buttons are the same, over its place, which is its title. */
-export const OnTheCalendar: Story = {
-  render: (args) => <Row {...args} path="/calendar?region=gb" />,
 }

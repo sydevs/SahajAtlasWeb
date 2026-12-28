@@ -26,7 +26,7 @@ import { useFocusOnHide } from '@/hooks/use-focus-on-hide'
 import { useLandingView } from '@/hooks/use-landing-view'
 import { useLocale } from '@/hooks/use-locale'
 import { Drawer, DrawerContent, DrawerSlotsProvider } from '@/components/atoms/Drawer'
-import { ResetErrorBoundary } from '@/components/molecules'
+import { ResetErrorBoundary } from '@/components/organisms'
 import { ClientGate } from '@/config/client-gate'
 import {
   MIN_MAP_STRIP_PX,
@@ -120,7 +120,7 @@ type Direction = 'left' | 'bottom'
 //
 // The lazy views arrive as a prop, rather than being read from module scope, so
 // the identity a boundary reset replaces is the one this renders — see `loadSecondaryViews`.
-function TopView({ entry, secondary }: { entry: StackEntry | null; secondary: SecondaryViews }) {
+function TopView({ entry, secondary }: { entry?: StackEntry; secondary: SecondaryViews }) {
   if (!entry) return <CountriesView />
 
   switch (entry.kind) {
@@ -219,10 +219,10 @@ export function DrawerStack({
   // filters, add or correct route, and none of those views frames the map through that hook.
   const top = baseStackEntry(entries, sheeted) ?? null
   // The calendar's Month is the one full-width view: it fills the widget, minus the floating
-  // margins, instead of the 384px left panel (the Drawer `wide` variant). Its Week is one column
+  // margins, instead of the 384px left panel (the Drawer `fill` variant). Its Week is one column
   // and keeps the panel, so the map stays in view. `isWide` is here because the wide panel exists
   // only above the crossing (#331).
-  const wide = isCalendarFullWidth(top, isWide)
+  const fill = isCalendarFullWidth(top, isWide)
   // The caches Back's climb reads are read, never observed: this component stays mounted all
   // session, and an observer would keep the wholesale caches from ever being collected.
   // `cachesFilled` re-reads them when either arrives, since a deep link renders this before they do.
@@ -361,13 +361,11 @@ export function DrawerStack({
   // register bar to the viewport edge (issue #52, WS4), and what tells ViewLayer it is at its peek.
 
   // No `build.target` raise retires this loop: `anchor()` is valid only in inset properties, and
-  // `Fallbacks`' `CENTERED_BODY` reads this variable in `max-height`, so that consumer keeps the
-  // loop running however high the floor goes.
+  // the sheet's own bottom padding reads this variable (`drawer-style.ts`), so that consumer keeps
+  // the loop running however high the floor goes.
   useEffect(() => {
     // Runs for every bottom-sheet view, the root included: the sticky register bar only exists
-    // above the root, but the error and loading bodies centre themselves within the VISIBLE sheet,
-    // and a cold `['countries']` read can fail too. Without the variable they centre inside an
-    // `h-dvh` body whose top 356px alone is on screen — invisible, which is issue #89's own bug.
+    // above the root, but every sheet pads its body by the part translated out of sight.
     if (!canCollapse) return
     let raf = 0
     let still = 0
@@ -467,7 +465,7 @@ export function DrawerStack({
     }
   }, [canCollapse])
 
-  // Each view opens at its own height (`sheetOpening`), keyed on the view KIND (not `wide`).
+  // Each view opens at its own height (`sheetOpening`), keyed on the view KIND (not `fill`).
   const viewKey = `${top?.kind}:${openedClass ?? ''}`
 
   useEffect(() => {
@@ -554,7 +552,7 @@ export function DrawerStack({
         {view && location.pathname === view.path ? (
           view.node
         ) : (
-          <TopView entry={top} secondary={secondary} />
+          <TopView entry={top ?? undefined} secondary={secondary} />
         )}
       </ResetErrorBoundary>
     </Suspense>
@@ -601,12 +599,9 @@ export function DrawerStack({
     <DrawerControlContext.Provider value={overlayControl}>
       <Drawer
         key="filter-overlay"
-        dismissible
         modal
-        open
         direction={isWide ? 'right' : 'bottom'}
-        handleOnly={isWide}
-        onOpenChange={(o) => !o && overlayControl.dismiss()}
+        onClose={() => overlayControl.dismiss()}
       >
         <DrawerContent aria-label={t('filters.chrome.title')}>
           {/* Safe today only because FilterView reads exclusively through non-suspense
@@ -623,22 +618,14 @@ export function DrawerStack({
   ) : null
 
   // The add-a-class panel (#147), over the page it was opened on, which the base sheet keeps.
-  // NON-modal, unlike the filter overlay: the page and the map stay live beside it. Not
-  // dismissible by drag, because the flow closes from its X and Escape, both the stack's
-  // dismiss — so the draft survives, as a Back would leave it.
+  // NON-modal, unlike the filter overlay: the page and the map stay live beside it. Given
+  // no `onClose`, so no drag dismisses it: the flow closes from its X and Escape, both the
+  // stack's dismiss — so the draft survives, as a Back would leave it.
   const sheetChrome = submitSheetChrome(isWide)
   const submitEntry = isSubmitOverlay(entries, sheeted) ? (entries.at(-1) as SubmitEntry) : null
   const submitPanel = submitEntry ? (
     <DrawerControlContext.Provider value={control}>
-      <Drawer
-        key={`submit-panel-${direction}`}
-        handleOnly
-        open
-        container={overlayContainer()}
-        direction={sheetChrome.direction}
-        dismissible={false}
-        measureAgainst={frameElement()}
-      >
+      <Drawer key={`submit-panel-${direction}`} direction={sheetChrome.direction}>
         <DrawerContent
           aria-label={t(submitTitleKey(submitEntry.kind))}
           className={sheetChrome.className}
@@ -726,25 +713,13 @@ export function DrawerStack({
         )}
       <Drawer
         key={direction}
-        dismissible
         enterInPlace
-        open
         activeSnapPoint={direction === 'bottom' ? shownSnap : undefined}
-        container={target}
         direction={direction}
-        // The left panel (≥md) has no handle and no snap points, so restricting
-        // drag to the (absent) handle makes it undraggable — dismiss stays Back
-        // only. The mobile bottom sheet keeps its full-panel snap-drag.
-        handleOnly={direction === 'left'}
-        // The box vaul measures snap points against — the frame, or the window.
-        // Deliberately NOT `target`: that is the portal target, which is not the
-        // box the sheet sits in. See the note in `Drawer.tsx`.
-        measureAgainst={frameElement()}
+        fill={fill}
         setActiveSnapPoint={direction === 'bottom' ? setShownSnap : undefined}
         snapPoints={direction === 'bottom' ? shownSnapPoints : undefined}
-        wide={wide}
-        onOpenChange={(o) => {
-          if (o) return
+        onClose={() => {
           if (direction === 'bottom') {
             sheetStore.send({ type: 'VAUL_CLOSED', echo: shownSnapPoints[0] ?? null })
           }

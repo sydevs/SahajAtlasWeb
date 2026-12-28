@@ -1,7 +1,5 @@
 {
   "calendar": {
-    "previous": "Předchozí",
-    "next": "Další",
     "pick_date": "Vyberte datum"
   },
   "common": {
@@ -14,17 +12,14 @@
     "photo_position": "Fotka %{current} z %{total}",
     "previous_photo": "Předchozí fotka",
     "next_photo": "Další fotka",
-    "close_photo": "Zavřít fotku",
     "copy_address": "Kopírovat adresu"
   },
   "filters": {
-    "remove": "Odebrat: %{label}",
     "search_languages": "Hledat jazyky"
   },
   "search": {
     "results_showing": "Zobrazeno lekcí: %{shown} z %{total}",
-    "outside_place": "Některé výsledky jsou mimo %{place}.",
-    "dismiss_nearby_prompt": "Skrýt"
+    "outside_place": "Některé výsledky jsou mimo %{place}."
   },
   "share": {
     "share_on": "Sdílet: %{platform}",

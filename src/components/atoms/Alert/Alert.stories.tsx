@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { IconType } from '@/components/atoms/props'
 
+import { Flag, Info, RotateCw } from 'lucide-react'
 import { fn } from 'storybook/test'
 
 import { Alert } from '@/components/atoms/Alert'
@@ -17,21 +19,11 @@ import {
 const meta = {
   component: Alert,
   args: {
-    color: 'danger',
-    variant: 'flat',
-    size: 'md',
-    textAlign: 'left',
-    role: 'status',
+    title: 'Registration not sent',
     description: 'We could not send your registration. Try again.',
+    icon: Info as IconType | false,
   },
-  argTypes: {
-    title: { control: 'text' },
-    description: { control: 'text' },
-    closeLabel: { control: 'text' },
-    icon: { control: false },
-    children: { control: false },
-  },
-  parameters: { layout: 'padded' },
+  parameters: { frame: 'panel' },
 } satisfies Meta<typeof Alert>
 
 export default meta
@@ -41,7 +33,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 /** The registration form's note on an online class: bordered, with no icon. */
-export const TitleAndDescription: Story = {
+export const NoIcon: Story = {
   args: {
     color: 'primary',
     variant: 'bordered',
@@ -51,33 +43,27 @@ export const TitleAndDescription: Story = {
   },
 }
 
-/**
- * A long failure message in a narrow form, as the report-an-issue form shows it: `align: 'start'`
- * pins the icon to the first line, where one line of text would centre it.
- */
-export const Wrapping: Story = {
-  args: {
-    align: 'start',
-    role: 'alert',
-    description:
-      'We could not send your report. Check your connection, then try again in a moment.',
-  },
-  decorators: [
-    (Story) => (
-      <div className="w-72">
-        <Story />
-      </div>
-    ),
-  ],
-}
-
 /** A notice the visitor can put away. */
 export const Dismissible: Story = {
   args: {
     color: 'primary',
+    title: undefined,
     description: 'Cambridge classes are shown first.',
-    closeLabel: 'Dismiss',
     onClose: fn(),
+  },
+}
+
+/** A failure with its ways out under the message, as a page that could not load offers them. */
+export const WithActions: Story = {
+  args: {
+    color: 'danger',
+    title: undefined,
+    description: 'Something went wrong on our side.',
+    role: 'alert',
+    actions: [
+      { label: 'Try again', icon: RotateCw, onClick: fn() },
+      { label: 'Report an issue', icon: Flag, onClick: fn() },
+    ],
   },
 }
 
@@ -104,6 +90,7 @@ export const Matrix: Story = {
             {variants.map((column) => (
               <VariantGridCell key={column}>
                 <Alert
+                  actions={[{ label: 'Try again', icon: RotateCw, onClick: () => {} }]}
                   color={color}
                   description="A short status message."
                   title="Heads up"

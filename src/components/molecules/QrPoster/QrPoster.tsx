@@ -87,13 +87,13 @@ function QrCode({ label, url }: QrPosterProps) {
       </svg>
       <p className="w-full text-sm text-gray-11">{t('share.qr_hint')}</p>
       <Button
-        className="w-full text-primary-12"
+        className="w-full text-primary-12 icon:text-[18px]"
         color="primary"
+        icon={Download}
         size="lg"
         variant="bordered"
         onClick={download}
       >
-        <Download aria-hidden size={18} />
         {t('share.qr_download')}
       </Button>
     </div>

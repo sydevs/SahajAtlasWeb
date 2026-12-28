@@ -43,7 +43,7 @@ const SETTLE_MS = 200
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /** This checks whether the VIEWPORT is wide. Read this only where the screen is genuinely the question. */
-export function useIsWideViewport(): boolean {
+function useIsWideViewport(): boolean {
   return useMediaQuery({ query: `(min-width: ${WIDE_MIN_PX}px)` })
 }
 

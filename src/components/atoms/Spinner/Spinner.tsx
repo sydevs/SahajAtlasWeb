@@ -1,15 +1,15 @@
-import { LoaderCircle } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { tv, type VariantProps } from '@/styles/tv'
+import { SpinnerGlyph } from '@/components/atoms/Icons'
 
-// Radix Primitives ships no spinner — only Radix Themes does — so this is Lucide's
-// `LoaderCircle`, with `animate-spin` and the colour driven by `currentColor`. A CSS border-ring
-// on a <span> would not animate: `transform` is ignored on inline elements. The size variants
-// set height and width classes, which override Lucide's own attributes.
+// Radix Primitives ships no spinner, so this draws `SpinnerGlyph`, whose colour is `currentColor`.
+// A CSS border-ring on a <span> would not animate: `transform` is ignored on inline elements. The
+// size variants set height and width classes, which override the glyph's 1em.
 const spinner = tv({
   slots: {
     base: 'flex flex-col items-center justify-center',
-    icon: 'motion-safe:animate-spin',
+    icon: '',
   },
   variants: {
     color: {
@@ -31,36 +31,25 @@ export type SpinnerProps = SpinnerVariants & {
   color?: SpinnerVariants['color']
   /** The glyph's width and height. */
   size?: SpinnerVariants['size']
+  /** Extra classes for the box. */
   className?: string
-  /** Draws it as decoration only, with no live region, for a control that already says it is busy. */
-  decorative?: boolean
-  /** The screen-reader name for the busy state. */
-  srLabel?: string
 }
 
 /**
- * A loading indicator: Lucide's `LoaderCircle`, spinning, with a polite live region that says
- * "Loading" to a screen reader. Use it for a wait of unknown length, such as a form submitting
+ * A loading indicator: a spinning ring with a polite live region that says "Loading" to a
+ * screen reader. Use it for a wait of unknown length, such as a form submitting
  * or a view fetching. `current` takes the colour of the text around it, `sm` fits inside a
- * control and `md` stands alone in a panel. Inside a `Button`, set its `isLoading` instead.
+ * control and `md` stands alone in a panel. Inside a `Button`, set its `loading` instead; where
+ * the control already says it is busy, draw `SpinnerGlyph` from `atoms/Icons`, which is mute.
  */
-export function Spinner({
-  color = 'primary',
-  size = 'md',
-  className,
-  decorative = false,
-  srLabel = 'Loading',
-}: SpinnerProps) {
+export function Spinner({ color = 'primary', size = 'md', className }: SpinnerProps) {
+  const { t } = useTranslation()
   const { base, icon } = spinner({ color, size })
 
   return (
-    <div
-      aria-live={decorative ? undefined : 'polite'}
-      className={base({ className })}
-      role={decorative ? undefined : 'status'}
-    >
-      <LoaderCircle className={icon()} />
-      {!decorative && <span className="sr-only">{srLabel}</span>}
+    <div aria-live="polite" className={base({ className })} role="status">
+      <SpinnerGlyph aria-hidden className={icon()} />
+      <span className="sr-only">{t('common.a11y.loading')}</span>
     </div>
   )
 }

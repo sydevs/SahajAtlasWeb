@@ -6,20 +6,30 @@
 // body mapping and refusal re-cast run inside the system under test.
 import type { PossibleDuplicate } from './CheckStep'
 import type { GeocodingFeature } from '@mapbox/search-js-core'
-import type { FixIntent, ListingDraft, ListingReport, ListingStep } from '@/lib/event-submission'
+import type { ListingDraft, ListingStep } from '@/lib/event-submission'
+import type { GeoFeature } from '@/types'
 
-import { Activity, act, useState } from 'react'
+import { Activity, act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider, notifyManager } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { CheckStep } from './CheckStep'
 import { EventSubmissionForm } from './EventSubmissionForm'
 
 import { DrawerSlotsProvider } from '@/components/atoms/Drawer'
-import { EMPTY_REPORT, emptyDraft, featureToPlace, previewEvent } from '@/lib/event-submission'
-import { mockEvent } from '@/mocks/events'
+import { geojsonQuery } from '@/config/api'
 import { userSubmissionValueMax } from '@/config/api/mutate'
+import { EMPTY_SENDER, useListingDraft } from '@/config/store'
+import {
+  draftPreviewSchedule,
+  emptyDraft,
+  featureToPlace,
+  previewEvent,
+} from '@/lib/event-submission'
+import { mockEvent } from '@/mocks/events'
+import { mockGeojson } from '@/mocks/regions'
 import { challengeFrameStub, sendFromFrame } from '@/test-support/turnstile-frame'
 
 const sdk = vi.hoisted(() => ({ find: vi.fn(), findByID: vi.fn(), request: vi.fn() }))
@@ -87,13 +97,6 @@ const inPerson: ListingDraft = {
   weekdays: ['TU'],
 }
 
-const context = {
-  path: '/add',
-  pageUrl: 'https://host.example/classes',
-  locale: 'en',
-  userAgent: 'TestAgent/1.0',
-}
-
 let container: HTMLDivElement
 
 beforeEach(() => {
@@ -115,85 +118,46 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-type HarnessProps = {
+type Session = {
   initial: ListingDraft
   /** A correction to the published mock class, opened as `initial`. */
   correcting?: boolean
   startAt?: ListingStep
-  reviewed?: boolean
-  /** Listed classes the view found at about this place, meeting at about this time. */
-  duplicates?: PossibleDuplicate[]
+  /** The classes the map has loaded, which Check looks for a duplicate among. */
+  listed?: GeoFeature[]
 }
 
-/** The view's part, reduced to state: the form edits a draft its owner holds. */
-function Harness({
-  initial,
-  correcting = false,
-  startAt = 'review',
-  reviewed,
-  duplicates,
-}: HarnessProps) {
-  const [draft, setDraft] = useState(initial)
-  const [distinct, setDistinct] = useState<number[]>([])
-  const [step, setStep] = useState<ListingStep>(startAt)
-  // The store's own rule: a session is reviewed once it has been at review.
-  const [seenReview, setSeenReview] = useState(startAt === 'review')
-  const [sent, setSent] = useState(false)
-  const [sender, setSender] = useState({ email: '', note: '' })
-  const [report, setReport] = useState<ListingReport>(EMPTY_REPORT)
-  const [intent, setIntent] = useState<FixIntent | null>(null)
-  const event = { ...mockEvent, id: 507 }
-  const listing = previewEvent(draft, {
-    path: '/x',
-    title: draft.title,
-    base: correcting ? { event, draft: initial } : undefined,
-  })
-  const go = (next: ListingStep) => {
-    setStep(next)
-    if (next === 'review') setSeenReview(true)
-  }
+const published = { ...mockEvent, id: 507 }
+
+/** The view's part: it opens the session in the store, and the form reads and writes it there. */
+function form({ initial, correcting = false, startAt = 'review', listed }: Session) {
+  const client = new QueryClient()
+
+  if (listed) client.setQueryData(geojsonQuery('en').queryKey, { ...mockGeojson, features: listed })
+  useListingDraft
+    .getState()
+    .start(
+      { key: 'spec', entry: 'spec' },
+      { draft: initial, base: correcting ? initial : undefined, step: startAt },
+    )
 
   return (
-    <EventSubmissionForm
-      context={context}
-      correction={correcting ? { event, baseDraft: initial } : undefined}
-      distinct={distinct}
-      draft={draft}
-      duplicates={duplicates}
-      intent={intent}
-      listing={listing}
-      report={report}
-      reviewed={reviewed ?? seenReview}
-      sender={sender}
-      sent={sent}
-      step={step}
-      onAnswer={(next, at) => {
-        setIntent(next)
-        go(at)
-      }}
-      onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
-      onClose={() => {}}
-      onDistinct={(ids) => setDistinct((current) => [...new Set([...current, ...ids])])}
-      onReport={(patch) => setReport((current) => ({ ...current, ...patch }))}
-      onSender={(patch) => setSender((current) => ({ ...current, ...patch }))}
-      onSent={() => setSent(true)}
-      onStep={go}
-    />
+    <MemoryRouter initialEntries={['/gb/london/add']}>
+      <QueryClientProvider client={client}>
+        <EventSubmissionForm
+          event={correcting ? published : undefined}
+          path="/x"
+          onClose={() => {}}
+        />
+      </QueryClientProvider>
+    </MemoryRouter>
   )
 }
 
-async function mount(props: HarnessProps, { solve = true } = {}) {
+async function mount(session: Session, { solve = true } = {}) {
   const root = createRoot(container)
 
-  await act(async () => {
-    root.render(
-      <MemoryRouter>
-        <QueryClientProvider client={new QueryClient()}>
-          <Harness {...props} />
-        </QueryClientProvider>
-      </MemoryRouter>,
-    )
-  })
+  await act(async () => root.render(form(session)))
   // The challenge page, not our hook. Its frame mounts with Check, so a step before it has none.
   if (solve && container.querySelector('iframe')) {
     await act(async () => challengeFrameStub(container).solve())
@@ -244,19 +208,28 @@ const refuse = (code?: string) =>
 const accept = () => sdk.request.mockResolvedValue({ json: async () => ({ doc: { id: 7 } }) })
 
 describe('a class that may already be listed', () => {
-  const listed: PossibleDuplicate[] = [
+  // On the map at the new class's own door, meeting at its own hour.
+  const listed: GeoFeature[] = [
     {
+      type: 'Feature',
       id: 404,
-      title: 'Wednesday evening meditation',
-      path: '/gb/london/404',
-      event: mockEvent,
+      geometry: { type: 'Point', coordinates: [-0.1276, 51.5034] },
+      properties: {
+        id: 404,
+        title: 'Wednesday evening meditation',
+        eventType: 'offline',
+        languages: ['en'],
+        schedule: draftPreviewSchedule(inPerson),
+        region: mockGeojson.features[0].properties.region,
+        webPath: '/gb/london/404',
+      },
     },
   ]
   const noticed = () =>
     [...container.querySelectorAll('a')].find((link) => link.getAttribute('href') === '/gb/london/404') // prettier-ignore
 
   it('names the listed class on Check, with a link to its page', async () => {
-    const root = await mount({ initial: inPerson, duplicates: listed })
+    const root = await mount({ initial: inPerson, listed })
 
     expect(container.textContent).toContain('submit.duplicate.title')
     expect(noticed()?.textContent).toContain('Wednesday evening meditation')
@@ -264,13 +237,39 @@ describe('a class that may already be listed', () => {
     await act(async () => root.unmount())
   })
 
+  // The feed never lists an online class as a duplicate, so this is Check's own row, handed one.
   it('names an untitled online class as online, as its own page does', async () => {
-    const untitled = {
-      ...listed[0],
+    const untitled: PossibleDuplicate = {
+      id: 404,
       title: '',
-      event: { ...mockEvent, eventType: 'online' as const },
+      path: '/gb/london/404',
+      event: { ...mockEvent, eventType: 'online' },
     }
-    const root = await mount({ initial: inPerson, duplicates: [untitled] })
+    const root = createRoot(container)
+
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <QueryClientProvider client={new QueryClient()}>
+            <CheckStep
+              challenge={{ ref: { current: null }, waiting: false, blocked: null }}
+              draft={inPerson}
+              duplicates={[untitled]}
+              emailError={false}
+              listing={previewEvent(inPerson, { path: '/x', title: '' })}
+              noteMax={100}
+              sender={EMPTY_SENDER}
+              onDistinct={() => {}}
+              onEdit={() => {}}
+              onMore={() => {}}
+              onRemoveReport={() => {}}
+              onSender={() => {}}
+              onUndo={() => {}}
+            />
+          </QueryClientProvider>
+        </MemoryRouter>,
+      ),
+    )
 
     expect(noticed()?.textContent).toContain('common.format.online')
 
@@ -278,7 +277,7 @@ describe('a class that may already be listed', () => {
   })
 
   it('takes the notice away once the sender says it is a different class', async () => {
-    const root = await mount({ initial: inPerson, duplicates: listed })
+    const root = await mount({ initial: inPerson, listed })
 
     await press('submit.duplicate.distinct')
 
@@ -291,7 +290,7 @@ describe('a class that may already be listed', () => {
   it('tells our admins which classes the sender ruled out', async () => {
     accept()
 
-    const root = await mount({ initial: inPerson, duplicates: listed })
+    const root = await mount({ initial: inPerson, listed })
 
     await press('submit.duplicate.distinct')
     await type('#submit-sender-email', 'ada@example.org')
@@ -306,7 +305,7 @@ describe('a class that may already be listed', () => {
   })
 
   it('leaves the sender less room to write, and takes no more away as they answer', async () => {
-    const root = await mount({ initial: inPerson, duplicates: listed })
+    const root = await mount({ initial: inPerson, listed })
     const field = () => Number(container.querySelector('#submit-note')?.getAttribute('maxlength'))
     const whole = userSubmissionValueMax('note')
     // Room for every class on screen is held before the first answer. A bound that shrank as
@@ -324,7 +323,7 @@ describe('a class that may already be listed', () => {
   it('is a suggestion, not a stop: Send goes through with the notice unanswered', async () => {
     accept()
 
-    const root = await mount({ initial: inPerson, duplicates: listed })
+    const root = await mount({ initial: inPerson, listed })
 
     await type('#submit-sender-email', 'ada@example.org')
     await submit()
@@ -338,7 +337,7 @@ describe('a class that may already be listed', () => {
   })
 
   it('never shows the notice on a correction, which already names its class', async () => {
-    const root = await mount({ initial: inPerson, correcting: true, duplicates: listed })
+    const root = await mount({ initial: inPerson, correcting: true, listed })
 
     expect(container.textContent).not.toContain('submit.duplicate.title')
 
@@ -372,6 +371,13 @@ describe('a new listing', () => {
       countryId: 'dXJuOm1ieHBsYzpJdTA',
     })
     expect(json).not.toHaveProperty('event')
+    // The route and locale the visitor never types, which the form reads for itself.
+    expect(json.submissionData).toEqual(
+      expect.arrayContaining([
+        { field: 'path', value: '/gb/london/add' },
+        { field: 'locale', value: 'en' },
+      ]),
+    )
     expect(container.textContent).toContain('submit.done.heading')
     expect(container.textContent).toContain('submit.done.body_check')
 
@@ -681,16 +687,21 @@ describe('inline, a new screen', () => {
       <QueryClientProvider client={new QueryClient()}>
         <DrawerSlotsProvider mode="inline">
           <Activity mode={visible ? 'visible' : 'hidden'}>
-            <Harness initial={inPerson} startAt="where" />
+            <EventSubmissionForm path="/x" onClose={() => {}} />
           </Activity>
         </DrawerSlotsProvider>
       </QueryClientProvider>
     </MemoryRouter>
   )
+  const open = () =>
+    useListingDraft
+      .getState()
+      .start({ key: 'spec', entry: 'spec' }, { draft: inPerson, step: 'where' })
 
   it('comes into view, Check included, but not the screen the flow opened on', async () => {
     const root = createRoot(container)
 
+    open()
     await act(async () => root.render(inline()))
     expect(scrolled).not.toHaveBeenCalled()
 
@@ -712,6 +723,7 @@ describe('inline, a new screen', () => {
   it('leaves the page alone when the column is shown again after the expanded map', async () => {
     const root = createRoot(container)
 
+    open()
     await act(async () => root.render(inline()))
     await submit()
     const before = scrolled.mock.calls.length

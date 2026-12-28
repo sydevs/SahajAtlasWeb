@@ -233,9 +233,9 @@ describe('registration question names', () => {
     expect(parsed.experience).toBe(false)
   })
 
-  // The whole chain RegistrationView walks: parse the CMS payload, then hand it to
-  // the SAME `enabledQuestions` the view calls. Re-implementing that filter here
-  // instead would leave the view's own half uncovered — it would stay green with the
+  // The whole chain RegistrationForm walks: parse the CMS payload, then hand it to
+  // the SAME `enabledQuestions` the form calls. Re-implementing that filter here
+  // instead would leave the form's own half uncovered — it would stay green with the
   // real one broken, which is the shape `docs/testing.md` warns about.
   it('resolves the questions a CMS payload enables, in schema order', () => {
     const registrationQuestions = RegistrationQuestionsSchema.parse({

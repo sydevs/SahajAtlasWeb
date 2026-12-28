@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import * as Collapsible from '@radix-ui/react-collapsible'
 import { ChevronDown } from 'lucide-react'
 
+import { type OpenProps } from '@/components/atoms/props'
 import { reveal } from '@/components/atoms/Drawer/reveal'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 import { tv } from '@/styles/tv'
@@ -17,14 +18,11 @@ const disclosure = tv({
   },
 })
 
-export type DisclosureProps = {
-  /** The row's label, always visible. */
-  title: string
+export type DisclosureProps = OpenProps & {
   /** What the row opens to. */
   children: ReactNode
-  /** Whether the row starts open. */
-  defaultOpen?: boolean
-  onOpenChange?: (open: boolean) => void
+  /** The row's label, always visible. */
+  title: string
   className?: string
 }
 
@@ -35,14 +33,16 @@ export type DisclosureProps = {
  * came to read. For a menu of actions use `Menu`, and for a floating panel use `Popover`.
  */
 export function Disclosure({
-  title,
   children,
-  defaultOpen,
+  title,
+  open: controlled,
+  defaultOpen = false,
   onOpenChange,
   className,
 }: DisclosureProps) {
   const { root, trigger, chevron, panel } = disclosure()
-  const [open, setOpen] = useState(defaultOpen ?? false)
+  const [own, setOwn] = useState(defaultOpen)
+  const open = controlled ?? own
   const rootRef = useRef<HTMLDivElement>(null)
   const reducedMotion = usePrefersReducedMotion()
 
@@ -72,7 +72,7 @@ export function Disclosure({
       className={root({ className })}
       open={open}
       onOpenChange={(next) => {
-        setOpen(next)
+        setOwn(next)
         onOpenChange?.(next)
       }}
     >

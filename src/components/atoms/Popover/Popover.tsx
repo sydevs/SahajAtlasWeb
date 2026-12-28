@@ -3,6 +3,7 @@ import { FloatingPortal, FloatingFocusManager, type Placement } from '@floating-
 
 import { popoverPanel } from './panel'
 
+import { FieldEnd } from '@/components/atoms/field-context'
 import { tv } from '@/styles/tv'
 import { overlayContainer } from '@/lib/overlay'
 import { usePopover } from '@/hooks/use-popover'
@@ -16,17 +17,17 @@ type PopoverTriggerProps = HTMLAttributes<HTMLElement> & {
 }
 
 export interface PopoverProps {
+  children: ReactNode
   /** The element that opens the panel. A function spreads the given props onto its own `Button`. */
   trigger: ReactNode | ((props: PopoverTriggerProps) => ReactNode)
-  children: ReactNode
   /** Which end of the trigger the panel lines up with. */
   align?: PopoverAlign
-  /** The panel's accessible name, so the popover is announced. */
-  'aria-label'?: string
   /** Stretches the trigger to its container and sizes the panel to it, for a field-like trigger. */
   fullWidth?: boolean
   /** Caps the panel to the room below the trigger, so a long panel scrolls inside itself. */
   fitHeight?: boolean
+  /** The panel's accessible name, so the popover is announced. */
+  'aria-label'?: string
 }
 
 const popoverTrigger = tv({
@@ -53,12 +54,12 @@ function toPlacement(align: PopoverAlign): Placement {
  * </Popover>
  */
 export function Popover({
-  trigger,
   children,
+  trigger,
   align = 'start',
-  'aria-label': ariaLabel,
   fullWidth = false,
   fitHeight = false,
+  'aria-label': ariaLabel,
 }: PopoverProps) {
   const { isOpen, refs, floatingStyles, context, getReferenceProps, getFloatingProps } = usePopover(
     {
@@ -103,7 +104,7 @@ export function Popover({
               {...getFloatingProps({ 'aria-label': ariaLabel })}
               className={popoverPanel({ width: fullWidth ? 'full' : 'md', fitHeight })}
             >
-              {children}
+              <FieldEnd>{children}</FieldEnd>
             </div>
           </FloatingFocusManager>
         </FloatingPortal>

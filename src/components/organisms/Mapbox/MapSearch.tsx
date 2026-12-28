@@ -31,11 +31,6 @@ import {
 } from '@/lib/shape'
 
 export interface MapSearchProps {
-  /** Called with the geocoded place the visitor picked. */
-  onSelect: (value: GeocodingFeature) => void
-  /** The field's text, held by its owner: a form draft, or `?q`. */
-  value: string
-  onChange: (text: string) => void
   /** The field's accessible name and placeholder. */
   label?: string
   /** The Geocoding feature types the suggestions are limited to, comma-separated (#147). */
@@ -43,9 +38,7 @@ export interface MapSearchProps {
   /** The point suggestions are ranked near, where a map-less embed has no camera to say. */
   proximity?: { lng: number; lat: number }
   /** The place page's box (`searchAreaOf`) the suggestions are narrowed to. */
-  within?: SearchArea | null
-  /** Asks Mapbox for a storable result, which bills separately: only for answers sent to SahajCloud. */
-  permanent?: boolean
+  within?: SearchArea
   /**
    * The caller's own suggestions, merged into the geocoder's one list. ⚠ Handed the language and country the field's OWN
    * suggestions are scoped to, and must use them, or one shared list ranks a foreign row above the
@@ -53,14 +46,21 @@ export interface MapSearchProps {
    */
   suggest?: (text: string, scope: GeocodeScope) => Promise<GeocodingFeature[]>
   /** A line of the caller's own under the field, replacing the not-found one while it is set. */
-  note?: string | null
-  onNoteDismiss?: () => void
+  note?: string
+  /** Offered in the suggestions' place while the field has focus and is empty. */
+  whenEmpty?: ReactNode
+  /** The field's text, held by its owner: a form draft, or `?q`. */
+  value: string
+  onChange: (text: string) => void
+  /** Asks Mapbox for a storable result, which bills separately: only for answers sent to SahajCloud. */
+  permanent?: boolean
   /** Opens the suggestions in the page, pushing what follows down, not floating over it. */
   inline?: boolean
   /** Draws the field's border in the danger colour. */
-  isInvalid?: boolean
-  /** Offered in the suggestions' place while the field has focus and is empty. */
-  whenEmpty?: ReactNode
+  invalid?: boolean
+  /** Called with the geocoded place the visitor picked. */
+  onSelect: (value: GeocodingFeature) => void
+  onNoteDismiss?: () => void
 }
 
 // The geocoder is a custom element from @mapbox/search-js-web, and fails to mount where its
@@ -148,7 +148,7 @@ export function MapSearch({
   note,
   onNoteDismiss,
   inline,
-  isInvalid,
+  invalid,
   whenEmpty,
 }: MapSearchProps) {
   const [searchParams] = useSearchParams()
@@ -490,7 +490,7 @@ export function MapSearch({
           interceptSearch={interceptSearch}
           options={optionsFor(value)}
           placeholder={fieldLabel}
-          theme={THEMES[inline ? 'inline' : 'floating'][isInvalid ? 'invalid' : 'valid']}
+          theme={THEMES[inline ? 'inline' : 'floating'][invalid ? 'invalid' : 'valid']}
           value={value}
           onChange={(text: string) => {
             onChange(text)

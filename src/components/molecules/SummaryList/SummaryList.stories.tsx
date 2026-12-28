@@ -1,63 +1,41 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { Button } from '@/components/atoms/Button'
+import { fn } from 'storybook/test'
+
 import { SummaryList } from '@/components/molecules/SummaryList'
-
-const edit = (label: string) => (
-  <Button aria-label={`Edit: ${label}`} color="primary" size="sm" variant="ghost">
-    Edit
-  </Button>
-)
-
-const listing = [
-  {
-    id: 'name',
-    label: 'Class name',
-    value: 'Evening Meditation at Balham Library',
-    action: edit('Class name'),
-  },
-  {
-    id: 'when',
-    label: 'When',
-    value: 'Every Thursday · 7:00 – 8:30 PM',
-    action: edit('When'),
-  },
-  {
-    id: 'where',
-    label: 'Where',
-    value: 'Balham Library, 16 Ramsden Rd, London · Upstairs hall',
-    action: edit('Where'),
-  },
-  {
-    id: 'website',
-    label: 'Website',
-    value: 'Not added',
-    muted: true,
-    action: (
-      <Button color="primary" size="sm" variant="ghost">
-        Add
-      </Button>
-    ),
-  },
-]
-
-const changes = [
-  {
-    id: 'when',
-    label: 'When',
-    previous: 'Every Wednesday · 7:30 – 8:45 PM',
-    value: 'Every Thursday · 7:30 – 8:45 PM',
-    action: (
-      <Button color="primary" size="sm" variant="ghost">
-        Undo
-      </Button>
-    ),
-  },
-]
 
 const meta = {
   component: SummaryList,
-  args: { rows: listing, className: 'w-[352px]' },
+  args: {
+    rows: [
+      {
+        id: 'name',
+        label: 'Class name',
+        value: 'Evening Meditation at Balham Library',
+        action: { word: 'Edit', onClick: fn() },
+      },
+      {
+        id: 'when',
+        label: 'When',
+        value: 'Every Thursday · 7:00 – 8:30 PM',
+        action: { word: 'Edit', onClick: fn() },
+      },
+      {
+        id: 'where',
+        label: 'Where',
+        value: 'Balham Library, 16 Ramsden Rd, London · Upstairs hall',
+        action: { word: 'Edit', onClick: fn() },
+      },
+      {
+        id: 'website',
+        label: 'Website',
+        value: 'Not added',
+        muted: true,
+        action: { word: 'Add', onClick: fn() },
+      },
+    ],
+  },
+  parameters: { frame: 'panel' },
 } satisfies Meta<typeof SummaryList>
 
 export default meta
@@ -71,9 +49,19 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 /**
- * A correction's Check step: each changed line as Was and Now, with Undo at its end. It needs
- * `changeLabels` and a `previous` on the row.
+ * A correction's Check step: each changed line as Was and Now, with Undo at its end. A row with a
+ * `previous` is drawn this way.
  */
 export const Changes: Story = {
-  args: { rows: changes, changeLabels: { previous: 'Was', current: 'Now' } },
+  args: {
+    rows: [
+      {
+        id: 'when',
+        label: 'When',
+        previous: 'Every Wednesday · 7:30 – 8:45 PM',
+        value: 'Every Thursday · 7:30 – 8:45 PM',
+        action: { word: 'Undo', onClick: fn() },
+      },
+    ],
+  },
 }

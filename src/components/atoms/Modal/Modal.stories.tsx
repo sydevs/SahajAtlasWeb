@@ -11,19 +11,21 @@ import {
   ModalContent,
   ModalFooter,
 } from '@/components/atoms/Modal/Modal'
+import { InputField } from '@/components/molecules/InputField'
+import { OVERLAY_STORY } from '@/storybook'
 
 const meta = {
   component: Modal,
-  argTypes: { children: { control: false } },
   args: {
     open: false,
     onOpenChange: () => {},
     children: (
-      <ModalContent closeLabel="Close" title="Report a problem">
+      <ModalContent title="Report a problem">
         <ModalBody>
-          <div className="flex flex-col gap-1 py-2 text-sm">
-            <label htmlFor="modal-story-name">Name</label>
-            <Input autoComplete="name" id="modal-story-name" />
+          <div className="py-2">
+            <InputField label="Name">
+              <Input autoComplete="name" />
+            </InputField>
           </div>
         </ModalBody>
         <ModalFooter>
@@ -61,5 +63,5 @@ type Story = StoryObj<typeof meta>
  */
 export const Default: Story = {}
 
-/** The dialog already open. */
-export const Open: Story = { args: { open: true } }
+/** The dialog already open; its close button, Escape and the Send button all dismiss it. */
+export const Open: Story = { parameters: { ...OVERLAY_STORY }, args: { open: true } }

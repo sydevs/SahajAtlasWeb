@@ -30,7 +30,8 @@ import { adoptStyles } from './styles/sheet'
 // ⚠ Both by folder path, never a tier barrel: a barrel carries everything it re-exports into
 // this entry's eager graph (`App.tsx` has the measurement).
 import { Spinner } from './components/atoms/Spinner'
-import { ErrorFallback, ResetErrorBoundary } from './components/molecules/Fallbacks'
+import { ErrorFallback } from './components/organisms/Fallbacks/ErrorFallback'
+import { ResetErrorBoundary } from './components/organisms/Fallbacks/ResetErrorBoundary'
 import { LegacyLinks } from './legacy-links'
 import { homeRegionOf, homeRouteFor, mountDecision, mountPrefix } from './lib/shape'
 
@@ -188,14 +189,14 @@ function BootSurface() {
 
 /**
  * What it shows when the record cannot be read for any reason but a refused key: the same screen,
- * in the visitor's own language, that query mode reaches for the same failure. ⚠ **`canReport` is
- * false as a surface limit, not as policy** — `ReportIssueModal`'s host mounts inside `App` and
+ * in the visitor's own language, that query mode reaches for the same failure. ⚠ **`unreportable` is
+ * a surface limit, not policy** — `ReportIssueModal`'s host mounts inside `App` and
  * portals inside the theme root, and neither exists yet here, so the action would open nothing.
  */
 function BootFailure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <BootShell>
-      <ErrorFallback canReport={false} error={error} resetErrorBoundary={onRetry} />
+      <ErrorFallback unreportable error={error} resetErrorBoundary={onRetry} />
     </BootShell>
   )
 }

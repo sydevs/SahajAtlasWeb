@@ -520,7 +520,7 @@ that defect so the fix would turn it red. react-map-gl 8 starts the download fro
 render instead (`Mapbox/map-lib.ts`), so the scenario is now an ordinary gate: no Mapbox origin
 is contacted, which is `docs/embedding.md`'s promise, **and** no mapbox-gl chunk is fetched.
 
-Nothing but the browser holds the second half. `FullInterface` imports `Map.tsx` whichever way
+Nothing but the browser holds the second half. `FullInterface` imports `Mapbox.tsx` whichever way
 `hasMap` reads, so a `loadMapLib` call moved to module scope would download the library again
 with every gate green.
 

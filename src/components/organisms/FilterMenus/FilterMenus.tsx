@@ -5,7 +5,6 @@ import clsx from 'clsx'
 import { Button } from '@/components/atoms/Button'
 import { switchSurface } from '@/components/atoms/Switch'
 import { Popover } from '@/components/atoms/Popover'
-import { HoverLabel } from '@/components/atoms/HoverLabel'
 import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/Modal'
 import {
   DayFilter,
@@ -46,12 +45,13 @@ const buttonLook = (variant: Variant, filled: boolean) =>
 const MAX_NAMED = 2
 
 export type FilterMenusProps = {
+  /**
+   * What the row does where it runs out of room: `stack` wraps onto more lines, `fit` gives way to
+   * one Filters button, and `collapse` is always that one button.
+   */
+  layout?: 'stack' | 'fit' | 'collapse'
   /** Whether the buttons sit in a toolbar or float over the map. */
   variant?: Variant
-  /** Fits the inline embed's toolbar: one line where it fits, one Filters button where it wraps. */
-  fit?: boolean
-  /** With `fit`, always the one Filters button, as in the inline embed's single column. */
-  collapse?: boolean
 }
 
 const switchMark = switchSurface({ color: 'current', size: 'xs' })
@@ -138,7 +138,8 @@ function FilterMenu({
           className={clsx('max-w-56', buttonLook(variant, filled).className)}
           radius="full"
         >
-          <span className="min-w-0 truncate">
+          {/* `literal-count`: Button turns the "(7)" ligature off for a plain string only. */}
+          <span className="min-w-0 truncate literal-count">
             {summary ? (
               <>
                 <span className="sr-only">{label}: </span>
@@ -172,12 +173,17 @@ function FilterPanelButton() {
 
   return (
     <>
-      <Button {...buttonLook('inline', count > 0)} radius="full" onClick={() => setOpen(true)}>
-        <Funnel aria-hidden size={16} />
-        <span className="literal-count">{label}</span>
+      <Button
+        {...buttonLook('inline', count > 0)}
+        className={clsx(buttonLook('inline', count > 0).className, 'icon:text-[16px]')}
+        icon={Funnel}
+        radius="full"
+        onClick={() => setOpen(true)}
+      >
+        {label}
       </Button>
       <Modal open={open} onOpenChange={setOpen}>
-        <ModalContent closeLabel={t('common.chrome.close')} title={t('filters.chrome.title')}>
+        <ModalContent title={t('filters.chrome.title')}>
           {/* Mounted only while open, so the live counts are taken only while someone chooses. */}
           <FilterPanel onDone={() => setOpen(false)} />
         </ModalContent>
@@ -219,20 +225,17 @@ function FilterPanel({ onDone }: { onDone: () => void }) {
  * (`shownGroups`) from the same blocks. Where is the place search's question, not theirs: the page
  * is the place. They read and write the URL (`useEventFilters`, `useSetFilters`), and every tap
  * applies at once. A button with an answer is filled and names it ("Tue · Evening"). `inline` is
- * the smaller toolbar row (the calendar's); `floating` lifts the buttons off the map. `fit` is the
- * inline embed's row.
+ * the smaller toolbar row (the calendar's); `floating` lifts the buttons off the map. `fit` and
+ * `collapse` are the inline embed's row, beside its list and stacked over it.
  */
-export function FilterMenus({
-  variant = 'inline',
-  fit = false,
-  collapse = false,
-}: FilterMenusProps) {
+export function FilterMenus({ variant = 'inline', layout = 'stack' }: FilterMenusProps) {
   const { t } = useLocale()
   const value = useEventFilters()
   const { setFilters: onChange, clearFilters: onClear } = useSetFilters()
   const scope = useFilterScope(value)
   const labels = useFilterLabels(value)
   const menu = { value, onChange }
+  const stacked = layout === 'stack'
 
   const whenCount =
     value.daysOfWeek.length +
@@ -257,17 +260,23 @@ export function FilterMenus({
     <span
       className={clsx(
         'flex',
-        fit && '@max-sy-cols:order-last',
+        !stacked && '@max-sy-cols:order-last',
         variant === 'floating' && 'absolute end-full top-0 me-2',
       )}
     >
-      <HoverLabel
+      <Button
         {...buttonLook(variant, false)}
+        iconOnly
+        className={clsx(
+          buttonLook(variant, false).className,
+          variant === 'floating' ? 'icon:text-[18px]' : 'icon:text-[16px]',
+        )}
         icon={FunnelX}
-        iconSize={variant === 'floating' ? 18 : 16}
-        text={t('filters.chrome.clear')}
+        radius="full"
         onClick={onClear}
-      />
+      >
+        {t('filters.chrome.clear')}
+      </Button>
     </span>
   )
 
@@ -278,7 +287,7 @@ export function FilterMenus({
       // map's own Helvetica.
       className={clsx(
         'flex items-center gap-2',
-        fit ? 'flex-nowrap' : 'flex-wrap',
+        stacked ? 'flex-wrap' : 'flex-nowrap',
         variant === 'floating' ? 'relative justify-center font-sans' : 'justify-end',
       )}
       role="group"
@@ -314,10 +323,10 @@ export function FilterMenus({
     </div>
   )
 
-  return fit ? (
-    <FitOrCollapse collapse={collapse} collapsed={<FilterPanelButton />} row={row} />
-  ) : (
+  return stacked ? (
     row
+  ) : (
+    <FitOrCollapse collapse={layout === 'collapse'} collapsed={<FilterPanelButton />} row={row} />
   )
 }
 

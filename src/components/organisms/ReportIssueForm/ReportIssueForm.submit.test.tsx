@@ -182,7 +182,7 @@ describe('ReportIssueForm submit', () => {
     expect(container.textContent).not.toContain('THANKYOU')
     expect(container.textContent).toContain('SEND_FAILED')
     // An assertive alert, tied to THIS sentence: a bare `role="alert"` is also satisfied by
-    // FormField's own error span.
+    // InputField's own error span.
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('SEND_FAILED')
     // The typed message survives, so the retry costs nothing to compose.
     expect(container.querySelector<HTMLTextAreaElement>('#report-field-0')?.value).toBe(MESSAGE)

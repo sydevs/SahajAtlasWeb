@@ -80,8 +80,10 @@ const filterCase = (search: string, { path = '/filters', night = false } = {}): 
   ),
 })
 
+/** Every question unanswered, with the count of all classes on the button that closes the panel. */
 export const NothingPicked = filterCase('')
 
+/** One answer chosen: the count drops to match and Clear filters appears. */
 export const APick = filterCase('format=online')
 
 /** Nothing matches: it says so and offers the one removal that brings the most classes back. */

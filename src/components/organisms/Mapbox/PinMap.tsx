@@ -34,7 +34,7 @@ const NUDGES: Record<string, [number, number]> = {
 }
 
 // Larger than a pin on the atlas map, so the move arrows read and a finger finds them.
-const MOVABLE_PIN_SIZE = 1.2
+const MOVABLE_PIN_SCALE = 1.2
 
 // How close to the edge a nudged pin may land before the map follows it. Wider than the pin's own
 // art, so the whole mark stays in view rather than half of it.
@@ -143,7 +143,7 @@ export function PinMap({ point, onMove }: PinMapProps) {
               }}
             >
               {/* The contrast colour, since the atlas map highlights this same place in it. */}
-              <MapMarker color="contrast" icon="move" shape="pin" size={MOVABLE_PIN_SIZE} />
+              <MapMarker color="contrast" icon="move" scale={MOVABLE_PIN_SCALE} shape="pin" />
             </button>
           </Marker>
         </ReactMapGL>

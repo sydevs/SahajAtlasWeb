@@ -5,9 +5,20 @@ import importX from 'eslint-plugin-import-x'
 import unusedImports from 'eslint-plugin-unused-imports'
 import prettierConfig from 'eslint-config-prettier'
 import storybook from 'eslint-plugin-storybook'
+import perfectionist from 'eslint-plugin-perfectionist'
 import tsParser from '@typescript-eslint/parser'
 import tsPlugin from '@typescript-eslint/eslint-plugin'
 import reactPackage from 'react/package.json' with { type: 'json' }
+
+import {
+  CALL_SITES,
+  FLAGS_OFF,
+  PROP_NAMES,
+  PROP_ORDER,
+  SHARED_SHAPES,
+  STORIES,
+  TEXT_PROPS,
+} from './eslint.components.js'
 
 // ⚠ **No `prettier/prettier` rule, deliberately**: `pnpm format:check` gates the same bytes and
 // more, so running prettier from inside eslint only paid for it twice — `pnpm lint` measured 16.9s
@@ -94,8 +105,18 @@ const OWNED = [
     rule: 'imports',
     dir: 'src/components/atoms/**',
     entry: {
-      group: ['react-i18next', '@tanstack/react-query'],
-      message: 'An atom renders from its props: copy and data arrive as props (DESIGN_SYSTEM.md).',
+      group: ['@tanstack/react-query'],
+      message: 'An atom renders from its props: data arrives as props (DESIGN_SYSTEM.md).',
+    },
+    owners: [],
+  },
+  {
+    rule: 'imports',
+    dir: 'src/components/molecules/**',
+    entry: {
+      group: ['@tanstack/react-query', '@/config/store', '@/config/api', '@/config/api/*'],
+      message:
+        'A molecule draws from its props: one that reads data is an organism (docs/component-rules.md, Props 10).',
     },
     owners: [],
   },
@@ -348,6 +369,49 @@ const SHIPPED_SYNTAX = [
   },
 ]
 
+// A component's own comment states each pattern; these are the two lint can see.
+const FIELD_WIRING = {
+  selector: 'JSXAttribute[name.name="htmlFor"]',
+  message: 'InputField names the input inside it through context: pass no `htmlFor`.',
+}
+
+const ALERT_ACTIONS = {
+  selector:
+    'JSXElement[openingElement.name.name="Alert"] JSXOpeningElement[name.name=/^(Button|Link)$/]',
+  message: 'An Alert draws its next steps itself: pass them as `actions`.',
+}
+
+// Whatever draws a component, stories included (docs/component-rules.md).
+const DRAWN = [...SHIPPED_SYNTAX, ...CALL_SITES, FIELD_WIRING, ALERT_ACTIONS]
+
+// ⚠ Flat config REPLACES this rule's options per block, so a file that owns one of the bans gets
+// the whole list again without it, in a block after the directory's.
+const componentSyntax = (owned = []) => [
+  'error',
+  ...[...DRAWN, ...PROP_NAMES, ...TEXT_PROPS, ...SHARED_SHAPES, ...FLAGS_OFF].filter(
+    (entry) => !owned.includes(entry),
+  ),
+  {
+    // Named exports keep a barrel's surface explicit and an import name greppable.
+    selector: 'ExportDefaultDeclaration, ExportAllDeclaration',
+    message: 'A component file exports by name, and a barrel lists its surface (DESIGN_SYSTEM.md).',
+  },
+]
+
+const COMPONENT_BLOCKS = [
+  ['src/components/**/*.{ts,tsx}'],
+  ['src/components/atoms/props.ts', SHARED_SHAPES],
+  [
+    'src/components/atoms/Link/Link.tsx',
+    CALL_SITES.filter(({ selector }) => /_blank/.test(selector)),
+  ],
+  ['src/components/molecules/InputField/InputField.tsx', [FIELD_WIRING]],
+].map(([file, owned]) => ({
+  files: [file],
+  ignores: SHIPPED.ignores,
+  rules: { 'no-restricted-syntax': componentSyntax(owned) },
+}))
+
 export default [
   {
     ignores: [
@@ -487,22 +551,26 @@ export default [
     // Stories and mocks too: both reach a visitor's browser, through the component library.
     files: SHIPPED.files,
     ignores: ['**/*.{test,spec}.{ts,tsx}', 'src/test-support/**'],
-    rules: { 'no-restricted-syntax': ['error', ...SHIPPED_SYNTAX] },
+    rules: { 'no-restricted-syntax': ['error', ...DRAWN] },
   },
   {
-    // Named exports keep a barrel's surface explicit and an import name greppable.
-    files: ['src/components/**/*.{ts,tsx}'],
+    files: ['src/**/*.stories.tsx'],
+    rules: { 'no-restricted-syntax': ['error', ...DRAWN, ...STORIES] },
+  },
+  {
+    files: ['src/views/**/*.tsx'],
     ignores: SHIPPED.ignores,
+    rules: { 'no-restricted-syntax': ['error', ...DRAWN, ...PROP_NAMES, ...FLAGS_OFF] },
+  },
+  ...COMPONENT_BLOCKS,
+  {
+    // `pnpm lint:fix` sorts a props type into the rule's groups, so nobody orders one by hand.
+    files: ['src/components/**/*.tsx', 'src/views/**/*.tsx'],
+    ignores: SHIPPED.ignores,
+    plugins: { perfectionist },
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...SHIPPED_SYNTAX,
-        {
-          selector: 'ExportDefaultDeclaration, ExportAllDeclaration',
-          message:
-            'A component file exports by name, and a barrel lists its surface (DESIGN_SYSTEM.md).',
-        },
-      ],
+      'perfectionist/sort-object-types': ['warn', ...PROP_ORDER],
+      'perfectionist/sort-interfaces': ['warn', ...PROP_ORDER],
     },
   },
   {

@@ -6,8 +6,8 @@ import { useEffect } from 'react'
 
 import { EventActions } from '@/components/molecules/EventActions'
 import { useApproxLocation } from '@/config/store'
-import { useEventDisplay } from '@/hooks/use-event-display'
 import { mockEvent } from '@/mocks/events'
+import { OVERLAY_STORY } from '@/storybook'
 
 // Share opens the device's sheet where there is one, as in Safari, so the examples drop it to show
 // the networks' popover everywhere. Scoped to Storybook; the shipped widget never imports a story.
@@ -22,40 +22,36 @@ try {
 const online: Event = { ...mockEvent, id: 201, eventType: 'online' }
 const inactive: Event = { ...mockEvent, id: 204, inactive: true }
 
-// The drawer panel is about 384px wide, with a 24px gutter, so its content box is about 336px:
-// the default width here. 272px is a 320px phone's sheet less its gutters. The row must fit its
-// set on one line at both, never wrapping.
+// The panel frame is 384px, so `px-6` gives the 336px content box. 272px is a 320px phone's sheet
+// less its gutters. The row must fit its set on one line at both, never wrapping.
 function Panel({
   event,
-  share,
+  unshared,
   country,
   narrow = false,
-}: Omit<EventActionsProps, 'strings'> & { country?: string; narrow?: boolean }) {
-  // The parent resolves the display once and hands it down, so `strings` has no setting of its own.
-  const strings = useEventDisplay(event)
-
+}: EventActionsProps & { country?: string; narrow?: boolean }) {
   // The popover's networks order themselves from the viewer's country (`useViewerCountry`).
   useEffect(() => {
     useApproxLocation.setState({ location: country ? { countryCode: country } : null })
   }, [country])
 
   return (
-    <div className={`${narrow ? 'w-[272px]' : 'w-[336px]'} py-3`}>
-      <EventActions event={event} share={share} strings={strings} />
+    <div className={`${narrow ? 'mx-auto w-[272px]' : 'px-6'} py-3`}>
+      <EventActions event={event} unshared={unshared} />
     </div>
   )
 }
 
 const meta = {
   component: EventActions,
-  args: { event: mockEvent, share: true },
-  argTypes: { strings: { control: false } },
+  args: { event: mockEvent },
+  parameters: { frame: 'panel', ...OVERLAY_STORY },
   render: (args) => <Panel {...args} />,
 } satisfies Meta<typeof EventActions>
 
 export default meta
 
-type Story = StoryObj<Omit<EventActionsProps, 'strings'>>
+type Story = StoryObj<typeof meta>
 
 /**
  * The full set (Directions, Website, Contact, Share) on one line. Directions opens a menu of map

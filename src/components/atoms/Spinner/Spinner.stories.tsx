@@ -14,7 +14,6 @@ import {
 
 const meta = {
   component: Spinner,
-  args: { color: 'secondary', size: 'md', srLabel: 'Loading' },
 } satisfies Meta<typeof Spinner>
 
 export default meta

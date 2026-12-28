@@ -19,7 +19,8 @@ import { useReportForm, useReportFormDocument } from '@/hooks/use-report-form'
 import { buildReportContext } from '@/lib/report'
 
 export type ReportIssueModalProps = {
-  apiKey: string | undefined | null
+  /** The embed's key, which names the cached client record the report quotes. */
+  apiKey?: string
 }
 
 /**
@@ -48,11 +49,7 @@ export function ReportIssueModal({ apiKey }: ReportIssueModalProps) {
     // sort change. JSX children are ordinary evaluated arguments.
     <Modal open={open} onOpenChange={(next) => !next && closeReport()}>
       {open && (
-        <ModalContent
-          closeLabel={t('common.chrome.close')}
-          description={t('errors.report.description')}
-          title={t('errors.report.title')}
-        >
+        <ModalContent description={t('errors.report.description')} title={t('errors.report.title')}>
           {/* The two states a read can be in: the Suspense fallback covers "not here yet", the
               boundary "could not be read" — the affordance appears a round trip ahead of the form,
               and a false alarm in that window would be the worst guess on a screen reached BECAUSE
@@ -62,7 +59,7 @@ export function ReportIssueModal({ apiKey }: ReportIssueModalProps) {
               fallback={
                 <ModalBody>
                   <div className="flex justify-center py-8">
-                    <Spinner color="secondary" srLabel={t('common.a11y.loading')} />
+                    <Spinner color="secondary" />
                   </div>
                 </ModalBody>
               }
@@ -75,7 +72,7 @@ export function ReportIssueModal({ apiKey }: ReportIssueModalProps) {
               ) : (
                 <ReportIssuePanel
                   apiKey={apiKey}
-                  error={error}
+                  error={error ?? undefined}
                   formId={formId}
                   onClose={closeReport}
                 />
@@ -89,8 +86,8 @@ export function ReportIssueModal({ apiKey }: ReportIssueModalProps) {
 }
 
 type ReportIssuePanelProps = {
-  apiKey: string | undefined | null
-  error: string | null | undefined
+  apiKey?: string
+  error?: string
   formId: number
   onClose: () => void
 }
@@ -128,7 +125,7 @@ function ReportUnavailable({ onClose }: { onClose: () => void }) {
   return (
     <>
       <ModalBody>
-        <Alert align="start" color="danger" description={t('errors.page.generic')} role="alert" />
+        <Alert color="danger" description={t('errors.page.generic')} role="alert" />
       </ModalBody>
       <ModalFooter>
         <Button color="primary" variant="flat" onClick={onClose}>

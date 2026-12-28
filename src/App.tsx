@@ -21,13 +21,12 @@ import { APP_CLIENT_TYPE } from '@/types/client'
 import { hasNativeHost } from '@/hooks/use-native-host'
 import embed from '@/config/embed'
 import { useHomeRoute } from '@/config/routing'
-// ⚠ By folder path, NOT the `@/components/molecules` barrel, for the reason below: through the
-// barrel these three bring every molecule the interface renders into the eager graph, 30.9 KiB gz.
-import {
-  ErrorFallback,
-  LoadingFallback,
-  ResetErrorBoundary,
-} from '@/components/molecules/Fallbacks'
+// ⚠ By FILE path, not the folder's barrel: that also exports `FallbackAlert`, which reads the
+// recovery ladder and the filter counts and would bring them into the eager graph (2.0 KiB gz).
+import { ErrorFallback } from '@/components/organisms/Fallbacks/ErrorFallback'
+import { Spinner } from '@/components/atoms/Spinner'
+import { APP_SURFACE } from '@/components/organisms/Fallbacks/FallbackRegion'
+import { ResetErrorBoundary } from '@/components/organisms/Fallbacks/ResetErrorBoundary'
 import { BootFallback } from '@/views/BootFallback'
 // ⚠ Imports the component's own path, NOT the `@/components/organisms` barrel. The barrel
 // re-exports `Mapbox`, so importing ANYTHING through it pulls the map and `react-map-gl` straight
@@ -69,7 +68,7 @@ const LivePreviewController = lazy(() =>
 function RootFallback() {
   // Depends on none of them: no `t()`, no theme token, no Tailwind class a CSS-injection failure
   // could have taken, no query client — which is why it lives here, not beside its richer siblings
-  // in `components/molecules/Fallbacks`. Inline styles set spacing only, inheriting the host's
+  // in `components/organisms/Fallbacks`. Inline styles set spacing only, inheriting the host's
   // colour and font; untranslated English is the price of a fallback that cannot itself fail.
   return (
     <div role="alert" style={{ padding: '24px', fontSize: '14px', textAlign: 'center' }}>
@@ -105,7 +104,7 @@ export function RootBoundary({ children }: { children: ReactNode }) {
 
 type AppProps = {
   /** The client's public key, which every read sends. `main.tsx` takes it from `?key=` or the dev environment; the embed takes the script's `key`. Without it the widget refuses to start. */
-  apiKey: string | undefined | null
+  apiKey?: string
   /** The language the host asked for (the script's `locale`), before the visitor's own choice or browser language. The standalone build passes none. */
   defaultLocale?: string | null
   /** The client's brand palette, painted onto the widget's own root. Only the standalone build passes it, since the embed reads the palette from the client record. */
@@ -213,7 +212,7 @@ export default function App({
 // ===== APP SHELL ===== //
 
 type AppShellProps = {
-  apiKey: string | undefined | null
+  apiKey?: string
   defaultLocale?: string | null
   standalone: boolean
   hasMap: boolean
@@ -230,7 +229,15 @@ type AppShellProps = {
  * a spinner fills.
  */
 function StandIn({ fillsWindow }: { fillsWindow: boolean }) {
-  return fillsWindow ? <BootFallback /> : <LoadingFallback />
+  if (fillsWindow) return <BootFallback />
+
+  return (
+    // No visible "Loading…": the spinner says it to a screen reader, and the text's height would
+    // push the spinner off centre.
+    <div className={APP_SURFACE}>
+      <Spinner color="secondary" />
+    </div>
+  )
 }
 
 function AppShell({

@@ -12,13 +12,7 @@ const meta = {
     label: 'Evening Meditation at The Hut',
     url: 'https://wemeditate.com/map/gb/south-east/london/balham-library/1392',
   },
-  decorators: [
-    (Story) => (
-      <div className="w-full max-w-md">
-        <Story />
-      </div>
-    ),
-  ],
+  parameters: { frame: 'panel' },
 } satisfies Meta<typeof QrPoster>
 
 export default meta

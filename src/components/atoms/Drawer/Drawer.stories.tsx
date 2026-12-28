@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useState } from 'react'
-import { useArgs } from 'storybook/preview-api'
+import { type ReactNode, useState } from 'react'
 
 import { Button } from '@/components/atoms/Button'
 import {
@@ -11,76 +10,87 @@ import {
   DrawerFooter,
   DrawerHeader,
 } from '@/components/atoms/Drawer'
-import { DrawerClose } from '@/components/atoms/Drawer/Drawer'
-import { useIsWideViewport } from '@/config/responsive'
+import { DrawerClose, type DrawerProps } from '@/components/atoms/Drawer/Drawer'
+import { OVERLAY_STORY } from '@/storybook'
 
 const SNAP_POINTS = ['96px', '300px', 0.97]
 
-const panel = (
-  <DrawerContent aria-label="Pune">
-    <DrawerHeader>
-      <h2 className="text-lg font-semibold">Pune</h2>
-    </DrawerHeader>
-    <DrawerBody>
-      <p className="text-sm text-gray-11">
-        A non-modal drawer: the content behind it stays interactive.
-      </p>
-    </DrawerBody>
-    <DrawerFooter>
-      <div className="flex justify-end p-3">
+// What a view puts in a drawer: a title band, a body with the app's gutters, and a footer bar.
+function Place({ children }: { children?: ReactNode }) {
+  return (
+    <DrawerContent aria-label="Pune">
+      <DrawerHeader>
+        <div className="min-w-0">
+          <h2 className="text-xl">Pune</h2>
+          <div className="truncate text-sm text-gray-11">Maharashtra, India</div>
+        </div>
+      </DrawerHeader>
+      <DrawerBody className="px-gutter py-4">
+        {children ?? (
+          <p className="text-sm text-gray-11">
+            A non-modal drawer: the map and the content behind it stay interactive.
+          </p>
+        )}
+      </DrawerBody>
+      <DrawerFooter className="border-t border-divider px-gutter py-3">
         <DrawerClose>
-          <Button variant="flat">Close</Button>
+          <Button variant="flat">Done</Button>
         </DrawerClose>
-      </div>
-    </DrawerFooter>
-  </DrawerContent>
-)
+      </DrawerFooter>
+    </DrawerContent>
+  )
+}
+
+// A drawer is open while it is mounted, so the story mounts it, and a dismissal unmounts it.
+function Harness(args: DrawerProps) {
+  const [open, setOpen] = useState(true)
+
+  return (
+    <>
+      <Button color="primary" onClick={() => setOpen(true)}>
+        Open drawer
+      </Button>
+      {open && <Drawer {...args} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
 
 const meta = {
   component: Drawer,
-  args: { children: panel, open: false, dismissible: true },
-  argTypes: {
-    children: { control: false },
-    // The story draws the edge from the viewport, and owns the snap state.
-    direction: { control: false },
-    snapPoints: { control: false },
-    activeSnapPoint: { control: false },
-    container: { control: false },
-    measureAgainst: { control: false },
+  parameters: { docs: { story: { ...OVERLAY_STORY.docs.story, height: '720px' } } },
+  args: {
+    children: <Place />,
+    direction: 'left',
   },
-  // A place's panel over the map: a fixed left panel on a wide screen and a snap-point bottom
-  // sheet on a phone. Resize to see the crossing.
-  render: function Render(args) {
-    const direction = useIsWideViewport() ? 'left' : 'bottom'
-    const isBottom = direction === 'bottom'
-    const [{ open }, updateArgs] = useArgs()
-    const [snap, setSnap] = useState<number | string | null>(SNAP_POINTS[1])
-
-    return (
-      <>
-        <Button color="primary" onClick={() => updateArgs({ open: true })}>
-          Open drawer
-        </Button>
-        <Drawer
-          {...args}
-          activeSnapPoint={isBottom ? snap : undefined}
-          direction={direction}
-          open={open}
-          setActiveSnapPoint={isBottom ? setSnap : undefined}
-          snapPoints={isBottom ? SNAP_POINTS : undefined}
-          onOpenChange={(next) => updateArgs({ open: next })}
-        />
-      </>
-    )
-  },
+  render: (args) => <Harness {...args} />,
 } satisfies Meta<typeof Drawer>
 
 export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** A place's panel over the map: a left panel on a wide screen, a snap-point bottom sheet on a phone. */
+/** A place's panel over the map on a wide screen: the fixed left panel, closed by swipe, Esc or a click outside. */
 export const Default: Story = {}
 
-/** The drawer already open. */
-export const Open: Story = { args: { open: true } }
+/** The phone sheet: it rests at a peek, a middle stop or nearly full, and is dragged between them. */
+export const BottomSheet: Story = {
+  args: { direction: 'bottom' },
+  render: function Render(args) {
+    const [snap, setSnap] = useState<number | string | null>(SNAP_POINTS[1])
+
+    return (
+      <Harness
+        {...args}
+        activeSnapPoint={snap}
+        setActiveSnapPoint={setSnap}
+        snapPoints={SNAP_POINTS}
+      />
+    )
+  },
+}
+
+/** The calendar's Month: the panel fills the whole frame, minus the floating margins. */
+export const Fill: Story = { args: { fill: true } }
+
+/** The filters over the calendar: a modal panel on the right, dragged only by its handle. */
+export const FilterPanel: Story = { args: { direction: 'right', modal: true } }

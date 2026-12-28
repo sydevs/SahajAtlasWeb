@@ -121,14 +121,14 @@ const STORY_ERRORS = {
   Unknown: mockErrors.unknown,
 } as const
 
-export type StoryErrorKey = keyof typeof STORY_ERRORS
+type StoryErrorKey = keyof typeof STORY_ERRORS
 
 /** The control's "render the view normally" option. */
 export const NO_ERROR = 'None'
 
 /**
  * A list that came back legitimately empty. This sits on the same axis as the
- * failures, because it is the same screen — `FallbackPanel` on the `empty` row of the
+ * failures, because it is the same screen — `FallbackAlert` on the `empty` row of the
  * same policy table — and a viewer facing it is in exactly the position a dead link
  * leaves them in (issue #89).
  *
@@ -326,7 +326,7 @@ function InlineForm({ host, children }: { host: HostBackground; children: ReactN
               <PlaceHeading />
             </div>
           }
-          map={<MapLayer inBox action={<ExpandButton />} addClass={false} />}
+          map={<MapLayer inBox action={<ExpandButton />} />}
         >
           <WidgetWidthContext.Provider value={isWide}>
             <div ref={setColumn} data-sy-view-box className="flex flex-col">
@@ -352,7 +352,7 @@ function ExpandedForm({ path, children }: { path: string; children: ReactNode })
 
   return (
     <div ref={adopt} className="relative h-screen overflow-clip [contain:layout]" data-sy-frame="">
-      {frame && <MapLayer />}
+      {frame && <MapLayer addClass />}
       {frame && <DrawerStack view={{ path, node: children }} />}
     </div>
   )
