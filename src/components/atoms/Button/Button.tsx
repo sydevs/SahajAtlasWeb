@@ -307,10 +307,9 @@ export function ControlContent({
   )
 }
 
-// Button takes a ref so Radix `asChild` slots (Dialog.Trigger / Dialog.Close) and floating-ui
-// popover triggers can attach theirs to the element. It carries `data-vaul-no-drag`: vaul reads a
-// tap with any movement as a drag and swallows the click.
-// ⚠ The defaults are written here, where the Docs page reads them, and repeat
+// Button takes a ref so Radix `asChild` slots and floating-ui popover triggers can attach theirs.
+// It carries `data-vaul-no-drag`: vaul reads a tap with any movement as a drag and swallows the
+// click. ⚠ The defaults are written here, where the Docs page reads them, and repeat
 // `controlSurface`'s own `defaultVariants`, which its other callers still rely on.
 /**
  * The app's one control, a `<button>`: it runs an action. `solid` is a screen's main action,

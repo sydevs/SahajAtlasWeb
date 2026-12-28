@@ -9,11 +9,10 @@ import { ToggleLabel } from './ToggleLabel'
 import { tv } from '@/styles/tv'
 import { useFieldControl } from '@/components/atoms/field-context'
 
-// Disabled is always GREY, never a faded brand colour: a faded fill read as "a lighter shade
-// of on". So a disabled box repaints on the neutral ramp at FULL opacity, keyed off Radix's own
-// `data-disabled` so it beats the checked and `invalid` fills by SPECIFICITY, not class order.
-// The unchecked box also FILLS — gray-4 over the enabled `bg-background`, border weight kept — so
-// "off and disabled" reads as a solid inert box, not a fainter copy of the unchecked one.
+// Disabled is always GREY, never a faded brand colour, which read as "a lighter shade of on". So
+// a disabled box repaints on the neutral ramp at FULL opacity, keyed off Radix's `data-disabled`
+// so it beats the checked and `invalid` fills by SPECIFICITY, not class order. The unchecked box
+// also FILLS (gray-4, border weight kept), so "off and disabled" reads as a solid inert box.
 const box = tv({
   slots: {
     // 4px, the one exception to the corner rule (globals.css): at 8px a 20px box reads as a radio.

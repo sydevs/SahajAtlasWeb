@@ -45,11 +45,10 @@ function challengePage(): Plugin {
 const PROP_CONTROLS = 'virtual:sy-prop-controls'
 
 /**
- * What `prop-controls.ts` needs to know about each component, since Storybook reads prop types on
- * the server and the browser cannot ask: its starting values, and whether it declares `icon` and
- * an optional `onClose`. Read from every `<Name>.tsx` in a folder that holds stories, and keyed
- * by that path, which `prop-controls.ts` builds from a story's `parameters.fileName` and its
- * component's name.
+ * What `prop-controls.ts` needs from each component and the browser cannot ask for: its defaults,
+ * and whether it declares `icon` and an optional `onClose`. Read from every `<Name>.tsx` in a
+ * folder that holds stories, and keyed by that path, which `prop-controls.ts` rebuilds from a
+ * story's `parameters.fileName` and its component's name.
  */
 function propControls(): Plugin {
   const shared = join(srcDir, 'components/atoms/props.ts')

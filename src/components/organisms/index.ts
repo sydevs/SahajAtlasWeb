@@ -12,10 +12,9 @@ export { MapSearch } from './Mapbox'
 export { DynamicEventsList } from './EventsList'
 
 // Fallbacks — every state that leaves a viewer with no content, from one policy table
-// (issue #89). `FallbackAlert` is the shared body: a dead link, a broken query and an empty
-// list are one component reading one table, not three that agree by hand. The table and its
-// narrowing function stay module-private — the folder barrel says why. The eager shell takes
-// `ErrorFallback` by file path, so it is not here.
+// (issue #89): a dead link, a broken query and an empty list are one `FallbackAlert` reading one
+// table, not three that agree by hand. The table and its narrowing function stay module-private,
+// and the eager shell takes `ErrorFallback` by file path, so it is not here.
 export { FallbackAlert, ResetErrorBoundary } from './Fallbacks'
 export type { FallbackKind } from './Fallbacks'
 

@@ -11,12 +11,10 @@ import { ChoiceOptionContent } from '@/components/atoms/choice-option'
 import { useFieldGroup } from '@/components/atoms/field-context'
 import { tv } from '@/styles/tv'
 
-// A native `<input type="radio">` rather than a Radix primitive, so every option is visible at a
-// glance. On a choice card the icon's circle stands in for the radio mark, which is visually
-// hidden but still the native input, so arrow keys and focus behave as a radio group's do; the
-// card draws the focus ring.
-// A stacked list by default. A caller's layout (`grid grid-cols-2` for two cards side by side)
-// replaces it, merged rather than appended so the two displays cannot fight.
+// A native `<input type="radio">`, not a Radix primitive, so every option shows at a glance. On a
+// choice card the icon's circle stands in for the radio mark, which is hidden but still the native
+// input, so arrow keys and focus behave as a radio group's do; the card draws the focus ring.
+// Stacked by default: a caller's layout (`grid grid-cols-2`) replaces it, merged, not appended.
 const radioGroup = tv({ base: 'flex flex-col gap-2' })
 
 // The selected option fills with the primary solid rather than a faint tint. The mark is a slot

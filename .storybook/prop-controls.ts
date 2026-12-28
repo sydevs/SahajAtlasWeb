@@ -6,12 +6,10 @@ import table from 'virtual:sy-prop-controls'
 
 import { ICONS, OUR_ICONS } from '@/storybook/icons'
 
-// The controls no story file sets up (STORYBOOK.md). Every setting starts at the component's own
-// starting value; `icon` is a list of the app's icons, `onClose` an on/off switch, an optional
-// choice with no starting value offers `none`, and a setting nobody can type, or that the story's
-// harness supplies, has no control. Storybook reads prop
-// types on the server, so the browser is told what each component declares by
-// `virtual:sy-prop-controls`.
+// The controls no story file sets up (STORYBOOK.md): each starts at the component's own default,
+// `icon` lists the app's icons, `onClose` is a switch, an optional choice with no default offers
+// `none`, and a setting nobody can type, or that the story's harness supplies, has no control.
+// Storybook reads prop types on the server, so `virtual:sy-prop-controls` tells the browser.
 
 const NONE = 'none'
 

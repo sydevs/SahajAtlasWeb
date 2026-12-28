@@ -90,14 +90,10 @@ type StoryRootProps = {
 }
 
 /**
- * The widget's own root around one example, mirroring `src/providers.tsx`: React Query and Helmet,
- * plus the two things the app entry supplies and a story lacks — a Router, and i18n with bundled
- * resources (`./i18n`).
- *
- * Alone on its canvas, the example's wrapper is the theme root, as `Widget.tsx`'s wrapper is in an
- * embed: it carries the scope class, the theme class and the brand variables, and overlays portal
- * into it. On a Docs page the shared `docsThemeRoot` holds that role, and each wrapper
- * carries the same three so its own subtree reads them.
+ * The widget's own root around one example, as `src/providers.tsx` builds it, plus a Router and
+ * i18n with bundled resources (`./i18n`). Alone on its canvas the example's wrapper is the theme
+ * root, as `Widget.tsx`'s is in an embed. On a Docs page the shared `docsThemeRoot` is, and each
+ * wrapper carries the scope class, the theme and the brand variables for its own subtree.
  */
 function StoryRoot({ id, theme, palette, docs, onHostPage, fullBleed, children }: StoryRootProps) {
   const [wrapper, setWrapper] = useState<HTMLElement | null>(null)

@@ -26,12 +26,10 @@ export type MenuProps = Omit<DropdownMenu.DropdownMenuProps, 'modal'>
 // where Radix's scroll-lock and body pointer-events trap fight the sheet's own drag and scroll —
 // only a browser shows it.
 /**
- * The dropdown menu for a short list of actions or link-outs, such as the directions and
- * add-to-calendar menus. Compose `Menu.Trigger`, `Menu.Content`, `Menu.Item` and `Menu.Label`
- * inside it; give a `Menu.Item` an `href` for a link-out and an `icon` to lead its label. A choice
- * of one that applies at once, such as the atlas's own language, is `Menu.RadioItem` rows in a
- * `Menu.RadioGroup`. For choosing a value in a form use `Select`, and for a panel of arbitrary
- * content use `Popover`.
+ * A short list of actions or link-outs behind one button: compose `Menu.Trigger`, `Menu.Content`,
+ * `Menu.Item` (an `href` makes a link-out, an `icon` leads its label) and `Menu.Label`. A choice of
+ * one that applies at once is `Menu.RadioItem` rows in a `Menu.RadioGroup`. For a value in a form
+ * use `Select`, and for a panel of arbitrary content use `Popover`.
  */
 function MenuRoot({ children, ...root }: MenuProps) {
   return (

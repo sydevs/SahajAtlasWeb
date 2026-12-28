@@ -217,16 +217,14 @@ const AuthoredField = memo(function AuthoredField({
 /**
  * The report-issue form (issues #79, #103 and #216): the questions an operator authored on
  * SahajCloud, over the auto-attached `context` the viewer never types, behind a Turnstile challenge.
+ * Open it through `ReportIssueModal`, which assembles that context.
  *
  * Submit POSTs a `contact` row NAMING that form to SahajCloud's shared `/api/user-submissions`
  * (sydevs/SahajCloud#695, #813), which verifies the token, screens for spam and hands the message
  * to a delivery job. **The thank-you screen is derived from the mutation's own success and nothing
  * else**: it was once set beside a `window.alert`, so every report "sent" and none went anywhere.
- * This form is reached BECAUSE something already failed, so its failure state must be the honest one.
  *
  * The modal unmounts its content on close, so a reopened form remounts fresh, with a new challenge.
- * Open it through `ReportIssueModal`, which assembles the context; render this alone only where a
- * modal's chrome is not wanted.
  */
 export function ReportIssueForm({
   form,

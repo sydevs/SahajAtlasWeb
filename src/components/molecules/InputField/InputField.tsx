@@ -38,8 +38,7 @@ export type InputFieldProps = {
 /**
  * Label, input, and help or error: the shell every form shares, so the optional marker, the
  * help-or-error precedence and the `aria-describedby` wiring are defined once. Wrap every input in
- * one and pass the input no `id`, `htmlFor`, `invalid` or `aria-*`: every form atom reads the
- * wiring from the field (`useField`), and a group such as `RadioGroup` is named by the label.
+ * one and pass the input no `id`, `htmlFor`, `invalid` or `aria-*`: it reads them from the field.
  *
  * ```tsx
  * <InputField error={error} help={help} label="Email" name="email">
