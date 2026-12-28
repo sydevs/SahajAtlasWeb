@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { DateTime } from 'luxon'
@@ -16,7 +16,8 @@ import { DrawerBody, DrawerHeader, useDrawerMode } from '@/components/atoms/Draw
 import { ToggleGroup } from '@/components/atoms/ToggleGroup'
 import { ActiveFilterChips } from '@/components/molecules'
 import { ResetErrorBoundary } from '@/components/organisms'
-import api, { regionsQuery } from '@/config/api'
+import api from '@/config/api'
+import { useRegions } from '@/hooks/use-regions'
 import { regionRoute } from '@/config/api/fetch'
 import { useIsWideWidget } from '@/config/responsive'
 import { useCalendarPosition } from '@/config/store'
@@ -47,9 +48,16 @@ import {
 } from '@/lib/shape'
 import { formatDateRange, formatMonth, zoneCity } from '@/lib/time'
 import { BackButton } from '@/views/nav'
-import { DrawerTitle, ExpandSheetButton, FilterButton, useDrawerControl } from '@/views/shared'
+import {
+  CloseMapButton,
+  DrawerTitle,
+  ExpandSheetButton,
+  FilterButton,
+  useDrawerControl,
+} from '@/views/shared'
 import { DrawerErrorBody, DrawerLoadingBody } from '@/views/fallbacks'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
+import { LanguageMenu } from '@/components/organisms/LanguageMenu'
 
 // The date the Month has in view, or today until the visitor moves it.
 const useFocusedDate = () => useCalendarPosition((s) => s.date) ?? todayISO()
@@ -86,7 +94,7 @@ function useSetCalendarView() {
 // calls the rule rather than `usePlaceName`, which would read the same tree a second time.
 function usePlace(slug: string | null) {
   const { countryName } = useLocale()
-  const { data: regions } = useQuery(regionsQuery())
+  const { data: regions } = useRegions()
   const node = slug ? regions?.find((region) => region.slug === slug) : undefined
 
   return {
@@ -169,9 +177,13 @@ function CalendarHeader({
           buttons above the map, so it takes no room then. */}
       <div className="flex w-full items-center justify-between gap-2 [&:not(:has(button,a))]:hidden">
         <BackButton />
-        {/* Full width, the calendar covers the map, so its header carries the filter buttons. */}
+        {/* Full width, the calendar covers the map, so its header carries the map's controls too. */}
         {fullWidth ? (
-          <FilterMenus />
+          <div className="flex items-start gap-2">
+            <FilterMenus />
+            <LanguageMenu />
+            <CloseMapButton variant="inline" />
+          </div>
         ) : (
           <div className="flex shrink-0 items-center gap-1">
             <FilterButton iconOnly />

@@ -7,10 +7,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useLocation, useNavigationType, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useQueries, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { CalendarDays, ChevronRight, Funnel, LocateFixed, MapPin } from 'lucide-react'
+import { CalendarDays, ChevronRight, Funnel, LocateFixed, MapPin, X } from 'lucide-react'
 import clsx from 'clsx'
 
-import { Button } from '@/components/atoms/Button'
+import { LanguageMenu } from '@/components/organisms/LanguageMenu'
+import { Button, type ToolbarVariant, toolbarButton } from '@/components/atoms/Button'
 import { useDrawerMode } from '@/components/atoms/Drawer'
 import { Alert } from '@/components/atoms/Alert'
 import { SpinnerGlyph } from '@/components/atoms/Icons'
@@ -22,10 +23,12 @@ import {
   regionsQuery,
   searchedRegionRoute,
 } from '@/config/api'
+import { useRegions } from '@/hooks/use-regions'
 import { useApproxLocation, useCameraHistory } from '@/config/store'
 import { useWidgetMode } from '@/config/mode'
 import { useAtlasNavigate } from '@/hooks/use-atlas-navigate'
 import { useEventFilters } from '@/hooks/use-filters'
+import { useExpansion } from '@/hooks/use-expansion'
 import { useFilterButtonsShown } from '@/hooks/use-filter-buttons'
 import { useFiltersLabel } from '@/hooks/use-filter-labels'
 import { InlineTools, useInlineTools } from '@/hooks/use-inline-aside'
@@ -144,7 +147,7 @@ export function DrawerTitle({ title, subtitle, note, place = false }: DrawerTitl
  * the English snapshot is bundled, and i18next initialises synchronously with no backend to
  * wait on (`config/i18n.ts`).
  */
-export const HEADER_CONTROL = { variant: 'ghost', size: 'sm' } as const
+export const HEADER_CONTROL = toolbarButton('header')
 
 // On every header control, so whichever one ends the row takes it, whatever renders null after
 // it. Its 20px icon sits centred in a 32px box (44px on a touch screen), so this pulls the box
@@ -215,6 +218,30 @@ export const useRootHeader = (): boolean => {
   return !(inline && menusShown)
 }
 
+/**
+ * "Close map" while the map is open over the host's page: in the map's corner, and in the header
+ * of a view that covers the map whole, the full-width calendar, whose map controls hide under it.
+ */
+export function CloseMapButton({ variant }: { variant: ToolbarVariant }) {
+  const { t } = useLocale()
+  const { expanded, collapse } = useExpansion()
+
+  if (!expanded) return null
+
+  return (
+    <Button
+      data-sy-close-map
+      {...toolbarButton(variant)}
+      iconOnly
+      className={variant === 'floating' ? undefined : 'icon:text-[16px]'}
+      icon={X}
+      onClick={collapse}
+    >
+      {t('countries.close_map')}
+    </Button>
+  )
+}
+
 // The event-filters trigger that opens the filter drawer by navigating to
 // `<current>/filters` (root to `/filters`, `/search` to `/search/filters`),
 // preserving the search query so closing returns to the same search. Two shapes
@@ -230,6 +257,9 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
   const { count, label } = useFiltersLabel(applied)
 
   const menusShown = useFilterButtonsShown()
+  // Over a map the language sits in the toolbar or the map's corner (`CornerControls`); a
+  // map-less embed's header is the one place left for it.
+  const { hasMap } = useMapController()
 
   const to = `${location.pathname === '/' ? '' : location.pathname}/filters`
   const open = () => navigate({ pathname: to, search: location.search })
@@ -237,29 +267,39 @@ export function FilterButton({ iconOnly = false }: { iconOnly?: boolean }) {
   // The filter buttons ask the same questions, so this one has nothing left to open.
   if (menusShown) return null
 
+  const language = !hasMap && (
+    <LanguageMenu className={iconOnly ? HEADER_EDGE : undefined} variant="header" />
+  )
+
   if (iconOnly) {
     return (
-      <span className={clsx('relative inline-flex shrink-0', HEADER_EDGE)}>
-        <Button {...HEADER_CONTROL} iconOnly icon={Funnel} onClick={open}>
-          {label}
-        </Button>
-        {count > 0 && (
-          // Drawn from the attribute, not a text node: the button's name is "Filters (1)", and a
-          // bare "1" on screen is visible text that name does not hold as a word (WCAG 2.5.3).
-          <span
-            aria-hidden
-            className="pointer-events-none absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-9 px-1 text-xs leading-none font-semibold text-primary-foreground after:content-[attr(data-count)]"
-            data-count={count}
-          />
-        )}
-      </span>
+      <>
+        <span className={clsx('relative inline-flex shrink-0', HEADER_EDGE)}>
+          <Button {...HEADER_CONTROL} iconOnly icon={Funnel} onClick={open}>
+            {label}
+          </Button>
+          {count > 0 && (
+            // Drawn from the attribute, not a text node: the button's name is "Filters (1)", and a
+            // bare "1" on screen is visible text that name does not hold as a word (WCAG 2.5.3).
+            <span
+              aria-hidden
+              className="pointer-events-none absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary-9 px-1 text-xs leading-none font-semibold text-primary-foreground after:content-[attr(data-count)]"
+              data-count={count}
+            />
+          )}
+        </span>
+        {language}
+      </>
     )
   }
 
   return (
-    <Button icon={Funnel} size="sm" variant="ghost" onClick={open}>
-      {label}
-    </Button>
+    <>
+      <Button icon={Funnel} size="sm" variant="ghost" onClick={open}>
+        {label}
+      </Button>
+      {language}
+    </>
   )
 }
 
@@ -300,7 +340,7 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
       const kept = preserveSearchState(searchParams)
       const ids = geocodeRegionIds(value)
       const region = searchedRegionRoute(
-        queryClient.getQueryData(regionsQuery().queryKey),
+        queryClient.getQueryData(regionsQuery(locale).queryKey),
         queryClient.getQueryData(geojsonQuery(locale).queryKey),
         ids,
         filtersFromParams(kept),
@@ -463,7 +503,7 @@ export function useFrameableRegion(regionSlug: string | undefined): Region | und
   const { data: own } = useQuery({ ...regionQuery(regionSlug ?? '', locale), enabled })
   // Only an unframeable region pays for the ancestry, so the common case stays one read.
   const climbing = enabled && own != null && own.bounds == null
-  const { data: regions } = useQuery({ ...regionsQuery(), enabled: climbing })
+  const { data: regions } = useRegions({ enabled: climbing })
   const ancestors = useMemo(
     () => (climbing && regionSlug ? ancestorSlugs(regions ?? [], regionSlug).slice(1) : []),
     [climbing, regionSlug, regions],

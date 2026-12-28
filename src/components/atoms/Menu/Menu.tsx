@@ -1,10 +1,11 @@
 import { type ReactNode } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import { Check } from 'lucide-react'
 
 import { tv } from '@/styles/tv'
 import { Glyph } from '@/components/atoms/Icons'
 import { LinkAnchor } from '@/components/atoms/Link'
-import { type IconType } from '@/components/atoms/props'
+import { type IconType, type ValueProps } from '@/components/atoms/props'
 import { frameCollision, overlayContainer } from '@/lib/overlay'
 
 // The skin the app's Radix dropdown menus share, read by the parts below and by nothing else, so
@@ -27,8 +28,10 @@ export type MenuProps = Omit<DropdownMenu.DropdownMenuProps, 'modal'>
 /**
  * The dropdown menu for a short list of actions or link-outs, such as the directions and
  * add-to-calendar menus. Compose `Menu.Trigger`, `Menu.Content`, `Menu.Item` and `Menu.Label`
- * inside it; give a `Menu.Item` an `href` for a link-out and an `icon` to lead its label. For
- * choosing a value in a form use `Select`, and for a panel of arbitrary content use `Popover`.
+ * inside it; give a `Menu.Item` an `href` for a link-out and an `icon` to lead its label. A choice
+ * of one that applies at once, such as the atlas's own language, is `Menu.RadioItem` rows in a
+ * `Menu.RadioGroup`. For choosing a value in a form use `Select`, and for a panel of arbitrary
+ * content use `Popover`.
  */
 function MenuRoot({ children, ...root }: MenuProps) {
   return (
@@ -127,6 +130,36 @@ function MenuItem({ className, icon, href, external, children, ...props }: MenuI
   )
 }
 
+type MenuRadioGroupProps = { children: ReactNode } & Pick<ValueProps<string>, 'value' | 'onChange'>
+
+/** The rows of one choice: its `Menu.RadioItem`s share `value`, and a pick reports the new one. */
+function MenuRadioGroup({ children, value, onChange }: MenuRadioGroupProps) {
+  return (
+    <DropdownMenu.RadioGroup value={value} onValueChange={onChange}>
+      {children}
+    </DropdownMenu.RadioGroup>
+  )
+}
+
+/**
+ * One choice of several, as a radio row: its check is drawn at the start, and Radix names it
+ * `menuitemradio` with `aria-checked`, so a screen reader hears which one is on.
+ */
+function MenuRadioItem({ className, children, ...props }: DropdownMenu.DropdownMenuRadioItemProps) {
+  const { row } = menuChrome()
+
+  return (
+    <DropdownMenu.RadioItem className={row({ className })} {...props}>
+      <span aria-hidden className="flex w-4 shrink-0 justify-center">
+        <DropdownMenu.ItemIndicator>
+          <Glyph className="text-[16px]" icon={Check} />
+        </DropdownMenu.ItemIndicator>
+      </span>
+      {children}
+    </DropdownMenu.RadioItem>
+  )
+}
+
 function MenuLabel({ className, ...props }: DropdownMenu.DropdownMenuLabelProps) {
   const { label } = menuChrome()
 
@@ -143,5 +176,7 @@ export const Menu = Object.assign(MenuRoot, {
   Trigger: MenuTrigger,
   Content: MenuContent,
   Item: MenuItem,
+  RadioGroup: MenuRadioGroup,
+  RadioItem: MenuRadioItem,
   Label: MenuLabel,
 })

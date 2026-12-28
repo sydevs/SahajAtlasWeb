@@ -1,3 +1,5 @@
+import type { ToolbarVariant } from '@/components/atoms/Button'
+
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -46,7 +48,7 @@ vi.mock('@/hooks/use-filter-counts', () => ({
 const render = (
   value: Partial<EventFilters> = {},
   { scope = MIXED as unknown } = {},
-  variant: 'inline' | 'floating' = 'floating',
+  variant: ToolbarVariant = 'floating',
 ) => {
   Object.assign(state, { filters: { ...DEFAULT_FILTERS, ...value }, scope })
 

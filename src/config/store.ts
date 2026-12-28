@@ -432,3 +432,10 @@ export const useBrowsedCountry = create<BrowsedCountryState>((set) => ({
   code: undefined,
   setCode: (code) => set(() => ({ code })),
 }))
+
+/**
+ * The language a visitor picked in `LanguageMenu`, for this page load only: nothing is written to
+ * the host's address or stored (the host's origin is not ours to store on). `AppShell`'s language
+ * effect is the one that applies it, so there is still one writer (`config/locale.ts`).
+ */
+export const useLocalePick = create<{ picked: string | null }>(() => ({ picked: null }))

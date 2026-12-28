@@ -5,12 +5,14 @@ a `Link` can look like a button, and a `Button` can look like a link.
 
 ## Going somewhere, doing something
 
-| The job                                      | Use                               | Not                      |
-| -------------------------------------------- | --------------------------------- | ------------------------ |
-| Go to a page, a site, a phone number         | `Link` (`external` for a new tab) | `Button`, a bare `<a>`   |
-| Do something on this screen                  | `Button`                          | `Link` with an `onClick` |
-| An action shown only as an icon, with a hint | `Button` with `iconOnly`          | A tooltip of your own    |
-| A short list of actions behind one button    | `Menu`                            | `Popover`, `Select`      |
+| The job                                                            | Use                               | Not                                    |
+| ------------------------------------------------------------------ | --------------------------------- | -------------------------------------- |
+| Go to a page, a site, a phone number                               | `Link` (`external` for a new tab) | `Button`, a bare `<a>`                 |
+| Do something on this screen                                        | `Button`                          | `Link` with an `onClick`               |
+| An action shown only as an icon, with a hint                       | `Button` with `iconOnly`          | A tooltip of your own                  |
+| A short list of actions behind one button                          | `Menu`                            | `Popover`, `Select`                    |
+| One of a few choices that applies at once, behind a toolbar button | `Menu` with `Menu.RadioItem` rows | `Select`, `ToggleGroup`                |
+| The atlas's own language                                           | `LanguageMenu`                    | `LanguagePicker`, a `Menu` of your own |
 
 ## Asking for an answer
 

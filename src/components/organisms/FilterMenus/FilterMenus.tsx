@@ -2,7 +2,7 @@ import { type ReactNode, useLayoutEffect, useState } from 'react'
 import { ChevronDown, Funnel, FunnelX } from 'lucide-react'
 import clsx from 'clsx'
 
-import { Button } from '@/components/atoms/Button'
+import { Button, type ToolbarVariant, toolbarButton } from '@/components/atoms/Button'
 import { switchSurface } from '@/components/atoms/Switch'
 import { Popover } from '@/components/atoms/Popover'
 import { Modal, ModalBody, ModalContent, ModalFooter } from '@/components/atoms/Modal'
@@ -26,21 +26,6 @@ const summarize = (parts: (string | null | undefined)[]): string =>
 
 type Menu = 'when' | 'language'
 
-type Variant = 'inline' | 'floating'
-
-// Floating over the map, a button is lifted off it; inline in a toolbar it sits with the toolbar's
-// own controls, smaller and unlifted, its border a step darker while unfilled. Filled, it takes
-// the primary fill either way.
-const buttonLook = (variant: Variant, filled: boolean) =>
-  variant === 'floating'
-    ? ({ variant: 'floating', size: 'md', color: filled ? 'primary' : 'neutral' } as const)
-    : ({
-        variant: filled ? 'solid' : 'bordered',
-        size: 'sm',
-        color: filled ? 'primary' : 'neutral',
-        className: filled ? undefined : 'border-gray-6',
-      } as const)
-
 // How many answers a button names before it counts them instead.
 const MAX_NAMED = 2
 
@@ -51,7 +36,7 @@ export type FilterMenusProps = {
    */
   layout?: 'stack' | 'fit' | 'collapse'
   /** Whether the buttons sit in a toolbar or float over the map. */
-  variant?: Variant
+  variant?: ToolbarVariant
 }
 
 const switchMark = switchSurface({ color: 'current', size: 'xs' })
@@ -123,7 +108,7 @@ function FilterMenu({
   label: string
   summary: string
   filled?: boolean
-  variant: Variant
+  variant: ToolbarVariant
   children: ReactNode
 }) {
   return (
@@ -134,9 +119,10 @@ function FilterMenu({
       trigger={(props) => (
         <Button
           {...props}
-          {...buttonLook(variant, filled)}
-          className={clsx('max-w-56', buttonLook(variant, filled).className)}
-          radius="full"
+          {...toolbarButton(variant)}
+          className="max-w-56"
+          color="neutral"
+          selected={filled}
         >
           {/* `literal-count`: Button turns the "(7)" ligature off for a plain string only. */}
           <span className="min-w-0 truncate literal-count">
@@ -174,10 +160,10 @@ function FilterPanelButton() {
   return (
     <>
       <Button
-        {...buttonLook('inline', count > 0)}
-        className={clsx(buttonLook('inline', count > 0).className, 'icon:text-[16px]')}
+        {...toolbarButton('inline')}
+        className="icon:text-[16px]"
         icon={Funnel}
-        radius="full"
+        selected={count > 0}
         onClick={() => setOpen(true)}
       >
         {label}
@@ -265,14 +251,10 @@ export function FilterMenus({ variant = 'inline', layout = 'stack' }: FilterMenu
       )}
     >
       <Button
-        {...buttonLook(variant, false)}
+        {...toolbarButton(variant)}
         iconOnly
-        className={clsx(
-          buttonLook(variant, false).className,
-          variant === 'floating' ? 'icon:text-[18px]' : 'icon:text-[16px]',
-        )}
+        className={variant === 'floating' ? 'icon:text-[18px]' : 'icon:text-[16px]'}
         icon={FunnelX}
-        radius="full"
         onClick={onClear}
       >
         {t('filters.chrome.clear')}
@@ -295,9 +277,9 @@ export function FilterMenus({ variant = 'inline', layout = 'stack' }: FilterMenu
       {clear}
       {offers.format && (
         <Button
-          {...buttonLook(variant, online)}
+          {...toolbarButton(variant)}
           aria-pressed={online}
-          radius="full"
+          selected={online}
           onClick={() => onChange({ ...value, format: online ? 'any' : 'online' })}
         >
           {t('common.format.online')}

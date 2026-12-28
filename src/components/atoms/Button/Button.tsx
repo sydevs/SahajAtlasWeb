@@ -111,8 +111,9 @@ export const controlSurface = tv({
       variant: 'flat',
       class: 'bg-gray-3 text-gray-12 hover:bg-gray-4 active:bg-gray-5',
     },
-    // bordered (outline): the border matches the icon and text colour, at its
-    // ramp's readable step. It is not a lighter divider tint.
+    // bordered (outline): a colour's border matches its icon and text, at the ramp's readable
+    // step. Neutral takes the light border step instead: a row of neutral outlines (the filter
+    // toolbar) read as heavy at step 12, beside text that keeps it.
     {
       color: 'primary',
       variant: 'bordered',
@@ -128,7 +129,7 @@ export const controlSurface = tv({
       variant: 'bordered',
       class: 'border-contrast-11 text-contrast-11 hover:bg-contrast-3',
     },
-    { color: 'neutral', variant: 'bordered', class: 'border-gray-12 text-gray-12 hover:bg-gray-3' },
+    { color: 'neutral', variant: 'bordered', class: 'border-gray-6 text-gray-12 hover:bg-gray-3' },
     // floating: the app's surface, with the ramp's border step (7) rather than its text step,
     // since the surface and the shadow already set these apart; neutral takes the divider every
     // other app border uses. `primary` is filled instead, in the solid row above.
@@ -236,7 +237,25 @@ export type ButtonProps = ButtonLook &
   ButtonContent & {
     /** Shows a spinner while the action it started runs. It takes the icon's place. */
     loading?: boolean
+    /** Fills a toolbar control that holds an answer, such as a filter with one chosen. It says nothing to a screen reader: a toggle still sets `aria-pressed` itself. */
+    selected?: boolean
   } & Omit<ComponentProps<'button'>, 'color' | 'children'>
+
+/** Where a row of toolbar controls sits: in a view's toolbar, or floating over the map. */
+export type ToolbarVariant = 'inline' | 'floating'
+
+const TOOLBAR_LOOK = {
+  floating: { variant: 'floating', size: 'md', radius: 'full' },
+  inline: { variant: 'bordered', size: 'sm', radius: 'full' },
+  header: { variant: 'ghost', size: 'sm' },
+} as const
+
+/**
+ * A toolbar control's look on each surface: a pill lifted off the map, a smaller, unlifted one
+ * beside a toolbar's own controls, or a drawer header's quiet icon.
+ */
+export const toolbarButton = <Surface extends keyof typeof TOOLBAR_LOOK>(surface: Surface) =>
+  TOOLBAR_LOOK[surface]
 
 // The glyph's font size, which is its edge: one per `size`, a step larger when no label sits
 // beside it. A call site changes one glyph with `icon:text-[Npx]` on the control's `className`.
@@ -308,12 +327,21 @@ export function Button({
   radius = 'sm',
   iconOnly = false,
   loading = false,
+  selected = false,
   disabled,
   type = 'button',
   className,
   ...props
 }: ButtonProps) {
-  const classes = button({ color, variant, size, radius, iconOnly, className })
+  // Holding an answer it fills in primary: an outline fills solid, the others take primary's row.
+  const classes = button({
+    color: selected ? 'primary' : color,
+    variant: selected && variant === 'bordered' ? 'solid' : variant,
+    size,
+    radius,
+    iconOnly,
+    className,
+  })
   // Alone, the glyph is named by the label it does not draw.
   const name = iconOnly && typeof children === 'string' ? children : undefined
 

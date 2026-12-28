@@ -193,7 +193,7 @@ export const BUDGET_KIB = {
 export const SENTRY_GAP_KIB = {
   standalone: { kib: 2.5, chunks: 16 },
   loader: { kib: 0.5, chunks: 3 },
-  embed: { kib: 2.3, chunks: 15 },
+  embed: { kib: 2.1, chunks: 14 },
 }
 
 // Both gap failures end on this. The CI step's name is the half that drifts

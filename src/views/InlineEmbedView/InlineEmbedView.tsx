@@ -17,7 +17,8 @@ import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
 import { Link } from '@/components/atoms/Link'
-import { eventQuery, regionsQuery } from '@/config/api'
+import { eventQuery } from '@/config/api'
+import { useRegions } from '@/hooks/use-regions'
 import embed from '@/config/embed'
 import { optedIn } from '@/config/attributes'
 import { useWidgetMode } from '@/config/mode'
@@ -53,6 +54,7 @@ import { type Box, MIN_INLINE_HEIGHT_PX, MIN_INLINE_WIDTH_PX } from '@/views/Inl
 import { headingPlace } from '@/views/InlineEmbedView/heading-place'
 import { hasSearchChrome, isOnlineList, onlineTitle } from '@/views/nav-names'
 import { FilterMenus } from '@/components/organisms/FilterMenus'
+import { LanguageMenu } from '@/components/organisms/LanguageMenu'
 import {
   InlineAboveProvider,
   InlineAsideProvider,
@@ -90,7 +92,7 @@ import { useHostRamps, useHostSurface } from '@/views/InlineEmbedView/host-surfa
 export function PlaceHeading() {
   const { t, countryName, locale } = useLocale()
   const { pathname, search } = useLocation()
-  const { data: tree } = useQuery(regionsQuery())
+  const { data: tree } = useRegions()
   const stack = resolveStack(pathname)
   const top = stack.at(-1)
   const classId = stack.filter((entry) => entry.kind === 'event').at(-1)
@@ -331,10 +333,9 @@ const CLASS_VIEWS = new Set<string>(['event', 'register', 'correct'] satisfies S
  * (#107). A narrower one stacks a short map strip above the content, and it does not stick; on a
  * view with a place search, the search leads instead, and the map follows it (`searchFirst`).
  *
- * Side by side the map gets up to 60% beside a list and 40% beside a class, and no more than fits on
- * one screen (`--sy-map-cap`); neither column goes under 352px, so at the crossing both start out
- * even. Its controls sit in a toolbar above the map (`FilterMenus layout="fit"`, on the views whose results they
- * filter: `NO_BUTTONS`). `top` is the header it sticks below; the stories pass one view as children.
+ * Side by side the map gets up to 60% beside a list, 40% beside a class, and one screen at most
+ * (`--sy-map-cap`). Its controls sit in a toolbar above it (`FilterMenus layout="fit"`,
+ * `NO_BUTTONS`). `top` is the header it sticks below; the stories pass one view as children.
  */
 export function InlineColumns({
   heading,
@@ -450,6 +451,7 @@ export function InlineColumns({
                       row would fit: a phone's toolbar stays one tap target, whatever the answers
                       make the row. */}
                   <FilterMenus layout={sideBySide ? 'fit' : 'collapse'} />
+                  <LanguageMenu />
                 </div>
               </div>
             )}

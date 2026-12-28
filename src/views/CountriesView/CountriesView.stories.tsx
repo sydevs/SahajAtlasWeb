@@ -6,6 +6,8 @@ import type { EventSlim, RegionListItem } from '@/types'
 
 import { SeedSearchParams } from '@/storybook'
 import { LOADING, NO_ERROR, VIEW_META, ViewStory, mockEventVariants } from '@/views/story-harness'
+import { countriesQuery } from '@/config/api'
+import { activeLocale } from '@/config/api/client'
 import { CountriesView } from '@/views/CountriesView/CountriesView'
 import { useLocale } from '@/hooks/use-locale'
 import { eventsQuery } from '@/config/api'
@@ -46,7 +48,10 @@ function CountriesCase({
     <ViewStory
       example={`${JSON.stringify(location)}·${online}`}
       seed={(client: QueryClient) => {
-        client.setQueryData<RegionListItem[]>(['countries'], mockCountries)
+        client.setQueryData<RegionListItem[]>(
+          countriesQuery(activeLocale()).queryKey,
+          mockCountries,
+        )
         client.setQueryData<number>(['online-count'], onlineClasses.length)
         useApproxLocation.setState({ location, dismissed: false })
 

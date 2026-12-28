@@ -122,4 +122,26 @@ describe('Button', () => {
     expect(labelled).toContain('Send')
     expect(plain).toContain('animate-spin')
   })
+
+  // A toolbar control holding an answer fills in primary, and an outline fills solid, so a
+  // chosen filter reads as on at a glance on both surfaces.
+  it('fills a selected control in primary, solid where it was bordered', () => {
+    const bordered = renderToStaticMarkup(
+      <Button selected variant="bordered">
+        When
+      </Button>,
+    )
+    const floating = renderToStaticMarkup(
+      <Button selected variant="floating">
+        When
+      </Button>,
+    )
+    const unselected = renderToStaticMarkup(<Button variant="bordered">When</Button>)
+
+    expect(bordered).toContain('bg-primary-12')
+    expect(bordered).not.toContain('bg-transparent')
+    expect(floating).toContain('bg-primary-12')
+    expect(unselected).toContain('border-gray-6')
+    expect(unselected).not.toContain('selected')
+  })
 })

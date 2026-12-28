@@ -66,6 +66,11 @@
               "default": "See other classes nearby",
               "description": "Link to other classes near this one, e.g. when a class can no longer be joined."
             },
+            "display_language": {
+              "type": "string",
+              "default": "Display language",
+              "description": "Hint on the button that switches the atlas’s own language, shown before the current language’s name (“Display language: Deutsch”). It is the language the atlas is shown in, never a class’s language."
+            },
             "widget_label": {
               "type": "string",
               "reader": "sahajcloud",

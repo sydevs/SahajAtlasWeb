@@ -7,7 +7,7 @@
  * ⚠ **The parameter is on the HOST's real query string, not inside `?atlas=`, and that is why it
  * cannot be read with `useSearchParams`.** The router owns only `?atlas=` — in path mode the
  * pathname plus the query nested inside it (`routeFromPathname`) — so `location.search` never
- * holds this one. It is read off `window.location`, exactly as `pageLocaleOverride` is.
+ * holds this one. It is read off `window.location`, as `?locale=` is.
  */
 
 import { searchWithout } from './query'

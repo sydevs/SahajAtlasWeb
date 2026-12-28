@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MapControllerContext } from '@/hooks/use-map-controller'
 import { useFrameEventOnTop } from '@/views/shared'
+import { regionsQuery } from '@/config/api'
 
 vi.mock('@/hooks/use-locale', () => ({ useLocale: () => ({ locale: 'en' }) }))
 
@@ -80,7 +81,7 @@ const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)))
 
 const load = async (regions: RegionNode[]) => {
   client.setQueryData(['geojson', 'en'], feed)
-  client.setQueryData(['regions'], regions)
+  client.setQueryData(regionsQuery('en').queryKey, regions)
   await settle()
 }
 
@@ -110,7 +111,10 @@ describe('useFrameEventOnTop, for an online class', () => {
     client.setQueryData(['geojson', 'en'], feed)
     await act(() =>
       client
-        .fetchQuery({ queryKey: ['regions'], queryFn: () => Promise.reject(new Error('down')) })
+        .fetchQuery({
+          queryKey: regionsQuery('en').queryKey,
+          queryFn: () => Promise.reject(new Error('down')),
+        })
         .catch(() => {}),
     )
     await settle()

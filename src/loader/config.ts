@@ -22,10 +22,9 @@ export type LoaderConfig = {
   /** Render the Mapbox canvas. */
   map: boolean
   /**
-   * Ask for a UI language. A page `?locale=` naming a locale the operator PUBLISHED outranks
-   * this — it is a link someone shared or a host wrote, naming the language to open in. One naming
-   * anything else is not a choice and falls through to here (`pageLocaleOverride`). Below this:
-   * `<html lang>`, the browser, English.
+   * The host's UI language, or a comma-separated list of them (`en,fr,de`), verbatim: the app
+   * reads it with `localeList`, so the rule stays out of the bytes every host loads. The chain it
+   * joins is `requestedLocale` (`config/locale.ts`).
    */
   locale?: string
   /**

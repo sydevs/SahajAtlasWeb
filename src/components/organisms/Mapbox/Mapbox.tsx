@@ -222,9 +222,10 @@ export type MapboxProps = {
 /**
  * The atlas map: clustered class points, selection, camera and the corner controls, on Mapbox GL.
  * The inline map sets `onTap` (its Expand), `cooperative` (the page keeps the wheel) and leaves
- * `addClass` out, since its way in is the list's row; the full map's `controls` are its "Close map", while the
- * inline map's controls sit in its toolbar. Needs a Mapbox token and the live class feed. Use
- * `PinMap` for a map that places one pin, and `MapMarker` to draw a marker outside a map.
+ * `addClass` out, since its way in is the list's row; the full map's `controls` are its language
+ * button and "Close map", while the inline map's corner holds the credits alone. Needs a Mapbox
+ * token and the live class feed. Use `PinMap` for a map that places one pin, and `MapMarker` to
+ * draw a marker outside a map.
  */
 export function Mapbox({
   onTap,

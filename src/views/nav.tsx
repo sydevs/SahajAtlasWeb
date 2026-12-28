@@ -31,7 +31,7 @@ import {
 export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
   // Also rendered by the loading and error chrome, so it must not suspend, and its reads are
   // cache-only: a fetch there would re-issue the read that just failed.
-  const { t, countryName } = useLocale()
+  const { t, countryName, locale } = useLocale()
   const { backTo, dismiss } = useDrawerControl()
   const queryClient = useQueryClient()
   // Inline, every view's way back sits in one place, above the page heading, labelled in full.
@@ -45,7 +45,7 @@ export function BackButton({ iconOnly = false }: { iconOnly?: boolean }) {
     inline: above,
     regionNode: (slug) =>
       queryClient
-        .getQueryData<RegionNode[]>(regionsQuery().queryKey)
+        .getQueryData<RegionNode[]>(regionsQuery(locale).queryKey)
         ?.find((node) => node.slug === slug),
   })
 

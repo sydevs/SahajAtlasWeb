@@ -164,7 +164,7 @@ export const isTimeless = (event: FilterableEvent): boolean =>
 
 /**
  * Decides whether an event falls under the region filter's selection. Built by
- * `buildRegionMatcher` from the `['regions']` tree and passed into
+ * `buildRegionMatcher` from the `['regions', locale]` tree and passed into
  * `matchesFilters` by the callers that hold that tree (the map, the list
  * fetcher, the filter count).
  */

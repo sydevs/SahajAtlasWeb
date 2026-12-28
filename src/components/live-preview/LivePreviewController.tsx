@@ -60,7 +60,7 @@ function useLivePreviewLinkGuard(): void {
 export function writeEventEdit(queryClient: QueryClient, locale: string, doc: EventDoc): void {
   queryClient.setQueryData(
     eventQuery(doc.id, locale).queryKey,
-    shapeEventDoc(doc, queryClient.getQueryData(regionsQuery().queryKey)),
+    shapeEventDoc(doc, queryClient.getQueryData(regionsQuery(locale).queryKey)),
   )
 }
 

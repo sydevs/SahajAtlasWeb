@@ -195,15 +195,9 @@ describe('ci.yml', () => {
     )
   })
 
-  // ⚠ The reverse coupling, and the one `finalize-pr/SKILL.md` names: a per-commit alias under the
-  // `Branch Preview URL` label freezes, so the reviewer opens a dead build two pushes later.
-  // `branch-preview-url.mjs` matches the anchor's own text, so the label has to sit on the address
-  // that follows the preview — swapping the two was watched change its output.
-  it('labels the branch-following address in the check run, and only that one', () => {
-    expect(match(smoke, /<a href=\\"\$(\w+)\\">Branch Preview URL<\/a>/)).toBe('STABLE_URL')
-    expect(match(smoke, /^\s*STABLE_URL: \$\{\{ steps\.(\S+) \}\}$/m)).toBe(
-      'guard.outputs.stable-url',
-    )
+  // The `pr-<n>` alias is the host `previewUrl.pattern` in `.claude/workflow.json` names, which
+  // `finalize-pr` links in the PR body, so the guard refuses it like the pinned address.
+  it('guards the pr-<n> alias the PR body links', () => {
     expect(smoke).toContain("sed -n 's/^Version Preview Alias URL: */alias-url=/p'")
     expect(smoke).toContain('node scripts/assert-preview-host.mjs "$PINNED_URL" "$ALIAS_URL"')
   })

@@ -372,26 +372,23 @@ with no red anywhere, so `scripts/ci-workflows.test.ts` pins the `on:` keys as e
 `pull_request` and `merge_group`), and **the queue runs exactly the checks the ruleset
 requires**, so requiring the queue while requiring no check gates nothing.
 
-⚠ **The ruleset is in Settings → Rules, and nothing readable from here reports it back.** No
-`mcp__github__*` tool reads a ruleset and a cloud session may not reach the GitHub API another
-way, so this table is the repo's only record of it and only a browser can confirm it. Under the
-ruleset covering `main`:
+⚠ **The ruleset is in Settings → Rules, not in the repo.** `gh api
+repos/sydevs/SahajAtlasWeb/rulesets/<id>` reads it back, with the id from `…/rulesets`. Both reads
+match the `ask` list in `.claude/settings.json`, so both prompt — an unattended run waits out its
+lease instead, and filling the `observed` column is an attended step either way. Under the ruleset
+covering `main`:
 
-| setting                | to be set to                                                                     | observed |
-| ---------------------- | -------------------------------------------------------------------------------- | -------- |
-| Require merge queue    | on                                                                               |          |
-| Bypass list            | empty — a bypass is the hole this closes                                         |          |
-| Required status checks | `Lint, Typecheck & Build`, `Dependency Review / review`, `Smoke`, `Browser lane` |          |
+| setting                | to be set to                                                                     | observed 2026-12-27 |
+| ---------------------- | -------------------------------------------------------------------------------- | ------------------- |
+| Require merge queue    | on                                                                               | on                  |
+| Bypass list            | empty — a bypass is the hole this closes                                         | empty               |
+| Required status checks | `Lint, Typecheck & Build`, `Dependency Review / review`, `Smoke`, `Browser lane` | all four            |
 
-⚠ **Nothing has been set yet, so every `observed` cell is blank.** The two halves above ship from
-the repo; the ruleset edit is an attended browser step. Whoever makes it fills that column in with
-what the dashboard actually showed, and dates it. A target read as a record is the failure this
-section is about.
+Until 2026-12-27 an organization admin could bypass the ruleset, and `Browser lane` was not
+required. Read the ruleset again after any edit, and redate this column.
 
-⚠ **`Browser lane` blocks nothing until a maintainer adds it to that list in Settings → Rules.**
-The job reports on every pull request and queue entry from the day it merges, so the check name
-exists to pick; `scripts/ci-workflows.test.ts` pins it against this row, so a rename has to move
-both.
+The `Browser lane` job reports on every pull request and queue entry, so the check name exists to
+pick; `scripts/ci-workflows.test.ts` pins it against this row, so a rename has to move both.
 
 Both costs were measured first. A merge waits one queue run, 2m23s to 2m50s. And every merge
 creates a `gh-readonly-queue/main/pr-<n>-<sha>` branch, which starts a `sahajatlas-design`
@@ -915,23 +912,23 @@ runs in the lean gate (`.claude/skills/pr-prep/check.sh`) and in CI, so this nar
 loop, not the gate.
 
 **What holds the budget is the selection's width, and `scripts/select-unit-specs.test.ts` pins
-that**: the widest edit in the tree, exhaustively through the real composition, at 30 against a
-ceiling of 30. There is no headroom, so the next spec the widest edit selects trips it, and the
+that**: the widest edit in the tree, exhaustively through the real composition, at 31 against a
+ceiling of 31. There is no headroom, so the next spec the widest edit selects trips it, and the
 answer is to time the hook and ratchet, never to drop a spec. ⚠ **A spec reading a repo file is
 not that spec**, and this file said it was until #624. The widest edit is
 `src/hooks/use-locale.ts`; `src/test-support/repo-source.ts`, which every `readRepoSource`
 adopter names, sits at 27 and its selection is **disjoint** from the widest edit's, so an adopter
 grows the reader's width and leaves the ceiling untouched.
 ⚠ **The reader's 27 is the figure that rots**, since it grows per adopter and nothing asserts
-it — #677 took it from 26, and the two adopters before that went unrecorded; the pin holds the 30.
+it — #677 took it from 26, and the two adopters before that went unrecorded; the pin holds the 31.
 ⚠ **Two PRs can trip it without either one doing so alone**: #322 and #324 each took a slot and
 the pin went red on the merge rather than on either branch, as #556 and #555 did
 again, and as #318's add-a-class specs did a third time. The other ratchets are #328, #17, #572,
-#615 and #601. ⚠ Width is not time, and which spec is slower has flipped across machines, so
+#615, #601 and the language menu's spec. ⚠ Width is not time, and which spec is slower has flipped across machines, so
 width bounds the slice, never the time, and a jump in either is a re-measure of both. The pin also
 covers each of the three specifier forms, end to end against this tree; the tree-walking set as a
 closed list and its absence from the selection; and `vitest.config.ts`'s own `include`, so a spec
 in a new location fails here rather than quietly going uncovered per edit. ⚠ A walker is found by
 importing `src/test-support/source-tree.ts` or by an enumerating call, so one that reaches the
 tree through some _other_ helper is still invisible to that pin. The times above are unchecked,
-like every other measurement in this file; the 30 is not — the pin asserts it.
+like every other measurement in this file; the 31 is not — the pin asserts it.

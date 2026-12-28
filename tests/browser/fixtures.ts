@@ -31,10 +31,17 @@ export const hostPage = (name: string, route?: string) =>
  * The page is rewritten rather than the request, because the loader reads its configuration off
  * the script element's own `src`.
  */
-export const withScriptParams = (page: Page, extra: string, host = /\/__review\/full-map\.html/) =>
+export const withScriptParams = (
+  page: Page,
+  extra: string,
+  host = /\/__review\/full-map\.html/,
+  lang?: string,
+) =>
   page.route(host, async (route) => {
     const response = await route.fetch()
-    const body = (await response.text()).replace('/auto.js?', `/auto.js?${extra}&`)
+    let body = (await response.text()).replace('/auto.js?', `/auto.js?${extra}&`)
+
+    if (lang) body = body.replace('<html lang="en">', `<html lang="${lang}">`)
 
     await route.fulfill({ response, body })
   })
