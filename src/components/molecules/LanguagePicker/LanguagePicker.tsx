@@ -103,7 +103,6 @@ export function LanguagePicker({
           >
             <span className={slots.rowLabel()}>
               <ChoiceOptionContent
-                end
                 stacked
                 option={{ value: code, label: languageLabel(code), count }}
               />

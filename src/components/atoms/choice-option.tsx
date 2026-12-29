@@ -14,10 +14,8 @@ type ChoiceOptionContentProps = {
   option: ChoiceOption
   /** The element that holds the label, for a part (Radix `ItemText`) that must own it. */
   label?: TextSlot
-  /** Puts the hint under the label and lets both wrap, rather than truncating them in a row. */
+  /** A full-width row: the hint sits under the label, both wrap, and the count goes to the end. */
   stacked?: boolean
-  /** Pushes the count to the end of the row. */
-  end?: boolean
   /** Draws the icon inside a frame with these classes, for an icon that sits in a circle. */
   iconFrameClassName?: string
   /** The colour of the hint and the count, where the control's state changes it. */
@@ -32,7 +30,6 @@ type ChoiceOptionContentProps = {
 export function ChoiceOptionContent({
   option,
   stacked = false,
-  end = false,
   iconFrameClassName,
   mutedClassName = 'text-gray-11',
   label: Label = Text,
@@ -62,7 +59,7 @@ export function ChoiceOptionContent({
       )}
       {count !== undefined && (
         <span
-          className={clsx('text-xs font-normal tabular-nums', mutedClassName, end && 'ms-auto')}
+          className={clsx('text-xs font-normal tabular-nums', mutedClassName, stacked && 'ms-auto')}
         >
           {count}
         </span>

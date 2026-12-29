@@ -174,7 +174,7 @@ export function Select({
                 title={option.title}
                 value={option.value}
               >
-                <ChoiceOptionContent end stacked label={RadixSelect.ItemText} option={option} />
+                <ChoiceOptionContent stacked label={RadixSelect.ItemText} option={option} />
               </RadixSelect.Item>
             ))}
           </RadixSelect.Viewport>

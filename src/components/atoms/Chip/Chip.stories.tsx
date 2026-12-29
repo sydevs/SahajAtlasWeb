@@ -26,18 +26,6 @@ export const Subtle: Story = {
   args: { children: 'Sahaja Yoga Meditation', variant: 'subtle' },
 }
 
-/** The chips under a class's title: its kind, its language, then "Today" when it meets today. */
-export const EventChips: Story = {
-  parameters: { controls: { disable: true } },
-  render: () => (
-    <div className="flex flex-wrap items-center gap-1">
-      <Chip color="primary">Weekly</Chip>
-      <Chip color="secondary">Français</Chip>
-      <Chip color="contrast">Today</Chip>
-    </div>
-  ),
-}
-
 const colors = ['primary', 'secondary', 'contrast', 'neutral'] as const
 const variants = ['flat', 'subtle'] as const
 

@@ -180,7 +180,6 @@ export function RadioGroup({
               }}
             />
             <ChoiceOptionContent
-              end
               stacked
               iconFrameClassName={slots.icon()}
               mutedClassName={checked ? '' : 'text-gray-11'}
