@@ -55,6 +55,9 @@ export function Tooltip({ text, children }: TooltipProps) {
   useEffect(trackInput, [])
 
   return (
+    // ⚠ One provider per hint, not one for the whole widget: Radix's scoped context has no
+    // default, so a hoisted one would throw for every Button rendered outside `Providers`, which
+    // is most of the unit lane. The cost is that `skipDelayDuration` never groups a row of hints.
     <RadixTooltip.Provider delayDuration={400}>
       <RadixTooltip.Root>
         <RadixTooltip.Trigger asChild onFocus={guardFocus}>
