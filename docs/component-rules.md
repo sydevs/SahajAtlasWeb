@@ -1,9 +1,14 @@
 # Component and story rules
 
 One rule set for every sydevs component library. **SahajAtlasWeb owns this file and
-`eslint.components.js`**; the loop's contract sync copies both into WeMeditateWeb, where a hand
-edit is refused. A rule changes here first. What is a repo's own stays in that repo: its
-components, its "Which component" page and its sidebar groups.
+`eslint.components.js`**, and a rule changes here first. What is a repo's own stays in that repo:
+its components, its "Which component" page and its sidebar groups.
+
+⚠ **Nothing copies these two anywhere yet.** WeMeditateWeb still reads its own
+`docs/rules/design-system.md`, and sydevs/claude-workflow#410 reverted the `contractSync` edge
+that would have carried them: only the PR that adopts them there can say which of its rule files
+they replace and where `eslint.config.js` imports the lint from. sydevs/WeMeditateWeb#183 is that
+PR. Until it lands, a WeMeditateWeb edit to its own copy is refused by nothing.
 
 Each rule ends with what holds it: **lint** (`eslint.components.js`, through `pnpm lint`), a
 **check** (a script CI runs), or **review** where nothing mechanical can judge it.

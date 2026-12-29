@@ -50,8 +50,9 @@ named state of a component, and everything else is generated from the stories: t
 Docs page (description, the first story with its settings, then every other story with its code)
 and what `storybook tools docs show` returns (the first three stories as code; the rest by id).
 
-**The rules are [`docs/component-rules.md`](docs/component-rules.md)**, shared with
-WeMeditateWeb. This section is how this repo's kit applies them.
+**The rules are [`docs/component-rules.md`](docs/component-rules.md)**, written to be shared
+with WeMeditateWeb, which adopts them under sydevs/WeMeditateWeb#183. This section is how this
+repo's kit applies them.
 
 One file beside the component, `<Name>.stories.tsx`:
 
