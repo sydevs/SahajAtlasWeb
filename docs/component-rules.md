@@ -82,7 +82,8 @@ These are properties of the shared Storybook setup, not choices a story author m
 
 - **Controls are generated.** Each starts at the component's own default, read from its
   signature at build time. An `icon` is a dropdown of the icons the app uses, an optional
-  `onClose` is a switch, and a setting nobody can type has no control.
+  `onClose` is a switch, and a setting nobody can type has no control. A `value`, `checked` or
+  `open` that a story sets follows what the component reports, so no story wraps one in state.
 - **The Docs page** is the description, the first story with its settings, then every other
   story once. A screen gets its description and first case only.
 - **Framing.** A component that fills its container is shown in a panel-width frame, and
@@ -97,5 +98,5 @@ frame on the Docs page, and a new family of components is added to the sidebar g
 
 - Its components, and the pattern each one's comment states.
 - Its "Which component" page (`docs/which-component.md`), read by agents as a file and shown to
-  people in the library (`src/storybook/WhichComponent.mdx`).
+  people in the library through a `WhichComponent.mdx` page.
 - Its sidebar groups, and which files each lint list covers (`eslint.config.js`).

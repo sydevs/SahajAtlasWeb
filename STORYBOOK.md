@@ -15,17 +15,17 @@ pnpm exec storybook tools docs show --id atoms-button   # one component: descrip
 
 ## How it is wired
 
-| Piece                         | What it does                                                                                                                                                   |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.storybook/main.ts`          | The sidebar sections, each read from one folder. The Storybook version is pinned exactly, to `storybook.version` in claude-workflow's `loop-config.json`.      |
-| `.storybook/vite.config.ts`   | Storybook's own Vite config: the `@/` alias, the flags, the Turnstile challenge page, and SahajCloud's origin pointed at Storybook's own.                      |
-| `.storybook/preview.tsx`      | The decorator (the widget's root around every example), the Theme and Brand palette toolbar menus, the host-page backgrounds, and the reference-page template. |
-| `.storybook/clock.ts`         | Every example starts from one fixed moment and the clock runs on from it, so dates are the same on any day and nothing that ticks is frozen.                   |
-| `.storybook/backend.ts`       | Answers every SahajCloud read from the browser lane's fixtures (`src/mocks/sahajcloud.ts`). The library talks to no API.                                       |
-| `.storybook/i18n.ts`          | Self-contained i18next over the declared English and the screen-reader strings.                                                                                |
-| `.storybook/static/`          | The library's own `robots.txt` and `_headers`. ⚠ Never `public/`: that is the app's deploy directory.                                                          |
-| `src/storybook/`              | The few helpers a story file may need: `VariantGrid`, `SeedSearchParams`, `StoryAddress`, `NeedsToken`.                                                        |
-| `src/views/story-harness.tsx` | What a view story needs around the view: seeded data, the surface it is drawn in, the drawer's own fences.                                                     |
+| Piece                         | What it does                                                                                                                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `.storybook/main.ts`          | The sidebar sections, each read from one folder. The Storybook version is pinned exactly, to `storybook.version` in claude-workflow's `loop-config.json`.                                                                            |
+| `.storybook/vite.config.ts`   | Storybook's own Vite config: the `@/` alias, the flags, the Turnstile challenge page, and SahajCloud's origin pointed at Storybook's own.                                                                                            |
+| `.storybook/preview.tsx`      | The decorators (the widget's root around every example, and the one that keeps a controlled setting and its control in step), the Theme and Brand palette toolbar menus, the host-page backgrounds, and the reference-page template. |
+| `.storybook/clock.ts`         | Every example starts from one fixed moment and the clock runs on from it, so dates are the same on any day and nothing that ticks is frozen.                                                                                         |
+| `.storybook/backend.ts`       | Answers every SahajCloud read from the browser lane's fixtures (`src/mocks/sahajcloud.ts`). The library talks to no API.                                                                                                             |
+| `.storybook/i18n.ts`          | Self-contained i18next over the declared English and the screen-reader strings.                                                                                                                                                      |
+| `.storybook/static/`          | The library's own `robots.txt` and `_headers`. ⚠ Never `public/`: that is the app's deploy directory.                                                                                                                                |
+| `src/storybook/`              | The few helpers a story file may need: `VariantGrid`, `SeedSearchParams`, `StoryAddress`, `NeedsToken`.                                                                                                                              |
+| `src/views/story-harness.tsx` | What a view story needs around the view: seeded data, the surface it is drawn in, the drawer's own fences.                                                                                                                           |
 
 ## The sidebar follows the folders
 
@@ -67,7 +67,7 @@ One file beside the component, `<Name>.stories.tsx`:
    lists the values. Lead each with a JSDoc saying when the app is in that state; skip it when the name says it all.
 
 3. **`Matrix`**, last, only where two settings truly cross into a look (colour by style on Button,
-   Chip, Alert, Link, Spinner). Hand-written with `VariantGrid`, no settings, hidden from agents.
+   Chip and Alert). Hand-written with `VariantGrid`, no settings, hidden from agents.
 
 ```tsx
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -137,10 +137,12 @@ Rules:
   These apply to stories of a component declared in its own `<Name>.tsx` beside the story file,
   and read `<Name>Props` and `<Name>`'s signature there.
 
-- **A harness that holds state keeps its controls true.** Where the component reports a whole
-  value, send it back to the control (`useArgs`, as `ToggleGroup` and `SearchFilters` do). Where
-  the harness holds several pieces a visitor types into, key it on the settings that seed them, so
-  a changed setting starts it over (`MapSearch`). A flow that reads its own store has no
+- **A controlled setting follows its component with no code in the story.** Where a story sets
+  `value`, `checked` or `open`, the preview writes what the component reports back to that setting
+  (`withBoundControls`, `.storybook/preview.tsx`). A `render` that holds the state itself sends it
+  back with `useArgs` (`Modal`, `SearchFilters`). Where a harness holds several pieces a visitor
+  types into, key it on the settings that seed them, so a changed setting starts it over
+  (`MapSearch`). A flow that reads its own store has no
   controls: each state is a named story that seeds the store before it renders
   (`EventSubmissionForm`).
 - A story that draws parts and reads no setting turns its controls off:
