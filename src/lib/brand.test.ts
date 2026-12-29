@@ -41,7 +41,7 @@ const COPY_FILES = [
   'src/components/organisms/Fallbacks/ErrorFallback.tsx',
   'src/components/organisms/Fallbacks/FallbackActions.tsx',
   'src/components/organisms/Fallbacks/FallbackAlert.tsx',
-  'src/components/organisms/Fallbacks/FallbackRegion.tsx',
+  'src/components/organisms/Fallbacks/FallbackShell.tsx',
   'src/components/organisms/Fallbacks/policy.ts',
   'src/components/organisms/EventMetadata/EventMetadata.tsx',
   // The inline form's page heading and its expand control sit on the host's own page, which

@@ -26,7 +26,7 @@ import { useHomeRoute } from '@/config/routing'
 // recovery ladder and the filter counts and would bring them into the eager graph (2.0 KiB gz).
 import { ErrorFallback } from '@/components/organisms/Fallbacks/ErrorFallback'
 import { Spinner } from '@/components/atoms/Spinner'
-import { APP_SURFACE } from '@/components/organisms/Fallbacks/FallbackRegion'
+import { APP_SURFACE } from '@/components/organisms/Fallbacks/FallbackShell'
 import { ResetErrorBoundary } from '@/components/organisms/Fallbacks/ResetErrorBoundary'
 import { BootFallback } from '@/views/BootFallback'
 // ⚠ Imports the component's own path, NOT the `@/components/organisms` barrel. The barrel

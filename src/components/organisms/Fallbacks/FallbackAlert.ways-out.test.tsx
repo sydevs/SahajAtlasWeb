@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useFilterWaysOut } from './use-filter-ways-out'
+import { useFilterWaysOut } from './FallbackAlert'
 
 import { Alert } from '@/components/atoms/Alert'
 import { DEFAULT_FILTERS, type EventFilters, type FilterRecovery } from '@/lib/shape'
@@ -11,7 +11,10 @@ import { DEFAULT_FILTERS, type EventFilters, type FilterRecovery } from '@/lib/s
 let recovery: FilterRecovery | null = null
 let applied: EventFilters = DEFAULT_FILTERS
 
+// `initReactI18next` too: the hook sits in `FallbackAlert.tsx`, whose import graph reaches
+// `config/i18n`, which boots the instance at module scope.
 vi.mock('react-i18next', () => ({
+  initReactI18next: { type: '3rdParty', init: () => {} },
   useTranslation: () => ({
     t: (key: string, values?: Record<string, unknown>) =>
       values ? `${key}(${Object.values(values).join(',')})` : key,
