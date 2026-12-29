@@ -35,8 +35,8 @@ function lucideImports(source: string): string[] {
 describe('the Icons story gallery matches what the app actually renders', () => {
   const used = new Set(APP_FILES.flatMap((path) => lucideImports(readSource(path))))
 
-  // The gallery's own list, read out of the story's ICONS table.
-  const story = readSource(STORY)
+  // The gallery's own list: the ICONS table, which ends where the icons that are ours begin.
+  const story = readSource(STORY).split('export const OUR_ICONS')[0]
   const gallery = new Set(
     [...story.matchAll(/\{ name: '([A-Za-z]+)', Icon: [A-Za-z]+ \}/g)].map((m) => m[1]),
   )
