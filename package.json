@@ -32,6 +32,7 @@
     "check:usage": "node scripts/check-component-usage.mjs",
     "storybook": "storybook dev",
     "storybook:build": "storybook build --output-dir build && pnpm assert:maps ../build",
+    "ladle:build": "pnpm storybook:build",
     "check:wrangler": "wrangler deploy --dry-run --config wrangler.jsonc && wrangler deploy --dry-run --config wrangler.design.jsonc",
     "preview": "vite preview",
     "review:embed": "node scripts/serve-embed-review.mjs",
