@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useArgs } from 'storybook/preview-api'
 import { MapPin, Monitor } from 'lucide-react'
 
 import { RadioGroup } from '@/components/atoms/RadioGroup'
@@ -16,12 +15,6 @@ const meta = {
       { value: 'c', label: 'In 2 weeks — Wed, Aug 12' },
     ],
     value: 'a',
-  },
-  // The chosen value goes back to the `value` control, so a click and the control agree.
-  render: function Render(args) {
-    const [, updateArgs] = useArgs()
-
-    return <RadioGroup {...args} onChange={(value) => updateArgs({ value })} />
   },
 } satisfies Meta<typeof RadioGroup>
 

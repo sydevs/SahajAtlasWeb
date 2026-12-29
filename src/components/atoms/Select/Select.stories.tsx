@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useArgs } from 'storybook/preview-api'
 import { expect, userEvent, within } from 'storybook/test'
 
 import { Select } from '@/components/atoms/Select'
@@ -18,12 +17,6 @@ const meta = {
       { value: 'wed', label: 'Wednesday evening' },
     ],
     value: '',
-  },
-  // The choice goes back to the `value` control, so a pick and the control agree.
-  render: function Render(args) {
-    const [, updateArgs] = useArgs()
-
-    return <Select {...args} onChange={(value) => updateArgs({ value })} />
   },
 } satisfies Meta<typeof Select>
 

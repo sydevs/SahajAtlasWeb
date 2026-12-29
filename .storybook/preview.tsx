@@ -7,6 +7,7 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useState } fro
 import { MemoryRouter } from 'react-router'
 import clsx from 'clsx'
 import { I18nextProvider } from 'react-i18next'
+import { useArgs } from 'storybook/preview-api'
 import { configure, sb } from 'storybook/test'
 
 import { installBackend } from './backend'
@@ -199,8 +200,42 @@ const withWidgetRoot: Decorator = (Story, context) => {
   )
 }
 
+// A setting the component reports back, and the callback that reports it.
+const BOUND = [
+  ['checked', 'onChange'],
+  ['value', 'onChange'],
+  ['open', 'onOpenChange'],
+] as const
+
+/**
+ * Keeps a controlled setting and its control in step, so no story wraps its component to do it:
+ * where a story sets `value`, `checked` or `open`, what the component reports goes back to that
+ * setting. The story's own callback still runs, and a `render` that passes its own wins.
+ */
+const withBoundControls: Decorator = (Story, { args }) => {
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- Storybook's hook, which a decorator may call
+  const [, updateArgs] = useArgs()
+  const bound: Record<string, unknown> = {}
+
+  for (const [setting, callback] of BOUND) {
+    if (!(setting in args) || callback in bound) continue
+
+    const own: unknown = args[callback]
+
+    bound[callback] = (next: unknown, ...rest: unknown[]) => {
+      // A native field reports the event, and every other input the value itself.
+      const target = (next as { target?: Record<string, unknown> } | null)?.target
+
+      updateArgs({ [setting]: target && setting in target ? target[setting] : next })
+      if (typeof own === 'function') own(next, ...rest)
+    }
+  }
+
+  return <Story args={{ ...args, ...bound }} />
+}
+
 const preview: Preview = {
-  decorators: [withWidgetRoot],
+  decorators: [withBoundControls, withWidgetRoot],
   argTypesEnhancers: [propArgTypes],
   argsEnhancers: [propArgs],
   // Every component gets a Docs page, generated from its own code (sydevs/SahajCloud#902).

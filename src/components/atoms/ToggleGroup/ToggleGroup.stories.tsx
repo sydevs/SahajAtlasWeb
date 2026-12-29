@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useArgs } from 'storybook/preview-api'
-
-import { ToggleGroup, type ToggleGroupProps } from '@/components/atoms/ToggleGroup'
+import { ToggleGroup } from '@/components/atoms/ToggleGroup'
 import { weekdayNames } from '@/lib/time'
 
 const meta = {
@@ -16,18 +14,6 @@ const meta = {
       { value: 'online', label: 'Online' },
     ],
     value: 'any',
-  },
-  // The new value goes back to the `value` control, so a click and the control agree.
-  render: function Render(args) {
-    const [, updateArgs] = useArgs()
-
-    // `type` decides the value's shape, which the story's args cannot tell the compiler.
-    const props = {
-      ...args,
-      onChange: (value: string | string[]) => updateArgs({ value }),
-    } as ToggleGroupProps
-
-    return <ToggleGroup {...props} />
   },
 } satisfies Meta<typeof ToggleGroup>
 

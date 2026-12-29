@@ -1,7 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useArgs } from 'storybook/preview-api'
-
 import { LanguagePicker } from '@/components/molecules/LanguagePicker'
 
 const LANGUAGES = [
@@ -28,12 +26,6 @@ const meta = {
     languages: LANGUAGES.slice(0, 5),
     value: ['fr'],
     onChange: () => {},
-  },
-  // The checked values go back to the `value` control, so a click and the control agree.
-  render: function Render(args) {
-    const [, updateArgs] = useArgs()
-
-    return <LanguagePicker {...args} onChange={(value) => updateArgs({ value })} />
   },
 } satisfies Meta<typeof LanguagePicker>
 
