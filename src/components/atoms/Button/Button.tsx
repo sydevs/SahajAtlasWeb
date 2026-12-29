@@ -231,7 +231,8 @@ type ButtonContent =
       /** Draws the glyph alone. The label becomes its tooltip and its screen-reader name. */
       iconOnly?: false
     }
-  | { children: string; icon: IconType; iconOnly: true }
+  // The label is the name, so a second one could only contradict the hint a sighted viewer reads.
+  | { children: string; icon: IconType; iconOnly: true; 'aria-label'?: never }
 
 export type ButtonProps = ButtonLook &
   ButtonContent & {
