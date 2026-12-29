@@ -171,7 +171,9 @@ type Resolved = {
 }
 
 // One resolve per event for every surface that asks, wherever it sits in the tree (#505): a
-// class page's facts, actions and Register each call the hook, and share this.
+// class page's facts, actions and Register each call the hook, and share this. ⚠ Written during
+// render, which holds only while an entry is a pure function of `event` and the deps below: a
+// discarded concurrent render then seeds the value every later one would have computed anyway.
 const resolved = new WeakMap<DisplayableEvent, Resolved>()
 
 /**
@@ -424,7 +426,9 @@ export function useEventDisplay(
     })
   }
 
-  // Values, never `t` or `countryName`: each caller holds its own, and both follow these.
+  // Values, never `t` or `countryName`: each caller holds an identity of its own, so a shared
+  // cache cannot key on one. Both follow these — `countryName` rebuilds on `locale` alone, and
+  // what `t` answers moves only with `locale` or a bundle landing, which `copyRevision` counts.
   const deps = [locale, formatLocale, copyRevision, minute]
   let entry = resolved.get(event)
 
