@@ -3,8 +3,8 @@
 // `import { DynamicEventsList } from '@/components/organisms'`. See
 // DESIGN_SYSTEM.md. This uses explicit named exports only. The Mapbox
 // sub-module is reached by folder path, this barrel carrying only the place
-// search (see docs/rules/mapbox.md).
-export { MapSearch } from './Mapbox'
+// search and the offer that sits in its empty list (see docs/rules/mapbox.md).
+export { MapSearch, NearMeOption } from './Mapbox'
 
 // Only the data-connected container is public: the presentational `EventsList`
 // is consumed solely by `DynamicEventsList` and its own story, so per

@@ -7,15 +7,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useLocation, useNavigationType, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useQueries, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { CalendarDays, ChevronRight, Funnel, LocateFixed, MapPin, X } from 'lucide-react'
+import { CalendarDays, ChevronRight, Funnel, MapPin, X } from 'lucide-react'
 import clsx from 'clsx'
 
 import { LanguageMenu } from '@/components/organisms/LanguageMenu'
 import { Button, type ToolbarVariant, toolbarButton } from '@/components/atoms/Button'
 import { useDrawerMode } from '@/components/atoms/Drawer'
 import { Alert } from '@/components/atoms/Alert'
-import { SpinnerGlyph } from '@/components/atoms/Icons'
-import { FallbackAlert, MapSearch } from '@/components/organisms'
+import { FallbackAlert, MapSearch, NearMeOption } from '@/components/organisms'
 import {
   eventQuery,
   geojsonQuery,
@@ -387,26 +386,13 @@ export function SearchField({ label, within }: Pick<MapSearchProps, 'label' | 'w
   const failed = nearMe.status === 'failed' && !failureClosed
   // The empty field's offer. While a refusal's note shows, the note answers instead.
   const nearMeOffer = failed ? undefined : (
-    <button
-      data-near-offer
-      data-vaul-no-drag
-      aria-busy={locating || undefined}
-      className="flex w-full items-center gap-2.5 px-4 py-3 text-start text-sm text-foreground focus-ring hover:bg-gray-3"
-      type="button"
-      onClick={() => {
+    <NearMeOption
+      locating={locating}
+      onLocate={() => {
         setFailureClosed(false)
         nearMe.locate()
       }}
-    >
-      {locating ? (
-        <SpinnerGlyph aria-hidden className="size-5" />
-      ) : (
-        <LocateFixed aria-hidden className="shrink-0 text-primary-11" size={18} />
-      )}
-      <span className="truncate">
-        {t(locating ? 'countries.locating' : 'countries.find_my_location')}
-      </span>
-    </button>
+    />
   )
 
   // A `search` landmark, named from the widget's own translations. The widget as a whole is one

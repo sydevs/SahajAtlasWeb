@@ -4,12 +4,10 @@ import type { MapSearchProps } from '@/components/organisms/Mapbox/MapSearch'
 import type { SearchArea } from '@/types'
 
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { LocateFixed } from 'lucide-react'
 import { MapProvider } from 'react-map-gl/mapbox'
 import { fn, userEvent, waitFor, within } from 'storybook/test'
 
-import { MapSearch } from '@/components/organisms/Mapbox'
+import { MapSearch, NearMeOption } from '@/components/organisms/Mapbox'
 import { hasMapboxToken, NeedsToken } from '@/storybook'
 
 // Toscana's stored box, which reaches past the region to villages near Bologna.
@@ -46,20 +44,6 @@ function Field(props: MapSearchProps) {
         </div>
       </MapProvider>
     </NeedsToken>
-  )
-}
-
-function FindMyLocation() {
-  const { t } = useTranslation()
-
-  return (
-    <button
-      className="flex w-full items-center gap-2.5 px-4 py-3 text-start text-sm text-foreground focus-ring hover:bg-gray-3"
-      type="button"
-    >
-      <LocateFixed aria-hidden className="shrink-0 text-primary-11" size={18} />
-      <span className="truncate">{t('countries.find_my_location')}</span>
-    </button>
   )
 }
 
@@ -109,7 +93,7 @@ export const SearchInAPlace: Story = {
 
 /** Focused and still empty, the field offers "Find my location" where its suggestions will be. */
 export const NearMeOffer: Story = {
-  args: { whenEmpty: <FindMyLocation /> },
+  args: { whenEmpty: <NearMeOption onLocate={fn()} /> },
   play: ({ canvasElement }) => typeInto(canvasElement, PLACE_LABEL),
 }
 
