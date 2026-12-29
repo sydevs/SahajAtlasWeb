@@ -28,11 +28,10 @@ const displayNames = (locale: string, type: 'language' | 'region'): Intl.Display
   return created
 }
 
-// How many bundles have landed on an instance (`bindI18nStore`). A cache shared between components
-// keys on this beside the locale, since each `useTranslation` caller holds a `t` of its own.
-// ⚠ Keyed on the store, and counted there: `useTranslation` hands each component its own proxy, and
-// the instance never re-emits `added`. One listener per store, never removed: the store is a
-// module singleton, so that is one listener for the page's life.
+// How many bundles have landed on an instance (`bindI18nStore`), for a cache shared between
+// components, which cannot key on a `t` each caller holds its own of.
+// ⚠ Keyed on the store, and counted there: the instance never re-emits `added`. Its one listener
+// is never removed, and the store is a module singleton, so that is one for the page's life.
 const copyRevisions = new WeakMap<object, { count: number }>()
 
 function copyRevision({ store }: I18n): number {

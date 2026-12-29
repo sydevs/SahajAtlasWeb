@@ -9,18 +9,10 @@ import { useFallbackActions } from './FallbackActions'
 
 import { Alert } from '@/components/atoms/Alert/Alert'
 
-/**
- * The wrapper every fallback surface renders into: a focusable region, named by its own message.
- *
- * It takes focus on mount, which keeps a keyboard user inside the widget — when a boundary trips
- * mid-session the card or link just activated has unmounted, so focus falls to `<body>` and the
- * next Tab would start at the top of the HOST page. It also announces the message, where a live
- * region would not: these fallbacks mount already holding their text.
- *
- * It steals focus only from `<body>`, or from nothing: a background refetch can throw while the
- * viewer is typing in the host page's own form, and moving their caret would be far worse than a
- * missed announcement.
- */
+// A focusable region named by its own message. It takes focus on mount, keeping a keyboard user
+// inside the widget: when a boundary trips mid-session the control just activated has unmounted,
+// so focus falls to `<body>` and the next Tab starts at the top of the HOST page. Focusing also
+// announces the text, which these mount already holding, so no live region would.
 function FallbackRegion({
   message,
   className,
@@ -32,6 +24,9 @@ function FallbackRegion({
 }) {
   const ref = useRef<HTMLDivElement>(null)
 
+  // ⚠ Only from `<body>`, or from nothing: a background refetch can throw while the viewer is
+  // typing in the host page's own form, and moving their caret is worse than a missed
+  // announcement.
   useEffect(() => {
     const node = ref.current
     const active = node?.ownerDocument.activeElement
