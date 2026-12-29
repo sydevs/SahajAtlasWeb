@@ -19,23 +19,9 @@ export const Default: Story = {}
 
 export const Disabled: Story = { args: { disabled: true, defaultValue: 'Anna Berg' } }
 
-/** The registration form's email field after a failed check, its error text read by `aria-describedby`. */
+/** The registration form's email field after a failed check. */
 export const Invalid: Story = {
-  args: {
-    invalid: true,
-    'aria-describedby': 'email-error',
-    'aria-label': 'Email',
-    defaultValue: 'not-an-email',
-    type: 'email',
-  },
-  render: (args) => (
-    <div className="flex flex-col gap-1">
-      <Input {...args} />
-      <p className="text-sm text-danger-11" id="email-error">
-        Enter a valid email address.
-      </p>
-    </div>
-  ),
+  args: { invalid: true, 'aria-label': 'Email', defaultValue: 'not-an-email', type: 'email' },
 }
 
 /** The start date of a class a visitor is proposing. */

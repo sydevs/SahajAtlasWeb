@@ -19,15 +19,5 @@ export const Default: Story = {}
 
 export const Disabled: Story = { args: { disabled: true, defaultValue: 'The map did not load.' } }
 
-/** The field after a failed check, its error text read by `aria-describedby`. */
-export const Invalid: Story = {
-  args: { invalid: true, 'aria-describedby': 'details-error', defaultValue: 'Too short' },
-  render: (args) => (
-    <div className="flex flex-col gap-1">
-      <Textarea {...args} />
-      <p className="text-sm text-danger-11" id="details-error">
-        Tell us a little more.
-      </p>
-    </div>
-  ),
-}
+/** The field after a failed check. */
+export const Invalid: Story = { args: { invalid: true, defaultValue: 'Too short' } }

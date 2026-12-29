@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { useState } from 'react'
 import { ClipboardList, ExternalLink } from 'lucide-react'
 
 import { Input } from '@/components/atoms/Input'
@@ -11,7 +10,7 @@ import { InputField } from '@/components/molecules/InputField'
 const meta = {
   component: InputField,
   parameters: { frame: 'panel' },
-  args: { label: 'Your name', name: 'if-default', children: <Input /> },
+  args: { label: 'Your name', children: <Input /> },
 } satisfies Meta<typeof InputField>
 
 export default meta
@@ -25,7 +24,6 @@ export const Default: Story = {}
 export const Required: Story = {
   args: {
     label: 'Your question',
-    name: 'if-required',
     required: true,
     children: <Textarea rows={2} />,
   },
@@ -35,7 +33,6 @@ export const Required: Story = {
 export const WithHelp: Story = {
   args: {
     label: 'Email address',
-    name: 'if-help',
     help: 'We send the joining details here.',
     children: <Input type="email" />,
   },
@@ -45,7 +42,6 @@ export const WithHelp: Story = {
 export const Warning: Story = {
   args: {
     label: 'First class',
-    name: 'if-warning',
     warning: 'That date is more than a year away.',
     children: <Input defaultValue="2028-03-01" />,
   },
@@ -58,7 +54,6 @@ export const Warning: Story = {
 export const Invalid: Story = {
   args: {
     label: 'Email address',
-    name: 'if-error',
     error: 'Enter a valid email address.',
     help: 'We send the joining details here.',
     children: <Input defaultValue="anna@" type="email" />,
@@ -69,32 +64,24 @@ export const Invalid: Story = {
 export const Group: Story = {
   args: {
     label: 'Where do people sign up?',
-    name: 'if-group',
-    children: <SignupChoice />,
+    children: (
+      <RadioGroup
+        defaultValue="elsewhere"
+        options={[
+          {
+            value: 'here',
+            label: 'On the class’s page',
+            hint: 'People fill in a short form there.',
+            icon: ClipboardList,
+          },
+          {
+            value: 'elsewhere',
+            label: 'On Meetup or another site',
+            hint: 'We’ll ask our admins to link the button to your page.',
+            icon: ExternalLink,
+          },
+        ]}
+      />
+    ),
   },
-}
-
-function SignupChoice() {
-  const [signup, setSignup] = useState('elsewhere')
-
-  return (
-    <RadioGroup
-      options={[
-        {
-          value: 'here',
-          label: 'On the class’s page',
-          hint: 'People fill in a short form there.',
-          icon: ClipboardList,
-        },
-        {
-          value: 'elsewhere',
-          label: 'On Meetup or another site',
-          hint: 'We’ll ask our admins to link the button to your page.',
-          icon: ExternalLink,
-        },
-      ]}
-      value={signup}
-      onChange={setSignup}
-    />
-  )
 }
