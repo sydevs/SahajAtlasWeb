@@ -70,7 +70,7 @@ export const Full = eventCase(mockEventFull)
 
 /**
  * Opened from the post-event email's "Yes, it took place" link (`?feedback=confirmed`): a thank-you
- * above Register, with a way on to nearby classes and an X that removes it.
+ * above Register, with an X that removes it.
  */
 export const ConfirmedByEmail: Story = {
   ...eventCase({ ...mockEvent, id: 302 }),

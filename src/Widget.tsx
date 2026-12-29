@@ -174,8 +174,8 @@ function BootShell({ children }: { children: ReactNode }) {
 /**
  * What a path embed shows while it reads the prefix. ⚠ **Not `null`, and not `BootFallback`
  * either**: the richer panel draws the route's own chrome, and the prefix is what the router is
- * still waiting for. `Spinner` is an atom and calls no `useTranslation`, so unlike a view it
- * cannot suspend inside a Suspense fallback, which would throw.
+ * still waiting for. `Spinner` reads one word i18next holds from boot (`initAsync: false`), so
+ * unlike a view it cannot suspend inside a Suspense fallback, which would throw.
  */
 function BootSurface() {
   return (
