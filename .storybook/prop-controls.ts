@@ -21,25 +21,17 @@ const NAME_OF = new Map(Object.entries(BY_NAME).map(([name, Icon]) => [Icon, nam
 
 type Declared = Partial<(typeof table)[string]>
 
-const nameOf = (component: unknown): string | undefined => {
-  if (typeof component === 'function') return component.name
-  if (typeof component !== 'object' || component === null) return undefined
-
-  // `memo()` and `forwardRef()` wrap the function a file declares.
-  const { displayName, type, render } = component as Record<string, unknown>
-
-  return typeof displayName === 'string' ? displayName : nameOf(type ?? render)
-}
-
-/** For a component declared in its own `<Name>.tsx` beside the stories: a harness takes none. */
+/**
+ * For the component a story file sits beside, `<Name>.stories.tsx` to `<Name>.tsx`: a harness
+ * takes none. ⚠ Never found by the component's own `name`: the published build minifies it.
+ */
 const declared = (context: {
   parameters: Record<string, unknown>
   component?: unknown
-}): Declared => {
-  const folder = String(context.parameters.fileName).replace(/[^/]+$/, '')
-
-  return table[`${folder}${nameOf(context.component)}`] ?? {}
-}
+}): Declared =>
+  (context.component &&
+    table[String(context.parameters.fileName).replace(/\.stories\.tsx$/, '')]) ||
+  {}
 
 /** An element, a date, an error or a DOM node, alone or in a list: no control can hold one. */
 const untypable = (value: unknown): boolean =>
