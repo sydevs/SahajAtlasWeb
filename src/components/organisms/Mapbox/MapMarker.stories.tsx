@@ -7,16 +7,7 @@ import {
   markerScale,
 } from '@/components/organisms/Mapbox/markers'
 import { useTheme } from '@/hooks/use-theme'
-import {
-  VariantGrid,
-  VariantGridBody,
-  VariantGridCell,
-  VariantGridHeader,
-  VariantGridHeaderCell,
-  VariantGridHeaderRow,
-  VariantGridRow,
-  MATRIX_SHEET,
-} from '@/storybook'
+import { MATRIX_SHEET, VariantGrid } from '@/storybook'
 
 const meta = {
   component: MapMarker,
@@ -76,41 +67,27 @@ const Markers = () => {
   const { theme } = useTheme()
 
   return (
-    <VariantGrid>
-      <VariantGridHeader>
-        <VariantGridHeaderRow>
-          <VariantGridHeaderCell />
-          {STATES.map((state) => (
-            <VariantGridHeaderCell key={state}>
-              <span className="capitalize">{state}</span>
-            </VariantGridHeaderCell>
-          ))}
-        </VariantGridHeaderRow>
-      </VariantGridHeader>
-      <VariantGridBody>
-        {MARKERS.map(({ name, is, marker }) => (
-          <VariantGridRow key={name}>
-            <VariantGridCell isLabel>
-              <div className="w-48 text-start">
-                <div className="text-foreground">{name}</div>
-                <div className="font-normal">{is}</div>
-              </div>
-            </VariantGridCell>
-            {STATES.map((state) => (
-              <VariantGridCell key={state}>
-                <div
-                  className="flex size-20 items-center justify-center rounded-lg"
-                  style={{ background: BASEMAP_SURFACES[theme].land }}
-                >
-                  <span style={{ opacity: inState(marker, state).opacity }}>
-                    <MapMarker {...inState(marker, state).marker} />
-                  </span>
-                </div>
-              </VariantGridCell>
-            ))}
-          </VariantGridRow>
-        ))}
-      </VariantGridBody>
+    <VariantGrid
+      columns={STATES}
+      heading={(state) => <span className="capitalize">{state}</span>}
+      label={({ name, is }) => (
+        <div className="w-48 text-start">
+          <div className="text-foreground">{name}</div>
+          <div className="font-normal">{is}</div>
+        </div>
+      )}
+      rows={MARKERS}
+    >
+      {({ marker }, state) => (
+        <div
+          className="flex size-20 items-center justify-center rounded-lg"
+          style={{ background: BASEMAP_SURFACES[theme].land }}
+        >
+          <span style={{ opacity: inState(marker, state).opacity }}>
+            <MapMarker {...inState(marker, state).marker} />
+          </span>
+        </div>
+      )}
     </VariantGrid>
   )
 }

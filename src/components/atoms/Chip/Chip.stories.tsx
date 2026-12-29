@@ -3,16 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn } from 'storybook/test'
 
 import { Chip } from '@/components/atoms/Chip'
-import {
-  MATRIX_SHEET,
-  VariantGrid,
-  VariantGridBody,
-  VariantGridCell,
-  VariantGridHeader,
-  VariantGridHeaderCell,
-  VariantGridHeaderRow,
-  VariantGridRow,
-} from '@/storybook'
+import { MATRIX_SHEET, VariantGrid } from '@/storybook'
 
 const meta = {
   component: Chip,
@@ -54,29 +45,12 @@ export const Matrix: Story = {
   tags: ['!manifest'],
   parameters: MATRIX_SHEET,
   render: () => (
-    <VariantGrid>
-      <VariantGridHeader>
-        <VariantGridHeaderRow>
-          <VariantGridHeaderCell />
-          {variants.map((column) => (
-            <VariantGridHeaderCell key={column}>{column}</VariantGridHeaderCell>
-          ))}
-        </VariantGridHeaderRow>
-      </VariantGridHeader>
-      <VariantGridBody>
-        {colors.map((color) => (
-          <VariantGridRow key={color}>
-            <VariantGridCell isLabel>{color}</VariantGridCell>
-            {variants.map((column) => (
-              <VariantGridCell key={column}>
-                <Chip color={color} variant={column}>
-                  online
-                </Chip>
-              </VariantGridCell>
-            ))}
-          </VariantGridRow>
-        ))}
-      </VariantGridBody>
+    <VariantGrid columns={variants} rows={colors}>
+      {(color, variant) => (
+        <Chip color={color} variant={variant}>
+          online
+        </Chip>
+      )}
     </VariantGrid>
   ),
 }

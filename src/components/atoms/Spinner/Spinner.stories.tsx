@@ -1,16 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { Spinner } from '@/components/atoms/Spinner'
-import {
-  MATRIX_SHEET,
-  VariantGrid,
-  VariantGridBody,
-  VariantGridCell,
-  VariantGridHeader,
-  VariantGridHeaderCell,
-  VariantGridHeaderRow,
-  VariantGridRow,
-} from '@/storybook'
+import { MATRIX_SHEET, VariantGrid } from '@/storybook'
 
 const meta = {
   component: Spinner,
@@ -30,27 +21,8 @@ export const Matrix: Story = {
   tags: ['!manifest'],
   parameters: MATRIX_SHEET,
   render: () => (
-    <VariantGrid>
-      <VariantGridHeader>
-        <VariantGridHeaderRow>
-          <VariantGridHeaderCell />
-          {sizes.map((column) => (
-            <VariantGridHeaderCell key={column}>{column}</VariantGridHeaderCell>
-          ))}
-        </VariantGridHeaderRow>
-      </VariantGridHeader>
-      <VariantGridBody>
-        {colors.map((color) => (
-          <VariantGridRow key={color}>
-            <VariantGridCell isLabel>{color}</VariantGridCell>
-            {sizes.map((column) => (
-              <VariantGridCell key={column}>
-                <Spinner color={color} size={column} />
-              </VariantGridCell>
-            ))}
-          </VariantGridRow>
-        ))}
-      </VariantGridBody>
+    <VariantGrid columns={sizes} rows={colors}>
+      {(color, size) => <Spinner color={color} size={size} />}
     </VariantGrid>
   ),
 }

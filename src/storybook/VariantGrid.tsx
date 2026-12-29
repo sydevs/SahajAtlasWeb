@@ -1,18 +1,8 @@
 import type { ReactNode } from 'react'
 
-/**
- * The table an all-variants sheet lays a component's matrix out in (STORYBOOK.md).
- * Mobile-first: stacks vertically below `sm`, normal table at `sm`+.
- */
-export interface VariantGridProps {
-  children: ReactNode
-}
+type Named = string | { name: string }
 
-export const VariantGrid = ({ children }: VariantGridProps) => (
-  <div className="overflow-x-auto">
-    <table className="min-w-full sm:table">{children}</table>
-  </div>
-)
+const nameOf = (item: Named) => (typeof item === 'string' ? item : item.name)
 
 /**
  * ⚠ The looser padding on a touch screen is the 44px tap floor, not spacing taste (#432): a
@@ -20,82 +10,67 @@ export const VariantGrid = ({ children }: VariantGridProps) => (
  * but the last then answers across less than 44px. These pages are read on a phone like any
  * other, so the grid takes the floor rather than an exemption from the gate.
  */
-const cellPadding = 'px-2 sm:px-3 py-1.5 sm:py-2 pointer-coarse:px-3 pointer-coarse:py-3'
+const padding = 'px-2 sm:px-3 py-1.5 sm:py-2 pointer-coarse:px-3 pointer-coarse:py-3'
+const headingCell = `${padding} text-center text-sm sm:text-base font-semibold text-gray-11`
+const labelCell = `block sm:table-cell ${padding} text-xs sm:text-sm font-semibold sm:font-medium text-gray-11`
+const valueCell = `block sm:table-cell ${padding} text-start sm:text-center`
 
-export interface VariantGridHeaderProps {
-  children: ReactNode
+export interface VariantGridProps<Row extends Named, Column extends Named> {
+  /** One row per value of the first setting, labelled by its name. */
+  rows: readonly Row[]
+  /** One column per value of the second setting, headed by its name. */
+  columns: readonly Column[]
+  /** A row's label, where its name alone does not say enough. */
+  label?: (row: Row) => ReactNode
+  /** A column's heading, where its name is not what to show. */
+  heading?: (column: Column) => ReactNode
+  /** The component, drawn where a row and a column cross. */
+  children: (row: Row, column: Column) => ReactNode
 }
 
-export const VariantGridHeader = ({ children }: VariantGridHeaderProps) => (
-  <thead className="hidden sm:table-header-group">{children}</thead>
-)
-
-export interface VariantGridHeaderRowProps {
-  children: ReactNode
-}
-
-export const VariantGridHeaderRow = ({ children }: VariantGridHeaderRowProps) => <tr>{children}</tr>
-
-export interface VariantGridHeaderCellProps {
-  children?: ReactNode
-  colSpan?: number
-  /** Size variant for header cells */
-  size?: 'primary' | 'secondary'
-}
-
-export const VariantGridHeaderCell = ({
+/**
+ * The table a `Matrix` story lays two crossed settings out in (STORYBOOK.md). It stacks below
+ * `sm`, where the column headings give way to one labelled block per row.
+ */
+export function VariantGrid<Row extends Named, Column extends Named>({
+  rows,
+  columns,
+  label,
+  heading,
   children,
-  colSpan,
-  size = 'primary',
-}: VariantGridHeaderCellProps) => {
-  const className =
-    size === 'primary'
-      ? `${cellPadding} text-center text-sm sm:text-base font-semibold text-gray-11`
-      : `${cellPadding} text-center text-xs sm:text-sm font-medium text-gray-11`
-
-  // The corner cell above a column of row labels names nothing, and a header cell with no text
-  // is a header a screen reader announces as empty. Plain `<td>` is what a corner is.
-  if (children == null) return <td className={className} colSpan={colSpan} />
-
+}: VariantGridProps<Row, Column>) {
   return (
-    <th className={className} colSpan={colSpan} scope="col">
-      {children}
-    </th>
-  )
-}
-
-export interface VariantGridBodyProps {
-  children: ReactNode
-}
-
-export const VariantGridBody = ({ children }: VariantGridBodyProps) => (
-  <tbody className="block sm:table-row-group">{children}</tbody>
-)
-
-export interface VariantGridRowProps {
-  children: ReactNode
-}
-
-export const VariantGridRow = ({ children }: VariantGridRowProps) => (
-  <tr className="mb-4 block border-b pb-4 sm:mb-0 sm:table-row sm:border-b-0 sm:pb-0">
-    {children}
-  </tr>
-)
-
-export interface VariantGridCellProps {
-  children?: ReactNode
-  /** Whether this is a row label cell */
-  isLabel?: boolean
-}
-
-export const VariantGridCell = ({ children, isLabel = false }: VariantGridCellProps) => {
-  const className = isLabel
-    ? `block sm:table-cell ${cellPadding} text-xs sm:text-sm font-semibold sm:font-medium text-gray-11`
-    : `block sm:table-cell ${cellPadding} text-start sm:text-center`
-
-  return (
-    <td className={className}>
-      <div className="sm:flex sm:justify-center">{children}</div>
-    </td>
+    <div className="overflow-x-auto">
+      <table className="min-w-full sm:table">
+        <thead className="hidden sm:table-header-group">
+          <tr>
+            {/* The corner names nothing, and a header cell with no text is announced as empty. */}
+            <td className={headingCell} />
+            {columns.map((column) => (
+              <th key={nameOf(column)} className={headingCell} scope="col">
+                {heading ? heading(column) : nameOf(column)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="block sm:table-row-group">
+          {rows.map((row) => (
+            <tr
+              key={nameOf(row)}
+              className="mb-4 block border-b pb-4 sm:mb-0 sm:table-row sm:border-b-0 sm:pb-0"
+            >
+              <td className={labelCell}>
+                <div className="sm:flex sm:justify-center">{label ? label(row) : nameOf(row)}</div>
+              </td>
+              {columns.map((column) => (
+                <td key={nameOf(column)} className={valueCell}>
+                  <div className="sm:flex sm:justify-center">{children(row, column)}</div>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

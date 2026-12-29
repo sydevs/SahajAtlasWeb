@@ -5,16 +5,7 @@ import { Flag, Info, RotateCw } from 'lucide-react'
 import { fn } from 'storybook/test'
 
 import { Alert } from '@/components/atoms/Alert'
-import {
-  MATRIX_SHEET,
-  VariantGrid,
-  VariantGridBody,
-  VariantGridCell,
-  VariantGridHeader,
-  VariantGridHeaderCell,
-  VariantGridHeaderRow,
-  VariantGridRow,
-} from '@/storybook'
+import { MATRIX_SHEET, VariantGrid } from '@/storybook'
 
 const meta = {
   component: Alert,
@@ -74,33 +65,16 @@ export const Matrix: Story = {
   tags: ['!manifest'],
   parameters: MATRIX_SHEET,
   render: () => (
-    <VariantGrid>
-      <VariantGridHeader>
-        <VariantGridHeaderRow>
-          <VariantGridHeaderCell />
-          {variants.map((column) => (
-            <VariantGridHeaderCell key={column}>{column}</VariantGridHeaderCell>
-          ))}
-        </VariantGridHeaderRow>
-      </VariantGridHeader>
-      <VariantGridBody>
-        {colors.map((color) => (
-          <VariantGridRow key={color}>
-            <VariantGridCell isLabel>{color}</VariantGridCell>
-            {variants.map((column) => (
-              <VariantGridCell key={column}>
-                <Alert
-                  actions={[{ label: 'Try again', icon: RotateCw, onClick: () => {} }]}
-                  color={color}
-                  description="A short status message."
-                  title="Heads up"
-                  variant={column}
-                />
-              </VariantGridCell>
-            ))}
-          </VariantGridRow>
-        ))}
-      </VariantGridBody>
+    <VariantGrid columns={variants} rows={colors}>
+      {(color, variant) => (
+        <Alert
+          actions={[{ label: 'Try again', icon: RotateCw, onClick: () => {} }]}
+          color={color}
+          description="A short status message."
+          title="Heads up"
+          variant={variant}
+        />
+      )}
     </VariantGrid>
   ),
 }

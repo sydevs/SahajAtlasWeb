@@ -4,16 +4,7 @@ import { Expand, Funnel, X } from 'lucide-react'
 import { userEvent, within } from 'storybook/test'
 
 import { Button } from '@/components/atoms/Button'
-import {
-  MATRIX_SHEET,
-  VariantGrid,
-  VariantGridBody,
-  VariantGridCell,
-  VariantGridHeader,
-  VariantGridHeaderCell,
-  VariantGridHeaderRow,
-  VariantGridRow,
-} from '@/storybook'
+import { MATRIX_SHEET, VariantGrid } from '@/storybook'
 
 const meta = {
   component: Button,
@@ -85,58 +76,24 @@ export const Matrix: Story = {
   parameters: MATRIX_SHEET,
   render: () => (
     <div className="flex flex-col gap-8">
-      <VariantGrid>
-        <VariantGridHeader>
-          <VariantGridHeaderRow>
-            <VariantGridHeaderCell />
-            {variants.map((variant) => (
-              <VariantGridHeaderCell key={variant}>{variant}</VariantGridHeaderCell>
-            ))}
-          </VariantGridHeaderRow>
-        </VariantGridHeader>
-        <VariantGridBody>
-          {colors.map((color) => (
-            <VariantGridRow key={color}>
-              <VariantGridCell isLabel>{color}</VariantGridCell>
-              {variants.map((variant) => (
-                <VariantGridCell key={variant}>
-                  <Button color={color} variant={variant}>
-                    Button
-                  </Button>
-                </VariantGridCell>
-              ))}
-            </VariantGridRow>
-          ))}
-        </VariantGridBody>
+      <VariantGrid columns={variants} rows={colors}>
+        {(color, variant) => (
+          <Button color={color} variant={variant}>
+            Button
+          </Button>
+        )}
       </VariantGrid>
 
-      <VariantGrid>
-        <VariantGridHeader>
-          <VariantGridHeaderRow>
-            <VariantGridHeaderCell />
-            {iconVariants.map((variant) => (
-              <VariantGridHeaderCell key={variant}>{variant}</VariantGridHeaderCell>
-            ))}
-          </VariantGridHeaderRow>
-        </VariantGridHeader>
-        <VariantGridBody>
-          {colors.map((color) => (
-            <VariantGridRow key={color}>
-              <VariantGridCell isLabel>{color}</VariantGridCell>
-              {iconVariants.map((variant) => (
-                <VariantGridCell key={variant}>
-                  <Button
-                    iconOnly
-                    color={color}
-                    icon={Funnel}
-                    radius="full"
-                    variant={variant}
-                  >{`${color} ${variant}`}</Button>
-                </VariantGridCell>
-              ))}
-            </VariantGridRow>
-          ))}
-        </VariantGridBody>
+      <VariantGrid columns={iconVariants} rows={colors}>
+        {(color, variant) => (
+          <Button
+            iconOnly
+            color={color}
+            icon={Funnel}
+            radius="full"
+            variant={variant}
+          >{`${color} ${variant}`}</Button>
+        )}
       </VariantGrid>
     </div>
   ),
