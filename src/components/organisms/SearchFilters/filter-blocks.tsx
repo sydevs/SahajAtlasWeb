@@ -1,18 +1,18 @@
 import type { TranslationKey } from '@/types/i18next'
 import type { ChoiceOption, IconType } from '@/components/atoms/props'
 
-import { useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Moon, MoonStar, Sun, Sunrise } from 'lucide-react'
-
-import { FilterQuestion, Highlight } from './FilterQuestion'
+import clsx from 'clsx'
 
 import { Disclosure } from '@/components/atoms/Disclosure'
 import { Popover } from '@/components/atoms/Popover'
 import { Input } from '@/components/atoms/Input'
 import { ToggleGroup } from '@/components/atoms/ToggleGroup'
 import { FieldTrigger } from '@/components/atoms/Select'
-import { FieldGroup } from '@/components/atoms/field-context'
+import { FieldContext, FieldGroup, useField } from '@/components/atoms/field-context'
+import { InputField } from '@/components/molecules/InputField'
 import { LanguagePicker } from '@/components/molecules/LanguagePicker'
 import { useLocale } from '@/hooks/use-locale'
 import { formatTimePeriods } from '@/lib'
@@ -30,6 +30,59 @@ import {
   isTimeRestricted,
   shownGroups,
 } from '@/lib/shape'
+
+type FilterQuestionProps = {
+  /** The question the filter asks. */
+  label: string
+  /** The input that answers it. */
+  children: ReactNode
+  /** The question has an answer, so its Clear shows. */
+  active: boolean
+  /** Resets just this question. */
+  onClear: () => void
+}
+
+/**
+ * One filter question: the shared field, with a Clear for its answer in the label's row. A filter
+ * is neither needed nor optional, so the field draws no marker, and the Clear keeps its place,
+ * hidden, while the answer is empty — `visibility: hidden` also takes it out of the tab order.
+ */
+export function FilterQuestion({ label, active, onClear, children }: FilterQuestionProps) {
+  const { t } = useTranslation()
+
+  return (
+    <InputField
+      unmarked
+      action={
+        <button
+          data-vaul-no-drag
+          className={clsx(
+            'touch-target relative shrink-0 text-xs font-medium text-primary-11 focus-ring hover:underline',
+            !active && 'invisible',
+          )}
+          type="button"
+          onClick={onClear}
+        >
+          {t('filters.chrome.clear_question')}
+        </button>
+      }
+      highlight={active}
+      label={label}
+    >
+      {children}
+    </InputField>
+  )
+}
+
+/**
+ * One part of a question saying for itself whether its answer is in use, where the question holds
+ * two: a date range tints only the bound that is set.
+ */
+export function Highlight({ active, children }: { active: boolean; children: ReactNode }) {
+  const field = useField()
+
+  return <FieldContext value={{ ...field, highlight: active }}>{children}</FieldContext>
+}
 
 // How many languages still read better as one tap each than as a dropdown.
 const INLINE_LANGUAGES = 4

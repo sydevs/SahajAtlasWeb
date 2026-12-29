@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
-import { FilterQuestion, Highlight } from './FilterQuestion'
+import { FilterQuestion, Highlight } from './filter-blocks'
 
 import { Input } from '@/components/atoms/Input'
 import { ToggleGroup } from '@/components/atoms/ToggleGroup'
@@ -23,7 +23,7 @@ const question = (active: boolean, children = <ToggleGroup options={options} typ
 describe('a filter question', () => {
   it('names the group it holds by its label, and is neither needed nor optional', () => {
     const html = question(true)
-    const labelId = html.match(/<span[^>]*id="([^"]+)"[^>]*>Format<\/span>/)?.[1]
+    const labelId = html.match(/<label[^>]*id="([^"]+)"[^>]*>Format<\/label>/)?.[1]
 
     expect(labelId).toBeTruthy()
     expect(html).toContain(`aria-labelledby="${labelId}"`)

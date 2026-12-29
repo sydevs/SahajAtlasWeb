@@ -19,6 +19,8 @@ export type InputFieldProps = {
   error?: string
   /** The input the field wires: an atom, or a custom control that reads `useField`. */
   children: ReactNode
+  /** A control in the label's row, such as a filter question's Clear. */
+  action?: ReactNode
   /**
    * Marks the answer as needed. A field without it says "(optional)".
    * ⚠ The form's own validation must agree — a field that may be sent empty but says nothing, or
@@ -31,6 +33,13 @@ export type InputFieldProps = {
    * to report a half-typed field.
    */
   silent?: boolean
+  /**
+   * Leaves the "(optional)" suffix off a label the form does not require, for a question that is
+   * neither needed nor optional — a search filter.
+   */
+  unmarked?: boolean
+  /** Tints the resting control, which the search filters set for a question holding an answer. */
+  highlight?: boolean
   /** The control's `name`: keys the ids of its label, help and error, which are then stable. */
   name?: string
 }
@@ -54,6 +63,9 @@ export function InputField({
   error,
   silent = false,
   name,
+  unmarked = false,
+  action,
+  highlight,
   children,
 }: InputFieldProps) {
   const { t } = useTranslation()
@@ -71,18 +83,31 @@ export function InputField({
     describedBy: [note && helpId, error && errorId].filter(Boolean).join(' ') || undefined,
     invalid: Boolean(error),
     required,
+    highlight,
   }
+
+  const heading = label && (
+    <label className="text-sm font-medium" htmlFor={id} id={labelId}>
+      {label}
+      {!unmarked && !required && (
+        <span className="font-normal text-gray-11"> ({t('common.chrome.optional')})</span>
+      )}
+    </label>
+  )
 
   return (
     <FieldContext value={wiring}>
       <div className="flex min-w-0 flex-col gap-1">
-        {label && (
-          <label className="text-sm font-medium" htmlFor={id} id={labelId}>
-            {label}
-            {!required && (
-              <span className="font-normal text-gray-11"> ({t('common.chrome.optional')})</span>
-            )}
-          </label>
+        {/* ⚠ The extra space under an action's row on a touch screen is not spacing taste: its
+            invisible 44px tap area (#432) reaches down toward the control, which would take
+            those taps. */}
+        {action ? (
+          <div className="flex items-baseline justify-between gap-2 pointer-coarse:mb-2">
+            {heading}
+            {action}
+          </div>
+        ) : (
+          heading
         )}
         {children}
         {/* Two jobs, and not the same one (issue #102). `id` is the aria-describedby target, so

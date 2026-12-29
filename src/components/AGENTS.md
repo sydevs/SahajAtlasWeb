@@ -19,8 +19,8 @@ Before hand-rolling UI, check in this order:
    touches the URL or history. `Select` is the list picker. Every form-control atom
    shares one error interface: **`invalid`** (danger visual plus `aria-invalid`, with
    `aria-describedby` for the error text), which an enclosing `InputField` supplies. The
-   active-filter tint is not a prop: it comes from the field context, set only by the search
-   filters' own wrapper. See `DESIGN_SYSTEM.md`.
+   active-filter tint is no atom's prop: `InputField` takes `highlight` and hands it to the
+   control through the field context, and only the filters pass it. See `DESIGN_SYSTEM.md`.
 2. **Radix** for an unstyled primitive to build on. Radix owns the interaction and
    ARIA. We own the Tailwind skin.
 3. Only then write something new, in the right atomic tier per `DESIGN_SYSTEM.md`.
