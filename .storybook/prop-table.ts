@@ -2,6 +2,13 @@ import ts from 'typescript'
 
 // What a component's source says about its props, for the controls no story sets up. Storybook
 // reads prop types on the server, so `vite.config.ts` hands this to the browser at build time.
+//
+// ⚠ Storybook's own docgen record is NOT a substitute, and is not redundant either: `pnpm
+// check:docs` reads it for the descriptions this file never parses. What it cannot answer, read
+// off `build/services/core/docgen`: it flattens a union props type, so `required` names what only
+// some callers pass (Button's `children`) and `mixed` loses the member whose type varies by
+// branch; and it types a prop by NAME, so `opaque` cannot see that `AlertAction[]` holds an
+// `onClick`. Everything else below — the defaults, the choices, `icon` and `onClose` — it serves.
 
 /** What one component declares, as `prop-controls.ts` reads it in the browser. */
 export type DeclaredProps = {
