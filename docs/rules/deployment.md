@@ -85,15 +85,16 @@ never copied there. Each pair governs its own site:
   response could never be replaced.
   ⚠ **No two rules may set the same header name on paths that overlap** — the platform applies
   every matching rule and comma-joins a repeated value, so two would serve `<value>, <value>`.
-  `scripts/deploy-headers.test.ts` holds this before a deploy, and it is why CORS lives in one
-  rule only (#279). ⚠ **Workers static assets add no CORS of their own**, so since #283 this rule
+  `scripts/deploy-headers.test.ts` holds this before a deploy, for both sites' files, and it is
+  why CORS lives in one rule only (#279). ⚠ **Workers static assets add no CORS of their own**, so since #283 this rule
   is the only source of `Access-Control-Allow-Origin` either site serves. Pages used to add it to
   every asset by itself, which is why the requirement was never left resting on a platform
   default.
 - **`robots.txt`** — `Disallow: /`, with an allow-group for link-preview scrapers (#106).
   WeMeditate and the other embedding sites own search, and this build's canonicals point
   there. The library's copy carries the same two groups: keep the two in step, and read
-  `public/robots.txt` before you change either.
+  `public/robots.txt` before you change either. The header spec pins the library's `Disallow: /`
+  and its `noindex`, since the smoke lane reads the app's preview alone.
 
 **The deep-link fallback is `assets.not_found_handling`, not a file.** The standalone
 `BrowserRouter` build needs one — `/search` and `/gb/london` are real paths — while the
