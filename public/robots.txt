@@ -1,8 +1,9 @@
 # Cloudflare serves this from the build output, beside _headers.
 # NOTE `pnpm build` copies public/ into dist/ (the `sahajatlas-web` app). The `sahajatlas-design`
-# component library is a separate Worker whose build does not copy it: `.storybook/static/robots.txt`
-# is its own copy of the two groups. This file stays the one place the policy is written down, so
-# the runbook at the bottom covers the library too.
+# component library is a separate Worker whose build does not copy it, so
+# `.storybook/static/robots.txt` carries the `*` group alone — it publishes no share URL, so the
+# scraper group below would buy it nothing. This file stays the one place the policy is written
+# down, so the runbook at the bottom covers the library too.
 #
 # ---------------------------------------------------------------------------------
 # THE POLICY, and the one place it is written down (issue #106).

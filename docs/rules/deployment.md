@@ -96,8 +96,9 @@ never copied there. Each pair governs its own site:
   default.
 - **`robots.txt`** — `Disallow: /`, with an allow-group for link-preview scrapers (#106).
   WeMeditate and the other embedding sites own search, and this build's canonicals point
-  there. The library's copy carries the same two groups: keep the two in step, and read
-  `public/robots.txt` before you change either. The header spec pins the library's `Disallow: /`
+  there. The library's file carries the `*` group alone: the allow-group buys a link-preview
+  card for a shared event URL, and the library publishes no share URL. Read `public/robots.txt`
+  before you change either. The header spec pins the library's `Disallow: /`
   and its `noindex`, since the smoke lane reads the app's preview alone.
 
 **The deep-link fallback is `assets.not_found_handling`, not a file.** The standalone
