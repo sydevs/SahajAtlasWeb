@@ -8,7 +8,7 @@ import { mockEvent } from '@/mocks/events'
 // Node-only SSR assertions (see `docs/testing.md`): which copy the page shows for the language
 // it was read in, from SahajCloud's `translationFallback`.
 vi.mock('react-i18next', () => {
-  const i18n = { on() {} }
+  const i18n = { on() {}, store: { on() {} } }
 
   return { useTranslation: () => ({ t: (key: string) => key, i18n }) }
 })

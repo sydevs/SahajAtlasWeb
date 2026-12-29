@@ -51,7 +51,7 @@ vi.mock('react-i18next', () => ({
         'errors.report.submit': 'Send report',
         'common.form_errors.captcha_blocked': 'CAPTCHA_BLOCKED',
       })[key] ?? key,
-    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en' },
+    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en', store: { on: () => {} } },
   }),
 }))
 

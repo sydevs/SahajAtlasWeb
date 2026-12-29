@@ -26,7 +26,13 @@ vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    i18n: { language: 'en', resolvedLanguage: 'en', on: () => {}, off: () => {} },
+    i18n: {
+      language: 'en',
+      resolvedLanguage: 'en',
+      on: () => {},
+      off: () => {},
+      store: { on: () => {} },
+    },
   }),
 }))
 

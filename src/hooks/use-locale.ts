@@ -28,23 +28,22 @@ const displayNames = (locale: string, type: 'language' | 'region'): Intl.Display
   return created
 }
 
-// How many times an instance's copy has changed: a language switch, or a bundle landing
-// (`bindI18nStore`). A cache shared between components keys on this, since each `useTranslation`
-// caller holds a `t` of its own.
-const copyRevisions = new WeakMap<I18n, { count: number }>()
+// How many bundles have landed on an instance (`bindI18nStore`). A cache shared between components
+// keys on this beside the locale, since each `useTranslation` caller holds a `t` of its own.
+// ⚠ Keyed on the store, and counted there: `useTranslation` hands every component its own proxy of
+// the instance, and the instance never re-emits the store's `added`.
+const copyRevisions = new WeakMap<object, { count: number }>()
 
-function copyRevision(i18n: I18n): number {
-  let revision = copyRevisions.get(i18n)
+function copyRevision({ store }: I18n): number {
+  let revision = copyRevisions.get(store)
 
   if (!revision) {
     const counted = { count: 0 }
-    const bump = () => {
-      counted.count += 1
-    }
 
-    // i18next re-emits its store's `added` on the instance.
-    i18n.on('languageChanged added', bump)
-    copyRevisions.set(i18n, counted)
+    store.on('added', () => {
+      counted.count += 1
+    })
+    copyRevisions.set(store, counted)
     revision = counted
   }
 

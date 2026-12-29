@@ -6,7 +6,7 @@ import { LanguagePicker } from './LanguagePicker'
 // Node-only SSR assertions (see `docs/testing.md`): the order and the search box are decided at
 // render; typing in the box is the story's to show. Every key renders as itself.
 vi.mock('react-i18next', () => {
-  const i18n = { on() {} }
+  const i18n = { on() {}, store: { on() {} } }
 
   return { useTranslation: () => ({ t: (key: string) => key, i18n }) }
 })

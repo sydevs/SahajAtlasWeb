@@ -12,7 +12,7 @@ import { LanguagePicker } from '@/components/molecules/LanguagePicker'
 
 // Every key renders as itself, so the marker's copy is visible by name.
 vi.mock('react-i18next', () => {
-  const i18n = { on() {} }
+  const i18n = { on() {}, store: { on() {} } }
 
   return { useTranslation: () => ({ t: (key: string) => key, i18n }) }
 })

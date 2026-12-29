@@ -56,7 +56,13 @@ vi.mock('@/lib/listing-checks', async (original) => {
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    i18n: { language: 'en', resolvedLanguage: 'en', on: () => {}, off: () => {} },
+    i18n: {
+      language: 'en',
+      resolvedLanguage: 'en',
+      on: () => {},
+      off: () => {},
+      store: { on: () => {} },
+    },
   }),
 }))
 // The geocoder is a custom element and the map a WebGL canvas; neither is under test here.

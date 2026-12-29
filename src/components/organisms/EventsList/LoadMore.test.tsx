@@ -14,7 +14,7 @@ vi.mock('react-i18next', () => ({
         'search.results.farther': 'Show distant events',
         'search.a11y.results_showing': `Showing ${opts?.shown} of ${opts?.total} classes`,
       })[key] ?? key,
-    i18n: { resolvedLanguage: 'en', on: () => {}, off: () => {} },
+    i18n: { resolvedLanguage: 'en', on: () => {}, off: () => {}, store: { on: () => {} } },
   }),
 }))
 
