@@ -59,6 +59,16 @@ describe('Tooltip', () => {
     expect(tooltips()).toBe(1)
   })
 
+  it('is the name alone: the open hint is not also linked as the description', async () => {
+    const button = await mount()
+
+    await act(async () => move(button, 'mouse'))
+    await wait(DELAY)
+
+    expect(tooltips()).toBe(1)
+    expect(document.querySelectorAll('[aria-describedby]')).toHaveLength(0)
+  })
+
   it('never opens from a touch', async () => {
     const button = await mount()
 

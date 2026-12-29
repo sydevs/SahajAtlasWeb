@@ -300,6 +300,7 @@ const SHELL_PACKAGES = [
   '@fontsource-variable/rethink-sans',
   '@payloadcms/sdk',
   '@radix-ui/react-dialog',
+  '@radix-ui/react-slot',
   '@radix-ui/react-tooltip',
   '@tanstack/react-query',
   '@turf/bbox',

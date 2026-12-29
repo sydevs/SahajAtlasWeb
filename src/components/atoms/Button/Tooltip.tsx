@@ -1,4 +1,5 @@
-import { type ReactElement, type FocusEvent, useEffect } from 'react'
+import { type ComponentProps, type ReactElement, type FocusEvent, useEffect } from 'react'
+import { Slot } from '@radix-ui/react-slot'
 import * as RadixTooltip from '@radix-ui/react-tooltip'
 
 import { tv } from '@/styles/tv'
@@ -39,6 +40,12 @@ function guardFocus(event: FocusEvent<HTMLElement>) {
   if (!(lastInputWasKey && event.target.matches(':focus-visible'))) event.preventDefault()
 }
 
+// The hint is the control's name already. Radix also links it as the description while it shows,
+// and a screen reader then says the name twice, so the trigger's props pass through without it.
+function Undescribed(props: ComponentProps<typeof Slot>) {
+  return <Slot {...props} aria-describedby={undefined} />
+}
+
 export type TooltipProps = {
   /** The hint, as one short line of text. */
   text: string
@@ -61,7 +68,7 @@ export function Tooltip({ text, children }: TooltipProps) {
     <RadixTooltip.Provider delayDuration={400}>
       <RadixTooltip.Root>
         <RadixTooltip.Trigger asChild onFocus={guardFocus}>
-          {children}
+          <Undescribed>{children}</Undescribed>
         </RadixTooltip.Trigger>
         <RadixTooltip.Portal container={overlayContainer()}>
           <RadixTooltip.Content className={tooltip()} sideOffset={8} {...frameCollision()}>
