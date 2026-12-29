@@ -31,8 +31,9 @@ export { FilterMenus } from './FilterMenus'
 /** @chunkAnchor */
 export { ReportIssueModal } from './ReportIssueForm'
 
+export { EventMetadata } from './EventMetadata'
+
 // NOTE: EventDetails and RegistrationForm are deliberately NOT re-exported. EventView lazy-loads
 // EventDetails (`src/views/EventView/EventView.tsx`) to keep it out of the main chunk, and that
 // family is reached only through that dynamic import — re-exporting here would add it back into
 // every barrel consumer's static graph. Import them by direct path.
-export { EventMetadata } from './EventMetadata'

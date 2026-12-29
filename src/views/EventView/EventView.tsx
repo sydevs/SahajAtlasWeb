@@ -116,8 +116,7 @@ export function EventView({
             <EventDetails basePath={basePath} event={event}>
               {/* Passed as the panel's slot, so it lands immediately above Register, which lives
                   inside EventDetails when inline — the acknowledgement belongs beside the action
-                  it wants taken. Its onward rung is built from `event.path`, never the CMS-supplied
-                  `event.region.webPath`, which would need `safePath` first; no parent, no link. */}
+                  it wants taken. */}
               {feedback === 'confirmed' && (
                 <Alert
                   className="icon:text-[18px]"
