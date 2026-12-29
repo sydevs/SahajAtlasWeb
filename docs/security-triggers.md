@@ -28,12 +28,13 @@ through there before:
 | `pnpm-lock.yaml`, `patches/`                                      | The supply-chain pair — a transitive bump that never touches `package.json`, and arbitrary code applied to a dependency. This is why `patches/vaul@1.1.2.patch` exists.                                                                                                                                                                                                                                                                                                                                                                |
 | `worker/`                                                         | Builds `/geo.js` from request data, as JavaScript the loader runs in every host page, and decides how much of the visitor's location any page can read there (**#525**). It sets its own CORS, caching and `noindex`, because `public/_headers` does not reach a response the Worker builds. Specs pin those headers, but none fails when the module gains a field, such as a postcode.                                                                                                                                                |
 | `wrangler*.jsonc`, `public/_headers`, `public/_redirects`         | Decide what each Worker serves, what it rewrites, and which headers reach a host page. `_headers` carries the site-wide `Access-Control-Allow-Origin: *` that makes every file in both build outputs cross-origin readable (**#279**), so a non-public file landing in `dist/` or `build/` is published to every origin. ⚠ `public/_redirects` was deleted by **#283** and no ticket plans it back since **#252** withdrew its `/map  /  301` rule; the pattern still covers the path, because a Worker reads the file if one returns. |
+| `eslint.components.js`                                            | The shared component lint. WeMeditateWeb's unattended contract sync copies it, and its ESLint then runs it, so a change here is code executed in a second repo.                                                                                                                                                                                                                                                                                                                                                                        |
 
 **Module entries stay unanchored on purpose, so a spec travels with its module** — the
 `src/lib/shape/path` entry matches `path.test.ts` as well as `path.ts`. An assertion enforces
 several of these guards, not a reader: `href.test.ts` pins the JSX anchor inventory to exactly
-two components (`atoms/Link/`, `atoms/Button/`) and fails if any of
-them stops calling `isSafeHref`. `path.test.ts` pins `//evil.com` and the tab/LF/CR forms.
+one component (`atoms/Link/`) and fails if it stops calling
+`isSafeHref`. `path.test.ts` pins `//evil.com` and the tab/LF/CR forms.
 Deleting one of those assertions is precisely the diff worth seeing.
 
 So **prefer adding the assertion over adding the path** — a red unit lane is faster and surer
