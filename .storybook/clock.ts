@@ -14,15 +14,14 @@ const STORY_START = Date.UTC(2026, 5, 15, 9, 0, 0)
 const RealDate = Date
 const offset = STORY_START - RealDate.now()
 
-class StoryDate extends RealDate {
-  constructor(...args: unknown[]) {
-    if (args.length === 0) super(RealDate.now() + offset)
-    else super(...(args as ConstructorParameters<typeof Date>))
-  }
-
-  static now() {
-    return RealDate.now() + offset
-  }
-}
-
-globalThis.Date = StoryDate as DateConstructor
+// A Proxy, not a subclass: `Date()` called without `new` must still answer with a string, and a
+// class constructor throws on a bare call.
+globalThis.Date = new Proxy(RealDate, {
+  construct: (target, args, newTarget) =>
+    args.length === 0
+      ? new target(target.now() + offset)
+      : (Reflect.construct(target, args, newTarget) as Date),
+  apply: () => new RealDate(RealDate.now() + offset).toString(),
+  get: (target, key, receiver) =>
+    key === 'now' ? () => target.now() + offset : (Reflect.get(target, key, receiver) as unknown),
+})
