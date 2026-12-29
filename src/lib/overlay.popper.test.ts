@@ -41,7 +41,7 @@ const MENUS: Record<string, string> = {
 const BOUNDED: Record<string, string> = {
   'components/atoms/Menu/Menu.tsx': "the dropdown menus' surface",
   'components/atoms/Select/Select.tsx': 'the list picker',
-  'components/atoms/Tooltip/Tooltip.tsx': 'the hint beside a control',
+  'components/atoms/Button/Tooltip.tsx': 'the hint beside a control',
 }
 
 /**

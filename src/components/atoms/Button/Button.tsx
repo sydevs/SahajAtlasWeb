@@ -1,9 +1,10 @@
 import { type ComponentProps, type ReactNode } from 'react'
 
+import { Tooltip } from './Tooltip'
+
 import { tv, type VariantProps } from '@/styles/tv'
 import { type ColorRole, type IconType } from '@/components/atoms/props'
 import { Glyph, SpinnerGlyph } from '@/components/atoms/Icons'
-import { Tooltip } from '@/components/atoms/Tooltip'
 
 /**
  * The shared control surface. It holds the colour × variant matrix, the size

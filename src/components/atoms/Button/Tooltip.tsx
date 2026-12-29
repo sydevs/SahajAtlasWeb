@@ -49,14 +49,13 @@ export type TooltipProps = {
 /**
  * The hint an `iconOnly` Button shows on mouse hover and keyboard focus, never on a touch tap,
  * where a hint that opened first would read as the control not answering. Radix places it above
- * the control, or wherever it fits. Not used directly: give a `Button` `iconOnly`. For a panel of
- * content, use `Popover`.
+ * the control, or wherever it fits.
  */
 export function Tooltip({ text, children }: TooltipProps) {
   useEffect(trackInput, [])
 
   return (
-    <RadixTooltip.Provider delayDuration={400} skipDelayDuration={300}>
+    <RadixTooltip.Provider delayDuration={400}>
       <RadixTooltip.Root>
         <RadixTooltip.Trigger asChild onFocus={guardFocus}>
           {children}
