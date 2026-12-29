@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useArgs } from 'storybook/preview-api'
 
 import { ToggleGroup, type ToggleGroupProps } from '@/components/atoms/ToggleGroup'
+import { weekdayNames } from '@/lib/time'
 
 const meta = {
   component: ToggleGroup,
@@ -55,10 +56,10 @@ export const Weekdays: Story = {
     joined: true,
     className: 'grid grid-cols-7',
     itemClassName: 'min-w-0 px-0 pointer-coarse:min-w-0',
-    options: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, index) => ({
+    options: weekdayNames('en', 'short').map((day, index) => ({
       value: String(index + 1),
       label: day,
-      title: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][index],
+      title: weekdayNames('en')[index],
     })),
     value: ['1', '3'],
   },

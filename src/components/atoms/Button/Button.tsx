@@ -186,14 +186,6 @@ export const controlSurface = tv({
     // bordered buttons stay at 1px.
     { iconOnly: true, variant: 'bordered', class: 'border-[1.5px]' },
   ],
-  // eslint-disable-next-line no-restricted-syntax -- a recipe several components share has no signature of its own to hold a default
-  defaultVariants: {
-    color: 'neutral',
-    variant: 'solid',
-    size: 'md',
-    radius: 'sm',
-    iconOnly: false,
-  },
 })
 
 const button = tv({
@@ -310,8 +302,7 @@ export function ControlContent({
 
 // Button takes a ref so Radix `asChild` slots and floating-ui popover triggers can attach theirs.
 // It carries `data-vaul-no-drag`: vaul reads a tap with any movement as a drag and swallows the
-// click. ⚠ The defaults are written here, where the Docs page reads them, and repeat
-// `controlSurface`'s own `defaultVariants`, which its other callers still rely on.
+// click. ⚠ The defaults are written here, where the Docs page reads them.
 /**
  * The app's one control, a `<button>`: it runs an action. `solid` is a screen's main action,
  * `flat` and `bordered` are secondary, `ghost` is for toolbars and headers, `floating` sits over

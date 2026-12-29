@@ -19,7 +19,7 @@ const DOCGEN_DIR = join(HERE, '..', 'build', 'services', 'core', 'docgen')
 const INDEX = join(HERE, '..', 'build', 'index.json')
 
 /** The one vocabulary of looks: `danger` is an Alert's, `current` a control drawn on a tint. */
-export const SHARED_VALUES = {
+const SHARED_VALUES = {
   color: ['primary', 'secondary', 'contrast', 'neutral', 'danger', 'current'],
   size: ['xs', 'sm', 'md', 'lg'],
 }
@@ -27,14 +27,14 @@ export const SHARED_VALUES = {
 const COMPONENT_TIERS = /^(Atoms|Molecules|Organisms)\//
 
 /** A gallery of several things, with no most common use to lead with. */
-export const NO_DEFAULT = ['Atoms/Icons']
+const NO_DEFAULT = ['Atoms/Icons']
 
 const INPUTS = /^Atoms\/Inputs\//
 
-export const INPUT_STORIES = ['Default', 'Disabled', 'Invalid']
+const INPUT_STORIES = ['Default', 'Disabled', 'Invalid']
 
 /** Settings whose name already says what they do, on every component. */
-export const SELF_EXPLAINING = ['className', 'children', 'disabled', 'value', 'id', 'name']
+const SELF_EXPLAINING = ['className', 'children', 'disabled', 'value', 'id', 'name']
 
 /** @param {string} name */
 export const needsDescription = (name) =>

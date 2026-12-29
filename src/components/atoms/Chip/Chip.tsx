@@ -31,6 +31,25 @@ const chip = tv({
 
 type ChipVariants = VariantProps<typeof chip>
 
+// Its own component, so a chip with nothing to remove reads no translations: a list draws hundreds.
+function ChipRemove({ label, onClose }: { label: string; onClose: () => void }) {
+  const { t } = useTranslation()
+
+  return (
+    <Button
+      iconOnly
+      className="icon:text-[12px]"
+      color="current"
+      icon={X}
+      radius="full"
+      size="xs"
+      onClick={onClose}
+    >
+      {t('filters.chrome.remove', { label })}
+    </Button>
+  )
+}
+
 export type ChipProps = {
   /** The label. */
   children: string
@@ -57,7 +76,6 @@ export function Chip({
   onClose,
   className,
 }: ChipProps) {
-  const { t } = useTranslation()
   const slots = chip({ color, variant })
 
   return (
@@ -67,19 +85,7 @@ export function Chip({
     // with nothing to press is a label and keeps its drawn height.
     <span className={slots.base({ className: [onClose && 'pointer-coarse:min-h-11', className] })}>
       <span className={slots.content()}>{children}</span>
-      {onClose && (
-        <Button
-          iconOnly
-          className="icon:text-[12px]"
-          color="current"
-          icon={X}
-          radius="full"
-          size="xs"
-          onClick={onClose}
-        >
-          {t('filters.chrome.remove', { label: children })}
-        </Button>
-      )}
+      {onClose && <ChipRemove label={children} onClose={onClose} />}
     </span>
   )
 }

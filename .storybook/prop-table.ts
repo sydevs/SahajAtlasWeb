@@ -5,7 +5,6 @@ import ts from 'typescript'
 
 /** What one component declares, as `prop-controls.ts` reads it in the browser. */
 export type DeclaredProps = {
-  component: string
   /** It takes an `icon`; `or-false` where `false` draws none and leaving it out draws its own. */
   icon?: 'optional' | 'or-false'
   /** It can be dismissed: `onClose` is optional. */
@@ -31,6 +30,9 @@ const typeNamed = (source: ts.SourceFile, name: string) =>
       (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)) &&
       node.name.text === name,
   )
+
+const findType = (sources: ts.SourceFile[], name: string) =>
+  sources.map((source) => typeNamed(source, name)).find(Boolean)
 
 type Member = { signature: ts.PropertySignature; inUnion: boolean; generics: string[] }
 
@@ -61,8 +63,7 @@ function ownMembers(
   } else if (ts.isParenthesizedTypeNode(node) || ts.isTypeAliasDeclaration(node)) {
     ownMembers(node.type, sources, inUnion, found, generics)
   } else if (ts.isTypeReferenceNode(node)) {
-    const name = node.typeName.getText()
-    const named = sources.map((source) => typeNamed(source, name)).find(Boolean)
+    const named = findType(sources, node.typeName.getText())
 
     if (named) ownMembers(named, sources, inUnion, found)
   }
@@ -108,7 +109,7 @@ function choicesOf(type: ts.TypeNode | undefined, sources: ts.SourceFile[]): str
 
   if (!ts.isTypeReferenceNode(type)) return undefined
 
-  const named = sources.map((source) => typeNamed(source, type.typeName.getText())).find(Boolean)
+  const named = findType(sources, type.typeName.getText())
 
   return named && ts.isTypeAliasDeclaration(named) ? choicesOf(named.type, sources) : undefined
 }
@@ -135,7 +136,7 @@ function holdsFunction(type: ts.TypeNode | undefined, sources: ts.SourceFile[]):
   if (ts.isArrayTypeNode(type)) return holdsFunction(type.elementType, sources)
   if (!ts.isTypeReferenceNode(type)) return false
 
-  const named = sources.map((source) => typeNamed(source, type.typeName.getText())).find(Boolean)
+  const named = findType(sources, type.typeName.getText())
 
   return !!named && named.getText().includes('=>')
 }
@@ -198,7 +199,6 @@ export function declaredProps(
   const props = typeNamed(source, `${component}Props`)
   const sources = [source, shared, ...beside]
   const entry: DeclaredProps = {
-    component,
     defaults: {},
     required: [],
     opaque: [],

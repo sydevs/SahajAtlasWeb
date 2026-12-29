@@ -15,6 +15,7 @@ import {
   HostBackgroundContext,
 } from '@/views/story-controls'
 import { VIEW_META } from '@/views/story-harness'
+import { hasMapboxToken } from '@/storybook/NeedsToken'
 import { SAHAJCLOUD_API_KEY } from '@/mocks/sahajcloud'
 
 const meta = { component: App, ...VIEW_META, tags: ['!manifest'] } satisfies Meta
@@ -61,7 +62,7 @@ type EmbedOptions = { intro?: boolean; collapse?: boolean }
 function FullWidget({ intro = false, collapse = false, surface }: ViewArgs & EmbedOptions) {
   const background = useContext(HostBackgroundContext)
   // Map-less without a token, as the view stories are: a canvas with no tiles previews nothing.
-  const effective = import.meta.env.VITE_MAPBOX_ACCESSTOKEN ? surface : 'no-map'
+  const effective = hasMapboxToken ? surface : 'no-map'
   // App's own `BrandTheme` shadows the decorator's palette, so the preset goes in as SahajCloud's
   // live preview sends one: every role, `null` where unset, so the fixture client's teal never
   // shows through.

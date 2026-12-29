@@ -89,7 +89,7 @@ function useShareMenu({ label, url, country }: ShareContentProps) {
   const { t } = useTranslation()
   const { canShare, share } = useWebShare()
   const { isOpen, setIsOpen, refs, floatingStyles, context, getReferenceProps, getFloatingProps } =
-    usePopover({ placement: 'bottom', role: 'dialog', toggleOnClick: false })
+    usePopover({ placement: 'bottom', toggleOnClick: false })
 
   const onClick = async () => {
     if (!canShare || isOpen) return setIsOpen(!isOpen)

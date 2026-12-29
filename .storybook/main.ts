@@ -1,11 +1,5 @@
 import type { StorybookConfig } from '@storybook/react-vite'
 
-/**
- * The sidebar, in order. A component's place follows the folder its file lives in — no story
- * file declares a `title` — so the menu cannot drift from the tree (sydevs/SahajCloud#902).
- */
-export const SECTIONS = ['Foundations', 'Atoms', 'Molecules', 'Organisms', 'Views'] as const
-
 /** The form controls, listed together under `Atoms/Inputs` while their folders stay flat. */
 const INPUTS = 'Checkbox|Input|RadioGroup|Select|Switch|Textarea|ToggleGroup'
 
@@ -21,9 +15,12 @@ const LISTS = 'EventCard|List|ListItem'
 const GROUPS: Record<string, string | undefined> = { Fallbacks: undefined, Mapbox: 'Map' }
 
 /**
- * Proposals are mock-ups, not components the app ships (sydevs/SahajCloud#910). Their folder is
- * read only when `STORYBOOK_PROPOSALS` is set, so a normal build's sidebar and component manifest
- * hold none of them, and an agent asking what exists is never offered one.
+ * The sidebar, in the order of these entries. A component's place follows the folder its file
+ * lives in — no story file declares a `title` — so the menu cannot drift from the tree
+ * (sydevs/SahajCloud#902).
+ *
+ * Proposals are mock-ups, not components the app ships (sydevs/SahajCloud#910): read only when
+ * `STORYBOOK_PROPOSALS` is set, so a normal build's sidebar and component manifest hold none.
  */
 export const storyEntries = (withProposals: boolean) => [
   { directory: '../src/storybook/foundations', files: '*.stories.tsx' },

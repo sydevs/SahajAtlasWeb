@@ -217,7 +217,7 @@ export function DrawerStack({
   // `useFrameOnTop` compares itself against that key to tell whether it is still the view on top,
   // and the two agreeing is what makes the comparison mean anything. Inline they part only on a
   // filters, add or correct route, and none of those views frames the map through that hook.
-  const top = baseStackEntry(entries, sheeted) ?? null
+  const top = baseStackEntry(entries, sheeted)
   // The calendar's Month is the one full-width view: it fills the widget, minus the floating
   // margins, instead of the 384px left panel (the Drawer `fill` variant). Its Week is one column
   // and keeps the panel, so the map stays in view. `isWide` is here because the wide panel exists
@@ -553,7 +553,7 @@ export function DrawerStack({
         {view && location.pathname === view.path ? (
           view.node
         ) : (
-          <TopView entry={top ?? undefined} secondary={secondary} />
+          <TopView entry={top} secondary={secondary} />
         )}
       </ResetErrorBoundary>
     </Suspense>

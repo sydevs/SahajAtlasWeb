@@ -401,10 +401,6 @@ const componentSyntax = (owned = []) => [
 const COMPONENT_BLOCKS = [
   ['src/components/**/*.{ts,tsx}'],
   ['src/components/atoms/props.ts', SHARED_SHAPES],
-  [
-    'src/components/atoms/Link/Link.tsx',
-    CALL_SITES.filter(({ selector }) => /_blank/.test(selector)),
-  ],
   ['src/components/molecules/InputField/InputField.tsx', [FIELD_WIRING]],
 ].map(([file, owned]) => ({
   files: [file],

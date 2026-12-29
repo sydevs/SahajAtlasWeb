@@ -61,6 +61,7 @@ function propControls(): Plugin {
       if (id !== `\0${PROP_CONTROLS}`) return
 
       const table: Record<string, DeclaredProps> = {}
+      const sharedSource = parse(shared)
 
       this.addWatchFile(shared)
 
@@ -84,7 +85,7 @@ function propControls(): Plugin {
         table[`./src/${path.replace(/\.tsx$/, '')}`] = declaredProps(
           basename(path, '.tsx'),
           parseSource(file, text),
-          parse(shared),
+          sharedSource,
           beside.map(parse),
         )
       }

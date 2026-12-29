@@ -392,10 +392,6 @@ describe('revealRows', () => {
   })
 })
 
-// This is a ratchet on the constants, not on `revealRows`, hence its own block. Every
-// ceiling test above spells the bound as `MAX_REVEAL` / `MAX_NEARBY_REVEAL`, so all of
-// them pass just as happily at a million. Nothing else in the suite would notice the
-// DOM bound being given back, or the reserve between the two segments being closed up.
 describe('keepSearchedDistances', () => {
   const events = [{ id: 1, distance: 12 }, { id: 2 }]
 
@@ -412,6 +408,10 @@ describe('keepSearchedDistances', () => {
   })
 })
 
+// This is a ratchet on the constants, not on `revealRows`, hence its own block. Every
+// ceiling test above spells the bound as `MAX_REVEAL` / `MAX_NEARBY_REVEAL`, so all of
+// them pass just as happily at a million. Nothing else in the suite would notice the
+// DOM bound being given back, or the reserve between the two segments being closed up.
 describe('MAX_REVEAL and MAX_NEARBY_REVEAL', () => {
   it('is the whole-list bound the two segments divide, inside its DOM budget', () => {
     // About 22 nodes per card, measured in the running widget (331 rows rendered 7,331 nodes), so

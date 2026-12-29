@@ -506,15 +506,6 @@ export const isPlaceholderStory = (id) =>
   PLACEHOLDER_STORIES.some(({ story }) => id.startsWith(`${story}--`) || id.endsWith(`--${story}`))
 
 /**
- * ⚠ **A fixed sleep and a "has it rendered anything" check are both wrong**, the second in the way
- * that matters: `#storybook-root` gains a child long before a component that themes itself on mount
- * has painted — `views--calendar` reported 28 contrast failures against Schedule-X's default
- * palette that way, every run. Fonts and a `data-sy-loading` placeholder hold it open too (#515).
- *
- * @param {import('playwright').Page} page
- * @param {{ waitForLoading: boolean }} options
- */
-/**
  * How long a story's script may take: it clicks and types its way to the state under audit.
  */
 const SCRIPT_CAP_MS = 15_000
@@ -567,6 +558,15 @@ async function storyEnd(page) {
   return end === 'finished' ? null : String(end)
 }
 
+/**
+ * ⚠ **A fixed sleep and a "has it rendered anything" check are both wrong**, the second in the way
+ * that matters: `#storybook-root` gains a child long before a component that themes itself on mount
+ * has painted — `views--calendar` reported 28 contrast failures against Schedule-X's default
+ * palette that way, every run. Fonts and a `data-sy-loading` placeholder hold it open too (#515).
+ *
+ * @param {import('playwright').Page} page
+ * @param {{ waitForLoading: boolean }} options
+ */
 async function settled(page, { waitForLoading }) {
   await page.evaluate(
     ({ quiet, cap, selector, waitForLoading }) =>

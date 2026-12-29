@@ -62,7 +62,7 @@ describe("a component's props, as the library's controls read them", () => {
          export type ButtonProps = Content & { onClose: () => void }
          export function Button(props: ButtonProps) {}`,
       ),
-    ).toMatchObject({ component: 'Button', icon: 'optional', defaults: {} })
+    ).toMatchObject({ icon: 'optional', defaults: {} })
   })
 
   it('names what every caller must pass, never what only one arm of a union asks for', () => {

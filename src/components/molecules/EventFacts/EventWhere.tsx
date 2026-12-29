@@ -47,7 +47,7 @@ export function EventWhere({
 
   const where = compact ? null : pageAddress
   const faded = fact({ compact, wide }).subtext()
-  const otherwise = display.online ? (whereSubtext ?? undefined) : (distance ?? undefined)
+  const otherwise = display.online ? whereSubtext : distance
   const fallback = { subtext: plain ? undefined : otherwise }
   const shared = {
     compact,

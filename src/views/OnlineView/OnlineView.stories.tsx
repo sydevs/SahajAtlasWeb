@@ -15,6 +15,7 @@ import {
   mockEventVariants,
 } from '@/views/story-harness'
 import { OnlineView } from '@/views/OnlineView/OnlineView'
+import { regionQuery } from '@/config/api'
 import { useLocale } from '@/hooks/use-locale'
 import { mockParentRegion } from '@/mocks/regions'
 
@@ -52,7 +53,7 @@ function OnlineCase({
       example={search}
       path={path}
       seed={(client: QueryClient) =>
-        client.setQueryData<Region>(['region', region.slug, locale], region)
+        client.setQueryData<Region>(regionQuery(region.slug, locale).queryKey, region)
       }
       state={state}
       surface={surface}

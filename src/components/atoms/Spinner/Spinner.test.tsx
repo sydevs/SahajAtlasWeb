@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 
 import { Spinner } from '.'
 
-import { renderWithI18n } from '@/test-utils/render-with-i18n'
+import { renderWithI18n } from '@/test-support/render-with-i18n'
 
 // Node-only SSR assertions (see `docs/testing.md`). The subject is the
 // atom's screen-reader name, which comes from `common.a11y.loading`.

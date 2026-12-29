@@ -8,7 +8,7 @@ import { Modal, ModalBody, ModalContent } from './Modal'
 
 import { setThemeRoot } from '@/hooks/use-theme'
 import { publishLayer } from '@/lib/overlay'
-import { testI18n } from '@/test-utils/render-with-i18n'
+import { testI18n } from '@/test-support/render-with-i18n'
 
 /**
  * Closing a dialog must leave focus where it was, and Radix does not do that here (#432);

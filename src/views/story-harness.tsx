@@ -17,7 +17,8 @@ import { WidgetWidthContext, useIsWide } from '@/config/responsive'
 import { useApproxLocation } from '@/config/store'
 import { setFrame } from '@/lib/overlay'
 import { usePublishedNode } from '@/hooks/use-published-node'
-import { mockErrors, mockNotFound } from '@/mocks/errors'
+import { mockNotFound } from '@/mocks/errors'
+import { hasMapboxToken } from '@/storybook/NeedsToken'
 import { ViewPage } from '@/storybook/ViewPage'
 import { indexRegions, parentOf, placeAncestry } from '@/lib/shape'
 import { mockApproxLocation, mockGeojson, mockRegionNodes } from '@/mocks/regions'
@@ -115,10 +116,6 @@ function Thrower({ error }: { error: unknown }): never {
 const STORY_ERRORS = {
   'Not found · place': mockNotFound.region,
   'Not found · event': mockNotFound.event,
-  Offline: mockErrors.offline,
-  Server: mockErrors.server,
-  Config: mockErrors.config,
-  Unknown: mockErrors.unknown,
 } as const
 
 type StoryErrorKey = keyof typeof STORY_ERRORS
@@ -246,7 +243,7 @@ export function ViewHarness({
   const host = useContext(HostBackgroundContext)
   // A token-less environment gets the map-less arm: a canvas that cannot load tiles
   // previews nothing and fills the console with Mapbox errors.
-  const withMap = surface !== 'no-map' && Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
+  const withMap = surface !== 'no-map' && hasMapboxToken
   // A map-less atlas is always inline, as `App` renders it: there is no map to expand.
   const inline = surface !== 'expanded' || !withMap
 

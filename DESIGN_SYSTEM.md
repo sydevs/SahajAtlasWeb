@@ -314,7 +314,7 @@ you add or change a prop. What follows is how this repo fills them in.
   `a11y`; one a sighted visitor can read, such as an `iconOnly` button's hint, is declared in
   `schema.json`.
 - **A recipe several components share keeps its `defaultVariants`** under a lint exemption that
-  says so (`controlSurface`, `drawer`, `popoverPanel`, `switchSurface`); each component's
+  says so (`drawer`, `popoverPanel`, `switchSurface`); each component's
   signature repeats the default.
 - **Props are sorted by `pnpm lint:fix`** into the rule's order. A comment moves with its prop.
 

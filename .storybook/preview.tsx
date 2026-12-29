@@ -231,9 +231,6 @@ const preview: Preview = {
       // source: a designer copies code that works.
       source: { type: 'dynamic' },
     },
-    options: {
-      storySort: { order: ['Foundations', 'Atoms', 'Molecules', 'Organisms', 'Views'] },
-    },
   },
   globalTypes: {
     theme: {

@@ -6,8 +6,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
  * brand palette chosen in the toolbar, and cannot fall behind the sheet.
  */
 const meta = {
-  // The one written title: this file documents no component, so no folder names it.
-  title: 'Foundations',
   tags: ['!autodocs', '!manifest'],
   parameters: { layout: 'padded', controls: { disable: true } },
 } satisfies Meta

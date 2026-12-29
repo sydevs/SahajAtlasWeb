@@ -1,5 +1,5 @@
 import { type HTMLAttributes, type ReactNode } from 'react'
-import { FloatingPortal, FloatingFocusManager, type Placement } from '@floating-ui/react'
+import { FloatingPortal, FloatingFocusManager } from '@floating-ui/react'
 
 import { popoverPanel } from './panel'
 
@@ -9,8 +9,6 @@ import { overlayContainer } from '@/lib/overlay'
 import { usePopover } from '@/hooks/use-popover'
 
 /** Alignment of the panel along the bottom edge of the trigger. */
-type PopoverAlign = 'start' | 'end'
-
 /** What a render-function trigger spreads onto its own focusable element. */
 type PopoverTriggerProps = HTMLAttributes<HTMLElement> & {
   ref: (node: HTMLElement | null) => void
@@ -21,7 +19,7 @@ export interface PopoverProps {
   /** The element that opens the panel. A function spreads the given props onto its own `Button`. */
   trigger: ReactNode | ((props: PopoverTriggerProps) => ReactNode)
   /** Which end of the trigger the panel lines up with. */
-  align?: PopoverAlign
+  align?: 'start' | 'end'
   /** Stretches the trigger to its container and sizes the panel to it, for a field-like trigger. */
   fullWidth?: boolean
   /** Caps the panel to the room below the trigger, so a long panel scrolls inside itself. */
@@ -34,11 +32,6 @@ const popoverTrigger = tv({
   base: '',
   variants: { fullWidth: { true: 'w-full', false: 'inline-block' } },
 })
-
-/** Map `align` to a Floating UI placement under the trigger. */
-function toPlacement(align: PopoverAlign): Placement {
-  return `bottom-${align}`
-}
 
 /**
  * A panel of arbitrary content anchored to a trigger, such as the filters' checkboxes. It opens
@@ -63,8 +56,7 @@ export function Popover({
 }: PopoverProps) {
   const { isOpen, refs, floatingStyles, context, getReferenceProps, getFloatingProps } = usePopover(
     {
-      placement: toPlacement(align),
-      role: 'dialog',
+      placement: `bottom-${align}`,
       matchTriggerWidth: fullWidth,
       fitHeight,
     },

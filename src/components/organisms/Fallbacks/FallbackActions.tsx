@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { AlertAction } from '@/components/atoms/Alert/Alert'
 import type { IconType } from '@/components/atoms/props'
 import type { RecoveryOffer } from '@/hooks/use-recovery-offer'
@@ -22,8 +23,6 @@ export type FallbackOffer =
   | { kind: 'contact'; phone: string; name?: string | null }
   | { kind: 'action'; label: string; icon?: IconType; onClick: () => void }
   | { kind: 'link'; label: string; icon?: IconType; path: string }
-
-type Translate = ReturnType<typeof useTranslation>['t']
 
 const offerIcon = { countries: Globe, city: MapPin, region: MapPin } as const
 
@@ -54,7 +53,7 @@ function flagIcon(countryCode: string): IconType {
 }
 
 /** The offer's label. `kind` picks the sentence. The offer carries the name. */
-const offerLabel = (t: Translate, offer: RecoveryOffer) => {
+const offerLabel = (t: TFunction, offer: RecoveryOffer) => {
   switch (offer.kind) {
     case 'countries':
       return t('errors.page.browse_countries')
@@ -67,7 +66,7 @@ const offerLabel = (t: Translate, offer: RecoveryOffer) => {
   }
 }
 
-const offerAction = (t: Translate, offer: FallbackOffer): AlertAction => {
+const offerAction = (t: TFunction, offer: FallbackOffer): AlertAction => {
   switch (offer.kind) {
     case 'action':
       return { label: offer.label, icon: offer.icon, onClick: offer.onClick }

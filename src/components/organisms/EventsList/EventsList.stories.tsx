@@ -1,16 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { EventsList } from '@/components/organisms/EventsList/EventsList'
-import { mockEventSlimList } from '@/mocks/events'
+import { indexRegions } from '@/lib/shape/hierarchy'
+import { placeAncestry } from '@/lib/shape/place-line'
+import { mockEventSlim, mockEventSlimList } from '@/mocks/events'
+import { mockRegionNodes } from '@/mocks/regions'
 
 // The class's region and every region above it, as the feed's shaping attaches them.
-const ancestry = [
-  { id: 8001, level: 'city', name: 'Cambridge' },
-  { id: 8000, level: 'region', name: 'Cambridgeshire' },
-  { id: 80, level: 'country', name: 'United Kingdom', isoCode: 'GB' },
-] as const
+const ancestry = placeAncestry(indexRegions(mockRegionNodes), mockEventSlim.region.id)
 
-const placed = mockEventSlimList.map((event) => ({ ...event, ancestry: [...ancestry] }))
+const placed = mockEventSlimList.map((event) => ({ ...event, ancestry }))
 
 const meta = {
   component: EventsList,

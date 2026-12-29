@@ -258,7 +258,7 @@ describe('what counts as a caller', () => {
       'data-x',
     ])
       expect(isSkippedProp(name), name).toBe(true)
-    expect(isSkippedProp('initialOpen')).toBe(true)
+    expect(isSkippedProp('initialOpen')).toBe(false)
     expect(isSeam('initialOpen')).toBe(true)
     // A word that merely starts with "initial" is not a seam.
     expect(isSeam('initials')).toBe(false)

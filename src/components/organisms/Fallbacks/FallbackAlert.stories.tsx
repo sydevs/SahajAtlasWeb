@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Monitor } from 'lucide-react'
 
 import { FallbackAlert } from '@/components/organisms/Fallbacks/FallbackAlert'
+import { ONLINE_CLASSES_PATH } from '@/lib/shape'
 import { StoryAddress } from '@/storybook'
 // The real geocoder, not a stand-in: a mocked field would prove nothing about the one thing
 // worth seeing, that it fits the column and names itself without a prompt line. Views are
@@ -65,7 +66,7 @@ export const NoNearby: Story = {
   args: {
     kind: 'no-nearby',
     message: 'No classes within 300 km.',
-    offer: { kind: 'link', label: 'Online classes', icon: Monitor, path: '/?format=online' },
+    offer: { kind: 'link', label: 'Online classes', icon: Monitor, path: ONLINE_CLASSES_PATH },
   },
 }
 

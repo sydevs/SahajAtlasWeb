@@ -15,9 +15,9 @@ export const refuseSubmissions = (code: string, field?: string) => () => {
       method === 'POST' &&
       new URL(url, window.location.href).pathname.endsWith('/user-submissions')
     ) {
-      return new Response(
-        JSON.stringify({ errors: [{ message: 'Refused.', data: { code, field } }] }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      return Response.json(
+        { errors: [{ message: 'Refused.', data: { code, field } }] },
+        { status: 400 },
       )
     }
 

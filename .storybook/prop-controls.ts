@@ -13,10 +13,9 @@ import { ICONS, OUR_ICONS } from '@/storybook/icons'
 
 const NONE = 'none'
 
-const BY_NAME: Record<string, unknown> = Object.fromEntries([
-  ...ICONS.map(({ name, Icon }) => [name, Icon]),
-  ...OUR_ICONS.map(({ label, Icon }) => [label, Icon]),
-])
+const BY_NAME: Record<string, unknown> = Object.fromEntries(
+  [...ICONS, ...OUR_ICONS].map(({ name, Icon }) => [name, Icon]),
+)
 
 const NAME_OF = new Map(Object.entries(BY_NAME).map(([name, Icon]) => [Icon, name]))
 

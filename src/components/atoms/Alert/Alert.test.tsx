@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { Alert } from '.'
 
-import { renderWithI18n } from '@/test-utils/render-with-i18n'
+import { renderWithI18n } from '@/test-support/render-with-i18n'
 
 describe('Alert', () => {
   it('draws its icon through Glyph at 20px', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { SECTIONS, storyEntries } from '../.storybook/main'
+import { storyEntries } from '../.storybook/main'
 
 import {
   findGaps,
@@ -129,8 +129,10 @@ describe('the library sidebar', () => {
     ),
   ]
 
+  const SECTIONS = ['Foundations', 'Atoms', 'Molecules', 'Organisms', 'Views']
+
   it('holds the five sections, in order, and no mock-up', () => {
-    expect(titles(false)).toEqual([...SECTIONS])
+    expect(titles(false)).toEqual(SECTIONS)
   })
 
   it('adds Proposals only when asked', () => {

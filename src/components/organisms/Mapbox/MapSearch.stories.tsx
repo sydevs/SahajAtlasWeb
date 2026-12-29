@@ -10,10 +10,7 @@ import { MapProvider } from 'react-map-gl/mapbox'
 import { fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { MapSearch } from '@/components/organisms/Mapbox'
-import { NeedsToken } from '@/storybook'
-
-// The Mapbox geocoder: it needs VITE_MAPBOX_ACCESSTOKEN. Without one the example says so.
-const hasToken = Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
+import { hasMapboxToken, NeedsToken } from '@/storybook'
 
 // Toscana's stored box, which reaches past the region to villages near Bologna.
 const TOSCANA: SearchArea = { name: 'Toscana', bounds: [9.686, 42.237, 12.372, 44.473] }
@@ -40,15 +37,15 @@ const BALHAM_LIBRARY = {
 function Field(props: MapSearchProps) {
   const [text, setText] = useState(props.value)
 
-  return hasToken ? (
-    <MapProvider>
-      {/* Room under the field for the list it floats or opens. */}
-      <div className="pb-[360px]">
-        <MapSearch {...props} value={text} onChange={setText} />
-      </div>
-    </MapProvider>
-  ) : (
-    <NeedsToken what="geocoder" />
+  return (
+    <NeedsToken what="geocoder">
+      <MapProvider>
+        {/* Room under the field for the list it floats or opens. */}
+        <div className="pb-[360px]">
+          <MapSearch {...props} value={text} onChange={setText} />
+        </div>
+      </MapProvider>
+    </NeedsToken>
   )
 }
 
@@ -71,7 +68,7 @@ function FindMyLocation() {
 const ANSWER_MS = 15_000
 
 async function typeInto(canvasElement: HTMLElement, label: string, text?: string) {
-  if (!hasToken) return
+  if (!hasMapboxToken) return
 
   const input = await within(canvasElement).findByLabelText(label, {}, { timeout: ANSWER_MS })
 

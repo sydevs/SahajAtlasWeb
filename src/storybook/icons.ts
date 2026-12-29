@@ -101,9 +101,9 @@ export const ICONS = [
 
 // The icons that are ours: a brand mark Lucide lacks, the chevrons that mirror in a right-to-left
 // page (for a glyph that points along the reading direction), and the spinning ring.
-export const OUR_ICONS: { label: string; Icon: IconType }[] = [
-  { label: 'MeditateFigure', Icon: MeditateFigure },
-  { label: 'ChevronBack', Icon: ChevronBack },
-  { label: 'ChevronForward', Icon: ChevronForward },
-  { label: 'SpinnerGlyph', Icon: SpinnerGlyph },
+export const OUR_ICONS: { name: string; Icon: IconType }[] = [
+  { name: 'MeditateFigure', Icon: MeditateFigure },
+  { name: 'ChevronBack', Icon: ChevronBack },
+  { name: 'ChevronForward', Icon: ChevronForward },
+  { name: 'SpinnerGlyph', Icon: SpinnerGlyph },
 ]

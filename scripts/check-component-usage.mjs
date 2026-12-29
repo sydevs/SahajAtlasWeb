@@ -37,8 +37,7 @@ const LOOKS = ['color', 'size']
 const SKIPPED_NAMES = ['className', 'children', 'ref', 'id', 'name', 'key']
 
 /** @param {string} name */
-export const isSkippedProp = (name) =>
-  SKIPPED_NAMES.includes(name) || /^(aria|data)-/.test(name) || isSeam(name)
+export const isSkippedProp = (name) => SKIPPED_NAMES.includes(name) || /^(aria|data)-/.test(name)
 
 /** @param {string} name */
 export const isSeam = (name) => /^initial[A-Z]/.test(name)
@@ -216,7 +215,7 @@ export function analyze(root, { allowed = ALLOWED } = {}) {
       const declarations = (property.declarations ?? []).filter(
         (d) => !rel(d.getSourceFile().fileName).includes('node_modules/'),
       )
-      if (declarations.length === 0 || (isSkippedProp(propName) && !isSeam(propName))) continue
+      if (declarations.length === 0 || isSkippedProp(propName)) continue
       if (declarations.some((d) => rel(d.getSourceFile().fileName) === SHARED_PROPS)) continue
       const declaration = /** @type {any} */ (declarations[0])
       const where = place(declaration)
@@ -307,8 +306,7 @@ export function analyze(root, { allowed = ALLOWED } = {}) {
     // A part its own folder's component draws is in use, where the app draws that component.
     const drawn = new Set()
     const callers = new Set()
-    const declaration = /** @type {any} */ (symbol.valueDeclaration)
-    const referenced = service.findReferences(file.fileName, declaration.name.getStart())
+    const referenced = service.findReferences(file.fileName, declared.name.getStart())
     for (const reference of (referenced ?? []).flatMap((r) => r.references)) {
       const path = rel(reference.fileName)
       if (reference.isDefinition || !isCaller(path) || reference.fileName === file.fileName)
@@ -318,11 +316,11 @@ export function analyze(root, { allowed = ALLOWED } = {}) {
       drawn.add(path)
       if (!path.startsWith(component.dir)) callers.add(path)
     }
-    if (drawn.size === 0) found.noCaller.push({ component: name, where: place(declaration) })
+    if (drawn.size === 0) found.noCaller.push({ component: name, where: place(declared) })
     else if (component.tier === 'atoms' && callers.size < 2)
       found.oneCaller.push({
         component: name,
-        where: place(declaration),
+        where: place(declared),
         path: [...callers][0] ?? [...drawn][0],
       })
   }

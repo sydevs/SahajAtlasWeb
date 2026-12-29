@@ -53,8 +53,8 @@ export const Lucide: Story = {
 export const Ours: Story = {
   render: () => (
     <div className="flex flex-wrap gap-6">
-      {OUR_ICONS.map(({ label, Icon }) => (
-        <Tile key={label} label={label}>
+      {OUR_ICONS.map(({ name, Icon }) => (
+        <Tile key={name} label={name}>
           <Glyph icon={Icon} />
         </Tile>
       ))}

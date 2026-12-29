@@ -12,9 +12,8 @@ import { MapboxControllerProvider } from '@/hooks/use-map-controller-mapbox'
 import { LocatorProvider } from '@/hooks/use-locator'
 import { NeedsToken } from '@/storybook'
 
-// A thin skin over Mapbox GL: it needs VITE_MAPBOX_ACCESSTOKEN. Without a token the example says
-// so. The classes come from the library's fixtures, as every SahajCloud read does.
-const hasToken = Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
+// A thin skin over Mapbox GL. The classes come from the library's fixtures, as every SahajCloud
+// read does.
 
 // Eastern England, around the fixture feed's one located class.
 const EAST_ANGLIA: [number, number, number, number] = [-0.6, 51.8, 0.9, 52.6]
@@ -31,9 +30,9 @@ function Framed({ children }: { children: ReactNode }) {
 const meta = {
   component: Mapbox,
   parameters: { layout: 'fullscreen' },
-  render: (args) =>
-    hasToken ? (
-      // The camera providers the interface mounts the map under, and a box for it to fill.
+  render: (args) => (
+    <NeedsToken what="live map">
+      {/* The camera providers the interface mounts the map under, and a box for it to fill. */}
       <LocatorProvider>
         <MapProvider>
           <MapboxControllerProvider inline>
@@ -45,9 +44,8 @@ const meta = {
           </MapboxControllerProvider>
         </MapProvider>
       </LocatorProvider>
-    ) : (
-      <NeedsToken what="live map" />
-    ),
+    </NeedsToken>
+  ),
 } satisfies Meta<typeof Mapbox>
 
 export default meta

@@ -112,14 +112,6 @@ export const isNearby = (event: Segmentable, searchCountry?: string): boolean =>
   event.distance === undefined || event.distance <= nearbyLimitKm(event, searchCountry)
 
 /**
- * Which control the foot of the list should offer next.
- *
- * `'farther'` covers both reaching the distant segment and every page within it. Once
- * the reader has asked for distant events, everything further down the list is one.
- * So the button keeps saying so, instead of reverting to a bare "Show more" that would
- * quietly stop describing what it fetches.
- */
-/**
  * The classes as their list shows them. A distance from the map's centre orders the list and names
  * no place the visitor chose ("5,652 km away" read as "from you"), so only a searched point's stays.
  */
@@ -128,6 +120,14 @@ export const keepSearchedDistances = <T extends Segmentable>(
   searched: boolean,
 ): T[] => (searched ? events : events.map((event) => ({ ...event, distance: undefined })))
 
+/**
+ * Which control the foot of the list should offer next.
+ *
+ * `'farther'` covers both reaching the distant segment and every page within it. Once
+ * the reader has asked for distant events, everything further down the list is one.
+ * So the button keeps saying so, instead of reverting to a bare "Show more" that would
+ * quietly stop describing what it fetches.
+ */
 export type RevealMore =
   /** More rows left in the nearby segment — "show more". */
   | 'more'

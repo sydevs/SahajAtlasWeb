@@ -51,5 +51,4 @@ export function installBackend() {
   }
 }
 
-const respond = (status: number, json: Json) =>
-  new Response(JSON.stringify(json), { status, headers: { 'Content-Type': 'application/json' } })
+const respond = (status: number, json: Json) => Response.json(json, { status })

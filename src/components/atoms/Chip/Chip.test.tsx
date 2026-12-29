@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 
 import { Chip } from '.'
 
-import { renderWithI18n } from '@/test-utils/render-with-i18n'
+import { renderWithI18n } from '@/test-support/render-with-i18n'
 
 // Node-only SSR assertions (see `docs/testing.md`). A focus ring is a
 // class string, so this is exactly the kind of thing the SSR lane can pin.
