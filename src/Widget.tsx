@@ -12,6 +12,7 @@ import AtlasRouter from './router'
 import atlasAuth from './config/api/auth'
 import api, { clientQuery } from './config/api'
 import embed from './config/embed'
+import { surfaceOf } from './config/mode'
 import { queryClient } from './config/query-client'
 import i18n from './config/i18n'
 import { bootLocale } from './config/locale'
@@ -361,7 +362,7 @@ function Atlas({
           linkable={linkable}
           prefix={mount.current.prefix}
           routing={attested}
-          surface={hasMap ? 'inline' : 'no-map'}
+          surface={surfaceOf(true, hasMap)}
         />
       )}
     </div>
