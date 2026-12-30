@@ -1,31 +1,25 @@
 {
   "calendar": {
-    "previous": "ಹಿಂದಿನದು",
-    "next": "ಮುಂದಿನದು",
     "pick_date": "ದಿನಾಂಕ ಆರಿಸಿ"
   },
   "common": {
     "loading": "ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
     "finding_classes": "ತರಗತಿಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…",
-    "expanded_map": "ನಕ್ಷೆ",
-    "display_language": "ಪ್ರದರ್ಶನ ಭಾಷೆ"
+    "expanded_map": "ನಕ್ಷೆ"
   },
   "event": {
     "view_photo": "ಫೋಟೋ ನೋಡಿ",
     "photo_position": "%{total} ಫೋಟೋಗಳಲ್ಲಿ %{current}ನೇದು",
     "previous_photo": "ಹಿಂದಿನ ಫೋಟೋ",
     "next_photo": "ಮುಂದಿನ ಫೋಟೋ",
-    "close_photo": "ಫೋಟೋ ಮುಚ್ಚಿ",
     "copy_address": "ವಿಳಾಸ ನಕಲಿಸಿ"
   },
   "filters": {
-    "remove": "%{label} ತೆಗೆದುಹಾಕಿ",
     "search_languages": "ಭಾಷೆಗಳನ್ನು ಹುಡುಕಿ"
   },
   "search": {
     "results_showing": "%{total} ತರಗತಿಗಳಲ್ಲಿ %{shown} ತೋರಿಸಲಾಗುತ್ತಿದೆ",
-    "outside_place": "ಕೆಲವು ಫಲಿತಾಂಶಗಳು %{place} ಹೊರಗಿನಿಂದ ಬಂದಿವೆ.",
-    "dismiss_nearby_prompt": "ಮುಚ್ಚಿ"
+    "outside_place": "ಕೆಲವು ಫಲಿತಾಂಶಗಳು %{place} ಹೊರಗಿನಿಂದ ಬಂದಿವೆ."
   },
   "share": {
     "share_on": "%{platform} ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ",

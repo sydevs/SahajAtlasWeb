@@ -26,4 +26,10 @@ describe('DynamicEventsList', () => {
     expect(source).toContain('indexRegions(regions).bySlug.get(filters.region)?.id')
     expect(source).toContain('listedUnder={listedUnder}')
   })
+
+  // A card prints the distance its class carries, so a map-centre one must not reach it.
+  it('hands the cards a distance only from a searched point', () => {
+    expect(source).toContain('keepSearchedDistances(sorted,searched)')
+    expect(source).toContain('revealRows(listed,')
+  })
 })

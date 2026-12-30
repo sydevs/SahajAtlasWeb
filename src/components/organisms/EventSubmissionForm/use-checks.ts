@@ -10,7 +10,7 @@ import { loadListingChecks } from '@/lib/listing-checks'
 
 /**
  * The flow's one way into `@/lib/listing-checks`: the checks for the visitor's language, and what
- * they say about a field in the words FormField shows. The steps never read the box's rules.
+ * they say about a field in the words InputField shows. The steps never read the box's rules.
  */
 
 const FIELD_KEYS = {
@@ -72,7 +72,7 @@ export function useChecksReady(): () => Promise<ListingChecks> {
 }
 
 /**
- * What a free-text field holds that belongs elsewhere, as FormField's `error` and `warning`.
+ * What a free-text field holds that belongs elsewhere, as InputField's `error` and `warning`.
  * Errors show at once, as the visitor types: what stops Continue never waits for it to be pressed.
  * The description names its exact repeats in one sentence, and every other field one sentence per
  * misplaced detail.

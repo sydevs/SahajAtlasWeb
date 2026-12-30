@@ -4,8 +4,7 @@ import { describe, it, expect, vi } from 'vitest'
 
 import { EventDetails } from './EventDetails'
 
-import { EventListItem } from '@/components/molecules/EventListItem'
-import { useEventDisplay } from '@/hooks/use-event-display'
+import { EventCard } from '@/components/molecules/EventCard'
 import { mockEvent, mockEventSlim } from '@/mocks/events'
 
 // Node-only SSR assertions (`docs/testing.md`). Panel and card are asserted together
@@ -35,14 +34,19 @@ vi.mock('@/hooks/use-prefetch-event', () => ({
 // null, because the badge's POSITION between the two is half of what is asserted
 // below, and a null stub leaves nothing to order against.
 vi.mock('./EventShareAndReport', () => ({ EventShareAndReport: () => null }))
+const register = vi.hoisted(() => ({ sticky: false }))
+
 vi.mock('./EventRegister', () => ({
   EventRegisterBar: () => <i>register-slot</i>,
+  useStickyRegister: () => register.sticky,
 }))
 vi.mock('@/components/molecules/EventActions', () => ({
   EventActions: () => null,
 }))
 vi.mock('@/components/molecules/EventFacts', () => ({
   EventFacts: () => <i>facts-slot</i>,
+  EventWhen: () => null,
+  EventWhere: () => null,
 }))
 // DOMPurify binds a real `window` at module scope, so importing the panel would need a
 // DOM the rest of this file does not. `sanitize.test.ts` owns that allowlist.
@@ -53,14 +57,8 @@ vi.mock('./sanitize', () => ({
 const TITLE_KEY = 'event.display.unverified_title'
 const NOTE_KEY = 'event.display.unverified_note'
 
-// EventView resolves the page's strings once and hands them down.
-const Page = ({ event, registerInline }: { event: typeof mockEvent; registerInline?: boolean }) => (
-  <EventDetails
-    basePath="/gb/london/1"
-    event={event}
-    registerInline={registerInline}
-    strings={useEventDisplay(event)}
-  />
+const Page = ({ event }: { event: typeof mockEvent }) => (
+  <EventDetails basePath="/gb/london/1" event={event} />
 )
 
 const panel = (verificationStage: string | null) =>
@@ -73,7 +71,7 @@ const panel = (verificationStage: string | null) =>
 const card = (verificationStage: string | null) =>
   renderToStaticMarkup(
     <MemoryRouter>
-      <EventListItem event={{ ...mockEventSlim, languages: ['fr'], verificationStage }} />
+      <EventCard event={{ ...mockEventSlim, languages: ['fr'], verificationStage }} />
     </MemoryRouter>,
   )
 
@@ -112,9 +110,13 @@ describe('unverified badge', () => {
   // The mobile map sheet pins Register in the drawer footer instead, so the inline bar
   // is absent. The caveat is not the button's, and must survive without it.
   it('renders with Register pinned to the sheet footer', () => {
+    register.sticky = true
+
     const markup = renderToStaticMarkup(
-      <Page event={{ ...mockEvent, verificationStage: 'unverified' }} registerInline={false} />,
+      <Page event={{ ...mockEvent, verificationStage: 'unverified' }} />,
     )
+
+    register.sticky = false
 
     expect(markup).toContain(TITLE_KEY)
     expect(markup).not.toContain('register-slot')

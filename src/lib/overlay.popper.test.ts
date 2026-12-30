@@ -41,6 +41,7 @@ const MENUS: Record<string, string> = {
 const BOUNDED: Record<string, string> = {
   'components/atoms/Menu/Menu.tsx': "the dropdown menus' surface",
   'components/atoms/Select/Select.tsx': 'the list picker',
+  'components/atoms/Button/Tooltip.tsx': 'the hint beside a control',
 }
 
 /**
@@ -85,7 +86,7 @@ describe('Radix poppers are bounded by the frame', () => {
   })
 
   it('names every component that imports one', () => {
-    // Two atoms, and nothing else. A menu composes Radix through the parts `atoms/Menu`
+    // Three atoms, and nothing else. A menu composes Radix through the parts `atoms/Menu`
     // publishes, so reaching the package directly is the anomaly this catches.
     const importers = SOURCE_FILES.filter((relative) => POPPER_PACKAGES.test(read(relative)))
 
@@ -125,7 +126,7 @@ describe('Radix poppers are bounded by the frame', () => {
 const SKIN_RUNS: Record<string, string> = {
   // Each run is distinctive as a run, not by its first class: the Modal also rounds to `2xl`
   // with the same border, the Select atom also highlights, on `primary-4`, and `rounded-lg
-  // border border-gray-6` on its own is also a Ladle notice.
+  // border border-gray-6` on its own is also a story notice.
   'rounded-2xl border border-divider bg-background p-1': 'components/atoms/Menu/Menu.tsx',
   'data-[highlighted]:bg-primary-3': 'components/atoms/Menu/Menu.tsx',
   'z-50 rounded-lg border border-gray-6 shadow-xl': 'components/atoms/Popover/panel.ts',

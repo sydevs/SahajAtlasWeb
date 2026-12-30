@@ -26,46 +26,57 @@ type SkeletonHeaderKind =
 export type SkeletonBodyKind =
   'places' | 'classes' | 'class' | 'form' | 'filters' | 'month' | 'week'
 
-export type SkeletonShape = { header: SkeletonHeaderKind; body: SkeletonBodyKind }
+type SkeletonShape = { header: SkeletonHeaderKind; body: SkeletonBodyKind }
+
+/** Each loading panel by the view it stands for, and the header and body that view opens with. */
+export const SKELETON_SHAPES = {
+  home: { header: 'home', body: 'places' },
+  search: { header: 'search', body: 'classes' },
+  places: { header: 'titled-field', body: 'places' },
+  classes: { header: 'titled-field', body: 'classes' },
+  online: { header: 'titled', body: 'classes' },
+  class: { header: 'class', body: 'class' },
+  register: { header: 'titled-subtitle', body: 'form' },
+  // The add-a-class flow's panel: its title with the X, over a form (#147).
+  form: { header: 'closable', body: 'form' },
+  filters: { header: 'closable', body: 'filters' },
+  month: { header: 'calendar', body: 'month' },
+  week: { header: 'calendar', body: 'week' },
+} as const satisfies Record<string, SkeletonShape>
+
+export type SkeletonView = keyof typeof SKELETON_SHAPES
 
 /**
  * Where a loading panel stands: the route's own entry, plus the one thing the path cannot say —
  * `level`, the place's, once the region tree has it. The calendar's view is the entry's own, since
  * the Week is a route (#576).
  */
-export type SkeletonRoute = {
+type SkeletonRoute = {
   entry?: StackEntry
   level?: RegionLevel
 }
 
-/**
- * The shape of the view a route opens, so it loads under the outline of what arrives. A calendar
- * entry's view names the body it draws, so nothing converts it on the way.
- */
-export function skeletonShape({ entry, level }: SkeletonRoute): SkeletonShape {
+/** The view a route opens, so it loads under the outline of what arrives. */
+export function skeletonView({ entry, level }: SkeletonRoute): SkeletonView {
   switch (entry?.kind) {
     case undefined:
-      return { header: 'home', body: 'places' }
+      return 'home'
     case 'search':
-      return { header: 'search', body: 'classes' }
+      return 'search'
     case 'region':
-      return {
-        header: 'titled-field',
-        body: guessListsPlaces(entry.path, level) ? 'places' : 'classes',
-      }
+      return guessListsPlaces(entry.path, level) ? 'places' : 'classes'
     case 'online':
-      return { header: 'titled', body: 'classes' }
+      return 'online'
     case 'event':
-      return { header: 'class', body: 'class' }
-    // The add-a-class flow's panel: its title with the X, over a form (#147).
+      return 'class'
     case 'add':
     case 'correct':
-      return { header: 'closable', body: 'form' }
+      return 'form'
     case 'register':
-      return { header: 'titled-subtitle', body: 'form' }
+      return 'register'
     case 'filters':
-      return { header: 'closable', body: 'filters' }
+      return 'filters'
     case 'calendar':
-      return { header: 'calendar', body: entry.view }
+      return entry.view
   }
 }

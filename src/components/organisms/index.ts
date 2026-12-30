@@ -3,14 +3,20 @@
 // `import { DynamicEventsList } from '@/components/organisms'`. See
 // DESIGN_SYSTEM.md. This uses explicit named exports only. The Mapbox
 // sub-module is reached by folder path, this barrel carrying only the place
-// search (see docs/rules/mapbox.md).
-export { MapSearch } from './Mapbox'
+// search and the offer that sits in its empty list (see docs/rules/mapbox.md).
+export { MapSearch, NearMeOption } from './Mapbox'
 
 // Only the data-connected container is public: the presentational `EventsList`
 // is consumed solely by `DynamicEventsList` and its own story, so per
 // DESIGN_SYSTEM.md's single-use rule it stays module-private.
 export { DynamicEventsList } from './EventsList'
-export { FilterNotice } from './FilterNotice'
+
+// Fallbacks — every state that leaves a viewer with no content, from one policy table
+// (issue #89): a dead link, a broken query and an empty list are one `FallbackAlert` reading one
+// table, not three that agree by hand. The table and its narrowing function stay module-private,
+// and the eager shell takes `ErrorFallback` by file path, so it is not here.
+export { FallbackAlert, ResetErrorBoundary } from './Fallbacks'
+export type { FallbackKind } from './Fallbacks'
 
 // SearchFilters — the controlled filter form in the phone's filter drawer: Where, Online or in person,
 // Day, Time of day, Language, then Frequency and Dates under More filters.
@@ -24,6 +30,8 @@ export { SearchFilters } from './SearchFilters'
 export { FilterMenus } from './FilterMenus'
 /** @chunkAnchor */
 export { ReportIssueModal } from './ReportIssueForm'
+
+export { EventMetadata } from './EventMetadata'
 
 // NOTE: EventDetails and RegistrationForm are deliberately NOT re-exported. EventView lazy-loads
 // EventDetails (`src/views/EventView/EventView.tsx`) to keep it out of the main chunk, and that

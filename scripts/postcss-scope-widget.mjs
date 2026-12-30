@@ -8,7 +8,7 @@ import selectorParser from 'postcss-selector-parser'
  * `postcss.config.js` and refuses to emit an unscoped selector.
  *
  * The scope class sits on the widget's theme-root wrapper (`src/Widget.tsx`), on `<html>` for the
- * standalone build and from the Ladle decorator. Keep it in sync with `WIDGET_SCOPE_CLASS` in
+ * standalone build and from the Storybook decorator. Keep it in sync with `WIDGET_SCOPE_CLASS` in
  * `src/lib/scope.ts`.
  */
 export const WIDGET_SCOPE = 'sy-atlas'

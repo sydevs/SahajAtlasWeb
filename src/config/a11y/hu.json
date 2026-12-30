@@ -1,31 +1,25 @@
 {
   "calendar": {
-    "previous": "Előző",
-    "next": "Következő",
     "pick_date": "Dátum kiválasztása"
   },
   "common": {
     "loading": "Betöltés…",
     "finding_classes": "Foglalkozások keresése…",
-    "expanded_map": "Térkép",
-    "display_language": "Megjelenítési nyelv"
+    "expanded_map": "Térkép"
   },
   "event": {
     "view_photo": "Fotó megtekintése",
     "photo_position": "%{current}. fotó / %{total}",
     "previous_photo": "Előző fotó",
     "next_photo": "Következő fotó",
-    "close_photo": "Fotó bezárása",
     "copy_address": "Cím másolása"
   },
   "filters": {
-    "remove": "Eltávolítás: %{label}",
     "search_languages": "Nyelvek keresése"
   },
   "search": {
     "results_showing": "Megjelenítve: %{shown} / %{total} foglalkozás",
-    "outside_place": "Néhány találat %{place} területén kívül esik.",
-    "dismiss_nearby_prompt": "Elvetés"
+    "outside_place": "Néhány találat %{place} területén kívül esik."
   },
   "share": {
     "share_on": "Megosztás: %{platform}",

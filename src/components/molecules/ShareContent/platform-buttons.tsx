@@ -40,11 +40,11 @@ type IconComponent = (props: typeof ICON_PROPS & { className?: string }) => Reac
 
 /** What every network's button takes alike, built once by `PlatformButton`. */
 type ButtonProps = {
-  'aria-label': string
-  className: string
   resetButtonStyle: false
   beforeOnClick?: () => void
   children: ReactNode
+  'aria-label': string
+  className: string
 }
 
 type RenderArgs = { url: string; title: string; button: ButtonProps }
@@ -132,10 +132,10 @@ export type PlatformButtonProps = {
   url: string
   /** The event title. This is the composer's prefilled text, and the mail subject for Email. */
   title: string
-  /** Called as the network's page or the mail app takes over. */
-  onPick?: () => void
   /** The share row's larger look (`ShareRow`), rather than a menu's. */
   row?: boolean
+  /** Called as the network's page or the mail app takes over. */
+  onPick?: () => void
 }
 
 /**
@@ -171,10 +171,10 @@ export type ShareTargetsProps = {
   title: string
   /** The viewer's country (ISO alpha-2), which picks and orders the targets. */
   country?: string
-  /** Called as a network's page or the mail app takes over. */
-  onPick?: () => void
   /** The grid's last target: Copy link. */
   children?: ReactNode
+  /** Called as a network's page or the mail app takes over. */
+  onPick?: () => void
 }
 
 /**

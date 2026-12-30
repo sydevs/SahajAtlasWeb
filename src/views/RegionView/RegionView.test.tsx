@@ -56,11 +56,12 @@ vi.mock('@/components/molecules', () => ({
       {description && <small>{description}</small>}
     </li>
   ),
-  FallbackPanel: ({ hasSearchChrome }: { hasSearchChrome?: boolean }) => (
-    <i>{hasSearchChrome ? 'panel' : 'panel-with-search-field'}</i>
+}))
+vi.mock('@/components/organisms', () => ({
+  FallbackAlert: ({ children }: { children?: ReactNode }) => (
+    <i>{children ? 'panel-with-search-field' : 'panel'}</i>
   ),
 }))
-vi.mock('@/components/organisms', () => ({ FilterNotice: () => <i>filter-notice</i> }))
 vi.mock('@/views/MatchingClasses', () => ({ MatchingClasses: () => <i>matching-classes</i> }))
 vi.mock('@/views/nav', () => ({
   NavHeader: ({ title, actions }: { title: ReactNode; actions: ReactNode }) => (

@@ -16,6 +16,7 @@ import { Expand } from 'lucide-react'
 import clsx from 'clsx'
 
 import { Button } from '@/components/atoms/Button'
+import { Link } from '@/components/atoms/Link'
 import { eventQuery } from '@/config/api'
 import { useRegions } from '@/hooks/use-regions'
 import embed from '@/config/embed'
@@ -283,22 +284,21 @@ function useExpandMap(): { href: string } | { expand: () => void } {
 export function ExpandButton({ className }: { className?: string }) {
   const { t } = useLocale()
   const action = useExpandMap()
-  const props = { className, radius: 'full', size: 'sm', variant: 'floating' } as const
-  const label = (
-    <>
-      <Expand size={16} />
-      {t('countries.expand_map')}
-    </>
-  )
+  const props = {
+    className: clsx(className, 'icon:text-[16px]'),
+    radius: 'full',
+    size: 'sm',
+    variant: 'floating',
+  } as const
+  const label = t('countries.expand_map')
 
-  // Two JSX branches, not a conditional `href`: `ButtonProps` is a discriminated union, so a
-  // maybe-undefined href does not narrow into the anchor arm.
+  // Where the map cannot expand in place, the same control opens the standalone page in a tab.
   return 'href' in action ? (
-    <Button {...props} href={action.href} target="_blank">
+    <Link external {...props} href={action.href} icon={Expand}>
       {label}
-    </Button>
+    </Link>
   ) : (
-    <Button {...props} onClick={action.expand}>
+    <Button {...props} icon={Expand} onClick={action.expand}>
       {label}
     </Button>
   )
@@ -319,7 +319,6 @@ function InlineMap() {
     <MapLayer
       inBox
       action={<ExpandButton />}
-      addClass={false}
       cooperative={pointer}
       onTap={pointer ? undefined : onTap}
     />
@@ -335,8 +334,8 @@ const CLASS_VIEWS = new Set<string>(['event', 'register', 'correct'] satisfies S
  * view with a place search, the search leads instead, and the map follows it (`searchFirst`).
  *
  * Side by side the map gets up to 60% beside a list, 40% beside a class, and one screen at most
- * (`--sy-map-cap`). Its controls sit in a toolbar above it (`FilterMenus fit`, `NO_BUTTONS`).
- * `top` is the header it sticks below; the stories pass one view as children.
+ * (`--sy-map-cap`). Its controls sit in a toolbar above it (`FilterMenus layout="fit"`,
+ * `NO_BUTTONS`). `top` is the header it sticks below; the stories pass one view as children.
  */
 export function InlineColumns({
   heading,
@@ -451,7 +450,7 @@ export function InlineColumns({
                   {/* In one column the toolbar always takes the one Filters button, even where the
                       row would fit: a phone's toolbar stays one tap target, whatever the answers
                       make the row. */}
-                  <FilterMenus fit collapse={!sideBySide} />
+                  <FilterMenus layout={sideBySide ? 'fit' : 'collapse'} />
                   <LanguageMenu />
                 </div>
               </div>

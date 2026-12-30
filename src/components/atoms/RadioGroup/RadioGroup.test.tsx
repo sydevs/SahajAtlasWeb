@@ -1,10 +1,12 @@
+import type { ChoiceOption } from '@/components/atoms/props'
+
 import { MapPin, Monitor } from 'lucide-react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { RadioGroup, type RadioOption } from '@/components/atoms/RadioGroup'
+import { RadioGroup } from '@/components/atoms/RadioGroup'
 
-const options: RadioOption[] = [
+const options: ChoiceOption[] = [
   { value: 'a', label: 'A' },
   { value: 'b', label: 'B' },
   { value: 'c', label: 'C' },
@@ -50,7 +52,7 @@ describe('RadioGroup', () => {
   it('follows the checked card to danger when the group is invalid', () => {
     const { checked } = marks(
       renderToStaticMarkup(
-        <RadioGroup isInvalid name="x" options={options} value="b" onChange={() => {}} />,
+        <RadioGroup invalid name="x" options={options} value="b" onChange={() => {}} />,
       ),
     )
 
@@ -62,7 +64,7 @@ describe('RadioGroup', () => {
 })
 
 describe('RadioGroup choice cards', () => {
-  const cards: RadioOption[] = [
+  const cards: ChoiceOption[] = [
     { value: 'offline', label: 'In person', hint: 'At a venue', icon: MapPin },
     { value: 'online', label: 'Online', hint: 'Zoom or similar', icon: Monitor },
   ]

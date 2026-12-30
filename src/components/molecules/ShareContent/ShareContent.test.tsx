@@ -52,7 +52,7 @@ describe('ShareContent', () => {
   it('offers a named Copy link button, with the raw URL as a caption under it', () => {
     const html = renderToStaticMarkup(<ShareContent label={label} url={url} />)
 
-    expect(html).toMatch(/<button[^>]*>.*share\.copy_link<\/button>/)
+    expect(html).toMatch(/<button[^>]*>.*share\.copy_link<\/span><\/button>/)
     expect(html.indexOf('share.copy_link')).toBeLessThan(html.indexOf(url))
   })
 })

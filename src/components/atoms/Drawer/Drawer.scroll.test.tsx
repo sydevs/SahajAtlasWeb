@@ -21,7 +21,7 @@ let root: Root
 const mount = (props: Partial<DrawerProps> = {}) =>
   act(() =>
     root.render(
-      <Drawer open direction="bottom" {...props}>
+      <Drawer direction="bottom" {...props}>
         <DrawerContent aria-label="Test sheet">
           <DrawerBody>body</DrawerBody>
         </DrawerContent>
@@ -50,12 +50,12 @@ const classesOf = (selector: string) => {
 }
 
 describe('Drawer — the panel cannot scroll', () => {
-  // ⚠ Every variant, not the base slot alone. The wide left panel is nothing but `!important`
+  // ⚠ Every variant, not the base slot alone. The fill left panel is nothing but `!important`
   // overrides of `content`, and tailwind-merge does not strip a base `overflow-clip` across
   // importance — so a compound adding `!overflow-hidden` leaves the panel carrying both, and a
   // base-only assertion stays green. Watched that way.
   const VARIANTS: Partial<DrawerProps>[] = (['bottom', 'top', 'left', 'right'] as const).flatMap(
-    (direction) => [false, true].map((wide) => ({ direction, wide })),
+    (direction) => [false, true].map((fill) => ({ direction, fill })),
   )
 
   // Any importance, any variant prefix, any axis. `overflow-clip` is the one allowed answer.

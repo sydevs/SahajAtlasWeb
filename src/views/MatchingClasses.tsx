@@ -1,15 +1,14 @@
 import { useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { ResetErrorBoundary } from '@/components/molecules'
-import { DynamicEventsList } from '@/components/organisms'
+import { DynamicEventsList, ResetErrorBoundary } from '@/components/organisms'
 import { useViewState } from '@/config/store'
 import { listResetKey } from '@/lib/shape'
 import { ErrorPanel } from '@/views/fallbacks'
 
 type MatchingClassesProps = {
   /** The point to rank from, `[lng, lat]`. Without one, the map's centre as the list opened. */
-  near?: [number, number] | null
+  near?: [number, number]
   /** Whether `near` is a searched place, which divides the list by distance. */
   searched?: boolean
 }
@@ -30,7 +29,7 @@ export function MatchingClasses({ near, searched = false }: MatchingClassesProps
     // A failed list stays local, so the search field above it stays live: the escape from a
     // failed list is to search again. `resetKeys` is load-bearing (`listResetKey`).
     <ResetErrorBoundary FallbackComponent={ErrorPanel} resetKeys={[resetKey]}>
-      <DynamicEventsList hasSearchCenter={searched} latitude={latitude} longitude={longitude} />
+      <DynamicEventsList latitude={latitude} longitude={longitude} searched={searched} />
     </ResetErrorBoundary>
   )
 }

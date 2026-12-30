@@ -15,7 +15,7 @@ import { mockEvent, mockEventSlim, mockEventSlimList } from '@/mocks/events'
 
 // The fetchers parse every response through these schemas (src/config/api/fetch.ts),
 // so a SahajCloud shape change should surface here as a parse error, not a runtime
-// crash deep in the UI. We reuse the Ladle mocks (typed against the same schemas)
+// crash deep in the UI. We reuse the Storybook mocks (typed against the same schemas)
 // as the happy-path fixtures and add a raw-wire payload to prove date coercion.
 
 describe('EventSlimSchema', () => {
@@ -233,9 +233,9 @@ describe('registration question names', () => {
     expect(parsed.experience).toBe(false)
   })
 
-  // The whole chain RegistrationView walks: parse the CMS payload, then hand it to
-  // the SAME `enabledQuestions` the view calls. Re-implementing that filter here
-  // instead would leave the view's own half uncovered — it would stay green with the
+  // The whole chain RegistrationForm walks: parse the CMS payload, then hand it to
+  // the SAME `enabledQuestions` the form calls. Re-implementing that filter here
+  // instead would leave the form's own half uncovered — it would stay green with the
   // real one broken, which is the shape `docs/testing.md` warns about.
   it('resolves the questions a CMS payload enables, in schema order', () => {
     const registrationQuestions = RegistrationQuestionsSchema.parse({

@@ -71,7 +71,7 @@ let root: Root
 const mount = (props: Partial<DrawerProps> = {}) =>
   act(() =>
     root.render(
-      <Drawer open direction="left" {...props}>
+      <Drawer direction="left" {...props}>
         <DrawerContent aria-label="Test panel">content</DrawerContent>
       </Drawer>,
     ),
@@ -137,12 +137,12 @@ describe('DrawerContent — the floating panel’s height ease', () => {
     expect(animate).not.toHaveBeenCalled()
   })
 
-  // The bottom sheet and the wide calendar each own their own height. Only the floating panel
+  // The bottom sheet and the full-frame calendar each own their own height. Only the floating panel
   // takes it from its view.
   const UNEASED: Partial<DrawerProps>[] = [
     { direction: 'bottom' },
     { direction: 'right' },
-    { wide: true },
+    { fill: true },
   ]
 
   it.each(UNEASED)('observes nothing for a panel that is not the floating one — %o', (variant) => {
@@ -159,8 +159,8 @@ describe('DrawerContent — the floating panel’s height ease', () => {
     height = 700
     observed.deliver()
 
-    // The full-width calendar owns its own height, so `wide` turns the ease off.
-    mount({ wide: true })
+    // The full-width calendar owns its own height, so `fill` turns the ease off.
+    mount({ fill: true })
     expect(observed.disconnected).toBe(true)
     expect(cancel).toHaveBeenCalled()
   })

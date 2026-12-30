@@ -295,7 +295,7 @@ describe('announceEmbed', () => {
   })
 
   /**
-   * The standalone dev entry and every Ladle story mount the widget with no loader behind them.
+   * The standalone dev entry and every Storybook story mount the widget with no loader behind them.
    * A marker asserting an embed nobody probed is precisely the theatre it exists to prevent.
    */
   it('publishes nothing and sends nothing when no loader observed the page', async () => {
@@ -340,7 +340,7 @@ describe('announceEmbed', () => {
     expect(sdk.request).toHaveBeenCalledTimes(1)
   })
 
-  // The flag must not be spent by a Ladle story or the dev entry, or the first real mount after
+  // The flag must not be spent by a Storybook story or the dev entry, or the first real mount after
   // one would stay silent.
   it('is not spent by a surface with nothing to report', async () => {
     sdk.request.mockResolvedValue(jsonResponse({ ok: true, mount: 'x', stored: true }))

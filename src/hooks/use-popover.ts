@@ -24,8 +24,6 @@ import { getThemeRoot } from '@/hooks/use-theme'
 export type UsePopoverOptions = {
   /** This is where the panel prefers to open. It still flips or shifts to stay on screen. */
   placement?: Placement
-  /** This is the ARIA role for the panel, wired onto the trigger as `aria-haspopup`. */
-  role?: 'menu' | 'dialog' | 'listbox'
   /** Match the panel's width to the trigger's. */
   matchTriggerWidth?: boolean
   /**
@@ -39,7 +37,6 @@ export type UsePopoverOptions = {
 
 export function usePopover({
   placement = 'bottom-start',
-  role = 'menu',
   matchTriggerWidth = false,
   fitHeight = false,
   toggleOnClick = true,
@@ -105,7 +102,7 @@ export function usePopover({
   const { getReferenceProps, getFloatingProps } = useInteractions([
     useClick(context, { enabled: toggleOnClick }),
     useDismiss(context),
-    useRole(context, { role }),
+    useRole(context),
   ])
 
   return {

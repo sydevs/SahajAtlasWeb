@@ -10,12 +10,10 @@ import { useSaveFile } from '@/hooks/use-save-file'
 import { type QrMatrix, encodeQr, qrFileName, qrPngBlob, qrSvgPath } from '@/lib/share/qr'
 
 export type QrPosterProps = {
-  /** The class title, for the code's spoken name and the file name. */
+  /** The class title, which names the code and its file. */
   label: string
   /** What the code opens. */
   url: string
-  /** Stories and specs only: the row starts open, showing this state. */
-  initial?: QrState
 }
 
 /**
@@ -23,13 +21,13 @@ export type QrPosterProps = {
  * visitors never need it, so it stays closed behind one row, and the encoder only downloads once the
  * row opens (`encodeQr`).
  */
-export function QrPoster({ label, url, initial }: QrPosterProps) {
+export function QrPoster({ label, url }: QrPosterProps) {
   const { t } = useTranslation()
 
   return (
-    <Disclosure defaultOpen={initial !== undefined} title={t('share.qr_title')}>
+    <Disclosure title={t('share.qr_title')}>
       {/* Keyed so a changed link never shows, or downloads, the old code. */}
-      <QrCode key={url} initial={initial} label={label} url={url} />
+      <QrCode key={url} label={label} url={url} />
     </Disclosure>
   )
 }
@@ -37,14 +35,12 @@ export function QrPoster({ label, url, initial }: QrPosterProps) {
 type QrState = { status: 'loading' } | { status: 'failed' } | { status: 'ready'; matrix: QrMatrix }
 
 /** Mounted by the open row, so each reopen after a failure tries the encoder again. */
-function QrCode({ label, url, initial }: QrPosterProps) {
+function QrCode({ label, url }: QrPosterProps) {
   const { t } = useTranslation()
   const saveFile = useSaveFile()
-  const [state, setState] = useState<QrState>(initial ?? { status: 'loading' })
+  const [state, setState] = useState<QrState>({ status: 'loading' })
 
   useEffect(() => {
-    if (initial) return
-
     let current = true
 
     encodeQr(url)
@@ -54,7 +50,7 @@ function QrCode({ label, url, initial }: QrPosterProps) {
     return () => {
       current = false
     }
-  }, [url, initial])
+  }, [url])
 
   const matrix = state.status === 'ready' ? state.matrix : null
   const path = useMemo(() => (matrix ? qrSvgPath(matrix) : ''), [matrix])
@@ -91,13 +87,13 @@ function QrCode({ label, url, initial }: QrPosterProps) {
       </svg>
       <p className="w-full text-sm text-gray-11">{t('share.qr_hint')}</p>
       <Button
-        className="w-full text-primary-12"
+        className="w-full text-primary-12 icon:text-[18px]"
         color="primary"
+        icon={Download}
         size="lg"
         variant="bordered"
         onClick={download}
       >
-        <Download aria-hidden size={18} />
         {t('share.qr_download')}
       </Button>
     </div>

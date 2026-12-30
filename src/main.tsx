@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom/client'
 import { ready } from '@payloadcms/live-preview'
 
 import { RoutingContext } from './config/routing'
+import { surfaceOf } from './config/mode'
 import App from './App.tsx'
 import AtlasRouter from './router'
 import atlasAuth from './config/api/auth'
@@ -107,12 +108,11 @@ function mount() {
     const app = (
       <App
         standalone
-        apiKey={atlasAuth.apiKey}
+        apiKey={atlasAuth.apiKey ?? undefined}
         brand={brand}
-        hasMap={hasMap}
-        inline={inline}
         prefix=""
         routing="path"
+        surface={surfaceOf(inline, hasMap)}
       />
     )
 

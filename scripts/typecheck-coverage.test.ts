@@ -8,9 +8,9 @@ import { describe, expect, it } from 'vitest'
 import { REPO_ROOT } from '../src/test-support/repo-source'
 
 // `pnpm typecheck` runs `tsc` over two configs, and a file neither one includes is never checked:
-// nothing fails, nothing warns. `.ladle/` sat outside both for months, because TypeScript expands a
+// nothing fails, nothing warns. `.storybook/` could sit outside both, because TypeScript expands a
 // bare directory in `include` with a wildcard that skips a dot-prefixed name — `"include":
-// [".ladle"]` matched nothing, and four type errors hid there. So this asks the compiler itself.
+// [".storybook"]` matches nothing. So this asks the compiler itself.
 
 const CONFIGS = ['tsconfig.json', 'tsconfig.test.json']
 

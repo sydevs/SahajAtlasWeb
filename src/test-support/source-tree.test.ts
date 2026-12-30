@@ -62,7 +62,7 @@ describe('the comment strip two closed-list specs read through', () => {
 /**
  * ⚠ The gate is the `node:fs` import, not "test-only code under `src/`": `src/mocks/` is
  * browser-safe data that `src/views/story-harness.tsx` imports on purpose. An app module — or a
- * story, which ships to the Ladle build — pulling the walk in would ship a directory walk to every
+ * story, which ships to the Storybook build — pulling the walk in would ship a directory walk to every
  * host page, and nothing else would say so; `eslint.config.js` bans a second walk, never an import.
  */
 describe('nothing outside `test-support/` imports the test support', () => {

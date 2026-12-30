@@ -1,14 +1,29 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { QueryClient } from '@tanstack/react-query'
-import type { StoryFallbackArg } from '@/views/story-harness'
+import type { StoryFallbackArg, ViewArgs } from '@/views/story-harness'
 import type { Region } from '@/types'
 
-import { EMPTY, NO_ERROR, ViewStory, stateControl, mockEventVariants } from '@/views/story-harness'
+import { useMemo } from 'react'
+
+import { SeedSearchParams } from '@/storybook'
+import {
+  EMPTY,
+  LOADING,
+  NO_ERROR,
+  VIEW_META,
+  ViewStory,
+  mockEventVariants,
+} from '@/views/story-harness'
 import { OnlineView } from '@/views/OnlineView/OnlineView'
+import { regionQuery } from '@/config/api'
 import { useLocale } from '@/hooks/use-locale'
 import { mockParentRegion } from '@/mocks/regions'
 
-export default { title: 'Views' } satisfies StoryDefault
+const meta = { component: OnlineView, ...VIEW_META, tags: ['!manifest'] } satisfies Meta
+
+export default meta
+
+type Story = StoryObj<ViewArgs>
 
 // Every event in this view is online. So present the shared variant gallery as online
 // classes — their location details give way to the hosted-from line.
@@ -17,58 +32,64 @@ const onlineVariants = mockEventVariants.map((event) => ({
   eventType: 'online' as const,
 }))
 
-// OnlineView lists a region's placeless online events (the `<region>/online`
-// roll-up), keyed on `['region', regionSlug, locale]`.
-const EXAMPLES: Record<string, Region> = {
-  'Region roll-up': { ...mockParentRegion, onlineEvents: onlineVariants },
-  'One class': { ...mockParentRegion, onlineEvents: onlineVariants.slice(0, 1) },
-}
+// OnlineView lists a region's placeless online events (the `<region>/online` roll-up), keyed on
+// `['region', regionSlug, locale]`.
+const rollUp: Region = { ...mockParentRegion, onlineEvents: onlineVariants }
 
-type ExampleKey = keyof typeof EXAMPLES
-
-/**
- * OnlineView — a region's online classes as a flat list, with no places. Reached from the
- * "Online classes" card. Every event is online, so cards show the screen icon.
- *
- * `Empty` sits on the State control, rather than existing as an example of its own: it is the
- * roll-up with nothing in it, a state any of these examples can be in, and it renders the same
- * `FallbackPanel` the not-found case does, one policy row apart (issue #89).
- *
- * The roll-up resolves its PARENT region, so a bad parent slug fails here exactly as RegionView
- * does, and inherits its wording, "that place". This view renders at `<region>/online`, so the
- * ladder drops the failing `online` segment and offers the parent region by name.
- */
-export const Default: Story<{ example: ExampleKey; state: StoryFallbackArg }> = ({
-  example,
+function OnlineCase({
   state,
-}) => {
+  search,
+  surface,
+}: ViewArgs & { state: StoryFallbackArg; search: string }) {
   const { locale } = useLocale()
-  const base = EXAMPLES[example] ?? EXAMPLES['Region roll-up']
-  const region = state === EMPTY ? { ...base, onlineEvents: [] } : base
+  const region = state === EMPTY ? { ...rollUp, onlineEvents: [] } : rollUp
   const path = `${region.path}/online`
+  // Every case seeds the URL, most with nothing: the decorator's router outlives the story, so a
+  // filter left behind would cut a list that names none.
+  const params = useMemo(() => new URLSearchParams(search), [search])
 
   return (
     <ViewStory
-      example={example}
+      example={search}
       path={path}
       seed={(client: QueryClient) =>
-        client.setQueryData<Region>(['region', region.slug, locale], region)
+        client.setQueryData<Region>(regionQuery(region.slug, locale).queryKey, region)
       }
       state={state}
+      surface={surface}
     >
-      <OnlineView path={path} regionSlug={region.slug} />
+      <SeedSearchParams params={params}>
+        <OnlineView path={path} regionSlug={region.slug} />
+      </SeedSearchParams>
     </ViewStory>
   )
 }
 
-Default.storyName = 'Online'
-Default.args = { example: 'Region roll-up', state: NO_ERROR }
-Default.argTypes = {
-  example: {
-    name: 'Example',
-    options: Object.keys(EXAMPLES),
-    control: { type: 'radio' },
-    defaultValue: 'Region roll-up',
-  },
-  state: stateControl(EMPTY, 'Not found · place'),
-}
+const onlineCase = (state: StoryFallbackArg = NO_ERROR, search = ''): Story => ({
+  render: ({ surface }) => <OnlineCase search={search} state={state} surface={surface} />,
+})
+
+/**
+ * A place's online classes as one flat list, each with its hosted-from line in place of an
+ * address, under a heading that names the place.
+ */
+export const RegionRollUp = onlineCase()
+
+/**
+ * Two languages chosen (`?langs=fr,de`): the list is cut to the classes held in them, and the
+ * Class language button names the answer.
+ */
+export const Filtered = onlineCase(NO_ERROR, 'langs=fr,de')
+
+/** The roll-up with nothing in it, on the same `FallbackAlert` as not-found, a policy row apart (#89). */
+export const Empty = onlineCase(EMPTY)
+
+/**
+ * The roll-up resolves its PARENT region, so a bad parent slug fails here as RegionView does, with
+ * its wording, "that place". The view renders at `<region>/online`, so the ladder drops the failing
+ * `online` segment and offers the parent region by name.
+ */
+export const NotFoundPlace = onlineCase('Not found · place')
+
+/** The drawer's own chrome while the place's online classes are still being read. */
+export const Loading = onlineCase(LOADING)

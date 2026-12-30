@@ -4,6 +4,7 @@ import { useLocation } from 'react-router'
 // the eager graph, and a barrel here would carry the whole interface into it.
 import { drawer, inPlaceTransform } from '@/components/atoms/Drawer/drawer-style'
 import { Skeleton } from '@/components/organisms/Skeleton/Skeleton'
+import { skeletonView } from '@/components/organisms/Skeleton/shape'
 import {
   SHEET_OPEN_PX,
   WIDE_SNAP,
@@ -21,8 +22,8 @@ import { baseStackEntry, isCalendarFullWidth, resolveStack } from '@/lib/shape/p
  * draws, so the hand-over changes nothing. The real map replaces the surface, and the real drawer
  * — which opens in place (`enterInPlace`) — replaces the panel, without a slide.
  *
- * Only for the form that fills the window. A form with a box of its own keeps `LoadingFallback`,
- * since taking the viewport there would paint over the host's page.
+ * Only for the form that fills the window. A form with a box of its own keeps a centred spinner
+ * (`App`'s `StandIn`), since taking the viewport there would paint over the host's page.
  */
 export function BootFallback() {
   const isWide = useIsWide(null)
@@ -35,9 +36,9 @@ export function BootFallback() {
   const calendar = entry?.kind === 'calendar'
   // The calendar's Month opens full width on a computer; its Week is one column and keeps the
   // 384px panel, as `DrawerStack` gives it. The entry carries the view, because the panel this
-  // stands in for is already decided by the route — drawing the wide one for a Week deep link
+  // stands in for is already decided by the route — drawing the full-frame one for a Week deep link
   // loaded a 1248px panel and handed over to a 352px one.
-  const slots = drawer({ direction, mode: 'anchored', wide: isCalendarFullWidth(entry, isWide) })
+  const slots = drawer({ direction, mode: 'anchored', fill: isCalendarFullWidth(entry, isWide) })
   const stop = calendar
     ? WIDE_SNAP
     : capStop(`${SHEET_OPEN_PX}px`, boxHeight === null ? null : sheetCap(boxHeight))
@@ -51,8 +52,7 @@ export function BootFallback() {
       >
         {/* vaul's own handle styling (`styles/vaul.css`), on the element it would draw. */}
         {!isWide && <div aria-hidden className={slots.handle()} data-vaul-handle="" />}
-        {/* The phone sheet pins Register to its foot once the class arrives. */}
-        <Skeleton cta={isWide} direction={direction} entry={entry} />
+        <Skeleton direction={direction} view={skeletonView({ entry })} />
       </div>
     </div>
   )

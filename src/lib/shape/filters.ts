@@ -484,6 +484,9 @@ export const filtersToParams = (filters: EventFilters, base?: URLSearchParams): 
   return params
 }
 
+/** The world list narrowed to online classes: where "Online classes" leads from any screen. */
+export const ONLINE_CLASSES_PATH = `/?${filtersToParams({ ...DEFAULT_FILTERS, format: 'online' })}`
+
 /** The searched-place params (`?center`/`?q`): the place a results page is scoped to, if any. */
 export const hasActivePlaceSearch = (params: URLSearchParams): boolean =>
   params.has('center') || params.has('q')

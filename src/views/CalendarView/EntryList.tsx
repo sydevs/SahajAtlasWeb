@@ -5,7 +5,6 @@ import { DateTime } from 'luxon'
 import { dayHeadingParts } from './day-heading'
 
 import { type CalendarEntry, entryTime } from '@/lib/shape'
-import { Chip } from '@/components/atoms/Chip'
 import { useDrawerMode } from '@/components/atoms/Drawer'
 import { List, ListItem } from '@/components/molecules'
 import { formatTimeRange } from '@/lib/time'
@@ -72,7 +71,7 @@ export function DayClasses({
                 .join(' · ')}
               href={entry.path}
               label={entry.name}
-              tag={entry.online ? <Chip>{t('common.format.online')}</Chip> : undefined}
+              tag={entry.online ? t('common.format.online') : undefined}
             />
           ))}
         </List>

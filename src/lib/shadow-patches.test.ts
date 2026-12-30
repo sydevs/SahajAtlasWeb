@@ -75,7 +75,7 @@ const PATCHES: Record<string, Patch> = {
     ],
   },
   // ⚠ `modal` is forwarded in the ESM build alone: the one every consumer loads, measured — the
-  // bundle, the dev server's pre-bundle, Ladle, and this lane in node and jsdom alike.
+  // bundle, the dev server's pre-bundle, Storybook, and this lane in node and jsdom alike.
   // shortcut: the `require` build never forwards it; patch it too once anything `require`s vaul.
   [VAUL]: {
     patch: 'patches/vaul@1.1.2.patch',
@@ -85,7 +85,7 @@ const PATCHES: Record<string, Patch> = {
     onlyIn: { 'dist/index.mjs': [['Dialog.Root is handed `modal`', 'modal: modal,']] },
   },
   // ⚠ `dist/index-esm.js` alone, the build every consumer loads: the bundle, the dev pre-bundle,
-  // Ladle and the browser lane all resolve `module`.
+  // Storybook and the browser lane all resolve `module`.
   // shortcut: this lane resolves the minified `dist/index.js`, which nothing ships, so the spec
   // below drives the ESM build by path; patch the CJS build too once anything ships it (~83kB).
   [SEARCH_JS_WEB]: {
@@ -332,7 +332,6 @@ async function mountDrawer(modal: boolean) {
     /* eslint-disable react/no-children-prop */
     reactRoot.render(
       createElement(Drawer, {
-        open: true,
         modal,
         children: createElement(DrawerContent, {
           'aria-label': 'drawer',

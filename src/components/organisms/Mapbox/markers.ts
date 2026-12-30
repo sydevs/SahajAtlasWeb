@@ -65,10 +65,16 @@ type MarkerImage = {
 }
 
 // `width` and `height` are the art's logical size, which its viewBox keeps;
-// `size` is how large it shows, relative to that.
-const svg = (width: number, height: number, body: string, ratio: number, size = 1): MarkerImage => {
-  const pixelWidth = Math.round(width * size * ratio)
-  const pixelHeight = Math.round(height * size * ratio)
+// `scale` is how large it shows, relative to that.
+const svg = (
+  width: number,
+  height: number,
+  body: string,
+  ratio: number,
+  scale = 1,
+): MarkerImage => {
+  const pixelWidth = Math.round(width * scale * ratio)
+  const pixelHeight = Math.round(height * scale * ratio)
 
   return {
     width: pixelWidth,
@@ -116,23 +122,28 @@ type MarkerIcon = keyof typeof MARKER_ICONS
 type MarkerColor = 'primary' | 'contrast'
 
 export type MarkerSpec = {
-  /** `pin` has its tip on the point; `bubble` is centred on it. */
+  /** The marker's form. */
   shape: 'pin' | 'bubble'
-  /** Absent, a pin carries its dot, and a bubble nothing: its count is text, not art. */
+  /** The glyph drawn on it. Absent, a pin carries its dot and a bubble nothing (a count is text). */
   icon?: MarkerIcon
+  /** The brand colour it takes. */
   color?: MarkerColor
-  /** How large it shows relative to its art. Each shape has its own default. */
-  size?: number
+  /** How large it shows relative to its art; each shape has its own default. */
+  scale?: number
 }
 
 /**
- * How a highlight is drawn over the selected art: `layers.ts` on the map, `MapMarker` off it. The
- * hovered pin takes its art's full width, so it pops above the others.
+ * How a highlight is drawn over the selected art, by `layers.ts`. The hovered pin takes its
+ * art's full width, so it pops above the others.
  */
 export const MARKER_HIGHLIGHT = {
   pin: { selected: { scale: 1, opacity: 1 }, hovered: { scale: 1 / PIN_SIZE, opacity: 0.9 } },
   bubble: { selected: { scale: 1.25, opacity: 1 }, hovered: { scale: 1.4, opacity: 0.7 } },
 } as const
+
+/** How large a marker's art shows where its spec does not say. */
+export const markerScale = ({ shape, icon, scale }: MarkerSpec): number =>
+  scale ?? (shape === 'pin' ? PIN_SIZE : icon ? ICON_BUBBLE_SIZE : 1)
 
 const glyph = (icon: MarkerIcon, place: string) =>
   `<g transform="${place}" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${MARKER_ICONS[icon]}</g>`
@@ -142,11 +153,12 @@ const glyph = (icon: MarkerIcon, place: string) =>
  * which can draw nothing but an image, and `MapMarker` shows the same ones in an `<img>`.
  */
 export function markerImage(
-  { shape, icon, color = 'primary', size }: MarkerSpec,
+  spec: MarkerSpec,
   colors: MarkerColors,
   mode: ThemeMode,
   ratio: number,
 ): MarkerImage {
+  const { shape, icon, color = 'primary' } = spec
   const legible = (fill: string) => (icon ? darkenForWhite(fill, GLYPH_CONTRAST) : fill)
 
   if (shape === 'pin') {
@@ -163,7 +175,7 @@ export function markerImage(
   <path d="M4.71 26.42a15 15 0 1 1 21.58 0L15.5 37.6Z" fill="${legible(fill)}" filter="url(#shadow)" stroke="${MARKER_OUTLINE[mode]}" stroke-width="${OUTLINE_WIDTH}" stroke-linejoin="round"/>
   ${icon ? glyph(icon, 'translate(5.9 6.4) scale(0.8)') : '<circle cx="15.5" cy="16" r="4.5" fill="#FFFFFF"/>'}`,
       ratio,
-      size ?? PIN_SIZE,
+      markerScale(spec),
     )
   }
 
@@ -175,7 +187,7 @@ export function markerImage(
     `<circle cx="19" cy="19" r="19" fill="${ring}" fill-opacity="${RING_OPACITY}"/>
   <circle cx="19" cy="19" r="13.8" fill="${legible(fill)}"/>${icon ? `\n  ${glyph(icon, 'translate(10 10) scale(0.75)')}` : ''}`,
     ratio,
-    size ?? (icon ? ICON_BUBBLE_SIZE : 1),
+    markerScale(spec),
   )
 }
 
@@ -203,7 +215,12 @@ const MARKER_SPECS: Record<(typeof MARKER_IDS)[keyof typeof MARKER_IDS], MarkerS
   [MARKER_IDS.selectedCluster]: { shape: 'bubble', color: 'contrast' },
   // A class you join from a screen.
   [MARKER_IDS.onlineArea]: { shape: 'bubble', icon: 'monitor' },
-  [MARKER_IDS.selectedOnlineArea]: { shape: 'bubble', icon: 'monitor', color: 'contrast', size: 1 },
+  [MARKER_IDS.selectedOnlineArea]: {
+    shape: 'bubble',
+    icon: 'monitor',
+    color: 'contrast',
+    scale: 1,
+  },
   // A class with no real place — resting, meeting only on request, or at a street that names no
   // place, which the map treats alike.
   [MARKER_IDS.approximateArea]: { shape: 'bubble', icon: 'moon' },
@@ -211,7 +228,7 @@ const MARKER_SPECS: Record<(typeof MARKER_IDS)[keyof typeof MARKER_IDS], MarkerS
     shape: 'bubble',
     icon: 'moon',
     color: 'contrast',
-    size: 1,
+    scale: 1,
   },
 }
 
@@ -262,7 +279,7 @@ export function markerColors(palette: PaletteRoles): MarkerColors {
   const primary = seedOrDefault('primary', palette.primary)
   const contrast = seedOrDefault('contrast', palette.contrast)
 
-  // ⚠ The same object, not an equal one. `Map.tsx` memoises this and the
+  // ⚠ The same object, not an equal one. `Mapbox.tsx` memoises this and the
   // registration effect depends on it, so a new identity costs an unbranded
   // embed a re-subscription and four rebuilt SVGs.
   if (primary === DEFAULT_SEEDS.primary && contrast === DEFAULT_SEEDS.contrast) {
@@ -358,9 +375,9 @@ function decodeMarker(key: string, marker: MarkerImage) {
  *
  * `styleimagemissing` is Mapbox's own hook for supplying an icon a style lacks. It re-fires after
  * every style load, the initial one and the style a light/dark switch swaps in included. The pins'
- * edge follows `mode`, so `Map.tsx` re-subscribes on a switch as it does on a palette change.
+ * edge follows `mode`, so `Mapbox.tsx` re-subscribes on a switch as it does on a palette change.
  *
- * `colors` repaints a live map in place: call this again with a new set, as the effect in `Map.tsx`
+ * `colors` repaints a live map in place: call this again with a new set, as the effect in `Mapbox.tsx`
  * does, and each image whose colors changed is removed and added again.
  */
 export function registerMarkerImages(
@@ -381,7 +398,7 @@ export function registerMarkerImages(
   // The unsubscribe sets this: a decode resolving after the map is gone must not touch it.
   // `hasImage` short-circuits on a removed map's missing style, so the `addImage` behind it would
   // have Mapbox lazily build a fresh Style and worker dispatcher for a dead map. Benign today only
-  // because `Map.tsx` passes `reuseMaps`, and this module should not depend on that guarantee.
+  // because `Mapbox.tsx` passes `reuseMaps`, and this module should not depend on that guarantee.
   let cancelled = false
 
   // A missing marker is cosmetic. This must never crash the map's tree, and

@@ -160,8 +160,8 @@ pnpm test:run     # vitest run (pre-PR gate)
 pnpm test:coverage # the same run with coverage (CI gate — measured, no threshold)
 pnpm test:smoke   # smoke specs vs the Cloudflare preview (needs PREVIEW_URL)
 pnpm test:browser # the built widget in Chromium, every request from fixtures (CI gate)
-pnpm ladle        # component previews → http://localhost:61000
-pnpm ladle:build  # static Ladle build (CI gate)
+pnpm storybook        # component library → http://localhost:6006
+pnpm storybook:build  # static Storybook build (CI gate)
 ```
 
 The unit lane is node-only and co-located (`src/**/*.test.ts(x)`). It tests
@@ -178,7 +178,7 @@ components through `renderToStaticMarkup`, not jsdom. See
   workflow (`CLAUDE.md` is a symlink, so every agent reads one file)
 - [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) — component taxonomy, exports,
   styling
-- [`STORYBOOK.md`](STORYBOOK.md) — Ladle story conventions
+- [`STORYBOOK.md`](STORYBOOK.md) — Storybook story conventions
 - nested `AGENTS.md` files (`src/`, `src/components/`, `src/views/`, `scripts/`) —
   directory-scoped guidance. Run `find . -name AGENTS.md -not -path './node_modules/*'` for the inventory
 - [`docs/rules/`](docs/rules/) — guidance scoped to files no single

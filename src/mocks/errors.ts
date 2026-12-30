@@ -53,19 +53,3 @@ export const mockNotFound = {
    *  RegistrationView. */
   event: sdkError(404, 'Not Found'),
 }
-
-/**
- * What each case is meant to PROVE, so a reviewer compares the buttons rather than the
- * sentence. Lives beside the fixtures so the app-level story renders them and the drawer's
- * can point readers here, rather than wording the same rationale twice.
- */
-export const mockErrorNotes: Record<ErrorKind, string> = {
-  offline:
-    'A failed fetch. Try again only — connectivity is not ours to fix, and the report POST needs the very network that just failed.',
-  server: 'A 5xx, or an empty body. Try again, with the report CTA beneath it.',
-  'not-found':
-    "A dead link — the empty state's register, not a malfunction. In the drawer it offers the recovery ladder plus a field; at the app level, where no drawer stack is mounted for either to lead anywhere, `visibleActions` restores the report CTA in their place.",
-  config: 'A rejected API key. Report only; nothing a viewer can press will help.',
-  unknown:
-    "Unrecognized — including a zod parse failure, where SahajCloud's shape drifted from ours. Both a retry and a report: the cause is for the report, not the screen.",
-}

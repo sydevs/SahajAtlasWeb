@@ -11,6 +11,7 @@ import { RegistrationForm } from './RegistrationForm'
 
 import { RegistrationRefusedError } from '@/config/api/mutate'
 import { useRegistrationDraft } from '@/config/store'
+import { mockEvent } from '@/mocks/events'
 
 vi.mock('@payloadcms/sdk', () => ({
   PayloadSDK: class {
@@ -23,12 +24,23 @@ vi.mock('@/config/i18n', () => ({ default: { resolvedLanguage: 'en' } }))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
-    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en' },
+    i18n: { on: () => {}, off: () => {}, resolvedLanguage: 'en', store: { on: () => {} } },
   }),
 }))
 
 const EVENT_ID = 77
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
+// A week and two weeks out, so the first option reads "Next week" on any day.
+const event = {
+  ...mockEvent,
+  id: EVENT_ID,
+  registrationQuestions: null,
+  schedule: {
+    ...mockEvent.schedule!,
+    upcomingDates: [new Date(Date.now() + WEEK_MS), new Date(Date.now() + 2 * WEEK_MS)],
+  },
+}
 
 let container: HTMLDivElement
 let root: Root
@@ -45,19 +57,11 @@ afterEach(async () => {
   container.remove()
 })
 
-async function mount(initialRefusal?: RegistrationRefusedError) {
+async function mount(initialRefusal?: RegistrationRefusedError, classEvent = event) {
   await act(async () => {
     root.render(
       <QueryClientProvider client={new QueryClient()}>
-        <RegistrationForm
-          eventId={EVENT_ID}
-          eventTitle="Evening meditation"
-          initialRefusal={initialRefusal}
-          isOnline={false}
-          questions={[]}
-          recurrenceType="WEEKLY"
-          upcomingDates={[new Date(Date.now() + WEEK_MS), new Date(Date.now() + 2 * WEEK_MS)]}
-        />
+        <RegistrationForm event={classEvent} initialRefusal={initialRefusal} />
       </QueryClientProvider>,
     )
   })
@@ -142,6 +146,15 @@ describe('the first-class date', () => {
     })
 
     await mount()
+
+    expect(container.querySelector('#startingAt')?.textContent).toContain('Next week')
+  })
+
+  // A feed cached before a session still lists it once it has finished.
+  it('offers no session that has already finished', async () => {
+    const dates = [new Date(Date.now() - WEEK_MS), ...event.schedule.upcomingDates]
+
+    await mount(undefined, { ...event, schedule: { ...event.schedule, upcomingDates: dates } })
 
     expect(container.querySelector('#startingAt')?.textContent).toContain('Next week')
   })

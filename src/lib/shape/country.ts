@@ -111,11 +111,11 @@ export type AreaNode = RegionTreeNode & {
 export const searchAreaOf = <T extends AreaNode>(
   node: T,
   index: RegionIndex<T>,
-): SearchArea | null => {
+): SearchArea | undefined => {
   const place = node.level === 'venue' ? index.byId.get(node.parent ?? Number.NaN) : node
 
-  if (!place?.bbox || place.level === 'country' || place.level === 'venue') return null
-  if (place.bbox[0] > place.bbox[2]) return null
+  if (!place?.bbox || place.level === 'country' || place.level === 'venue') return undefined
+  if (place.bbox[0] > place.bbox[2]) return undefined
 
   return { name: place.name ?? place.slug, bounds: place.bbox }
 }
@@ -132,7 +132,7 @@ export type ReleasedScope = { scope: string; query: string }
  */
 export const placeScopeKey = (
   country: string | undefined,
-  area: SearchArea | null | undefined,
+  area: SearchArea | undefined,
 ): string | undefined => (area ? `area:${area.bounds.join(',')}` : country)
 
 /**

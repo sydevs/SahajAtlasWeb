@@ -37,7 +37,7 @@ const start = () =>
 describe('Drawer — enterInPlace', () => {
   it('starts a sheet at its pixel snap point, not off screen', () => {
     mount(
-      <Drawer enterInPlace open activeSnapPoint="380px" snapPoints={['104px', '380px', 0.97]}>
+      <Drawer enterInPlace activeSnapPoint="380px" snapPoints={['104px', '380px', 0.97]}>
         <DrawerContent aria-label="Sheet">content</DrawerContent>
       </Drawer>,
     )
@@ -47,7 +47,7 @@ describe('Drawer — enterInPlace', () => {
 
   it('starts a sheet at a fractional snap point by the share left showing', () => {
     mount(
-      <Drawer enterInPlace open activeSnapPoint={0.97} snapPoints={['104px', '380px', 0.97]}>
+      <Drawer enterInPlace activeSnapPoint={0.97} snapPoints={['104px', '380px', 0.97]}>
         <DrawerContent aria-label="Sheet">content</DrawerContent>
       </Drawer>,
     )
@@ -57,7 +57,7 @@ describe('Drawer — enterInPlace', () => {
 
   it('starts a side panel fully open', () => {
     mount(
-      <Drawer enterInPlace open direction="left">
+      <Drawer enterInPlace direction="left">
         <DrawerContent aria-label="Panel">content</DrawerContent>
       </Drawer>,
     )
@@ -67,7 +67,7 @@ describe('Drawer — enterInPlace', () => {
 
   it('leaves every other drawer to slide in from its edge', () => {
     mount(
-      <Drawer open activeSnapPoint="380px" snapPoints={['104px', '380px', 0.97]}>
+      <Drawer activeSnapPoint="380px" snapPoints={['104px', '380px', 0.97]}>
         <DrawerContent aria-label="Sheet">content</DrawerContent>
       </Drawer>,
     )

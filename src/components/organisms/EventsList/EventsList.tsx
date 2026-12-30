@@ -1,35 +1,31 @@
-import { EventListItem } from '@/components/molecules/EventListItem'
+import { EventCard } from '@/components/molecules/EventCard'
 import { List } from '@/components/molecules/List'
 import { EventSlim } from '@/types'
 
 export interface EventsListProps {
+  /** The classes to list, one card each, in the order given. One carrying a `distance` shows it. */
   events: EventSlim[]
-  /**
-   * The searched place, named in each card's distance line ("3.6 km from Brussels").
-   * Read ONCE by the container and passed down: a card that subscribed to `?q` would
-   * re-render on every URL change, and router context bypasses `memo` entirely.
-   */
+  /** The searched place, named in each card's distance line. Pass it down: a card must not read `?q`. */
   searchedPlace?: string
-  /** False when nothing was searched, so a card's distance would be from nowhere in particular. */
-  showDistance?: boolean
-  /** The region the list is narrowed to: each row's place line leaves out it and those above it. */
+  /** The region the list is narrowed to, which each card's place line leaves out. */
   listedUnder?: number
 }
 
-// This is the presentational list: events pass in via props, one card each.
-// It stays free of the data and i18n graph — its network-bound container is
-// DynamicEventsList — so a story can render it without booting the app's
+// It stays free of the data and i18n graph, so a story can render it without booting the app's
 // query client or i18n backend.
-export function EventsList({ events, listedUnder, searchedPlace, showDistance }: EventsListProps) {
+/**
+ * The class cards of a results list, as presentation only: the classes pass in as props. Use
+ * `DynamicEventsList` for the list that fetches by coordinates and pages itself.
+ */
+export function EventsList({ events, listedUnder, searchedPlace }: EventsListProps) {
   return (
     <List>
       {events.map((event) => (
-        <EventListItem
+        <EventCard
           key={event.id}
           event={event}
           listedUnder={listedUnder}
           searchedPlace={searchedPlace}
-          showDistance={showDistance}
         />
       ))}
     </List>

@@ -2,7 +2,6 @@ import { useMemo, useRef } from 'react'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { Helmet } from 'react-helmet-async'
-import { CircleFlag } from 'react-circle-flags'
 import { useTranslation } from 'react-i18next'
 
 import { DrawerBody, DrawerHeader, DrawerToolbar } from '@/components/atoms/Drawer'
@@ -17,14 +16,7 @@ import { useMapController } from '@/hooks/use-map-controller'
 import { useWidgetMode } from '@/config/mode'
 import { MatchingClasses } from '@/views/MatchingClasses'
 import { useApproxLocation } from '@/config/store'
-import {
-  DEFAULT_FILTERS,
-  filteredCalendarPath,
-  filtersToParams,
-  hasActiveFilters,
-  placeName,
-} from '@/lib/shape'
-import { FLAG_CDN_URL } from '@/lib/flag-cdn'
+import { ONLINE_CLASSES_PATH, filteredCalendarPath, hasActiveFilters, placeName } from '@/lib/shape'
 import { validateWebUrl } from '@/lib/url'
 import {
   CalendarButton,
@@ -39,15 +31,14 @@ import {
 } from '@/views/shared'
 import { ListClamp } from '@/views/ListClamp'
 
-/** The world list narrowed to online classes, which the "Online classes" row opens. */
-const ONLINE_CLASSES = `/?${filtersToParams({ ...DEFAULT_FILTERS, format: 'online' })}`
-
-// The base view, at route `/`: the title, the place search with its location line, a leading
-// "Online classes" entry, then the global country list, the
-// visitor's own country first. It renders as inner content of the persistent drawer — DrawerStack
-// owns the sheet, and opens this view a little taller than the others. This view is handled like
-// every other one. It is simply the one with no parent, so dismissing it collapses the sheet to its
-// peek.
+/**
+ * The root screen, at route `/`: the title, the place search with its location line, a leading
+ * "Online classes" entry, then the global country list, the visitor's own country first.
+ *
+ * It renders as inner content of the persistent drawer: DrawerStack owns the sheet, and opens this
+ * view a little taller than the others. It is the one view with no parent, so dismissing it
+ * collapses the sheet to its peek.
+ */
 export function CountriesView() {
   const { t } = useTranslation()
   const addClass = useAddClassLink()
@@ -110,7 +101,7 @@ export function CountriesView() {
       {rootHeader && (
         <DrawerHeader className="justify-between">
           {/* A place's title, so inline it gives way to the page heading, which reads the same. */}
-          <DrawerTitle isPlace title={t('countries.title')} />
+          <DrawerTitle place title={t('countries.title')} />
           {/* A control's height even where the Filters button steps aside for the filter
               buttons, so the header, and its loading chrome, keep one height. */}
           <div className="flex min-h-8 items-center pointer-coarse:min-h-11">
@@ -136,10 +127,11 @@ export function CountriesView() {
             {onlineCount > 0 && (
               <List>
                 <ListItem
+                  className="icon:text-[24px] icon:text-contrast-10"
                   count={onlineCount}
                   description={t('countries.online_subtitle')}
-                  href={ONLINE_CLASSES}
-                  icon={<MeditateFigure className="text-contrast-10" size={24} />}
+                  href={ONLINE_CLASSES_PATH}
+                  icon={MeditateFigure}
                   label={t('countries.online_title')}
                 />
               </List>
@@ -156,19 +148,8 @@ export function CountriesView() {
                 <ListItem
                   key={country.id}
                   count={country.eventCount}
+                  flag={country.countryCode?.toLocaleLowerCase()}
                   href={country.singleEventPath ?? country.path}
-                  icon={
-                    country.countryCode ? (
-                      <CircleFlag
-                        cdnUrl={FLAG_CDN_URL}
-                        className="h-full w-full rounded-full border border-divider bg-divider"
-                        countryCode={country.countryCode.toLocaleLowerCase()}
-                        // Matches the country-site recovery rung (molecules/Fallbacks): our own
-                        // origin serves the SVG, but it still gets no host-page referrer.
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : undefined
-                  }
                   label={placeName(country, countryName) ?? country.name}
                 />
               ))}
@@ -177,7 +158,7 @@ export function CountriesView() {
                 classes carry their own row. */}
             <div data-sy-add-class>
               <List>
-                <ListItem {...addClass} action icon={<Plus aria-hidden size={18} />} />
+                <ListItem {...addClass} action icon={Plus} />
               </List>
             </div>
           </>

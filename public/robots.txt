@@ -1,9 +1,9 @@
 # Cloudflare serves this from the build output, beside _headers.
-# NOTE it lands in BOTH: `pnpm build` copies public/ into dist/ (the `sahajatlas-web` app) and
-# `pnpm ladle:build` copies it into build/ (the `sahajatlas-design` playground), both on
-# Workers static assets (#279, #283), so this one file is the policy for both sites. That is
-# wanted — a component playground is no more a search surface than the app is — but it
-# means the runbook at the bottom opens the playground too.
+# NOTE `pnpm build` copies public/ into dist/ (the `sahajatlas-web` app). The `sahajatlas-design`
+# component library is a separate Worker whose build does not copy it, so
+# `.storybook/static/robots.txt` carries the `*` group alone — it publishes no share URL, so the
+# scraper group below would buy it nothing. This file stays the one place the policy is written
+# down, so the runbook at the bottom covers the library too.
 #
 # ---------------------------------------------------------------------------------
 # THE POLICY, and the one place it is written down (issue #106).

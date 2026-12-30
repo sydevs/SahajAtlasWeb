@@ -1,31 +1,25 @@
 {
   "calendar": {
-    "previous": "Précédent",
-    "next": "Suivant",
     "pick_date": "Choisir une date"
   },
   "common": {
     "loading": "Chargement…",
     "finding_classes": "Recherche des cours…",
-    "expanded_map": "Carte",
-    "display_language": "Langue d’affichage"
+    "expanded_map": "Carte"
   },
   "event": {
     "view_photo": "Voir la photo",
     "photo_position": "Photo %{current} sur %{total}",
     "previous_photo": "Photo précédente",
     "next_photo": "Photo suivante",
-    "close_photo": "Fermer la photo",
     "copy_address": "Copier l’adresse"
   },
   "filters": {
-    "remove": "Supprimer %{label}",
     "search_languages": "Rechercher une langue"
   },
   "search": {
     "results_showing": "Affichage de %{shown} cours sur %{total}",
-    "outside_place": "Certains résultats se trouvent en dehors de %{place}.",
-    "dismiss_nearby_prompt": "Fermer"
+    "outside_place": "Certains résultats se trouvent en dehors de %{place}."
   },
   "share": {
     "share_on": "Partager sur %{platform}",

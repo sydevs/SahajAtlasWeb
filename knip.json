@@ -30,9 +30,6 @@
     "axe-core",
     // `scripts/circle-flags.mjs` resolves `circle-flags/package.json` by name and emits the
     // package's country SVGs at `/flags/*`.
-    "circle-flags",
-    // Not a package: `ladle:react-map-gl` is the Vite alias `.ladle/vite.config.ts` defines for
-    // react-map-gl's own ESM entry, which `.ladle/react-map-gl.tsx` wraps.
-    "ladle"
+    "circle-flags"
   ]
 }

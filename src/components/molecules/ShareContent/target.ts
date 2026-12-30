@@ -14,4 +14,4 @@ export const ROW_TARGET_CLASS =
 // A row target's disc: the Button's own flat surface, round at 48px, so its colour comes from the
 // Button's colour × variant matrix rather than from classes of its own.
 export const DISC = ({ color }: { color: 'primary' | 'neutral' }) =>
-  controlSurface({ color, variant: 'flat', size: 'lg', radius: 'full', isIconOnly: true })
+  controlSurface({ color, variant: 'flat', size: 'lg', radius: 'full', iconOnly: true })

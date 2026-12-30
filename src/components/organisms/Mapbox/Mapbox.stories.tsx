@@ -1,97 +1,69 @@
-import type { Story, StoryDefault } from '@ladle/react'
-import type { SearchArea } from '@/types'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { ReactNode } from 'react'
 
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { MapProvider } from 'react-map-gl/mapbox'
-
-import { NeedsToken, StorySection, StoryWrapper } from '../../ladle'
-
-import { Mapbox } from './Map'
-import { MapSearch } from './MapSearch'
+import { fn } from 'storybook/test'
 
 import { FilterMenus } from '@/components/organisms/FilterMenus'
-import { Alert } from '@/components/atoms/Alert'
+import { Mapbox } from '@/components/organisms/Mapbox'
+import { useMapController } from '@/hooks/use-map-controller'
+import { MapboxControllerProvider } from '@/hooks/use-map-controller-mapbox'
+import { LocatorProvider } from '@/hooks/use-locator'
+import { NeedsToken } from '@/storybook'
 
-export default { title: 'Organisms' } satisfies StoryDefault
+// A thin skin over Mapbox GL. The classes come from the library's fixtures, as every SahajCloud
+// read does.
 
-// Both surfaces are thin skins over Mapbox services: they need VITE_MAPBOX_ACCESSTOKEN, and the
-// map also needs live GeoJSON. So coverage is intentionally light — the real thing when a token
-// is present, otherwise a "needs token" notice.
-const hasToken = Boolean(import.meta.env.VITE_MAPBOX_ACCESSTOKEN)
+// Eastern England, around the fixture feed's one located class.
+const EAST_ANGLIA: [number, number, number, number] = [-0.6, 51.8, 0.9, 52.6]
 
-// Toscana's stored box, which reaches past the region to villages near Bologna.
-const TOSCANA: SearchArea = { name: 'Toscana', bounds: [9.686, 42.237, 12.372, 44.473] }
+// The map boots on the whole world and a view frames it, so this stands in for the view.
+function Framed({ children }: { children: ReactNode }) {
+  const { frameSearch } = useMapController()
 
-// One mount for both sections: the field is only itself once it can be typed in, and a place is
-// the one thing that differs between them.
-const Search = ({ within }: { within?: SearchArea }) => {
-  const [text, setText] = useState('')
+  useEffect(() => frameSearch({ bbox: EAST_ANGLIA }), [frameSearch])
 
-  return <MapSearch value={text} within={within} onChange={setText} onSelect={() => {}} />
+  return children
+}
+
+const meta = {
+  component: Mapbox,
+  parameters: { layout: 'fullscreen' },
+  render: (args) => (
+    <NeedsToken what="live map">
+      {/* The camera providers the interface mounts the map under, and a box for it to fill. */}
+      <LocatorProvider>
+        <MapProvider>
+          <MapboxControllerProvider inline>
+            <Framed>
+              <div className="relative h-[80vh] w-full">
+                <Mapbox {...args} />
+              </div>
+            </Framed>
+          </MapboxControllerProvider>
+        </MapProvider>
+      </LocatorProvider>
+    </NeedsToken>
+  ),
+} satisfies Meta<typeof Mapbox>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+/**
+ * The full map: drag and zoom it, press a pin to open its class. The filter buttons sit in its
+ * corner above the credits, and Add a class at the bottom.
+ */
+export const Default: Story = {
+  args: { controls: <FilterMenus variant="floating" />, addClass: true },
 }
 
 /**
- * Mapbox is the app's map surfaces: the full interactive map (clustered
- * event points, selection, camera), and the geocoder search box that
- * recenters it. Both are powered by Mapbox GL and `@mapbox/search-js-react`,
- * so they need a token and live data. This story stays light.
+ * The inline embed's map: a still picture with no controls on it, where a tap anywhere opens the
+ * full map and the page keeps the wheel.
  */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <Alert
-      color="secondary"
-      description="These surfaces wrap Mapbox GL and the Mapbox geocoder — the tiles, map styles, and search results all come from Mapbox, not the Atlas design system."
-      title="Sourced from Mapbox"
-      variant="flat"
-    />
-
-    <StorySection
-      description="The Mapbox geocoder search box used to recenter the map."
-      title="Search"
-    >
-      {hasToken ? (
-        <MapProvider>
-          <div className="max-w-md">
-            <Search />
-          </div>
-        </MapProvider>
-      ) : (
-        <NeedsToken what="geocoder" />
-      )}
-    </StorySection>
-
-    <StorySection
-      description="On a place's page: a few rows from the place, then the world's under a band naming it. Try Venezia, Milano and Firenze."
-      title="Search in a place"
-    >
-      {hasToken ? (
-        <MapProvider>
-          <div className="max-w-md pb-[360px]">
-            <Search within={TOSCANA} />
-          </div>
-        </MapProvider>
-      ) : (
-        <NeedsToken what="geocoder" />
-      )}
-    </StorySection>
-
-    <StorySection
-      description="The full interactive map — clustered event points, selection, camera."
-      title="Map"
-    >
-      {hasToken ? (
-        <div className="h-[70vh] w-full">
-          <MapProvider>
-            <Mapbox controls={<FilterMenus variant="floating" />} />
-          </MapProvider>
-        </div>
-      ) : (
-        <NeedsToken what="live map" />
-      )}
-    </StorySection>
-
-    <div />
-  </StoryWrapper>
-)
-
-Default.storyName = 'Mapbox'
+export const StillPicture: Story = {
+  args: { onTap: fn(), cooperative: true },
+}

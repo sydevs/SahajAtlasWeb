@@ -1,20 +1,32 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { Sun } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 
-import { ToggleGroup, ToggleGroupItem } from '@/components/atoms/ToggleGroup'
+import { FieldContext } from '@/components/atoms/field-context'
+import { ToggleGroup, type ToggleGroupProps } from '@/components/atoms/ToggleGroup'
 
-/** The classes of the item labelled `label` (Radix renders no value attribute). */
+/** The classes of the item whose markup holds `label` (Radix renders no value attribute). */
 const classesOf = (html: string, label: string) =>
-  (html.match(new RegExp(`<button[^>]*class="([^"]*)"[^>]*>${label}</button>`))?.[1] ?? '')
+  (
+    html.match(new RegExp(`<button[^>]*class="([^"]*)"[^>]*>(?:(?!</button>).)*${label}`))?.[1] ??
+    ''
+  )
     .split(' ')
     .filter(Boolean)
 
-const days = (props: { size?: 'sm' | 'md'; required?: boolean; 'aria-labelledby'?: string } = {}) =>
+const days = (props: Partial<ToggleGroupProps> = {}) =>
   renderToStaticMarkup(
-    <ToggleGroup type="single" value="tu" {...props}>
-      <ToggleGroupItem value="mo">Mo</ToggleGroupItem>
-      <ToggleGroupItem value="tu">Tu</ToggleGroupItem>
-    </ToggleGroup>,
+    <ToggleGroup
+      {...({
+        type: 'single',
+        value: 'tu',
+        options: [
+          { value: 'mo', label: 'Mo', title: 'Monday', disabled: true },
+          { value: 'tu', label: 'Tu', hint: '9–12', count: 4, icon: Sun },
+        ],
+        ...props,
+      } as ToggleGroupProps)}
+    />,
   )
 
 describe('ToggleGroup', () => {
@@ -22,7 +34,7 @@ describe('ToggleGroup', () => {
     const html = days()
 
     expect(html).toContain('role="radiogroup"')
-    expect(html).toMatch(/<button[^>]*role="radio"[^>]*aria-checked="true"[^>]*>Tu<\/button>/)
+    expect(html).toMatch(/<button[^>]*role="radio"[^>]*aria-checked="true"[^>]*>.*Tu/)
   })
 
   it('keeps the dense 32px items by default and takes the field height on request', () => {
@@ -31,10 +43,58 @@ describe('ToggleGroup', () => {
     expect(classesOf(days({ size: 'md' }), 'Mo')).not.toContain('h-8')
   })
 
-  it('says a required single choice is required, and takes its name from a legend', () => {
-    const html = days({ required: true, 'aria-labelledby': 'day-label' })
+  it('tints its resting items inside a field whose answer is in use', () => {
+    const inField = (highlight: boolean) =>
+      renderToStaticMarkup(
+        <FieldContext value={{ highlight }}>
+          <ToggleGroup
+            options={[
+              { value: 'mo', label: 'Mo' },
+              { value: 'tu', label: 'Tu' },
+            ]}
+            type="single"
+            value="tu"
+          />
+        </FieldContext>,
+      )
+
+    expect(classesOf(inField(true), 'Mo')).toContain('bg-primary-2')
+    expect(classesOf(inField(false), 'Mo')).not.toContain('bg-primary-2')
+  })
+
+  it('fills on hover only where the item can be pressed and is not the chosen one', () => {
+    const inField = renderToStaticMarkup(
+      <FieldContext value={{ labelId: 'when', required: false, highlight: true }}>
+        <ToggleGroup options={[{ value: 'mo', label: 'Mo', disabled: true }]} type="single" />
+      </FieldContext>,
+    )
+
+    for (const html of [days(), inField]) {
+      const hovers = classesOf(html, 'Mo').filter((name) => name.includes('hover:bg-'))
+
+      expect(hovers.length).toBeGreaterThan(0)
+      expect(hovers.every((name) => name.startsWith('data-[state=off]:enabled:'))).toBe(true)
+    }
+  })
+
+  it('says a single choice is required, and takes its name from a legend', () => {
+    const html = days({ 'aria-required': true, 'aria-labelledby': 'day-label' })
 
     expect(html).toContain('aria-required="true"')
     expect(html).toContain('aria-labelledby="day-label"')
+  })
+
+  it('draws each option’s title, disabled state, icon, hint and count', () => {
+    const html = days()
+
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*title="Monday"[^>]*>/)
+    expect(html).toContain('9–12</span>')
+    expect(html).toContain('>4</span>')
+    expect(html).toContain('<svg')
+  })
+
+  it('puts the item class on every item', () => {
+    expect(classesOf(days({ itemClassName: 'px-0' }), 'Mo')).toContain('px-0')
+    expect(classesOf(days({ itemClassName: 'px-0' }), 'Tu')).toContain('px-0')
   })
 })

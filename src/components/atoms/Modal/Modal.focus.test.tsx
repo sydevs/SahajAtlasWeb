@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { I18nextProvider } from 'react-i18next'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Modal, ModalBody, ModalContent } from './Modal'
 
 import { setThemeRoot } from '@/hooks/use-theme'
 import { publishLayer } from '@/lib/overlay'
+import { testI18n } from '@/test-support/render-with-i18n'
 
 /**
  * Closing a dialog must leave focus where it was, and Radix does not do that here (#432);
@@ -46,7 +48,7 @@ function Harness({
         Elsewhere
       </button>
       <Modal open={isOpen} onOpenChange={setOpen}>
-        <ModalContent closeLabel="Close" title="Report" onCloseAutoFocus={onCloseAutoFocus}>
+        <ModalContent title="Report" onCloseAutoFocus={onCloseAutoFocus}>
           <ModalBody>{withField ? <input aria-label="Name" id="field" /> : 'Body'}</ModalBody>
         </ModalContent>
       </Modal>
@@ -71,7 +73,11 @@ async function mount(onCloseAutoFocus?: (event: Event) => void, withField = fals
   const root = createRoot(host)
 
   await act(async () => {
-    root.render(<Harness withField={withField} onCloseAutoFocus={onCloseAutoFocus} />)
+    root.render(
+      <I18nextProvider i18n={testI18n}>
+        <Harness withField={withField} onCloseAutoFocus={onCloseAutoFocus} />
+      </I18nextProvider>,
+    )
   })
 
   cleanup = () => {

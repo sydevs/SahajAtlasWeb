@@ -8,7 +8,7 @@ import { countrySite } from '@/lib/country-sites'
 import { countryHasPrograms, hasActiveFilters } from '@/lib/shape'
 
 /** This is the country whose own website to offer, ready to become a `country-site` recovery
- *  rung on the events list's empty state, `FallbackPanel`. */
+ *  rung on the events list's empty state, `FallbackAlert`. */
 export type CountrySite = { countryCode: string; href: string }
 
 /**

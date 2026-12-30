@@ -26,13 +26,13 @@ function AddClassButton({ href, label, name }: { href: string; label: string; na
     <MapSlot className="mr-3 mb-3" position="bottom-right">
       <Button
         aria-label={name}
-        className="shadow-lg"
+        className="shadow-lg icon:text-[20px]"
         color="primary"
+        icon={Plus}
         radius="full"
         variant="solid"
         onClick={() => navigate(href)}
       >
-        <Plus aria-hidden size={20} />
         {label}
       </Button>
     </MapSlot>

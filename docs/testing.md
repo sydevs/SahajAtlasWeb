@@ -36,7 +36,7 @@ Four lanes, each named by its own config. Two are vitest:
 - the **browser** lane, `pnpm test:browser` (`playwright.config.ts`): this commit's build of the
   widget in Chromium, on the real host pages, every request answered from fixtures.
 - the **accessibility** gate, `pnpm test:a11y` (`scripts/check-a11y.mjs`, #432), over the built
-  component library, in CI's `gate` job after `pnpm ladle:build`.
+  component library, in CI's `gate` job after `pnpm storybook:build`.
 
 The last two drive the same Chromium, keyed on the pinned `playwright` devDependency, and one
 warmed cache serves both — § "The browser lane".
@@ -484,7 +484,7 @@ When the widget starts asking for something new, the lane fails naming the reque
 a SahajCloud read in `sahajcloud.ts` (and `sahajcloud.test.ts`), anything else in `fixtures.ts`. Never widen
 the catch-all to let it through.
 
-Ladle answers every story's SahajCloud reads from the same fixtures (`.ladle/backend.ts`), and
+Storybook answers every story's SahajCloud reads from the same fixtures (`.storybook/backend.ts`), and
 frames the same challenge page, so a fixture added for the lane also reaches the whole widget's
 story. That story reads a bigger atlas on top, which the lane never does.
 
@@ -517,7 +517,7 @@ that defect so the fix would turn it red. react-map-gl 8 starts the download fro
 render instead (`Mapbox/map-lib.ts`), so the scenario is now an ordinary gate: no Mapbox origin
 is contacted, which is `docs/embedding.md`'s promise, **and** no mapbox-gl chunk is fetched.
 
-Nothing but the browser holds the second half. `FullInterface` imports `Map.tsx` whichever way
+Nothing but the browser holds the second half. `FullInterface` imports `Mapbox.tsx` whichever way
 `hasMap` reads, so a `loadMapLib` call moved to module scope would download the library again
 with every gate green.
 
@@ -620,9 +620,9 @@ Seven things about it are deliberate:
   the page had put focus — a calendar grid focused its day cell on the audit's own stamping, and
   `views--calendar` walked 0 of its 9 stops and passed. A walk that reaches none of a story's
   stops now fails as `keyboard-walk`; a roving-tabindex group still ends one short legitimately.
-- **It reads a BUILD, never `ladle serve`.** The dev server compiles a story when it is opened,
+- **It reads a BUILD, never `storybook dev`.** The dev server compiles a story when it is opened,
   so a story that failed to build would pass by never having been built. `--origin
-http://localhost:61000` points it at the dev server anyway, for the local fix loop only.
+http://localhost:6006` points it at the dev server anyway, for the local fix loop only.
 - **It is a step in CI's existing `gate` job, not a job of its own.** The ruleset requires that
   job's check by name, so a step blocks a merge on the day it lands; a new job would report a
   check nothing requires until somebody edits the ruleset in a browser.
@@ -670,7 +670,7 @@ This mirrors WeMeditateWeb. The unit lane runs in the `node` environment by defa
 
 - **Logic and contracts** — schemas, stores, config, and the fetchers' zod parsing.
 - **Presentational components** — assert the SSR output with `renderToStaticMarkup`. Hover,
-  portals, focus, and map interaction belong in Ladle or the browser lane, not here.
+  portals, focus, and map interaction belong in Storybook or the browser lane, not here.
 
 ### The jsdom exception (issue #89)
 
@@ -806,7 +806,7 @@ An install that then stops at `ERR_PNPM_UNSUPPORTED_ENGINE` is `engine-strict` r
 - **Import explicitly** from `vitest` (`import { describe, it, expect, vi }`), and use `it` in
   the unit lane (smoke specs keep `test` / `test.skipIf`). `globals: true` is set, but explicit
   imports keep the files honest under the type-checker.
-- **Fixtures**: reuse the schema-typed Ladle mocks (`src/mocks/`) and inline small factory
+- **Fixtures**: reuse the schema-typed Storybook mocks (`src/mocks/`) and inline small factory
   objects in the spec. Do not add a `tests/fixtures/` dump — keep fixtures next to the assertions
   that use them. The browser lane's SahajCloud responses are the one wire-shape set, in
   `src/mocks/sahajcloud.ts`, derived from those mocks.
@@ -912,23 +912,23 @@ runs in the lean gate (`.claude/skills/pr-prep/check.sh`) and in CI, so this nar
 loop, not the gate.
 
 **What holds the budget is the selection's width, and `scripts/select-unit-specs.test.ts` pins
-that**: the widest edit in the tree, exhaustively through the real composition, at 31 against a
-ceiling of 31. There is no headroom, so the next spec the widest edit selects trips it, and the
+that**: the widest edit in the tree, exhaustively through the real composition, at 32 against a
+ceiling of 32. There is no headroom, so the next spec the widest edit selects trips it, and the
 answer is to time the hook and ratchet, never to drop a spec. ⚠ **A spec reading a repo file is
 not that spec**, and this file said it was until #624. The widest edit is
 `src/hooks/use-locale.ts`; `src/test-support/repo-source.ts`, which every `readRepoSource`
 adopter names, sits at 27 and its selection is **disjoint** from the widest edit's, so an adopter
 grows the reader's width and leaves the ceiling untouched.
 ⚠ **The reader's 27 is the figure that rots**, since it grows per adopter and nothing asserts
-it — #677 took it from 26, and the two adopters before that went unrecorded; the pin holds the 31.
+it — #677 took it from 26, and the two adopters before that went unrecorded; the pin holds the 32.
 ⚠ **Two PRs can trip it without either one doing so alone**: #322 and #324 each took a slot and
 the pin went red on the merge rather than on either branch, as #556 and #555 did
 again, and as #318's add-a-class specs did a third time. The other ratchets are #328, #17, #572,
-#615, #601 and the language menu's spec. ⚠ Width is not time, and which spec is slower has flipped across machines, so
+#615, #601, the language menu's spec and the hook's own (#281). ⚠ Width is not time, and which spec is slower has flipped across machines, so
 width bounds the slice, never the time, and a jump in either is a re-measure of both. The pin also
 covers each of the three specifier forms, end to end against this tree; the tree-walking set as a
 closed list and its absence from the selection; and `vitest.config.ts`'s own `include`, so a spec
 in a new location fails here rather than quietly going uncovered per edit. ⚠ A walker is found by
 importing `src/test-support/source-tree.ts` or by an enumerating call, so one that reaches the
 tree through some _other_ helper is still invisible to that pin. The times above are unchecked,
-like every other measurement in this file; the 31 is not — the pin asserts it.
+like every other measurement in this file; the 32 is not — the pin asserts it.

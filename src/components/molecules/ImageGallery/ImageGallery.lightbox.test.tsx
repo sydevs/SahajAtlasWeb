@@ -156,7 +156,7 @@ describe('ImageGallery lightbox', () => {
     await click(byLabel('A'))
     expect(dialog()).not.toBeNull()
 
-    await click(byLabel('event.a11y.close_photo'))
+    await click(byLabel('common.chrome.close'))
     expect(dialog()).toBeNull()
   })
 

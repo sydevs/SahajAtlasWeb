@@ -1,0 +1,272 @@
+import type { ErrorKind } from '@/lib/report'
+import type { TranslationKey } from '@/types/i18next'
+
+import { useTranslation } from 'react-i18next'
+
+import { classifyError, errorMessage } from '@/lib/report'
+
+/**
+ * This covers every state that leaves a viewer looking at no content. That is the
+ * classified failures (`ErrorKind`), plus the other states this union names, among
+ * them the ways a list can legitimately end up empty.
+ *
+ * The empty states are NOT errors. Nothing throws to produce them. They share this table
+ * because they share the screen. A region whose programs have all ended, and a URL that
+ * never existed, leave a viewer in the same position. The only honest difference is the
+ * sentence shown. So these states differ by one row, not by one component (issue #89).
+ */
+export type FallbackKind =
+  | ErrorKind
+  | 'not-found-event'
+  | 'not-found-region'
+  | 'empty'
+  | 'unavailable'
+  | 'country-site'
+  | 'no-nearby'
+  | 'no-match'
+
+/** The copy, the register, and the actions one state is allowed to render. */
+export type FallbackPolicy = {
+  /** The key for the sentence shown in place of the thrown string. */
+  messageKey: TranslationKey
+  /**
+   * The visual register, and the announcement style that comes with it. `danger` marks
+   * a malfunction. It shows red, and interrupts a screen reader. `neutral` marks a dead
+   * end or an empty list — a wrong turn or an empty place. Neither is broken. Red chrome
+   * and an interruption would overstate a situation the viewer can simply leave.
+   */
+  color: 'danger' | 'neutral'
+  /** Reset the boundary and re-run the failed query. */
+  retry: boolean
+  /** Somewhere real to go, chosen by `useRecoveryOffer`. */
+  onward: boolean
+  /** A geocoder. It lets the viewer name a place the offer's rungs cannot guess. */
+  search: boolean
+  /**
+   * Undo the filters that emptied the list: the one removal that brings most classes back, and
+   * Clear filters. Only the no-match row grants it: the filters are the explanation and the way out.
+   */
+  filters: boolean
+  /** Open the report modal, carrying the thrown message as context (issue #79). */
+  report: boolean
+}
+
+/**
+ * Four rows leave a viewer somewhere real but empty-handed: three kinds of dead link, and one
+ * barren list. They differ ONLY in their sentence, so they get the same way out — somewhere to
+ * go, then a field to name somewhere else — and none of the actions that cannot help. Retrying a
+ * URL that does not exist always fails the same way, and neither case is worth a report.
+ */
+const DEAD_END = {
+  color: 'neutral',
+  retry: false,
+  onward: true,
+  search: true,
+  filters: false,
+  report: false,
+} as const
+
+/**
+ * The action table (issue #89), kept as data so no fallback hard-codes a button list: every
+ * surface renders the same policy in its own chrome, and adding a state means adding a row, not a
+ * branch.
+ *
+ * It lives here, not beside `classifyError` in `src/lib/report.ts`, because it is UI policy, not
+ * domain logic — `messageKey` is an i18next key and the flags name specific controls, while
+ * `src/lib/` stays free of React and i18n. Which KIND of failure this is stays in lib.
+ *
+ * `report` is always the lowest-weight action, so it needs no axis of its own: on `server` it
+ * sits under a retry more likely to help, and on `config` it is the only thing offered.
+ */
+export const ERROR_POLICY: Record<FallbackKind, FallbackPolicy> = {
+  // No report action: the report POST (#80) needs the same network that just failed. No onward
+  // link and no geocoder either, for the same reason — both would fail one press later. Code
+  // reaches this row only when the BROWSER itself reports offline; an ambiguous network failure
+  // uses `server` instead, which keeps its report action.
+  offline: {
+    messageKey: 'errors.page.offline',
+    color: 'danger',
+    retry: true,
+    onward: false,
+    search: false,
+    filters: false,
+    report: false,
+  },
+  server: {
+    messageKey: 'errors.page.server',
+    color: 'danger',
+    retry: true,
+    onward: false,
+    search: false,
+    filters: false,
+    report: true,
+  },
+  // A dead link is a wrong turn, not a malfunction. So it uses the empty
+  // state's wording and its way out. `not-found` is the honest generic case. The
+  // drawer usually knows more: the URL shows whether the viewer opened an event or
+  // a place. `<event>/register` still counts as the event.
+  'not-found': { ...DEAD_END, messageKey: 'errors.page.not_found' },
+  'not-found-event': { ...DEAD_END, messageKey: 'errors.page.not_found_event' },
+  'not-found-region': { ...DEAD_END, messageKey: 'errors.page.not_found_region' },
+  // The embed is misconfigured, or SahajCloud's data shape drifted. Both need a
+  // human to fix them. No button here fixes either one.
+  config: {
+    messageKey: 'errors.page.config',
+    color: 'danger',
+    retry: false,
+    onward: false,
+    search: false,
+    filters: false,
+    report: true,
+  },
+  // The catch-all row. A zod parse failure lands here too: a drifted data shape is a
+  // CAUSE, and a row names a recovery, so the thrown message rides in the report
+  // rather than onto a screen where the viewer can do nothing about it.
+  unknown: {
+    messageKey: 'errors.page.generic',
+    color: 'danger',
+    retry: true,
+    onward: false,
+    search: false,
+    filters: false,
+    report: true,
+  },
+  // An empty region is nobody's mistake, but one sentence and nothing to press is the
+  // same dead end whether the URL was wrong or the region is simply empty.
+  empty: { ...DEAD_END, messageKey: 'errors.page.no_classes' },
+  // A class that exists and runs but cannot be joined: full, ended, or registration closed. Not
+  // an error, and not empty — the one row whose best next step is a PERSON, so its caller offers
+  // the organiser's number, and the ladder's "somewhere else" stands in where there is none.
+  // The caller supplies this row's sentence; `useEventDisplay` owns the status-to-copy table.
+  unavailable: {
+    messageKey: 'errors.page.unavailable',
+    color: 'neutral',
+    retry: false,
+    onward: true,
+    search: false,
+    filters: false,
+    report: false,
+  },
+  // A searched country that lists no programs at all (issue #82). This is
+  // structurally a dead end, like the other rows. The only difference: the caller
+  // knows a better next step than the recovery ladder does, and passes it in.
+  'country-site': { ...DEAD_END, messageKey: 'search.country_site.title' },
+  // Every match is farther away than the boundary, and the list's own "Show distant events"
+  // control sits right below it saying so. The caller's one offer is the online classes, which
+  // no distance rules out; the ladder's "somewhere else" would only repeat the search.
+  'no-nearby': {
+    messageKey: 'search.results.no_nearby_classes',
+    color: 'neutral',
+    retry: false,
+    onward: true,
+    search: false,
+    filters: false,
+    report: false,
+  },
+  // A list the filters emptied. The filters are the explanation, so the ways out undo them
+  // and no other place is offered: the visitor is still looking in the right one.
+  'no-match': {
+    messageKey: 'filters.chrome.no_match',
+    color: 'neutral',
+    retry: false,
+    onward: false,
+    search: false,
+    filters: true,
+    report: false,
+  },
+}
+
+/** What a row's sentence names that the table cannot know, as `%{name}` values. */
+type FallbackValues = Record<string, string | number>
+
+/**
+ * The copy and policy for one state. The empty states have nothing to classify, so they reach the
+ * same table by naming their kind directly instead of through `useErrorDisplay`.
+ *
+ * The read cannot suspend: the English boot resource is bundled and i18next initialises
+ * synchronously (`config/i18n.ts`). That has to hold, because this can render before SahajCloud's
+ * copy arrives — an embed with no API key throws on the very first render — and suspending HERE
+ * would push the tree back to the parent's loading fallback and show nothing at all.
+ */
+export function useFallbackDisplay(kind: FallbackKind, values?: FallbackValues) {
+  const { t } = useTranslation()
+  // Callers name the kind from a union, but `classifyError`'s own-property check resolves
+  // `hasOwnProperty` at call time, and host pages are free to patch `Object.prototype`. A throw
+  // HERE escapes the only boundary in the tree and unmounts the whole widget, so the lookup falls
+  // back rather than returning undefined.
+  const policy = ERROR_POLICY[kind] ?? ERROR_POLICY.unknown
+
+  return {
+    policy,
+    message: t(policy.messageKey, { ...values }),
+  }
+}
+
+/**
+ * Everything a fallback needs to render one *thrown* failure: which
+ * buttons, what sentence, and what to attach to a report.
+ */
+export function useErrorDisplay(error: unknown) {
+  const kind = classifyError(error)
+  const { policy, message: text } = useFallbackDisplay(kind)
+
+  // The thrown developer string is not the headline. It is untranslated text
+  // written for developers, and rendered to a viewer inside someone else's page.
+  // It survives only as report context (issue #89).
+  return { policy, message: text, reportContext: errorMessage(error) ?? text }
+}
+
+/** What survived both the policy and the surface. */
+export type VisibleActions = ReturnType<typeof visibleActions>
+
+/** What the surface rendering a policy can and can't support. */
+export type SurfaceLimits = {
+  /** There is a boundary to reset. */
+  resettable: boolean
+  /**
+   * In-widget navigation reaches somewhere else. False on the app-level fallback. There
+   * the drawer stack never mounted, so a route change would move the URL and nothing
+   * else.
+   */
+  navigable?: boolean
+  /** A geocoder was handed in. Where the chrome already holds one, none is, so none doubles. */
+  searchable?: boolean
+  /**
+   * The atlas names an authored report form, so there is somewhere for a report to go
+   * (#216). Without one the CMS hides the report path entirely — so this is the one limit that
+   * can empty a row the last-resort rule below would otherwise have filled.
+   */
+  reportable?: boolean
+}
+
+/**
+ * Which controls survive, once the SURFACE narrows what the policy permits: it may remove the
+ * boundary to reset, remove all navigation, or hold no geocoder to draw.
+ *
+ * It never strands a viewer — where the policy promised a way out and the surface removed every
+ * one, the report action appears regardless, since a screen with no controls at all is worse than
+ * one with the wrong control. That is what `not-found` would produce at the app level.
+ *
+ * A policy that promises NOTHING is left alone: a note about a list that holds its own way out
+ * would otherwise gain a report action, inviting reports of a working feature.
+ */
+export const visibleActions = (
+  policy: FallbackPolicy,
+  { resettable, navigable = true, searchable = false, reportable = true }: SurfaceLimits,
+) => {
+  const retry = policy.retry && resettable
+  const onward = policy.onward && navigable
+  const search = policy.search && navigable && searchable
+  const filters = policy.filters && navigable
+
+  const promised = policy.retry || policy.onward || policy.search || policy.filters
+  const offered = retry || onward || search || filters
+
+  return {
+    retry,
+    onward,
+    search,
+    filters,
+    report: (policy.report || (promised && !offered)) && reportable,
+  }
+}

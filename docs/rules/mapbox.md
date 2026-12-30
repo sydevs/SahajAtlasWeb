@@ -16,7 +16,7 @@ The map is the heart of the app and its hottest render path. Treat it carefully.
   `Mapbox/layers.ts`, and spread it into `<Layer {...clusters} />`. Never
   inline paint/layout objects in JSX — React would recreate them every render and
   reflow the map.
-- **The layers whose paint follows the brand palette are factories** (#17), and `Map.tsx`
+- **The layers whose paint follows the brand palette are factories** (#17), and `Mapbox.tsx`
   memoises each result on the palette and the mode — a factory called in the JSX would hand
   `<Layer>` a fresh paint object every render, which is the same reflow the rule above forbids.
   The others carry no color paint and stay constants.
@@ -59,7 +59,7 @@ status, and only one of the two ways a class comes to have no real place.
   ones as an element, for `PinMap` and the stories. Never put a `MapMarker` per class on the atlas map: each is a DOM node
   Mapbox moves on every frame, and none of them clusters.
 - Registration hangs off Mapbox's **`styleimagemissing`** event (`registerMarkerImages`, one
-  `useEffect` in `Map.tsx`). That event re-fires after every style load, so the one subscription
+  `useEffect` in `Mapbox.tsx`). That event re-fires after every style load, so the one subscription
   covers both the initial load and the light/dark switch — nothing in the map branches on theme.
   Cache decoded images at module level, and cache the in-flight promise too: Mapbox re-fires the
   event per missing id **per tile batch**, and the warm path must add the image _synchronously_
@@ -75,7 +75,7 @@ status, and only one of the two ways a class comes to have no real place.
   stair-stepped the pins' outline at both 1× and 2×. Only the transient highlights still scale.
 - **The marks take the LIGHT-mode palette in both modes** (`MARKER_MODE`). The dark basemap is
   mid-toned, so a dark-mode solid — lifted to read on the near-black panel — washed out on it.
-  Only the pins' edge takes a mode, so `Map.tsx` re-registers on a theme switch.
+  Only the pins' edge takes a mode, so `Mapbox.tsx` re-registers on a theme switch.
 - **The images carry the tenant's colors** (#17), derived from the palette `BrandTheme` resolved
   and hands down. `markerColors` reads it through `buildPalette`, not `buildScale`, so the
   selected pin carries `selected-distinct` — the check that keeps it from matching every pin
@@ -133,12 +133,12 @@ status, and only one of the two ways a class comes to have no real place.
   to scale, under the selected area marker, at every zoom. Nothing unselected draws one, and
   selecting fits that ring rather than flying to a zoom.
   ⚠ **The ring reads a `selection-ring` source of its own, not the clustering one**, so it shows
-  while the class is still counted in a bubble. `Map.tsx` keeps that source mounted, empty when
+  while the class is still counted in a bubble. `Mapbox.tsx` keeps that source mounted, empty when
   nothing is ringed, and renders it before the `events` source, so the ring lies under every pin
   and bubble: a layer added later draws over them, and a `beforeId` naming the pins' layer fails
   while that layer has not been added yet. It is a `circle` layer rather than a polygon: its radius
   interpolates `exponential` 2 on zoom, exactly Mercator's doubling, divided by the feature's
-  `cosLat`, which `Map.tsx` sets because an expression cannot read a point's latitude.
+  `cosLat`, which `Mapbox.tsx` sets because an expression cannot read a point's latitude.
   ⚠ `PointSource` keys each layer by id: react-map-gl reads a layer's id once, so swapping the
   props alone left the last kind's layer drawing — a regular class came up as an area marker.
 - ⚠ **Every unselected marker reads the clustering `events` source, behind `!has point_count`.**
@@ -157,8 +157,8 @@ status, and only one of the two ways a class comes to have no real place.
   move before a tap, and a tap that reveals content never clicks, so `onMouseMove` is
   not wired on touch. It shows the class name above the timing, and
   `pinPopoverPlacement` keeps it inside the visible map, side panel included.
-- The popover's helpers are module-private in `Map.tsx`, since the popover is map-bound: it
-  renders a react-map-gl `<Popup>`. `Map.tsx` tracks the hovered `pin` id in local `useState` — set and
+- The popover's helpers are module-private in `Mapbox.tsx`, since the popover is map-bound: it
+  renders a react-map-gl `<Popup>`. `Mapbox.tsx` tracks the hovered `pin` id in local `useState` — set and
   read only inside the map, so it stays out of `useViewState` — and re-joins it to the full
   event from the `['geojson', locale]` cache, since the trimmed vector source carries only the
   id and the path.
@@ -169,12 +169,12 @@ status, and only one of the two ways a class comes to have no real place.
 
 ## View state lives in zustand, not local state
 
-- Read `useViewState` with a **`useShallow`** selector, as `Map.tsx` does, so the map re-renders
+- Read `useViewState` with a **`useShallow`** selector, as `Mapbox.tsx` does, so the map re-renders
   only on the fields it uses.
-  ⚠ **`Map.tsx` selects none of the three camera fields.** The map is uncontrolled, so
+  ⚠ **`Mapbox.tsx` selects none of the three camera fields.** The map is uncontrolled, so
   `onMoveEnd` mirrors the camera into the store for other readers and nothing in the map draws
   from it; selecting one re-renders every source and layer each time the camera stops.
-  `Map.click.test.tsx` holds that, and that a cluster click eases through the current `moveMap`
+  `Mapbox.click.test.tsx` holds that, and that a cluster click eases through the current `moveMap`
   — `useMapbox` hands out a new one whenever the padding changes.
 - **Views never touch the atlas map directly.** Camera framing always goes through the
   `MapController` seam (`use-map-controller.tsx`), called unconditionally. The real provider drives
@@ -234,7 +234,7 @@ screen from showing the world two or three times over:
 - **The world view (`reset()`) fills the map**: `worldViewCamera` picks a zoom and centre that
   make one world at least as wide as the canvas plus the panel's padding, with no edge left for a
   copy to show in.
-- **Zooming out stops there too**: `Map.tsx` sets `minZoom` to `worldMinZoom(width)`, the zoom at
+- **Zooming out stops there too**: `Mapbox.tsx` sets `minZoom` to `worldMinZoom(width)`, the zoom at
   which one world is as wide as the map, on load and on every resize. A map narrower than the
   world (a phone) keeps zoom 0, so a wide country's fit there is never clamped.
 
@@ -363,7 +363,7 @@ out its own children: a slot the map's `controls` prop portals into, then the cr
   header (`CloseMapButton`, `views/shared.tsx`). Anything else that
   covers the map, or takes these controls over itself, sets the same switch.
 - **There is no find-me button on the map.** "Find my location" is the place search's own option.
-  `Map.tsx` renders Mapbox's `GeolocateControl` with `showButton={false}`, and while the map is
+  `Mapbox.tsx` renders Mapbox's `GeolocateControl` with `showButton={false}`, and while the map is
   mounted `useLocate` registers it as the locator's source (`hooks/use-locator.tsx`), so the
   search's request draws the blue dot and takes Mapbox's permission flow. One request is out at a
   time, a second ask shares it, and its phase is one XState machine (`lib/locate-machine.ts`).
@@ -699,12 +699,18 @@ version, because the folklore on this is older than the code.
 
 ## Gotchas
 
+- **Every GeoJSON source is handed its data again once the map has loaded** (`resendSources` in
+  `Mapbox/map-lib.ts`, from `Mapbox.tsx`'s `onLoad`). mapbox-gl 3.37 answers a tile it reloads
+  before the style's sprite has loaded with nothing, for good, and adding a layer reloads its
+  source. A map whose data was ready before its style then drew no pins, ring or outline: 14 of
+  16 loads in the component library, where the data is never waited for. It costs one index
+  build per map load. Remove it once a mapbox-gl release draws those loads without it.
 - **mapbox-gl reaches react-map-gl as `mapLib`, started by the map's first render**
   (`loadMapLib` in `Mapbox/map-lib.ts`), because react-map-gl's own import runs from `<Map>`'s
   mount effect, after the whole interface commits, and the library is the map's long pole. Keep
-  the call out of module scope too: `FullInterface` imports `Map.tsx` on a `map=false` embed,
+  the call out of module scope too: `FullInterface` imports `Mapbox.tsx` on a `map=false` embed,
   which would then download a library it draws nothing with. `map-lib.test.ts` pins the loader,
-  `attribution.test.ts` where `Map.tsx` calls it.
+  `attribution.test.ts` where `Mapbox.tsx` calls it.
 - ⚠ **`loadMapLib` refuses a GPU that fails mapbox-gl's strict support check**
   (`supported(true)`: a browser that reports a major performance caveat, for
   example a blocklisted GPU driver). That visitor keeps the curtain, and the

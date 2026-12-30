@@ -15,8 +15,8 @@ import { fileURLToPath } from 'node:url'
 import process from 'node:process'
 
 // The output directory to check, resolved against this module so the gate's result never depends
-// on where someone runs it from. It defaults to `dist/`; `pnpm ladle:build` passes `../build`,
-// since Ladle imports the app's real `src/` tree and a `sourcemap: true` added to its own config
+// on where someone runs it from. It defaults to `dist/`; `pnpm storybook:build` passes `../build`,
+// since Storybook imports the app's real `src/` tree and a `sourcemap: true` added to its own config
 // to debug a story would publish it, with no other gate in that pipeline (#279, #280, #283).
 const OUT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), process.argv[2] ?? '../dist')
 

@@ -18,7 +18,7 @@ import { isIOS } from '@/lib/platform'
 import { type VariantProps } from '@/styles/tv'
 import { useInNativeHost } from '@/hooks/use-native-host'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
-import { overlayContainer } from '@/lib/overlay'
+import { frameElement, overlayContainer } from '@/lib/overlay'
 
 // A drawer built on vaul (issue #30), portaled into the themed widget root through
 // `overlayContainer()` and non-modal by default, so the map and content behind it stay
@@ -35,9 +35,7 @@ type DrawerCtx = {
   slots: DrawerSlots
   direction: DrawerDirection
   mode: DrawerMode
-  wide?: boolean
-  // The portal target for a real drawer.
-  container?: HTMLElement | null
+  fill?: boolean
   // Where the panel starts before vaul places it (`enterInPlace`); absent means off screen.
   initialTransform?: string
 }
@@ -59,59 +57,54 @@ export const useDrawerMode = (): DrawerMode => useDrawerSlots().mode
 
 // A real drawer is anchored. `inline` is a surface with no drawer at all, reached only through
 // `DrawerSlotsProvider`.
-export type DrawerProps = Omit<VariantProps<typeof drawer>, 'mode'> & {
-  /** Controlled open state. */
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-  /** Non-modal by default. The map and content behind it stay interactive. */
-  modal?: boolean
-  /** When false, the drawer cannot be closed by swipe, Esc, or clicking outside. */
-  dismissible?: boolean
-  /** Restricts dragging to the handle. When no handle renders (the left panel),
-   *  this makes the drawer undraggable, but the close button still dismisses it. */
-  handleOnly?: boolean
-  /** Mobile snap points, e.g. `['96px', '336px', 0.97]`. */
+type DrawerVariants = Omit<VariantProps<typeof drawer>, 'mode'>
+
+export type DrawerProps = {
+  children: ReactNode
+  /** The edge it is anchored to: a side panel, or a sheet rising from the bottom. */
+  direction?: DrawerVariants['direction']
+  /** Fills the whole frame, as the month calendar's panel does. */
+  fill?: DrawerVariants['fill']
+  /** The heights a bottom sheet rests at, such as `['96px', '336px', 0.97]`. */
   snapPoints?: (number | string)[]
+  /** The snap point the sheet rests at. Pair it with `setActiveSnapPoint`. */
+  // eslint-disable-next-line no-restricted-syntax -- vaul's own value: it reports `null` for no snap point
   activeSnapPoint?: number | string | null
+  /** Called with the snap point the visitor drags the sheet to. */
   setActiveSnapPoint?: (snapPoint: number | string | null) => void
-  /** The portal target. The default is `overlayContainer()`. */
-  container?: HTMLElement | null
+  /** Whether it blocks the content behind it, which is otherwise left interactive. */
+  modal?: boolean
   /**
-   * The box vaul measures snap points against. **This is not the same
-   * question as `container`.** Conflating the two inverts the sheet. See the
-   * note on `rootProps` below. Omit this prop to measure the window instead,
-   * which is right for every mount outside a frame.
-   */
-  measureAgainst?: HTMLElement | null
-  /**
-   * Open already in place — at the active snap point, or fully open without snap points — with no
-   * slide in from the edge: for a drawer taking over from a stand-in already on screen, as the
-   * main sheet does from the boot panel, a slide reads as the panel arriving twice. DrawerStack
-   * sets it in every form. Later moves between snap points still animate.
+   * Opens already in place, with no slide in from the edge, for a drawer taking over from a
+   * stand-in already on screen. Later moves between snap points still animate.
    */
   enterInPlace?: boolean
-  children: ReactNode
+  /** Called when the drawer is dismissed. With none, nothing dismisses it: it stays until unmounted. */
+  onClose?: () => void
 }
 
-/** The drawer root. Provides direction and slots to the DrawerContent subtree. */
+// ⚠ `direction` and `fill` repeat `drawer`'s own `defaultVariants`, which `Skeleton` and
+// `BootFallback` still rely on; `mode` is set here, never by a caller.
+/**
+ * The drawer root: a panel over the map, a fixed left panel on a wide screen and a bottom
+ * sheet on a phone. It is non-modal, so the map behind it stays interactive. Compose
+ * `DrawerContent` with a `DrawerHeader`, `DrawerBody` and `DrawerFooter` inside it. For a
+ * blocking dialog that needs an answer, use `Modal`; for a small panel anchored to a control,
+ * use `Popover`.
+ */
 export function Drawer({
-  open,
-  onOpenChange,
+  children,
   direction = 'bottom',
+  fill = false,
   modal = false,
-  dismissible = true,
-  handleOnly = false,
-  wide = false,
+  enterInPlace = false,
   snapPoints,
   activeSnapPoint,
   setActiveSnapPoint,
-  container,
-  measureAgainst,
-  enterInPlace = false,
-  children,
+  onClose,
 }: DrawerProps) {
   const inNativeHost = useInNativeHost()
-  const slots = drawer({ direction, mode: 'anchored', wide })
+  const slots = drawer({ direction, mode: 'anchored', fill })
   const initialTransform = enterInPlace
     ? inPlaceTransform(snapPoints ? (activeSnapPoint ?? snapPoints[0]) : undefined)
     : undefined
@@ -124,18 +117,21 @@ export function Drawer({
     // passing one makes a fractional snap point correct inside the expanded dialog, which starts
     // below the host's header. ⚠ But it must be that BOX, and the portal target is not: outside a
     // frame it spans the window, and `<html>` measured 195px of an 844px viewport (#161).
-    container: measureAgainst ?? undefined,
+    container: frameElement() ?? undefined,
     direction,
-    dismissible,
-    handleOnly,
+    // A drawer that can report its closing can be dismissed; one with no `onClose` stays put.
+    dismissible: !!onClose,
+    // A side panel has no handle to drag by; a sheet that can neither be dismissed nor snapped
+    // has nothing to drag toward. Only a dismissible or snapping sheet drags by its whole panel.
+    handleOnly: direction !== 'bottom' || (!onClose && !snapPoints),
     modal,
     // ⚠ Off on iOS and in a native app, where vaul's keyboard arithmetic — the sheet's
     // `bottom`/`height` from keyboard height plus snap offset — walked the sheet off the top:
     // iOS's flag desyncs after one close (18.5, 26.3), an Android app's WebView is already clear
     // (Android 16, `sheet.spec.ts`). On elsewhere: nothing else lifts a focused field clear of it.
     repositionInputs: !isIOS() && !inNativeHost,
-    open,
-    onOpenChange,
+    open: true,
+    onOpenChange: onClose && ((open: boolean) => !open && onClose()),
     snapPoints,
     activeSnapPoint,
     setActiveSnapPoint,
@@ -148,8 +144,7 @@ export function Drawer({
         slots,
         direction: direction ?? 'bottom',
         mode: 'anchored',
-        wide,
-        container,
+        fill,
         initialTransform,
       }}
     >
@@ -182,10 +177,7 @@ export function DrawerSlotsProvider({
 }
 
 export type DrawerContentProps = {
-  /** The accessible name for the dialog. Radix requires one. It renders sr-only. */
-  'aria-label': string
   children: ReactNode
-  className?: string
   /** Shows the drag handle. Defaults to true for bottom sheets. */
   handle?: boolean
   /**
@@ -194,6 +186,9 @@ export type DrawerContentProps = {
    * way anything containing the drawer can ever receive it (issue #161).
    */
   onEscapeKeyDown?: (event: KeyboardEvent) => void
+  /** The accessible name for the dialog. Radix requires one. It renders sr-only. */
+  'aria-label': string
+  className?: string
 }
 
 /** The portaled, positioned drawer panel. Compose Header/Body/Footer inside. */
@@ -204,7 +199,7 @@ export function DrawerContent({
   handle,
   onEscapeKeyDown,
 }: DrawerContentProps) {
-  const { slots, direction, mode, wide, container, initialTransform } = useDrawerSlots()
+  const { slots, direction, mode, fill, initialTransform } = useDrawerSlots()
   // State, not a ref: the portal mounts the panel a pass after this component does.
   const [panel, setPanel] = useState<HTMLDivElement | null>(null)
 
@@ -215,7 +210,7 @@ export function DrawerContent({
   // transition fires. Hence the Web Animations API, which neither `MotionConfig` nor
   // `vaul.css`'s reduced-motion block reaches — this reads the preference itself.
   const reduce = usePrefersReducedMotion()
-  const eases = direction === 'left' && mode === 'anchored' && !wide && !reduce
+  const eases = direction === 'left' && mode === 'anchored' && !fill && !reduce
 
   // A layout effect, so turning it off (the full-width calendar) disconnects the observer
   // before it can report that resize, which must not ease.
@@ -250,11 +245,9 @@ export function DrawerContent({
   }, [panel, eases])
 
   const showHandle = handle ?? direction === 'bottom'
-  // `undefined` means use the default themed root. An explicit `null` opts out.
-  const target = container === undefined ? overlayContainer() : container
 
   return (
-    <Vaul.Portal container={target ?? undefined}>
+    <Vaul.Portal container={overlayContainer()}>
       <Vaul.Content
         ref={setPanel}
         aria-describedby={undefined}

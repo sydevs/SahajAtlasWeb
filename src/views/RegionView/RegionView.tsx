@@ -1,16 +1,16 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { MapPin, Plus } from 'lucide-react'
 import { Helmet } from 'react-helmet-async'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router'
 
 import { Alert } from '@/components/atoms/Alert'
 import { DrawerBody, DrawerToolbar } from '@/components/atoms/Drawer'
-import { EventListItem, FallbackPanel, List, ListItem } from '@/components/molecules'
+import { EventCard, List, ListItem } from '@/components/molecules'
+import { FallbackAlert } from '@/components/organisms'
 import { regionQuery } from '@/config/api'
 import { documentPreviewActive } from '@/config/live-preview/protocol'
 import { useEventFilters } from '@/hooks/use-filters'
-import { Link } from '@/components/atoms/Link'
 import { useAddClassLink } from '@/hooks/use-add-class-link'
 import { useLocale } from '@/hooks/use-locale'
 import { useMapController } from '@/hooks/use-map-controller'
@@ -40,15 +40,23 @@ import {
 } from '@/views/shared'
 import { ListClamp } from '@/views/ListClamp'
 
-// A region at any level, at route `<region-path>`. It shows child-region cards, then this region's
-// own located events, in ONE mixed list: a city can hold venue and centre sub-regions as well as
-// events pinned to the city itself, and both show together. A region whose online events roll up
-// leads with an "Online classes" card, which opens its own `<region-path>/online` drawer and keeps
-// those placeless classes out of the list; without that card they list inline, after the located
-// ones. This view frames the map to the region's bounds when it is the top of the stack. There is
-// no canonicalization redirect — the URL stays where the visitor navigated, and the canonical tag
-// is standalone-only.
-export function RegionView({ slug }: { slug: string }) {
+/**
+ * A region at any level, at route `<region-path>`. It shows child-region cards, then this region's
+ * own located events, in ONE mixed list: a city can hold venue and centre sub-regions as well as
+ * events pinned to the city itself. A region whose online events roll up leads with an "Online
+ * classes" card, which opens its own `<region-path>/online` drawer and keeps those placeless
+ * classes out of the list; without that card they list inline, after the located ones.
+ *
+ * It frames the map to the region's bounds when it is the top of the stack. There is no
+ * canonicalization redirect: the URL stays where the visitor navigated, and the canonical tag is
+ * standalone-only.
+ */
+export function RegionView({
+  slug,
+}: {
+  /** The region's slug, the last segment of its route. */
+  slug: string
+}) {
   const { t } = useTranslation()
   const location = useLocation()
   const { countryName, locale } = useLocale()
@@ -141,7 +149,7 @@ export function RegionView({ slug }: { slug: string }) {
             <FilterButton iconOnly />
           </>
         }
-        isPlace={region.level !== 'venue'}
+        place={region.level !== 'venue'}
         subtitle={ownLine}
         title={header}
       />
@@ -160,39 +168,32 @@ export function RegionView({ slug }: { slug: string }) {
             verdict — the listing comes down at five denials, with a Wilson upper bound below 0.5. */}
         {feedback === 'denied' && (
           <Alert
+            actions={
+              isEmpty
+                ? [{ label: t('common.chrome.see_nearby'), icon: MapPin, href: searchPath() }]
+                : undefined
+            }
             className="mx-gutter mb-4"
-            closeLabel={t('common.chrome.close')}
             color="neutral"
+            // Normally the onward step is the list directly below, so the banner names it
+            // (`below` joins onto `body` as one paragraph) instead of linking to the page the
+            // reader is on. A region with nothing left to list is the exception: the fifth
+            // denial unpublishes the event, and "below" would stand over an empty state. There
+            // it is a real link into the search.
             description={
-              // Normally the onward step is the list directly below. So the banner names it,
-              // instead of linking to the page the reader is already on — `below` joins onto
-              // `body` as one paragraph, the way the copy was written. A region with nothing
-              // left to list is the exception. The fifth denial unpublishes the event, so this
-              // case is reachable, and there that clause would stand as a claim above an empty
-              // state. So it becomes a real link into the search instead. The joining space
-              // belongs to the clause, not to the body. The link is a block, and wants no
-              // leading space.
-              <>
-                {t('event.feedback.denied_body')}
-                {isEmpty ? (
-                  <Link className="mt-1 block underline" href={searchPath()}>
-                    {t('common.chrome.see_nearby')}
-                  </Link>
-                ) : (
-                  ` ${t('event.feedback.below')}`
-                )}
-              </>
+              isEmpty
+                ? t('event.feedback.denied_body')
+                : `${t('event.feedback.denied_body')} ${t('event.feedback.below')}`
             }
             role="status"
-            size="sm"
             title={t('event.feedback.denied_title')}
             onClose={dismissFeedback}
           />
         )}
         {answered ? (
-          <MatchingClasses near={region.center} />
+          <MatchingClasses near={region.center ?? undefined} />
         ) : isEmpty ? (
-          <FallbackPanel hasSearchChrome align="start" kind="empty" />
+          <FallbackAlert kind="empty" />
         ) : (
           <ListClamp>
             {/* On a region with sub-regions, the online roll-up opens in its own drawer
@@ -219,13 +220,13 @@ export function RegionView({ slug }: { slug: string }) {
               />
             ))}
             {region.events.map((event) => (
-              <EventListItem key={`event-${event.id}`} event={event} listedUnder={region.id} />
+              <EventCard key={`event-${event.id}`} event={event} listedUnder={region.id} />
             ))}
             {/* A region without an online roll-up card lists its online events inline,
                 after the located ones. */}
             {!showOnlineCard &&
               region.onlineEvents.map((event) => (
-                <EventListItem key={`online-${event.id}`} event={event} listedUnder={region.id} />
+                <EventCard key={`online-${event.id}`} event={event} listedUnder={region.id} />
               ))}
           </ListClamp>
         )}
@@ -234,7 +235,7 @@ export function RegionView({ slug }: { slug: string }) {
         {!answered && (
           <div data-sy-add-class>
             <List>
-              <ListItem {...addClass} action icon={<Plus aria-hidden size={18} />} />
+              <ListItem {...addClass} action icon={Plus} />
             </List>
           </div>
         )}

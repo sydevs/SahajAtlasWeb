@@ -22,13 +22,16 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 vi.mock('@/hooks/use-locale', () => ({
-  useLocale: () => ({ locale: 'en', formatLocale: 'en-US' }),
+  useLocale: () => ({ locale: 'en', formatLocale: 'en-US', languageCode: 'en' }),
 }))
 
 const stringsFor = (event: DisplayableEvent, listedUnder?: number) => {
   let strings: ReturnType<typeof useEventDisplay> | undefined
+  const fresh = { ...event }
   const Probe = () => {
-    strings = useEventDisplay(event, listedUnder)
+    // A copy, so a case that moves the clock or the zone resolves afresh: the hook shares one
+    // resolve per event object.
+    strings = useEventDisplay(fresh, listedUnder)
 
     return null
   }
@@ -50,6 +53,8 @@ describe('surfaceView', () => {
     startTime: '7:30 PM',
     timeRange: '7:30 – 9 PM',
     typeLabel: 'Weekly class',
+    languages: ['en'],
+    ownLanguageOnly: false,
     isDefaultType: true,
     listWhere: '120 Heath St, London',
     pageWhere: '120 Heath St, London NW3 1DR, England, United Kingdom',
@@ -140,6 +145,29 @@ describe('surfaceView', () => {
     expect(surfaceView(weekly, 'page').type).toBe('Weekly class')
     expect(surfaceView({ ...weekly, isDefaultType: false }, 'card').type).toBe('Weekly class')
   })
+
+  it("leaves the languages off a card held in the viewer's language alone, never off the page", () => {
+    const own = { ...weekly, ownLanguageOnly: true }
+
+    expect(surfaceView(own, 'card').languages).toEqual([])
+    expect(surfaceView(own, 'page').languages).toEqual(['en'])
+    expect(surfaceView(weekly, 'card').languages).toEqual(['en'])
+  })
+})
+
+describe('useEventDisplay — the viewer language', () => {
+  const languagesOn = (languages: string[]) => stringsFor({ ...mockEvent, languages }).surfaces
+
+  it("marks a class held in the viewer's language alone, whatever its region suffix", () => {
+    expect(languagesOn(['en']).card.languages).toEqual([])
+    expect(languagesOn(['en-GB']).card.languages).toEqual([])
+    expect(languagesOn(['en-GB']).page.languages).toEqual(['en-GB'])
+  })
+
+  it("names every language of a class held in several, the viewer's included", () => {
+    expect(languagesOn(['en', 'fr']).card.languages).toEqual(['en', 'fr'])
+    expect(languagesOn(['fr']).card.languages).toEqual(['fr'])
+  })
 })
 
 describe('useEventDisplay — an online class seen from another zone', () => {
@@ -167,7 +195,7 @@ describe('useEventDisplay — an online class seen from another zone', () => {
     Settings.now = () => Date.parse('2026-07-13T12:00:00Z')
     let lines = { main: '', subtext: null as string | null }
     const Probe = () => {
-      const strings = useEventDisplay(event)
+      const strings = useEventDisplay({ ...event })
 
       lines = {
         main: [strings.surfaces.card.when.primary, strings.surfaces.card.when.time].join(' · '),
@@ -237,7 +265,7 @@ describe('useEventDisplay — an in-person class names its clock only for a view
     Settings.now = () => Date.parse('2026-07-13T12:00:00Z')
     let time: string | null = null
     const Probe = () => {
-      time = useEventDisplay(event).surfaces.card.when.time
+      time = useEventDisplay({ ...event }).surfaces.card.when.time
 
       return null
     }

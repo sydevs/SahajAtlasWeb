@@ -69,7 +69,7 @@ let asked: { text: string; scope: { locale?: string; country?: string } }[]
 const customSearch = () => geocoder.options?.customSearch
 const status = () => host.querySelector('[role="status"]')?.textContent ?? ''
 
-function Host({ offers, note }: { offers?: boolean; note?: string | null }) {
+function Host({ offers, note }: { offers?: boolean; note?: string }) {
   const [text, setText] = useState('')
 
   return (
@@ -92,10 +92,7 @@ function Host({ offers, note }: { offers?: boolean; note?: string | null }) {
   )
 }
 
-const mount = ({
-  at = '/',
-  ...props
-}: { offers?: boolean; note?: string | null; at?: string } = {}) => {
+const mount = ({ at = '/', ...props }: { offers?: boolean; note?: string; at?: string } = {}) => {
   host = document.createElement('div')
   document.body.append(host)
   act(() =>

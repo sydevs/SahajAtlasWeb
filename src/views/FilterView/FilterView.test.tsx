@@ -127,6 +127,6 @@ describe('FilterView — the bottom button', () => {
     expect(markup).toContain('filters.chrome.no_match')
     expect(markup).not.toContain('filters.chrome.widen')
     expect(markup).not.toContain('common.chrome.close')
-    expect(markup).toMatch(/flex-1[^>]*>filters\.chrome\.clear</)
+    expect(markup).toMatch(/flex-1[^>]*><span[^>]*>filters\.chrome\.clear</)
   })
 })

@@ -1,217 +1,100 @@
-import type { Story, StoryDefault } from '@ladle/react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { Expand, Funnel, Menu, X } from 'lucide-react'
+import { Expand, Funnel, X } from 'lucide-react'
+import { userEvent, within } from 'storybook/test'
 
-import {
-  StoryWrapper,
-  StorySection,
-  StoryGrid,
-  StoryGridHeader,
-  StoryGridHeaderRow,
-  StoryGridHeaderCell,
-  StoryGridBody,
-  StoryGridRow,
-  StoryGridCell,
-} from '../../ladle'
+import { Button } from '@/components/atoms/Button'
+import { MATRIX_SHEET, VariantGrid } from '@/storybook'
 
-import { Button } from './Button'
+const meta = {
+  component: Button,
+  args: { children: 'Register' },
+} satisfies Meta<typeof Button>
 
-export default {
-  title: 'Atoms',
-} satisfies StoryDefault
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+/** A screen's one main action. */
+export const Default: Story = {}
+
+/** A drawer header's Close: the glyph alone, subtle until hovered. Its label is its name. */
+export const IconOnly: Story = {
+  args: { children: 'Close', icon: X, iconOnly: true, size: 'sm', variant: 'ghost' },
+}
+
+/** The hint a mouse hover or a keyboard focus opens on a glyph-only button, never a touch tap. */
+export const Hint: Story = {
+  args: { children: 'Close map', icon: X, iconOnly: true, radius: 'full', variant: 'floating' },
+  decorators: [
+    (Story) => (
+      <div className="py-12">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await userEvent.hover(within(canvasElement).getByRole('button', { name: 'Close map' }))
+    await within(canvasElement.ownerDocument.body).findByRole('tooltip')
+  },
+}
+
+/** While a form sends: the label stays, so the button keeps its width, and it takes no press. */
+export const Loading: Story = { args: { loading: true } }
+
+/** Text that acts, in a line of copy or under a message: "Clear filters". */
+export const AsLink: Story = {
+  args: { variant: 'link', color: 'primary', children: 'Clear filters' },
+}
+
+/**
+ * Over the map or the page, where a flat surface would be lost against what moves behind it.
+ * The app's two: Expand map and Close map.
+ */
+export const Floating: Story = {
+  args: { variant: 'floating', radius: 'full', size: 'sm' },
+  render: (args) => (
+    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-linear-to-br from-primary-5 to-secondary-5 p-6">
+      <Button {...args} icon={Expand}>
+        Expand map
+      </Button>
+      <Button {...args} icon={X}>
+        Close map
+      </Button>
+    </div>
+  ),
+}
 
 const colors = ['primary', 'secondary', 'contrast', 'neutral'] as const
 const variants = ['solid', 'flat', 'bordered', 'ghost', 'floating', 'link'] as const
 // A glyph alone is no link: the circles leave that one out.
 const iconVariants = variants.filter((variant) => variant !== 'link')
-const sizes = ['sm', 'md', 'lg'] as const
-const radii = ['sm', 'full'] as const
 
-/**
- * Button — the app's one control component, on the Radix-semantic 12-step
- * tokens. It absorbed the former IconButton through two orthogonal props.
- * `radius` (`sm` or `full`, matching Chip) sets the corner on any button.
- * `isIconOnly` squares the width against the size scale. The colour × variant
- * matrix lives in the exported `controlSurface` recipe, which other controls
- * reuse for their own skin. So `color`, `variant`, `size`, and `radius` mean
- * the same thing across every control.
- */
-export const Default: Story = () => (
-  <StoryWrapper>
-    <StorySection description="Colour × variant, on the 12-step scale." title="Variants">
-      <StoryGrid>
-        <StoryGridHeader>
-          <StoryGridHeaderRow>
-            <StoryGridHeaderCell />
-            {variants.map((variant) => (
-              <StoryGridHeaderCell key={variant}>{variant}</StoryGridHeaderCell>
-            ))}
-          </StoryGridHeaderRow>
-        </StoryGridHeader>
-        <StoryGridBody>
-          {colors.map((color) => (
-            <StoryGridRow key={color}>
-              <StoryGridCell isLabel>{color}</StoryGridCell>
-              {variants.map((variant) => (
-                <StoryGridCell key={variant}>
-                  <Button color={color} variant={variant}>
-                    Button
-                  </Button>
-                </StoryGridCell>
-              ))}
-            </StoryGridRow>
-          ))}
-        </StoryGridBody>
-      </StoryGrid>
-    </StorySection>
-
-    <StorySection
-      description="The same colour × variant matrix as icon-only circles (`isIconOnly radius=full`)."
-      title="Variants (icon only)"
-    >
-      <StoryGrid>
-        <StoryGridHeader>
-          <StoryGridHeaderRow>
-            <StoryGridHeaderCell />
-            {iconVariants.map((variant) => (
-              <StoryGridHeaderCell key={variant}>{variant}</StoryGridHeaderCell>
-            ))}
-          </StoryGridHeaderRow>
-        </StoryGridHeader>
-        <StoryGridBody>
-          {colors.map((color) => (
-            <StoryGridRow key={color}>
-              <StoryGridCell isLabel>{color}</StoryGridCell>
-              {iconVariants.map((variant) => (
-                <StoryGridCell key={variant}>
-                  <Button
-                    isIconOnly
-                    aria-label={`${color} ${variant}`}
-                    color={color}
-                    radius="full"
-                    variant={variant}
-                  >
-                    <Funnel size={20} />
-                  </Button>
-                </StoryGridCell>
-              ))}
-            </StoryGridRow>
-          ))}
-        </StoryGridBody>
-      </StoryGrid>
-    </StorySection>
-
-    <StorySection title="Sizes">
-      <div className="flex flex-wrap items-center gap-2">
-        {sizes.map((size) => (
-          <Button key={size} color="primary" size={size}>
-            {size}
+/** Every colour in every style, as text and as a glyph. */
+export const Matrix: Story = {
+  tags: ['!manifest'],
+  parameters: MATRIX_SHEET,
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <VariantGrid columns={variants} rows={colors}>
+        {(color, variant) => (
+          <Button color={color} variant={variant}>
+            Button
           </Button>
-        ))}
-      </div>
-    </StorySection>
+        )}
+      </VariantGrid>
 
-    <StorySection
-      description="`radius` is independent of what's inside — `sm` is the standard corner, `full` is fully round. On a labelled button that means a pill; on an icon-only one, a circle. Same two values as the Chip atom."
-      title="Shapes"
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        {radii.map((radius) => (
-          <Button key={radius} color="primary" radius={radius} variant="flat">
-            radius={radius}
-          </Button>
-        ))}
-      </div>
-    </StorySection>
-
-    <StorySection
-      background="gradient"
-      description="`variant=floating` is a control over the map or the page: the app's opaque surface and a shadow. Over a gradient, which is the one thing the colour grids above cannot show. The app's two: Expand map and Close map."
-      title="Floating"
-    >
-      <div className="flex flex-wrap items-center gap-3">
-        <Button radius="full" size="sm" variant="floating">
-          <Expand size={16} />
-          Expand map
-        </Button>
-        <Button radius="full" size="sm" variant="floating">
-          <X size={16} />
-          Close map
-        </Button>
-      </div>
-    </StorySection>
-
-    <StorySection
-      description="`isIconOnly` drops the horizontal padding and squares the width against the size scale, so the control stays a true square (or circle) at every size. Orthogonal to `radius`, and every colour and variant applies exactly as it does to a labelled button."
-      title="Widths"
-    >
-      <div className="flex flex-col gap-4">
-        {radii.map((radius) => (
-          <div key={radius} className="flex flex-wrap items-center gap-2">
-            {sizes.map((size) => (
-              <Button
-                key={size}
-                isIconOnly
-                aria-label={`${radius} ${size}`}
-                color="primary"
-                radius={radius}
-                size={size}
-                variant="flat"
-              >
-                <Funnel size={20} />
-              </Button>
-            ))}
-            {colors.map((color) => (
-              <Button
-                key={color}
-                isIconOnly
-                aria-label={`${radius} ${color}`}
-                color={color}
-                radius={radius}
-                size="md"
-              >
-                <Funnel size={20} />
-              </Button>
-            ))}
-          </div>
-        ))}
-      </div>
-    </StorySection>
-
-    <StorySection
-      description="The drawer header's controls: ghost + square + sm. Subtle until hovered, then full contrast, so close / list-toggle / filter read as one set."
-      inContext={true}
-      title="Examples"
-    >
-      <div className="flex items-center gap-1 rounded-lg border border-divider p-2">
-        <Button isIconOnly aria-label="Filter" size="sm" variant="ghost">
-          <Funnel size={20} />
-        </Button>
-        <Button isIconOnly aria-label="Explore" size="sm" variant="ghost">
-          <Menu size={24} />
-        </Button>
-        <Button isIconOnly aria-label="Close" size="sm" variant="ghost">
-          <X size={20} />
-        </Button>
-      </div>
-    </StorySection>
-
-    <StorySection title="States">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button isLoading color="primary">
-          Loading
-        </Button>
-        <Button disabled color="primary">
-          Disabled
-        </Button>
-        <Button color="primary" href="https://example.com" target="_blank" variant="flat">
-          As link
-        </Button>
-      </div>
-    </StorySection>
-
-    <div />
-  </StoryWrapper>
-)
-
-Default.storyName = 'Button'
+      <VariantGrid columns={iconVariants} rows={colors}>
+        {(color, variant) => (
+          <Button
+            iconOnly
+            color={color}
+            icon={Funnel}
+            radius="full"
+            variant={variant}
+          >{`${color} ${variant}`}</Button>
+        )}
+      </VariantGrid>
+    </div>
+  ),
+}

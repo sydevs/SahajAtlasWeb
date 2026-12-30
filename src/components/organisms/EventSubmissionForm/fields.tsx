@@ -7,11 +7,7 @@ import { useTextChecks } from './use-checks'
 import { Button } from '@/components/atoms/Button'
 import { Input } from '@/components/atoms/Input'
 import { Textarea } from '@/components/atoms/Textarea'
-import {
-  type FieldControlProps,
-  type FormFieldProps,
-  FormField,
-} from '@/components/molecules/FormField'
+import { type InputFieldProps, InputField } from '@/components/molecules/InputField'
 
 /** The Events title's own bound. */
 export const TITLE_MAX = 100
@@ -20,7 +16,8 @@ export const CONTACT_MAX = 100
 
 export type StepProps = {
   draft: ListingDraft
-  errors?: ListingErrors
+  /** What the step's check refused, by field; empty until the step has been attempted. */
+  errors: ListingErrors
   onChange: (patch: Partial<ListingDraft>) => void
 }
 
@@ -125,11 +122,8 @@ type DraftControl =
   | { input?: ControlAttributes<typeof Input>; textarea?: never }
   | { textarea: ControlAttributes<typeof Textarea>; input?: never }
 
-/** A control's own attributes: everything but the wiring the field hands it and the value it holds. */
-type ControlAttributes<C extends ElementType> = Omit<
-  ComponentProps<C>,
-  keyof FieldControlProps | 'value' | 'onChange'
->
+/** A control's own attributes: everything but the value it holds. */
+type ControlAttributes<C extends ElementType> = Omit<ComponentProps<C>, 'value' | 'onChange'>
 
 /**
  * One draft field, label to control: the shell, the control's id, what belongs elsewhere
@@ -150,7 +144,7 @@ export function DraftField({
   onChange,
   onSet,
   ...shell
-}: Omit<FormFieldProps, 'as' | 'children' | 'filter' | 'htmlFor' | 'name'> &
+}: Omit<InputFieldProps, 'children' | 'name'> &
   DraftFieldTarget &
   DraftControl & {
     draft: ListingDraft
@@ -158,35 +152,27 @@ export function DraftField({
     /** Writes more than the field — TimeStep's start time, which moves the end with it. */
     onSet?: (value: string) => void
   }) {
-  const htmlFor = `submit-${field.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
+  const name = `submit-${field.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
   // Only a covered field is given `checks`, and with none the field never reaches the rules.
   const checked = useTextChecks(checks ?? null, field as TextField, draft)
   const write = onSet ?? ((value: string) => onChange({ [field]: value }))
 
   return (
-    <FormField
+    <InputField
       {...shell}
       error={error || checked.error}
-      htmlFor={htmlFor}
+      name={name}
       warning={shell.warning ?? checked.warning}
     >
-      {(control) =>
-        textarea ? (
-          <Textarea
-            {...control}
-            {...textarea}
-            value={draft[field]}
-            onChange={(event) => write(event.target.value)}
-          />
-        ) : (
-          <Input
-            {...control}
-            {...input}
-            value={draft[field]}
-            onChange={(event) => write(event.target.value)}
-          />
-        )
-      }
-    </FormField>
+      {textarea ? (
+        <Textarea
+          {...textarea}
+          value={draft[field]}
+          onChange={(event) => write(event.target.value)}
+        />
+      ) : (
+        <Input {...input} value={draft[field]} onChange={(event) => write(event.target.value)} />
+      )}
+    </InputField>
   )
 }
